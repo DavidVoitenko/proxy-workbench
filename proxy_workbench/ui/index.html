@@ -2346,19 +2346,19 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             <button class="button danger" id="retention-apply" data-i18n="maint.apply" disabled>Delete what the preview named</button>
           </div>
         </div>
-        <p class="hint" data-i18n="maint.retentionLead">Old measurements and the results that depend on them are the largest part of a long-running database. The preview counts exactly the rows the delete would remove, and the delete refuses to run when a table it would empty is still referenced.</p>
+        <p class="hint" data-i18n="maint.retentionLead">Preview the measurements and results matching your settings. Cleanup also trims older source history according to separate per-source limits.</p>
         <div class="field-grid">
           <label>
             <span data-i18n="maint.keepDays">Keep measurements newer than, days (0 = any age)</span>
-            <input id="retention-days" type="number" value="7" min="0" max="3650">
+            <input id="retention-days" type="number" required value="7" min="0" max="3650">
           </label>
           <label>
             <span data-i18n="maint.keepNewest">Keep the newest N rows (0 = no reserve)</span>
-            <input id="retention-keep" type="number" value="0" min="0" max="1000000">
+            <input id="retention-keep" type="number" required value="0" min="0" max="1000000">
           </label>
           <label class="check-label">
             <input type="checkbox" id="retention-expired" checked>
-            <span data-i18n="maint.expiredOnly">Only rows whose proof has already expired</span>
+            <span data-i18n="maint.expiredOnly">Delete results only after they expire</span>
           </label>
           <label class="check-label">
             <input type="checkbox" id="retention-vacuum">

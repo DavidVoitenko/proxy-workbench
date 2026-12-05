@@ -4406,11 +4406,19 @@ class App:
                 age = float(age)
             except (TypeError, ValueError):
                 raise ValueError('Срок хранения должен быть числом секунд.') from None
-            if age < 0:
-                raise ValueError('Срок хранения не может быть отрицательным.')
-        keep = int(payload.get('keep_newest') or 0)
-        if keep < 0:
-            raise ValueError('keep_newest не может быть отрицательным.')
+            if not math.isfinite(age) or age < 0:
+                raise ValueError('Срок хранения должен быть конечным неотрицательным числом.')
+        keep = payload.get('keep_newest', 0)
+        if keep is None:
+            keep = 0
+        if isinstance(keep, float) and not keep.is_integer():
+            raise ValueError('keep_newest должен быть целым числом.')
+        keep = int(keep)
+        if not 0 <= keep <= 2**63 - 1:
+            raise ValueError('keep_newest вне допустимого диапазона.')
+        for option in ('expired_only', 'vacuum'):
+            if option in payload and payload[option] not in (True, False):
+                raise ValueError('%s должен быть логическим значением.' % option)
         return schema.RetentionPolicy(max_age_seconds=age,
                                       expired_only=bool(payload.get('expired_only', True)),
                                       include=tuple(include), keep_newest=keep)
@@ -4431,13 +4439,23 @@ class App:
     def retention_apply(self, payload):
         payload = payload or {}
         policy = self.retention_policy_of(payload)
+        counts = payload.get('preview_counts')
+        if 'preview_counts' in payload and (not isinstance(counts, dict) or any(
+                type(value) is not int or value <= 0 for value in counts.values())):
+            raise ValueError('Проверьте параметры очистки ещё раз.')
+        now = payload.get('preview_now')
+        if 'preview_now' in payload and (type(now) not in (int, float) or not 0 < now <= time.time()):
+            raise ValueError('Проверьте параметры очистки ещё раз.')
         with self.mutex:
             if self.running():
                 raise ValueError('Сначала остановите текущую операцию.')
             with self.writable_connection() as conn:
                 try:
-                    report = schema.apply_retention(conn, policy, vacuum=bool(payload.get('vacuum')))
-                except (schema.RetentionError, schema.DbError, sqlite3.Error) as exc:
+                    report = schema.apply_retention(conn, policy, now=now, expected_counts=counts,
+                                                    vacuum=bool(payload.get('vacuum')))
+                except (schema.DbError, sqlite3.Error) as exc:
+                    if getattr(exc, 'code', None) == 'E_RETENTION_CHANGED':
+                        raise ValueError('Количество строк для удаления изменилось. Повторите предпросмотр.') from None
                     raise ValueError(str(exc)) from None
         return report.to_dict()
 
@@ -5297,6 +5315,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.desktop_action(payload))
             if path == '/api/maintenance/cleanup':
                 return self.respond(200, self.app.cleanup_apply(payload))
+            if path == '/api/maintenance/retention-preview':
+                return self.respond(200, self.app.retention_preview_view(payload))
             if path == '/api/maintenance/retention':
                 return self.respond(200, self.app.retention_apply(payload))
             if path == '/api/maintenance/backups':

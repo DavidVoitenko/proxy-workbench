@@ -1135,15 +1135,22 @@ const messages = {
     'maint.cleanupAsk': 'Delete these {count} items ({size})? Local results cannot be restored.',
     'maint.canceled': 'Canceled — nothing was deleted.',
     'maint.retentionTitle': 'Keep only fresh measurements',
-    'maint.retentionLead': 'Old measurements and the results that depend on them are the largest part of a long-running database. The preview counts exactly the rows the delete would remove, and the delete refuses to run when a table it would empty is still referenced.',
+    'maint.retentionLead': 'Preview the measurements and results matching your settings. Cleanup also trims older source history according to separate per-source limits.',
     'maint.keepDays': 'Keep measurements newer than, days (0 = any age)',
     'maint.keepNewest': 'Keep the newest N rows (0 = no reserve)',
-    'maint.expiredOnly': 'Only rows whose proof has already expired',
+    'maint.expiredOnly': 'Delete results only after they expire',
     'maint.vacuum': 'Compact the database file afterwards',
     'maint.retentionRows': '{table}: {rows} rows',
-    'maint.retentionTotal': '{rows} rows, about {size} of {total}. Nothing has been deleted yet.',
+    'maint.retentionChanged': 'The number of rows selected for deletion has changed. Run the preview again.',
+    'maint.retentionBlocked': 'Cleanup blocked. {refs} still reference rows in {table}.',
+    'maint.table.results': 'Results',
+    'maint.table.observations': 'Measurements',
+    'maint.table.source_generation': 'Source snapshots',
+    'maint.table.source_generation_entry': 'Entries in source snapshots',
+    'maint.table.source_observation': 'Source fetches',
+    'maint.retentionTotal': 'Rows selected for deletion: {rows}.',
     'maint.retentionNothing': 'This policy removes nothing.',
-    'maint.retentionDone': 'Deleted {rows} rows; the database went from {before} to {after}.',
+    'maint.retentionDone': 'Deleted {rows} rows. Database size changed from {before} to {after}.',
     'maint.backupsTitle': 'Local database backups',
     'maint.backupCreate': 'Create backup',
     'maint.backupSource': 'Use a local backup as the source',
@@ -2344,7 +2351,7 @@ const messages = {
     'pool.count': 'из',
     'pool.ready': 'готов для клиентов',
     'sched.title': 'Расписания',
-    'sched.lead': 'Расписание отвечает на вопрос «когда работе можно идти», а не «запусти её»: сама за��уска — дело слоя заданий. Ближайший запуск и счётчики считает планировщик, а не эта страница.',
+    'sched.lead': 'Расписание определяет, когда можно выполнять задания. Планировщик рассчитывает время ближайшего запуска и ведёт счётчики.',
     'sched.newName': 'Имя нового расписания',
     'sched.interval': 'Каждые N минут',
     'sched.timezone': 'Часовой пояс',
@@ -2446,18 +2453,25 @@ const messages = {
     'maint.total': 'Всего к удалению: {size}. Перечисленные ниже файлы не затрагиваются.',
     'maint.cleanupAsked': 'Предпросмотр готов. Пока ничего не удалено.',
     'maint.cleanupDone': 'Удалено объектов: {count}.',
-    'maint.cleanupAsk': 'Удалить {count} объект��в ({size})? Локальные результаты восстановить будет нельзя.',
+    'maint.cleanupAsk': 'Удалить выбранные объекты ({count} шт., {size})? Локальные результаты восстановить будет нельзя.',
     'maint.canceled': 'Отменено — ничего не удалено.',
     'maint.retentionTitle': 'Хранить только свежие измерения',
-    'maint.retentionLead': 'Старые измерения и зависящие от них результаты — самая большая часть долгоживущей базы. Предпросмотр считает ровно те строки, которые удаление уберёт, а удаление отказывается работать, если очищаемую таблицу ещё на что-то ссылается.',
+    'maint.retentionLead': 'Проверьте, какие измерения и результаты подходят под заданные условия. Очистка также сокращает историю каждого источника по отдельным лимитам.',
     'maint.keepDays': 'Хранить измерения не старше, дней (0 = любой возраст)',
     'maint.keepNewest': 'Оставить N новейших строк (0 = без запаса)',
-    'maint.expiredOnly': 'Только строки, у которых доказательство уже истекло',
+    'maint.expiredOnly': 'Удалять результаты только после истечения срока действия',
     'maint.vacuum': 'Сжать файл базы после удаления',
     'maint.retentionRows': '{table}: строк — {rows}',
-    'maint.retentionTotal': 'Строк — {rows}, это примерно {size} из {total}. Пока ничего не удалено.',
+    'maint.retentionChanged': 'Количество строк для удаления изменилось. Повторите предпросмотр.',
+    'maint.retentionBlocked': 'Очистка заблокирована. В разделе «{refs}» сохраняются ссылки на строки из раздела «{table}».',
+    'maint.table.results': 'Результаты',
+    'maint.table.observations': 'Измерения',
+    'maint.table.source_generation': 'Снимки источников',
+    'maint.table.source_generation_entry': 'Записи в снимках источников',
+    'maint.table.source_observation': 'Загрузки источников',
+    'maint.retentionTotal': 'К удалению выбрано строк: {rows}.',
     'maint.retentionNothing': 'Эта политика ничего не удаляет.',
-    'maint.retentionDone': 'Удалено строк: {rows}; база изменилась с {before} до {after}.',
+    'maint.retentionDone': 'Удалено строк: {rows}. Размер базы изменился с {before} до {after}.',
     'maint.backupsTitle': 'Локальные резервные копии базы',
     'maint.backupCreate': 'Создать резервную копию',
     'maint.backupSource': 'Использовать локальную резервную копию как источник',
@@ -2815,6 +2829,7 @@ function t(key, values={}) {
 }
 
 const maintenanceErrorKeys = {
+  'Количество строк для удаления изменилось. Повторите предпросмотр.': 'maint.retentionChanged',
   'Недоступна локальная папка резервных копий.': 'maint.backupDirectoryUnavailable',
   'Локальная база ещё не создана.': 'maint.backupDatabaseMissing',
   'Выбранная резервная копия не прошла проверку.': 'maint.backupVerificationFailed',
@@ -5826,69 +5841,112 @@ if ($('cleanup-cancel')) $('cleanup-cancel').onclick = () => {
   toast(t('maint.canceled'));
 };
 
-// Retention: the preview is the same numbers the delete removes, so the button
-// below it is only enabled when the preview is on screen and says something.
 function retentionPolicy() {
-  const days = Number(($('retention-days') || {}).value || 0);
+  const days = $('retention-days');
+  const keep = $('retention-keep');
+  if (!days.reportValidity() || !keep.reportValidity()) return null;
   return {
     include: ['observations', 'results'],
-    max_age_seconds: days > 0 ? Math.round(days * 86400) : null,
-    keep_newest: Number(($('retention-keep') || {}).value || 0),
-    expired_only: !($('retention-expired') || {checked: true}).checked ? false : true,
-    vacuum: !($('retention-vacuum') || {checked: false}).checked
+    max_age_seconds: days.valueAsNumber > 0 ? days.valueAsNumber * 86400 : null,
+    keep_newest: keep.valueAsNumber,
+    expired_only: $('retention-expired').checked,
+    vacuum: $('retention-vacuum').checked
   };
 }
 
-if ($('retention-preview')) $('retention-preview').onclick = async () => {
-  const button = $('retention-preview');
-  button.disabled = true;
-  try {
-    const preview = await api('/api/maintenance/retention-preview', retentionPolicy());
-    const box = $('retention-preview-box');
-    if (box) box.hidden = false;
-    const list = $('retention-preview-list');
-    if (list) {
-      const targets = preview.targets || [];
-      list.innerHTML = targets.length
-        ? targets.map(item => `<div class="maint-row">
-            <span class="maint-name">${esc(item.table)} · ${esc(item.time_column)}</span>
-            <span class="maint-size">${esc(fmt(item.rows))}</span>
-          </div>`).join('')
-        : `<p class="hint">${esc(t('maint.retentionNothing'))}</p>`;
-    }
-    const total = $('retention-preview-total');
-    if (total) total.textContent = t('maint.retentionTotal', {
-      rows: fmt(preview.total_rows), size: humanBytes(preview.target_bytes),
-      total: humanBytes(preview.database_bytes)
-    });
-    const apply = $('retention-apply');
-    if (apply) apply.disabled = !preview.total_rows;
-  } catch (error) {
-    toast(error.message, true);
-  } finally {
-    button.disabled = false;
-  }
-};
+function setupRetention() {
+  const previewButton = $('retention-preview');
+  const applyButton = $('retention-apply');
+  const box = $('retention-preview-box');
+  if (!previewButton || !applyButton || !box) return;
+  let policy = null;
+  let selection = null;
 
-if ($('retention-apply')) $('retention-apply').onclick = async () => {
-  const button = $('retention-apply');
-  button.disabled = true;
-  try {
-    const report = await api('/api/maintenance/retention', retentionPolicy());
-    const rows = Object.values(report.deleted || {}).reduce((sum, value) => sum + (Number(value) || 0), 0);
-    toast(t('maint.retentionDone', {
-      rows: fmt(rows), before: humanBytes(report.database_bytes_before),
-      after: humanBytes(report.database_bytes_after)
-    }));
-    const box = $('retention-preview-box');
-    if (box) box.hidden = true;
-    await poll();
-  } catch (error) {
-    toast(error.message, true);
-  } finally {
-    button.disabled = false;
+  function invalidate() {
+    policy = null;
+    selection = null;
+    box.hidden = true;
+    applyButton.disabled = true;
   }
-};
+  for (const id of ['retention-days', 'retention-keep', 'retention-expired', 'retention-vacuum']) {
+    $(id).addEventListener('input', invalidate);
+    $(id).addEventListener('change', invalidate);
+  }
+
+  previewButton.onclick = async () => {
+    if (previewButton.disabled) return;
+    invalidate();
+    const request = retentionPolicy();
+    if (!request) return;
+    policy = request;
+    previewButton.disabled = true;
+    try {
+      const preview = await api('/api/maintenance/retention-preview', request);
+      if (request !== policy) return;
+      const history = preview.source_history || {};
+      const items = [
+        ...preview.targets,
+        {table: 'source_generation', rows: history.generations},
+        {table: 'source_generation_entry', rows: history.entries},
+        {table: 'source_observation', rows: history.observations}
+      ].filter(item => item.rows > 0);
+      const rows = items.reduce((sum, item) => sum + item.rows, 0);
+      const label = table => t('maint.table.' + table);
+      const list = $('retention-preview-list');
+      const total = $('retention-preview-total');
+      if (!preview.runnable) {
+        list.textContent = '';
+        total.textContent = preview.blocked.map(item => t('maint.retentionBlocked', {
+          table: label(item.table), refs: item.by.map(label).join(', ')
+        })).join(' ');
+      } else {
+        list.innerHTML = items.map(item => `<div class="maint-row">
+          <span class="maint-name">${esc(label(item.table))}</span>
+          <span class="maint-size">${esc(fmt(item.rows))}</span>
+        </div>`).join('');
+        total.textContent = rows
+          ? t('maint.retentionTotal', {rows: fmt(rows)})
+          : t('maint.retentionNothing');
+        selection = {
+          preview_now: preview.now,
+          preview_counts: Object.fromEntries(items.map(item => [item.table, item.rows]))
+        };
+        applyButton.disabled = !rows;
+      }
+      box.hidden = false;
+    } catch (error) {
+      if (request === policy) {
+        invalidate();
+        toast(error.message, true);
+      }
+    } finally {
+      previewButton.disabled = false;
+    }
+  };
+
+  applyButton.onclick = async () => {
+    if (applyButton.disabled || !policy) return;
+    const request = policy;
+    const plan = selection;
+    invalidate();
+    if (JSON.stringify(retentionPolicy()) !== JSON.stringify(request)) return;
+    previewButton.disabled = true;
+    try {
+      const report = await api('/api/maintenance/retention', {...request, ...plan});
+      const rows = Object.values(report.deleted).reduce((sum, value) => sum + value, 0);
+      toast(t('maint.retentionDone', {
+        rows: fmt(rows), before: humanBytes(report.database_bytes_before),
+        after: humanBytes(report.database_bytes_after)
+      }));
+      await poll();
+    } catch (error) {
+      toast(error.message, true);
+    } finally {
+      previewButton.disabled = false;
+    }
+  };
+}
+setupRetention();
 
 let localBackups = [];
 let backupNotice = null;

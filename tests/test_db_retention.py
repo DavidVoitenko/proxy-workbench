@@ -112,6 +112,38 @@ class RetentionTests(unittest.TestCase):
         self.assertEqual(self.count('results'), 3)
         self.assertEqual(report.freed_bytes, 0)
 
+    def test_retained_result_blocks_removing_its_measurement_before_any_delete(self):
+        self.seed()
+        self.conn.execute("UPDATE results SET observation_id='obs-3' WHERE access_id='acc-1'")
+        policy = db.RetentionPolicy(max_age_seconds=HOUR)
+        preview = db.retention_preview(self.conn, policy, now=self.now)
+        self.assertFalse(preview.runnable())
+        self.assertEqual(preview.blocked_by('observations'), ('results',))
+        with self.assertRaisesRegex(db.RetentionError, 'results still point'):
+            db.apply_retention(self.conn, policy, now=self.now)
+        self.assertEqual(self.count('results'), 6)
+        self.assertEqual(self.count('observations'), 4)
+        self.assertFalse(self.conn.in_transaction)
+
+        # Once the linked result expires both sides can be removed.
+        report = db.apply_retention(self.conn, policy, now=self.now + HOUR)
+        self.assertEqual(dict(report.deleted), {'results': 5, 'observations': 4})
+
+    def test_failure_deleting_history_rolls_back_the_whole_cleanup(self):
+        self.seed()
+        self.conn.executemany(
+            "INSERT INTO source_generation(source_id,state,created_at,record_count)"
+            " VALUES ('fixture','complete',?,0)", [(i,) for i in range(5)])
+        self.conn.execute("CREATE TRIGGER interrupt_cleanup BEFORE DELETE ON source_generation"
+                          " WHEN (SELECT count(*) FROM source_generation) = 4"
+                          " BEGIN SELECT RAISE(ABORT, 'interrupted'); END")
+        with self.assertRaisesRegex(db.RetentionError, 'interrupted'):
+            db.apply_retention(self.conn, db.RetentionPolicy(max_age_seconds=HOUR), now=self.now)
+        self.assertFalse(self.conn.in_transaction)
+        self.assertEqual(self.count('results'), 6)
+        self.assertEqual(self.count('observations'), 4)
+        self.assertEqual(self.count('source_generation'), 5)
+
     def test_max_age_alone_keeps_rows_that_are_not_expired_yet(self):
         self.seed()
         policy = db.RetentionPolicy(max_age_seconds=4 * HOUR, expired_only=False)

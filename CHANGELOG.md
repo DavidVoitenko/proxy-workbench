@@ -11,6 +11,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Fixed
 
+- Database cleanup previews include source history and explain blocked deletions. Editing the options requires a fresh preview. SQLite rolls back all deletions together on error, and compaction follows the checkbox.
 - Saved result views restore the collection, quick filter, countries and hosting preference and open on the first page.
 - Apple Silicon builds in CI and release workflows use the macOS 15 runner.
 

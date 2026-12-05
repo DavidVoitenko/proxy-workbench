@@ -2022,10 +2022,8 @@ def _retention_targets(conn, policy, now):
     promises never to have.  So the preview reports the block and the apply
     refuses on the same computed fact.
 
-    The blockers are read against the tables the plan has already *scheduled*,
-    not against the tables that happened to delete a row: a referrer that the
-    policy already emptied is not an obstacle, and a referrer with nothing to
-    delete never blocked anything to begin with.
+    A scheduled result table may retain rows referencing observations matched
+    by the policy. Check the references that would survive its deletion.
     """
     targets, blocked, total = [], {}, 0
     present = [name for name in policy.include if _table_exists(conn, name)]
@@ -2042,7 +2040,17 @@ def _retention_targets(conn, policy, now):
                 f"SELECT min({_ident(column)}), max({_ident(column)}) FROM {_ident(table)}"
                 f" WHERE {where}").fetchone()
             oldest, newest = bounds[0], bounds[1]
-        blockers = tuple(sorted(_referrers(conn, table) - scheduled))
+        referrers = _referrers(conn, table)
+        remaining = referrers - scheduled
+        if rows and table == "observations" and "results" in referrers & scheduled:
+            result_filter = _retention_predicate("results", policy, now) or "0"
+            held = conn.execute(
+                f"SELECT 1 FROM results WHERE ({result_filter}) IS NOT TRUE"
+                f" AND observation_id IN (SELECT id FROM observations WHERE {where}) LIMIT 1"
+            ).fetchone()
+            if held:
+                remaining.add("results")
+        blockers = tuple(sorted(remaining))
         if rows and blockers:
             # A referrer the policy did not empty still holds these rows, so the
             # plan cannot remove them.  Count them as zero -- the number the preview
@@ -2153,6 +2161,16 @@ def prune_source_history(conn, *, keep_generations=None, keep_observations=None,
     ``source_ids`` limits the work to those sources -- the collector passes the
     one it just wrote.  Returns ``{"generations", "entries", "observations"}``.
     """
+    if conn.in_transaction:
+        raise DbError(E_MIGRATION_FAILED, "prune_source_history needs a connection outside a transaction")
+
+    return _prune_source_history(conn, keep_generations, keep_observations, source_ids, batch)
+
+
+def _prune_source_history(conn, keep_generations=None, keep_observations=None, source_ids=None,
+                          batch=None):
+    # Collection commits in batches. Retention owns a transaction for the entire plan.
+    atomic = conn.in_transaction
     keep_generations = SOURCE_GENERATION_KEEP if keep_generations is None else keep_generations
     keep_observations = SOURCE_OBSERVATION_KEEP if keep_observations is None else keep_observations
     batch = max(1, int(batch or SOURCE_PRUNE_BATCH))
@@ -2161,10 +2179,10 @@ def prune_source_history(conn, *, keep_generations=None, keep_observations=None,
         source_ids = list(dict.fromkeys(source_ids))
         if not source_ids:
             return deleted
-    if conn.in_transaction:
-        raise DbError(E_MIGRATION_FAILED, "prune_source_history needs a connection outside a transaction")
 
     def write(sql, params=()):
+        if atomic:
+            return max(0, conn.execute(sql, params).rowcount)
         conn.execute("BEGIN IMMEDIATE")
         try:
             changed = conn.execute(sql, params).rowcount
@@ -2212,52 +2230,51 @@ def retention_preview(conn, policy=None, *, now=None):
                             blocked, source_history_preview(conn))
 
 
-def apply_retention(conn, policy=None, *, now=None, vacuum=False):
-    """Delete what :func:`retention_preview` reported, one transaction per table.
+def _history_counts(history):
+    return {table: history[key] for table, key in (
+        ("source_generation_entry", "entries"), ("source_generation", "generations"),
+        ("source_observation", "observations")) if history.get(key)}
 
-    Row counts and the size before/after come back in the report, so a caller can
-    show what happened instead of a promise made before the fact.  The refusal
-    comes from the preview's own ``blocked`` map, so what this function removes and
-    what the preview promised are the same two lists read from one computation.
-    """
+
+def apply_retention(conn, policy=None, *, now=None, vacuum=False, expected_counts=None):
+    """Recompute the plan under the write lock and delete its rows atomically."""
     policy = policy or RetentionPolicy()
     now = _now(now)
     before = database_bytes(_database_file(conn))
-    preview = retention_preview(conn, policy, now=now)
-    blocked = {name: blockers for name, blockers, _rows in preview.blocked}
     deleted = []
-    for table, _column, rows, _oldest, _newest in preview.targets:
-        # A table the plan could not free is refused before anything is deleted, and
-        # the refusal comes from the preview's own map -- the same computed fact the
-        # caller already saw, so a cleanup never fails on something the preview did
-        # not warn about.
-        blockers = blocked.get(table)
-        if blockers and preview.blocked_rows(table):
-            raise RetentionError(
-                E_MIGRATION_FAILED,
-                f"cannot delete from {table}: {', '.join(blockers)} still point at it;"
-                f" add {' or '.join(blockers)} to include")
-        delete, where = _retention_sql(table, policy, now)
-        if where is None or not rows:
-            continue
+    if conn.in_transaction:
+        raise RetentionError(E_MIGRATION_FAILED, "retention needs a connection outside a transaction")
+    try:
         conn.execute("BEGIN IMMEDIATE")
-        try:
-            conn.execute(delete)
-            conn.execute("COMMIT")
-        except sqlite3.Error as exc:
+        preview = retention_preview(conn, policy, now=now)
+        if expected_counts is not None:
+            counts = {table: rows for table, _, rows, _, _ in preview.targets if rows}
+            counts.update(_history_counts(preview.source_history))
+            if counts != expected_counts:
+                raise RetentionError("E_RETENTION_CHANGED",
+                                     "The number of rows selected for deletion has changed. Run the preview again.")
+        for table, blockers, _rows in preview.blocked:
+            raise RetentionError(E_MIGRATION_FAILED,
+                                 f"cannot delete from {table}: {', '.join(blockers)} still point at it")
+        for table, _column, rows, _oldest, _newest in preview.targets:
+            if rows:
+                delete, _where = _retention_sql(table, policy, now)
+                deleted.append((table, conn.execute(delete).rowcount))
+        deleted.extend(_history_counts(_prune_source_history(conn)).items())
+        conn.execute("COMMIT")
+    except sqlite3.Error as exc:
+        raise RetentionError(E_MIGRATION_FAILED, str(exc)) from exc
+    finally:
+        if conn.in_transaction:
             conn.execute("ROLLBACK")
-            raise RetentionError(E_MIGRATION_FAILED, str(exc)) from exc
-        deleted.append((table, rows))
-    # Source generations are bounded by count, so the same cleanup that ages
-    # measurements out also trims a history an older version let grow.
-    history = prune_source_history(conn)
-    for table, key in (("source_generation_entry", "entries"), ("source_generation", "generations"),
-                       ("source_observation", "observations")):
-        if history[key]:
-            deleted.append((table, history[key]))
     vacuumed = False
     if vacuum and deleted:
-        conn.execute("VACUUM")
+        try:
+            conn.execute("VACUUM")
+        except sqlite3.Error as exc:
+            count = sum(rows for _, rows in deleted)
+            raise RetentionError(E_MIGRATION_FAILED,
+                                 f"{count} rows deleted, compaction failed: {exc}") from exc
         vacuumed = True
     after = database_bytes(_database_file(conn))
     # DELETE may only make pages reusable; it need not shrink the file, and

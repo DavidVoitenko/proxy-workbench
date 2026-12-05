@@ -49,6 +49,58 @@ def run(source, body, prelude=PRELUDE):
     return ws.node_ok(prelude + '\n' + source + '\n' + wrapped)
 
 
+class RetentionTests(unittest.TestCase):
+    def test_history_only_preview_is_bound_to_the_current_settings(self):
+        source = ws.js_slice('function retentionPolicy()', 'setupRetention();')
+        run(source, """
+const assert = require('node:assert/strict');
+const fields = {};
+globalThis.__lookup = id => fields[id] ||= {
+  addEventListener(name, handler) { this[name] = handler; },
+  reportValidity() { return true; },
+  checked: false, valueAsNumber: 1
+};
+const apply = $('retention-apply');
+const preview = $('retention-preview');
+const vacuum = $('retention-vacuum');
+const box = $('retention-preview-box');
+setupRetention();
+const counts = {runnable: true, now: 123, targets: [], total_rows: 0,
+  source_history: {keep_generations: 3, generations: 2, entries: 12, observations: 1}};
+let resolve;
+globalThis.__api = () => new Promise(done => { resolve = done; });
+const pending = preview.onclick();
+$('retention-days').input();
+resolve(counts);
+await pending;
+assert.ok(box.hidden && apply.disabled);
+globalThis.__api = async () => counts;
+await preview.onclick();
+assert.equal($('retention-preview-total').textContent, '15');
+assert.ok(!apply.disabled);
+assert.equal(retentionPolicy().vacuum, false);
+vacuum.checked = true;
+vacuum.change();
+assert.ok(box.hidden && apply.disabled);
+await preview.onclick();
+let requests = [];
+globalThis.__api = async (url, body) => { requests.push(body); throw Error('interrupted'); };
+await apply.onclick();
+await apply.onclick();
+assert.ok(apply.disabled);
+assert.equal(requests.length, 1);
+assert.equal(requests[0].preview_now, counts.now);
+assert.deepEqual(requests[0].preview_counts, {
+  source_generation: 2, source_generation_entry: 12, source_observation: 1
+});
+assert.equal(requests[0].vacuum, true);
+globalThis.__api = async () => ({...counts, runnable: false,
+  blocked: [{table: 'observations', by: ['results']}]});
+await preview.onclick();
+assert.ok(apply.disabled);
+""", PRELUDE.replace('=> String(key).replace', '=> values.rows || String(key).replace'))
+
+
 class DownloadTests(unittest.TestCase):
     """Defect 21: picker inside the activation, one close, cancel is not an error."""
 

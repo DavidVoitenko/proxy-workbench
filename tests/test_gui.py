@@ -75,6 +75,55 @@ class GuiTests(unittest.TestCase):
         settings['targets'][0]['headers'] = ['wrong']
         self.assertEqual(self.client.post('/api/settings', json=settings).status_code, 400)
 
+    def test_maintenance_retention_uses_preview_cutoff(self):
+        route = '/api/maintenance/retention'
+        source = self.server.app.data / gui.schema.DB_FILENAME
+        with closing(p.open_db(source)) as conn:
+            for port, expiry in ((8010, 999), (8011, 1001)):
+                store_result(conn, ('fixture', f'http://192.0.2.1:{port}', {}),
+                             checked_at=900, valid_until=expiry)
+            conn.commit()
+        for payload in ({'max_age_seconds': 'NaN'}, {'keep_newest': 1.5}, {'expired_only': 'false'}):
+            self.assertEqual(self.client.post(route + '-preview', json=payload).status_code, 400)
+        self.assertEqual(self.client.post(route, json={'preview_now': 'NaN'}).status_code, 400)
+        policy = dict(include=['observations', 'results'], expired_only=True, vacuum=False)
+        with mock.patch.object(gui.schema, '_now', return_value=1000.0):
+            response = self.client.post(route + '-preview', json=policy)
+            self.assertEqual(response.status_code, 200, response.text)
+            preview = response.json()
+            self.assertEqual(preview['total_rows'], 1)
+        self.assertEqual(self.client.get(route + '-preview').json()['total_rows'], 2)
+        response = self.client.post(route, json=dict(policy, preview_now=preview['now']))
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()['deleted'], {'results': 1})
+        self.assertFalse(response.json()['vacuumed'])
+        self.assertEqual(self.client.get(route + '-preview').json()['total_rows'], 1)
+
+    def test_maintenance_retention_rejects_changed_history_counts(self):
+        route = '/api/maintenance/retention'
+        source = self.server.app.data / gui.schema.DB_FILENAME
+        insert = ("INSERT INTO source_generation(source_id,state,created_at,record_count)"
+                  " VALUES ('fixture','complete',?,0)")
+        with closing(p.open_db(source)) as conn:
+            store_result(conn, ('fixture', 'http://192.0.2.1:8010', {}), checked_at=900, valid_until=999)
+            conn.executemany(insert, [(i,) for i in range(4)])
+            conn.commit()
+            preview = self.client.post(route + '-preview', json={}).json()
+            self.assertEqual(preview['total_rows'], 1)
+            self.assertEqual(preview['source_history']['generations'], 1)
+            counts = {'results': 1, 'source_generation': 1}
+            conn.execute(insert, (4,))
+            conn.commit()
+            response = self.client.post(route, json={'preview_now': preview['now'], 'preview_counts': counts})
+            self.assertEqual(response.status_code, 400)
+            self.assertIn('Повторите предпросмотр', response.json()['error'])
+            self.assertEqual(conn.execute('SELECT count(*) FROM results').fetchone()[0], 1)
+            self.assertEqual(conn.execute('SELECT count(*) FROM source_generation').fetchone()[0], 5)
+            fresh = self.client.post(route + '-preview', json={}).json()
+            counts['source_generation'] = fresh['source_history']['generations']
+            response = self.client.post(route, json={'preview_now': fresh['now'], 'preview_counts': counts})
+            self.assertEqual(response.json()['deleted'], {'results': 1, 'source_generation': 2})
+
     def test_maintenance_backup_round_trip(self):
         route = '/api/maintenance/'
         data = self.server.app.data
