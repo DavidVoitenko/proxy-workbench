@@ -2,6 +2,12 @@
 
 The format follows Keep a Changelog and semantic versioning.
 
+## [Unreleased]
+
+### Added
+
+- Browser Back and Forward now move between workspace sections, and screen readers announce the current section in the sidebar.
+
 ## [3.0.4] — 2026-09-28
 
 ### Fixed

@@ -3081,12 +3081,36 @@ async function api(path, body, opts) {
 }
 
 function showTab(name) {
+  // Record the departure before switching pages so the browser can restore scroll.
+  if (tabFromLocation() !== name) history.pushState(null, '', '#' + name);
+  else if (window.location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  renderTab(name);
+  window.scrollTo({top: 0, behavior: 'instant'});
+}
+
+function tabFromLocation() {
+  const name = window.location.hash.slice(1);
+  return Array.from(document.querySelectorAll('.nav')).some(node => node.dataset.tab === name) ? name : 'scan';
+}
+
+function restoreTabFromLocation() {
+  const name = tabFromLocation();
+  if (name !== currentTab) renderTab(name);
+}
+
+function renderTab(name) {
+  if (name !== currentTab) {
+    document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+  }
   currentTab = name;
   document.querySelectorAll('.page').forEach(node => {
     node.classList.toggle('active', node.id === 'page-' + name);
   });
   document.querySelectorAll('.nav').forEach(node => {
-    node.classList.toggle('active', node.dataset.tab === name);
+    const active = node.dataset.tab === name;
+    node.classList.toggle('active', active);
+    if (active) node.setAttribute('aria-current', 'page');
+    else node.removeAttribute('aria-current');
   });
   const activePage = document.getElementById('page-' + name);
   if (activePage) {
@@ -3096,7 +3120,6 @@ function showTab(name) {
   }
   const label = $('page-label');
   if (label) label.textContent = t('nav.' + name) || name;
-  window.scrollTo({top: 0, behavior: 'instant'});
   if (name === 'results') loadResults();
   if (name === 'sources' && typeof reloadCatalog === 'function') reloadCatalog();
   if (name === 'pools') {
@@ -3110,11 +3133,10 @@ function showTab(name) {
     if (typeof loadDesktop === 'function') loadDesktop();
   }
   if (name === 'keys' && typeof loadKeys === 'function') loadKeys();
-  if (window.location.hash !== '#' + name) {
-    try { history.replaceState(null, '', '#' + name); } catch (error) { /* older engines */ }
-  }
 }
 
+window.addEventListener('popstate', restoreTabFromLocation);
+window.addEventListener('hashchange', restoreTabFromLocation);
 
 document.querySelectorAll('[data-tab]').forEach(node => node.onclick = () => showTab(node.dataset.tab));
 document.querySelectorAll('[data-go]').forEach(node => {
@@ -5599,12 +5621,9 @@ async function details(summary) {
   }
   try {
     const row = await api('/api/result-detail?proxy=' + encodeURIComponent(summary.proxy));
-    if (seq !== detailsRequestSeq) return; // a newer click already superseded this response
+    if (seq !== detailsRequestSeq || !dlg?.open) return;
     detailRow = row;
     renderDetails(row);
-    if (dlg && typeof dlg.showModal === 'function' && !dlg.open) {
-      dlg.showModal();
-    }
   } catch (error) {
     toast(error.message, true);
   }
@@ -10154,8 +10173,5 @@ if (initToast) {
   // The terminal prints `{url}#keys` so a user who launched the application with
   // no arguments lands on the page where the first key is issued.  The other
   // deep links work the same way.
-  const wanted = String(window.location.hash || '').replace(/^#/, '');
-  if (wanted && document.querySelector(`.nav[data-tab="${CSS.escape(wanted)}"]`)) {
-    showTab(wanted);
-  }
+  restoreTabFromLocation();
 })();

@@ -24,6 +24,7 @@ class TabNavigationTests(unittest.TestCase):
 let currentTab = 'scan';
 const t = key => key;
 const calls = [];
+const assert = require('node:assert/strict');
 const pageNames = """ + json.dumps(expected) + r""";
 const mkClassList = () => {
   const names = new Set();
@@ -31,7 +32,10 @@ const mkClassList = () => {
     add(name) {names.add(name);}, remove(name) {names.delete(name);}, contains(name) {return names.has(name);}};
 };
 const pages = pageNames.map(name => ({id: 'page-' + name, classList: mkClassList(), offsetWidth: 1}));
-const navs = pageNames.map(name => ({dataset: {tab: name}, classList: mkClassList()}));
+const navs = pageNames.map(name => ({
+  dataset: {tab: name}, classList: mkClassList(),
+  setAttribute(key, value) {this[key] = value;}, removeAttribute(key) {delete this[key];}
+}));
 const label = {textContent: ''};
 const document = {
   querySelectorAll(selector) {
@@ -43,8 +47,13 @@ const document = {
   getElementById(id) {return id === 'page-label' ? label : pages.find(page => page.id === id);}
 };
 const $ = id => document.getElementById(id);
-const window = {location: {hash: ''}, scrollTo() {}};
-const history = {replaceState(_state, _title, hash) {window.location.hash = hash;}};
+const listeners = {};
+const entries = [''];
+const window = {location: {hash: ''}, scrollTo() {}, addEventListener(key, fn) {listeners[key] = fn;}};
+const history = {
+  pushState(_state, _title, hash) {entries.push(hash); window.location.hash = hash;},
+  replaceState(_state, _title, hash) {entries[entries.length - 1] = hash; window.location.hash = hash;}
+};
 function loadResults() {calls.push('results');}
 function reloadCatalog() {calls.push('catalog');}
 function loadPools() {calls.push('pools');}
@@ -59,9 +68,29 @@ const results = [];
 for (const nav of navs) {
   calls.length = 0;
   nav.onclick();
+  assert.deepEqual(navs.filter(item => item['aria-current'] === 'page'), [nav]);
   results.push({tab: nav.dataset.tab, active: pages.filter(page => page.classList.contains('active')).map(page => page.id),
     label: label.textContent, hash: window.location.hash, loaders: [...calls]});
 }
+navs.at(-1).onclick();
+assert.deepEqual(entries, pageNames.map(name => '#' + name));
+// The browser can emit both events for a single traversal.
+calls.length = 0;
+window.location.hash = entries[1];
+listeners.popstate();
+listeners.hashchange();
+assert.deepEqual(calls, ['results']);
+assert.equal(currentTab, 'results');
+window.location.hash = '';
+listeners.popstate();
+assert.equal(currentTab, 'scan');
+window.location.hash = '#help';
+listeners.hashchange();
+assert.equal(currentTab, 'help');
+window.location.hash = '#unknown';
+listeners.hashchange();
+assert.equal(currentTab, 'scan');
+assert.equal(entries.length, pageNames.length);
 process.stdout.write(JSON.stringify(results));
 """
         results = json.loads(ws.node_ok(script))
