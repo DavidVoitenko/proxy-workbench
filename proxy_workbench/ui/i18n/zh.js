@@ -1,6 +1,11 @@
 (function () {
   const dict = {
     'lang.currentName': '中文',
+    'finder.open': '查找工具',
+    'finder.title': '查找工具',
+    'finder.placeholder': '搜索工具和板块…',
+    'finder.empty': '没有匹配的工具或板块',
+    'finder.shortcut': '打开工具查找（{shortcut}）',
     'help.btnScan': '开始代理搜索',
     'help.btnGateway': '本地网关',
     'help.btnMobile': '移动端与客户端',

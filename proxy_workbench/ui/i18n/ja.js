@@ -1,6 +1,11 @@
 (function () {
   const dict = {
     'lang.currentName': '日本語',
+    'finder.open': 'ツールを探す',
+    'finder.title': 'ツールを探す',
+    'finder.placeholder': 'ツールやセクションを検索…',
+    'finder.empty': '一致するツールやセクションはありません',
+    'finder.shortcut': 'ツール検索を開く（{shortcut}）',
     'help.btnScan': 'プロキシ検索を開始',
     'help.btnGateway': 'ローカルゲートウェイ',
     'help.btnMobile': 'モバイルとクライアント',

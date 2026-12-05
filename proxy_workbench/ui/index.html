@@ -167,6 +167,12 @@
         <b id="page-label">Scan</b>
       </div>
       <div class="header-actions">
+        <button type="button" class="button light" id="open-tool-finder" aria-haspopup="dialog" aria-controls="tool-finder"
+                aria-keyshortcuts="Control+K Meta+K" data-i18n-aria-label="finder.open" aria-label="Find a tool">
+          <span aria-hidden="true">🔍</span>
+          <span class="tool-finder-label" data-i18n="finder.open">Find a tool</span>
+          <kbd class="tool-finder-label text-muted" id="tool-finder-shortcut" aria-hidden="true">Ctrl+K</kbd>
+        </button>
         <button class="button light" id="theme-toggle" aria-label="Switch to light theme">☀ Light theme</button>
         <button class="button light" id="lang-toggle" aria-label="Switch interface to Russian">RU</button>
         <div class="local-badge"><span class="dot"></span> <span data-i18n="header.localBadge">LOCAL APP</span></div>
@@ -796,14 +802,14 @@
             <button type="button" class="view-tab" data-view="all" aria-pressed="false"><span data-i18n="view.all">All</span> <span class="view-count">0</span></button>
           </div>
           <div class="view-tools">
-            <select id="saved-views" class="compact-select" data-i18n-aria-label="results.views" aria-label="Saved views"></select>
+            <select id="saved-views" data-tool-destination class="compact-select" data-i18n-aria-label="results.views" aria-label="Saved views"></select>
             <button type="button" class="button light chip" id="save-view" data-i18n="results.viewSave">Save view</button>
             <button type="button" class="button light chip" id="delete-view" data-i18n="common.delete">Delete</button>
             <div class="columns-wrap">
-              <button type="button" class="button light chip" id="columns-toggle" aria-haspopup="true" aria-expanded="false" data-i18n="results.columns">Columns</button>
+              <button type="button" class="button light chip" id="columns-toggle" data-tool-destination aria-haspopup="true" aria-expanded="false" data-i18n="results.columns">Columns</button>
               <div class="columns-menu hidden" id="columns-menu" role="group" data-i18n-aria-label="results.columns" aria-label="Columns"></div>
             </div>
-            <button type="button" class="button light chip" id="open-matrix" data-i18n="results.matrix">Targets matrix</button>
+            <button type="button" class="button light chip" id="open-matrix" data-tool-destination data-i18n="results.matrix">Targets matrix</button>
             <button class="button light compact" id="refresh-results">
               <span>↻</span> <span data-i18n="results.refresh">Refresh</span>
             </button>
@@ -1003,7 +1009,7 @@
       <!-- Recent actions and undo -->
       <section class="card history-card" id="history-card">
         <div class="history-head">
-          <strong data-i18n="results.history">Recent actions</strong>
+          <strong data-tool-destination data-i18n="results.history">Recent actions</strong>
           <button type="button" class="button text chip" id="history-undo-last" disabled data-i18n="results.undo">Undo</button>
         </div>
         <div class="history-list" id="history-list"></div>
@@ -1142,7 +1148,7 @@
         <!-- Connection path: pool -> client -> fields -> route control -> disconnect -->
       <div class="card connect-card" id="connect-card" role="region" data-i18n-aria-label="connect.title" aria-label="Connection path">
         <div class="connect-head">
-          <strong data-i18n="connect.title">Connection path</strong>
+          <strong data-tool-destination data-i18n="connect.title">Connection path</strong>
           <span class="connect-lan" id="connect-lan"></span>
         </div>
         <ol class="connect-steps">
@@ -1944,7 +1950,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <p class="hint" id="keys-bootstrap-note"></p>
       </section>
 
-      <section class="card" id="keys-secret-card" hidden>
+      <section class="card" id="keys-secret-card" data-tool-exclude hidden>
         <div class="card-title">
           <div class="geo-title-wrap">
             <span class="code-editor-badge" style="background:rgba(220,80,80,.16);color:#e35d5d;">SECRET</span>
@@ -2385,7 +2391,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <p class="hint" data-i18n="maint.restoreLead">A restore never overwrites the folder you are working in: it writes a copy into a new, empty folder and leaves the current data exactly where it is. The copy goes through SQLite's own backup API, so a database with a write-ahead log is copied consistently.</p>
         <div class="maint-block">
           <div class="card-title">
-            <h3 data-i18n="maint.backupsTitle">Local database backups</h3>
+            <h3 data-i18n="maint.backupsTitle" data-tool-aliases="maint.backupCreate">Local database backups</h3>
             <div class="catalog-head-meta">
               <button type="button" class="button light" id="backup-refresh" data-i18n="common.refresh" aria-controls="restore-backup">Refresh</button>
               <button type="button" class="button primary" id="backup-create" data-i18n="maint.backupCreate">Create backup</button>
@@ -2545,6 +2551,17 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <span data-i18n="footer.tagline">Full sweep · Repeated measurements · Your services</span>
     </footer>
   </main>
+
+  <dialog id="tool-finder" aria-labelledby="tool-finder-title">
+    <div class="dialog-heading">
+      <h2 id="tool-finder-title" data-i18n="finder.title">Find a tool</h2>
+      <button type="button" class="button light" id="close-tool-finder" aria-label="Close" data-i18n-aria-label="common.close">✕</button>
+    </div>
+    <input type="search" class="catalog-search" id="tool-finder-query" autocomplete="off" autofocus
+           data-i18n-aria-label="finder.title" aria-label="Find a tool" data-i18n-placeholder="finder.placeholder" placeholder="Search tools and sections…">
+    <div class="catalog-list" id="tool-finder-results"></div>
+    <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
+  </dialog>
 
   <!-- Modal Dialog: Source scope exclusions -->
   <dialog id="scope-dialog">

@@ -1,6 +1,11 @@
 (function () {
   const dict = {
     'lang.currentName': 'Polski',
+    'finder.open': 'Znajdź narzędzie',
+    'finder.title': 'Znajdź narzędzie',
+    'finder.placeholder': 'Szukaj narzędzi i sekcji…',
+    'finder.empty': 'Brak pasujących narzędzi i sekcji',
+    'finder.shortcut': 'Otwórz wyszukiwanie narzędzi ({shortcut})',
     'help.btnScan': 'Rozpocznij wyszukiwanie proxy',
     'help.btnGateway': 'Lokalny gateway',
     'help.btnMobile': 'Telefon i klienci',

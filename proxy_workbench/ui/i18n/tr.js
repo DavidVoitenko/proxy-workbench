@@ -1,6 +1,11 @@
 (function () {
   const dict = {
     'lang.currentName': 'Türkçe',
+    'finder.open': 'Araç bul',
+    'finder.title': 'Araç bul',
+    'finder.placeholder': 'Araç ve bölüm ara…',
+    'finder.empty': 'Eşleşen araç veya bölüm yok',
+    'finder.shortcut': 'Araç aramasını aç ({shortcut})',
     'help.btnScan': 'Proxy aramasını başlat',
     'help.btnGateway': 'Yerel Gateway',
     'help.btnMobile': 'Mobil ve İstemciler',

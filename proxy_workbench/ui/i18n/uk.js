@@ -1,6 +1,11 @@
 (function () {
   const dict = {
     'lang.currentName': 'Українська',
+    'finder.open': 'Знайти інструмент',
+    'finder.title': 'Знайти інструмент',
+    'finder.placeholder': 'Пошук інструментів і розділів…',
+    'finder.empty': 'Відповідних інструментів і розділів немає',
+    'finder.shortcut': 'Відкрити пошук інструментів ({shortcut})',
     'help.btnScan': 'Почати пошук проксі',
     'help.btnGateway': 'Локальний шлюз',
     'help.btnMobile': 'Мобільні клієнти',
