@@ -24115,3 +24115,21 @@ pre#log,
   width: auto !important;
   min-width: 0 !important;
 }
+
+#tool-finder-results {
+  margin-top: 8px;
+  min-height: 0;
+}
+
+@media (max-width: 680px) {
+  .header-actions #open-tool-finder {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px !important;
+    padding-inline: 0;
+  }
+
+  #open-tool-finder .tool-finder-label {
+    display: none;
+  }
+}

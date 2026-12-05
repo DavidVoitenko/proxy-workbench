@@ -75,6 +75,8 @@ The interface and its local API bind to loopback by default. The headless servic
 | **API Keys** | Issue and manage scoped keys for the authenticated `/v1` control API. Secrets are shown once. |
 | **How it works** | Read setup guidance, investigate empty results and run diagnostics. Create a verified database backup, choose a saved copy and preview its restoration into an empty folder. |
 
+Open **Find a tool** in the header or press **Ctrl+K** (**⌘K** on macOS). Type a tool name such as “backup” in the interface language. Use the arrow keys to choose a match and Enter to jump to it.
+
 The interface has dark and light themes and 12 languages. HTTP(S), SOCKS4, SOCKS5 and IPv6 are supported. Checks can use several target URLs, repeated attempts, status/body/hash conditions, a local denylist, optional DNSBL zones, and an optional anonymity judge. The full options are documented in the [CLI](#-command-line), [gateway](#-rotating-proxy-gateway), and [API](#-local-api-use-the-proxies-from-your-own-code) sections below.
 
 ## 🚀 Quick start

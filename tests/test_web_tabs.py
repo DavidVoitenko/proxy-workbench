@@ -106,5 +106,21 @@ process.stdout.write(JSON.stringify(results));
             self.assertEqual(row['loaders'], loaders[name])
 
 
+class ToolFinderTests(unittest.TestCase):
+    def test_russian_backup_search_matches_existing_section_and_action_labels(self):
+        catalog = ws.js_slice('const messages = {', 'const LANGS = [')
+        scoring = ws.js_slice('function toolSearchText', 'function findToolDestinations')
+        ws.node_ok(catalog + scoring + r"""
+const assert = require('node:assert/strict');
+const lang = 'ru';
+const label = key => messages.ru[key];
+const entry = {title: label('maint.backupsTitle'), page: label('nav.help'), aliases: [label('maint.backupCreate')]};
+const score = value => toolSearchScore(entry, toolSearchText(value).match(/[\p{L}\p{N}]+/gu));
+assert.ok(score('резервная копия') > 0);
+assert.ok(score(entry.title) > score('резервная копия'));
+assert.equal(score('резервная копия вымышленный'), 0);
+""")
+
+
 if __name__ == '__main__':
     unittest.main()

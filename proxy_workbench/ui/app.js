@@ -22,6 +22,11 @@ let resultBusy = false;
 const messages = {
   en: {
     'lang.currentName': 'English',
+    'finder.open': 'Find a tool',
+    'finder.title': 'Find a tool',
+    'finder.placeholder': 'Search tools and sections…',
+    'finder.empty': 'No matching tools or sections',
+    'finder.shortcut': 'Open tool finder ({shortcut})',
     'help.btnScan': 'Start proxy search',
     'help.btnGateway': 'Local Gateway',
     'help.btnMobile': 'Mobile & Clients',
@@ -1344,6 +1349,11 @@ const messages = {
   },
   ru: {
     'lang.currentName': 'Русский язык',
+    'finder.open': 'Найти инструмент',
+    'finder.title': 'Найти инструмент',
+    'finder.placeholder': 'Поиск инструментов и разделов…',
+    'finder.empty': 'Подходящих инструментов и разделов нет',
+    'finder.shortcut': 'Открыть поиск инструментов ({shortcut})',
     'help.btnScan': 'Начать поиск прокси',
     'help.btnGateway': 'Локальный шлюз',
     'help.btnMobile': 'Для телефона и Telegram',
@@ -3188,6 +3198,141 @@ function renderTab(name) {
     if ($('restore-backup')) loadBackups();
   }
   if (name === 'keys' && typeof loadKeys === 'function') loadKeys();
+}
+
+function toolSearchText(value) {
+  return value.normalize('NFKD').toLocaleLowerCase(lang).replace(/\p{M}/gu, '');
+}
+
+function toolSearchScore(entry, terms) {
+  const heading = toolSearchText(entry.title);
+  const labels = toolSearchText([entry.title, entry.page, ...entry.aliases].join(' '));
+  const matches = term => {
+    // Match common Cyrillic case endings when section and button labels differ.
+    const stem = term.replace(/^([а-я]{4,}?)(?:ая|яя|ую|юю|ый|ие|ые|ой|ей|[аяиюыо])$/u, '$1');
+    return labels.includes(term) || labels.includes(stem);
+  };
+  if (!terms.every(matches)) return 0;
+  if (heading === terms.join(' ')) return 4;
+  if (terms.every(term => heading.includes(term))) return 3;
+  return entry.overview ? 2 : 1;
+}
+
+function findToolDestinations() {
+  const entries = [];
+  for (const nav of document.querySelectorAll('.nav[data-tab]')) {
+    const tab = nav.dataset.tab;
+    const page = t('nav.' + tab);
+    for (const target of $('page-' + tab).querySelectorAll('h1, h2, h3, summary, [data-tool-destination]')) {
+      if (target.closest('[hidden], .hidden, [data-tool-exclude]')) continue;
+      const key = target.dataset.i18n || target.dataset.i18nAriaLabel || target.querySelector('[data-i18n]')?.dataset.i18n;
+      if (!key) continue;
+      const aliases = (target.dataset.toolAliases || '').split(/\s+/).filter(Boolean).map(key => t(key));
+      entries.push({tab, page, title: t(key), target, aliases, overview: target.matches('h1')});
+    }
+  }
+  return entries;
+}
+
+function setupToolFinder() {
+  const dialog = $('tool-finder');
+  const opener = $('open-tool-finder');
+  const close = $('close-tool-finder');
+  const query = $('tool-finder-query');
+  const results = $('tool-finder-results');
+  const empty = $('tool-finder-empty');
+  let entries = [];
+  let returnFocus;
+
+  function openDestination(entry) {
+    returnFocus = null;
+    dialog.close();
+    showTab(entry.tab);
+    for (let details = entry.target.closest('details'); details; details = details.parentElement.closest('details')) {
+      details.open = true;
+    }
+    if (!entry.target.matches('summary, button, select, [tabindex]')) entry.target.tabIndex = -1;
+    entry.target.focus({preventScroll: true});
+    entry.target.scrollIntoView({block: 'center', behavior: 'instant'});
+  }
+
+  function renderMatches() {
+    const terms = toolSearchText(query.value).match(/[\p{L}\p{N}]+/gu) || [];
+    const matches = terms.length
+      ? entries.map(entry => ({entry, score: toolSearchScore(entry, terms)}))
+        .filter(match => match.score).sort((a, b) => b.score - a.score).map(match => match.entry)
+      : entries.filter(entry => entry.overview);
+    results.replaceChildren(...matches.map(entry => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'lang-menu-item';
+      const title = document.createElement('span');
+      title.textContent = entry.title;
+      button.append(title);
+      if (entry.page !== entry.title) {
+        const page = document.createElement('small');
+        page.className = 'lang-menu-code';
+        page.textContent = entry.page;
+        button.append(page);
+      }
+      button.onclick = () => openDestination(entry);
+      return button;
+    }));
+    empty.hidden = matches.length > 0;
+    results.scrollTop = 0;
+  }
+
+  function open(from) {
+    if (dialog.open || document.querySelector('dialog[open]')) return;
+    returnFocus = from;
+    entries = findToolDestinations();
+    query.value = '';
+    renderMatches();
+    dialog.showModal();
+    query.focus();
+  }
+
+  opener.onclick = () => open(opener);
+  close.onclick = () => dialog.close();
+  dialog.addEventListener('close', () => {
+    if (returnFocus?.isConnected) returnFocus.focus({preventScroll: true});
+    returnFocus = null;
+  });
+  query.addEventListener('input', renderMatches);
+  dialog.addEventListener('keydown', event => {
+    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Tab') {
+      const last = results.lastElementChild || query;
+      if (event.target === (event.shiftKey ? close : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : close).focus();
+      }
+      return;
+    }
+    if (event.shiftKey) return;
+    if (event.target === query && event.key === 'Enter' && results.firstElementChild) {
+      event.preventDefault();
+      results.firstElementChild.click();
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    let next;
+    if (event.target === query) {
+      next = event.key === 'ArrowDown' ? results.firstElementChild : results.lastElementChild;
+    } else if (event.target.parentElement === results) {
+      next = (event.key === 'ArrowDown' ? event.target.nextElementSibling : event.target.previousElementSibling) || query;
+    }
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey)) return;
+    if (event.code !== 'KeyK' && event.key.toLowerCase() !== 'k') return;
+    if (document.querySelector('dialog[open]:not(#tool-finder)')) return;
+    event.preventDefault();
+    open(document.activeElement);
+  });
 }
 
 window.addEventListener('popstate', restoreTabFromLocation);
@@ -7314,6 +7459,9 @@ if (themeBtn) {
 function renderLang() {
   document.documentElement.lang = lang;
   applyI18n();
+  const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl+K';
+  $('tool-finder-shortcut').textContent = shortcut;
+  $('open-tool-finder').title = t('finder.shortcut', {shortcut});
   renderLocalBackups();
   const langBtn = $('lang-toggle');
   if (langBtn) {
@@ -10104,6 +10252,7 @@ function setupScopeDialog() {
   refreshScope();
 }
 
+try { setupToolFinder(); } catch (e) { console.error(e); }
 try { setupCollectionListeners(); } catch (e) { console.error(e); }
 try { setupServiceCatalogListeners(); } catch (e) { console.error(e); }
 try { setupCountryComboboxes(); } catch (e) { console.error(e); }

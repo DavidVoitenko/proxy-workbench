@@ -1,6 +1,11 @@
 (function () {
   const dict = {
     'lang.currentName': 'Português',
+    'finder.open': 'Buscar ferramenta',
+    'finder.title': 'Buscar ferramenta',
+    'finder.placeholder': 'Buscar ferramentas e seções…',
+    'finder.empty': 'Nenhuma ferramenta ou seção encontrada',
+    'finder.shortcut': 'Abrir a busca de ferramentas ({shortcut})',
     'help.btnScan': 'Iniciar busca de proxies',
     'help.btnGateway': 'Gateway local',
     'help.btnMobile': 'Celular e clientes',
