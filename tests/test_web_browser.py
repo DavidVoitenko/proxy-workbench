@@ -531,6 +531,44 @@ process.stdout.write(JSON.stringify(globalThis.__body));
         self.assertIn('query', body)
         self.assertNotIn('proxies', body, 'an all-matching action must not ship the rows')
 
+    def test_saved_views_restore_filters_and_start_on_the_first_page(self):
+        prelude = re.sub(r'^const (activeQuickFilter|resultHostingFilter) = .*\n', '', self.harness(), flags=re.M)
+        source = ws.js_slice('function resultHostingFilter()', 'async function start(') + self.source()
+        out = run(source, """
+globalThis.Option = function(text, value) { this.text = text; this.value = value; };
+const controls = new Map();
+const baseLookup = globalThis.__lookup;
+globalThis.__lookup = id => {
+  if (!id.startsWith('result-')) return baseLookup(id);
+  if (!controls.has(id)) controls.set(id, {value: '', options: [], add(option) { this.options.push(option); }});
+  return controls.get(id);
+};
+globalThis.searchTimer = undefined;
+let countryChip;
+globalThis.resultCountryComboboxInstance = {syncFromInput() { countryChip = $('result-country').value; }};
+const chips = ['all', 'clean', 'http'].map(filter => ({dataset: {filter}, active: filter === 'http',
+  classList: {toggle(name, active) { chips.find(chip => chip.dataset.filter === filter).active = active; }}}));
+document.querySelector = () => chips.find(chip => chip.active);
+document.querySelectorAll = () => chips;
+offset = 50;
+applySavedView({name: 'NL', query: {quick: 'clean', hosting: 'hide', collection: 'public-base',
+  country: 'NL', q: '8080', view: 'stale', min_success: 0.75, offset: 100}});
+const restored = {...resultQuery(), countryChip, hostingControl: $('result-hosting').value};
+offset = 50;
+applySavedView({name: 'Default', query: {}});
+const defaults = {...resultQuery(), countryChip, hostingControl: $('result-hosting').value};
+process.stdout.write(JSON.stringify({restored, defaults, loads: globalThis.__loads}));
+""", prelude)
+        answer = json.loads(out)
+        self.assertEqual(answer['restored'], dict(sort='quality', min_success='0.75', min_anonymity='any',
+                         quick='clean', protocol='all', max_latency=0, country='NL', hosting='hide',
+                         collection='public-base', q='8080', view='stale', offset=0,
+                         countryChip='NL', hostingControl='exclude'))
+        self.assertEqual(answer['defaults'], dict(sort='quality', min_success=str(2 / 3), min_anonymity='any',
+                         quick='', protocol='all', max_latency=0, country='', hosting='', collection='',
+                         q='', view='fresh', offset=0, countryChip='', hostingControl='keep'))
+        self.assertEqual(answer['loads'], 2)
+
     def test_the_page_says_why_the_list_is_what_it_is(self):
         """Defect 3: an expired set and an empty one must not read alike."""
         # the real message catalogue, so the assertion is on the text a user reads
