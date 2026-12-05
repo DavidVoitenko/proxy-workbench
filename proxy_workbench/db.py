@@ -48,9 +48,10 @@ string, so the same address collected from a list and measured by a scan lands o
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import json
+import math
 from pathlib import Path
 import shutil
 import sqlite3
@@ -75,7 +76,7 @@ __all__ = [
     "list_collections", "add_member", "remove_member", "collection_members",
     "endpoint_collections", "legacy_summary", "add_scope_exclusion", "scope_exclusions",
     "excluded_addresses", "clear_scope_exclusions", "create_backup", "verify_backup",
-    "list_backups", "manifest_path", "restore_preview", "restore", "rollback",
+    "list_backups", "local_backup_manifest", "manifest_path", "restore_preview", "restore", "rollback",
     "migrate_data_path", "retention_preview", "apply_retention", "cleanup_preview",
     "source_history_preview", "prune_source_history", "SOURCE_GENERATION_KEEP",
     "cleanup", "secret_bindings", "rebind_secrets", "write_json", "read_json",
@@ -1666,12 +1667,14 @@ def _default_backup_name(reason, user_version, now):
     return f"{DB_FILENAME}.v{user_version}.{safe}.{stamp}.bak"
 
 
-def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_version=None, now=None):
+def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_version=None, now=None,
+                  verify=False):
     """Copy a database through a consistent SQLite path and write a manifest.
 
     ``source`` is a path or an already open connection. The copy is a complete,
     readable database rather than a byte copy of a WAL-mode file, which is what makes
     the pre-migration backup restorable. An existing artifact is never overwritten.
+    With verify=True the manifest is published only after integrity checks pass.
     """
     now = _now(now)
     backup_dir = Path(backup_dir)
@@ -1684,31 +1687,45 @@ def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_
     else:
         conn = source
         owns = False
+    reserved = False
     try:
         user_version, application_id = read_header(conn)
         target = backup_dir / (name or _default_backup_name(reason, user_version, now))
-        if target.exists():
-            raise BackupError(E_BACKUP_FAILED, "backup file already exists", path=target)
+        companion = manifest_path(target)
+        temporary = companion.with_name(companion.name + ".tmp")
+        for path in (companion, temporary):
+            if path.exists() or path.is_symlink():
+                raise BackupError(E_BACKUP_FAILED, "backup file already exists", path=path)
         if conn.in_transaction:
             # VACUUM INTO cannot run inside a transaction; the caller keeps its data.
             raise BackupError(E_BACKUP_FAILED, "source connection is inside a transaction")
+        try:
+            target.touch(mode=0o600, exist_ok=False)
+        except FileExistsError as exc:
+            raise BackupError(E_BACKUP_FAILED, "backup file already exists", path=target) from exc
+        reserved = True
         tool = _copy_consistently(conn, target)
-    except sqlite3.Error as exc:
+        manifest = BackupManifest(
+            path=str(target), sha256=sha256_file(target), bytes=target.stat().st_size,
+            created_at=now, schema_version=user_version, application_id=application_id,
+            source_path=str(source) if isinstance(source, (str, Path)) else _database_file(conn),
+            reason=reason, tool=tool)
+        if verify and not verify_backup(manifest):
+            raise BackupError(E_BACKUP_FAILED, "backup failed integrity verification", path=target)
+        try:
+            manifest.write()
+        except OSError as exc:
+            temporary.unlink(missing_ok=True)
+            raise BackupError(E_BACKUP_FAILED, f"manifest could not be written: {exc}", path=target) from exc
+        reserved = False
+        return manifest
+    except (OSError, sqlite3.Error) as exc:
         raise BackupError(E_BACKUP_FAILED, str(exc), path=backup_dir) from exc
     finally:
         if owns:
             conn.close()
-
-    manifest = BackupManifest(
-        path=str(target), sha256=sha256_file(target), bytes=target.stat().st_size,
-        created_at=now, schema_version=user_version, application_id=application_id,
-        source_path=str(source) if isinstance(source, (str, Path)) else _database_file(conn),
-        reason=reason, tool=tool)
-    try:
-        manifest.write()
-    except OSError as exc:
-        raise BackupError(E_BACKUP_FAILED, f"manifest could not be written: {exc}", path=target) from exc
-    return manifest
+        if reserved:
+            target.unlink(missing_ok=True)
 
 
 def verify_backup(manifest, *, deep=True):
@@ -1722,7 +1739,7 @@ def verify_backup(manifest, *, deep=True):
     if not deep:
         return True
     try:
-        conn = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)
+        conn = sqlite3.connect(f"{path.absolute().as_uri()}?mode=ro", uri=True)
     except sqlite3.Error:
         return False
     try:
@@ -1745,16 +1762,44 @@ def as_manifest(value):
     return BackupManifest.from_dict(read_json(manifest_path(path)))
 
 
-def list_backups(backup_dir):
-    """Every readable manifest in a backup folder, newest first."""
+def local_backup_manifest(artifact):
+    """Read metadata from the adjacent manifest, even after a folder move."""
+    artifact = Path(artifact)
+    companion = manifest_path(artifact)
+    for path in (artifact, companion):
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("missing or linked backup file")
+    if companion.stat().st_size > 65536:
+        raise ValueError("invalid backup manifest")
+    manifest = as_manifest(companion)
+    if (manifest.bytes != artifact.stat().st_size or manifest.bytes <= 0
+            or not math.isfinite(manifest.created_at)
+            or not isinstance(manifest.reason, str)
+            or not isinstance(manifest.sha256, str) or len(manifest.sha256) != 64
+            or any(c not in '0123456789abcdef' for c in manifest.sha256)):
+        raise ValueError("invalid backup manifest")
+    # The checksum covers the standalone file only.
+    for suffix in ("-wal", "-journal"):
+        sidecar = Path(str(artifact) + suffix)
+        if sidecar.is_symlink() or (sidecar.exists() and sidecar.stat().st_size):
+            raise ValueError("backup has pending changes")
+    return replace(manifest, path=str(artifact))
+
+
+def list_backups(backup_dir, *, local_only=False):
+    """List readable manifests newest first, optionally requiring local artifacts."""
     backup_dir = Path(backup_dir)
     if not backup_dir.is_dir():
         return []
     found = []
     for path in sorted(backup_dir.glob("*" + MANIFEST_SUFFIX)):
         try:
-            found.append(BackupManifest.from_dict(read_json(path)))
-        except (OSError, ValueError, KeyError):
+            if local_only:
+                artifact = path.with_name(path.name[:-len(MANIFEST_SUFFIX)])
+                found.append(local_backup_manifest(artifact))
+            else:
+                found.append(BackupManifest.from_dict(read_json(path)))
+        except (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError):
             continue
     return sorted(found, key=lambda item: item.created_at, reverse=True)
 

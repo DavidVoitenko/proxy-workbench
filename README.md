@@ -73,7 +73,7 @@ The interface and its local API bind to loopback by default. The headless servic
 | **Sources** | Select supported public feeds, import your own lists, inspect source yield and errors, and manage the optional country database. |
 | **Pools & Schedules** | Keep a target number of passing proxies for a list and profile; set refresh intervals, quiet hours, and budgets. |
 | **API Keys** | Issue and manage scoped keys for the authenticated `/v1` control API. Secrets are shown once. |
-| **How it works** | Follow the workflow, read setup guidance, investigate empty results, and access diagnostics and maintenance tools. |
+| **How it works** | Read setup guidance, investigate empty results and run diagnostics. Create a verified database backup, choose a saved copy and preview its restoration into an empty folder. |
 
 The interface has dark and light themes and 12 languages. HTTP(S), SOCKS4, SOCKS5 and IPv6 are supported. Checks can use several target URLs, repeated attempts, status/body/hash conditions, a local denylist, optional DNSBL zones, and an optional anonymity judge. The full options are documented in the [CLI](#-command-line), [gateway](#-rotating-proxy-gateway), and [API](#-local-api-use-the-proxies-from-your-own-code) sections below.
 

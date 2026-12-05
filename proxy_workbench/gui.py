@@ -4441,6 +4441,49 @@ class App:
                     raise ValueError(str(exc)) from None
         return report.to_dict()
 
+    def backup_directory(self):
+        directory = self.data / schema.BACKUP_DIRNAME
+        if directory.resolve() != directory or (directory.exists() and not directory.is_dir()):
+            raise ValueError('Недоступна локальная папка резервных копий.')
+        return directory
+
+    @staticmethod
+    def backup_summary(manifest):
+        return dict(path=manifest.path, created_at=manifest.created_at, bytes=manifest.bytes,
+                    schema_version=manifest.schema_version, sha256=manifest.sha256, reason=manifest.reason)
+
+    def backups_view(self):
+        manifests = schema.list_backups(self.backup_directory(), local_only=True)
+        return dict(backups=[self.backup_summary(item) for item in manifests])
+
+    def backup_create(self):
+        source = self.data / schema.DB_FILENAME
+        stamp = time.strftime('%Y%m%dT%H%M%S', time.gmtime())
+        name = f'{source.name}.manual.{stamp}.{secrets.token_hex(8)}.bak'
+        with self.mutex:
+            if source.is_symlink() or not source.is_file():
+                raise ValueError('Локальная база ещё не создана.')
+            try:
+                with closing(sqlite3.connect(source.as_uri() + '?mode=ro', uri=True)) as conn:
+                    manifest = schema.create_backup(conn, self.backup_directory(), name=name,
+                                                    reason='manual', verify=True)
+            except (schema.DbError, OSError, sqlite3.Error) as exc:
+                raise ValueError('Не удалось создать резервную копию: %s' % exc) from None
+        return dict(self.backup_summary(manifest), verified=True)
+
+    def verify_selected_backup(self, source, payload):
+        if 'backup_sha256' not in payload:
+            return
+        artifact = Path(source)
+        try:
+            if artifact.parent == self.backup_directory():
+                manifest = schema.local_backup_manifest(artifact)
+                if manifest.sha256 == payload['backup_sha256'] and schema.verify_backup(manifest):
+                    return
+        except (OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError):
+            pass
+        raise ValueError('Выбранная резервная копия не прошла проверку.')
+
     def restore_preview_view(self, payload):
         payload = payload or {}
         source = str(payload.get('source') or '').strip()
@@ -4448,6 +4491,7 @@ class App:
         if not source or not target:
             raise ValueError('Укажите, откуда восстанавливать и в какую папку.')
         try:
+            self.verify_selected_backup(source, payload)
             return schema.restore_preview(source, target, reason='restore').to_dict()
         except schema.BackupError as exc:
             raise ValueError(str(exc)) from None
@@ -4464,6 +4508,7 @@ class App:
             if self.running():
                 raise ValueError('Сначала остановите текущую операцию.')
             try:
+                self.verify_selected_backup(source, payload)
                 report = schema.restore(source, target, apply=True, reason='restore')
             except schema.BackupError as exc:
                 raise ValueError(str(exc)) from None
@@ -5254,6 +5299,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.cleanup_apply(payload))
             if path == '/api/maintenance/retention':
                 return self.respond(200, self.app.retention_apply(payload))
+            if path == '/api/maintenance/backups':
+                return self.respond(200, self.app.backups_view())
+            if path == '/api/maintenance/backup':
+                return self.respond(200, self.app.backup_create())
             if path == '/api/maintenance/restore-preview':
                 return self.respond(200, self.app.restore_preview_view(payload))
             if path == '/api/maintenance/restore':

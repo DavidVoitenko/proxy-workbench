@@ -1144,6 +1144,20 @@ const messages = {
     'maint.retentionTotal': '{rows} rows, about {size} of {total}. Nothing has been deleted yet.',
     'maint.retentionNothing': 'This policy removes nothing.',
     'maint.retentionDone': 'Deleted {rows} rows; the database went from {before} to {after}.',
+    'maint.backupsTitle': 'Local database backups',
+    'maint.backupCreate': 'Create backup',
+    'maint.backupSource': 'Use a local backup as the source',
+    'maint.backupChoose': 'Choose a backup',
+    'maint.backupBusy': 'Creating and verifying the backup…',
+    'maint.backupLoading': 'Loading local backups…',
+    'maint.backupDone': 'Verified backup saved to {path}.',
+    'maint.backupEmpty': 'No local database backups yet.',
+    'maint.backupDirectoryUnavailable': 'The local backup folder is unavailable.',
+    'maint.backupDatabaseMissing': 'The local database has not been created yet.',
+    'maint.backupVerificationFailed': 'The selected backup could not be verified.',
+    'maint.restorePathsRequired': 'Enter a restore source and a destination folder.',
+    'maint.backupCreateFailed': 'Could not create the backup. {error}',
+    'maint.backupSelectionChanged': 'The selected backup has changed or is unavailable. Choose a backup again.',
     'maint.restoreTitle': 'Restore a database into a new folder',
     'maint.restoreLead': 'A restore never overwrites the folder you are working in: it writes a copy into a new, empty folder and leaves the current data exactly where it is. The copy goes through SQLite\'s own backup API, so a database with a write-ahead log is copied consistently.',
     'maint.restoreSource': 'Source: a .sqlite3 file or a data folder',
@@ -2444,6 +2458,20 @@ const messages = {
     'maint.retentionTotal': 'Строк — {rows}, это примерно {size} из {total}. Пока ничего не удалено.',
     'maint.retentionNothing': 'Эта политика ничего не удаляет.',
     'maint.retentionDone': 'Удалено строк: {rows}; база изменилась с {before} до {after}.',
+    'maint.backupsTitle': 'Локальные резервные копии базы',
+    'maint.backupCreate': 'Создать резервную копию',
+    'maint.backupSource': 'Использовать локальную резервную копию как источник',
+    'maint.backupChoose': 'Выберите резервную копию',
+    'maint.backupBusy': 'Создаём и проверяем резервную копию…',
+    'maint.backupLoading': 'Загружаем локальные резервные копии…',
+    'maint.backupDone': 'Проверенная резервная копия сохранена в {path}.',
+    'maint.backupEmpty': 'Локальных резервных копий базы пока нет.',
+    'maint.backupDirectoryUnavailable': 'Недоступна локальная папка резервных копий.',
+    'maint.backupDatabaseMissing': 'Локальная база ещё не создана.',
+    'maint.backupVerificationFailed': 'Выбранная резервная копия не прошла проверку.',
+    'maint.restorePathsRequired': 'Укажите, откуда восстанавливать и в какую папку.',
+    'maint.backupCreateFailed': 'Не удалось создать резервную копию. {error}',
+    'maint.backupSelectionChanged': 'Выбранная копия изменилась или недоступна. Выберите резервную копию заново.',
     'maint.restoreTitle': 'Восстановить базу в новую папку',
     'maint.restoreLead': 'Восстановление никогда не перезаписывает папку, в которой вы работаете: оно делает копию в новую пустую папку и оставляет текущие данные ровно на месте. Копирование идёт через собственный API SQLite, поэтому база с журналом упреждающей записи переносится согласованно.',
     'maint.restoreSource': 'Источник: файл .sqlite3 или папка данных',
@@ -2786,8 +2814,15 @@ function t(key, values={}) {
   return text.replace(/\{(\w+)\}/g, (match, name) => name in values ? String(values[name]) : match);
 }
 
+const maintenanceErrorKeys = {
+  'Недоступна локальная папка резервных копий.': 'maint.backupDirectoryUnavailable',
+  'Локальная база ещё не создана.': 'maint.backupDatabaseMissing',
+  'Выбранная резервная копия не прошла проверку.': 'maint.backupVerificationFailed',
+  'Укажите, откуда восстанавливать и в какую папку.': 'maint.restorePathsRequired'
+};
+
 // Server validation messages and CLI log lines are written in Russian by the
-// Python side. In English mode they are translated here; unknown text is shown as is.
+// Python side. Most have an English translation here.
 const serverMessagesEn = {
   'Ожидаются настройки проверки.': 'Scan settings are expected.',
   'Неизвестная версия настроек.': 'Unknown settings version.',
@@ -2886,8 +2921,12 @@ const serverPatternsEn = [
 ];
 
 function serverText(text) {
-  if (lang !== 'en' || typeof text !== 'string') return text;
+  if (typeof text !== 'string') return text;
   const trimmed = text.trim();
+  if (Object.hasOwn(maintenanceErrorKeys, trimmed)) return t(maintenanceErrorKeys[trimmed]);
+  const backupFailure = trimmed.match(/^Не удалось создать резервную копию: ([\s\S]+)$/);
+  if (backupFailure) return t('maint.backupCreateFailed', {error: backupFailure[1]});
+  if (lang !== 'en') return text;
   if (Object.hasOwn(serverMessagesEn, trimmed)) return serverMessagesEn[trimmed];
   for (const [pattern, replacement] of serverPatternsEn) {
     const match = trimmed.match(pattern);
@@ -3131,6 +3170,7 @@ function renderTab(name) {
   if (name === 'help') {
     if (typeof loadDiagnostics === 'function') loadDiagnostics();
     if (typeof loadDesktop === 'function') loadDesktop();
+    if ($('restore-backup')) loadBackups();
   }
   if (name === 'keys' && typeof loadKeys === 'function') loadKeys();
 }
@@ -5850,14 +5890,113 @@ if ($('retention-apply')) $('retention-apply').onclick = async () => {
   }
 };
 
+let localBackups = [];
+let backupNotice = null;
+let backupsBusy = false;
+let selectedRestoreBackup = null;
+let restoreInputRevision = 0;
+let restorePreviewRequest = null;
+
+function listedRestoreBackup() {
+  return selectedRestoreBackup && localBackups.find(backup =>
+    backup.path === selectedRestoreBackup.path && backup.sha256 === selectedRestoreBackup.sha256);
+}
+
+function renderLocalBackups() {
+  const selector = $('restore-backup');
+  if (!selector) return;
+  const options = localBackups.map(backup => {
+    const date = new Date(backup.created_at * 1000).toLocaleString(lang);
+    const filename = backup.path.split(/[/\\]/).pop();
+    return new Option(`${date} · ${humanBytes(backup.bytes)} · ${filename}`, backup.path);
+  });
+  selector.replaceChildren(selector.options[0], ...options);
+  selector.value = listedRestoreBackup()?.path || '';
+  selector.disabled = !options.length;
+  $('backup-status').textContent = backupNotice?.message
+    ?? (backupNotice ? t(backupNotice.key, backupNotice.values) : '');
+}
+
+async function loadBackups(create = false) {
+  if (backupsBusy || !$('restore-backup')) return;
+  const createButton = $('backup-create');
+  const refreshButton = $('backup-refresh');
+  backupsBusy = createButton.disabled = refreshButton.disabled = true;
+  backupNotice = {key: create ? 'maint.backupBusy' : 'maint.backupLoading'};
+  renderLocalBackups();
+  try {
+    if (create) {
+      const backup = await api('/api/maintenance/backup', {}, {timeoutMs: 120000});
+      localBackups = [backup, ...localBackups.filter(item => item.path !== backup.path)];
+      backupNotice = {key: 'maint.backupDone', values: {path: backup.path}};
+    } else {
+      const result = await api('/api/maintenance/backups', {});
+      localBackups = result.backups;
+      backupNotice = localBackups.length ? null : {key: 'maint.backupEmpty'};
+      if (selectedRestoreBackup && !listedRestoreBackup()) {
+        invalidateRestorePreview();
+        backupNotice = {key: 'maint.backupSelectionChanged'};
+      }
+    }
+  } catch (error) {
+    backupNotice = {message: error.message};
+  } finally {
+    backupsBusy = createButton.disabled = refreshButton.disabled = false;
+    renderLocalBackups();
+  }
+}
+
+function invalidateRestorePreview() {
+  restoreInputRevision += 1;
+  restorePreviewRequest = null;
+  $('restore-apply').disabled = true;
+  $('restore-preview-box').hidden = true;
+}
+
+function restoreSourceChanged() {
+  if (backupNotice?.key === 'maint.backupSelectionChanged') {
+    backupNotice = localBackups.length ? null : {key: 'maint.backupEmpty'};
+    renderLocalBackups();
+  }
+  invalidateRestorePreview();
+}
+
+function currentRestoreRequest() {
+  const source = $('restore-source').value;
+  const target = $('restore-target').value.trim();
+  if (selectedRestoreBackup?.path === source) {
+    return {source, target, backup_sha256: selectedRestoreBackup.sha256};
+  }
+  return {source: source.trim(), target};
+}
+
+if ($('backup-create')) $('backup-create').onclick = () => loadBackups(true);
+if ($('backup-refresh')) $('backup-refresh').onclick = () => loadBackups();
+if ($('restore-backup')) $('restore-backup').onchange = () => {
+  const backup = localBackups.find(item => item.path === $('restore-backup').value);
+  if (!backup) return;
+  selectedRestoreBackup = backup;
+  $('restore-source').value = backup.path;
+  restoreSourceChanged();
+};
+
+if ($('restore-source')) $('restore-source').oninput = () => {
+  selectedRestoreBackup = null;
+  $('restore-backup').value = '';
+  restoreSourceChanged();
+};
+if ($('restore-target')) $('restore-target').oninput = invalidateRestorePreview;
+
 if ($('restore-preview')) $('restore-preview').onclick = async () => {
   const button = $('restore-preview');
+  if (button.disabled) return;
   button.disabled = true;
+  invalidateRestorePreview();
+  const revision = restoreInputRevision;
+  const request = currentRestoreRequest();
   try {
-    const preview = await api('/api/maintenance/restore-preview', {
-      source: (($('restore-source') || {}).value || '').trim(),
-      target: (($('restore-target') || {}).value || '').trim()
-    });
+    const preview = await api('/api/maintenance/restore-preview', request);
+    if (restoreInputRevision !== revision) return;
     const box = $('restore-preview-box');
     if (box) box.hidden = false;
     const list = $('restore-preview-list');
@@ -5872,10 +6011,10 @@ if ($('restore-preview')) $('restore-preview').onclick = async () => {
         ? t('maint.restoreConflicts', {names: (preview.conflicts || []).join(', ')})
         : t('maint.restoreNote', {size: humanBytes(preview.total_bytes), target: preview.target_path});
     }
-    const apply = $('restore-apply');
-    if (apply) apply.disabled = !(preview.ok && preview.total_bytes);
+    restorePreviewRequest = preview.ok && preview.total_bytes ? request : null;
+    $('restore-apply').disabled = !restorePreviewRequest;
   } catch (error) {
-    toast(error.message, true);
+    if (restoreInputRevision === revision) toast(error.message, true);
   } finally {
     button.disabled = false;
   }
@@ -5883,20 +6022,26 @@ if ($('restore-preview')) $('restore-preview').onclick = async () => {
 
 if ($('restore-apply')) $('restore-apply').onclick = async () => {
   const button = $('restore-apply');
-  button.disabled = true;
+  const request = restorePreviewRequest;
+  if (button.disabled || !request) return;
+  const current = currentRestoreRequest();
+  if (request.source !== current.source || request.target !== current.target ||
+      request.backup_sha256 !== current.backup_sha256) {
+    invalidateRestorePreview();
+    return;
+  }
+  invalidateRestorePreview();
+  const previewButton = $('restore-preview');
+  previewButton.disabled = true;
   try {
-    const result = await api('/api/maintenance/restore', {
-      source: (($('restore-source') || {}).value || '').trim(),
-      target: (($('restore-target') || {}).value || '').trim()
-    });
+    const result = await api('/api/maintenance/restore', request);
+    if (!result.verified) throw new Error(t('maint.backupVerificationFailed'));
     const target = (result.preview && result.preview.target_path) || '';
     toast(t('maint.restoreDone', {target}));
-    const box = $('restore-preview-box');
-    if (box) box.hidden = true;
   } catch (error) {
     toast(error.message, true);
   } finally {
-    button.disabled = false;
+    previewButton.disabled = false;
   }
 };
 
@@ -7111,6 +7256,7 @@ if (themeBtn) {
 function renderLang() {
   document.documentElement.lang = lang;
   applyI18n();
+  renderLocalBackups();
   const langBtn = $('lang-toggle');
   if (langBtn) {
     langBtn.textContent = String(lang).toUpperCase();

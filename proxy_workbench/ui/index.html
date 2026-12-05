@@ -2383,6 +2383,24 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </div>
         </div>
         <p class="hint" data-i18n="maint.restoreLead">A restore never overwrites the folder you are working in: it writes a copy into a new, empty folder and leaves the current data exactly where it is. The copy goes through SQLite's own backup API, so a database with a write-ahead log is copied consistently.</p>
+        <div class="maint-block">
+          <div class="card-title">
+            <h3 data-i18n="maint.backupsTitle">Local database backups</h3>
+            <div class="catalog-head-meta">
+              <button type="button" class="button light" id="backup-refresh" data-i18n="common.refresh" aria-controls="restore-backup">Refresh</button>
+              <button type="button" class="button primary" id="backup-create" data-i18n="maint.backupCreate">Create backup</button>
+            </div>
+          </div>
+          <div class="field-grid">
+            <label>
+              <span data-i18n="maint.backupSource">Use a local backup as the source</span>
+              <select id="restore-backup" aria-describedby="backup-status" disabled>
+                <option value="" data-i18n="maint.backupChoose" selected disabled>Choose a backup</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint" id="backup-status" role="status"></p>
+        </div>
         <div class="field-grid">
           <label>
             <span data-i18n="maint.restoreSource">Source: a .sqlite3 file or a data folder</span>

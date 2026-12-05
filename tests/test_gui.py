@@ -1,5 +1,6 @@
 import asyncio
 import copy
+from contextlib import closing
 import json
 import re
 from pathlib import Path
@@ -73,6 +74,70 @@ class GuiTests(unittest.TestCase):
         self.assertIn('11.9.0.0/24', (self.home/'denylist.txt').read_text(encoding='utf-8'))
         settings['targets'][0]['headers'] = ['wrong']
         self.assertEqual(self.client.post('/api/settings', json=settings).status_code, 400)
+
+    def test_maintenance_backup_round_trip(self):
+        route = '/api/maintenance/'
+        data = self.server.app.data
+        source = data / gui.schema.DB_FILENAME
+        gui.schema.migrate(source)
+        backups = data / gui.schema.BACKUP_DIRNAME
+        arbitrary = data / 'elsewhere'
+        with closing(sqlite3.connect(source, isolation_level=None)) as writer:
+            writer.execute('PRAGMA journal_mode=WAL')
+            writer.execute('CREATE TABLE backup_fixture (value TEXT)')
+            writer.execute("INSERT INTO backup_fixture VALUES ('committed')")
+            writer.execute('BEGIN')
+            writer.execute("INSERT INTO backup_fixture VALUES ('pending')")
+            first = self.client.post(route + 'backup', json={'target': str(arbitrary)})
+            self.assertEqual(first.status_code, 200, first.text)
+            self.assertTrue(first.json()['verified'])
+            writer.commit()
+            second = self.client.post(route + 'backup', json={})
+            self.assertEqual(second.status_code, 200, second.text)
+
+        path = Path(first.json()['path'])
+        self.assertEqual(path.parent, backups)
+        self.assertFalse(arbitrary.exists())
+        self.assertNotEqual(str(path), second.json()['path'])
+        metadata = gui.schema.as_manifest(path).to_dict()
+        metadata.update(path=str(arbitrary))
+        gui.schema.write_json(gui.schema.manifest_path(path), metadata)
+        gui.schema.write_json(gui.schema.manifest_path(backups / 'missing'), metadata)
+        (backups / 'broken').touch()
+        gui.schema.write_json(gui.schema.manifest_path(backups / 'broken'), None)
+        listed = self.client.post(route + 'backups', json={}).json()['backups']
+        self.assertEqual([item['path'] for item in listed], [second.json()['path'], str(path)])
+        target = data / 'recovered'
+        selection = dict(source=str(path), target=str(target), backup_sha256=listed[1]['sha256'])
+        preview = self.client.post(route + 'restore-preview', json=selection)
+        self.assertTrue(preview.json()['ok'])
+        self.assertFalse(target.exists())
+        applied = self.client.post(route + 'restore', json=selection)
+        self.assertTrue(applied.json()['verified'])
+        with closing(sqlite3.connect(target / source.name)) as recovered:
+            self.assertEqual(recovered.execute('SELECT * FROM backup_fixture').fetchall(),
+                             [('committed',)])
+        selection['target'] = str(arbitrary)
+        with path.open('r+b') as handle:
+            handle.write(b'corrupt')
+        for action in ('restore-preview', 'restore'):
+            self.assertEqual(self.client.post(route + action, json=selection).status_code, 400)
+        self.assertFalse(arbitrary.exists())
+
+    def test_maintenance_backup_failures(self):
+        route = '/api/maintenance/'
+        data = self.server.app.data
+        source = data / gui.schema.DB_FILENAME
+        for action in ('backup', 'backups'):
+            response = self.client.post(route + action, json={}, headers={'X-Workbench-Token': ''})
+            self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.client.post(route + 'backups', json={}).json(), {'backups': []})
+        self.assertEqual(self.client.post(route + 'backup', json={}).status_code, 400)
+        self.assertFalse(source.exists())
+        gui.schema.migrate(source)
+        with mock.patch.object(gui.schema, 'verify_backup', return_value=False):
+            self.assertEqual(self.client.post(route + 'backup', json={}).status_code, 400)
+        self.assertEqual(list((data / gui.schema.BACKUP_DIRNAME).iterdir()), [])
 
     def test_hosting_labels_are_canonicalized_for_results_and_export(self):
         self.assertEqual(gui.normalize_hosting_filter('keep'), '')

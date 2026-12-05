@@ -6,6 +6,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Added
 
+- Create verified SQLite backups from **How it works**. Choose a local backup by date and size, preview the restore and recover the database into an empty folder. Changing either path requires a fresh preview.
 - Browser Back and Forward now move between workspace sections, and screen readers announce the current section in the sidebar.
 
 ### Fixed
