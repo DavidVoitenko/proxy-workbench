@@ -89,7 +89,7 @@ app = BUNDLE(
         'CFBundleDisplayName': 'Proxy Workbench',
         'CFBundleShortVersionString': version,
         'CFBundleVersion': version,
-        'LSMinimumSystemVersion': '11.0',
+        'LSMinimumSystemVersion': tray_helper.MIN_MACOS_VERSION,
         'LSApplicationCategoryType': 'public.app-category.developer-tools',
         'NSHighResolutionCapable': True,
         # The app is a launcher for a loopback page: a dock icon points at the

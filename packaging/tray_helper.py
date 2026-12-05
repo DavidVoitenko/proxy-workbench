@@ -19,7 +19,11 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import platform
 import shutil
+import subprocess
+
+MIN_MACOS_VERSION = '11.0'
 
 #: Where the helper goes inside a macOS bundle: ``datas=[(helper, 'tray')]``
 #: collects it at ``sys._MEIPASS/tray/<name>``, and ``sys._MEIPASS`` is what
@@ -37,10 +41,19 @@ def build(cache, *, finder=None, runner=None):
     say the same thing about why there is no menu bar.
     """
     from proxy_workbench import desktop
-    cache = Path(cache)
+    target = f'{platform.machine().lower()}-apple-macosx{MIN_MACOS_VERSION}'
+    cache = Path(cache) / target
     layout = desktop.Layout(data=cache, cache=cache, logs=cache, mode='build',
                             root=cache, reason='macOS artifact build')
-    return desktop.ensure_tray_helper(layout, finder=finder, runner=runner)
+
+    def compile_for_bundle(argv):
+        compiler, *args = argv
+        command = [compiler, '-target', target, *args]
+        if runner is not None:
+            return runner(command)
+        return subprocess.run(command, capture_output=True, text=True, timeout=300)
+
+    return desktop.ensure_tray_helper(layout, finder=finder, runner=compile_for_bundle)
 
 
 def stage(cache, staging=None):
