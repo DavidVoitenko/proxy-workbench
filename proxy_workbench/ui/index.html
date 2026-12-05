@@ -986,6 +986,41 @@
       <div id="export-note" class="export-note" style="margin-bottom: 6px; font-size: 11px;"></div>
       <div class="breakdown hidden" id="breakdown"></div>
 
+      <details class="advanced-accordion" id="report-comparison">
+        <summary data-i18n="results.compareTitle">Compare export reports</summary>
+        <div class="accordion-content">
+          <p class="hint" data-i18n="results.compareHint">Counts reflect each export at the time it was saved.</p>
+          <div class="field-grid two" id="report-compare-controls" hidden>
+            <label>
+              <span data-i18n="results.compareBefore">Before</span>
+              <select id="report-compare-before"></select>
+            </label>
+            <label>
+              <span data-i18n="results.compareAfter">After</span>
+              <select id="report-compare-after"></select>
+            </label>
+          </div>
+          <p class="hint" id="report-compare-message" role="status"></p>
+          <div class="table-wrap" id="report-compare-counts" hidden>
+            <table class="matrix-table" data-i18n-aria-label="results.compareTitle" aria-label="Compare export reports">
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="results.compareMetric">Metric</th>
+                  <th scope="col" data-i18n="results.compareBefore">Before</th>
+                  <th scope="col" data-i18n="results.compareAfter">After</th>
+                  <th scope="col" id="report-compare-delta" data-i18n="results.compareDelta">Change</th>
+                </tr>
+              </thead>
+              <tbody id="report-compare-values"></tbody>
+            </table>
+          </div>
+          <p class="hint" id="report-compare-members" hidden></p>
+          <div class="button-row">
+            <button type="button" class="button light chip" id="report-compare-refresh" data-i18n="results.compareRefresh">Refresh reports</button>
+          </div>
+        </div>
+      </details>
+
       <!-- 6px Slim Country Distribution Progress Bar directly below toolbar -->
       <div class="country-bar-wrap thin-bar hidden" id="country-distribution-card">
         <div class="country-bar-header">

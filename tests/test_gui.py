@@ -15,7 +15,7 @@ from unittest import mock
 import httpx
 from tests.workbench_support import add_candidate, add_candidates, store_result  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from proxy_workbench import gui
+from proxy_workbench import exportsvc, gui
 from proxy_workbench import proxytool as p
 
 
@@ -194,6 +194,110 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(gui.normalize_hosting_filter('any'), '')
         with self.assertRaises(ValueError):
             gui.normalize_hosting_filter('maybe')
+
+    def test_retained_export_reports_compare_without_changing_the_active_export(self):
+        root = self.home / 'exports'
+        scope = exportsvc.ExportScope(gui.admission.Scope('example', 'report-test', 1))
+        options = exportsvc.ExportOptions(client_target='1.10.0', readonly=False, keep_generations=8)
+        report_url = '/api/exports/reports'
+        compare_url = '/api/exports/compare'
+
+        def write(hosts, now, **overrides):
+            settings = dict(scope=scope, options=options, now=now)
+            settings.update(overrides)
+            return exportsvc.write_snapshot(root, [{'proxy': f'http://{host}:8080'} for host in hosts], **settings)
+
+        def compare(before, after):
+            return self.client.get(compare_url, params={'before': before, 'after': after})
+
+        now = time.time()
+        older = write(('192.0.2.1', '192.0.2.2'), now - 60)
+        exportsvc.publish(older, root, confirm=True)
+        newer = write(('192.0.2.2', '192.0.2.3', '192.0.2.4'), now)
+        exportsvc.publish(newer, root, confirm=True)
+        different = write(('192.0.2.2',), now - 120,
+                          policy=gui.admission.Policy(max_latency_ms=150))
+        legacy = write(('192.0.2.2',), now - 180)
+        status_path = legacy.directory / 'status.json'
+        legacy_status = json.loads(status_path.read_text(encoding='utf-8'))
+        del legacy_status['comparison_key']
+        status_path.write_text(json.dumps(legacy_status), encoding='utf-8')
+        diagnostic = write(('192.0.2.2',), now + 60, kind='diagnostic')
+        write(('192.0.2.2',), now + 30, kind='selection')
+        write(('192.0.2.2',), now + 15,
+              run_state=dict(state='partial', checked=1, scope_candidates=2))
+        incomplete = write(('192.0.2.2',), now + 120)
+        (incomplete.directory / 'ranked.json').unlink()
+        broken = write(('192.0.2.2',), now + 150)
+        (broken.directory / 'status.json').write_bytes(b'\xff')
+        pointer = root / 'current.json'
+        original_pointer = pointer.read_bytes()
+
+        for route in (report_url, compare_url):
+            self.assertEqual(self.client.get(route, headers={'X-Workbench-Token': ''}).status_code, 403)
+        response = self.client.get(report_url)
+        response.raise_for_status()
+        reports = response.json()['reports']
+        self.assertNotIn('192.0.2.', response.text)
+        self.assertEqual([report['generation'] for report in reports],
+                         [newer.generation, older.generation, different.generation, legacy.generation])
+        self.assertEqual([report['current'] for report in reports], [True, False, False, False])
+        self.assertEqual(reports[0]['comparison_key'], reports[1]['comparison_key'])
+        self.assertIsNone(reports[3]['comparison_key'])
+        self.assertEqual(reports[0]['published_at'], now)
+        self.assertEqual({name: reports[0][name] for name in ('checked', 'scope_candidates', 'passed', 'exported')},
+                         dict(checked=3, scope_candidates=3, passed=3, exported=3))
+        self.assertEqual(compare(older.generation, newer.generation).json(),
+                         dict(comparable=True, added=2, removed=1, retained=1))
+        self.assertEqual(compare(newer.generation, older.generation).json(),
+                         dict(comparable=True, added=1, removed=2, retained=1))
+        self.assertEqual(compare(different.generation, newer.generation).json(),
+                         dict(comparable=False, reason='different'))
+        self.assertEqual(compare(legacy.generation, newer.generation).json(),
+                         dict(comparable=False, reason='unknown'))
+        self.assertEqual(compare(diagnostic.generation, newer.generation).status_code, 404)
+        self.assertEqual(compare('../current.json', newer.generation).status_code, 400)
+        self.assertEqual(compare(newer.generation, newer.generation).status_code, 400)
+        content = newer.directory / 'proxies.txt'
+        content.write_bytes(content.read_bytes().replace(b'192.0.2.2', b'192.0.2.7'))
+        self.assertEqual(compare(older.generation, newer.generation).status_code, 404)
+        self.assertEqual(pointer.read_bytes(), original_pointer)
+
+    def test_workspace_export_reports_include_finished_mixed_and_empty_sweeps(self):
+        profile = 'report-test'
+        config = dict(targets=[dict(url='https://service.invalid/')])
+        endpoints = ('http://192.0.2.10:8080', 'http://192.0.2.11:8080')
+        database = self.home / 'proxies.sqlite3'
+        with closing(p.open_db(database)) as conn:
+            conn.execute('INSERT INTO profiles(id, config) VALUES (?, ?)', (profile, json.dumps(config)))
+            for index, endpoint in enumerate(endpoints):
+                add_candidate(conn, endpoint)
+                row = p.summarize(endpoint, [dict(target=0, attempt=1, ms=10, ok=index == 0)], config)
+                store_result(conn, (profile, endpoint, row))
+            conn.commit()
+        (self.home / 'last-profile.txt').write_text(profile, encoding='utf-8')
+        settings = gui.defaults()
+        settings['min_success'] = 1
+        self.client.post('/api/start', json=dict(action='export', settings=settings)).raise_for_status()
+        state = self.await_job()
+        self.assertEqual(state['job']['exit_code'], 0, state['log'])
+        with closing(p.open_db(database)) as conn:
+            row = p.summarize(endpoints[0], [dict(target=0, attempt=1, ms=10, ok=False)], config)
+            store_result(conn, (profile, endpoints[0], row))
+            conn.commit()
+        self.client.post('/api/start', json=dict(action='export', settings=settings)).raise_for_status()
+        state = self.await_job()
+        self.assertEqual(state['job']['exit_code'], 0, state['log'])
+
+        response = self.client.get('/api/exports/reports')
+        response.raise_for_status()
+        reports = list(reversed(response.json()['reports']))
+        self.assertEqual([(report['checked'], report['scope_candidates'], report['exported']) for report in reports],
+                         [(2, 2, 1), (2, 2, 0)])
+        before, after = [report['generation'] for report in reports]
+        response = self.client.get('/api/exports/compare', params=dict(before=before, after=after))
+        response.raise_for_status()
+        self.assertEqual(response.json(), dict(comparable=True, added=0, removed=1, retained=0))
 
     def test_quick_filters_apply_real_clean_speed_and_http_conditions(self):
         db = p.open_db(self.home / 'proxies.sqlite3')

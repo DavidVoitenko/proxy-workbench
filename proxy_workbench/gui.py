@@ -35,6 +35,7 @@ from . import anonymity
 from . import api
 from . import apikeys
 from . import core as admission
+from . import exportsvc
 from . import gateway
 from .i18n import tr, utf8_output, state_detail_text
 from . import paths
@@ -5061,6 +5062,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.results(query))
             if path.path == '/api/results/matrix':
                 return self.respond(200, self.app.matrix(query))
+            if path.path == '/api/exports/reports':
+                return self.respond(200, dict(reports=exportsvc.list_export_reports(self.app.data / 'exports')))
+            if path.path == '/api/exports/compare':
+                pair = self.query_body(parse_qs(path.query, keep_blank_values=True))
+                result = exportsvc.compare_export_reports(self.app.data / 'exports',
+                                                          pair.get('before', ''), pair.get('after', ''))
+                if result is None:
+                    return self.respond(404, dict(error=tr('Отчёт экспорта недоступен.',
+                                                            'An export report is unavailable.')))
+                return self.respond(200, result)
             if path.path == '/api/events':
                 return self.respond(200, self.app.events(query))
             if path.path == '/api/annotations':

@@ -5557,7 +5557,8 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
         query=query, quick=quick, sort=sort, top=int(top or 0))
     artifact = exportsvc.write_snapshot(directory, selected, scope=export_scope, options=options,
                                         kind=kind, policy=policy, selection=selection, now=published_at,
-                                        run_state=run_state, extra=extra, grant=secret_grant)
+                                        run_state=run_state, extra=extra, grant=secret_grant,
+                                        denylist_digest=active_denylist.digest if active_denylist is not None else None)
     report = artifact.status.as_dict()
     report['exported'] = len(selected)
     # ``complete`` answers a different question from ``state``: it says the run

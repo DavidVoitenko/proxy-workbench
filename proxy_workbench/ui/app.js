@@ -219,6 +219,25 @@ const messages = {
     'results.export': 'Build export',
     'results.exportNote': 'Build export applies the table filters. Changing table controls alone does not rebuild files.',
     'results.exportReady': 'Latest export: {exported} of {passed} matching · checked {checked} / {candidates} · clean: {clean} · blacklist: {listed} · unknown: {unknown}{local}.',
+    'results.compareTitle': 'Compare export reports',
+    'results.compareHint': 'Counts reflect each export at the time it was saved.',
+    'results.compareBefore': 'Before',
+    'results.compareAfter': 'After',
+    'results.compareMetric': 'Metric',
+    'results.compareDelta': 'Change',
+    'results.compareRefresh': 'Refresh reports',
+    'results.compareLoading': 'Loading export reports…',
+    'results.compareEmpty': 'At least two saved export reports are needed.',
+    'results.compareDistinct': 'Choose two different export reports.',
+    'results.compareUnavailable': 'The reports are unavailable. Refresh the list and try again.',
+    'results.compareSame': 'The scope and settings match.',
+    'results.compareDifferent': 'The scope or settings differ. Only the original counts are shown.',
+    'results.compareUnknown': 'The recorded scope or settings are incomplete. Only the original counts are shown.',
+    'results.compareCandidates': 'Candidates',
+    'results.compareChecked': 'Checked',
+    'results.comparePassed': 'Matched',
+    'results.compareExported': 'Exported',
+    'results.compareMembers': 'Exported addresses: {added} added · {removed} removed · {retained} retained.',
     'results.snapshot': 'Snapshot #{generation}.',
     'results.snapshotFresh': 'Snapshot #{generation} · valid until {time}.',
     'results.snapshotStale': 'Snapshot #{generation} expired at {time}. Re-check before using or downloading it.',
@@ -1546,6 +1565,25 @@ const messages = {
     'results.export': 'Сформировать экспорт',
     'results.exportNote': 'Кнопка экспорта применяет фильтры таблицы. Одни изменения фильтров не пересобирают файлы.',
     'results.exportReady': 'Последний экспорт: {exported} из {passed} подходящих · проверено {checked} / {candidates} · чистых: {clean} · blacklist: {listed} · неизвестных: {unknown}{local}.',
+    'results.compareTitle': 'Сравнить отчёты экспорта',
+    'results.compareHint': 'Данные отражают состояние на момент сохранения каждого экспорта.',
+    'results.compareBefore': 'До',
+    'results.compareAfter': 'После',
+    'results.compareMetric': 'Показатель',
+    'results.compareDelta': 'Изменение',
+    'results.compareRefresh': 'Обновить отчёты',
+    'results.compareLoading': 'Загружаем отчёты экспорта…',
+    'results.compareEmpty': 'Для сравнения нужны два сохранённых отчёта экспорта.',
+    'results.compareDistinct': 'Выберите два разных отчёта экспорта.',
+    'results.compareUnavailable': 'Отчёты недоступны. Обновите список и попробуйте снова.',
+    'results.compareSame': 'Область проверки и настройки совпадают.',
+    'results.compareDifferent': 'Область проверки или настройки различаются. Показаны исходные значения.',
+    'results.compareUnknown': 'Сведения об области проверки или настройках неполны. Показаны исходные значения.',
+    'results.compareCandidates': 'Кандидаты',
+    'results.compareChecked': 'Проверено',
+    'results.comparePassed': 'Подошло',
+    'results.compareExported': 'Экспортировано',
+    'results.compareMembers': 'Адреса в экспорте: добавлено {added} · убрано {removed} · осталось {retained}.',
     'results.snapshot': 'Снимок #{generation}.',
     'results.snapshotFresh': 'Снимок #{generation} · действует до {time}.',
     'results.snapshotStale': 'Снимок #{generation} истёк в {time}. Перепроверьте его перед использованием и загрузкой.',
@@ -2738,6 +2776,10 @@ async function setLang(code) {
 
 function repaintLanguage() {
   renderLang();
+  if ($('report-comparison')?.open) {
+    renderReportChoices();
+    renderReportComparison();
+  }
   // Re-render the dynamic areas that cache translated strings.
   try { renderState(state); } catch (e) { console.error(e); }
   // The ticker paints its lines once and skips repaints on unchanged polls,
@@ -4830,6 +4872,108 @@ function snapshotTime(value) {
   return new Date(milliseconds).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US');
 }
 
+const reportComparison = {reports: [], result: null, request: 0, loadingReports: false, message: ''};
+
+function renderReportChoices(before = $('report-compare-before').value, after = $('report-compare-after').value) {
+  const date = new Intl.DateTimeFormat(lang, {
+    year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+    second: '2-digit', timeZoneName: 'short'
+  });
+  const options = reportComparison.reports.map(report => {
+    const time = new Date(report.published_at * 1000);
+    const id = '#' + report.generation.replace(/^\.generation-/, '');
+    const label = Number.isFinite(time.getTime()) ? `${date.format(time)} · ${id}` : id;
+    return new Option(label, report.generation);
+  });
+  $('report-compare-before').replaceChildren(...options);
+  $('report-compare-after').replaceChildren(...options.map(option => option.cloneNode(true)));
+  $('report-compare-before').value = before;
+  $('report-compare-after').value = after;
+}
+
+function renderReportComparison() {
+  const {reports, result, loadingReports, message} = reportComparison;
+  const before = reports.find(report => report.generation === $('report-compare-before').value);
+  const after = reports.find(report => report.generation === $('report-compare-after').value);
+  const number = new Intl.NumberFormat(lang);
+  const count = value => Number.isSafeInteger(value) ? number.format(value) : '—';
+  const comparable = result?.comparable === true;
+  $('report-compare-controls').hidden = loadingReports || reports.length < 2;
+  $('report-compare-refresh').disabled = loadingReports;
+  $('report-compare-message').textContent = message ? t(message) : '';
+  $('report-compare-counts').hidden = !(result && before && after);
+  $('report-compare-delta').hidden = !comparable;
+  $('report-compare-members').hidden = !comparable;
+  if (!result || !before || !after) return;
+
+  const signed = new Intl.NumberFormat(lang, {signDisplay: 'exceptZero'});
+  $('report-compare-values').innerHTML = [
+    ['scope_candidates', 'results.compareCandidates'], ['checked', 'results.compareChecked'],
+    ['passed', 'results.comparePassed'], ['exported', 'results.compareExported']
+  ].map(([field, label]) => {
+    const delta = Number.isSafeInteger(before[field]) && Number.isSafeInteger(after[field])
+      ? signed.format(after[field] - before[field]) : '—';
+    return `<tr><th scope="row">${esc(t(label))}</th><td>${esc(count(before[field]))}</td>` +
+      `<td>${esc(count(after[field]))}</td>${comparable ? `<td>${esc(delta)}</td>` : ''}</tr>`;
+  }).join('');
+  $('report-compare-members').textContent = comparable ? t('results.compareMembers', {
+    added: count(result.added), removed: count(result.removed), retained: count(result.retained)
+  }) : '';
+}
+
+async function loadReportComparison() {
+  const before = $('report-compare-before').value;
+  const after = $('report-compare-after').value;
+  if (reportComparison.loadingReports || !before || !after) return;
+  const request = ++reportComparison.request;
+  reportComparison.result = null;
+  reportComparison.message = before === after ? 'results.compareDistinct' : 'results.compareLoading';
+  renderReportComparison();
+  if (before === after) return;
+
+  const query = new URLSearchParams({before, after});
+  try {
+    const result = await api('/api/exports/compare?' + query);
+    if (request !== reportComparison.request) return;
+    if (typeof result?.comparable !== 'boolean') throw new Error('Invalid report comparison');
+    reportComparison.result = result;
+    reportComparison.message = result.comparable ? 'results.compareSame' :
+      (result.reason === 'different' ? 'results.compareDifferent' : 'results.compareUnknown');
+  } catch {
+    if (request !== reportComparison.request) return;
+    reportComparison.message = 'results.compareUnavailable';
+  }
+  renderReportComparison();
+}
+
+async function loadExportReports() {
+  const request = ++reportComparison.request;
+  reportComparison.loadingReports = true;
+  reportComparison.result = null;
+  reportComparison.message = 'results.compareLoading';
+  renderReportComparison();
+  try {
+    const data = await api('/api/exports/reports');
+    if (request !== reportComparison.request) return;
+    const reports = [...data.reports].sort((a, b) => b.published_at - a.published_at);
+    const previousBefore = $('report-compare-before').value;
+    const previousAfter = $('report-compare-after').value;
+    const after = reports.find(report => report.generation === previousAfter) || reports[0];
+    const before = reports.find(report => report.generation === previousBefore && report !== after) ||
+      reports.find(report => report !== after);
+    reportComparison.reports = reports;
+    reportComparison.message = reports.length < 2 ? 'results.compareEmpty' : '';
+    renderReportChoices(before?.generation || '', after?.generation || '');
+  } catch {
+    if (request !== reportComparison.request) return;
+    reportComparison.reports = [];
+    reportComparison.message = 'results.compareUnavailable';
+  }
+  reportComparison.loadingReports = false;
+  renderReportComparison();
+  if (reportComparison.reports.length >= 2 && $('report-comparison').open) loadReportComparison();
+}
+
 // ---------------------------------------------------------------------------
 // Live feed: real measurement events
 // ---------------------------------------------------------------------------
@@ -6336,6 +6480,13 @@ function syncScanToResults(sourceId) {
 }
 
 if ($('refresh-results')) $('refresh-results').onclick = () => { offset = 0; loadResults(); };
+
+$('report-comparison')?.addEventListener('toggle', event => {
+  if (event.currentTarget.open) loadExportReports();
+});
+$('report-compare-refresh')?.addEventListener('click', loadExportReports);
+$('report-compare-before')?.addEventListener('change', loadReportComparison);
+$('report-compare-after')?.addEventListener('change', loadReportComparison);
 
 // Results controls are view/export filters only; they never mutate the next scan.
 ['result-sort', 'result-min', 'result-anon', 'result-protocol', 'result-max-latency', 'result-hosting', 'result-top'].forEach(id => {
