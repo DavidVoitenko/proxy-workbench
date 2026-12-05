@@ -4306,9 +4306,13 @@ function resultHostingFilter() {
   return $('result-hosting') && $('result-hosting').value === 'exclude' ? 'hide' : '';
 }
 
-function activeQuickFilter() {
+function activeResultChip() {
   const chip = document.querySelector('#results-filter-chips .filter-chip.active');
-  const value = chip ? chip.dataset.filter : '';
+  return chip ? chip.dataset.filter : 'all';
+}
+
+function activeQuickFilter() {
+  const value = activeResultChip();
   return ['clean', 'speed', 'http'].includes(value) ? value : '';
 }
 
@@ -6780,14 +6784,44 @@ function syncSelectionScope(digest) {
 function applySavedView(view) {
   if (!view) return;
   const query = view.query || {};
-  const map = {sort: 'result-sort', min_success: 'result-min', min_anonymity: 'result-anon', protocol: 'result-protocol',
-    max_latency: 'result-max-latency', country: 'result-country', hosting: 'result-hosting', q: 'result-search'};
-  for (const [key, id] of Object.entries(map)) {
-    const node = $(id);
-    if (node && query[key] !== undefined) node.value = String(query[key]);
+  const value = (key, fallback = '') => {
+    const saved = query[key];
+    return String((Array.isArray(saved) ? saved[0] : saved) ?? fallback);
+  };
+  const minSuccess = value('min_success', 2 / 3);
+  const minSelect = $('result-min');
+  if (minSelect && !Array.from(minSelect.options).some(option => option.value === minSuccess)) {
+    minSelect.add(new Option(`${Math.round(Number(minSuccess) * 100)}%`, minSuccess));
   }
-  if (query.view) resultState.view = query.view;
+  const collection = value('collection');
+  const collectionSelect = $('result-collection');
+  if (collection && collectionSelect && !Array.from(collectionSelect.options).some(option => option.value === collection)) {
+    collectionSelect.add(new Option(`${collection} · ${t('col.scopeUnknown')}`, collection));
+  }
+  const controls = {
+    'result-sort': value('sort', 'quality'),
+    'result-min': minSuccess,
+    'result-anon': value('min_anonymity', 'any'),
+    'result-protocol': value('protocol', 'all'),
+    'result-max-latency': value('max_latency', 0),
+    'result-country': value('country'),
+    'result-hosting': ['hide', 'exclude'].includes(value('hosting')) ? 'exclude' : 'keep',
+    'result-collection': collection,
+    'result-search': value('q')
+  };
+  for (const [id, saved] of Object.entries(controls)) {
+    const node = $(id);
+    if (node) node.value = saved;
+  }
+  resultCountryComboboxInstance?.syncFromInput();
+  const visualChip = value('filter_chip');
+  const chip = value('quick') || (['fast', 'elite', 'socks5'].includes(visualChip) ? visualChip : 'all');
+  document.querySelectorAll('#results-filter-chips .filter-chip').forEach(button => {
+    button.classList.toggle('active', button.dataset.filter === chip);
+  });
+  resultState.view = value('view', 'fresh');
   if (Array.isArray(view.columns) && view.columns.length) applyColumns(view.columns);
+  clearTimeout(searchTimer);
   offset = 0;
   loadResults();
   toast(t('results.viewApplied', {name: view.name}));
@@ -7008,7 +7042,9 @@ function setupResultList() {
       const name = prompt(t('results.viewName'));
       if (!name) return;
       try {
-        const view = await api('/api/views', {name, query: resultQuery(), columns: resultState.columns});
+        const {offset: _offset, ...query} = resultQuery();
+        query.filter_chip = activeResultChip();
+        const view = await api('/api/views', {name, query, columns: resultState.columns});
         renderSavedViews([...(resultState.views || []), view]);
         toast(t('results.viewSaved', {name: view.name}));
       } catch (error) {

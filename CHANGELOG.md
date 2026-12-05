@@ -8,6 +8,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 - Browser Back and Forward now move between workspace sections, and screen readers announce the current section in the sidebar.
 
+### Fixed
+
+- Saved result views restore the collection, quick filter, countries and hosting preference and open on the first page.
+- Apple Silicon builds in CI and release workflows use the macOS 15 runner.
+
 ## [3.0.4] — 2026-09-28
 
 ### Fixed
