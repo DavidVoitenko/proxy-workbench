@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from proxy_workbench import desktop
 from release_manifest import build_manifest, write_manifest
-from verify_delivery import CheckError, child_environment, verify_service_catalog
+from verify_delivery import CheckError, child_environment, verify_service_catalog, wait_for_gui_page
 import tray_helper
 
 APP_NAME = 'Proxy Workbench'
@@ -260,13 +260,10 @@ def verify_launch(bundle, *, timeout=120, want_tray=True):
     data = home / 'Library' / 'Application Support' / 'proxy-workbench'
     logs = home / 'Library' / 'Logs' / 'proxy-workbench'
     try:
-        address = _wait_for(data / 'gui-address.json', process, timeout)
-        port = json.loads(address.read_text(encoding='utf-8'))['port']
-        page = _fetch(f'http://127.0.0.1:{port}/')
-        if 'workbench-token' not in page:
-            raise BuildError('the built app served a page without the interface token.')
         try:
-            services = verify_service_catalog(f'http://127.0.0.1:{port}', page)
+            port, page = wait_for_gui_page(data / 'gui-address.json', process, timeout)
+            address = f'http://127.0.0.1:{port}/'
+            services = verify_service_catalog(address, page)
         except CheckError as exc:
             raise BuildError(str(exc)) from exc
         tray = None
@@ -276,7 +273,7 @@ def verify_launch(bundle, *, timeout=120, want_tray=True):
             raise BuildError('the built app wrote into its own bundle; an installed app must keep '
                              'state in the per-user folder.')
         second = _second_launch(bundle, env, timeout)
-        return dict(address=f'http://127.0.0.1:{port}/', data=str(data), page_bytes=len(page),
+        return dict(address=address, data=str(data), page_bytes=len(page),
                     bundle_unchanged=True, tray=tray, second_launch=second, service_catalog=services)
     finally:
         process.terminate()
@@ -367,17 +364,6 @@ def _bundle_state(bundle):
                   for path in bundle.rglob('*') if path.is_file())
 
 
-def _wait_for(path, process, timeout):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if path.is_file():
-            return path
-        if process.poll() is not None:
-            raise BuildError(f'the built app exited with code {process.returncode} before serving anything.')
-        time.sleep(0.25)
-    raise BuildError(f'the built app did not create {path} within {timeout}s.')
-
-
 def _wait_for_tray(path, process, timeout):
     """Wait for the helper to report the status item it drew.
 
@@ -427,14 +413,6 @@ def _alive(pid):
     except OSError:
         return False
     return True
-
-
-def _fetch(url):
-    import httpx
-    try:
-        return httpx.get(url, timeout=15, trust_env=False).text
-    except httpx.HTTPError as exc:
-        raise BuildError(f'the built app did not answer on {url}: {exc}') from exc
 
 
 def main(argv=None):

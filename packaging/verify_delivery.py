@@ -115,26 +115,65 @@ def child_environment(home, extra=None):
 
 
 def launch(program, env, *, data=None, extra=()):
-    """Start the artifact and wait until it has published its page address."""
+    """Start the artifact and wait until the published address serves its page."""
     command = [str(program), '--no-browser', '--port', '0', '--api-port', '0', '--no-gateway', *extra]
+    address = Path(data) / 'gui-address.json'
+    previous_marker = _marker_version(address)
     process = subprocess.Popen(command, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
-        address = _wait_for(Path(data) / 'gui-address.json', process, START_TIMEOUT_S)
+        wait_for_gui_page(address, process, START_TIMEOUT_S, previous_marker=previous_marker)
     except BaseException:
         stop(process)
         raise
     return process, address
 
 
-def _wait_for(path, process, timeout):
+def _marker_version(path):
+    try:
+        info = path.stat()
+    except FileNotFoundError:
+        return None
+    return info.st_ino, info.st_mtime_ns
+
+
+def wait_for_gui_page(path, process, timeout, *, previous_marker=None):
+    """Wait for the first successful loopback HTTP response within the startup deadline."""
+    import httpx
+
     deadline = time.monotonic() + timeout
+    base = None
+    last_error = None
     while time.monotonic() < deadline:
-        if path.is_file():
-            return path
         if process.poll() is not None:
             raise CheckError(f'the artifact exited with code {process.returncode} before serving anything')
-        time.sleep(0.25)
-    raise CheckError(f'the artifact did not create {path} within {timeout}s')
+        # A delivery verification can restart the artifact with the same data.
+        # Its old address remains on disk until the new server binds.
+        if base is None and (marker := _marker_version(path)) is not None and marker != previous_marker:
+            try:
+                address = json.loads(path.read_text(encoding='utf-8'))
+                port = address.get('port') if isinstance(address, dict) else None
+                if type(port) is not int or not 1 <= port <= 65535:
+                    raise ValueError('invalid loopback port')
+            except (OSError, ValueError) as exc:
+                raise CheckError(f'the artifact published an unreadable address: {exc}') from exc
+            base = f'http://127.0.0.1:{port}/'
+        remaining = deadline - time.monotonic()
+        if base and remaining > 0:
+            try:
+                response = httpx.get(base, timeout=min(remaining, 2), trust_env=False)
+                response.raise_for_status()
+            except httpx.TransportError as exc:
+                last_error = exc
+            except httpx.HTTPStatusError as exc:
+                raise CheckError(f'the artifact returned HTTP {exc.response.status_code} on {base}') from exc
+            else:
+                if process.poll() is None:
+                    return port, response.text
+                raise CheckError(f'the artifact exited with code {process.returncode} during startup')
+        time.sleep(max(0, min(0.25, deadline - time.monotonic())))
+    if base:
+        raise CheckError(f'the artifact did not serve its page on {base} within {timeout}s: {last_error}')
+    raise CheckError(f'the artifact did not publish a new page address in {path} within {timeout}s')
 
 
 def stop(process, timeout=20):

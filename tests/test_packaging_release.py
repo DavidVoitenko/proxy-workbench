@@ -222,6 +222,65 @@ class VerifyReleaseTests(unittest.TestCase):
 
 
 class BuildScriptTests(unittest.TestCase):
+    def test_delivery_wait_retries_a_connection_reset_after_address_publication(self):
+        import httpx
+        import verify_delivery
+
+        process = mock.Mock()
+        process.poll.return_value = None
+        url = 'http://127.0.0.1:12345/'
+        ready = httpx.Response(200, text='GUI', request=httpx.Request('GET', url))
+        with tempfile.TemporaryDirectory() as temporary:
+            address = Path(temporary) / 'gui-address.json'
+            address.write_text('{"port":12345}', encoding='utf-8')
+            with mock.patch.object(httpx, 'get', side_effect=[httpx.ReadError('connection reset'), ready]) as get:
+                self.assertEqual(verify_delivery.wait_for_gui_page(address, process, 5), (12345, 'GUI'))
+        self.assertEqual(get.call_count, 2)
+        self.assertTrue(all(call.args == (url,) and call.kwargs['trust_env'] is False for call in get.call_args_list))
+
+    def test_delivery_wait_surfaces_http_failures_and_process_exit(self):
+        import httpx
+        import verify_delivery
+
+        process = mock.Mock()
+        process.poll.return_value = None
+        url = 'http://127.0.0.1:12345/'
+        failed = httpx.Response(500, request=httpx.Request('GET', url))
+        with tempfile.TemporaryDirectory() as temporary:
+            address = Path(temporary) / 'gui-address.json'
+            address.write_text('{"port":12345}', encoding='utf-8')
+            with mock.patch.object(httpx, 'get', return_value=failed) as get:
+                with self.assertRaisesRegex(verify_delivery.CheckError, 'HTTP 500'):
+                    verify_delivery.wait_for_gui_page(address, process, 5)
+                get.assert_called_once()
+            process.poll.side_effect = [None, 17]
+            process.returncode = 17
+            with mock.patch.object(httpx, 'get', side_effect=httpx.ReadError('connection reset')) as get:
+                with self.assertRaisesRegex(verify_delivery.CheckError, 'exited with code 17'):
+                    verify_delivery.wait_for_gui_page(address, process, 5)
+                get.assert_called_once()
+
+    def test_delivery_wait_ignores_the_previous_launch_port(self):
+        import httpx
+        import verify_delivery
+
+        process = mock.Mock()
+        process.poll.return_value = None
+        url = 'http://127.0.0.1:12346/'
+        ready = httpx.Response(200, text='GUI', request=httpx.Request('GET', url))
+        with tempfile.TemporaryDirectory() as temporary:
+            address = Path(temporary) / 'gui-address.json'
+            address.write_text('{"port":12345}', encoding='utf-8')
+            previous = verify_delivery._marker_version(address)
+            replacement = address.with_suffix('.tmp')
+            replacement.write_text('{"port":12346}', encoding='utf-8')
+            with mock.patch.object(verify_delivery.time, 'sleep', side_effect=lambda delay: replacement.replace(address)), \
+                    mock.patch.object(httpx, 'get', return_value=ready) as get:
+                result = verify_delivery.wait_for_gui_page(address, process, 5, previous_marker=previous)
+            self.assertEqual(result, (12346, 'GUI'))
+        get.assert_called_once()
+        self.assertEqual(get.call_args.args, (url,))
+
     def test_windows_installer_receives_absolute_source_and_output_paths(self):
         import build_windows
         with tempfile.TemporaryDirectory(prefix='pw-installer-') as temporary:

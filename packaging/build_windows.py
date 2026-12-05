@@ -36,7 +36,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from proxy_workbench import desktop
 from release_manifest import build_manifest, write_manifest
-from verify_delivery import CheckError, child_environment, stop as stop_process, verify_service_catalog
+from verify_delivery import (CheckError, child_environment, stop as stop_process,
+                             verify_service_catalog, wait_for_gui_page)
 
 GUI_EXE = 'proxy-workbench-gui.exe'
 CLI_EXE = 'proxy-workbench-cli.exe'
@@ -227,14 +228,9 @@ def verify_launch(gui, *, timeout=120):
                                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     data = home / 'Local' / 'proxy-workbench'
     try:
-        import httpx
-        address = _wait_for(data / 'gui-address.json', process, timeout)
-        port = json.loads(address.read_text(encoding='utf-8'))['port']
-        page = httpx.get(f'http://127.0.0.1:{port}/', timeout=15, trust_env=False).text
-        if 'workbench-token' not in page:
-            raise BuildError('the built GUI executable served a page without the interface token.')
         try:
-            services = verify_service_catalog(f'http://127.0.0.1:{port}', page)
+            port, page = wait_for_gui_page(data / 'gui-address.json', process, timeout)
+            services = verify_service_catalog(f'http://127.0.0.1:{port}/', page)
         except CheckError as exc:
             raise BuildError(str(exc)) from exc
         if _folder_state(gui.parent) != before:
@@ -278,19 +274,6 @@ def _instances(gui):
 
 def _stop(process):
     stop_process(process, timeout=15)
-
-
-def _wait_for(path, process, timeout):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if path.is_file():
-            return path
-        if process.poll() is not None:
-            raise BuildError(f'the built application exited with code {process.returncode} '
-                             f'before serving anything. It writes to a windowless process with no '
-                             f'console; run it from a terminal to see the message.')
-        time.sleep(0.25)
-    raise BuildError(f'the built application did not create {path} within {timeout}s.')
 
 
 def main(argv=None):
