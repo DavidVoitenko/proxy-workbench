@@ -139,6 +139,10 @@ QUICK_TEST_MAX_BYTES = 1024 * 1024
 # Sidecar files of the interface: user-authored, never touched by the worker.
 ANNOTATIONS_FILE = 'gui-annotations.json'
 VIEWS_FILE = 'gui-views.json'
+VIEWS_KIND = 'proxy-workbench-saved-views'
+INVALID_VIEWS_FILE = 'Некорректный файл представлений.'
+VIEW_FILTERS = frozenset({'sort', 'view', 'min_success', 'min_anonymity', 'protocol', 'quick', 'filter_chip',
+                          'max_latency', 'q', 'country', 'country_basis', 'country_unknown', 'hosting', 'collection'})
 HISTORY_FILE = 'gui-history.json'
 HISTORY_LIMIT = 50
 EVENTS_FILE = 'gui-events.jsonl'
@@ -813,6 +817,47 @@ INVALID_SETTINGS_FILE = 'Некорректный файл настроек.'
 class SettingsImportChanged(ValueError):
     def __init__(self):
         super().__init__('Настройки изменились. Повторите предпросмотр.')
+
+
+class ViewsImportChanged(ValueError):
+    def __init__(self):
+        super().__init__('Представления изменились. Повторите предпросмотр.')
+
+
+def _view_plan(existing, requested, names):
+    """Reserve all original names and recognize old copies even after a deletion."""
+    by_name = {item['name']: item for item in existing}
+    copies = {}
+    for name in by_name:
+        match = re.fullmatch(r'(.+)( \(([1-9][0-9]*)\))', name)
+        if match and match[3] != '1' and name not in names:
+            copies.setdefault(len(match[2]), {}).setdefault(match[1], []).append(name)
+
+    entries, additions = [], []
+    for item in requested:
+        name = item['name']
+        final = name if by_name.get(name) == item else None
+        # A suffix may have shortened a name to fit the 80-character field.
+        for width, stems in copies.items():
+            if final:
+                break
+            previous = stems.get(name[:80 - width].rstrip(), [])
+            final = next((other for other in previous if by_name[other] == dict(item, name=other)), None)
+            if final:
+                previous.remove(final)
+        if final:
+            entries.append(dict(name=name, final_name=final, action='skip'))
+            continue
+        final = name
+        number = 1
+        while final in by_name or (number > 1 and final in names):
+            number += 1
+            suffix = f' ({number})'
+            final = name[:80 - len(suffix)].rstrip() + suffix
+        by_name[final] = dict(item, name=final)
+        additions.append(by_name[final])
+        entries.append(dict(name=name, final_name=final, action='add'))
+    return entries, additions
 
 
 def _settings_changes(before, after):
@@ -3435,6 +3480,106 @@ class App:
         views = [item for item in (document.get('views') or []) if isinstance(item, dict)]
         return [dict(item, id=str(item.get('id') or '')) for item in views if item.get('id')]
 
+    def _views_document(self):
+        # A read error must never turn a merge into a replacement of the whole file.
+        try:
+            document = json.loads(self.views.path.read_text(encoding='utf-8'))
+        except FileNotFoundError:
+            return {'views': []}
+        except (ValueError, RecursionError):
+            raise ValueError(INVALID_VIEWS_FILE) from None
+        if (not isinstance(document, dict) or not isinstance(document.get('views'), list)
+                or any(not isinstance(item, dict) or not item.get('id') for item in document['views'])):
+            raise ValueError(INVALID_VIEWS_FILE)
+        return document
+
+    def _portable_view(self, item, *, stored=False):
+        """Project legacy query-string values onto the same filters the table restores."""
+        if not isinstance(item, dict) or (not stored and set(item) != {'name', 'query', 'columns'}):
+            raise ValueError(INVALID_VIEWS_FILE)
+        name = item.get('name')
+        raw = item.get('query', {})
+        columns = item.get('columns')
+        if stored and (columns is None or isinstance(columns, list)):
+            columns = list(dict.fromkeys(key for key in columns or [] if key in ALL_COLUMNS)) or list(COMPACT_COLUMNS)
+        if (not isinstance(name, str) or not 1 <= len(name.strip()) <= 80 or not isinstance(raw, dict)
+                or not isinstance(columns, list) or not columns or any(key not in ALL_COLUMNS for key in columns)
+                or len(set(columns)) != len(columns)):
+            raise ValueError(INVALID_VIEWS_FILE)
+        query = {}
+        for key, value in raw.items():
+            if stored:
+                if key not in VIEW_FILTERS:
+                    continue
+                if isinstance(value, list):
+                    value = value[0] if value else None
+                if value is None:
+                    continue
+                if type(value) in (int, float, bool) and key not in ('min_success', 'max_latency'):
+                    value = str(value)
+            if key not in VIEW_FILTERS or not (isinstance(value, str) or
+                    (key in ('min_success', 'max_latency') and type(value) in (int, float))):
+                raise ValueError(INVALID_VIEWS_FILE)
+            query[key] = value
+        if (query.get('filter_chip', 'all') not in ('all', 'fast', 'elite', 'socks5', 'clean', 'speed', 'http')
+                or len(query.get('country', '')) > 1000
+                or not re.fullmatch(r'(?:[A-Za-z0-9][A-Za-z0-9._:-]{0,127})?', query.get('collection', ''))):
+            raise ValueError(INVALID_VIEWS_FILE)
+        try:
+            self.parse_results_query(self.query_of(query))
+            json.dumps([name, query], ensure_ascii=False, allow_nan=False).encode()
+        except (ValueError, OverflowError):
+            raise ValueError(INVALID_VIEWS_FILE) from None
+        return dict(name=name.strip(), query=query, columns=columns)
+
+    def _check_view_credentials(self, views):
+        from . import diagnostics
+
+        for view in views:
+            for value in (view['name'], view['query'].get('q', ''), view['query'].get('collection', '')):
+                if (apikeys.redact(value) != value or diagnostics.redact_value('?' + value) != '?' + value
+                        or ('@' in value and ':' in value.partition('@')[0])
+                        or self.token in value or self.gateway_token in value):
+                    raise ValueError('Проверьте названия и фильтры представлений на наличие учётных данных.')
+
+    def export_views(self):
+        views = [self._portable_view(item, stored=True) for item in self._views_document()['views']]
+        self._check_view_credentials(views)
+        return dict(kind=VIEWS_KIND, version=1, views=views)
+
+    def views_import(self, payload, *, apply=False):
+        incoming = payload.get('document') if isinstance(payload, dict) else None
+        if (not isinstance(incoming, dict) or set(incoming) != {'kind', 'version', 'views'}
+                or incoming['kind'] != VIEWS_KIND or type(incoming['version']) is not int
+                or incoming['version'] != 1 or not isinstance(incoming['views'], list)):
+            raise ValueError(INVALID_VIEWS_FILE)
+        requested = [self._portable_view(item) for item in incoming['views']]
+        names = {item['name'] for item in requested}
+        if len(names) != len(requested):
+            raise ValueError(INVALID_VIEWS_FILE)
+        self._check_view_credentials(requested)
+
+        with self.views.lock:
+            document = self._views_document()
+            state = json.dumps([VIEWS_KIND, document, requested], sort_keys=True, separators=(',', ':'))
+            token = hmac.digest(self.settings_import_key, state.encode(), 'sha256').hex()
+            if apply:
+                expected = payload.get('preview_token')
+                if not isinstance(expected, str) or not expected.isascii() or not hmac.compare_digest(expected, token):
+                    raise ViewsImportChanged()
+
+            existing = [self._portable_view(item, stored=True) for item in document['views']]
+            entries, additions = _view_plan(existing, requested, names)
+            skipped = [entry['final_name'] for entry in entries if entry['action'] == 'skip']
+            result = dict(added=[item['name'] for item in additions], skipped=skipped)
+            if not apply:
+                return dict(result, entries=entries, preview_token=token)
+            if additions:
+                document['views'].extend(dict(item, id=secrets.token_hex(8), created_at=time.time())
+                                         for item in additions)
+                self.views.write(document)
+            return result
+
     def store_view(self, payload):
         name = str((payload or {}).get('name') or '').strip()[:80]
         if not name:
@@ -3449,17 +3594,21 @@ class App:
         columns = [str(name) for name in ((payload or {}).get('columns') or []) if str(name) in ALL_COLUMNS]
         view = dict(id=secrets.token_hex(4), name=name, query=query, columns=columns or list(COMPACT_COLUMNS),
                     created_at=time.time())
-        views = [item for item in self.saved_views() if item.get('name') != name] + [view]
-        self.views.write(dict(self.views.read(), views=views))
+        with self.views.lock:
+            document = self._views_document()
+            views = [item for item in document['views'] if item.get('name') != name] + [view]
+            self.views.write(dict(document, views=views))
         return view
 
     def delete_view(self, payload):
         target = str((payload or {}).get('id') or '')
-        views = self.saved_views()
-        remaining = [item for item in views if item.get('id') != target]
-        if len(remaining) == len(views):
-            raise ValueError('Представление не найдено.')
-        self.views.write(dict(self.views.read(), views=remaining))
+        with self.views.lock:
+            document = self._views_document()
+            views = document['views']
+            remaining = [item for item in views if str(item.get('id')) != target]
+            if len(remaining) == len(views):
+                raise ValueError('Представление не найдено.')
+            self.views.write(dict(document, views=remaining))
         return dict(removed=target)
 
     # -- bulk scope -------------------------------------------------------
@@ -5475,6 +5624,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.bulk(payload))
             if path == '/api/views':
                 return self.respond(200, self.app.store_view(payload))
+            if path == '/api/views/export':
+                return self.respond(200, self.app.export_views())
+            if path in ('/api/views/import-preview', '/api/views/import'):
+                try:
+                    result = self.app.views_import(payload, apply=path == '/api/views/import')
+                except ViewsImportChanged as exc:
+                    return self.respond(409, dict(error=str(exc)))
+                except OSError:
+                    return self.respond(500, dict(error='Не удалось записать представления. Проверьте доступ к папке data.'))
+                return self.respond(200, result)
             if path == '/api/views/delete':
                 return self.respond(200, self.app.delete_view(payload))
             if path == '/api/history/undo':

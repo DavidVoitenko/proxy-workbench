@@ -194,6 +194,100 @@ class ResultListTests(unittest.TestCase):
         answer = self.fixture.client.post('/api/views', json={'name': 'bad', 'query': {'view': 'everything'}})
         self.assertEqual(answer.status_code, 400)
 
+    def test_views_export_projects_legacy_filters_and_round_trips_without_local_data(self):
+        client = self.fixture.client
+        source = dict(name='IPv6 [2001:db8::1]:8080', columns=['proxy', 'age'],
+                      query=dict(view='stale', min_success=0, collection='other-machine', filter_chip='fast',
+                                 country='NL', max_latency=300, q='[2001:db8::1]:8080'))
+        legacy = dict(source, query=dict(source['query'], country=['NL'], offset=50,
+                                        api_key='private', rows=[self.proxy]))
+        saved = client.post('/api/views', json=legacy).json()
+        result = client.post('/api/views/export', json={})
+        self.assertEqual(result.status_code, 200, result.text)
+        document = dict(kind='proxy-workbench-saved-views', version=1, views=[source])
+        self.assertEqual(result.json(), document)
+        self.assertEqual(client.post('/api/views/delete', json={'id': saved['id']}).status_code, 200)
+        payload = dict(document=document)
+        preview = client.post('/api/views/import-preview', json=payload).json()
+        self.assertEqual(preview['added'], [source['name']])
+        self.assertNotIn('other-machine', json.dumps(preview))
+        self.assertEqual(client.get('/api/views').json()['views'], [])
+        result = client.post('/api/views/import', json=dict(payload, preview_token=preview['preview_token']))
+        self.assertEqual(result.status_code, 200, result.text)
+        restored, = client.get('/api/views').json()['views']
+        self.assertNotEqual(restored['id'], saved['id'])
+        self.assertEqual(client.post('/api/views/export', json={}).json(), document)
+
+    def test_views_merge_preserves_existing_names_previews_exact_copies_and_skips_repeats(self):
+        client = self.fixture.client
+        item = dict(name='A', query={'view': 'stale'}, columns=['proxy'])
+        original = client.post('/api/views', json=dict(item, query={'view': 'fresh'})).json()
+        long_name = 'Я' * 80
+        client.post('/api/views', json=dict(item, name=long_name, columns=['age']))
+        document = dict(kind=gui.VIEWS_KIND, version=1, views=[item, dict(item, name=long_name), dict(item, name='B')])
+        payload = dict(document=document)
+        copies = ['A (2)', long_name[:76] + ' (2)', 'B']
+        with mock.patch.object(self.fixture.app.views, 'write', wraps=self.fixture.app.views.write) as write:
+            preview = client.post('/api/views/import-preview', json=payload).json()
+            self.assertEqual(preview['entries'], [dict(name=row['name'], final_name=name, action='add')
+                                                  for row, name in zip(document['views'], copies)])
+            write.assert_not_called()
+            result = client.post('/api/views/import', json=dict(payload, preview_token=preview['preview_token']))
+            self.assertEqual(result.json(), dict(added=copies, skipped=[]))
+            write.assert_called_once()
+            self.assertEqual(client.get('/api/views').json()['views'][0], original)
+            client.post('/api/views/delete', json={'id': original['id']})
+            write.reset_mock()
+            repeated = client.post('/api/views/import-preview', json=payload).json()
+            self.assertEqual(repeated['added'], [])
+            self.assertEqual(repeated['skipped'], copies)
+            self.assertTrue(all(entry['action'] == 'skip' for entry in repeated['entries']))
+            result = client.post('/api/views/import', json=dict(payload, preview_token=repeated['preview_token']))
+            self.assertEqual(result.status_code, 200, result.text)
+            write.assert_not_called()
+
+    def test_views_confirmation_is_bound_to_the_file_and_the_current_sidecar(self):
+        client = self.fixture.client
+        item = dict(name='A', query={}, columns=['proxy'])
+        document = dict(kind=gui.VIEWS_KIND, version=1, views=[item])
+        payload = dict(document=document)
+        self.assertEqual(client.post('/api/views/import', json=payload).status_code, 409)
+        preview = client.post('/api/views/import-preview', json=payload).json()
+        payload['preview_token'] = preview['preview_token']
+        changed = dict(document, views=[dict(item, columns=['age'])])
+        self.assertEqual(client.post('/api/views/import', json=dict(payload, document=changed)).status_code, 409)
+        original = client.post('/api/views', json=dict(item, name='B')).json()
+        self.assertEqual(client.post('/api/views/import', json=payload).status_code, 409)
+        self.assertEqual(client.get('/api/views').json()['views'], [original])
+        preview = client.post('/api/views/import-preview', json=payload).json()
+        with mock.patch.object(gui.core, 'atomic', side_effect=OSError('private')):
+            result = client.post('/api/views/import', json=dict(payload, preview_token=preview['preview_token']))
+        self.assertEqual(result.status_code, 500)
+        self.assertNotIn('private', result.text)
+        self.assertEqual(client.get('/api/views').json()['views'], [original])
+
+    def test_views_reject_malformed_files_and_credentials_without_partial_writes(self):
+        client = self.fixture.client
+        item = dict(name='A', query={}, columns=['proxy'])
+        document = dict(kind=gui.VIEWS_KIND, version=1, views=[item])
+        broken = [None, {}, dict(document, version=True), dict(document, version=2),
+                  dict(document, kind='settings'), dict(document, views=[item, item])]
+        for fields in (dict(name=' '), dict(columns='proxy'), dict(columns=['bad']), dict(id='private'),
+                       dict(query={'min_success': False}), dict(query={'view': 'bad'}), dict(query={'api_key': 'private'}),
+                       dict(query={'filter_chip': 'bad'}), dict(query={'q': 'http://user:private@example.invalid'}),
+                       dict(query={'collection': self.fixture.app.token}), dict(query={'country': ['NL']})):
+            broken.append(dict(document, views=[item, {**item, 'name': 'B', **fields}]))
+        for path in ('/api/views/import-preview', '/api/views/import'):
+            for invalid in broken:
+                response = client.post(path, json={'document': invalid})
+                self.assertEqual(response.status_code, 400, response.text)
+                self.assertNotIn('private', response.text)
+        self.assertFalse((self.home / gui.VIEWS_FILE).exists())
+        client.post('/api/views', json=dict(item, query={'q': 'user:private@example.invalid'}))
+        result = client.post('/api/views/export', json={})
+        self.assertEqual(result.status_code, 400)
+        self.assertNotIn('private', result.text)
+
     def test_the_default_columns_are_the_compact_set(self):
         payload = self.results(view='fresh')
         self.assertEqual(payload['columns'], list(gui.COMPACT_COLUMNS))

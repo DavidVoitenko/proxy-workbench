@@ -77,7 +77,9 @@ The interface and its local API bind to loopback by default. The headless servic
 
 Open **Find a tool** in the header or press **Ctrl+K** (**⌘K** on macOS). Type a tool name such as “backup” in the interface language. Use the arrow keys to choose a match and Enter to jump to it.
 
-To transfer settings, use **How it works → Save settings to a file**. On the destination computer, choose **Load settings from a file** and review the changes against its saved settings. Confirm to apply them or cancel to keep editing. A partial JSON file updates the fields it contains. If the saved settings change while the preview is open, you can preview the same file again.
+To transfer settings, use **How it works → Save settings to a file**. On the destination computer, choose **Import settings or views** and review the changes against its saved settings. Confirm to apply them or cancel to keep editing. A partial JSON file updates the fields it contains. If the saved settings change while the preview is open, you can preview the same file again.
+
+To transfer saved views, set the filters and **Columns** in **Results** and click **Save view**. In **How it works**, choose **Export saved views**. Open the JSON on the other computer with **Import settings or views**. The preview shows which views will be added or skipped. If a name is already in use for different filters or columns, the incoming view gets a numbered name such as “Weekly (2)”.
 
 In **Results → Compare export reports**, choose two completed reports by date. The table shows how many candidates were checked, matched and exported at the time. For matching settings, it also shows changes in counts and how many addresses were added, removed or present in both files. Older reports with incomplete settings show the original counts. The app normally keeps the latest three export generations.
 

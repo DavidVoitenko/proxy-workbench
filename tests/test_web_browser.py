@@ -49,21 +49,20 @@ def run(source, body, prelude=PRELUDE):
     return ws.node_ok(prelude + '\n' + source + '\n' + wrapped)
 
 
-class SettingsImportTests(unittest.TestCase):
-    def test_preview_cancel_retry_and_noop_leave_only_confirmed_changes(self):
-        source = ws.js_slice('let savedSettingsForm = null;', 'async function copyGatewayAddress(')
-        prelude = PRELUDE + r"""
+SETTINGS_IMPORT_PRELUDE = PRELUDE + r"""
 const fields = {};
 const nodes = ['open-settings-import', 'import-settings', 'settings-import-dialog',
-  'settings-import-status', 'settings-import-diff', 'settings-import-changes',
-  'settings-import-warning', 'settings-import-cancel', 'settings-import-retry', 'settings-import-apply'];
+  'settings-import-title', 'settings-import-status', 'settings-import-diff', 'settings-import-changes',
+  'settings-import-warning', 'settings-import-cancel', 'settings-import-retry', 'settings-import-apply',
+  'incoming-heading', 'final-heading', 'action-heading'];
 for (const id of nodes) fields[id] = {
-  open: false, value: '', focus() {},
+  open: false, value: '', dataset: {}, focus() { globalThis.__focused = id; },
   showModal() { this.open = true; },
   close() { this.open = false; this.closeHandler?.(); },
   addEventListener(name, callback) { this[name + 'Handler'] = callback; }
 };
 globalThis.__lookup = id => fields[id];
+$('settings-import-diff').querySelectorAll = () => [$('incoming-heading'), $('final-heading'), $('action-heading')];
 const dialog = $('settings-import-dialog');
 const input = $('import-settings');
 const status = $('settings-import-status');
@@ -83,12 +82,22 @@ const getSettings = () => currentForm;
 let settingsWritesInFlight = 0;
 const fills = [];
 const fill = value => { fills.push(value); currentForm = value; savedSettingsForm = settingsFormSnapshot(); };
+const refreshedViews = [];
+const renderSavedViews = views => { refreshedViews.push(views); };
 const reloadCatalog = () => {};
+const select = value => input.onchange({target: {files: [{text: async () => value}], value: 'sample.json'}});
 """
-        run(source, r"""
+
+
+class SettingsImportTests(unittest.TestCase):
+    def run_import(self, body):
+        source = ws.js_slice('let savedSettingsForm = null;', 'async function copyGatewayAddress(')
+        run(source, body, SETTINGS_IMPORT_PRELUDE)
+
+    def test_preview_cancel_retry_and_noop_leave_only_confirmed_changes(self):
+        self.run_import(r"""
 const assert = require('node:assert/strict');
 savedSettingsForm = settingsFormSnapshot();
-const select = value => input.onchange({target: {files: [{text: async () => value}], value: 'sample.json'}});
 const first = {changes: [{field: 'attempts', kind: 'value', before: 3, after: 4}], preview_token: 'first'};
 let receive;
 responses.push(() => new Promise(resolve => { receive = resolve; }));
@@ -134,6 +143,107 @@ assert.equal($('settings-import-warning').hidden, false);
 await apply.onclick();
 assert.equal(calls.at(-1)[1].preview_token, 'same');
 assert.deepEqual(currentForm, {attempts: 4});
+""")
+
+    def test_views_confirm_names_and_refresh_without_editing_settings(self):
+        self.run_import(r"""
+const assert = require('node:assert/strict');
+savedSettingsForm = settingsFormSnapshot();
+currentForm = {attempts: 9};
+settingsWritesInFlight = 1;
+
+const views = [{name: 'NL', query: {country: 'NL'}, columns: ['proxy', 'country']},
+               {name: 'US', query: {country: 'US'}, columns: ['proxy']}];
+const file = {kind: 'proxy-workbench-saved-views', version: 1, views};
+const incoming = JSON.stringify(file);
+const added = {name: 'NL', final_name: 'NL (2)', action: 'add'};
+const skipped = {name: 'US', final_name: 'US', action: 'skip'};
+const report = {entries: [added, skipped], added: ['NL (2)'], skipped: ['US'], preview_token: 'first'};
+const rows = $('settings-import-changes');
+responses.push(() => report);
+await select(incoming);
+assert.deepEqual(calls, [['/api/views/import-preview', {document: file}]]);
+assert.equal($('settings-import-title').textContent, 'views.importPreviewTitle');
+assert.equal($('incoming-heading').textContent, 'views.importPreviewIncoming');
+assert.equal(apply.textContent, 'views.importPreviewApply');
+assert.match(rows.innerHTML, /<bdi>NL<\/bdi>.*<bdi>NL \(2\)<\/bdi>.*views\.importPreviewAdd/);
+assert.match(rows.innerHTML, /<bdi>US<\/bdi>.*views\.importPreviewSkip/);
+assert.equal($('settings-import-warning').hidden, true);
+cancel.onclick();
+assert.equal(calls.length, 1);
+assert.equal(globalThis.__focused, 'open-settings-import');
+
+responses.push(() => report, () => { throw Error('stale preview'); });
+await select(incoming);
+await apply.onclick();
+assert.deepEqual(calls.at(-1), ['/api/views/import', {document: file, preview_token: 'first'}]);
+assert.equal(status.textContent, 'stale preview');
+assert.equal(globalThis.__focused, 'settings-import-retry');
+assert.equal(apply.disabled, true);
+assert.deepEqual(refreshedViews, []);
+
+const saved = [{...views[0], id: 'one', name: 'NL (3)'}, {...views[1], id: 'two'}];
+responses.push(() => ({...report, preview_token: 'fresh', added: ['NL (3)'],
+                      entries: [{...added, final_name: 'NL (3)'}, skipped]}),
+               () => ({added: ['NL (3)'], skipped: ['US']}), () => ({views: saved}));
+await retry.onclick();
+assert.match(rows.innerHTML, /NL \(3\)/);
+await apply.onclick();
+assert.deepEqual(calls.slice(-2), [['/api/views/import', {document: file, preview_token: 'fresh'}],
+                                  ['/api/views', undefined]]);
+assert.equal(dialog.open, false);
+assert.deepEqual(refreshedViews, [saved]);
+assert.deepEqual(fills, []);
+assert.deepEqual(currentForm, {attempts: 9});
+assert.deepEqual(savedSettingsForm, {attempts: 3});
+
+responses.push(() => ({entries: [skipped], added: [], skipped: ['US'], preview_token: 'same'}));
+await select(incoming);
+assert.equal(status.textContent, 'views.importPreviewUnchanged');
+assert.match(rows.innerHTML, /views\.importPreviewSkip/);
+assert.equal(apply.hidden, true);
+assert.equal($('settings-import-warning').hidden, true);
+cancel.onclick();
+
+await select('invalid json');
+assert.equal($('settings-import-title').textContent, 'settings.importFileTitle');
+assert.equal(status.textContent, 'settings.importFileInvalid');
+assert.equal($('settings-import-diff').hidden, true);
+""")
+
+    def test_view_and_settings_exports_download_separate_documents(self):
+        source = ws.js_slice('async function exportTransferFile(', 'let savedSettingsForm = null;')
+        prelude = PRELUDE + """
+const settings = {settings_version: 3, attempts: 6};
+const savedViews = {kind: 'proxy-workbench-saved-views', version: 1, views: []};
+let formReads = 0;
+const getSettings = () => { formReads += 1; return settings; };
+const settingsButton = {dataset: {action: 'export-settings'}};
+const viewsButton = {dataset: {action: 'export-views'}};
+document.querySelectorAll = () => [settingsButton, viewsButton];
+const downloads = [];
+const blobs = [];
+URL.createObjectURL = blob => { blobs.push(blob); return 'blob:stub'; };
+document.createElement = () => ({click() { downloads.push(this.download); }});
+const calls = [];
+globalThis.__api = (path, body) => {
+  calls.push([path, body]);
+  return path === '/api/views/export' ? savedViews : settings;
+};
+"""
+        run(source, """
+const assert = require('node:assert/strict');
+const pending = viewsButton.onclick({currentTarget: viewsButton});
+assert.equal(viewsButton.disabled, true);
+await pending;
+assert.equal(viewsButton.disabled, false);
+assert.equal(formReads, 0);
+await settingsButton.onclick({currentTarget: settingsButton});
+assert.equal(formReads, 1);
+assert.deepEqual(calls, [['/api/views/export', {}], ['/api/settings/export', settings]]);
+assert.deepEqual(downloads, ['proxy-workbench-saved-views.json', 'proxy-workbench-settings.json']);
+assert.deepEqual(JSON.parse(await blobs[0].text()), savedViews);
+assert.deepEqual(JSON.parse(await blobs[1].text()), settings);
 """, prelude)
 
 
@@ -611,6 +721,35 @@ const localStorage = {getItem: k => globalThis.__localStorage[k] || null,
 function loadResults() { globalThis.__loads = (globalThis.__loads || 0) + 1; }
 function updateSelectionUI() {}
 """
+
+    def test_result_controls_load_columns_and_replace_the_selected_view(self):
+        source = self.source() + ws.js_slice('function setupResultList()', 'function renderTheme()')
+        run(source, r"""
+const assert = require('node:assert/strict');
+const select = {value: ''};
+const save = {}, remove = {};
+const button = {closest: () => ({addEventListener() {}})};
+const controls = {'saved-views': select, 'save-view': save, 'delete-view': remove,
+  'columns-menu': menu, 'columns-toggle': button};
+globalThis.__lookup = id => controls[id];
+document.addEventListener = () => {};
+globalThis.activeResultChip = () => 'all';
+globalThis.prompt = () => 'Weekly';
+globalThis.__api = async (path, body) => ({name: body.name, id: 'latest'});
+localStorage.setItem(COLUMNS_KEY, JSON.stringify(['proxy', 'jitter']));
+setupResultList();
+assert.equal(menu.innerHTML.match(/data-column=/g).length, state.all_columns.length);
+assert.match(menu.innerHTML, /data-column="jitter" checked/);
+assert.doesNotMatch(menu.innerHTML, /data-column="age" checked/);
+renderSavedViews([{name: 'Weekly', id: 'previous'}], 'previous');
+await save.onclick();
+assert.deepEqual(resultState.views.map(v => v.id), ['latest']);
+assert.equal(select.value, 'latest');
+assert.equal(remove.disabled, false);
+await remove.onclick();
+assert.equal(select.value, '');
+assert.equal(remove.disabled, true);
+""", self.harness())
 
     def test_the_default_column_set_is_compact(self):
         out = run(self.source(), """

@@ -69,7 +69,7 @@ const messages = {
     'help.faq5Q': 'Where is my data stored and is it private?',
     'help.faq5A': '100% of your data, history, and settings are stored locally on your own computer in the data/ folder. The application is completely offline-first, has no tracking, no cloud telemetry, and sends no personal data anywhere.',
     'help.manageSettings': 'Settings Management',
-    'help.manageSettingsDesc': 'Save your target URLs and check parameters to a JSON file or restore them anytime.',
+    'help.manageSettingsDesc': 'Transfer check settings or saved Results filters and columns in separate JSON files.',
     'help.manageData': 'Storage Maintenance',
     'help.manageDataDesc': 'Clear checked candidates and cache while keeping your settings and custom denylist intact.',
     'lang.button': 'RU',
@@ -393,15 +393,17 @@ const messages = {
     'sort.recommended': 'Recommended: quality, survival, rare lists, trusted sources',
     'results.byRecommended': 'Recommended',
     'settings.export': 'Save settings to a file',
-    'settings.import': 'Load settings from a file',
-    'settings.importHint': 'Review changes before importing settings from a JSON file.',
+    'settings.import': 'Import settings or views',
+    'settings.importHint': 'Review changes before importing settings or saved views from a JSON file.',
     'settings.importPreviewTitle': 'Review settings import',
+    'settings.importFileTitle': 'Review import',
+    'settings.importFileInvalid': 'Choose a valid settings or saved views JSON file.',
     'settings.importPreviewApply': 'Import settings',
     'settings.importPreviewUnchanged': 'The file matches your saved settings.',
     'settings.importPreviewField': 'Setting',
     'settings.importPreviewCurrent': 'Saved value',
     'settings.importPreviewIncoming': 'Imported value',
-    'settings.importPreviewLoading': 'Checking the settings file…',
+    'settings.importPreviewLoading': 'Checking the JSON file…',
     'settings.importPreviewSaving': 'Importing settings…',
     'settings.importPreviewRedacted': 'Changed',
     'settings.importPreviewRecheck': 'Preview again',
@@ -827,6 +829,21 @@ const messages = {
     'view.unknown': 'Unknown time',
     'view.all': 'All rows',
     'results.views': 'Saved views',
+    'views.export': 'Export saved views',
+    'views.importPreviewTitle': 'Review saved views import',
+    'views.importPreviewApply': 'Import views',
+    'views.importPreviewUnchanged': 'No new saved views to import.',
+    'views.importPreviewIncoming': 'Name in file',
+    'views.importPreviewFinal': 'Name after import',
+    'views.importPreviewAction': 'Action',
+    'views.importPreviewAdd': 'Add',
+    'views.importPreviewSkip': 'Identical view already saved',
+    'views.importPreviewSaving': 'Importing saved views…',
+    'views.imported': 'Saved views imported.',
+    'views.fileInvalid': 'Invalid saved views file.',
+    'views.importPreviewStale': 'Saved views changed after the preview. Preview the file again.',
+    'views.fileUnavailable': 'Could not access saved views. Check access to the data folder.',
+    'views.checkCredentials': 'Check saved view names and filters for credentials.',
     'results.viewSave': 'Save view',
     'results.viewName': 'View name',
     'results.viewApplied': 'View applied: {name}',
@@ -1437,7 +1454,7 @@ const messages = {
     'help.faq5Q': 'Где хранятся мои данные и это безопасно?',
     'help.faq5A': 'Все 100% данных, история и настройки хранятся исключительно локально на вашем компьютере в папке data/. Приложение работает автономно, не содержит трекеров, не отправляет никакой телеметрии и полностью приватно.',
     'help.manageSettings': 'Настройки приложения',
-    'help.manageSettingsDesc': 'Сохраняйте настроенные сервисы и параметры проверки в JSON-файл для переноса или бэкапа.',
+    'help.manageSettingsDesc': 'Переносите настройки проверки или сохранённые наборы фильтров и столбцов результатов отдельными файлами JSON.',
     'help.manageData': 'Очистка локальной базы',
     'help.manageDataDesc': 'Удаление кэша и базы найденных прокси с сохранением ваших настроек и персонального черного списка.',
     'lang.button': 'EN',
@@ -1761,15 +1778,17 @@ const messages = {
     'sort.recommended': 'Рекомендуемые: качество, живучесть, редкие списки, надёжные источники',
     'results.byRecommended': 'Рекомендуемые',
     'settings.export': 'Сохранить настройки в файл',
-    'settings.import': 'Загрузить настройки из файла',
-    'settings.importHint': 'Проверьте изменения перед загрузкой настроек из файла JSON.',
+    'settings.import': 'Импорт настроек или представлений',
+    'settings.importHint': 'Проверьте изменения перед импортом настроек или сохранённых представлений из файла JSON.',
     'settings.importPreviewTitle': 'Проверка настроек перед импортом',
+    'settings.importFileTitle': 'Проверка перед импортом',
+    'settings.importFileInvalid': 'Выберите корректный файл JSON с настройками или сохранёнными представлениями.',
     'settings.importPreviewApply': 'Импортировать настройки',
     'settings.importPreviewUnchanged': 'Настройки в файле совпадают с сохранёнными.',
     'settings.importPreviewField': 'Параметр',
     'settings.importPreviewCurrent': 'Сохранённое значение',
     'settings.importPreviewIncoming': 'Значение из файла',
-    'settings.importPreviewLoading': 'Проверяем файл настроек…',
+    'settings.importPreviewLoading': 'Проверяем файл JSON…',
     'settings.importPreviewSaving': 'Импортируем настройки…',
     'settings.importPreviewRedacted': 'Изменено',
     'settings.importPreviewRecheck': 'Проверить заново',
@@ -2194,6 +2213,21 @@ const messages = {
     'view.unknown': 'Время неизвестно',
     'view.all': 'Все строки',
     'results.views': 'Сохранённые представления',
+    'views.export': 'Экспорт представлений',
+    'views.importPreviewTitle': 'Проверка представлений перед импортом',
+    'views.importPreviewApply': 'Импортировать представления',
+    'views.importPreviewUnchanged': 'Нет новых представлений для импорта.',
+    'views.importPreviewIncoming': 'Название в файле',
+    'views.importPreviewFinal': 'Название после импорта',
+    'views.importPreviewAction': 'Действие',
+    'views.importPreviewAdd': 'Добавить',
+    'views.importPreviewSkip': 'Такое представление уже сохранено',
+    'views.importPreviewSaving': 'Импортируем представления…',
+    'views.imported': 'Представления импортированы.',
+    'views.fileInvalid': 'Некорректный файл представлений.',
+    'views.importPreviewStale': 'Представления изменились после предпросмотра. Проверьте файл заново.',
+    'views.fileUnavailable': 'Не удалось обработать файл представлений. Проверьте доступ к папке данных.',
+    'views.checkCredentials': 'Проверьте названия и фильтры представлений на наличие учётных данных.',
     'results.viewSave': 'Сохранить представление',
     'results.viewName': 'Название представления',
     'results.viewApplied': 'Применено представление: {name}',
@@ -2931,7 +2965,11 @@ const maintenanceErrorKeys = {
   'Выбранная резервная копия не прошла проверку.': 'maint.backupVerificationFailed',
   'Укажите, откуда восстанавливать и в какую папку.': 'maint.restorePathsRequired',
   'Некорректный файл настроек.': 'toast.settingsBad',
-  'Настройки изменились. Повторите предпросмотр.': 'settings.importPreviewStale'
+  'Настройки изменились. Повторите предпросмотр.': 'settings.importPreviewStale',
+  'Некорректный файл представлений.': 'views.fileInvalid',
+  'Представления изменились. Повторите предпросмотр.': 'views.importPreviewStale',
+  'Не удалось записать представления. Проверьте доступ к папке data.': 'views.fileUnavailable',
+  'Проверьте названия и фильтры представлений на наличие учётных данных.': 'views.checkCredentials',
 };
 
 // Server validation messages and CLI log lines are written in Russian by the
@@ -6766,28 +6804,27 @@ if ($('copy-page')) {
     }
   };
 }
-async function exportSettingsFile(event) {
-  const button = event && event.currentTarget;
-  if (button) button.disabled = true;
+async function exportTransferFile(event) {
+  const button = event.currentTarget;
+  const views = button.dataset.action === 'export-views';
+  button.disabled = true;
   try {
-    // The server validates the complete form before creating a backup, so a
-    // credential pasted into the textarea can never be serialized client-side.
-    const safeSettings = await api('/api/settings/export', getSettings());
+    // Let the server validate the document before creating the download.
+    const data = views ? await api('/api/views/export', {}) : await api('/api/settings/export', getSettings());
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(safeSettings, null, 2)], {type:'application/json'}));
-    link.download = 'proxy-workbench-settings.json';
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}));
+    link.download = views ? 'proxy-workbench-saved-views.json' : 'proxy-workbench-settings.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   } catch (error) {
     toast(error.message, true);
   } finally {
-    if (button) {
-      if (button.dataset.busyLabel) { button.textContent = button.dataset.busyLabel; delete button.dataset.busyLabel; }
-      button.disabled = false;
-    }
+    button.disabled = false;
   }
 }
-document.querySelectorAll('[data-action="export-settings"]').forEach(button => { button.onclick = exportSettingsFile; });
+document.querySelectorAll('[data-action="export-settings"], [data-action="export-views"]').forEach(button => {
+  button.onclick = exportTransferFile;
+});
 
 let savedSettingsForm = null;
 
@@ -6918,11 +6955,20 @@ function settingsImportRows(changes) {
   }).join('');
 }
 
+function viewsImportRows(entries) {
+  return entries.map(({name, final_name, action}) => {
+    const actionLabel = t(action === 'skip' ? 'views.importPreviewSkip' : 'views.importPreviewAdd');
+    return `<tr><th scope="row"><bdi>${esc(name)}</bdi></th><td><bdi>${esc(final_name)}</bdi></td>` +
+      `<td>${esc(actionLabel)}</td></tr>`;
+  }).join('');
+}
+
 function setupSettingsImport() {
   const opener = $('open-settings-import');
   const input = $('import-settings');
   const dialog = $('settings-import-dialog');
   if (!opener || !input || !dialog) return;
+  const title = $('settings-import-title');
   const status = $('settings-import-status');
   const table = $('settings-import-diff');
   const rows = $('settings-import-changes');
@@ -6930,18 +6976,30 @@ function setupSettingsImport() {
   const cancel = $('settings-import-cancel');
   const retry = $('settings-import-retry');
   const apply = $('settings-import-apply');
+  const labels = [title, apply, ...table.querySelectorAll('thead th')];
   let draft = null;
   const isCurrent = current => dialog.open && draft === current;
 
+  function setImportLabels(views) {
+    const keys = views ? ['views.importPreviewTitle', 'views.importPreviewApply', 'views.importPreviewIncoming',
+      'views.importPreviewFinal', 'views.importPreviewAction'] : ['settings.importPreviewTitle',
+      'settings.importPreviewApply', 'settings.importPreviewField', 'settings.importPreviewCurrent',
+      'settings.importPreviewIncoming'];
+    labels.forEach((node, index) => {
+      node.dataset.i18n = keys[index];
+      node.textContent = t(keys[index]);
+    });
+  }
+
   function showState(current, phase, message = '') {
     current.phase = phase;
-    const changes = current.preview?.changes || [];
-    table.hidden = !changes.length;
-    rows.innerHTML = changes.length ? settingsImportRows(changes) : '';
+    const entries = (current.views ? current.preview?.entries : current.preview?.changes) || [];
+    table.hidden = !entries.length;
+    rows.innerHTML = current.views ? viewsImportRows(entries) : settingsImportRows(entries);
     status.textContent = message;
     warning.hidden = !current.preview || !current.dirty;
     cancel.disabled = phase === 'saving';
-    apply.hidden = !current.preview || (!changes.length && !current.dirty);
+    apply.hidden = !['ready', 'saving'].includes(phase);
     apply.disabled = phase !== 'ready';
     retry.hidden = phase !== 'retry';
     if (phase === 'retry') retry.focus();
@@ -6957,25 +7015,28 @@ function setupSettingsImport() {
         const parsed = JSON.parse(await current.file.text());
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error();
         if (!isCurrent(current)) return;
-        current.payload = {settings: parsed};
+        current.views = parsed.kind === 'proxy-workbench-saved-views';
+        current.path = current.views ? '/api/views' : '/api/settings';
+        current.payload = current.views ? {document: parsed} : {settings: parsed};
         current.file = null;
+        setImportLabels(current.views);
       } catch {
-        if (isCurrent(current)) showState(current, 'invalid', t('toast.settingsBad'));
+        if (isCurrent(current)) showState(current, 'invalid', t('settings.importFileInvalid'));
         return;
       }
     }
-    if (settingsWritesInFlight) {
+    if (!current.views && settingsWritesInFlight) {
       showState(current, 'retry', t('settings.importPreviewBusy'));
       return;
     }
     try {
-      const report = await api('/api/settings/import-preview', current.payload);
+      const report = await api(current.path + '/import-preview', current.payload);
       if (!isCurrent(current)) return;
-      current.dirty = settingsFormIsDirty();
-      const changed = report.changes.length > 0;
+      current.dirty = !current.views && settingsFormIsDirty();
+      const changed = (current.views ? report.added : report.changes).length > 0;
       current.preview = report;
       showState(current, changed || current.dirty ? 'ready' : 'unchanged',
-        changed ? '' : t('settings.importPreviewUnchanged'));
+        changed ? '' : t(current.views ? 'views.importPreviewUnchanged' : 'settings.importPreviewUnchanged'));
     } catch (error) {
       current.preview = null;
       if (isCurrent(current)) showState(current, 'retry', error.message);
@@ -6989,6 +7050,8 @@ function setupSettingsImport() {
       event.target.value = '';
       if (!file || document.querySelector('dialog[open]')) return;
       draft = {file};
+      title.dataset.i18n = 'settings.importFileTitle';
+      title.textContent = t(title.dataset.i18n);
       dialog.showModal();
       return preview(draft);
     };
@@ -7006,20 +7069,27 @@ function setupSettingsImport() {
   apply.onclick = async () => {
     const current = draft;
     if (!isCurrent(current) || current?.phase !== 'ready') return;
-    if (settingsWritesInFlight) {
+    if (!current.views && settingsWritesInFlight) {
       current.preview = null;
       showState(current, 'retry', t('settings.importPreviewBusy'));
       return;
     }
-    if (settingsFormIsDirty() && !current.dirty) {
+    if (!current.views && settingsFormIsDirty() && !current.dirty) {
       current.dirty = true;
       showState(current, 'ready', status.textContent);
       return;
     }
-    showState(current, 'saving', t('settings.importPreviewSaving'));
+    showState(current, 'saving', t(current.views ? 'views.importPreviewSaving' : 'settings.importPreviewSaving'));
     try {
       const {preview_token, changes} = current.preview;
-      const value = await api('/api/settings/import', {...current.payload, preview_token});
+      const value = await api(current.path + '/import', {...current.payload, preview_token});
+      if (current.views) {
+        if (isCurrent(current)) dialog.close();
+        toast(t('views.imported'));
+        const {views} = await api('/api/views');
+        renderSavedViews(views);
+        return;
+      }
       fill(value);
       if (isCurrent(current)) dialog.close();
       toast(t(changes.length ? 'toast.settingsImported' : 'settings.importPreviewUnchanged'));
@@ -7347,7 +7417,6 @@ function resultQuery() {
 function rememberColumns(list) {
   resultState.columns = list;
   try { localStorage.setItem(COLUMNS_KEY, JSON.stringify(list)); } catch {}
-  try { localStorage.setItem('proxy-workbench-columns', JSON.stringify(list)); } catch {}
 }
 
 function loadColumns() {
@@ -7386,7 +7455,11 @@ function renderColumnsMenu() {
   const menu = $('columns-menu');
   if (!menu) return;
   const all = (state && state.all_columns && state.all_columns.length) ? state.all_columns : Object.keys(COLUMN_LABELS);
-  menu.innerHTML = all.map(name => `<label class="column-option"><input type="checkbox" data-column="${esc(name)}"> <span>${esc(t(COLUMN_LABELS[name] || name))}</span></label>`).join('');
+  const active = resultState.columns || compactColumns(all);
+  menu.innerHTML = all.map(name => `<label class="column-option">
+    <input type="checkbox" data-column="${esc(name)}" ${active.includes(name) ? 'checked' : ''}>
+    <span data-i18n="${esc(COLUMN_LABELS[name])}">${esc(t(COLUMN_LABELS[name]))}</span>
+  </label>`).join('');
   menu.querySelectorAll('input[data-column]').forEach(box => {
     box.onchange = () => {
       const chosen = Array.from(menu.querySelectorAll('input[data-column]:checked')).map(node => node.dataset.column);
@@ -7883,8 +7956,24 @@ function setupResultList() {
     };
   }
   const columnsToggle = $('columns-toggle');
-  if (columnsToggle && $('columns-menu')) {
-    columnsToggle.onclick = () => $('columns-menu').classList.toggle('hidden');
+  const columnsMenu = $('columns-menu');
+  if (columnsToggle && columnsMenu) {
+    renderColumnsMenu();
+    function showColumns(open) {
+      columnsMenu.classList.toggle('hidden', !open);
+      columnsToggle.setAttribute('aria-expanded', String(open));
+    }
+    columnsToggle.onclick = () => showColumns(columnsMenu.classList.contains('hidden'));
+    const wrap = columnsToggle.closest('.columns-wrap');
+    wrap.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !columnsMenu.classList.contains('hidden')) {
+        showColumns(false);
+        columnsToggle.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!columnsMenu.classList.contains('hidden') && !wrap.contains(event.target)) showColumns(false);
+    });
   }
   const disconnect = $('connect-disconnect');
   if (disconnect) {

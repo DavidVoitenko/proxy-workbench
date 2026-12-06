@@ -806,7 +806,7 @@
             <button type="button" class="button light chip" id="save-view" data-i18n="results.viewSave">Save view</button>
             <button type="button" class="button light chip" id="delete-view" data-i18n="common.delete">Delete</button>
             <div class="columns-wrap">
-              <button type="button" class="button light chip" id="columns-toggle" data-tool-destination aria-haspopup="true" aria-expanded="false" data-i18n="results.columns">Columns</button>
+              <button type="button" class="button light chip" id="columns-toggle" data-tool-destination aria-controls="columns-menu" aria-expanded="false" data-i18n="results.columns">Columns</button>
               <div class="columns-menu hidden" id="columns-menu" role="group" data-i18n-aria-label="results.columns" aria-label="Columns"></div>
             </div>
             <button type="button" class="button light chip" id="open-matrix" data-tool-destination data-i18n="results.matrix">Targets matrix</button>
@@ -2339,14 +2339,16 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             <span class="storage-icon">💾</span>
             <div>
               <h2 data-i18n="help.manageSettings">Settings Management</h2>
-              <p data-i18n="help.manageSettingsDesc">Save your target URLs and check parameters to a JSON file or restore them anytime.</p>
+              <p data-i18n="help.manageSettingsDesc">Transfer check settings or saved Results filters and columns in separate JSON files.</p>
             </div>
           </div>
           <div class="button-row storage-btn-row">
             <button class="button light" id="export-settings" data-action="export-settings" data-i18n="settings.export">Save settings to a file</button>
+            <button type="button" class="button light" id="export-views" data-action="export-views" data-tool-destination data-i18n="views.export">Export saved views</button>
             <button type="button" class="button light" id="open-settings-import" data-tool-destination
                     data-i18n="settings.import" data-i18n-title="settings.importHint"
-                    title="Review changes before importing settings from a JSON file.">Load settings from a file</button>
+                    data-tool-aliases="settings.importHint settings.importPreviewApply views.importPreviewApply"
+                    title="Review changes before importing settings or saved views from a JSON file.">Import settings or views</button>
             <input type="file" id="import-settings" data-action="import-settings" accept=".json,application/json" hidden>
           </div>
         </section>
@@ -2600,10 +2602,10 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
 
   <dialog id="settings-import-dialog" aria-labelledby="settings-import-title">
     <div class="dialog-heading">
-      <h2 id="settings-import-title" data-i18n="settings.importPreviewTitle">Review settings import</h2>
+      <h2 id="settings-import-title" data-i18n="settings.importFileTitle">Review import</h2>
     </div>
     <p id="settings-import-status" class="hint" role="status" tabindex="-1"></p>
-    <div id="settings-import-diff" class="matrix-wrap" hidden>
+    <div id="settings-import-diff" class="matrix-wrap" role="region" aria-labelledby="settings-import-title" tabindex="0" hidden>
       <table class="matrix-table">
         <thead>
           <tr>

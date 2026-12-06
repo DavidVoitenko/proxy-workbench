@@ -6,6 +6,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Added
 
+- Transfer saved Results views between computers from **How it works**. Preview imported filters and columns by name, keep both versions when names collide and skip identical copies on repeat imports.
 - Review settings from a JSON file in **How it works** before importing them. Cancel to keep the current draft, or refresh the preview after another tab saves changes. Partial files can update individual settings.
 - Compare two saved export reports in **Results**. See the original counts and, for matching settings, how many addresses appeared in both exports or only in one.
 - Use **Find a tool** or Ctrl+K (⌘K on macOS) to search across all eight workspace sections in the active language. Selecting a match opens its section and focuses the tool.
@@ -19,6 +20,7 @@ The format follows Keep a Changelog and semantic versioning.
 - Apple Silicon builds in CI and release workflows use the macOS 15 runner.
 - Importing an unknown collection ID keeps it visible for the next save. Settings exports include manual source edits, and migration preserves paused custom sources from older files.
 - Saving a result view under its existing name immediately selects the updated view. The picker clears the selection after deletion and disables Delete until another view is selected.
+- The Results column picker now lists all 15 columns, restores saved choices and fits narrow screens.
 
 ## [3.0.4] — 2026-09-28
 
