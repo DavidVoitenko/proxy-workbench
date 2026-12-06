@@ -7625,14 +7625,18 @@ function applySavedView(view) {
   toast(t('results.viewApplied', {name: view.name}));
 }
 
-function renderSavedViews(views) {
+function renderSavedViews(views, selectedId) {
   const select = $('saved-views');
   if (!select) return;
-  const current = select.value;
+  const current = selectedId ?? select.value;
   resultState.views = Array.isArray(views) ? views : [];
+  // Language changes also render the most recent state between polls.
+  if (state) state.views = resultState.views;
   select.innerHTML = `<option value="">${esc(t('results.views'))}</option>` +
     resultState.views.map(view => `<option value="${esc(view.id)}">${esc(view.name)}</option>`).join('');
-  if (current) select.value = current;
+  select.value = resultState.views.some(view => view.id === current) ? current : '';
+  const remove = $('delete-view');
+  if (remove) remove.disabled = !select.value;
 }
 
 // ---------------------------------------------------------------------------
@@ -7838,35 +7842,42 @@ function setupResultList() {
   if (saveView) {
     saveView.onclick = async () => {
       const name = prompt(t('results.viewName'));
-      if (!name) return;
+      if (!name?.trim()) return;
+      saveView.disabled = true;
       try {
         const {offset: _offset, ...query} = resultQuery();
         query.filter_chip = activeResultChip();
         const view = await api('/api/views', {name, query, columns: resultState.columns});
-        renderSavedViews([...(resultState.views || []), view]);
+        const others = resultState.views.filter(item => item.name !== view.name);
+        renderSavedViews([...others, view], view.id);
         toast(t('results.viewSaved', {name: view.name}));
       } catch (error) {
         toast(error.message, true);
+      } finally {
+        saveView.disabled = false;
       }
     };
   }
   const views = $('saved-views');
+  const deleteView = $('delete-view');
   if (views) {
     views.onchange = () => {
       const view = resultState.views.find(item => item.id === views.value);
+      if (deleteView) deleteView.disabled = !view;
       if (view) applySavedView(view);
     };
   }
-  const deleteView = $('delete-view');
   if (deleteView) {
     deleteView.onclick = async () => {
       const id = views ? views.value : '';
       if (!id) return;
+      deleteView.disabled = true;
       try {
         await api('/api/views/delete', {id});
-        renderSavedViews((resultState.views || []).filter(item => item.id !== id));
+        renderSavedViews(resultState.views.filter(item => item.id !== id));
         toast(t('results.viewDeleted'));
       } catch (error) {
+        deleteView.disabled = !views.value;
         toast(error.message, true);
       }
     };

@@ -18,6 +18,7 @@ The format follows Keep a Changelog and semantic versioning.
 - Saved result views restore the collection, quick filter, countries and hosting preference and open on the first page.
 - Apple Silicon builds in CI and release workflows use the macOS 15 runner.
 - Importing an unknown collection ID keeps it visible for the next save. Settings exports include manual source edits, and migration preserves paused custom sources from older files.
+- Saving a result view under its existing name immediately selects the updated view. The picker clears the selection after deletion and disables Delete until another view is selected.
 
 ## [3.0.4] — 2026-09-28
 
