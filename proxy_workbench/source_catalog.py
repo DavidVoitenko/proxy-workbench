@@ -987,15 +987,17 @@ def migrate_settings(settings, catalog=None, *, data_dir=None, upgrade_defaults=
         # the source is also selected: ``selection_ids`` is what turns the
         # pair back into an active set, so dropping the pause here would
         # silently re-enable a source the user had deliberately turned off.
+        # Legacy pauses can name a custom URL as well as a catalog alias.
+        selected_specs = {spec: source_id for source_id, spec in chosen.items()}
         disabled = []
         for value in result.get("download_disabled_ids", []):
             if not isinstance(value, str) or not value.strip():
                 continue
             text = value.strip()
-            source_id = aliases.get(text) or text
+            source_id = selected_specs.get(text) or aliases.get(text) or text
             if source_id not in selected:
                 kind, url = _canonical_legacy(text)
-                matches = [item["id"] for item in catalog["sources"]
+                matches = [item["id"] for item in catalog["sources"] + custom
                            if any(endpoint["url"] == url for endpoint in item["endpoints"])]
                 if len(matches) == 1:
                     source_id = matches[0]

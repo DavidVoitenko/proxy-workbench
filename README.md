@@ -77,6 +77,8 @@ The interface and its local API bind to loopback by default. The headless servic
 
 Open **Find a tool** in the header or press **Ctrl+K** (**⌘K** on macOS). Type a tool name such as “backup” in the interface language. Use the arrow keys to choose a match and Enter to jump to it.
 
+To transfer settings, use **How it works → Save settings to a file**. On the destination computer, choose **Load settings from a file** and review the changes against its saved settings. Confirm to apply them or cancel to keep editing. A partial JSON file updates the fields it contains. If the saved settings change while the preview is open, you can preview the same file again.
+
 In **Results → Compare export reports**, choose two completed reports by date. The table shows how many candidates were checked, matched and exported at the time. For matching settings, it also shows changes in counts and how many addresses were added, removed or present in both files. Older reports with incomplete settings show the original counts. The app normally keeps the latest three export generations.
 
 The interface has dark and light themes and 12 languages. HTTP(S), SOCKS4, SOCKS5 and IPv6 are supported. Checks can use several target URLs, repeated attempts, status/body/hash conditions, a local denylist, optional DNSBL zones, and an optional anonymity judge. The full options are documented in the [CLI](#-command-line), [gateway](#-rotating-proxy-gateway), and [API](#-local-api-use-the-proxies-from-your-own-code) sections below.

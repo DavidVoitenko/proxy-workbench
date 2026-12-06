@@ -49,6 +49,94 @@ def run(source, body, prelude=PRELUDE):
     return ws.node_ok(prelude + '\n' + source + '\n' + wrapped)
 
 
+class SettingsImportTests(unittest.TestCase):
+    def test_preview_cancel_retry_and_noop_leave_only_confirmed_changes(self):
+        source = ws.js_slice('let savedSettingsForm = null;', 'async function copyGatewayAddress(')
+        prelude = PRELUDE + r"""
+const fields = {};
+const nodes = ['open-settings-import', 'import-settings', 'settings-import-dialog',
+  'settings-import-status', 'settings-import-diff', 'settings-import-changes',
+  'settings-import-warning', 'settings-import-cancel', 'settings-import-retry', 'settings-import-apply'];
+for (const id of nodes) fields[id] = {
+  open: false, value: '', focus() {},
+  showModal() { this.open = true; },
+  close() { this.open = false; this.closeHandler?.(); },
+  addEventListener(name, callback) { this[name + 'Handler'] = callback; }
+};
+globalThis.__lookup = id => fields[id];
+const dialog = $('settings-import-dialog');
+const input = $('import-settings');
+const status = $('settings-import-status');
+const apply = $('settings-import-apply');
+const retry = $('settings-import-retry');
+const cancel = $('settings-import-cancel');
+document.querySelector = selector => selector === 'dialog[open]' && dialog.open ? dialog : null;
+document.querySelectorAll = () => [input];
+const calls = [];
+const responses = [];
+globalThis.__api = (path, body) => {
+  calls.push([path, body]);
+  return responses.shift()();
+};
+let currentForm = {attempts: 3};
+const getSettings = () => currentForm;
+let settingsWritesInFlight = 0;
+const fills = [];
+const fill = value => { fills.push(value); currentForm = value; savedSettingsForm = settingsFormSnapshot(); };
+const reloadCatalog = () => {};
+"""
+        run(source, r"""
+const assert = require('node:assert/strict');
+savedSettingsForm = settingsFormSnapshot();
+const select = value => input.onchange({target: {files: [{text: async () => value}], value: 'sample.json'}});
+const first = {changes: [{field: 'attempts', kind: 'value', before: 3, after: 4}], preview_token: 'first'};
+let receive;
+responses.push(() => new Promise(resolve => { receive = resolve; }));
+const pending = select('{"attempts":4}');
+await Promise.resolve();
+cancel.onclick();
+receive(first);
+await pending;
+assert.equal(dialog.open, false);
+assert.equal(fills.length, 0);
+
+settingsWritesInFlight = 1;
+await select('{"attempts":4}');
+assert.equal(status.textContent, 'settings.importPreviewBusy');
+assert.equal(retry.hidden, false);
+assert.equal(calls.length, 1);
+settingsWritesInFlight = 0;
+responses.push(() => first, () => { throw Error('stale preview'); });
+await retry.onclick();
+assert.equal(apply.disabled, false);
+await apply.onclick();
+assert.deepEqual(calls.at(-1), ['/api/settings/import', {settings: {attempts: 4}, preview_token: 'first'}]);
+assert.equal(status.textContent, 'stale preview');
+assert.equal(fills.length, 0);
+assert.equal(apply.disabled, true);
+responses.push(() => ({...first, preview_token: 'fresh'}), () => ({attempts: 4}));
+await retry.onclick();
+await apply.onclick();
+assert.equal(calls.at(-1)[1].preview_token, 'fresh');
+assert.deepEqual(fills, [{attempts: 4}]);
+
+const unchanged = {changes: [], preview_token: 'same'};
+responses.push(() => unchanged);
+await select('{"attempts":4}');
+assert.equal(status.textContent, 'settings.importPreviewUnchanged');
+assert.equal(apply.hidden, true);
+cancel.onclick();
+currentForm = {attempts: 9};
+responses.push(() => unchanged, () => ({attempts: 4}));
+await select('{"attempts":4}');
+assert.equal(apply.disabled, false);
+assert.equal($('settings-import-warning').hidden, false);
+await apply.onclick();
+assert.equal(calls.at(-1)[1].preview_token, 'same');
+assert.deepEqual(currentForm, {attempts: 4});
+""", prelude)
+
+
 class RetentionTests(unittest.TestCase):
     def test_history_only_preview_is_bound_to_the_current_settings(self):
         source = ws.js_slice('function retentionPolicy()', 'setupRetention();')

@@ -9,6 +9,7 @@ import asyncio
 import dataclasses
 import gzip
 import hashlib
+import hmac
 import json
 import math
 import os
@@ -749,6 +750,33 @@ def validate(settings):
 
 
 
+def _settings_lock(data):
+    # Serialize JSON writers across the CLI and GUI. Background database jobs
+    # frequently hold workbench.lock, even when the settings are idle.
+    return exclusive_lock(Path(data) / 'gui-settings.lock', blocking=True)
+
+
+def _write_settings(data, settings):
+    core.atomic(Path(data) / 'gui-settings.json',
+                json.dumps(settings, ensure_ascii=False, indent=2) + '\n')
+
+
+def _write_imported_settings(data, settings, sync_denylist, previous_denylist):
+    """Publish the settings document last and undo the side file on failure."""
+    denylist = data / 'denylist.txt'
+    if sync_denylist:
+        core.atomic(denylist, settings['denylist'])
+    try:
+        _write_settings(data, settings)
+    except OSError:
+        if sync_denylist:
+            if previous_denylist is None:
+                denylist.unlink(missing_ok=True)
+            else:
+                core.atomic(denylist, previous_denylist)
+        raise
+
+
 def save_settings(data, payload):
     """The one writer of ``gui-settings.json``: validate, then atomic replace.
 
@@ -760,8 +788,8 @@ def save_settings(data, payload):
     if isinstance(payload, dict) and payload.get('sources_edited') is True:
         payload = source_catalog.reconcile_source_text(payload, core.sources_catalog(data))
     settings = validate(payload)
-    core.atomic(Path(data)/'gui-settings.json',
-                json.dumps(settings, ensure_ascii=False, indent=2) + '\n')
+    with _settings_lock(data):
+        _write_settings(data, settings)
     return settings
 
 
@@ -778,6 +806,60 @@ def read_settings(data):
         return app.settings()
     except (OSError, ValueError):
         return None
+
+INVALID_SETTINGS_FILE = 'Некорректный файл настроек.'
+
+
+class SettingsImportChanged(ValueError):
+    def __init__(self):
+        super().__init__('Настройки изменились. Повторите предпросмотр.')
+
+
+def _settings_changes(before, after):
+    """Report normalized changes without returning addresses or free text."""
+    def summary(field, value):
+        if field == 'source_selection':
+            return 'redacted', None
+        if isinstance(value, (list, dict)):
+            return 'count', len(value)
+        if field in ('proxies', 'denylist'):
+            return 'count', sum(bool(line.strip()) and not line.strip().startswith('#')
+                                for line in value.splitlines())
+        if (field in ('request_profile', 'sort', 'protocol', 'min_anonymity', 'countries', 'collection')
+                or field.endswith('.method') or type(value) in (int, float, bool)):
+            return 'value', value
+        return 'presence', bool(value)
+
+    changes = []
+    target_keys = ('name', 'url', 'method', 'statuses', 'contains', 'sha256', 'headers')
+
+    def compare(field, old, new):
+        if old == new:
+            return
+        if field in ('reputation', 'anonymity', 'speedtest'):
+            for key in new:
+                compare(f'{field}.{key}', old[key], new[key])
+            return
+        if field == 'targets' and len(old) == len(new):
+            extra = False
+            for number, (left, right) in enumerate(zip(old, new), 1):
+                for key in target_keys:
+                    compare(f'targets.{number}.{key}', left.get(key), right.get(key))
+                # Preserve the signal for additional metadata without echoing
+                # arbitrary field names from the imported file.
+                if ({k: v for k, v in left.items() if k not in target_keys}
+                        != {k: v for k, v in right.items() if k not in target_keys}):
+                    extra = True
+            if not extra:
+                return
+        kind, previous = summary(field, old)
+        _, proposed = summary(field, new)
+        changes.append(dict(field=field, kind=kind, before=previous, after=proposed))
+
+    for field in before:
+        compare(field, before[field], after[field])
+    return changes
+
 
 class App:
     def __init__(self, data, *, execute_jobs=False):
@@ -796,6 +878,7 @@ class App:
             self.instance_lock.close()
             raise OSError('GUI already running') from None
         self.token = secrets.token_urlsafe(32)
+        self.settings_import_key = secrets.token_bytes(32)
         # The gateway password is a separate secret: the GUI session token must
         # never travel into a QR code or a phone profile.
         self.gateway_token = secrets.token_urlsafe(24)
@@ -844,7 +927,7 @@ class App:
             self._job_runner = runner_for(self.data)
             self._job_runner.start()
 
-    def settings(self):
+    def _read_settings(self):
         settings_path = self.data/'gui-settings.json'
         try:
             stored = json.loads(settings_path.read_text(encoding='utf-8')) if settings_path.exists() else None
@@ -871,25 +954,30 @@ class App:
                 raise ValueError('Не удалось прочитать data/denylist.txt. Исправьте файл перед сохранением.') from None
         legacy = isinstance(stored, dict) and (stored.get('settings_version') in (1, 2)
                   or source_catalog.is_legacy_default_selection(stored))
-        result = validate(stored)
+        return validate(stored), legacy
+
+    def settings(self):
+        result, legacy = self._read_settings()
         if legacy:
-            # The migration to the source-catalog selection is one atomic
-            # replace.  A crash before this point leaves the legacy file
-            # untouched and the next start repeats the migration, so an old
-            # install is never left half-converted.
-            core.atomic(settings_path, json.dumps(result, ensure_ascii=False, indent=2) + '\n')
+            with _settings_lock(self.data):
+                result, legacy = self._read_settings()
+                if legacy:
+                    _write_settings(self.data, result)
         return result
 
 
-    def save(self, payload):
+    def _prepare_settings(self, payload):
         if isinstance(payload, dict) and 'denylist' not in payload:
             payload = dict(payload)
-            payload['denylist'] = self.settings().get('denylist', '')
+            payload['denylist'] = self._read_settings()[0]['denylist']
         if isinstance(payload, dict) and payload.get('sources_edited') is True:
             payload = source_catalog.reconcile_source_text(payload, self.source_document())
-        settings = validate(payload)
-        with self.mutex:
-            core.atomic(self.data/'gui-settings.json', json.dumps(settings, ensure_ascii=False, indent=2))
+        return validate(payload)
+
+    def save(self, payload):
+        settings = self._prepare_settings(payload)
+        with self.mutex, _settings_lock(self.data):
+            _write_settings(self.data, settings)
             core.atomic(self.data/'denylist.txt', settings['denylist'])
         return settings
 
@@ -1550,10 +1638,100 @@ class App:
         """Validate a settings backup without persisting the submitted form."""
         if not isinstance(payload, dict):
             raise ValueError('Ожидается JSON объект настроек.')
-        if 'denylist' not in payload:
-            payload = dict(payload)
-            payload['denylist'] = self.settings().get('denylist', '')
-        return validate(payload)
+        return self._prepare_settings(payload)
+
+    def _import_candidate(self, current, incoming):
+        supported = current.keys() - {'settings_version'}
+        if not isinstance(incoming, dict) or supported.isdisjoint(incoming):
+            raise ValueError(INVALID_SETTINGS_FILE)
+        version = incoming.get('settings_version', 3)
+        if type(version) is not int or version not in (1, 2, 3):
+            raise ValueError(INVALID_SETTINGS_FILE)
+        merged = {**current, **incoming, 'settings_version': 3}
+        if 'sources' not in incoming:
+            merged.pop('sources_edited', None)
+        for key in ('reputation', 'anonymity', 'speedtest'):
+            if key in incoming:
+                merged[key] = {**current[key], **incoming[key]}
+
+        # The legacy URL list and a modern catalog selection describe the same
+        # field. Migrate a flat list on its own so the current selection cannot
+        # override it. A file omitting both inherits both without migration.
+        if 'sources' in incoming:
+            disabled = incoming.get('download_disabled_ids', [])
+            if not isinstance(disabled, list) or any(not isinstance(value, str) for value in disabled):
+                raise ValueError(INVALID_SETTINGS_FILE)
+            sources = incoming['sources']
+            if isinstance(sources, dict):
+                sources = sources.get('sources')
+            if not isinstance(sources, list) or len(sources) > 5000:
+                raise ValueError(INVALID_SETTINGS_FILE)
+            for spec in sources:
+                core.source_spec(spec)
+            merged['sources'] = sources
+        if 'source_selection' in incoming:
+            selection = incoming['source_selection']
+            if not isinstance(selection, dict) or not selection:
+                raise ValueError(INVALID_SETTINGS_FILE)
+            if 'sources' not in incoming:
+                selection = {**current['source_selection'], **selection}
+                incoming = dict(incoming, source_selection=selection)
+            if 'selected_ids' not in selection:
+                raise ValueError(INVALID_SETTINGS_FILE)
+        if 'sources' in incoming or 'source_selection' in incoming:
+            migrated = source_catalog.migrate_settings(incoming, self.source_document())
+            if version < 3 or 'source_selection' not in incoming or 'sources' not in incoming:
+                merged['source_selection'] = migrated['source_selection']
+                merged['sources'] = migrated['sources']
+        return self._prepare_settings(merged)
+
+    def _settings_import_state(self):
+        current, _legacy = self._read_settings()
+        try:
+            side = (self.data / 'denylist.txt').read_text(encoding='utf-8')
+        except FileNotFoundError:
+            side = None
+        return current, side
+
+    def _settings_import_token(self, current, side, candidate, sync_denylist):
+        # Bind the confirmation to both normalized documents and the actual
+        # denylist used by the worker without retaining files or pending plans.
+        state = json.dumps([current, side, candidate, sync_denylist], sort_keys=True,
+                           ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+        return hmac.digest(self.settings_import_key, state.encode(), 'sha256').hex()
+
+    def settings_import(self, payload, *, apply=False):
+        if not isinstance(payload, dict):
+            raise ValueError(INVALID_SETTINGS_FILE)
+        incoming = payload.get('settings')
+        current, side = self._settings_import_state()
+        try:
+            candidate = self._import_candidate(current, incoming)
+            sync_denylist = 'denylist' in incoming and candidate['denylist'] != (side or '')
+            token = self._settings_import_token(current, side, candidate, sync_denylist)
+        except (ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError, OverflowError):
+            raise ValueError(INVALID_SETTINGS_FILE) from None
+
+        changes = _settings_changes(current, candidate)
+        if sync_denylist and candidate['denylist'] == current['denylist']:
+            changes.extend(_settings_changes({'denylist': side or ''}, candidate))
+        if not apply:
+            return dict(changes=changes, preview_token=token)
+
+        expected = payload.get('preview_token')
+        if not isinstance(expected, str) or not expected.isascii() or not hmac.compare_digest(expected, token):
+            raise SettingsImportChanged()
+        if not changes:
+            return current
+
+        try:
+            with self.mutex, _settings_lock(self.data):
+                if self._settings_import_state() != (current, side):
+                    raise SettingsImportChanged()
+                _write_imported_settings(self.data, candidate, sync_denylist, side)
+        except OSError:
+            raise ValueError('Не удалось записать настройки. Проверьте доступ к папке data.') from None
+        return candidate
 
     def snapshot(self, now=None):
         """The pinned current generation, read without the writer lock."""
@@ -5235,6 +5413,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.save(payload))
             if path == '/api/settings/export':
                 return self.respond(200, self.app.export_settings(payload))
+            if path == '/api/settings/import-preview':
+                return self.respond(200, self.app.settings_import(payload))
+            if path == '/api/settings/import':
+                try:
+                    settings = self.app.settings_import(payload, apply=True)
+                except SettingsImportChanged as exc:
+                    return self.respond(409, dict(error=str(exc)))
+                return self.respond(200, settings)
             if path == '/api/start':
                 return self.respond(200, self.app.start(payload))
             if path == '/api/sources/prune':

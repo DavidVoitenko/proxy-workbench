@@ -2344,10 +2344,10 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </div>
           <div class="button-row storage-btn-row">
             <button class="button light" id="export-settings" data-action="export-settings" data-i18n="settings.export">Save settings to a file</button>
-            <label class="button light" data-i18n-title="settings.importHint" title="Replaces the current settings with a saved file">
-              <span data-i18n="settings.import">Load settings from a file</span>
-              <input type="file" id="import-settings" data-action="import-settings" accept=".json,application/json" hidden>
-            </label>
+            <button type="button" class="button light" id="open-settings-import" data-tool-destination
+                    data-i18n="settings.import" data-i18n-title="settings.importHint"
+                    title="Review changes before importing settings from a JSON file.">Load settings from a file</button>
+            <input type="file" id="import-settings" data-action="import-settings" accept=".json,application/json" hidden>
           </div>
         </section>
 
@@ -2596,6 +2596,31 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
            data-i18n-aria-label="finder.title" aria-label="Find a tool" data-i18n-placeholder="finder.placeholder" placeholder="Search tools and sections…">
     <div class="catalog-list" id="tool-finder-results"></div>
     <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
+  </dialog>
+
+  <dialog id="settings-import-dialog" aria-labelledby="settings-import-title">
+    <div class="dialog-heading">
+      <h2 id="settings-import-title" data-i18n="settings.importPreviewTitle">Review settings import</h2>
+    </div>
+    <p id="settings-import-status" class="hint" role="status" tabindex="-1"></p>
+    <div id="settings-import-diff" class="matrix-wrap" hidden>
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th scope="col" data-i18n="settings.importPreviewField">Setting</th>
+            <th scope="col" data-i18n="settings.importPreviewCurrent">Saved value</th>
+            <th scope="col" data-i18n="settings.importPreviewIncoming">Imported value</th>
+          </tr>
+        </thead>
+        <tbody id="settings-import-changes"></tbody>
+      </table>
+    </div>
+    <p id="settings-import-warning" class="hint" role="status" data-i18n="settings.importPreviewDirty" hidden>Importing will replace your unsaved edits.</p>
+    <div class="button-row">
+      <button type="button" class="button light" id="settings-import-cancel" data-i18n="common.cancel" autofocus>Cancel</button>
+      <button type="button" class="button light" id="settings-import-retry" data-i18n="settings.importPreviewRecheck" hidden>Preview again</button>
+      <button type="button" class="button primary" id="settings-import-apply" data-i18n="settings.importPreviewApply" disabled hidden>Import settings</button>
+    </div>
   </dialog>
 
   <!-- Modal Dialog: Source scope exclusions -->

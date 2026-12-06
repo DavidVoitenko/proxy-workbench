@@ -394,7 +394,29 @@ const messages = {
     'results.byRecommended': 'Recommended',
     'settings.export': 'Save settings to a file',
     'settings.import': 'Load settings from a file',
-    'settings.importHint': 'Replaces the current settings with a saved file',
+    'settings.importHint': 'Review changes before importing settings from a JSON file.',
+    'settings.importPreviewTitle': 'Review settings import',
+    'settings.importPreviewApply': 'Import settings',
+    'settings.importPreviewUnchanged': 'The file matches your saved settings.',
+    'settings.importPreviewField': 'Setting',
+    'settings.importPreviewCurrent': 'Saved value',
+    'settings.importPreviewIncoming': 'Imported value',
+    'settings.importPreviewLoading': 'Checking the settings file…',
+    'settings.importPreviewSaving': 'Importing settings…',
+    'settings.importPreviewRedacted': 'Changed',
+    'settings.importPreviewRecheck': 'Preview again',
+    'settings.importPreviewDirty': 'Importing will replace your unsaved edits.',
+    'settings.importPreviewBusy': 'A settings save is in progress. Preview the file again when it finishes.',
+    'settings.importPreviewStale': 'Settings changed after the preview. Preview the file again.',
+    'settings.importPreviewCount': 'Entries ({count})',
+    'settings.importPreviewSet': 'Set',
+    'settings.importPreviewUnset': 'Empty',
+    'settings.importPreviewOn': 'On',
+    'settings.importPreviewOff': 'Off',
+    'settings.importFieldSourceSelection': 'Source catalog selection',
+    'settings.importFieldSpeedBytes': 'Speed test size, bytes',
+    'settings.importFieldProxies': 'Personal proxy list',
+    'settings.importFieldTargetProperty': 'Service {index} · {field}',
     'toast.settingsImported': 'Settings loaded and saved.',
     'toast.settingsBad': 'This file does not contain Proxy Workbench settings.',
     'gateway.label': 'Rotating proxy for browsers and apps:',
@@ -1740,7 +1762,29 @@ const messages = {
     'results.byRecommended': 'Рекомендуемые',
     'settings.export': 'Сохранить настройки в файл',
     'settings.import': 'Загрузить настройки из файла',
-    'settings.importHint': 'Заменяет текущие настройки сохранёнными в файле',
+    'settings.importHint': 'Проверьте изменения перед загрузкой настроек из файла JSON.',
+    'settings.importPreviewTitle': 'Проверка настроек перед импортом',
+    'settings.importPreviewApply': 'Импортировать настройки',
+    'settings.importPreviewUnchanged': 'Настройки в файле совпадают с сохранёнными.',
+    'settings.importPreviewField': 'Параметр',
+    'settings.importPreviewCurrent': 'Сохранённое значение',
+    'settings.importPreviewIncoming': 'Значение из файла',
+    'settings.importPreviewLoading': 'Проверяем файл настроек…',
+    'settings.importPreviewSaving': 'Импортируем настройки…',
+    'settings.importPreviewRedacted': 'Изменено',
+    'settings.importPreviewRecheck': 'Проверить заново',
+    'settings.importPreviewDirty': 'При импорте несохранённые правки будут заменены.',
+    'settings.importPreviewBusy': 'Настройки сохраняются. Проверьте файл заново после завершения сохранения.',
+    'settings.importPreviewStale': 'Настройки изменились после предпросмотра. Проверьте файл заново.',
+    'settings.importPreviewCount': 'Записей — {count}',
+    'settings.importPreviewSet': 'Задано',
+    'settings.importPreviewUnset': 'Пусто',
+    'settings.importPreviewOn': 'Включено',
+    'settings.importPreviewOff': 'Выключено',
+    'settings.importFieldSourceSelection': 'Выбор источников из каталога',
+    'settings.importFieldSpeedBytes': 'Размер теста скорости, байт',
+    'settings.importFieldProxies': 'Свой список прокси',
+    'settings.importFieldTargetProperty': 'Сервис {index} · {field}',
     'toast.settingsImported': 'Настройки загружены и сохранены.',
     'toast.settingsBad': 'В этом файле нет настроек Proxy Workbench.',
     'gateway.label': 'Ротирующий прокси для браузера и программ:',
@@ -2885,7 +2929,9 @@ const maintenanceErrorKeys = {
   'Недоступна локальная папка резервных копий.': 'maint.backupDirectoryUnavailable',
   'Локальная база ещё не создана.': 'maint.backupDatabaseMissing',
   'Выбранная резервная копия не прошла проверку.': 'maint.backupVerificationFailed',
-  'Укажите, откуда восстанавливать и в какую папку.': 'maint.restorePathsRequired'
+  'Укажите, откуда восстанавливать и в какую папку.': 'maint.restorePathsRequired',
+  'Некорректный файл настроек.': 'toast.settingsBad',
+  'Настройки изменились. Повторите предпросмотр.': 'settings.importPreviewStale'
 };
 
 // Server validation messages and CLI log lines are written in Russian by the
@@ -3161,7 +3207,36 @@ function toast(message, error=false) {
 
 const UNCHANGED = Symbol('unchanged'); // a 304 from a conditional request: the answer is the one already on screen
 
+const SETTINGS_FORM_WRITES = {
+  '/api/settings': 'form',
+  '/api/settings/import': 'import',
+  '/api/sources/prune': 'form',
+  '/api/sources/update': 'form',
+  '/api/sources/set': 'sources',
+  '/api/sources/toggle': 'sources',
+  '/api/sources/select': 'sources',
+  '/api/sources/remove': 'sources',
+};
+let settingsWritesInFlight = 0;
+
 async function api(path, body, opts) {
+  const startsScan = path === '/api/start' && body && body.action !== 'export';
+  const write = body === undefined ? null : startsScan ? 'form' : SETTINGS_FORM_WRITES[path];
+  if (!write) return requestApi(path, body, opts);
+  settingsWritesInFlight += 1;
+  try {
+    const result = await requestApi(path, body, opts);
+    if (write === 'form') savedSettingsForm = settingsFormSnapshot(startsScan ? body.settings : body);
+    if (savedSettingsForm && Array.isArray(result?.settings?.sources)) {
+      savedSettingsForm.sources = result.settings.sources;
+    }
+    return result;
+  } finally {
+    settingsWritesInFlight -= 1;
+  }
+}
+
+async function requestApi(path, body, opts) {
   const timeoutMs = opts && opts.timeoutMs ? opts.timeoutMs : 30000;
   const wantsEtag = Boolean(opts && 'etag' in opts); // first poll has no tag yet: null means "capture it"
   const headers = {'X-Workbench-Token': token, 'Content-Type': 'application/json'};
@@ -4453,7 +4528,7 @@ function updateIdentity() {
   }
 }
 
-function fill(value) {
+function fill(value, saved = true) {
   settings = value;
   const reputation = {...(value.reputation || {local_enabled:true, dnsbl_enabled:false, dnsbl_zones:[], timeout:2.5, strict:false})};
   for (const key of numeric) {
@@ -4482,9 +4557,7 @@ function fill(value) {
   if ($('protocol')) $('protocol').value = value.protocol || 'all';
   if ($('countries')) $('countries').value = value.countries || '';
   if ($('fail_fast')) $('fail_fast').checked = value.fail_fast !== false;
-  if ($('collection-scope') && (value.collection || '') !== $('collection-scope').value) {
-    $('collection-scope').value = value.collection || '';
-  }
+  renderCollectionScope(value.collection || '');
   if ($('targets')) {
     $('targets').replaceChildren();
     if (Array.isArray(value.targets)) value.targets.forEach(addTarget);
@@ -4498,6 +4571,7 @@ function fill(value) {
   if (countriesComboboxInstance) countriesComboboxInstance.syncFromInput();
   if (resultCountryComboboxInstance) resultCountryComboboxInstance.syncFromInput();
   if (typeof updateCodeEditors === 'function') updateCodeEditors();
+  if (saved) savedSettingsForm = settingsFormSnapshot();
 }
 
 function syncResultControls() {
@@ -6715,24 +6789,249 @@ async function exportSettingsFile(event) {
 }
 document.querySelectorAll('[data-action="export-settings"]').forEach(button => { button.onclick = exportSettingsFile; });
 
-async function importSettingsFile(event) {
-  const file = event.target.files[0];
-  event.target.value = '';
-  if (!file) return;
+let savedSettingsForm = null;
+
+function settingsFormSnapshot(submitted) {
   try {
-    let parsed;
-    try { parsed = JSON.parse(await file.text()); } catch { throw new Error(t('toast.settingsBad')); }
-    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.targets)) throw new Error(t('toast.settingsBad'));
-    // `settings` can be undefined when the initial load failed; merge onto a
-    // clean object so the POST does not lose untouched defaults.
-    const base = settings && typeof settings === 'object' ? settings : {};
-    fill(await api('/api/settings', {...base, ...parsed}));
-    toast(t('toast.settingsImported'));
-  } catch (error) {
-    toast(error.message, true);
+    const form = {...(submitted || getSettings())};
+    delete form.sources_edited;
+    delete form.source_selection;
+    delete form.settings_version;
+    return form;
+  } catch {
+    return null;
   }
 }
-document.querySelectorAll('[data-action="import-settings"]').forEach(input => { input.onchange = importSettingsFile; });
+
+function sameSettingsFormValue(left, right) {
+  if (Object.is(left, right)) return true;
+  if (!left || !right || typeof left !== 'object' || typeof right !== 'object' ||
+      Array.isArray(left) !== Array.isArray(right)) return false;
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length &&
+    keys.every(key => Object.hasOwn(right, key) && sameSettingsFormValue(left[key], right[key]));
+}
+
+function settingsFormIsDirty() {
+  const current = settingsFormSnapshot();
+  return !current || (savedSettingsForm !== null && !sameSettingsFormValue(current, savedSettingsForm));
+}
+
+const SETTINGS_IMPORT_FIELDS = {
+  targets: 'targets.title',
+  sources: 'nav.sources',
+  source_selection: 'settings.importFieldSourceSelection',
+  use_sources: 'sources.use',
+  proxies: 'settings.importFieldProxies',
+  attempts: 'check.attempts',
+  timeout: 'check.timeout',
+  connect_timeout: 'check.connectTimeout',
+  workers: 'check.workers',
+  prefilter: 'check.prefilter',
+  rate: 'check.rate',
+  max_bytes: 'check.maxBytes',
+  source_timeout: 'sources.timeout',
+  min_success: 'check.threshold',
+  top: 'results.top',
+  sort: 'output.ranking',
+  protocol: 'filter.protocol',
+  request_profile: 'identity.profile',
+  min_anonymity: 'anon.min',
+  max_latency: 'filter.maxLatency',
+  fail_fast: 'check.failFast',
+  want: 'want.label',
+  watch: 'watch.label',
+  countries: 'geo.countries',
+  collection: 'col.scope',
+  exclude_hosting: 'provider.exclude',
+  detect_protocols: 'own.detect',
+  denylist: 'identity.denylist',
+  'reputation.local_enabled': 'identity.applyDenylist',
+  'reputation.dnsbl_enabled': 'identity.dnsbl',
+  'reputation.dnsbl_zones': 'identity.zones',
+  'reputation.timeout': 'identity.dnsblTimeout',
+  'reputation.strict': 'identity.strict',
+  'anonymity.judge_url': 'anon.judge',
+  'speedtest.url': 'speed.url',
+  'speedtest.max_bytes': 'settings.importFieldSpeedBytes',
+};
+
+function settingsImportField(field) {
+  const target = /^targets\.([1-9]\d*)\.(name|url|method|statuses|contains|sha256|headers)$/.exec(field);
+  if (target) {
+    return t('settings.importFieldTargetProperty', {
+      index: Number(target[1]).toLocaleString(lang), field: t('target.' + target[2])
+    });
+  }
+  return t(Object.hasOwn(SETTINGS_IMPORT_FIELDS, field) ? SETTINGS_IMPORT_FIELDS[field] : 'settings.importPreviewField');
+}
+
+function settingsImportValue(field, kind, value) {
+  const redacted = () => t('settings.importPreviewRedacted');
+  if (kind === 'count') {
+    return Number.isInteger(value) ? t('settings.importPreviewCount', {count: value.toLocaleString(lang)}) : redacted();
+  }
+  if (kind === 'presence') return t(value === true ? 'settings.importPreviewSet' : 'settings.importPreviewUnset');
+  if (kind !== 'value') return redacted();
+  if (typeof value === 'boolean') return t(value ? 'settings.importPreviewOn' : 'settings.importPreviewOff');
+  if (typeof value === 'number') {
+    const options = {maximumFractionDigits: 12};
+    if (field === 'min_success') options.style = 'percent';
+    const label = value.toLocaleString(lang, options);
+    if (['timeout', 'connect_timeout'].includes(field)) return `${label} ${t('unit.sec')}`;
+    if (field === 'watch') return `${label} ${t('unit.min')}`;
+    return label;
+  }
+  if (typeof value !== 'string') return redacted();
+  if (field === 'protocol') {
+    if (value === 'all') return t('filter.allProtocols');
+    if (['http', 'https', 'socks4', 'socks5'].includes(value)) return value.toUpperCase();
+  }
+  if (field === 'min_anonymity') {
+    const keys = {any: 'anon.any', anonymous: 'anon.minAnonymous', elite: 'anon.minElite'};
+    if (Object.hasOwn(keys, value)) return t(keys[value]);
+  }
+  if (field === 'request_profile' || field === 'sort') {
+    const key = (field === 'request_profile' ? 'profile.' : 'sort.') + value;
+    if (Object.hasOwn(messages.en, key)) return t(key);
+  }
+  if (field === 'countries' && /^(?:[A-Z]{2}(?:,[A-Z]{2})*)?$/.test(value)) {
+    return value ? value.split(',').join(', ') : t('settings.importPreviewUnset');
+  }
+  if (field === 'collection' && /^(?:[A-Za-z0-9][A-Za-z0-9._:-]{0,127})?$/.test(value)) {
+    return value || t('settings.importPreviewUnset');
+  }
+  if (/^targets\.\d+\.method$/.test(field) && ['GET', 'HEAD'].includes(value)) return value;
+  return redacted();
+}
+
+function settingsImportRows(changes) {
+  return changes.map(({field, kind, before, after}) => {
+    const label = `<th scope="row">${esc(settingsImportField(field))}</th>`;
+    if (kind === 'redacted') {
+      return `<tr>${label}<td colspan="2">${esc(t('settings.importPreviewRedacted'))}</td></tr>`;
+    }
+    const oldValue = settingsImportValue(field, kind, before);
+    const newValue = settingsImportValue(field, kind, after);
+    const changed = oldValue === newValue ? ` · ${t('settings.importPreviewRedacted')}` : '';
+    return `<tr>${label}<td>${esc(oldValue)}</td><td>${esc(newValue + changed)}</td></tr>`;
+  }).join('');
+}
+
+function setupSettingsImport() {
+  const opener = $('open-settings-import');
+  const input = $('import-settings');
+  const dialog = $('settings-import-dialog');
+  if (!opener || !input || !dialog) return;
+  const status = $('settings-import-status');
+  const table = $('settings-import-diff');
+  const rows = $('settings-import-changes');
+  const warning = $('settings-import-warning');
+  const cancel = $('settings-import-cancel');
+  const retry = $('settings-import-retry');
+  const apply = $('settings-import-apply');
+  let draft = null;
+  const isCurrent = current => dialog.open && draft === current;
+
+  function showState(current, phase, message = '') {
+    current.phase = phase;
+    const changes = current.preview?.changes || [];
+    table.hidden = !changes.length;
+    rows.innerHTML = changes.length ? settingsImportRows(changes) : '';
+    status.textContent = message;
+    warning.hidden = !current.preview || !current.dirty;
+    cancel.disabled = phase === 'saving';
+    apply.hidden = !current.preview || (!changes.length && !current.dirty);
+    apply.disabled = phase !== 'ready';
+    retry.hidden = phase !== 'retry';
+    if (phase === 'retry') retry.focus();
+    else if (phase === 'saving') status.focus();
+  }
+
+  async function preview(current) {
+    if (!isCurrent(current) || ['checking', 'saving'].includes(current.phase)) return;
+    current.preview = null;
+    showState(current, 'checking', t('settings.importPreviewLoading'));
+    if (!current.payload) {
+      try {
+        const parsed = JSON.parse(await current.file.text());
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error();
+        if (!isCurrent(current)) return;
+        current.payload = {settings: parsed};
+        current.file = null;
+      } catch {
+        if (isCurrent(current)) showState(current, 'invalid', t('toast.settingsBad'));
+        return;
+      }
+    }
+    if (settingsWritesInFlight) {
+      showState(current, 'retry', t('settings.importPreviewBusy'));
+      return;
+    }
+    try {
+      const report = await api('/api/settings/import-preview', current.payload);
+      if (!isCurrent(current)) return;
+      current.dirty = settingsFormIsDirty();
+      const changed = report.changes.length > 0;
+      current.preview = report;
+      showState(current, changed || current.dirty ? 'ready' : 'unchanged',
+        changed ? '' : t('settings.importPreviewUnchanged'));
+    } catch (error) {
+      current.preview = null;
+      if (isCurrent(current)) showState(current, 'retry', error.message);
+    }
+  }
+
+  opener.onclick = () => input.click();
+  document.querySelectorAll('[data-action="import-settings"]').forEach(field => {
+    field.onchange = event => {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file || document.querySelector('dialog[open]')) return;
+      draft = {file};
+      dialog.showModal();
+      return preview(draft);
+    };
+  });
+  cancel.onclick = () => dialog.close();
+  dialog.addEventListener('cancel', event => {
+    if (draft?.phase === 'saving') event.preventDefault();
+  });
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    draft = null;
+    opener.focus({preventScroll: true});
+  });
+  retry.onclick = () => draft && preview(draft);
+  apply.onclick = async () => {
+    const current = draft;
+    if (!isCurrent(current) || current?.phase !== 'ready') return;
+    if (settingsWritesInFlight) {
+      current.preview = null;
+      showState(current, 'retry', t('settings.importPreviewBusy'));
+      return;
+    }
+    if (settingsFormIsDirty() && !current.dirty) {
+      current.dirty = true;
+      showState(current, 'ready', status.textContent);
+      return;
+    }
+    showState(current, 'saving', t('settings.importPreviewSaving'));
+    try {
+      const {preview_token, changes} = current.preview;
+      const value = await api('/api/settings/import', {...current.payload, preview_token});
+      fill(value);
+      if (isCurrent(current)) dialog.close();
+      toast(t(changes.length ? 'toast.settingsImported' : 'settings.importPreviewUnchanged'));
+      if (changes.some(({field}) => ['sources', 'source_selection', 'use_sources'].includes(field))) reloadCatalog();
+    } catch (error) {
+      current.preview = null;
+      if (isCurrent(current)) showState(current, 'retry', error.message);
+      else toast(error.message, true);
+    }
+  };
+}
+setupSettingsImport();
 async function copyGatewayAddress(button) {
   if (!state.gateway || !state.gateway.address) {
     toast(t('gateway.offline'), true);
@@ -8518,13 +8817,11 @@ function collectionLabel(item) {
   return `${item.name} · ${kind} · ${fmt(item.members || 0)} ${t('col.members')}`;
 }
 
-function fillCollectionSelect(selectId, items, fallback) {
+function fillCollectionSelect(selectId, items, selection) {
   const node = $(selectId);
   if (!node) return;
   const all = node.querySelector('option[value=""]');
-  // Before the first fill the control has no options yet, so the value the
-  // server sent is the only source; after that the control itself is.
-  const current = node.dataset.filled === '1' ? node.value : (fallback || '');
+  const current = selection ?? node.value;
   node.innerHTML = '';
   if (all) node.appendChild(all);
   else {
@@ -8547,14 +8844,26 @@ function fillCollectionSelect(selectId, items, fallback) {
     option.textContent = `${current} · ${t('col.scopeUnknown')}`;
     node.appendChild(option);
   }
-  node.dataset.filled = '1';
   node.value = current;
+}
+
+function updateCollectionNote() {
+  const note = $('collection-note');
+  if (!note) return;
+  const id = $('collection-scope')?.value;
+  const item = collectionsState.items.find(entry => entry.id === id);
+  note.textContent = item ? t('col.scopeSet', {name: item.name}) : (id ? t('col.scopeUnknown') : '');
+}
+
+function renderCollectionScope(selection) {
+  fillCollectionSelect('collection-scope', collectionsState.items, selection);
+  updateCollectionNote();
 }
 
 function renderCollections(view) {
   collectionsState.items = view.collections || [];
   collectionsState.selected = view.selected || '';
-  fillCollectionSelect('collection-scope', collectionsState.items, (settings && settings.collection) || '');
+  renderCollectionScope();
   fillCollectionSelect('result-collection', collectionsState.items);
   const count = $('col-count');
   if (count) count.textContent = fmt(collectionsState.items.length);
@@ -8592,12 +8901,6 @@ function renderCollections(view) {
         loadCollectionMembers(button.dataset.collectionMembers);
       };
     });
-  }
-  const note = $('collection-note');
-  if (note) {
-    const active = collectionsState.items.find(item => item.id === ($('collection-scope') || {}).value);
-    note.textContent = active ? t('col.scopeSet', {name: active.name})
-      : (($('collection-scope') || {}).value ? t('col.scopeUnknown') : '');
   }
   if (collectionsState.detailId) loadCollectionMembers(collectionsState.detailId);
 }
@@ -8678,9 +8981,7 @@ function setupCollectionListeners() {
   const scope = $('collection-scope');
   if (scope) {
     scope.onchange = () => {
-      const item = collectionsState.items.find(entry => entry.id === scope.value);
-      const note = $('collection-note');
-      if (note) note.textContent = item ? t('col.scopeSet', {name: item.name}) : t('col.scopeUnknown');
+      updateCollectionNote();
       loadCollectionMembers(scope.value);
     };
   }
@@ -8922,7 +9223,7 @@ async function applyServiceSet(setId) {
   };
   try {
     const value = await api('/api/service-catalog/apply', body);
-    if (value.settings) fill(value.settings);
+    if (value.settings) fill(value.settings, false);
     syncQuickServiceChips();
     const report = value.report || {};
     toast(t('svc.applied', {
@@ -10699,7 +11000,7 @@ if (initToast) {
 (async () => {
   try {
     const initialSettings = await api('/api/settings');
-    fill(initialSettings);
+    if (savedSettingsForm === null) fill(initialSettings);
   } catch (error) {
     toast(error.message, true);
   }

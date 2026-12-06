@@ -8338,6 +8338,29 @@ td.empty {
   color: var(--ink-secondary);
 }
 
+#settings-import-dialog [hidden],
+#settings-import-status:empty {
+  display: none !important;
+}
+
+#settings-import-diff {
+  margin-bottom: 12px;
+}
+
+#settings-import-diff table {
+  table-layout: fixed;
+}
+
+#settings-import-diff th,
+#settings-import-diff td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#settings-import-diff tbody th {
+  position: static;
+}
+
 .matrix-cell {
   text-align: center;
 }

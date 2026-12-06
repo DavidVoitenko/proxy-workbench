@@ -6,6 +6,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Added
 
+- Review settings from a JSON file in **How it works** before importing them. Cancel to keep the current draft, or refresh the preview after another tab saves changes. Partial files can update individual settings.
 - Compare two saved export reports in **Results**. See the original counts and, for matching settings, how many addresses appeared in both exports or only in one.
 - Use **Find a tool** or Ctrl+K (⌘K on macOS) to search across all eight workspace sections in the active language. Selecting a match opens its section and focuses the tool.
 - Create verified SQLite backups from **How it works**. Choose a local backup by date and size, preview the restore and recover the database into an empty folder. Changing either path requires a fresh preview.
@@ -16,6 +17,7 @@ The format follows Keep a Changelog and semantic versioning.
 - Database cleanup previews include source history and explain blocked deletions. Editing the options requires a fresh preview. SQLite rolls back all deletions together on error, and compaction follows the checkbox.
 - Saved result views restore the collection, quick filter, countries and hosting preference and open on the first page.
 - Apple Silicon builds in CI and release workflows use the macOS 15 runner.
+- Importing an unknown collection ID keeps it visible for the next save. Settings exports include manual source edits, and migration preserves paused custom sources from older files.
 
 ## [3.0.4] — 2026-09-28
 

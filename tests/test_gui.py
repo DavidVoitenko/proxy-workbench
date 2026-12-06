@@ -75,6 +75,143 @@ class GuiTests(unittest.TestCase):
         settings['targets'][0]['headers'] = ['wrong']
         self.assertEqual(self.client.post('/api/settings', json=settings).status_code, 400)
 
+    def settings_preview(self, settings):
+        result = self.client.post('/api/settings/import-preview', json={'settings': settings})
+        self.assertEqual(result.status_code, 200, result.text)
+        return result.json()
+
+    def settings_confirm(self, settings, preview):
+        return self.client.post('/api/settings/import',
+                                json={'settings': settings, 'preview_token': preview['preview_token']})
+
+    def test_settings_preview_legacy_partial_file_is_read_only_and_private(self):
+        settings_file = self.home / 'gui-settings.json'
+        original = json.dumps(dict(settings_version=2, workers=22, sources=['https://list.invalid/old'],
+                                   reputation={'timeout': 4.5, 'strict': True}))
+        settings_file.write_text(original, encoding='utf-8')
+        denylist = self.home / 'denylist.txt'
+        denylist.write_text('192.0.2.1\n', encoding='utf-8')
+        incoming = dict(settings_version=1, workers=30.0, reputation={'strict': False},
+                        targets=[{'url': 'https://service.invalid/private-path', 'method': 'head'}],
+                        proxies='192.0.2.2:80\n192.0.2.2:80')
+        with mock.patch.object(gui.core, 'atomic', side_effect=AssertionError('preview wrote files')):
+            preview = self.settings_preview(incoming)
+        self.assertEqual(settings_file.read_text(encoding='utf-8'), original)
+        changes = {row['field']: row for row in preview['changes']}
+        self.assertEqual(set(changes), {'workers', 'targets.1.name', 'targets.1.url',
+                                       'targets.1.method', 'targets.1.statuses', 'targets.1.contains',
+                                       'reputation.strict', 'proxies'})
+        self.assertEqual(changes['workers'], dict(field='workers', kind='value', before=22, after=30))
+        self.assertEqual(changes['targets.1.method']['after'], 'HEAD')
+        self.assertEqual(changes['targets.1.url']['kind'], 'presence')
+        self.assertEqual(changes['proxies']['after'], 1)
+        for private in ('service.invalid', 'private-path', '192.0.2', 'list.invalid'):
+            self.assertNotIn(private, json.dumps(preview))
+        response = self.settings_confirm(incoming, preview)
+        self.assertEqual(response.status_code, 200, response.text)
+        saved = self.client.get('/api/settings').json()
+        self.assertEqual(saved, response.json())
+        self.assertEqual(saved['sources'], ['https://list.invalid/old'])
+        self.assertEqual(saved['reputation']['timeout'], 4.5)
+        self.assertEqual(saved['targets'][0]['method'], 'HEAD')
+        self.assertEqual(saved['denylist'], denylist.read_text(encoding='utf-8'))
+        self.assertEqual(self.settings_preview(incoming)['changes'], [])
+
+    def test_settings_import_auth_validation_and_empty_diff_never_write(self):
+        for path in ('/api/settings/import-preview', '/api/settings/import'):
+            response = self.client.post(path, json={}, headers={'X-Workbench-Token': ''})
+            self.assertEqual(response.status_code, 403)
+            for invalid in (None, [], {}, {'unrecognized': 1}, {'settings_version': 4, 'timeout': 5},
+                            {'targets': []}, {'sources': ['private-path']}, {'reputation': None},
+                            {'source_selection': {'selected_ids': [None]}}, {'workers': 0}):
+                response = self.client.post(path, json={'settings': invalid})
+                self.assertEqual(response.status_code, 400, response.text)
+                self.assertNotIn('private-path', response.text)
+        response = self.client.post('/api/settings/import', json={'settings': {'workers': 22}})
+        self.assertEqual(response.status_code, 409)
+        settings = self.client.get('/api/settings').json()
+        preview = self.settings_preview(settings)
+        self.assertEqual(preview['changes'], [])
+        self.assertEqual(self.settings_confirm(settings, preview).json(), settings)
+        self.assertFalse((self.home / 'gui-settings.json').exists())
+        self.assertFalse((self.home / 'denylist.txt').exists())
+
+    def test_settings_confirm_rejects_changed_file_and_concurrent_edit(self):
+        incoming = {'workers': 23, 'denylist': '192.0.2.4\n'}
+        settings = self.client.post('/api/settings', json=gui.defaults()).json()
+        preview = self.settings_preview(incoming)
+        self.assertEqual(self.settings_confirm({'workers': 24}, preview).status_code, 409)
+        # Another writer changes a field omitted from the import.
+        gui.save_settings(self.home, dict(settings, timeout=14))
+        self.assertEqual(self.settings_confirm(incoming, preview).status_code, 409)
+        preview = self.settings_preview(incoming)
+        denylist = self.home / 'denylist.txt'
+        denylist.write_text('192.0.2.1\n', encoding='utf-8')
+        self.assertEqual(self.settings_confirm(incoming, preview).status_code, 409)
+        self.assertEqual(denylist.read_text(encoding='utf-8'), '192.0.2.1\n')
+        self.assertEqual(self.client.get('/api/settings').json()['workers'], settings['workers'])
+        preview = self.settings_preview(incoming)
+        with gui.exclusive_lock(self.home / 'workbench.lock'):
+            applied = self.settings_confirm(incoming, preview)
+        self.assertEqual(applied.status_code, 200, applied.text)
+        self.assertEqual(applied.json()['timeout'], 14)
+        self.assertEqual(denylist.read_text(encoding='utf-8'), incoming['denylist'])
+        self.assertEqual(self.settings_confirm(incoming, preview).status_code, 409)
+
+    def test_settings_import_restores_side_file_after_write_failure(self):
+        settings = dict(gui.defaults(), denylist='192.0.2.1')
+        self.client.post('/api/settings', json=settings).raise_for_status()
+        incoming = {'denylist': '192.0.2.2'}
+        preview = self.settings_preview(incoming)
+        with mock.patch.object(gui, '_write_settings', side_effect=OSError('fixture')):
+            self.assertGreaterEqual(self.settings_confirm(incoming, preview).status_code, 400)
+        self.assertEqual(self.client.get('/api/settings').json()['denylist'], '192.0.2.1')
+        self.assertEqual((self.home / 'denylist.txt').read_text(encoding='utf-8'), '192.0.2.1')
+        self.settings_confirm(incoming, preview).raise_for_status()
+
+    def test_settings_concurrent_confirmations_allow_only_one_writer(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        first = {'workers': 23, 'denylist': '192.0.2.1'}
+        second = {'workers': 24, 'denylist': '192.0.2.2'}
+        previews = [self.settings_preview(item) for item in (first, second)]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            responses = list(pool.map(self.settings_confirm, (first, second), previews))
+        self.assertEqual(sorted(response.status_code for response in responses), [200, 409])
+        saved = next(response.json() for response in responses if response.status_code == 200)
+        self.assertEqual(self.client.get('/api/settings').json(), saved)
+        self.assertEqual((self.home / 'denylist.txt').read_text(encoding='utf-8'), saved['denylist'])
+
+    def test_settings_legacy_sources_and_edited_export_round_trip(self):
+        sources = gui.defaults()['sources'][:2]
+        url = 'https://lists.invalid/paused.txt'
+        legacy = dict(settings_version=2, sources=sources + ['socks5 ' + url],
+                      download_disabled_ids=[sources[0], url])
+        preview = self.settings_preview(legacy)
+        saved = self.settings_confirm(legacy, preview).json()
+        self.assertEqual(saved['sources'], sources[1:])
+        disabled = saved['source_selection']['download_disabled_ids']
+        self.assertEqual(len(disabled), 2)
+        edited = dict(saved, sources=['https://lists.invalid/local.txt'], sources_edited=True)
+        exported = self.client.post('/api/settings/export', json=edited).json()
+        self.assertEqual(self.client.get('/api/settings').json(), saved)
+        self.assertEqual(exported['sources'], edited['sources'])
+        self.assertEqual(exported['source_selection']['download_disabled_ids'], disabled)
+        preview = self.settings_preview(exported)
+        fields = {row['field']: row['kind'] for row in preview['changes']}
+        self.assertEqual(fields, {'sources': 'count', 'source_selection': 'redacted'})
+        result = self.settings_confirm(exported, preview)
+        self.assertEqual(result.json(), exported)
+        self.assertEqual(self.settings_preview(exported)['changes'], [])
+        self.assertEqual(self.client.post('/api/settings', json=edited).json(), exported)
+        partial = {'source_selection': {'download_disabled_ids': []}}
+        result = self.settings_confirm(partial, self.settings_preview(partial)).json()
+        self.assertEqual(result['source_selection']['selected_ids'],
+                         exported['source_selection']['selected_ids'])
+        self.assertEqual(result['source_selection']['custom_sources'],
+                         exported['source_selection']['custom_sources'])
+        self.assertIn('socks5 ' + url, result['sources'])
+
     def test_maintenance_retention_uses_preview_cutoff(self):
         route = '/api/maintenance/retention'
         source = self.server.app.data / gui.schema.DB_FILENAME
