@@ -220,7 +220,11 @@ let formReads = 0;
 const getSettings = () => { formReads += 1; return settings; };
 const settingsButton = {dataset: {action: 'export-settings'}};
 const viewsButton = {dataset: {action: 'export-views'}};
-document.querySelectorAll = () => [settingsButton, viewsButton];
+document.querySelectorAll = selector => {
+  const selectors = selector.split(',').map(part => part.trim());
+  return [settingsButton, viewsButton].filter(button =>
+    selectors.includes(`[data-action="${button.dataset.action}"]`));
+};
 const downloads = [];
 const blobs = [];
 URL.createObjectURL = blob => { blobs.push(blob); return 'blob:stub'; };

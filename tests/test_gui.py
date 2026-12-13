@@ -960,8 +960,10 @@ class TranslationTests(unittest.TestCase):
         self.assertIn("t('confirm.denylist'", script)
         self.assertIn("snapshotNotes(exportReport)", script)
         self.assertEqual(script.count('function getCountryFlag('), 1)
-        for action in ('export-settings', 'import-settings', 'clear-data'):
+        for action in ('export-settings', 'export-views', 'import-settings', 'clear-data'):
             self.assertEqual(page.count(f'data-action="{action}"'), 1)
+        # SettingsImportTests exercises both export buttons through their shared handler.
+        for action in ('import-settings', 'clear-data'):
             self.assertIn(f"document.querySelectorAll('[data-action=\"{action}\"]')", script)
         self.assertIn('data-i18n-aria-label="results.selectedRegion"', page)
         self.assertIn('data-i18n-aria-label="results.selectAll"', page)
