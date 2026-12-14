@@ -18182,6 +18182,13 @@ tbody tr:nth-child(even) td,
   background: linear-gradient(90deg, var(--green, #059669), var(--green-bright, #10b981));
 }
 
+#job-events-controls[hidden] { display: none !important; }
+#job-events-controls { margin: 12px 0; gap: 8px; }
+#job-events-job { overflow-wrap: anywhere; }
+#jobs-events { max-height: 24rem; overflow: auto; }
+#jobs-events .job-event { overflow-wrap: anywhere; }
+#jobs-events .job-event > :last-child { margin-inline-start: auto; }
+
 .job-event {
   display: flex;
   flex-wrap: wrap;

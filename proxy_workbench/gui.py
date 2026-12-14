@@ -5125,11 +5125,83 @@ class App:
     def job_store(self, workbench):
         return workbench.jobs()
 
+    @staticmethod
+    def job_event_page(conn, job_id, query):
+        """Browse saved events by sequence. Never copy raw event data into the UI."""
+        from . import diagnostics, jobs
+
+        if not job_id or len(query.get('id', [])) != 1:
+            raise ValueError('Укажите одно задание.')
+        if not conn.execute('SELECT 1 FROM job WHERE id=?', (job_id,)).fetchone():
+            raise ValueError('Задание не найдено.')
+        kinds = ('job.state', 'job.progress', 'job.checkpoint', 'item.observation', 'item.verdict', 'item.state')
+        # A payload can contain a user note, an address or an arbitrary log
+        # message. Read only the state transition, and validate it below.
+        transition = """CASE WHEN type IN ('job.state','item.state','item.verdict')
+            AND length(CAST(data_json AS BLOB)) <= 65536 AND json_valid(data_json) THEN
+            CASE WHEN type='job.state' THEN json_extract(data_json,'$.to')
+                 WHEN type IN ('item.state','item.verdict') THEN json_extract(data_json,'$.state')
+            END END"""
+        filters = {
+            'all': '1',
+            'state': "type='job.state'",
+            'verdict': "type='item.verdict'",
+            'issues': f"""(code NOT IN ('OK','','complete','want_reached','recheck_passing')
+                OR {transition} IN ('paused','failed','timed_out','partial','cancelled','blocked','unreachable'))""",
+        }
+        selected = query.get('event_filter', ['all'])
+        if len(selected) != 1 or selected[0] not in filters:
+            raise ValueError('Некорректный фильтр событий.')
+        direction = [key for key in ('before', 'after') if key in query]
+        if len(direction) > 1:
+            raise ValueError('Выберите одно направление просмотра.')
+        forward = direction == ['after']
+        params = [job_id]
+        predicate = filters[selected[0]]
+        anchor = 0
+        if direction:
+            raw = query[direction[0]]
+            if len(raw) != 1 or not re.fullmatch(r'[0-9]{1,16}', raw[0]) or int(raw[0]) > 2**53 - 1:
+                raise ValueError('Некорректный номер события.')
+            predicate += ' AND seq>?' if forward else ' AND seq<?'
+            anchor = int(raw[0])
+            params.append(anchor)
+        limit = 50
+        order = 'ASC' if forward else 'DESC'
+        records = conn.execute(f"""SELECT seq, at, type, code, {transition}
+            FROM job_event WHERE job_id=? AND {predicate} ORDER BY seq {order} LIMIT ?""",
+                               (*params, limit + 1)).fetchall()
+        more = len(records) > limit
+        records = records[:limit]
+        if forward:
+            records.reverse()
+        rows = []
+        public = {jobs.CODE_OK, jobs.CODE_INTERRUPTED, jobs.CODE_OBSOLETE_MEMBERSHIP,
+                  'complete', 'want_reached', 'recheck_passing', 'stopped', 'E_SCHEDULE_PAUSED'}
+        for seq, at, kind, code, state in records:
+            if not isinstance(code, str) or not (
+                    code in public or diagnostics.is_known_code(code) or re.fullmatch(r'HTTP_[345][0-9]{2}', code)):
+                code = 'UNKNOWN'
+            states = jobs.JOB_STATES if kind == 'job.state' else jobs.ITEM_STATES
+            rows.append(dict(seq=seq, at=at if type(at) in (float, int) and 0 < at < 8640000000000 else None,
+                             type=kind if kind in kinds else 'other', code=code,
+                             state=state if state in states else None))
+        # A non-zero cursor points to the boundary event on the page just
+        # visited. Zero requests the oldest page, without earlier neighbours.
+        return dict(events=rows, filter=selected[0],
+                    newer=more if forward else bool(anchor and rows),
+                    older=bool(anchor and rows) if forward else more)
+
     def jobs_view(self, query=None):
         """Page through recent or paused jobs without creating a database on launch."""
         from . import jobs as jobs_module
         query = query or {}
+        timeline = query.get('timeline', [''])
+        if len(timeline) != 1 or timeline[0] not in ('', 'recent', 'page'):
+            raise ValueError('Некорректный режим просмотра событий.')
         summary = query.get('summary') == ['paused']
+        if summary and timeline[0]:
+            raise ValueError('Запросите журнал или сводку по отдельности.')
         state = (query.get('state') or [''])[0] or None
         if state not in (None, 'paused'):
             raise ValueError('Неизвестный фильтр заданий.')
@@ -5148,10 +5220,16 @@ class App:
                         states=jobs_state_names(), offset=0, total=0, page_size=50)
         conn = self.read_connection()
         if conn is None:
+            if timeline[0] and (wanted or timeline[0] == 'page'):
+                raise ValueError('Задание не найдено.')
             return body
         with closing(conn):
             if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='job'").fetchone():
+                if timeline[0] and (wanted or timeline[0] == 'page'):
+                    raise ValueError('Задание не найдено.')
                 return body
+            if timeline == ['page']:
+                return self.job_event_page(conn, wanted, query)
             counts = dict(conn.execute('SELECT state, count(*) FROM job GROUP BY state'))
             body.update(paused=counts.get('paused', 0), running=bool(counts.get('running')))
             if summary:
@@ -5167,13 +5245,18 @@ class App:
                     progress = store.progress(job.id).to_json()
                 except (sqlite3.Error, ValueError, KeyError):
                     progress = None
-                body['jobs'].append(dict(id=job.id, kind=job.kind, state=job.state,
-                                         collection_id=job.collection_id, profile_id=job.profile_id,
-                                         profile_revision=job.profile_revision,
-                                         created_at=job.created_at, started_at=job.started_at,
-                                         finished_at=job.finished_at, idempotency_key=job.idempotency_key,
-                                         scope=job.scope.to_json(), progress=progress))
+                summary_row = dict(id=job.id, kind=job.kind, state=job.state,
+                                   collection_id=job.collection_id, profile_id=job.profile_id,
+                                   profile_revision=job.profile_revision, created_at=job.created_at,
+                                   started_at=job.started_at, finished_at=job.finished_at, progress=progress)
+                if timeline == ['']:
+                    summary_row.update(idempotency_key=job.idempotency_key, scope=job.scope.to_json())
+                body['jobs'].append(summary_row)
             if wanted:
+                if timeline == ['recent']:
+                    body['timeline'] = self.job_event_page(conn, wanted, query)
+                    body['detail'] = store.progress(wanted).to_json()
+                    return body
                 try:
                     body['detail'] = store.progress(wanted).to_json()
                 except Exception:  # noqa: BLE001 - an unknown id is a message, not a crash

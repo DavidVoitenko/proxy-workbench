@@ -149,7 +149,7 @@ let api = async (url,body) => {
  return view;
 };
 const showTab = name => {lastTab=name;lastFetch=loadJobs();};
-const duration = String;
+const duration = String, lang = 'ru';
 """ + script + """
 (async () => {
 """ + body + """
@@ -164,7 +164,7 @@ assert.equal($('jobs-review-paused').hidden, false);
 $('jobs-review-paused').onclick();
 await lastFetch;
 assert.equal(lastTab,'pools');
-assert.equal(calls[1][0],'/api/jobs?state=paused');
+assert.equal(calls[1][0],'/api/jobs?timeline=recent&state=paused');
 assert.equal($('jobs-paused-only').checked,true);
 assert.match($('jobs-list').innerHTML,/jobs.crashed/);
 assert.match($('jobs-list').innerHTML,/&lt;test&gt;/);
@@ -202,8 +202,59 @@ await p1;
 assert.equal(jobsState.view,page);
 assert.equal($('jobs-review-paused').hidden,true);
 assert.equal(calls.length,2);
-assert.equal(calls[1][0],'/api/jobs?state=paused');
+assert.equal(calls[1][0],'/api/jobs?timeline=recent&state=paused');
 assert.equal($('jobs-paused-only').checked,true);
 assert.equal(jobsState.summaryRequest,1);
 assert.ok(calls.every(([,body])=>!body));
+""")
+
+    def test_event_history_pages_filter_stale_response_and_error_recovery(self):
+        self.run_js("""
+setupJobsListeners();
+await Promise.resolve();
+const event = seq => ({seq, type:'job.progress', code:'OK', at:1700000000});
+const latest = {filter:'all', events:[event(91), event(90)], newer:false, older:true};
+const recent = {...view, selected:'a', detail:paused.progress, timeline:latest};
+const requests = [];
+api = (url,body) => {
+  assert.equal(body, undefined);
+  return new Promise((resolve,reject) => requests.push({url,resolve,reject}));
+};
+const opening = selectJob('a');
+assert.match(requests[0].url, /timeline=recent&id=a/);
+requests[0].resolve(recent);
+await opening;
+assert.match($('jobs-events').innerHTML, /#91/);
+assert.equal($('job-events-newer').disabled, true);
+const older = $('job-events-older').onclick();
+assert.match(requests[1].url, /before=90/);
+const filter = $('job-events-filter');
+filter.value = 'issues';
+const changing = filter.onchange();
+assert.match(requests[2].url, /event_filter=issues/);
+requests[2].resolve({filter:'issues',events:[{...event(36),code:'E_STATE_JOB_INTERRUPTED'}],newer:false,older:true});
+await changing;
+requests[1].resolve({filter:'all',events:[event(89)],newer:true,older:false});
+await older;
+assert.match($('jobs-events').innerHTML, /#36/);
+assert.match($('jobs-events').innerHTML, /jobs.crashed/);
+assert.doesNotMatch($('jobs-events').innerHTML, /#89/);
+const first = $('job-events-first').onclick();
+assert.match(requests[3].url, /event_filter=issues&after=0/);
+requests[3].resolve({filter:'issues',events:[event(4)],newer:true,older:false});
+await first;
+assert.equal($('job-events-older').disabled, true);
+const next = $('job-events-newer').onclick();
+assert.match(requests[4].url, /after=4/);
+requests[4].reject(new Error('PRIVATE'));
+await next;
+assert.match($('jobs-events').innerHTML, /#4/);
+assert.equal($('job-events-newer').disabled, false);
+assert.match($('job-events-range').textContent, /jobs.readFailed/);
+const late = $('job-events-newer').onclick();
+changeJobPage(false);
+requests[5].resolve({filter:'issues',events:[event(28)],newer:false,older:true});
+await late;
+assert.equal($('job-events-controls').hidden,true);
+assert.equal($('jobs-events').innerHTML,'');
 """)

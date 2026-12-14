@@ -1930,7 +1930,24 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <details class="advanced-accordion" id="jobs-detail-box">
           <summary data-i18n="jobs.detailTitle">Progress and events of the selected job</summary>
           <div class="field-grid" id="jobs-progress"></div>
-          <div class="maint-list" id="jobs-events" aria-live="polite"></div>
+          <div class="button-row" id="job-events-controls" hidden>
+            <span class="mono" id="job-events-job"></span>
+            <label class="tb-mini-field">
+              <span data-i18n="jobs.eventFilter">Events</span>
+              <select id="job-events-filter" aria-controls="jobs-events">
+                <option value="all" data-i18n="jobs.allEvents">All events</option>
+                <option value="state" data-i18n="jobs.transitions">Job transitions</option>
+                <option value="verdict" data-i18n="jobs.verdicts">Item outcomes</option>
+                <option value="issues" data-i18n="jobs.issues">Issues and stops</option>
+              </select>
+            </label>
+            <button type="button" class="button light chip" id="job-events-first" data-i18n="jobs.firstEvents">First</button>
+            <button type="button" class="button light chip" id="job-events-older" data-i18n="jobs.older">Older</button>
+            <button type="button" class="button light chip" id="job-events-newer" data-i18n="jobs.newer">Newer</button>
+            <button type="button" class="button light chip" id="job-events-latest" data-i18n="jobs.latestEvents">Latest</button>
+            <span class="hint" id="job-events-range" role="status"></span>
+          </div>
+          <div class="maint-list" id="jobs-events" tabindex="0" role="region" data-i18n-aria-label="jobs.eventFilter" aria-label="Events"></div>
         </details>
       </section>
 

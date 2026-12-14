@@ -1312,6 +1312,14 @@ const messages = {
     'jobs.detailTitle': 'Progress and events of the selected job',
     'jobs.progressLabel': 'Items finished',
     'jobs.noSelection': 'Choose a job to see its progress and events.',
+    'jobs.eventFilter': 'Events',
+    'jobs.allEvents': 'All events',
+    'jobs.transitions': 'Job transitions',
+    'jobs.verdicts': 'Item outcomes',
+    'jobs.issues': 'Issues and stops',
+    'jobs.firstEvents': 'First',
+    'jobs.latestEvents': 'Latest',
+    'jobs.noMatchingEvents': 'No matching events.',
     'jobs.noEvents': 'No events yet.',
     'jobs.action.pause': 'Pause',
     'jobs.action.resume': 'Resume',
@@ -2710,6 +2718,14 @@ const messages = {
     'jobs.detailTitle': 'Прогресс и события выбранного задания',
     'jobs.progressLabel': 'Завершено элементов',
     'jobs.noSelection': 'Выберите задание, чтобы увидеть его прогресс и события.',
+    'jobs.eventFilter': 'События',
+    'jobs.allEvents': 'Все события',
+    'jobs.transitions': 'Смена состояния задания',
+    'jobs.verdicts': 'Итоги по элементам',
+    'jobs.issues': 'Проблемы и остановки',
+    'jobs.firstEvents': 'К началу',
+    'jobs.latestEvents': 'К последним',
+    'jobs.noMatchingEvents': 'Нет событий по этому фильтру.',
     'jobs.noEvents': 'Событий пока нет.',
     'jobs.action.pause': 'Пауза',
     'jobs.action.resume': 'Продолжить',
@@ -10293,7 +10309,8 @@ const JOB_ACTIONS = {
   retry:   {from: ['partial', 'failed', 'cancelled', 'timed_out'], to: 'queued'}
 };
 
-const jobsState = {view: null, selected: '', cursor: 0, offset: 0, onlyPaused: false,
+const jobsState = {view: null, selected: '', offset: 0, onlyPaused: false,
+  eventRequest: 0, eventFilter: 'all', eventBusy: false,
   request: 0, summaryRequest: 0, paused: 0, timer: null};
 
 function jobStateBadge(state) {
@@ -10372,7 +10389,7 @@ function renderJobs(view) {
   if ($('jobs-next')) $('jobs-next').disabled = view.offset + rows.length >= view.total;
   if ($('jobs-list-status')) $('jobs-list-status').textContent = rows.length
     ? `${fmt(view.offset + 1)}–${fmt(view.offset + rows.length)} / ${fmt(view.total)}` : '';
-  if (jobsState.selected) renderJobDetail(jobsState.view);
+  if (jobsState.selected && view.selected === jobsState.selected) renderJobDetail(view);
 }
 
 function renderJobDetail(view) {
@@ -10401,25 +10418,91 @@ function renderJobDetail(view) {
         + jobProgressBar(progress);
     }
   }
-  const events = $('jobs-events');
-  if (events) {
-    const rows = (view && view.events) || [];
-    events.innerHTML = rows.length ? rows.map(event => `
-      <div class="job-event">
-        <span class="badge subtle mono">${esc(event.seq)}</span>
-        <span class="mono">${esc(event.type)}</span>
-        <span class="text-muted">${esc(event.code || '')}</span>
-        <span class="text-muted">${esc(event.item_id || '')}</span>
-        <span class="text-muted">${esc(humanWhen(event.at))}</span>
-      </div>`).join('') : `<p class="hint">${esc(t('jobs.noEvents'))}</p>`;
+  renderJobEvents(view?.timeline);
+}
+
+function renderJobEvents(page) {
+  const box = $('jobs-events');
+  const control = $('job-events-controls');
+  if (!box || !control) return;
+  control.hidden = !page;
+  if (!page) {
+    box.replaceChildren();
+    return;
+  }
+  const rows = page.events || [];
+  const count = $('job-events-range');
+  const range = rows.length ? `#${rows[rows.length - 1].seq} – #${rows[0].seq}` : t('jobs.noMatchingEvents');
+  count.textContent = jobsState.eventBusy ? '…' : range;
+  $('job-events-job').textContent = jobsState.selected;
+  $('job-events-filter').value = jobsState.eventFilter;
+  $('job-events-older').disabled = jobsState.eventBusy || !page.older;
+  $('job-events-newer').disabled = jobsState.eventBusy || !page.newer;
+  $('job-events-first').disabled = jobsState.eventBusy || !page.older;
+  $('job-events-latest').disabled = jobsState.eventBusy;
+  const stamp = new Intl.DateTimeFormat(lang, {year:'numeric', month:'short', day:'numeric',
+    hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  box.innerHTML = rows.map(event => {
+    const when = Number.isFinite(event.at) ? stamp.format(event.at * 1000) : '—';
+    const warning = ['failed', 'timed_out', 'blocked', 'unreachable', 'partial', 'cancelled'].includes(event.state);
+    const code = event.code === 'UNKNOWN' ? t('breakdown.unknown') : event.code;
+    const label = event.code === 'E_STATE_JOB_INTERRUPTED' ? t('jobs.crashed') :
+      (event.code !== 'OK' && typeof codeLabel === 'function' ? codeLabel(code) : code);
+    const explanation = label && label !== code ? code + ' · ' + label : code;
+    return `<div class="job-event">
+      <span class="badge ${warning ? 'warn' : 'subtle'} mono">#${esc(event.seq)}</span>
+      <span class="mono">${esc(event.type)}</span>
+      ${event.state ? jobStateBadge(event.state) : ''}
+      ${event.code !== 'OK' ? `<span class="text-muted">${esc(explanation)}</span>` : ''}
+      <span class="text-muted">${esc(when)}</span>
+    </div>`;
+  }).join('');
+  box.scrollTop = 0;
+}
+
+async function loadJobEvents(direction) {
+  const view = jobsState.view;
+  const page = view?.timeline;
+  if (!page || !jobsState.selected || jobsState.selected !== view.selected) return;
+  const params = new URLSearchParams({id:jobsState.selected, timeline:'page', event_filter:jobsState.eventFilter});
+  if (direction === 'older' && page.older) params.set('before', page.events[page.events.length - 1].seq);
+  if (direction === 'newer' && page.newer) params.set('after', page.events[0].seq);
+  if (direction === 'first') params.set('after', '0');
+  const request = ++jobsState.eventRequest;
+  jobsState.eventBusy = true;
+  $('job-events-range').textContent = '…';
+  for (const id of ['older','newer','first','latest']) $('job-events-' + id).disabled = true;
+  try {
+    const result = await api('/api/jobs?' + params);
+    if (request !== jobsState.eventRequest || jobsState.view !== view) return;
+    view.timeline = result;
+    jobsState.eventBusy = false;
+    renderJobEvents(result);
+  } catch {
+    if (request !== jobsState.eventRequest || jobsState.view !== view) return;
+    jobsState.eventBusy = false;
+    jobsState.eventFilter = page.filter;
+    renderJobEvents(page);
+    $('job-events-range').textContent = t('jobs.readFailed');
   }
 }
 
+function resetJobEvents() {
+  jobsState.eventRequest++;
+  jobsState.eventBusy = false;
+  jobsState.eventFilter = 'all';
+  renderJobEvents(null);
+}
+
 async function selectJob(jobId) {
+  resetJobEvents();
   jobsState.selected = jobId;
+  jobsState.view = null;
+  if ($('jobs-progress')) $('jobs-progress').replaceChildren();
   const box = $('jobs-detail-box');
   if (box) box.open = true;
   await loadJobs();
+  if (box?.open && jobsState.selected === jobId) box.scrollIntoView({block:'start'});
 }
 
 function renderPausedNotice() {
@@ -10459,33 +10542,38 @@ function changeJobPage(paused, offset=0) {
   jobsState.onlyPaused = paused;
   jobsState.offset = offset;
   jobsState.selected = '';
-  jobsState.cursor = 0;
+  resetJobEvents();
   jobsState.view = null;
   if ($('jobs-detail-box')) $('jobs-detail-box').open = false;
   if ($('jobs-progress')) $('jobs-progress').replaceChildren();
-  if ($('jobs-events')) $('jobs-events').replaceChildren();
 }
 
 async function loadJobs() {
   const request = ++jobsState.request;
-  const params = new URLSearchParams();
-  if (jobsState.selected) params.set('id', jobsState.selected);
+  const params = new URLSearchParams({timeline: 'recent'});
+  if (jobsState.selected) {
+    params.set('id', jobsState.selected);
+    params.set('event_filter', jobsState.eventFilter);
+  }
+  jobsState.eventRequest++;
+  jobsState.eventBusy = false;
+  if (jobsState.selected) renderJobEvents(null);
   if (jobsState.onlyPaused) params.set('state', 'paused');
   if (jobsState.offset) params.set('offset', jobsState.offset);
   const title = $('jobs-list-status');
   if (title) title.textContent = '…';
   try {
-    const view = await api('/api/jobs' + (params.toString() ? '?' + params : ''));
+    const view = await api('/api/jobs?' + params);
     if (request !== jobsState.request) return;
     jobsState.summaryRequest++;
     jobsState.offset = view.offset || 0;
-    jobsState.cursor = view.cursor || 0;
     updatePausedNotice(view);
     renderJobs(view);
   } catch (error) {
     if (request !== jobsState.request) return;
     if (title) title.textContent = t('jobs.readFailed');
     if ($('jobs-list')) $('jobs-list').replaceChildren();
+    renderJobDetail(null);
     jobsState.view = null;
     console.error(error);
   }
@@ -10521,6 +10609,15 @@ async function runJobAction(jobId, action, button) {
 }
 
 function setupJobsListeners() {
+  const filter = $('job-events-filter');
+  if (filter) filter.onchange = () => {
+    jobsState.eventFilter = filter.value;
+    return loadJobEvents('latest');
+  };
+  for (const direction of ['first', 'older', 'newer', 'latest']) {
+    const button = $('job-events-' + direction);
+    if (button) button.onclick = () => direction === 'latest' ? loadJobs() : loadJobEvents(direction);
+  }
   if ($('jobs-refresh')) $('jobs-refresh').onclick = loadJobs;
   const review = $('jobs-review-paused');
   if (review) {
