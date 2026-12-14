@@ -56,6 +56,14 @@ class ProviderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             geoip.validate_asn_download(gzip.compress(b'1.1.1.1,1.1.1.2,DE\n'))
 
+    def test_bad_asn_compression_and_invalid_numbers_leave_history_unclassified(self):
+        path = geoip.asn_path(self.home)
+        path.write_bytes(b'\x1f\x8b\x08\x00' + bytes(6) + b'\xff' * 40)
+        self.assertIsNone(p.local_provider_resolver(self.home))
+        with gzip.open(path, 'wt', encoding='utf-8') as stream:
+            stream.write('192.0.2.0,192.0.2.255,²,invalid number\n')
+        self.assertIsNone(p.local_provider_resolver(self.home))
+
     def test_scan_skips_hosting_and_export_reports_providers(self):
         db = p.open_db(self.home / 'proxies.sqlite3')
         home, hosted = 'http://11.0.0.1:80', 'http://11.0.1.1:80'

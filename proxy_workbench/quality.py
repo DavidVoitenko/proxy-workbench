@@ -1,6 +1,7 @@
 """Aggregate comparable saved observations for the local Results view."""
 from __future__ import annotations
 
+from collections import Counter
 from contextlib import closing
 import json
 import math
@@ -17,6 +18,7 @@ DAY = 86400
 ROW_LIMIT = 25000
 BYTE_LIMIT = 48 * 1024 * 1024
 VERDICT_LIMIT = 512 * 1024
+NETWORK_LIMIT = 50
 
 
 def _measured(value):
@@ -53,7 +55,33 @@ def _latest(window, endpoint, at, passed, row):
     # Insertion order can differ from check time. At equal times _read visits
     # the most recently written row first.
     if endpoint not in window or at > window[endpoint][0]:
-        window[endpoint] = (at, passed, row.get('latency_ms'))
+        asn = row.get('observed_asn')
+        if type(asn) is not int or not 0 < asn < 2**32:
+            asn = None
+        window[endpoint] = (at, passed, row.get('latency_ms'), asn)
+
+
+def _networks(current, previous):
+    """Bucket one latest observation per address by the ASN saved at that time."""
+    sizes = Counter(item[3] for item in current.values())
+    unknown = sizes.pop(None, 0)
+    # Cap the table by sample size, not pass rate. No individual address or
+    # untrusted provider label leaves the database through the dashboard.
+    largest = sorted(sizes, key=lambda asn: (-sizes[asn], asn))[:NETWORK_LIMIT]
+    counts = {asn: _Counts() for asn in largest}
+    changes = {asn: dict(matched=0, recovered=0, regressed=0) for asn in largest}
+    for endpoint, (_, passed, latency, asn) in current.items():
+        if asn not in counts:
+            continue
+        counts[asn].add(endpoint, passed, latency)
+        prior = previous.get(endpoint)
+        if prior and prior[3] == asn:
+            change = changes[asn]
+            change['matched'] += 1
+            change['recovered'] += passed and not prior[1]
+            change['regressed'] += prior[1] and not passed
+    return dict(unknown=unknown, total=len(sizes),
+                rows=[dict(asn=asn, **counts[asn].summary(), **changes[asn]) for asn in largest])
 
 
 def _compare(previous, current, start, limited):
@@ -62,8 +90,8 @@ def _compare(previous, current, start, limited):
     before, after = _Counts(), _Counts()
     recovered = regressed = 0
     for endpoint in common:
-        _, was_ok, old_ms = previous[endpoint]
-        _, is_ok, new_ms = current[endpoint]
+        _, was_ok, old_ms, _ = previous[endpoint]
+        _, is_ok, new_ms, _ = current[endpoint]
         recovered += is_ok and not was_ok
         regressed += was_ok and not is_ok
         # A previously slow endpoint going offline must not lower the median.
@@ -166,6 +194,9 @@ def dashboard(app, query):
     comparison = query.get('compare', [])
     if comparison and comparison != ['previous']:
         raise ValueError('Можно сравнить только с предыдущим периодом.')
+    networks = query.get('networks', [])
+    if networks and networks != ['1']:
+        raise ValueError('Некорректный параметр группировки по сетям.')
     previous, current = {}, {}
     days = int(period[0])
     end = time.time()
@@ -177,7 +208,7 @@ def dashboard(app, query):
     failures = dict(timeout=0, connection=0, http=0, other=0)
 
     def consume(endpoint, at, passed, row):
-        if comparison:
+        if comparison or networks:
             _latest(current, endpoint, at, passed, row)
         index = min(int((at - start) // interval), len(buckets) - 1)
         for counts in (totals, buckets[index]):
@@ -222,4 +253,6 @@ def dashboard(app, query):
                          for i, counts in enumerate(buckets)])
     if comparison:
         data['comparison'] = _compare(previous, current, previous_start, limited or prior_limited)
+    if networks:
+        data['networks'] = _networks(current, previous)
     return data

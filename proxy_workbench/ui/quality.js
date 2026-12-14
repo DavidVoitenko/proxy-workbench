@@ -6,6 +6,11 @@
 
   const labels = {
     en: {
+      networks: 'Compare networks (ASN)',
+      networksHint: 'One latest check per address. The ASN identifies the network at check time, which may differ from the seller.',
+      missingAsn: 'Without a recorded ASN',
+      needAsn: 'Only new checks with a local ASN database can record the network.',
+      sameNetwork: 'Changes count only addresses on the same network in both periods.',
       compare: 'Compare with previous period', lastCheck: 'Last check per address in each period',
       matched: 'Addresses in both periods', recovered: 'Recovered', regressed: 'New failures',
       unmatched: 'No addresses were checked in both periods.', paired: 'Latency uses matching successful measurements only.', points: 'pp',
@@ -16,6 +21,11 @@
       timeout: 'Timeout', connection: 'Connection', other: 'Other'
     },
     ru: {
+      networks: 'Сравнить сети (ASN)',
+      networksHint: 'Для каждого адреса взята последняя проверка. ASN обозначает сеть на момент проверки. Продавец прокси может отличаться от владельца сети.',
+      missingAsn: 'Без записанного ASN',
+      needAsn: 'Для записи сети нужна локальная база ASN и новые проверки.',
+      sameNetwork: 'Изменения учитывают только адреса из одной и той же сети в обоих периодах.',
       compare: 'Сравнить с предыдущим периодом', lastCheck: 'Последняя проверка каждого адреса за период',
       matched: 'Адреса в обоих периодах', recovered: 'Восстановились', regressed: 'Перестали работать',
       unmatched: 'Нет адресов, проверенных в обоих периодах.', paired: 'Задержка рассчитана по адресам с успешными замерами в обоих периодах.', points: 'п. п.',
@@ -26,6 +36,11 @@
       timeout: 'Таймаут', connection: 'Соединение', other: 'Прочее'
     },
     uk: {
+      networks: 'Порівняти мережі (ASN)',
+      networksHint: 'Для кожної адреси взято останню перевірку. ASN позначає мережу на час перевірки. Продавець може відрізнятися від власника мережі.',
+      missingAsn: 'Без записаного ASN',
+      needAsn: 'Для запису мережі потрібні локальна база ASN і нові перевірки.',
+      sameNetwork: 'Зміни враховують лише адреси з тієї самої мережі в обох періодах.',
       compare: 'Порівняти з попереднім періодом', lastCheck: 'Остання перевірка кожної адреси за період',
       matched: 'Адреси в обох періодах', recovered: 'Відновилися', regressed: 'Перестали працювати',
       unmatched: 'Немає адрес, перевірених в обох періодах.', paired: 'Затримка лише для адрес з успішними вимірюваннями в обох періодах.', points: 'в. п.',
@@ -36,6 +51,11 @@
       timeout: 'Тайм-аут', connection: 'З’єднання', other: 'Інше'
     },
     de: {
+      networks: 'Netzwerke vergleichen (ASN)',
+      networksHint: 'Letzte Prüfung pro Adresse. Die ASN bezeichnet das damalige Netz. Der Anbieter kann abweichen.',
+      missingAsn: 'Ohne gespeicherte ASN',
+      needAsn: 'Neue Prüfungen können die ASN mit einer lokalen ASN-Datenbank speichern.',
+      sameNetwork: 'Änderungen gelten nur für Adressen im selben Netz in beiden Zeiträumen.',
       compare: 'Mit vorherigem Zeitraum vergleichen', lastCheck: 'Letzte Prüfung je Adresse und Zeitraum',
       matched: 'Adressen in beiden Zeiträumen', recovered: 'Wieder erreichbar', regressed: 'Neue Ausfälle',
       unmatched: 'Keine Adresse wurde in beiden Zeiträumen geprüft.', paired: 'Latenz nur für beidseitig erfolgreiche Messungen.', points: 'Prozentpunkte',
@@ -46,6 +66,11 @@
       timeout: 'Zeitüberschreitung', connection: 'Verbindung', other: 'Sonstige'
     },
     es: {
+      networks: 'Comparar redes (ASN)',
+      networksHint: 'Última prueba por dirección. El ASN identifica la red en ese momento. El vendedor puede ser distinto.',
+      missingAsn: 'Sin ASN registrado',
+      needAsn: 'Se necesitan nuevas pruebas con una base de datos ASN local.',
+      sameNetwork: 'Solo se comparan las direcciones de la misma red en ambos periodos.',
       compare: 'Comparar con el periodo anterior', lastCheck: 'Última prueba por dirección y periodo',
       matched: 'Direcciones en ambos periodos', recovered: 'Recuperadas', regressed: 'Nuevos fallos',
       unmatched: 'No se comprobó ninguna dirección en ambos periodos.', paired: 'Latencia de los pares con éxito en ambos periodos.', points: 'p. p.',
@@ -56,6 +81,11 @@
       timeout: 'Tiempo agotado', connection: 'Conexión', other: 'Otros'
     },
     fr: {
+      networks: 'Comparer les réseaux (ASN)',
+      networksHint: 'Dernier test par adresse. L’ASN indique le réseau lors du test. Le vendeur peut être différent.',
+      missingAsn: 'Sans ASN enregistré',
+      needAsn: 'Il faut une base ASN locale et de nouveaux tests pour enregistrer le réseau.',
+      sameNetwork: 'Les changements concernent les adresses du même réseau aux deux périodes.',
       compare: 'Comparer avec la période précédente', lastCheck: 'Dernier test par adresse et par période',
       matched: 'Adresses dans les deux périodes', recovered: 'Rétablies', regressed: 'Nouveaux échecs',
       unmatched: 'Aucune adresse testée sur les deux périodes.', paired: 'Latence des mesures réussies sur les deux périodes uniquement.', points: 'points',
@@ -66,6 +96,11 @@
       timeout: 'Délai dépassé', connection: 'Connexion', other: 'Autres'
     },
     pt: {
+      networks: 'Comparar redes (ASN)',
+      networksHint: 'Última verificação de cada endereço. O ASN identifica a rede na ocasião. O vendedor pode ser outro.',
+      missingAsn: 'Sem ASN registrado',
+      needAsn: 'Novas verificações precisam de uma base ASN local para registrar a rede.',
+      sameNetwork: 'As mudanças consideram apenas os endereços na mesma rede nos dois períodos.',
       compare: 'Comparar com o período anterior', lastCheck: 'Última verificação por endereço em cada período',
       matched: 'Endereços em ambos os períodos', recovered: 'Recuperados', regressed: 'Novas falhas',
       unmatched: 'Nenhum endereço verificado nos dois períodos.', paired: 'Latência apenas das medições bem-sucedidas nos dois períodos.', points: 'p.p.',
@@ -76,6 +111,11 @@
       timeout: 'Tempo esgotado', connection: 'Conexão', other: 'Outros'
     },
     it: {
+      networks: 'Confronta reti (ASN)',
+      networksHint: 'Ultima verifica per indirizzo. L’ASN identifica la rete al momento della verifica. Il venditore può essere diverso.',
+      missingAsn: 'Senza ASN registrato',
+      needAsn: 'Servono nuove verifiche con un database ASN locale.',
+      sameNetwork: 'Le variazioni riguardano solo gli indirizzi nella stessa rete in entrambi i periodi.',
       compare: 'Confronta con il periodo precedente', lastCheck: 'Ultimo test per indirizzo in ciascun periodo',
       matched: 'Indirizzi in entrambi i periodi', recovered: 'Ripristinati', regressed: 'Nuovi errori',
       unmatched: 'Nessun indirizzo verificato in entrambi i periodi.', paired: 'Latenza calcolata sui test riusciti in entrambi i periodi.', points: 'p.p.',
@@ -86,6 +126,11 @@
       timeout: 'Timeout', connection: 'Connessione', other: 'Altro'
     },
     pl: {
+      networks: 'Porównaj sieci (ASN)',
+      networksHint: 'Ostatni test każdego adresu. ASN wskazuje sieć w chwili testu. Sprzedawca może być inny.',
+      missingAsn: 'Bez zapisanego ASN',
+      needAsn: 'Rejestrowanie sieci wymaga lokalnej bazy ASN i nowych testów.',
+      sameNetwork: 'Zmiany dotyczą tylko adresów w tej samej sieci w obu okresach.',
       compare: 'Porównaj z poprzednim okresem', lastCheck: 'Ostatni test każdego adresu w danym okresie',
       matched: 'Adresy w obu okresach', recovered: 'Odzyskały sprawność', regressed: 'Nowe awarie',
       unmatched: 'Brak adresów sprawdzonych w obu okresach.', paired: 'Opóźnienie tylko dla udanych pomiarów w obu okresach.', points: 'p.p.',
@@ -96,6 +141,11 @@
       timeout: 'Limit czasu', connection: 'Połączenie', other: 'Inne'
     },
     tr: {
+      networks: 'Ağları karşılaştır (ASN)',
+      networksHint: 'Her adresin son kontrolü. ASN o andaki ağı tanımlar. Satıcı farklı olabilir.',
+      missingAsn: 'ASN kaydı yok',
+      needAsn: 'Ağı kaydetmek için yerel ASN veritabanı ve yeni kontroller gerekir.',
+      sameNetwork: 'Yalnızca iki dönemde de aynı ağda olan adresler karşılaştırılır.',
       compare: 'Önceki dönemle karşılaştır', lastCheck: 'Her dönemde adres başına son kontrol',
       matched: 'İki dönemde de olan adresler', recovered: 'Düzelenler', regressed: 'Yeni hatalar',
       unmatched: 'Her iki dönemde de kontrol edilen adres yok.', paired: 'Gecikme yalnızca iki dönemde de başarılı olan ölçümleri kapsar.', points: 'yüzde puan',
@@ -106,6 +156,11 @@
       timeout: 'Zaman aşımı', connection: 'Bağlantı', other: 'Diğer'
     },
     zh: {
+      networks: '比较网络 (ASN)',
+      networksHint: '每个地址仅采用最近一次检查。ASN 表示检查时的网络，网络运营商可能与销售商不同。',
+      missingAsn: '未记录 ASN 的地址',
+      needAsn: '需要本地 ASN 数据库和新的检查才能记录网络。',
+      sameNetwork: '仅计算两个时段内属于同一网络的地址变化。',
       compare: '与上一时段比较', lastCheck: '每个时段每个地址的最后一次检查',
       matched: '两个时段共有的地址', recovered: '已恢复', regressed: '新增失败',
       unmatched: '两个时段没有共同检查的地址。', paired: '仅计算两个时段均成功测得的延迟。', points: '个百分点',
@@ -116,6 +171,11 @@
       timeout: '超时', connection: '连接', other: '其他'
     },
     ja: {
+      networks: 'ネットワーク比較 (ASN)',
+      networksHint: '各アドレスの最新チェックを使用します。ASN は測定時のネットワークを示し、販売者と異なる場合があります。',
+      missingAsn: 'ASN 記録なし',
+      needAsn: 'ネットワークを記録するにはローカル ASN データベースと新しいチェックが必要です。',
+      sameNetwork: '両期間で同じネットワークに属するアドレスのみを比較します。',
       compare: '前の期間と比較', lastCheck: '各期間でのアドレスごとの最終チェック',
       matched: '両期間で確認したアドレス', recovered: '復旧', regressed: '新たな失敗',
       unmatched: '両期間で確認されたアドレスはありません。', paired: '遅延は両期間で測定に成功したアドレスのみを集計します。', points: 'ポイント',
@@ -134,6 +194,7 @@
         <label class="tb-mini-field"><span></span><select></select></label>
         <button type="button" class="button light chip"></button>
         <label class="check-label"><input type="checkbox" id="quality-compare"><span></span></label>
+        <label class="check-label"><input type="checkbox" id="quality-networks"><span id="quality-networks-label"></span></label>
       </div>
       <p class="hint" role="status"></p>
       <div class="quality-content"></div>
@@ -143,10 +204,35 @@
   const period = root.querySelector('select');
   const refresh = root.querySelector('button');
   const compare = root.querySelector('#quality-compare');
+  const networks = root.querySelector('#quality-networks');
   const status = root.querySelector('[role="status"]');
   const output = root.querySelector('.quality-content');
   const collection = $('result-collection');
   let result = null, loading = false, failed = false, sequence = 0;
+
+  function renderNetworks(l, ratio, latency) {
+    const data = result.networks;
+    if (!data) return '';
+    const headings = ['ASN', l.unique, t('col.success'), t('view.failed'), 'P50', 'P95'];
+    if (result.comparison) headings.push(l.matched, l.recovered, l.regressed);
+    const rows = data.rows.map(row => {
+      const cells = [fmt(row.unique), ratio(row), fmt(row.failed), latency(row.median_ms), latency(row.p95_ms)];
+      if (result.comparison) {
+        cells.push(fmt(row.matched), row.matched ? fmt(row.recovered) : '—', row.matched ? fmt(row.regressed) : '—');
+      }
+      return `<tr><th scope="row">AS${esc(row.asn)}</th>${cells.map(value => `<td>${esc(value)}</td>`).join('')}</tr>`;
+    });
+    const size = data.rows.length < data.total ? `${fmt(data.rows.length)}/${fmt(data.total)}` : fmt(data.total);
+    return `<section aria-label="${esc(l.networks)}">
+      <h3>${esc(l.networks)} · ${esc(size)}</h3>
+      <p class="hint">${esc(l.networksHint)} ${result.comparison ? esc(l.sameNetwork) : ''}</p>
+      ${data.unknown ? `<p class="hint">${esc(l.missingAsn)} · ${fmt(data.unknown)}. ${esc(l.needAsn)}</p>` : ''}
+      ${rows.length ? `<div class="table-wrap" tabindex="0"><table class="matrix-table" aria-label="${esc(l.networks)}">
+        <thead><tr>${headings.map(label => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>
+        <tbody>${rows.join('')}</tbody>
+      </table></div>` : ''}
+    </section>`;
+  }
 
   function renderComparison(l, time, ratio, latency, stat) {
     const c = result.comparison;
@@ -225,6 +311,7 @@
     </div>
     ${errors ? `<p class="hint">${errors}</p>` : ''}
     ${comparison}
+    ${renderNetworks(l, ratio, latency)}
     <div class="table-wrap" tabindex="0"><table class="matrix-table" aria-label="${esc(l.title)}">
       <thead><tr>${[t('col.time'), t('col.success'), t('col.result'),
         t('view.failed'), l.unique, 'P50', 'P95'].map(title => `<th scope="col">${esc(title)}</th>`).join('')}</tr></thead>
@@ -237,6 +324,7 @@
     root.querySelector('summary').textContent = l.title;
     root.querySelector('label span').textContent = l.period;
     root.querySelector('.check-label span').textContent = l.compare;
+    root.querySelector('#quality-networks-label').textContent = l.networks;
     const days = period.value || '7';
     period.innerHTML = [1, 7, 30].map(n => {
       const unit = n === 1 ? 'hour' : 'day';
@@ -253,6 +341,7 @@
     const query = new URLSearchParams({days: period.value});
     if (collection?.value) query.set('collection', collection.value);
     if (compare.checked) query.set('compare', 'previous');
+    if (networks.checked) query.set('networks', '1');
     result = null;
     failed = false;
     loading = true;
@@ -274,6 +363,7 @@
   refresh.addEventListener('click', load);
   period.addEventListener('change', load);
   compare.addEventListener('change', load);
+  networks.addEventListener('change', load);
   collection?.addEventListener('change', load);
   document.addEventListener('pwb:language', translate);
   translate();

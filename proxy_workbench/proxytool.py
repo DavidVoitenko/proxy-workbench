@@ -8,6 +8,7 @@ import contextlib
 from contextlib import asynccontextmanager, contextmanager
 import csv
 import errno
+from functools import lru_cache
 import hashlib
 import ipaddress
 import json
@@ -24,6 +25,7 @@ import statistics
 import sys
 import tempfile
 import time
+import zlib
 from urllib.parse import urlsplit, urlunsplit, urljoin, parse_qsl, urlencode
 
 import httpx
@@ -4481,7 +4483,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
         if job_store is not None and job_id:
             observation_id[0] = record_observation(
                 db, merged, job_id=job_id, endpoint_id=endpoint, access=access,
-                profile=profile, profile_revision=profile_revision)
+                profile=profile, profile_revision=profile_revision, provider_of=provider_of)
         db.execute(INSERT_RESULT, (
             profile, proxy, json.dumps(merged, ensure_ascii=False), endpoint,
             access.access_id or '', int(access.access_revision or 0), profile,
@@ -4895,7 +4897,8 @@ def anonymous_access(db, endpoint_id, scheme):
     return store.create(endpoint_id, scheme, mode=secretstore.MODE_NONE)
 
 
-def record_observation(db, row, *, job_id, endpoint_id, access, profile, profile_revision):
+def record_observation(db, row, *, job_id, endpoint_id, access, profile, profile_revision,
+                       provider_of=None):
     """Write one finished measurement as an ``observations`` row and return its id.
 
     The observation is the measurement of record: the row the item refers to and
@@ -4910,6 +4913,15 @@ def record_observation(db, row, *, job_id, endpoint_id, access, profile, profile
     the credential identity.
     """
     import uuid
+    # Keep historical ASN attribution confined to the observation. Never
+    # inherit it from an earlier result or a third-party source record.
+    if provider_of is not None or 'observed_asn' in row:
+        row = dict(row)
+        row.pop('observed_asn', None)
+        provider = provider_of(row['proxy']) if provider_of is not None else None
+        asn = provider.get('asn') if isinstance(provider, dict) else None
+        if type(asn) is int and 0 < asn < 2**32:
+            row['observed_asn'] = asn
     scheme = (formats.split(row.get('proxy', ''))[0] if row.get('proxy') else 'http')
     stored = anonymous_access(db, endpoint_id, scheme)
     access = core.Access(stored.id, stored.access_revision)
@@ -5062,6 +5074,7 @@ def run_pool_recheck(workbench, pool_id, *, job_id, protocol='all', max_seconds=
             workbench.conn, config, protocol=protocol, recheck=True,
             collection_id=collection, profile_revision=int(spec.profile_revision),
             want=want, count_what=count_what, job_id=job_id, job_store=store,
+            provider_of=local_provider_resolver(workbench.data),
             deadline_s=max_seconds or deadline_s, on_progress=on_progress,
             progress=bool(on_progress), run_state=state))
     except Exception as exc:  # noqa: BLE001 - the job must close honestly
@@ -5201,13 +5214,17 @@ def provider_resolver(asn_db):
     """Provider (AS number, organisation, hosting flag) of a proxy address, or None without a database."""
     if asn_db is None:
         return None
-    cache = {}
+    # A tracked check now records ASN even for failed measurements. Keep
+    # repeated lookups cheap without retaining the whole run in memory.
+    return lru_cache(maxsize=4096)(asn_db.provider_of)
 
-    def provider_of(proxy):
-        if proxy not in cache:
-            cache[proxy] = asn_db.provider_of(proxy)
-        return cache[proxy]
-    return provider_of
+
+def local_provider_resolver(data):
+    """Use only the optional local database, never a remote lookup."""
+    try:
+        return provider_resolver(geoip.AsnDB.load_optional(geoip.asn_path(data)))
+    except (OSError, EOFError, ValueError, csv.Error, zlib.error):
+        return None
 
 
 def is_hosting(proxy, provider_of):
@@ -8356,10 +8373,7 @@ def main(argv=None):
         print(tr('База стран не найдена: страна известна только для адресов из Geonode. '
               'Скачайте базу командой update-geoip.', 'No country database: countries are known only for Geonode addresses. '
               'Download it with the update-geoip command.'), file=sys.stderr)
-    try:
-        provider_of = provider_resolver(geoip.AsnDB.load_optional(geoip.asn_path(args.data)))
-    except (OSError, EOFError, UnicodeError, csv.Error):
-        provider_of = None
+    provider_of = local_provider_resolver(args.data)
     if args.no_hosting and provider_of is None:
         print(tr('База провайдеров не найдена: --no-hosting не действует. Скачайте её командой update-geoip.',
                  'No provider database: --no-hosting has no effect. Download it with the update-geoip command.'),

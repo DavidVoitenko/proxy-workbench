@@ -1,5 +1,6 @@
 """The durable worker executes real queued jobs with local HTTP fixtures only."""
 import asyncio
+import gzip
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -10,7 +11,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from proxy_workbench import api, apiv1, db, jobrunner, jobs, profiles, proxytool, scheduler, servicecatalog
+from proxy_workbench import api, apiv1, db, geoip, jobrunner, jobs, profiles, proxytool, scheduler, servicecatalog
 from proxy_workbench.maintenance import exclusive_lock
 from tests.test_apiv1_service import FakeKeys
 from tests.test_workbench import config, row
@@ -77,6 +78,24 @@ class JobRunnerTests(unittest.TestCase):
         before = LocalProxy.calls
         self.assertEqual(self.runner.run_pending(), [])
         self.assertEqual(LocalProxy.calls, before, 'a completed job is never executed twice')
+
+    def test_worker_freezes_network_number_without_copying_provider_labels(self):
+        path = geoip.asn_path(self.data)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        for sequence, asn in enumerate((64500, 64501, None)):
+            if asn is None:
+                path.write_bytes(b'broken optional gzip file')
+            else:
+                with gzip.open(path, 'wt', encoding='utf-8') as stream:
+                    stream.write(f'127.0.0.1,127.0.0.1,{asn},sensitive label\n')
+            self.submit(key=f'network-{sequence}')
+            result = self.runner.run_pending()[0]
+            self.assertEqual(result['state'], 'succeeded', result)
+        history = self.workbench.conn.execute('SELECT verdict FROM observations ORDER BY rowid').fetchall()
+        self.assertEqual([json.loads(r[0]).get('observed_asn') for r in history], [64500, 64501, None])
+        self.assertFalse(any('sensitive label' in r[0] for r in history))
+        current = self.workbench.conn.execute('SELECT payload FROM results').fetchone()[0]
+        self.assertNotIn('observed_asn', current)
 
     def test_api_check_and_recheck_use_the_same_durable_worker(self):
         principal = apiv1.Principal('admin', permissions=frozenset(apiv1.PERMISSIONS))

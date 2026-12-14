@@ -23,14 +23,15 @@ class QualityDashboardTests(unittest.TestCase):
         self.conn = proxytool.open_db(self.home / 'proxies.sqlite3')
         self.addCleanup(self.conn.close)
 
-    def save(self, age=0, index=0, passed=True, **changes):
+    def save(self, age=0, index=0, passed=True, provider_of=None, **changes):
         at = self.now - age
         row = dict(self.rows[index], checked_at=at, history={'last_ok': at if passed else at - 90},
                    note='private note', samples=[])
         row.update(changes)
         return proxytool.record_observation(
             self.conn, row, job_id=None, endpoint_id=db.endpoint_id(row['proxy']),
-            access=proxytool.PUBLIC_ACCESS, profile=row['profile_id'], profile_revision=row['profile_revision'])
+            access=proxytool.PUBLIC_ACCESS, profile=row['profile_id'], profile_revision=row['profile_revision'],
+            provider_of=provider_of)
 
     def read(self, **params):
         self.conn.commit()
@@ -151,6 +152,56 @@ class QualityDashboardTests(unittest.TestCase):
         self.assertEqual(data['totals']['checks'], 1)
         self.assertTrue(data['comparison']['limited'])
         self.assertEqual(data['comparison']['matched'], 0)
+
+    def test_networks_use_observed_asn_only_once_per_address_and_never_relabel(self):
+        def network(asn):
+            return lambda _: {'asn': asn, 'org': 'private network label'}
+
+        self.save(age=8 * quality.DAY, provider_of=network(64500), passed=False)
+        self.save(age=8 * quality.DAY, provider_of=network(64500), index=1)
+        self.save(age=1, provider_of=network(64500), latency_ms=0)
+        self.save(age=60, provider_of=network(64500), latency_ms=500)
+        self.save(age=10, provider_of=network(64501), index=1, passed=False)
+        # A change of ASN is not a failure of the original network.
+        with patch.object(self.app, 'provider_resolver', side_effect=AssertionError('no re-attribution')):
+            result = self.read(compare='previous', networks=1)
+        networks = result.pop('networks')
+        self.assertEqual(result, self.read(compare='previous'))
+        self.assertEqual((networks['unknown'], networks['total']), (0, 2))
+        a, b = networks['rows']
+        self.assertEqual((a['asn'], a['checks'], a['median_ms'], a['matched'], a['recovered']),
+                         (64500, 1, 0, 1, 1))
+        self.assertEqual((b['asn'], b['failed'], b['latency_count'], b['matched'], b['regressed']),
+                         (64501, 1, 0, 0, 0))
+        self.assertEqual(result['comparison']['regressed'], 1)
+        for marker in ('private', '192.0.2', '2001:db8', 'http:', self.rows[0]['profile_id']):
+            self.assertNotIn(marker, json.dumps(networks))
+        # Only the newest measurement is relevant, even when it lacks an ASN.
+        self.save(observed_asn=64500, provider='old', asn=64500)
+        self.assertEqual(self.read(networks=1)['networks']['unknown'], 1)
+
+    def test_network_coverage_limits_membership_and_missing_or_invalid_asn(self):
+        for asn in (0, -1, 2**32, '64500', True, None, 1.5):
+            self.save(provider_of=lambda _: {'asn': asn})
+        self.assertEqual(self.read(networks=1)['networks'], dict(unknown=1, total=0, rows=[]))
+        self.save(index=1, provider_of=lambda _: {'asn': 64501})
+        self.save(provider_of=lambda _: {'asn': 64500})
+        addr = 'http://203.0.113.11:8080'
+        db.upsert_endpoint(self.conn, addr)
+        self.save(proxy=addr, provider_of=lambda _: {'asn': 64501})
+        with patch.object(quality, 'NETWORK_LIMIT', 1):
+            data = self.read(networks=1)['networks']
+        self.assertEqual(data['total'], 2)
+        self.assertEqual([item['asn'] for item in data['rows']], [64501])
+        group = db.create_collection(self.conn, 'One network')
+        db.add_member(self.conn, group, db.endpoint_id(self.rows[0]['proxy']))
+        rows = self.read(networks=1, collection=group)['networks']['rows']
+        self.assertEqual([item['asn'] for item in rows], [64500])
+        db.add_scope_exclusion(self.conn, self.rows[0]['proxy'])
+        self.assertEqual(self.read(networks=1, collection=group)['networks']['total'], 0)
+        for invalid in (['1', '1'], ['other']):
+            with self.assertRaises(ValueError):
+                quality.dashboard(self.app, {'networks': invalid})
 
     def test_selected_membership_exclusions_and_missing_collection(self):
         self.save()
@@ -286,6 +337,21 @@ const api = url => new Promise((resolve, reject) => requests.push({url, resolve,
   document['pwb:language']();
   assert.equal(requests.length, 5);
   assert.match(content.innerHTML, /Recovered/);
+  const networks = $('#quality-networks');
+  networks.checked = true;
+  const split = networks.change();
+  assert.equal(requests[5].url, '/api/quality?days=1&collection=one+%26+two&compare=previous&networks=1');
+  result.networks = {unknown: 1, total: 1, rows: [{...totals, asn: 64500, matched: 1, recovered: 1, regressed: 0}]};
+  requests[5].resolve(result);
+  await split;
+  assert.match(content.innerHTML, /AS64500/);
+  assert.match(content.innerHTML, /Without a recorded ASN/);
+  assert.match(content.innerHTML, /same network/);
+  lang = 'ru';
+  document['pwb:language']();
+  assert.equal(requests.length, 6);
+  assert.match(content.innerHTML, /Без записанного ASN/);
+  lang = 'en';
   result.comparison.matched = 0;
   result.comparison.limited = true;
   result.totals = {checks: 0};

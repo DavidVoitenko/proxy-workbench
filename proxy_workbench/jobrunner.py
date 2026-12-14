@@ -385,6 +385,8 @@ class JobRunner:
                               max_requests=limits.get('max_requests'), max_bytes=limits.get('max_bytes'),
                               workers=int(limits.get('workers') or 128), probe=probe,
                               progress=False, run_state=state)
+                if self.scan is None:
+                    kwargs['provider_of'] = proxytool.local_provider_resolver(self.data)
                 asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))
                 if state.get('store_failures'):
                     state.update(state='partial', stop_reason='E_DATA_WRITE')
