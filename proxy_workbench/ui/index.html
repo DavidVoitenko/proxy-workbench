@@ -8,6 +8,7 @@
   <script>try{document.documentElement.dataset.theme=localStorage.getItem("proxy-workbench-theme")||"dark"}catch{}</script>
   <link rel="stylesheet" href="/style.css?v=__STYLE_V__">
   <script src="/app.js?v=__JS_V__" defer></script>
+  <script src="/check-plan.js" defer></script>
   <script src="/start-guide.js" defer></script>
   <script src="/quality-report.js" defer></script>
   <script src="/share-report.js" defer></script>
@@ -728,6 +729,8 @@
             </div>
 
             <p id="job-detail" class="hint">Configure services and start the search.</p>
+
+            <button type="button" class="button light" id="open-check-plan" data-tool-destination data-i18n="plan.title">Review check settings</button>
 
             <!-- Main Big Action Button -->
             <button class="button primary full mission-btn-start" id="start">
@@ -2875,6 +2878,34 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
            data-i18n-aria-label="finder.title" aria-label="Find a tool" data-i18n-placeholder="finder.placeholder" placeholder="Search tools and sections…">
     <div class="catalog-list" id="tool-finder-results"></div>
     <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
+  </dialog>
+
+  <dialog id="check-plan" aria-labelledby="plan-title">
+    <div class="dialog-heading">
+      <h2 id="plan-title" data-i18n="plan.title">Review check settings</h2>
+      <button type="button" class="button light" id="plan-close" data-i18n="common.close">Close</button>
+    </div>
+    <p class="hint" data-i18n="plan.help">Review the current form locally without sending any service requests or saving changes.</p>
+    <p id="plan-status" role="status"></p>
+    <div id="plan-issues"></div>
+    <button class="button light" type="button" id="plan-retry" data-i18n="results.retry" hidden>Retry</button>
+    <div id="plan-body" hidden>
+      <div id="plan-summary" class="imp-summary"></div>
+      <p class="hint" data-i18n="plan.bounds">Request counts cover the service checks for one address only. The optional checks and source downloads are separate.</p>
+      <section id="plan-example" aria-labelledby="plan-example-title">
+        <h3 id="plan-example-title" data-i18n="plan.example">Simulate the attempts</h3>
+        <p class="hint" data-i18n="plan.explain">Choose a hypothetical outcome for each attempt to see when the threshold can still be met.</p>
+        <div class="button-row" id="plan-actions">
+          <button type="button" class="button primary" id="plan-pass" data-i18n="details.success">Success</button>
+          <button type="button" class="button light" id="plan-fail" data-i18n="measure.failed">Failure</button>
+          <button type="button" class="button light" id="plan-fill" data-i18n="plan.fill">Pass the rest</button>
+          <button type="button" class="button light" id="plan-undo" data-i18n="plan.undo">Undo step</button>
+          <button type="button" class="button light" id="plan-reset" data-i18n="plan.reset">Reset</button>
+        </div>
+        <div id="plan-progress" role="status"></div>
+        <div id="plan-services"></div>
+      </section>
+    </div>
   </dialog>
 
   <dialog id="quality-changes" aria-labelledby="change-title">

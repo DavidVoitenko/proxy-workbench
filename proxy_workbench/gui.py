@@ -36,6 +36,7 @@ from .maintenance import clear_runtime, exclusive_lock
 from .reputation import Denylist, normalize_zones
 from . import anonymity
 from . import annotation_transfer
+from . import check_plan
 from .local_network import LocalHTTPServer
 from . import api
 from . import apikeys
@@ -713,6 +714,10 @@ def defaults():
                 collection='')
 
 
+def _valid_target_list(targets):
+    return isinstance(targets, list) and 1 <= len(targets) <= 20
+
+
 def validate(settings):
     if not isinstance(settings, dict):
         raise ValueError('Ожидаются настройки проверки.')
@@ -800,7 +805,7 @@ def validate(settings):
         core.source_spec(url)
     clean['sources'] = list(dict.fromkeys(clean['sources']))
     targets = clean['targets']
-    if not isinstance(targets, list) or not 1 <= len(targets) <= 20:
+    if not _valid_target_list(targets):
         raise ValueError('Добавьте от 1 до 20 сервисов.')
     # Use the exact same normalization/validation as the scanner without writing a file.
     args = argparse.Namespace(config=None, url=None, attempts=clean['attempts'],
@@ -844,6 +849,37 @@ def validate(settings):
     return clean
 
 
+_PLAN_FIELDS = ('targets', 'attempts', 'timeout', 'connect_timeout', 'max_bytes', 'min_success',
+                'fail_fast', 'min_anonymity', 'anonymity', 'request_profile')
+_TARGET_FIELDS = ('url', 'method', 'statuses', 'headers', 'contains', 'sha256', 'name')
+_PLAN_ERRORS = (ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError, OverflowError)
+
+
+def _invalid_plan(field=None, target=None):
+    return dict(code='invalid_plan', error='Проверьте настройки сервисов и ограничения.', target=target, field=field)
+
+
+def _plan_error_location(payload, base):
+    """Isolate an invalid input using the same validator, never its exception text."""
+    def rejected(**updates):
+        try:
+            validate(dict(base, **updates))
+        except _PLAN_ERRORS:
+            return True
+        return False
+
+    if rejected():
+        return _invalid_plan()
+    for field in _PLAN_FIELDS:
+        if field != 'targets' and rejected(**{field: payload[field]}):
+            return _invalid_plan(field)
+    for index, target in enumerate(payload['targets']):
+        if rejected(targets=[target]):
+            for field in _TARGET_FIELDS:
+                if field in target and rejected(targets=[dict(base['targets'][0], **{field: target[field]})]):
+                    return _invalid_plan(field, index)
+            return _invalid_plan('targets', index)
+    return _invalid_plan()
 
 
 def _settings_lock(data):
@@ -6918,7 +6954,8 @@ if not DEMO_DIR.is_dir() and (ROOT.parent / 'pyproject.toml').is_file():
     DEMO_DIR = ROOT.parent / 'docs'
 UI_ASSETS = {
     **{f'/{name}.js': (ROOT / 'ui' / f'{name}.js', 'text/javascript')
-       for name in ('start-guide', 'quality-report', 'quality-changes', 'quality', 'compare', 'share-report', 'alerts')},
+       for name in ('start-guide', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
+                    'share-report', 'alerts')},
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
     '/demo.js': (DEMO_DIR / 'demo.js', 'text/javascript'),
     '/demo.css': (DEMO_DIR / 'demo.css', 'text/css'),
@@ -7258,7 +7295,38 @@ class Handler(BaseHTTPRequestHandler):
         elif length != 0:
             self.close_connection = True
 
-    def _quality_changes(self):
+    def _check_plan(self, payload):
+        # Accept only the unsaved settings needed for a review. No access to
+        # the user's source catalog, list of addresses or current job.
+        if not isinstance(payload, dict) or payload.keys() - _PLAN_FIELDS:
+            return self.respond(400, _invalid_plan())
+        for field in _PLAN_FIELDS:
+            if field not in payload:
+                return self.respond(400, _invalid_plan(field))
+        judge = payload['anonymity']
+        if (not isinstance(judge, dict) or judge.keys() != {'judge_url'}
+                or not isinstance(judge['judge_url'], str)):
+            return self.respond(400, _invalid_plan('anonymity'))
+        targets = payload['targets']
+        if not _valid_target_list(targets):
+            return self.respond(400, _invalid_plan('targets'))
+        for index, target in enumerate(targets):
+            if not isinstance(target, dict) or target.keys() - _TARGET_FIELDS:
+                return self.respond(400, _invalid_plan('targets', index))
+            if 'url' not in target:
+                return self.respond(400, _invalid_plan('url', index))
+        try:
+            base = defaults()
+            try:
+                normalized = validate(dict(base, **payload))
+            except _PLAN_ERRORS:
+                return self.respond(400, _plan_error_location(payload, base))
+            result = check_plan.review(normalized)
+        except _PLAN_ERRORS:
+            return self.respond(400, _invalid_plan())
+        return self.respond(200, result)
+
+    def _review_request(self, path):
         # A duplicate collection must never silently widen a request to all addresses.
         def unique_object(pairs):
             obj = dict(pairs)
@@ -7276,7 +7344,11 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length), object_pairs_hook=unique_object)
         except (ValueError, RecursionError, OverflowError):
             self.close_connection = True
+            if path == '/api/check-plan':
+                return self.respond(400, _invalid_plan())
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
+        if path == '/api/check-plan':
+            return self._check_plan(payload)
         try:
             result = quality.changes(self.app, payload)
         except quality.InvalidSelection as exc:
@@ -7293,8 +7365,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             path = urlsplit(self.path).path
-            if path == '/api/quality/changes':
-                return self._quality_changes()
+            if path in ('/api/quality/changes', '/api/check-plan'):
+                return self._review_request(path)
             length = int(self.headers.get('Content-Length', '0'))
             if not 0 < length <= MAX_BODY:
                 self.close_connection = True

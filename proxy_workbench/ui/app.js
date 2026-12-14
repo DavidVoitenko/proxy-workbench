@@ -871,6 +871,41 @@ const messages = {
     'view.failed': 'Failed',
     'view.unknown': 'Unknown time',
     'view.all': 'All rows',
+    'plan.title': 'Review check settings',
+    'plan.help': 'This local review reads the current form without saving settings or contacting services.',
+    'plan.bounds': 'Request counts cover service checks for one address. Optional checks and source downloads are separate.',
+    'plan.example': 'Simulate the attempts',
+    'plan.explain': 'Choose hypothetical outcomes in order. This example tests the threshold only.',
+    'plan.fill': 'Pass the rest',
+    'plan.undo': 'Undo step',
+    'plan.reset': 'Reset',
+    'plan.edit': 'Go to field',
+    'plan.judge': 'Address verification service',
+    'plan.invalid': 'Check this field · {field}',
+    'plan.incomplete': 'Correct this setting before reviewing the plan.',
+    'plan.error': 'Could not review the settings. Try again.',
+    'plan.clean': 'No conflicts found in these settings.',
+    'plan.attention': 'Settings to review · {count}',
+    'plan.rules': 'Each service needs {required} of {attempts} successes. Allowed failures per service · {allowed}.',
+    'plan.early': 'Early stopping enabled · {min}–{max} service requests per address.',
+    'plan.full': 'Early stopping disabled · {max} service requests per address.',
+    'plan.limits': 'Per request · {timeout} s total, up to {connect} s to connect, {bytes} bytes of response body.',
+    'plan.head_body': 'HEAD does not return the required response body. Check the method and content rules.',
+    'plan.contains_limit': 'The expected text in UTF-8 is longer than the response limit.',
+    'plan.bodyless_status': 'The allowed HTTP statuses do not provide the required body.',
+    'plan.duplicate_target': 'Repeats service {number} with the same request and checks.',
+    'plan.url_fragment': 'The URL fragment after # is not sent to the server.',
+    'plan.repeated_status': 'Repeated HTTP codes count only once.',
+    'plan.connect_capped': 'The overall timeout shortens the connection timeout.',
+    'plan.missing_judge': 'The selected anonymity level requires a verification service.',
+    'plan.pending': 'Undecided',
+    'plan.passed': 'Threshold met',
+    'plan.failed': 'Threshold unreachable',
+    'plan.next': 'Next · service {number}, attempt {attempt}.',
+    'plan.stop': 'Stopped at service {number}, attempt {attempt}. Skipped · {count}.',
+    'plan.end': 'All attempts complete.',
+    'plan.counts': 'Passed {passed} · Failed {failed} · Left {left}',
+    'plan.needed': 'Still needed · {count}',
     'movement.title': 'Changes by address',
     'movement.help': 'Compare the last check per address in two consecutive periods. Only the period and collection determine this list. The results table stays unchanged.',
     'movement.period': 'Days per period',
@@ -2763,6 +2798,41 @@ const messages = {
     'view.failed': 'Ошибки',
     'view.unknown': 'Время неизвестно',
     'view.all': 'Все строки',
+    'plan.title': 'Проверить настройки',
+    'plan.help': 'Анализ текущей формы выполняется локально. Настройки не сохраняются, запросы к сервисам не отправляются.',
+    'plan.bounds': 'Число запросов рассчитано для одного адреса. Дополнительные проверки и загрузка источников в него не входят.',
+    'plan.example': 'Смоделировать попытки',
+    'plan.explain': 'Задавайте исход каждой попытки по очереди. Пример показывает только работу порога успешности.',
+    'plan.fill': 'Остальные успешны',
+    'plan.undo': 'Шаг назад',
+    'plan.reset': 'Сначала',
+    'plan.edit': 'Перейти к полю',
+    'plan.judge': 'Сервис проверки анонимности',
+    'plan.invalid': 'Проверьте поле «{field}»',
+    'plan.incomplete': 'Исправьте значение, чтобы получить расчёт.',
+    'plan.error': 'Не удалось проверить настройки. Повторите попытку.',
+    'plan.clean': 'Противоречий в этих настройках не найдено.',
+    'plan.attention': 'Замечаний к настройкам — {count}',
+    'plan.rules': 'Каждому сервису нужно успешных попыток — {required} из {attempts}. Допустимо ошибок на сервис — {allowed}.',
+    'plan.early': 'Досрочная остановка включена. Запросов на адрес — от {min} до {max}.',
+    'plan.full': 'Досрочная остановка выключена. Запросов на адрес — {max}.',
+    'plan.limits': 'На запрос — {timeout} с, из них на подключение до {connect} с. Лимит тела ответа — {bytes} байт.',
+    'plan.head_body': 'При HEAD нет тела ответа для проверки текста или контрольной суммы. Проверьте метод и условия.',
+    'plan.contains_limit': 'Ожидаемый текст в UTF-8 длиннее лимита ответа.',
+    'plan.bodyless_status': 'Для разрешённых кодов HTTP не предусмотрено нужное тело ответа.',
+    'plan.duplicate_target': 'Повторяет сервис №{number} с тем же запросом и условиями.',
+    'plan.url_fragment': 'Часть URL после # не передаётся серверу.',
+    'plan.repeated_status': 'Повторяющиеся коды HTTP учитываются один раз.',
+    'plan.connect_capped': 'Общее время запроса ограничивает заданный таймаут подключения.',
+    'plan.missing_judge': 'Для выбранного уровня анонимности нужен сервис проверки.',
+    'plan.pending': 'Исход пока открыт',
+    'plan.passed': 'Порог достигнут',
+    'plan.failed': 'Порог недостижим',
+    'plan.next': 'Далее сервис №{number}, попытка №{attempt}.',
+    'plan.stop': 'Остановка на сервисе №{number}, попытка №{attempt}. Пропущено — {count}.',
+    'plan.end': 'Все попытки завершены.',
+    'plan.counts': 'Успехи — {passed} · Ошибки — {failed} · Осталось — {left}',
+    'plan.needed': 'Нужно ещё — {count}',
     'movement.title': 'Изменения по адресам',
     'movement.help': 'Сравниваем последний замер каждого адреса за два соседних периода. Для этой сводки учитываются только период и коллекция. Фильтры основной таблицы не меняются.',
     'movement.period': 'Дней в периоде',
@@ -4324,6 +4394,10 @@ async function requestApi(path, body, opts) {
     const error = new Error(value && value.error ? serverText(value.error) : t('error.app'));
     error.status = response.status;
     if (typeof value?.code === 'string') error.code = value.code;
+    if (error.code === 'invalid_plan') {
+      error.target = value.target;
+      error.field = value.field;
+    }
     throw error;
   }
   return wantsEtag ? {value, etag: response.headers.get('ETag') || ''} : value;
@@ -5403,7 +5477,7 @@ function addTarget(target={}) {
 
       <div class="target-col-status" title="${esc(t('target.statuses'))}">
         <span class="target-status-label">HTTP</span>
-        <input data-field="statuses" type="text" class="mono-input target-status-input" ${attr('placeholder', 'target.statusesPlaceholder')} value="${esc(target.statuses ? (target.statuses.length === 100 && target.statuses[0] === 200 ? '200' : target.statuses.join(', ')) : '200')}">
+        <input data-field="statuses" type="text" class="mono-input target-status-input" ${attr('placeholder', 'target.statusesPlaceholder')} value="${esc(target.statuses ? (target.statuses.length === 100 && target.statuses.every((code,i) => code === 200+i) ? '200-299' : target.statuses.join(', ')) : '200')}">
       </div>
 
       <div class="target-col-actions">
@@ -5449,7 +5523,7 @@ function addTarget(target={}) {
       advBtn.classList.toggle('active', !drawer.classList.contains('hidden'));
     };
     // Keep target card compact by default!
-    const hasCustomRules = Boolean(target.sha256 || (target.headers && Object.keys(target.headers).length));
+    const hasCustomRules = Boolean(target.contains || target.sha256 || (target.headers && Object.keys(target.headers).length));
     if (hasCustomRules) {
       advBtn.classList.add('has-rules');
     }
@@ -5499,7 +5573,7 @@ function addTarget(target={}) {
   syncQuickServiceChips();
 }
 
-function statuses(raw) {
+function statuses(raw, onRepeat) {
   const values = new Set();
   for (const part of raw.split(',')) {
     const match = part.trim().match(/^(\d{3})(?:\s*-\s*(\d{3}))?$/);
@@ -5507,7 +5581,10 @@ function statuses(raw) {
     const first = Number(match[1]);
     const last = Number(match[2] || match[1]);
     if (first < 100 || last > 599 || last < first) throw new Error(t('error.statusRange'));
-    for (let code = first; code <= last; code += 1) values.add(code);
+    for (let code = first; code <= last; code += 1) {
+      if (values.has(code)) onRepeat?.();
+      values.add(code);
+    }
   }
   return [...values];
 }
@@ -5559,24 +5636,202 @@ function getSettings() {
   };
   const targetsWrap = $('targets');
   copy.targets = targetsWrap ? [...targetsWrap.children].map(node => {
-    const value = key => {
-      const el = node.querySelector(`[data-field="${key}"]`);
-      return el ? el.value.trim() : '';
-    };
-    let headers;
-    try {
-      headers = JSON.parse(value('headers') || '{}');
-    } catch {
-      throw new Error(t('error.headersJson'));
-    }
-    let url = value('url');
-    if (!url) throw new Error(t('error.urlRequired'));
-    const protoEl = node.querySelector('[data-field="protocol"]');
-    const proto = protoEl ? protoEl.value : 'https://';
-    if (!/^https?:\/\//i.test(url)) url = proto + url;
-    return {name:value('name'), url, method:value('method') || 'GET', statuses:statuses(value('statuses')), contains:value('contains') || null, sha256:value('sha256') || null, headers};
+    return readFormTarget(node);
   }) : [];
   return copy;
+}
+
+function formTargets(repeats = null) {
+  const targets = $('targets');
+  if (!targets) return [];
+  return [...targets.children].map((node,index) => readFormTarget(node,index,repeats));
+}
+
+function readFormTarget(node, index = null, repeats = null) {
+  const value = key => node.querySelector(`[data-field="${key}"]`)?.value.trim() || '';
+  const invalid = (key,field) => Object.assign(new Error(t(key)),{code:'invalid_plan',target:index,field});
+  let headers;
+  try { headers = JSON.parse(value('headers') || '{}'); }
+  catch { throw invalid('error.headersJson','headers'); }
+  let url = value('url');
+  if (!url) throw invalid('error.urlRequired','url');
+  if (!/^https?:\/\//i.test(url)) url = (value('protocol') || 'https://') + url;
+  let codes;
+  try {
+    codes = statuses(value('statuses'), () => repeats?.add(index));
+  } catch (error) {
+    throw Object.assign(error,{code:'invalid_plan',target:index,field:'statuses'});
+  }
+  return {name:value('name'),url,method:value('method') || 'GET',statuses:codes,
+    contains:value('contains') || null,sha256:value('sha256') || null,headers};
+}
+
+// Read only controls that define a service check. Large pasted lists and
+// private source settings need not even be copied to inspect a draft.
+function checkPlanInput(repeats) {
+  const input = {
+    targets:formTargets(repeats),fail_fast:$('fail_fast').checked,
+    request_profile:$('request-profile').value,min_anonymity:$('min_anonymity').value,
+    anonymity:{judge_url:$('judge-url').value.trim()}
+  };
+  for (const key of ['attempts','min_success','timeout','connect_timeout','max_bytes']) {
+    const value = $(key).value.trim();
+    input[key] = value ? Number(value) : null;
+  }
+  return input;
+}
+
+function setupCheckPlan() {
+  const dialog = $('check-plan');
+  if (!dialog) return;
+  const status = $('plan-status'), list = $('plan-issues'), body = $('plan-body');
+  const retry = $('plan-retry'), summary = $('plan-summary'), services = $('plan-services');
+  const fields = {head_body:'method',contains_limit:'contains',bodyless_status:'statuses',
+    duplicate_target:'url',url_fragment:'url',repeated_status:'statuses',
+    connect_capped:'connect_timeout',missing_judge:'anonymity'};
+  const labels = {name:'target.name',url:'target.url',method:'target.method',statuses:'target.statuses',
+    headers:'target.headers',contains:'target.contains',sha256:'target.sha256',targets:'targets.title',
+    attempts:'check.attempts',min_success:'check.threshold',timeout:'check.timeout',
+    connect_timeout:'check.connectTimeout',max_bytes:'check.maxBytes',fail_fast:'check.failFast',
+    min_anonymity:'anon.min',anonymity:'plan.judge',request_profile:'identity.profile'};
+  let seq = 0, plan = null, steps = '', undo = [];
+
+  function edit(issue) {
+    const field = issue.field;
+    let control;
+    if (Number.isInteger(issue.target)) {
+      const row = $('targets').children[issue.target];
+      const key = ['name','url','method','statuses','headers','contains','sha256'].includes(field) ? field : 'url';
+      control = row?.querySelector(`[data-field="${key}"]`);
+      if (control?.closest('.target-advanced-drawer.hidden')) row.querySelector('[data-toggle-advanced]').click();
+    } else {
+      const ids = {targets:'add-target',anonymity:'judge-url',request_profile:'identity.profile'};
+      if (Object.hasOwn(labels,field)) control = $(ids[field] || field);
+    }
+    if (!control) return;
+    dialog.close();
+    for (let parent = control.closest('details'); parent; parent = parent.parentElement?.closest('details')) {
+      parent.open = true;
+    }
+    control.scrollIntoView({block:'center'});
+    control.focus({preventScroll:true});
+  }
+
+  function showIssues(issues) {
+    list.innerHTML = issues.map((issue,index) => {
+      const label = Number.isInteger(issue.target) ? t('targetHealth.service',{number:issue.target+1}) + ' · ' : '';
+      const advice = issue.code ? t('plan.' + issue.code,{number:issue.related + 1})
+        : t('plan.invalid',{field:t(labels[issue.field] || 'check.title')});
+      const jump = Number.isInteger(issue.target) || Object.hasOwn(labels,issue.field);
+      return `<div class="maint-row"><span>${esc(label + advice)}</span>
+        ${jump ? `<button type="button" class="button light chip" data-plan-fix="${index}">${esc(t('plan.edit'))}</button>` : ''}
+      </div>`;
+    }).join('');
+    list.scrollTop = 0;
+    list.querySelectorAll('[data-plan-fix]').forEach(button => {
+      button.onclick = () => edit(issues[Number(button.dataset.planFix)]);
+    });
+  }
+
+  function simulate() {
+    const series = Array.from({length:plan.targets},(_,target) => {
+      let row = '';
+      for (let n = 0; n < plan.attempts; n++) row += steps[n*plan.targets + target] || '?';
+      return row;
+    });
+    const data = window.PWBCheckPlan.simulate(plan, series);
+    const pointer = data.next || data.stop;
+    const hint = pointer ? t(data.stop ? 'plan.stop' : 'plan.next',
+      {number:pointer.target+1,attempt:pointer.attempt,count:fmt(data.skipped)}) : t('plan.end');
+    $('plan-progress').innerHTML = `<strong>${esc(t('plan.' + data.state))} · ${fmt(data.processed)} / ${fmt(plan.maximum_requests)}</strong>
+      <p class="hint">${esc(hint)}</p>`;
+    services.innerHTML = data.rows.map((row,index) => {
+      const name = t('targetHealth.service',{number:index+1});
+      const outcome = t('plan.counts',{passed:row.passed,failed:row.failed,left:row.remaining});
+      const state = row.state === 'pending' ? t('plan.needed',{count:row.needed}) : t('plan.' + row.state);
+      const tone = row.state === 'passed' ? 'pass' : row.state === 'failed' ? 'fail' : 'subtle';
+      return `<div class="maint-row"><strong>${data.next?.target === index ? '→ ' : ''}${esc(name)}</strong>
+        <span>${esc(outcome)}</span><span class="badge ${tone}">${esc(state)}</span></div>`;
+    }).join('');
+    for (const id of ['plan-pass','plan-fail','plan-fill']) $(id).disabled = !data.next;
+    $('plan-undo').disabled = $('plan-reset').disabled = !undo.length;
+  }
+
+  function advance(value) {
+    if (!plan || !dialog.open || $('plan-pass').disabled) return;
+    undo.push(steps.length);
+    steps = value ? steps + value : steps.padEnd(plan.maximum_requests,'+');
+    simulate();
+  }
+
+  function reset() {
+    steps = '';
+    undo = [];
+    if (plan) simulate();
+  }
+
+  async function review() {
+    const request = ++seq;
+    plan = null;
+    body.hidden = retry.hidden = true;
+    list.innerHTML = '';
+    status.textContent = t('activity.loading');
+    dialog.scrollTop = 0;
+    try {
+      const repeats = new Set();
+      const result = await api('/api/check-plan',checkPlanInput(repeats));
+      if (!dialog.open || request !== seq) return;
+      const issues = result.issues.map(issue => ({...issue,field:fields[issue.code]}));
+      for (const target of repeats) {
+        issues.push({code:'repeated_status',target,field:'statuses'});
+      }
+      showIssues(issues);
+      status.textContent = issues.length ? t('plan.attention',{count:fmt(issues.length)}) : t('plan.clean');
+      const lines = [
+        t('plan.rules',{required:result.required,attempts:result.attempts,allowed:result.allowed}),
+        t(result.fail_fast ? 'plan.early' : 'plan.full',{min:fmt(result.minimum_requests),max:fmt(result.maximum_requests)}),
+        t('plan.limits',{timeout:fmt(result.timeout_s),connect:fmt(result.connect_s),bytes:fmt(result.max_body_bytes)})
+      ];
+      summary.innerHTML = lines.map(text => `<span>${esc(text)}</span>`).join('');
+      plan = result;
+      reset();
+      body.hidden = false;
+    } catch (error) {
+      if (!dialog.open || request !== seq) return;
+      plan = null;
+      if (error.code === 'invalid_plan') {
+        status.textContent = t('plan.incomplete');
+        showIssues([{target:error.target,field:error.field}]);
+      } else {
+        status.textContent = t('plan.error');
+        retry.hidden = false;
+      }
+    }
+  }
+
+  $('open-check-plan').onclick = () => {
+    if (dialog.open) return;
+    dialog.showModal();
+    return review();
+  };
+  $('plan-close').onclick = () => dialog.close();
+  retry.onclick = review;
+  $('plan-pass').onclick = () => advance('+');
+  $('plan-fail').onclick = () => advance('-');
+  $('plan-fill').onclick = () => advance('');
+  $('plan-undo').onclick = () => {
+    if (!plan || !undo.length) return;
+    steps = steps.slice(0,undo.pop());
+    simulate();
+  };
+  $('plan-reset').onclick = reset;
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    ++seq;
+    plan = null;
+    reset();
+    list.innerHTML = summary.innerHTML = services.innerHTML = '';
+  });
 }
 
 function updateIdentity() {
@@ -15034,6 +15289,7 @@ let openQualityChanges;
 try { openQualityChanges = setupQualityChanges(); } catch (e) { console.error(e); }
 let openCheckLog;
 try { openCheckLog = setupCheckLog(); } catch (e) { console.error(e); }
+try { setupCheckPlan(); } catch (e) { console.error(e); }
 try { setupTargetHealth(); } catch (e) { console.error(e); }
 try { setupResultList(); } catch (e) { console.error(e); }
 try { setupImportHistory(); } catch (e) { console.error(e); }

@@ -22,7 +22,7 @@ def verify(path):
             if not wheel.read(f'proxy_workbench/demo/{name}'):
                 raise ValueError(f'demo/{name} is empty')
         for filename in ('index.html', 'app.js', 'style.css', 'start-guide.js', 'quality-report.js', 'quality.js',
-                         'compare.js', 'quality-changes.js', 'share-report.js', 'alerts.js'):
+                         'compare.js', 'quality-changes.js', 'check-plan.js', 'share-report.js', 'alerts.js'):
             if not wheel.read(f'proxy_workbench/ui/{filename}'):
                 raise ValueError(f'ui/{filename} is empty')
         for language in ('de', 'es', 'fr', 'it', 'ja', 'pl', 'pt', 'tr', 'uk', 'zh'):
