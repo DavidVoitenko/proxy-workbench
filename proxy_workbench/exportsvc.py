@@ -51,7 +51,8 @@ from urllib.parse import urlsplit
 from . import core, formats
 from .i18n import tr
 from .proxytool import (PROTOCOL_ALIASES, PROTOCOL_EXPORTS, PROTOCOLS, PROXYCHAINS_TYPES,
-                        _FAST_IPV4_PROXY, normalize_custom, proxy_protocol, reputation_status, retry_file_access)
+                        _EncodedSamples, _FAST_IPV4_PROXY, normalize_custom, proxy_protocol,
+                        reputation_status, retry_file_access)
 
 __all__ = [
     'ARTIFACT_KINDS', 'CLIENT_BINARY_ENV', 'CLIENT_SIDECAR_NAME', 'CLIENT_TARGET_ENV', 'DIAGNOSTIC_POINTER_NAME',
@@ -1055,8 +1056,43 @@ def render_json(rows: Sequence[Mapping[str, Any]]) -> str:
 
 
 def _redacted_json(rows):
+    return ''.join(_ranked_blocks(rows))
+
+
+def _ranked_blocks(rows):
+    """Keep the original framing and field order without one huge string."""
     encode = json.JSONEncoder(ensure_ascii=False, default=str).encode
-    return '[\n' + ',\n'.join(map(encode, rows)) + '\n]\n'
+    parts = ['[\n']
+    size = 0
+    for index, row in enumerate(rows):
+        if index:
+            parts.append(',\n')
+        line = _encode_record(row, encode)
+        parts.append(line)
+        size += len(line)
+        if size >= 256 * 1024:
+            yield ''.join(parts)
+            parts.clear()
+            size = 0
+    parts.append('\n]\n')
+    yield ''.join(parts)
+
+
+def _encode_record(row, encode):
+    samples = row.get('samples')
+    if not isinstance(samples, _EncodedSamples):
+        return encode(row)
+    # Keep the original key order, regardless of where samples appears.
+    # Do not search and replace inside values or nested JSON objects.
+    fields = iter(row.items())
+    before = {}
+    for name, value in fields:
+        if name == 'samples':
+            break
+        before[name] = value
+    after = dict(fields)
+    return ''.join((encode(before)[:-1], ', ' if before else '', '"samples": ', samples.text,
+                    ', ' if after else '', encode(after)[1:]))
 
 
 def render_current_results(rows: Sequence[Mapping[str, Any]], fmt: str) -> str:
@@ -1643,13 +1679,14 @@ def write_snapshot(directory: Any, rows: Sequence[Mapping[str, Any]], *, scope: 
     # addresses for all files and their matching compatibility summaries.
     facts = list(_compat_rows(granted_rows))
     reports = {fmt: _format_report(facts, fmt, options) for fmt in ('pac', 'clash', 'txt')}
-    files: dict[str, str] = {'proxies.txt': render_txt(granted_rows),
-                             'hostport.txt': render_hostport(granted_rows),
-                             'ranked.json': _redacted_json(granted_rows),
-                             'ranked.csv': _redacted_csv(granted_rows),
-                             'proxychains.txt': render_proxychains(granted_rows),
-                             'proxy.pac': _render_pac(granted_rows, options, reports['pac']),
-                             'clash.yaml': _render_clash(granted_rows, options, reports['clash'])}
+    files: dict[str, str | Iterable[str]] = {
+        'proxies.txt': render_txt(granted_rows),
+        'hostport.txt': render_hostport(granted_rows),
+        'ranked.json': _ranked_blocks(granted_rows),
+        'ranked.csv': _redacted_csv(granted_rows),
+        'proxychains.txt': render_proxychains(granted_rows),
+        'proxy.pac': _render_pac(granted_rows, options, reports['pac']),
+        'clash.yaml': _render_clash(granted_rows, options, reports['clash'])}
     files.update(render_protocol_files(granted_rows))
     singbox, reports['singbox'] = _singbox_with_report(granted_rows, options, resolved_client.target, facts)
     if singbox is not None:
@@ -1675,11 +1712,21 @@ def write_snapshot(directory: Any, rows: Sequence[Mapping[str, Any]], *, scope: 
             # Manifest hashes describe bytes, so write those exact bytes.
             # Text mode translates LF to CRLF on Windows and otherwise makes
             # every freshly published generation fail its own verification.
-            raw = content.encode('utf-8')
-            target.write_bytes(raw)
+            if isinstance(content, str):
+                raw = content.encode('utf-8')
+                target.write_bytes(raw)
+                size, digest = len(raw), hashlib.sha256(raw)
+            else:
+                size, digest = 0, hashlib.sha256()
+                with target.open('wb') as stream:
+                    for block in content:
+                        raw = block.encode('utf-8')
+                        stream.write(raw)
+                        size += len(raw)
+                        digest.update(raw)
             if options.readonly:
                 target.chmod(stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
-            manifest[filename] = {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
+            manifest[filename] = {'bytes': size, 'sha256': digest.hexdigest()}
         # status.json carries the manifest of everything else, so a reader that
         # pinned this generation can verify it without the pointer.
         report = status.as_dict()

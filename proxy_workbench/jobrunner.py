@@ -142,6 +142,7 @@ class JobRunner:
         self._wake = threading.Event()
         self._thread = None
         self._users = 0
+        self._sample_spans = {}
         self.last_error = None
 
     def start(self):
@@ -168,6 +169,8 @@ class JobRunner:
             thread = self._thread
         if thread is not None and thread is not threading.current_thread():
             thread.join(timeout)
+        if thread is None or not thread.is_alive():
+            self._sample_spans.clear()
 
     def _loop(self):
         next_tick = 0.0
@@ -353,6 +356,7 @@ class JobRunner:
                 state.update(proxytool.export(workbench.conn, profile, self.data / 'exports',
                                               collection_id=job.scope.collection_id,
                                               profile_revision=revision,
+                                              _sample_spans=self._sample_spans,
                                               active_profile_path=self.data / 'last-profile.txt'))
             else:
                 profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
@@ -411,6 +415,7 @@ class JobRunner:
                 if current.state == 'running':
                     proxytool.export(workbench.conn, profile, self.data / 'exports',
                                      collection_id=job.scope.collection_id, profile_revision=revision,
+                                     _sample_spans=self._sample_spans,
                                      run_state=state, diagnostic=state.get('state') != 'complete',
                                      active_profile_path=self.data / 'last-profile.txt')
             current = store.job(job.id)
@@ -433,7 +438,15 @@ class JobRunner:
         for field in ('requests', 'bytes', 'seconds'):
             state[field] = state.get(field, 0) + previous_cost.get(field, 0)
         current = store.job(job.id)
-        store.save_checkpoint(job.id, 'execution', state)
+        checkpoint = state
+        if job.kind == 'export':
+            # The full report includes nested credential policies, target
+            # metadata and local paths. Only progress belongs in the journal.
+            checkpoint = {key: state[key] for key in (
+                'state', 'stop_reason', 'error', 'generation', 'kind', 'checked',
+                'scope_candidates', 'passed', 'exported', 'requests', 'bytes', 'seconds'
+            ) if key in state}
+        store.save_checkpoint(job.id, 'execution', checkpoint)
         self._record_schedule(workbench, current, state)
         return {'job_id': job.id, 'state': current.state, 'result': state}
 

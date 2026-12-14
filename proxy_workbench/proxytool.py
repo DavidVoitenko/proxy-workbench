@@ -5847,13 +5847,63 @@ def geo_country_verdict(criterion, row, country_of=None, now=None):
 _EXPORT_ROWID = object()
 
 
-def _export_measurements(db, profile, compact, collection_id):
+class _EncodedSamples:
+    """Canonical sample array for this publication only."""
+
+    __slots__ = ('text',)
+
+    def __init__(self, text):
+        self.text = text
+
+
+_MAX_SAMPLE_SPANS = 32768
+
+
+def _indexed_measurement(raw, previous, current, encode):
+    """Reuse only verified offsets, never a cached verdict or a stored secret.
+
+    A worker repeatedly publishes the same profile after individual checks.
+    Index a sample span only after decoding the entire row normally and
+    confirming that the writer's exact JSON encoding occurs in the payload.
+    A change anywhere in the input invalidates the span.
+    """
+    payload = raw.decode('utf-8')
+    key = hashlib.sha256(raw).digest()
+    span = previous.get(key)
+    if span is not None:
+        start, end = span
+        row = json.loads(payload[:start] + 'null' + payload[end:])
+        if 'samples' in row and row['samples'] is None:
+            row['samples'] = _EncodedSamples(payload[start:end])
+            current[key] = span
+            return row
+    row = json.loads(payload)
+    if not isinstance(row, dict) or not isinstance(row.get('samples'), list):
+        return row
+    marker = '"samples": '
+    position = payload.find(marker)
+    if position >= 0:
+        start = position + len(marker)
+        samples = encode(row['samples'])
+        if len(samples) >= 512 and payload.startswith(samples, start):
+            current[key] = (start, start + len(samples))
+            row['samples'] = _EncodedSamples(samples)
+    return row
+
+
+def _export_measurements(db, profile, compact, collection_id, sample_spans=None):
     """Read summary rows for a slice, or full rows for a complete export."""
     if compact:
         table = db.execute("SELECT type, sql FROM sqlite_master WHERE name='results'").fetchone()
         compact = table and table[0] == 'table' and not re.search(r'WITHOUT\s+ROWID', table[1], re.I)
     fields = f'r.rowid, {_MEASUREMENT_SUMMARY}' if compact else 'NULL, NULL'
     long_digits = _long_integer_pattern()
+    if sample_spans is not None and not compact:
+        previous_spans = sample_spans.copy()
+        sample_spans.clear()
+        encode = json.JSONEncoder(ensure_ascii=False).encode
+    else:
+        sample_spans = None
     for proxy, endpoint, raw, rowid, short, member in db.execute(
             f'SELECT r.proxy, r.endpoint_id, CAST(r.payload AS BLOB), {fields}, '
             'EXISTS (SELECT 1 FROM membership m JOIN endpoints e ON e.id=m.endpoint_id '
@@ -5862,7 +5912,10 @@ def _export_measurements(db, profile, compact, collection_id):
         if raw is None:
             continue
         try:
-            row, previous = _decode_measurement(raw, short, long_digits)
+            if sample_spans is not None and len(raw) >= 1024 and len(sample_spans) < _MAX_SAMPLE_SPANS:
+                row = previous = _indexed_measurement(raw, previous_spans, sample_spans, encode)
+            else:
+                row, previous = _decode_measurement(raw, short, long_digits)
         except (TypeError, ValueError, RecursionError):
             continue
         if not isinstance(row, dict) or not proxy or row.get('proxy') != proxy:
@@ -5924,7 +5977,7 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
            watch_minutes=0, allowed_proxies=None, run_state=None, diagnostic=False, query='', quick='',
            active_profile_path=None, collection_id=None, profile_revision=1, max_age_seconds=None,
            access=None, credentials='redact', client_target=None, client_binary=None,
-           secret_grant=None):
+           secret_grant=None, _sample_spans=None):
     """Write one immutable generation and, for a real run, publish it.
 
     The files, the status and the pointer are produced by the snapshot service
@@ -6029,7 +6082,7 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
     top = top or 0
 
     def measurements():
-        for row, member in _export_measurements(db, profile, compact, collection_id):
+        for row, member in _export_measurements(db, profile, compact, collection_id, _sample_spans):
             # Source health includes every valid measurement, independently
             # of the active filters. Keep only the address and this verdict.
             source_checks.append((row['proxy'], int(result_allowed(row, min_success))))
