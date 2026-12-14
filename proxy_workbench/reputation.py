@@ -96,6 +96,8 @@ class Denylist:
             return None
         if proxy in self.proxies:
             return "proxy"
+        if not self.ips and not self.networks:
+            return None
         try:
             parsed = urlsplit(proxy)
             address = ipaddress.ip_address(parsed.hostname)

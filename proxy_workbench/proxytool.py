@@ -1750,6 +1750,45 @@ def _write_source_provenance(db, run_id, plan, url, *, started_at, clock, http_s
             'cache_state': cache_state, 'outcome': outcome}
 
 
+def _write_local_candidates(db, batch, collection_id, origin, stamp, meta_has_source):
+    """Write local files in small SQL statements, preserving first-seen metadata."""
+    from itertools import islice
+    size = min(256, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) // 5)
+    if size < 1:
+        raise sqlite3.OperationalError('SQLite variable limit too small')
+    pending = iter(batch.items())
+    added = 0
+    while group := list(islice(pending, size)):
+        pairs, members, links = [], [], []
+        for proxy, (endpoint, first, last) in group:
+            first = stamp if first is None else first
+            pairs.extend((proxy, endpoint))
+            members.extend((collection_id, endpoint, first, origin))
+            links.extend((collection_id, endpoint, origin, first, stamp if last is None else last))
+
+        def marks(pattern):
+            return ','.join([pattern] * len(group))
+
+        addresses = marks('(?,?)')
+        db.execute('INSERT OR IGNORE INTO endpoints(canonical,id) VALUES ' + addresses, pairs)
+        db.execute('INSERT OR IGNORE INTO candidates(proxy,endpoint_id) VALUES ' + addresses, pairs)
+        members_added = db.execute(
+            'INSERT OR IGNORE INTO membership(collection_id,endpoint_id,added_at,origin) VALUES '
+            + marks('(?,?,?,?)'), members)
+        added += members_added.rowcount
+        db.execute('INSERT OR IGNORE INTO candidate_seen(proxy,endpoint_id,source) VALUES '
+                   + marks("(?,?,'local')"), pairs)
+        db.execute('INSERT INTO membership_source(collection_id,endpoint_id,source_id,origin,added_at,last_seen_at) '
+                   'VALUES ' + marks("(?,?,'local',?,?,?)") +
+                   ' ON CONFLICT(collection_id,endpoint_id,source_id) DO UPDATE SET last_seen_at=excluded.last_seen_at',
+                   links)
+        if meta_has_source:
+            db.execute('INSERT INTO candidate_meta(proxy,country,source) VALUES ' + marks("(?,NULL,'local')") +
+                       ' ON CONFLICT(proxy) DO UPDATE SET source=excluded.source WHERE candidate_meta.source IS NULL',
+                       pairs[::2])
+    return added
+
+
 async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                   allow_private_sources=False, detect_protocols=False,
                   max_source_bytes=DEFAULT_SOURCE_MAX_BYTES,
@@ -1857,6 +1896,52 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                              blocked=sum(r.get('blocked', 0) for r in reports),
                              candidates=db.execute("SELECT count(*) FROM candidates").fetchone()[0]))
 
+    local = {}
+
+    def flush_local():
+        if not local:
+            return
+        # Do not leave an endpoint without its membership or provenance on
+        # failure, even if an enclosing transaction belongs to the caller.
+        db.execute('SAVEPOINT collect_local')
+        try:
+            stamp = clock() if max_items is None else None
+            added = _write_local_candidates(db, local, collection_id, origin, stamp, meta_has_source)
+            if max_items is not None and added > max_items - collection_budget['items']:
+                _collection_budget_error(collection_budget, 'SOURCE_ITEM_BUDGET')
+            db.execute('RELEASE collect_local')
+        except BaseException:
+            if db.in_transaction:
+                db.execute('ROLLBACK TO collect_local')
+                db.execute('RELEASE collect_local')
+            local.clear()
+            raise
+        collection_budget['items'] += added
+        local.clear()
+
+    def queue_local(proxy):
+        nonlocal pending_writes
+        prior = local.get(proxy)
+        remaining = max_items - collection_budget['items'] if max_items is not None else None
+        if prior is None:
+            endpoint = schema.endpoint_id(proxy)
+            # At most 'remaining' distinct addresses can be new. A large
+            # run of existing members near the cap still gets one bulk write.
+            if remaining is not None and len(local) >= remaining and not db.execute(
+                    'SELECT 1 FROM membership WHERE collection_id=? AND endpoint_id=?',
+                    (collection_id, endpoint)).fetchone():
+                flush_local()
+                if collection_budget['items'] >= max_items:
+                    _collection_budget_error(collection_budget, 'SOURCE_ITEM_BUDGET')
+            stamp = clock() if max_items is not None else None
+            local[proxy] = endpoint, stamp, stamp
+        elif max_items is not None:
+            local[proxy] = prior[0], prior[1], clock()
+        pending_writes += 1
+        if pending_writes >= COLLECT_WRITE_BATCH:
+            commit()
+        return 'accepted'
+
     def queue_candidate(proxy, country=None, source=None, seen=None):
         nonlocal pending_writes
         if max_items is not None and collection_budget['items'] >= max_items:
@@ -1886,6 +1971,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             return 'invalid'
         if denylist.match(proxy):
             return 'blocked'
+        if source == 'local' and seen is None:
+            return queue_local(proxy)
         if seen is not None and proxy in seen['values']:
             seen['duplicate'] += 1
             return 'accepted'
@@ -1993,6 +2080,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
 
     def commit():
         nonlocal pending_writes
+        flush_local()
         flush()
         db.commit()
         pending_writes = 0
@@ -2012,12 +2100,13 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         count = invalid = blocked = 0
         input_error = None
         try:
-            with Path(path).open(encoding='utf-8') as handle:
+            with Path(path).open(encoding='utf-8', newline='') as handle:
                 for line in handle:
-                    _collection_body_budget(collection_budget, len(line.encode('utf-8')))
+                    size = len(line.encode('utf-8'))
+                    _collection_body_budget(collection_budget, size)
                     if not line.strip() or line.lstrip().startswith('#'):
                         continue
-                    if len(line.encode('utf-8')) > line_limit:
+                    if size > line_limit:
                         raise SourceFetchError('SOURCE_LINE_TOO_LARGE')
                     if count >= max_source_candidates:
                         raise SourceFetchError('SOURCE_CANDIDATE_LIMIT')
@@ -2038,8 +2127,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         if input_error:
             break
     gate = asyncio.Semaphore(8)
-    async with httpx.AsyncClient(trust_env=False, verify=TLS, follow_redirects=False,
-                                 timeout=15) as client:
+    transport = (httpx.AsyncClient(trust_env=False, verify=TLS, follow_redirects=False, timeout=15)
+                 if specs else contextlib.nullcontext())
+    async with transport as client:
         async def fetch(index, kind, url, plan=None):
             from . import source_adapters
             nonlocal total_rows

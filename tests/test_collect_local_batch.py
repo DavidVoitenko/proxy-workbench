@@ -1,0 +1,204 @@
+"""Local collection accounting and membership provenance on synthetic files only."""
+from itertools import count
+from pathlib import Path
+import socket
+import sqlite3
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from proxy_workbench import db, proxytool as p
+from tests import workbench_support as fixture
+
+
+A = 'http://192.0.2.1:8080'
+B = 'http://edge.invalid:80'
+C = 'socks5://[2001:db8::1]:1080'
+D = 'http://192.0.2.4:8080'
+BLOCKED = 'http://192.0.2.99:8080'
+
+
+def report(index, rows, *, invalid=0, blocked=0, error=None):
+    return dict(input=f'local-input-{index}', rows=rows, invalid=invalid, blocked=blocked,
+                complete=error is None, error=error)
+
+
+class LocalBatchTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.conn = p.open_db(self.home / 'collect.sqlite3')
+        self.addCleanup(self.conn.close)
+        self.group = db.create_collection(self.conn, 'Local')
+        self.now = 100
+        self.enterContext(patch.object(socket.socket, 'connect', side_effect=AssertionError('unexpected network')))
+
+    async def collect(self, *files, private=True, origin='import', now=None, **options):
+        inputs = []
+        for i, body in enumerate(files):
+            path = self.home / f'input-{i}.txt'
+            path.write_bytes(body.encode('utf-8'))
+            inputs.append(path)
+        result = await p.collect(self.conn, urls=[], inputs=inputs, quiet=True, now=now or (lambda: self.now),
+                                 collection_id=self.group, origin=origin, allow_private_endpoints=private,
+                                 denylist=p.Denylist(proxies=[BLOCKED]), **options)
+        self.assertEqual((result['sources_total'], result['budget']['requests']), (0, 0))
+        self.assertEqual(result['raw_rows'], sum(source['rows'] for source in result['sources']))
+        return result
+
+    def members(self, collection=None):
+        return [r[0] for r in p.collection_candidates(self.conn, collection or self.group)]
+
+    async def test_normalized_duplicates_preserve_first_source_and_membership_on_repeat(self):
+        fixture.mark_seen(self.conn, (A, 'previous'))
+        fixture.add_candidate(self.conn, D)
+        p.record_candidate_meta(self.conn, A, country='DE')
+        first = f'# list\n192.0.2.1:08080\n {A}/ \nEDGE.invalid.:0080\nwrong\n{BLOCKED}\n'
+        second = f'{B}\n{A}\nsocks5://[2001:0db8::1]:1080\n{C}\n{BLOCKED}\n'
+        with patch.object(p, 'COLLECT_WRITE_BATCH', 3):
+            result = await self.collect(first, second)
+        self.assertEqual(result['sources'], [report(1, 5, invalid=1, blocked=1), report(2, 5, blocked=1)])
+        self.assertEqual((result['unique'], result['blocked'], result['budget']['items']), (4, 2, 3))
+        self.assertEqual(self.members(), sorted([A, B, C]))
+        self.assertEqual(self.members(db.PUBLIC_COLLECTION_ID), [A, D])
+        self.assertEqual(tuple(self.conn.execute(
+            'SELECT country,source FROM candidate_meta WHERE proxy=?', (A,)).fetchone()), ('DE', 'previous'))
+        self.now = 200
+        again = await self.collect(f'{A}\n{A}\n', origin='manual', max_items=0)
+        self.assertEqual(again['budget']['items'], 0)
+        self.assertFalse(again['budget_exhausted'])
+        links = self.conn.execute("""
+            SELECT e.canonical,m.origin,m.added_at,s.origin,s.added_at,s.last_seen_at
+            FROM membership m JOIN endpoints e ON m.endpoint_id=e.id
+            JOIN membership_source s USING(collection_id,endpoint_id)
+            WHERE m.collection_id=? AND s.source_id='local'
+        """, (self.group,))
+        self.assertCountEqual([tuple(r) for r in links],
+                              [(addr, 'import', 100, 'import', 100, 200 if addr == A else 100)
+                               for addr in (A, B, C)])
+        self.assertCountEqual([r[0] for r in self.conn.execute("SELECT proxy FROM candidate_seen WHERE source='local'")],
+                              [A, B, C])
+
+    async def test_item_cap_counts_only_new_members_and_stops_at_first_excess_address(self):
+        fixture.add_candidate(self.conn, A, collection_id=self.group, origin='manual')
+        fixture.add_candidate(self.conn, B)  # Known globally, new to this collection.
+        first = f'{A}\n{B}\nEDGE.invalid:080\n'
+        prefix = f'{B}\n{C}\n{C}\n{A}\nbad\n{BLOCKED}\n{D}\n'
+        data = await self.collect(first, prefix + 'not read\n', 'also not read\n', max_items=2)
+        self.assertEqual(data['sources'], [
+            report(1, 3), report(2, 7, invalid=1, blocked=1, error='SOURCE_ITEM_BUDGET')])
+        self.assertEqual(data['budget']['items'], 2)
+        self.assertEqual(data['budget']['bytes'], len((first + prefix).encode()))
+        self.assertEqual(data['budget']['exhausted'], ['SOURCE_ITEM_BUDGET'])
+        self.assertEqual(self.members(), sorted([A, B, C]))
+        self.assertEqual(self.members(db.PUBLIC_COLLECTION_ID), [B])
+        self.assertIsNone(self.conn.execute('SELECT id FROM endpoints WHERE canonical=?', (D,)).fetchone())
+
+    async def test_protocol_detection_honors_cap_inside_a_single_line(self):
+        body = 'socks5://192.0.2.1:8080\n192.0.2.1:8080\n'
+        limited = await self.collect(body + 'bad\n', detect_protocols=True, max_items=2)
+        self.assertEqual(limited['sources'], [report(1, 2, error='SOURCE_ITEM_BUDGET')])
+        self.assertEqual(limited['budget']['items'], 2)
+        self.assertEqual(self.members(), [A, 'socks5://192.0.2.1:8080'])
+        refill = await self.collect(body, detect_protocols=True, max_items=1)
+        self.assertEqual(refill['sources'], [report(1, 2)])
+        self.assertEqual(refill['budget']['items'], 1)
+        self.assertEqual(self.members(), [A, 'socks4://192.0.2.1:8080', 'socks5://192.0.2.1:8080'])
+
+    async def test_repeated_addresses_keep_first_and_last_times_across_sqlite_chunks(self):
+        self.conn.setlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER, 32)
+        addresses = [f'http://item{i:02}.invalid:8000' for i in range(20)]
+        body = '\n'.join(addresses + addresses)
+        result = await self.collect(body, max_items=25, now=count(100).__next__)
+        self.assertEqual(result['budget']['items'], 20)
+        self.assertEqual(self.members(), addresses)
+        times = self.conn.execute("""
+            SELECT m.added_at, s.added_at, s.last_seen_at
+            FROM membership m JOIN membership_source s USING(collection_id,endpoint_id)
+            WHERE m.collection_id=? AND s.source_id='local'
+        """, (self.group,)).fetchall()
+        self.assertEqual(len(times), 20)
+        for added, first, last in times:
+            self.assertEqual(added, first)
+            self.assertLess(first, last)
+
+    async def test_byte_budget_includes_comments_and_blank_lines_and_preview_is_isolated(self):
+        first, prefix = f'# список\n{A}\n', f'\n{B}\n'
+        denied = await self.collect(first, prefix, private=False)
+        self.assertEqual(denied['sources'], [report(1, 1, invalid=1), report(2, 1, invalid=1)])
+        self.assertEqual(self.members(), [])
+        fixture.add_candidate(self.conn, D)
+        maximum = len((first + prefix).encode()) + 1
+        before = self.conn.total_changes
+        preview = await self.collect(first, prefix + C, preview=True, max_bytes=maximum)
+        self.assertTrue(preview['preview'])
+        self.assertEqual(preview['sample'], [A, B])
+        self.assertEqual(self.conn.total_changes, before)
+        self.assertEqual(self.members(), [])
+        self.assertEqual(self.members(db.PUBLIC_COLLECTION_ID), [D])
+        actual = await self.collect(first, prefix + C, max_bytes=maximum)
+        self.assertEqual(actual['sources'], [report(1, 1), report(2, 1, error='SOURCE_BYTE_BUDGET')])
+        self.assertEqual(actual['budget'], preview['budget'])
+        self.assertEqual(actual['budget']['bytes'], maximum)
+        self.assertTrue(actual['budget_exhausted'])
+        self.assertEqual(self.members(), [A, B])
+
+    async def test_crlf_uses_actual_file_bytes_at_the_boundary(self):
+        body = '192.0.2.1:8080\r\n192.0.2.2:8080\r\n'
+        self.assertEqual(len(body.encode()), 32)
+        limited = await self.collect(body, max_bytes=31)
+        self.assertEqual(limited['sources'], [report(1, 1, error='SOURCE_BYTE_BUDGET')])
+        self.assertEqual(limited['budget']['bytes'], 31)
+        self.assertEqual(self.members(), [A])
+        exact = await self.collect(body, max_bytes=32)
+        self.assertEqual(exact['sources'], [report(1, 2)])
+        self.assertEqual(exact['budget']['bytes'], 32)
+        self.assertEqual(self.members(), [A, 'http://192.0.2.2:8080'])
+
+    async def test_batch_is_atomic_across_tables_and_preserves_surrounding_writes(self):
+        tables = ('endpoints','candidates','membership','candidate_seen','membership_source','candidate_meta')
+
+        def snapshot():
+            return [sorted(tuple(row) for row in self.conn.execute(f'SELECT * FROM {name}')) for name in tables]
+
+        await self.collect(A)
+        self.conn.execute("""CREATE TRIGGER reject_source BEFORE INSERT ON membership_source
+                             WHEN NEW.source_id='local'
+                             BEGIN SELECT RAISE(ABORT,'local source write failed'); END""")
+        self.conn.execute('BEGIN')
+        other = db.create_collection(self.conn, 'Unrelated')
+        before = snapshot()
+        with self.assertRaisesRegex(sqlite3.IntegrityError, 'local source write failed'):
+            await self.collect(f'{B}\n{C}\n')
+        self.assertTrue(self.conn.in_transaction)
+        self.assertEqual(snapshot(), before)
+        self.assertTrue(db.get_collection(self.conn, other))
+        self.conn.execute('DROP TRIGGER reject_source')
+        self.conn.commit()
+        self.assertEqual((await self.collect(f'{B}\n{C}\n'))['budget']['items'], 2)
+
+    async def test_sql_writes_are_batched_and_a_local_file_needs_no_client(self):
+        rows = [f'192.0.2.1:{2000+i}' for i in range(600)]
+        data = '\n'.join(item for row in rows for item in (row, 'http://' + row, row + '/'))
+        writes = []
+        self.conn.set_trace_callback(lambda sql: writes.append(sql[:30]) if sql.startswith('INSERT') else None)
+        try:
+            with patch.object(p.httpx, 'AsyncClient', side_effect=AssertionError('unexpected transport')):
+                result = await self.collect(data, max_items=600)
+                self.assertEqual(result['raw_rows'], 1800)
+                self.assertEqual(result['budget']['items'], 600)
+                again = await self.collect(data, max_items=1)
+                self.assertEqual(again['budget']['items'], 0)
+                self.assertFalse(again['budget_exhausted'])
+        finally:
+            self.conn.set_trace_callback(None)
+        self.assertLess(len(writes), 100)
+        self.assertEqual(self.members(), ['http://' + r for r in rows])
+
+    def test_exact_address_rules_skip_url_parsing_without_disabling_ip_or_cidr_rules(self):
+        with patch('proxy_workbench.reputation.urlsplit', side_effect=AssertionError('unneeded URL parse')):
+            self.assertIsNone(p.Denylist.empty().match(A))
+            exact = p.Denylist(proxies=[A])
+            self.assertEqual(exact.match(A), 'proxy')
+            self.assertIsNone(exact.match(B))
+        self.assertEqual(p.Denylist.from_text('192.0.2.1').match(A), 'ip')
+        self.assertEqual(p.Denylist.from_text('2001:db8::/32').match(C), 'cidr')

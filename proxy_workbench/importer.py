@@ -60,6 +60,7 @@ MAX_IMPORT_BYTES = 20 * 1024 * 1024
 MAX_IMPORT_ROWS = 1_000_000
 MAX_SAMPLE = 80
 DELETE_CHUNK = 500
+_MEMBERSHIP_CHUNK = 8192
 
 # --- codes ------------------------------------------------------------------
 # E_IMPORT_REVISION / E_IMPORT_FORMAT / E_IMPORT_PARTIAL are the IMPORT domain
@@ -500,6 +501,11 @@ class Parsed:
 
 
 def _parts(canonical: str) -> Parsed:
+    # The shared normalizer has already checked the address and port.
+    ipv4 = proxytool._FAST_IPV4_PROXY.fullmatch(canonical)
+    if ipv4:
+        scheme, host, port = ipv4.groups()
+        return Parsed(canonical, scheme, host, int(port), 4)
     scheme, _, rest = canonical.partition('://')
     host, _, port = rest.rpartition(':')
     if host.startswith('[') and host.endswith(']'):
@@ -540,7 +546,9 @@ def _classify(value: str, policy: DestinationPolicy):
     is unchanged for the refusing case, so every caller that does not care
     about credentials keeps working.
     """
-    if _has_credentials(value):
+    # URL userinfo always ends in a literal @. Avoid a second URL parse
+    # for ordinary addresses, which still go through the shared normalizer.
+    if '@' in value and _has_credentials(value):
         if not policy.stores_credentials:
             return None, ROW_CREDENTIALS
         address, username, password = _split_credentials(value)
@@ -868,16 +876,15 @@ def _parse_json(text: str, mapping: ColumnMapping | None, policy: EndpointPolicy
 def _mark_duplicates(rows: list) -> list:
     """Second and later occurrences of one address inside one file."""
     first_seen: dict[str, int] = {}
-    result = []
-    for row in rows:
-        if row.state == VALID and row.canonical in first_seen:
-            result.append(replace(row, state=DUPLICATE, reason=ROW_DUPLICATE_IN_SOURCE,
-                                  duplicate_of=first_seen[row.canonical]))
+    for index, row in enumerate(rows):
+        if row.state != VALID:
+            continue
+        if row.canonical in first_seen:
+            rows[index] = replace(row, state=DUPLICATE, reason=ROW_DUPLICATE_IN_SOURCE,
+                                  duplicate_of=first_seen[row.canonical])
         else:
-            if row.state == VALID:
-                first_seen[row.canonical] = row.line
-            result.append(row)
-    return result
+            first_seen[row.canonical] = row.line
+    return rows
 
 
 # --- parse entry point ------------------------------------------------------
@@ -1132,25 +1139,26 @@ def preview(conn: sqlite3.Connection, source: ImportSource, *, collection_id: st
             raise ImportFormatError('Сначала сопоставьте колонки исходного файла.')
         rows, batch_id = _correct_rows(rows, corrections, chosen, policy, batch_id, bool(found_header))
     present = _members(conn, collection_id)
-    result = []
-    for row in rows:
-        if row.state == VALID and row.endpoint_id in present:
-            result.append(replace(row, state=DUPLICATE, reason=ROW_ALREADY_MEMBER, present=True))
+    added = []
+    existing = set()
+    for index, row in enumerate(rows):
+        if row.state != VALID:
+            continue
+        if row.endpoint_id in present:
+            rows[index] = replace(row, state=DUPLICATE, reason=ROW_ALREADY_MEMBER, present=True)
+            existing.add(row.endpoint_id)
         else:
-            result.append(row)
-    added = tuple(row.canonical for row in result if row.state == VALID)
-    kept = {row.endpoint_id for row in result
-            if row.state == VALID or (row.state == DUPLICATE and row.reason == ROW_ALREADY_MEMBER)}
-    unchanged = tuple(present[identifier] for identifier in _sorted(present, kept & set(present)))
-    gone = _sorted(present, set(present) - kept) if mode == 'replace' else []
+            added.append(row.canonical)
+    unchanged = tuple(sorted(present[identifier] for identifier in existing))
+    gone = _sorted(present, present.keys() - existing) if mode == 'replace' else []
     removed = tuple(present[identifier] for identifier in gone)
     skipped = _skipped(source.text, chosen)
     return Preview(
         batch_id=batch_id,
         collection_id=collection_id, collection_revision=revision,
         source_name=source.name, source_digest=source.digest, channel=source.channel,
-        format=chosen, mode=mode, mapping=used, policy=policy, rows=tuple(result),
-        added=added, unchanged=unchanged, removed=removed, removed_ids=tuple(gone),
+        format=chosen, mode=mode, mapping=used, policy=policy, rows=tuple(rows),
+        added=tuple(added), unchanged=unchanged, removed=removed, removed_ids=tuple(gone),
         needs_mapping=needs, mapping_suggestion=suggestion, mapping_problem=problem,
         skipped=skipped, created_at=time.time() if now is None else now, header=found_header)
 
@@ -1290,13 +1298,13 @@ def commit(conn: sqlite3.Connection, plan: Preview, *, allow_partial: bool = Fal
             f'В файле {len(plan.rejected)} непригодных строк; исправьте файл или '
             f'подтвердите импорт только пригодных.',
             detail={'rejected': len(plan.rejected), 'reasons': plan.reasons})
-    before = _members(conn, plan.collection_id)
     if conn.in_transaction:
         raise ImportBusy('Соединение уже в транзакции; импорт требует её сам.',
                          detail={'collection_id': plan.collection_id})
-    keep_ids = plan.keep_ids
-    removed_ids = _sorted(before, set(before) - set(keep_ids)) if plan.mode == 'replace' else []
-    total = len(plan.valid) + (1 if plan.mode == 'replace' else 0)
+    valid = plan.valid
+    keep_ids = plan.keep_ids if plan.mode == 'replace' else []
+    total = len(valid) + (1 if plan.mode == 'replace' else 0)
+    bulk = should_cancel is None and on_progress is None and not plan.policy.stores_credentials
     credential_store = None
     try:
         conn.execute('BEGIN IMMEDIATE')
@@ -1324,7 +1332,7 @@ def commit(conn: sqlite3.Connection, plan: Preview, *, allow_partial: bool = Fal
                        for row in plan.rows)):
             raise ImportRevisionConflict('Состав коллекции изменился после предпросмотра; повторите его.',
                                          detail={'collection_id': plan.collection_id})
-        removed_ids = _sorted(before, set(before) - set(keep_ids)) if plan.mode == 'replace' else []
+        removed_ids = _sorted(before, before.keys() - set(keep_ids)) if plan.mode == 'replace' else []
         if plan.mode == 'replace' and (
                 set(removed_ids) != set(plan.removed_ids)
                 or not set(plan.unchanged) <= set(before.values())):
@@ -1332,27 +1340,33 @@ def commit(conn: sqlite3.Connection, plan: Preview, *, allow_partial: bool = Fal
                 'Состав коллекции изменился после предпросмотра; повторите его.',
                 detail={'collection_id': plan.collection_id,
                         'expected': len(plan.removed_ids), 'current': len(removed_ids)})
-        for index, row in enumerate(plan.valid, 1):
-            _check_cancel(should_cancel)
-            _upsert_endpoint(conn, row, stamp)
-            if on_progress:
-                on_progress('endpoints', index, total)
+        if bulk:
+            conn.executemany(_UPSERT_ENDPOINT, (_endpoint_values(row, stamp) for row in valid))
+        else:
+            for index, row in enumerate(valid, 1):
+                _check_cancel(should_cancel)
+                conn.execute(_UPSERT_ENDPOINT, _endpoint_values(row, stamp))
+                if on_progress:
+                    on_progress('endpoints', index, total)
         if plan.mode == 'replace':
-            if set(removed_ids) != set(plan.removed_ids):
-                raise ImportRevisionConflict(
-                    'Состав коллекции изменился после предпросмотра; повторите его.',
-                    detail={'collection_id': plan.collection_id, 'expected': len(plan.removed_ids),
-                            'current': len(removed_ids)})
             _delete_absent(conn, plan.collection_id, keep_ids)
             if on_progress:
                 on_progress('replace', total, total)
-        origin = ORIGIN_IMPORT
-        for index, row in enumerate(plan.valid, 1):
-            _check_cancel(should_cancel)
-            conn.execute('INSERT OR IGNORE INTO membership(collection_id, endpoint_id, added_at, origin)'
-                       ' VALUES (?, ?, ?, ?)', (plan.collection_id, row.endpoint_id, stamp, origin))
-            if on_progress:
-                on_progress('membership', index, total)
+        if bulk:
+            # A bounded array of endpoint IDs keeps this at four parameters
+            # per statement, even with SQLite's older variable limit.
+            for start in range(0, len(valid), _MEMBERSHIP_CHUNK):
+                ids = json.dumps([row.endpoint_id for row in valid[start:start + _MEMBERSHIP_CHUNK]])
+                conn.execute('INSERT OR IGNORE INTO membership(collection_id, endpoint_id, added_at, origin) '
+                             'SELECT ?, value, ?, ? FROM json_each(?)', (plan.collection_id, stamp, ORIGIN_IMPORT, ids))
+                del ids
+        else:
+            for index, row in enumerate(valid, 1):
+                _check_cancel(should_cancel)
+                conn.execute('INSERT OR IGNORE INTO membership(collection_id, endpoint_id, added_at, origin)'
+                             ' VALUES (?, ?, ?, ?)', (plan.collection_id, row.endpoint_id, stamp, ORIGIN_IMPORT))
+                if on_progress:
+                    on_progress('membership', index, total)
         # Credentials the policy asked to keep go to the secret store, not into
         # the address: the row above is already written without them, and the
         # vault gets its own access id, revision and verifier.
@@ -1442,17 +1456,18 @@ def _report(plan: Preview, state: str, before: int, after: int, removed, stamp: 
         duration_s=round(time.monotonic() - started, 6))
 
 
-def _upsert_endpoint(conn: sqlite3.Connection, row: ImportRow, stamp: float) -> None:
-    country_at = stamp if row.country else None
-    conn.execute('''INSERT INTO endpoints(id, canonical, host, port, scheme, ip_version, country,
-                     country_source, country_at, first_seen_at, last_seen_at)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                  ON CONFLICT(canonical) DO UPDATE SET last_seen_at = excluded.last_seen_at,
-                      country = COALESCE(excluded.country, endpoints.country),
-                      country_at = COALESCE(excluded.country_at, endpoints.country_at),
-                      country_source = COALESCE(excluded.country_source, endpoints.country_source)''',
-               (row.endpoint_id, row.canonical, row.host, row.port, row.scheme, row.ip_version,
-                row.country, 'import' if row.country else None, country_at, stamp, stamp))
+_UPSERT_ENDPOINT = '''INSERT INTO endpoints(id, canonical, host, port, scheme, ip_version, country,
+                       country_source, country_at, first_seen_at, last_seen_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(canonical) DO UPDATE SET last_seen_at = excluded.last_seen_at,
+                        country = COALESCE(excluded.country, endpoints.country),
+                        country_at = COALESCE(excluded.country_at, endpoints.country_at),
+                        country_source = COALESCE(excluded.country_source, endpoints.country_source)'''
+
+
+def _endpoint_values(row: ImportRow, stamp: float) -> tuple:
+    return (row.endpoint_id, row.canonical, row.host, row.port, row.scheme, row.ip_version,
+            row.country, 'import' if row.country else None, stamp if row.country else None, stamp, stamp)
 
 
 def _delete_absent(conn: sqlite3.Connection, collection_id: str, keep: list) -> None:
