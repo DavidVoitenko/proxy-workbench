@@ -991,6 +991,22 @@
         </div>
       </div>
 
+      <p class="hint" id="archive-warning" role="status" hidden></p>
+      <div id="fresh-file" hidden>
+        <div class="button-row">
+          <label>
+            <span data-i18n="freshFile.format">Fresh results file</span>
+            <select class="compact-select" id="fresh-file-format">
+              <option value="txt">TXT</option>
+              <option value="csv">CSV</option>
+              <option value="json">JSON</option>
+            </select>
+          </label>
+          <button type="button" class="button light" id="fresh-file-save" aria-describedby="fresh-file-hint" disabled></button>
+        </div>
+        <p class="hint" id="fresh-file-hint"></p>
+      </div>
+
       <div id="result-filter-summary" class="button-row" hidden></div>
       <div id="result-filter-help" class="hint" role="status" hidden></div>
 
@@ -1253,6 +1269,7 @@
         </ol>
       </div>
 
+      <p class="hint" id="gateway-archive-warning" role="status" hidden></p>
       <!-- Split View: Config Tabs + Mobile QR Box -->
         <div class="gw-center-split">
           <!-- Left: Quick Client Config Switchers -->
@@ -1375,6 +1392,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </div>
       </div>
 
+      <p class="hint" id="mobile-archive-warning" role="status" hidden></p>
       <div class="mobile-grid">
         <!-- sing-box Card -->
         <div class="card mobile-client-card">

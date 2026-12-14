@@ -971,6 +971,16 @@ const messages = {
     'recovery.other': 'Other rules',
     'recovery.openRejected': 'Review rejections ({count})',
     'recovery.whyRejected': 'Saved measurements did not meet the current rules. First reason per row — {reasons}.',
+    'freshFile.format': 'Fresh results file',
+    'freshFile.save': 'Download fresh rows ({count})',
+    'freshFile.saving': 'Preparing file…',
+    'freshFile.archive': 'Original downloads contain the entire snapshot. {count} of {total} measurements are no longer current. For a filtered file, use Download fresh rows on the Fresh tab.',
+    'freshFile.scope': 'All filtered pages in table order, regardless of the Top setting or selected checkboxes. Only measurements still current in both the table and the published snapshot. This leaves the original files unchanged.',
+    'freshFile.none': 'No matching measurements are current in both the table and the snapshot.',
+    'freshFile.limit': 'This file supports up to {limit} rows. Narrow the filters to continue.',
+    'freshFile.changed': 'The measurements or filters changed. Review the refreshed table and try again.',
+    'freshFile.failed': 'Could not prepare the file. Refresh the table and check the filters.',
+    'freshFile.saved': 'Download started for {count} rows.',
     'recovery.active': 'Active filters',
     'recovery.search': 'Search',
     'recovery.protocol': 'Protocol',
@@ -2427,6 +2437,16 @@ const messages = {
     'recovery.other': 'Другие правила',
     'recovery.openRejected': 'Разобрать отклонения ({count})',
     'recovery.whyRejected': 'Сохранённые замеры не прошли действующие правила. Первая причина для каждой строки — {reasons}.',
+    'freshFile.format': 'Файл свежих результатов',
+    'freshFile.save': 'Скачать свежие ({count})',
+    'freshFile.saving': 'Готовим файл…',
+    'freshFile.archive': 'Обычные файлы содержат снимок целиком. Потеряли актуальность {count} из {total} замеров. Для выгрузки с фильтрами выберите «Скачать свежие» на вкладке «Свежие».',
+    'freshFile.scope': 'Все страницы с текущими фильтрами и сортировкой, независимо от выделения и поля «Топ». Входят только замеры, актуальные одновременно в таблице и опубликованном снимке. Исходные файлы сохраняются.',
+    'freshFile.none': 'Нет подходящих замеров, актуальных одновременно в таблице и снимке.',
+    'freshFile.limit': 'Для этого файла доступно до {limit} строк. Сузьте выборку с помощью фильтров.',
+    'freshFile.changed': 'Замеры или фильтры изменились. Проверьте обновлённую таблицу и повторите скачивание.',
+    'freshFile.failed': 'Не удалось подготовить файл. Обновите таблицу и проверьте фильтры.',
+    'freshFile.saved': 'Началось скачивание. Строк в файле — {count}.',
     'recovery.active': 'Активные фильтры',
     'recovery.search': 'Поиск',
     'recovery.protocol': 'Протокол',
@@ -3439,6 +3459,7 @@ async function requestApi(path, body, opts) {
     if (error instanceof TypeError) throw new Error(t('error.network'));
     throw error;
   }
+  if (opts?.download) return response;
   if (wantsEtag && response.status === 304) return UNCHANGED;
   let value = null;
   try { value = await response.json(); } catch (error) { value = null; }
@@ -5505,6 +5526,7 @@ function renderState(value) {
     $('export-note').textContent = reportText + (snapshotText ? ' ' + snapshotText : '') + (diagnosticText ? ' ' + diagnosticText : '');
   }
   else if ($('export-note')) $('export-note').textContent = '';
+  renderFreshFile(resultData, exportReport);
   renderPublicationExpiry(exportReport);
   renderBreakdown(exportReport.breakdown);
   renderConnectPath(value);
@@ -5613,7 +5635,10 @@ function renderState(value) {
   if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/random?protocol=socks5&format=txt` : '';
   const snapshotUnavailable = exportReport.reader_state === 'broken' ||
     Boolean(exportReport.profile && (snapshot.stale || snapshot.state === 'error'));
-  document.querySelectorAll('[data-download]').forEach(node => { node.disabled = snapshotUnavailable || !(value.downloads || []).includes(node.dataset.download) || (value.running && progress.phase === 'exporting'); });
+  document.querySelectorAll('[data-download]').forEach(node => { node.disabled = Boolean(node.dataset.downloadBusy) || snapshotUnavailable || !(value.downloads || []).includes(node.dataset.download) || (value.running && progress.phase === 'exporting'); });
+  document.querySelectorAll('[data-copy-config]').forEach(node => {
+    node.disabled = snapshotUnavailable || value.running || !(value.downloads || []).includes(node.dataset.copyConfig);
+  });
   ['singbox.json', 'clash.yaml'].forEach(name => {
     const button = $(name === 'singbox.json' ? 'btn-copy-singbox' : 'btn-copy-clash');
     if (button) button.disabled = snapshotUnavailable || !(value.downloads || []).includes(name) || value.running;
@@ -5914,6 +5939,67 @@ function renderResultsError(error) {
   if (retry) retry.onclick = () => loadResults();
 }
 
+function renderFreshFile(data, report) {
+  const box = $('fresh-file');
+  if (!box) return;
+  const total = report?.rows_total || 0;
+  const partial = report?.published && report.available > 0 && report.available < total;
+  for (const id of ['archive-warning', 'mobile-archive-warning', 'gateway-archive-warning']) {
+    const warning = $(id);
+    if (!warning) continue;
+    warning.hidden = !partial;
+    warning.textContent = partial ? t('freshFile.archive', {
+      count: fmt(total - report.available), total: fmt(total)
+    }) : '';
+  }
+  const info = data?.fresh_file;
+  box.hidden = !info || data.view !== 'fresh' || !data.published || !data.scope_digest;
+  const button = $('fresh-file-save');
+  const choices = $('fresh-file-format');
+  const busy = button.dataset.saving === '1';
+  const unavailable = box.hidden || !report?.published || report.stale || report.generation !== data?.generation;
+  const ready = !unavailable && info.rows > 0 && info.rows <= info.limit;
+  button.disabled = busy || !ready;
+  choices.disabled = button.disabled;
+  if (box.hidden) return;
+  button.textContent = busy ? t('freshFile.saving') : t('freshFile.save', {count:fmt(info.rows)});
+  const hint = unavailable || !info.rows ? 'freshFile.none'
+    : info.rows > info.limit ? 'freshFile.limit' : 'freshFile.scope';
+  $('fresh-file-hint').textContent = t(hint, {limit:fmt(info.limit)});
+  button.onclick = async () => {
+    if (button.disabled || resultState.loading || data.scope_digest !== resultState.digest) return;
+    const fmtKey = choices.value;
+    const query = resultQuery();
+    const scope = data.scope_digest;
+    const revision = resultRevision;
+    const changed = () => revision !== resultRevision || resultState.loading || scope !== resultState.digest ||
+      state.export?.generation !== data.generation || !state.export?.published || state.export.stale;
+    button.dataset.saving = '1';
+    renderFreshFile(data, state.export);
+    try {
+      const response = await api('/api/results/fresh-download',
+        {query, scope_digest:scope, format:fmtKey}, {download:true});
+      if (response.status === 409 || changed()) {
+        if (revision === resultRevision) loadResults();
+        toast(t('freshFile.changed'), true);
+        return;
+      }
+      if (!response.ok) throw new Error(t('freshFile.failed'));
+      const blob = await response.blob();
+      const count = Number(response.headers.get('X-Result-Count'));
+      if (changed()) { toast(t('freshFile.changed'), true); return; }
+      if (!blob.size || !Number.isSafeInteger(count) || count < 1) throw new Error(t('freshFile.failed'));
+      await saveAsFallback(blob, 'fresh-results.' + fmtKey);
+      toast(t('freshFile.saved', {count:fmt(count)}));
+    } catch (error) {
+      toast(error.message || t('freshFile.failed'), true);
+    } finally {
+      delete button.dataset.saving;
+      renderFreshFile(resultData, state.export);
+    }
+  };
+}
+
 const resultFilterDefaults = {
   q: '', country: '', quick: '', protocol: 'all', min_anonymity: 'any',
   max_latency: 0, hosting: '', min_success: '0'
@@ -6167,6 +6253,7 @@ function renderResults(data) {
   if ($('page-number')) $('page-number').textContent = t('results.pageStatus', {page:fmt(curPage), pages:fmt(totalPages), total:fmt(total)});
   const copyTitle = esc(t('results.copyProxy') || 'Copy proxy address');
 
+  renderFreshFile(data, state.export);
   renderResultFilters(data);
   // Country distribution bar
   renderCountryDistribution(data);
@@ -6345,7 +6432,7 @@ function setResultsLoading(loading) {
     table.setAttribute('aria-busy', String(loading));
   }
   for (const id of ['selection-action-bar', 'copy-page', 'country-distribution-card',
-                    'result-filter-summary', 'result-filter-help']) {
+                    'result-filter-summary', 'result-filter-help', 'fresh-file']) {
     if ($(id)) $(id).inert = loading || !resultData;
   }
   if ($('refresh-results')) $('refresh-results').disabled = loading;
@@ -6374,7 +6461,7 @@ async function loadResults() {
   pendingLoadResults = false;
   setResultsLoading(true);
   try {
-    const params = {...resultQuery(), regions: '1', explain: '1'};
+    const params = {...resultQuery(), regions: '1', explain: '1', fresh_file: '1'};
     const matrix = $('matrix-panel');
     if (matrix && !matrix.classList.contains('hidden')) {
       params.matrix = '1';
@@ -6405,7 +6492,7 @@ async function loadResults() {
     resultTargets = [];
     resultState.digest = '';
     renderCountryDistribution(null);
-    for (const id of ['result-filter-summary','result-filter-help']) {
+    for (const id of ['result-filter-summary','result-filter-help','fresh-file']) {
       if ($(id)) $(id).hidden = true;
     }
     for (const id of ['result-total', 'page-number', 'result-context', 'matrix-note']) {
@@ -7866,7 +7953,8 @@ async function downloadFile(name, node) {
     toast(error.message, true);
   } finally {
     if (node) {
-      node.disabled = false;
+      node.disabled = Boolean(node.dataset.download) && (!(state.downloads || []).includes(name) ||
+        (state.running && state.progress?.phase === 'exporting'));
       delete node.dataset.downloadBusy;
       if (previous !== null) node.textContent = previous;
     }

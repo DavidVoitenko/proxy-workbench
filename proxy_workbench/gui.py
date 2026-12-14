@@ -566,6 +566,10 @@ class Snapshot:
         return self.state in (SNAPSHOT_OK, SNAPSHOT_LEGACY) and bool(self.status)
 
 
+class CurrentResultsChanged(ValueError):
+    """The requested file can no longer be produced from this result scope."""
+
+
 @dataclasses.dataclass(frozen=True)
 class _Publication:
     """A single-generation index. No row payloads or access details are needed."""
@@ -577,6 +581,7 @@ class _Publication:
     visible: frozenset[str] = frozenset()
     deadlines: tuple[float, ...] = ()
     next_change: float = math.inf
+    admitted: frozenset[str] = frozenset()
 
     def report(self, now):
         report = copy.deepcopy(self.status)
@@ -1907,8 +1912,10 @@ class App:
                 next_change = min(next_change, item.checked_at - policy.future_tolerance_seconds)
         visible = frozenset(row['proxy'] for row in snapshot.rows
                             if isinstance(row, dict) and isinstance(row.get('proxy'), str) and row['proxy'])
+        admitted = visible if not selection.rejected else frozenset(
+            row['proxy'] for row in selection.admitted if isinstance(row.get('proxy'), str))
         return _Publication(snapshot.state, snapshot.generation, status, now,
-                            visible, tuple(sorted(deadlines)), next_change)
+                            visible, tuple(sorted(deadlines)), next_change, admitted)
 
     def snapshot_scope(self, status):
         profile = status.get('profile') if isinstance(status, dict) else None
@@ -2997,11 +3004,11 @@ class App:
                     profile = profile_path.read_text(encoding='utf-8').strip() or None
                 except (OSError, UnicodeError):
                     profile = None
-        digest = digest_of('results-v1', profile, snapshot.generation, parsed['view'], parsed['sort'],
-                           round(parsed['min_success'], 6), parsed['min_anonymity'], parsed['protocol'],
-                           parsed['quick'], int(parsed['max_latency'] or 0), parsed['search'],
+        digest = digest_of('results-v2', profile, snapshot.generation, parsed['view'], parsed['sort'],
+                           parsed['min_success'], parsed['min_anonymity'], parsed['protocol'],
+                           parsed['quick'], parsed['max_latency'], parsed['search'],
                            sorted(parsed['countries']), parsed['hide_hosting'], published,
-                           parsed['collection'])
+                           parsed['collection'], parsed['country_basis'], parsed['country_unknown'])
         parsed.update(profile=profile, generation=snapshot.generation, snapshot=snapshot, status=status,
                       published=published, visible=visible, digest=digest,
                       measured_collection=(status.get('collection_id') or ''),
@@ -3089,7 +3096,7 @@ class App:
         return cfg if isinstance(cfg, dict) else {}
 
     def scoped_rows(self, plan, *, limit=None, offset=0, counts=None, include_samples=False,
-                    regions=None, filter_stats=None):
+                    regions=None, filter_stats=None, current_file=False, file_info=None):
         """One ordered window and the full matching total, optionally counting every view.
 
         Bulk operations still request the complete scope by omitting the window.
@@ -3117,8 +3124,10 @@ class App:
                 policy = dataclasses.replace(policy, hosting_of=lambda proxy: core.is_hosting(proxy, provider_of))
             # Only recommendation scoring needs sources before the page is known.
             # Keep full, unbounded operations on the profile query.
-            page_sources = limit is not None and 0 < limit <= PAGE_SIZE_MAX and plan['sort'] != 'recommended'
-            source_keys = self.source_keys(conn, plan['profile']) if limit != 0 and not page_sources else {}
+            page_sources = (not current_file and limit is not None and 0 < limit <= PAGE_SIZE_MAX
+                            and plan['sort'] != 'recommended')
+            full_sources = plan['sort'] == 'recommended' or (not current_file and not page_sources)
+            source_keys = self.source_keys(conn, plan['profile']) if limit != 0 and full_sources else {}
             recommended = None
             if plan['sort'] == 'recommended' and limit != 0:
                 recommended = core.recommender((plan.get('status') or {}).get('source_quality'),
@@ -3129,7 +3138,15 @@ class App:
             def candidates():
                 nonlocal seen
                 for row, verdict, bucket in self._result_matches(conn, plan, policy, counts, filter_stats):
+                    if current_file or file_info is not None:
+                        allowed = verdict.admitted and row.get('proxy') in plan['snapshot'].admitted
+                        if current_file and not allowed:
+                            continue
+                        if file_info is not None and allowed:
+                            file_info['rows'] += 1
                     seen += 1
+                    if current_file and seen > MAX_BULK_COPY:
+                        raise ValueError(f'В файле может быть не более {MAX_BULK_COPY} строк. Сузьте фильтры.')
                     if regions is not None:
                         # The active view is already applied, the page is not.
                         # Keep the original country value for the table itself.
@@ -3143,6 +3160,16 @@ class App:
                     if recommended is not None:
                         row['recommended'] = recommended(row)
                     elif seen <= offset or (stop is not None and seen > stop):
+                        continue
+                    if current_file:
+                        # Project before sorting to avoid holding full payloads,
+                        # samples and user annotations across the entire scope.
+                        row = dict(proxy=row['proxy'], country=self.region_code(core.row_country(row, policy.country_of)),
+                                   checked_at=verdict.checked_at, valid_until=verdict.valid_until,
+                                   latency_ms=row.get('latency_ms'),
+                                   min_target_reliability=row.get('min_target_reliability'),
+                                   recommended=row.get('recommended'))
+                        yield row, None, bucket
                         continue
                     if not include_samples:
                         row.pop('samples', None)
@@ -3166,6 +3193,9 @@ class App:
                 window = list(window)
                 source_keys = self.source_keys(conn, proxies=[item[0].get('proxy', '') for item in window])
 
+            if current_file:
+                compact = [item[0] for item in window]
+                return compact, seen, len(compact), cfg
             entries = (self.annotations.read().get('entries') or {}) if limit != 0 else {}
             matched = []
             for summary, verdict, bucket in window:
@@ -3304,6 +3334,8 @@ class App:
         plan = self.result_plan(query)
         scope = dict(collection=plan['collection'], measured_collection=plan.get('measured_collection') or '')
         regions = {} if query.get('regions') == ['1'] else None
+        if query.get('fresh_file') == ['1'] and plan['view'] == FRESHNESS_FRESH and plan['published']:
+            scope['fresh_file'] = dict(rows=0, limit=MAX_BULK_COPY)
         if query.get('explain') == ['1']:
             scope['filter_stats'] = dict(
                 in_scope=0, hidden=dict(q=0, quick=0, country=0),
@@ -3322,7 +3354,7 @@ class App:
         with_matrix = query.get('matrix') == ['1']
         window, total, _, cfg = self.scoped_rows(plan, offset=plan['offset'], limit=plan['limit'],
                                                   counts=counts, include_samples=with_matrix, regions=regions,
-                                                  filter_stats=scope.get('filter_stats'))
+                                                  filter_stats=scope.get('filter_stats'), file_info=scope.get('fresh_file'))
         if regions is not None:
             scope['regions'] = sorted(regions.values(),
                                       key=lambda r: (-r['total'], r['country'] is None, r['country']))
@@ -3341,6 +3373,34 @@ class App:
                     request_profile=cfg.get('request_profile', 'workbench'),
                     reputation_policy=cfg.get('reputation', {}), anonymity=bool(cfg.get('anonymity')),
                     stale=False, favorites_only=False)
+
+    def current_results_file(self, payload):
+        """A point-in-time download across the current Fresh tab, without publishing."""
+        if not isinstance(payload, dict):
+            raise ValueError('Ожидается запрос на скачивание.')
+        fmt = payload.get('format')
+        expected = payload.get('scope_digest')
+        if fmt not in ('txt', 'csv', 'json'):
+            raise ValueError('Выберите TXT, CSV или JSON.')
+        if not isinstance(expected, str) or not expected.strip():
+            raise ValueError('Обновите таблицу перед скачиванием.')
+        query = self.query_of(payload.get('query'))
+        if query.get('view') != ['fresh'] or any(len(values) != 1 for values in query.values()):
+            raise ValueError('Скачивание доступно на вкладке свежих результатов.')
+        plan = self.result_plan(query)
+        if (expected != plan['digest'] or not plan['published'] or not plan['snapshot'].admitted):
+            raise CurrentResultsChanged('Обновите таблицу и выберите свежие результаты.')
+        rows, _, _, _ = self.scoped_rows(plan, current_file=True)
+        if not rows:
+            raise CurrentResultsChanged('Нет актуальных замеров для этих условий.')
+        content = exportsvc.render_current_results(rows, fmt).encode('utf-8')
+        # A long sort or serialization can outlive a publication or measurement.
+        publication, _ = self._publication()
+        if (publication.generation != plan['generation'] or publication.state != plan['snapshot'].state
+                or publication.admitted != plan['snapshot'].admitted
+                or min(row['valid_until'] for row in rows) <= time.time()):
+            raise CurrentResultsChanged('Срок действия или публикация изменились. Обновите результаты.')
+        return fmt, content, len(rows)
 
     def view_counts(self, plan):
         """How many rows each freshness view holds; drives the view tabs."""
@@ -5649,7 +5709,8 @@ class Handler(BaseHTTPRequestHandler):
     # compressible answers ride gzip instead of raw bytes.
     COMPRESSIBLE = frozenset(('application/json', 'text/html', 'text/javascript', 'text/css'))
 
-    def respond(self, code, payload, mime='application/json; charset=utf-8', *, etag=None, cache='no-store'):
+    def respond(self, code, payload, mime='application/json; charset=utf-8', *, etag=None, cache='no-store',
+                attachment=None, result_count=None):
         if not isinstance(payload, bytes):
             payload = json.dumps(payload, ensure_ascii=False).encode()
         if etag and self.etag_matches(etag):
@@ -5657,6 +5718,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header('Content-Type', mime)
         self.send_header('Cache-Control', cache)
+        if attachment is not None:
+            self.send_header('Content-Disposition', f'attachment; filename="{attachment}"')
+            self.send_header('X-Result-Count', str(result_count))
         if etag:
             self.send_header('ETag', f'"{etag}"')
             self.send_header('Vary', 'Accept-Encoding')
@@ -6005,6 +6069,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.test_proxy(payload))
             if path == '/api/denylist/add':
                 return self.respond(200, self.app.add_denylist(payload))
+            if path == '/api/results/fresh-download':
+                try:
+                    fmt, content, count = self.app.current_results_file(payload)
+                except CurrentResultsChanged as exc:
+                    return self.respond(409, dict(error=str(exc)))
+                mime = {'txt': 'text/plain', 'csv': 'text/csv', 'json': 'application/json'}[fmt]
+                return self.respond(200, content, mime + '; charset=utf-8',
+                                    attachment=f'fresh-results.{fmt}', result_count=count)
             if path == '/api/results/bulk':
                 return self.respond(200, self.app.bulk(payload))
             if path == '/api/views':

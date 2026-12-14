@@ -38,6 +38,7 @@ import shutil
 import sqlite3
 import stat
 import subprocess
+import sys
 import tempfile
 import time
 from dataclasses import dataclass, field, replace
@@ -48,7 +49,7 @@ from urllib.parse import urlsplit
 from . import core, formats
 from .i18n import tr
 from .proxytool import (PROTOCOL_ALIASES, PROTOCOL_EXPORTS, PROTOCOLS, PROXYCHAINS_TYPES,
-                        proxy_protocol, reputation_status, retry_file_access)
+                        normalize_custom, proxy_protocol, reputation_status, retry_file_access)
 
 __all__ = [
     'ARTIFACT_KINDS', 'CLIENT_BINARY_ENV', 'CLIENT_SIDECAR_NAME', 'CLIENT_TARGET_ENV', 'DIAGNOSTIC_POINTER_NAME',
@@ -58,10 +59,10 @@ __all__ = [
     'SingBoxTarget', 'SnapshotStatus', 'Unsupported', 'attach_admission', 'build_status', 'client_check',
     'compare_export_reports', 'compat_report', 'generation_name', 'list_export_reports',
     'load_snapshot', 'prune_generations', 'publish', 'read_client_sidecar',
-    'read_pointer', 'record_artifact', 'redact_row', 'render_clash', 'render_csv', 'render_hostport',
-    'render_json', 'render_pac', 'render_protocol_files', 'render_proxychains', 'render_singbox',
-    'render_snapshot_txt', 'render_txt', 'resolve_client_target', 'singbox_target', 'status_from_dict',
-    'write_snapshot',
+    'read_pointer', 'record_artifact', 'redact_row', 'render_clash', 'render_csv', 'render_current_results',
+    'render_hostport', 'render_json', 'render_pac', 'render_protocol_files', 'render_proxychains',
+    'render_singbox', 'render_snapshot_txt', 'render_txt', 'resolve_client_target', 'singbox_target',
+    'status_from_dict', 'write_snapshot',
 ]
 
 # 1 is what ``proxytool.SNAPSHOT_SCHEMA_VERSION`` writes today; it stays
@@ -993,6 +994,42 @@ def render_csv(rows: Sequence[Mapping[str, Any]], fields: Sequence[str] = ROW_FI
 def render_json(rows: Sequence[Mapping[str, Any]]) -> str:
     redacted = [redact_row(row) for row in rows]
     return '[\n' + ',\n'.join(json.dumps(row, ensure_ascii=False, default=str) for row in redacted) + '\n]\n'
+
+
+def render_current_results(rows: Sequence[Mapping[str, Any]], fmt: str) -> str:
+    """Render already admitted measurements in order, without re-reading the clock."""
+    if fmt not in ('txt', 'csv', 'json'):
+        raise ValueError(tr('Неизвестный формат результатов.', 'Unknown results format.'))
+    fields = ('proxy', 'country', 'checked_at', 'valid_until', 'latency_ms', 'min_target_reliability')
+
+    def number(value):
+        # Also rejects bool, non-finite floats and integers too large for a double.
+        return value if type(value) in (int, float) and 0 <= value <= sys.float_info.max else None
+
+    projected = []
+    for row in rows:
+        proxy = row.get('proxy') if isinstance(row, Mapping) else None
+        # Require the canonical spelling. Never repair userinfo, paths or scoped
+        # IPv6 addresses that could disclose a local interface name.
+        if type(proxy) is not str or '%' in proxy or not proxy.isascii() or normalize_custom(proxy) != proxy:
+            raise ValueError(tr('Некорректный адрес в результатах.', 'Invalid address in results.'))
+        checked = number(row.get('checked_at'))
+        until = number(row.get('valid_until'))
+        if not checked or until is None or until <= checked:
+            raise ValueError(tr('Некорректный срок действия замера.', 'Invalid measurement lifetime.'))
+        country = row.get('country')
+        reliability = number(row.get('min_target_reliability'))
+        projected.append(dict(
+            proxy=proxy,
+            country=country.upper() if type(country) is str and re.fullmatch('[a-zA-Z]{2}', country) else None,
+            checked_at=checked, valid_until=until,
+            latency_ms=number(row.get('latency_ms')),
+            min_target_reliability=reliability if reliability is not None and reliability <= 1 else None))
+    if fmt == 'txt':
+        return render_txt(projected)
+    if fmt == 'csv':
+        return render_csv(projected, fields)
+    return render_json(projected)
 
 
 def render_protocol_files(rows: Sequence[Mapping[str, Any]]) -> dict[str, str]:
