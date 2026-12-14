@@ -6,6 +6,8 @@
 
   const labels = {
     en: {
+      auth: 'Authentication', failures: 'Failure analysis', checks: 'Checks', mismatch: 'Unexpected response', content: 'Response size',
+      failureHint: 'One recorded reason per failed check. Percentages use all checks in each period. Expand a reason to see when it occurred.',
       networks: 'Compare networks (ASN)',
       networksHint: 'One latest check per address. The ASN identifies the network at check time, which may differ from the seller.',
       missingAsn: 'Without a recorded ASN',
@@ -21,6 +23,8 @@
       timeout: 'Timeout', connection: 'Connection', other: 'Other'
     },
     ru: {
+      auth: 'Аутентификация', failures: 'Разбор сбоев', checks: 'Проверки', mismatch: 'Ответ не совпал', content: 'Размер ответа',
+      failureHint: 'Каждый сбой учтён один раз. Доля рассчитана от всех проверок за период. Раскройте причину, чтобы увидеть интервалы со сбоями.',
       networks: 'Сравнить сети (ASN)',
       networksHint: 'Для каждого адреса взята последняя проверка. ASN обозначает сеть на момент проверки. Продавец прокси может отличаться от владельца сети.',
       missingAsn: 'Без записанного ASN',
@@ -36,6 +40,8 @@
       timeout: 'Таймаут', connection: 'Соединение', other: 'Прочее'
     },
     uk: {
+      auth: 'Автентифікація', failures: 'Аналіз збоїв', checks: 'Перевірки', mismatch: 'Невідповідність відповіді', content: 'Розмір відповіді',
+      failureHint: 'Кожен збій враховано один раз. Частку обчислено від усіх перевірок за період. Розгорніть причину, щоб побачити час збоїв.',
       networks: 'Порівняти мережі (ASN)',
       networksHint: 'Для кожної адреси взято останню перевірку. ASN позначає мережу на час перевірки. Продавець може відрізнятися від власника мережі.',
       missingAsn: 'Без записаного ASN',
@@ -51,6 +57,8 @@
       timeout: 'Тайм-аут', connection: 'З’єднання', other: 'Інше'
     },
     de: {
+      auth: 'Authentifizierung', failures: 'Fehleranalyse', checks: 'Prüfungen', mismatch: 'Unerwartete Antwort', content: 'Antwortgröße',
+      failureHint: 'Ein Grund pro fehlgeschlagener Prüfung. Die Anteile beziehen sich auf alle Prüfungen des Zeitraums. Grund für Zeitangaben aufklappen.',
       networks: 'Netzwerke vergleichen (ASN)',
       networksHint: 'Letzte Prüfung pro Adresse. Die ASN bezeichnet das damalige Netz. Der Anbieter kann abweichen.',
       missingAsn: 'Ohne gespeicherte ASN',
@@ -66,6 +74,8 @@
       timeout: 'Zeitüberschreitung', connection: 'Verbindung', other: 'Sonstige'
     },
     es: {
+      auth: 'Autenticación', failures: 'Análisis de fallos', checks: 'Pruebas', mismatch: 'Respuesta inesperada', content: 'Tamaño de respuesta',
+      failureHint: 'Un motivo por fallo. Porcentajes sobre todas las pruebas del periodo. Despliega un motivo para ver los intervalos afectados.',
       networks: 'Comparar redes (ASN)',
       networksHint: 'Última prueba por dirección. El ASN identifica la red en ese momento. El vendedor puede ser distinto.',
       missingAsn: 'Sin ASN registrado',
@@ -81,6 +91,8 @@
       timeout: 'Tiempo agotado', connection: 'Conexión', other: 'Otros'
     },
     fr: {
+      auth: 'Authentification', failures: 'Analyse des échecs', checks: 'Tests', mismatch: 'Réponse inattendue', content: 'Taille de la réponse',
+      failureHint: 'Une cause par échec. Les taux portent sur tous les tests de la période. Dépliez une cause pour voir les intervalles concernés.',
       networks: 'Comparer les réseaux (ASN)',
       networksHint: 'Dernier test par adresse. L’ASN indique le réseau lors du test. Le vendeur peut être différent.',
       missingAsn: 'Sans ASN enregistré',
@@ -96,6 +108,8 @@
       timeout: 'Délai dépassé', connection: 'Connexion', other: 'Autres'
     },
     pt: {
+      auth: 'Autenticação', failures: 'Análise de falhas', checks: 'Verificações', mismatch: 'Resposta inesperada', content: 'Tamanho da resposta',
+      failureHint: 'Uma causa por falha. Percentagens sobre todas as verificações do período. Expanda uma causa para ver os intervalos afetados.',
       networks: 'Comparar redes (ASN)',
       networksHint: 'Última verificação de cada endereço. O ASN identifica a rede na ocasião. O vendedor pode ser outro.',
       missingAsn: 'Sem ASN registrado',
@@ -111,6 +125,8 @@
       timeout: 'Tempo esgotado', connection: 'Conexão', other: 'Outros'
     },
     it: {
+      auth: 'Autenticazione', failures: 'Analisi degli errori', checks: 'Verifiche', mismatch: 'Risposta inattesa', content: 'Dimensione della risposta',
+      failureHint: 'Una causa per errore. Percentuali su tutte le verifiche del periodo. Espandi una causa per vedere gli intervalli interessati.',
       networks: 'Confronta reti (ASN)',
       networksHint: 'Ultima verifica per indirizzo. L’ASN identifica la rete al momento della verifica. Il venditore può essere diverso.',
       missingAsn: 'Senza ASN registrato',
@@ -126,6 +142,8 @@
       timeout: 'Timeout', connection: 'Connessione', other: 'Altro'
     },
     pl: {
+      auth: 'Uwierzytelnianie', failures: 'Analiza błędów', checks: 'Testy', mismatch: 'Nieoczekiwana odpowiedź', content: 'Rozmiar odpowiedzi',
+      failureHint: 'Jedna przyczyna na nieudany test. Procenty dotyczą wszystkich testów w okresie. Rozwiń przyczynę, aby zobaczyć przedziały czasowe.',
       networks: 'Porównaj sieci (ASN)',
       networksHint: 'Ostatni test każdego adresu. ASN wskazuje sieć w chwili testu. Sprzedawca może być inny.',
       missingAsn: 'Bez zapisanego ASN',
@@ -141,6 +159,8 @@
       timeout: 'Limit czasu', connection: 'Połączenie', other: 'Inne'
     },
     tr: {
+      auth: 'Kimlik doğrulama', failures: 'Hata analizi', checks: 'Kontroller', mismatch: 'Beklenmeyen yanıt', content: 'Yanıt boyutu',
+      failureHint: 'Her başarısız kontrol için bir neden. Oranlar dönemin tüm kontrollerine göredir. Zaman aralıkları için nedeni genişletin.',
       networks: 'Ağları karşılaştır (ASN)',
       networksHint: 'Her adresin son kontrolü. ASN o andaki ağı tanımlar. Satıcı farklı olabilir.',
       missingAsn: 'ASN kaydı yok',
@@ -156,6 +176,8 @@
       timeout: 'Zaman aşımı', connection: 'Bağlantı', other: 'Diğer'
     },
     zh: {
+      auth: '身份验证', failures: '故障分析', checks: '检查次数', mismatch: '响应内容不符', content: '响应大小',
+      failureHint: '每次失败仅统计一个原因。百分比以各时段内的所有检查为基数。展开原因即可查看发生故障的时间段。',
       networks: '比较网络 (ASN)',
       networksHint: '每个地址仅采用最近一次检查。ASN 表示检查时的网络，网络运营商可能与销售商不同。',
       missingAsn: '未记录 ASN 的地址',
@@ -171,6 +193,8 @@
       timeout: '超时', connection: '连接', other: '其他'
     },
     ja: {
+      auth: '認証', failures: '失敗の分析', checks: 'チェック数', mismatch: '応答の不一致', content: '応答サイズ',
+      failureHint: '失敗ごとに原因を1つ集計。割合は期間内の全チェック数が基準です。原因を開くと発生時間帯を確認できます。',
       networks: 'ネットワーク比較 (ASN)',
       networksHint: '各アドレスの最新チェックを使用します。ASN は測定時のネットワークを示し、販売者と異なる場合があります。',
       missingAsn: 'ASN 記録なし',
@@ -209,6 +233,112 @@
   const output = root.querySelector('.quality-content');
   const collection = $('result-collection');
   let result = null, loading = false, failed = false, sequence = 0;
+
+  const advice = {
+    en: {
+      timeout: 'Compare response times with the configured deadline. Check whether the service was slow during the same interval.',
+      dns: 'Verify the service name and check the local DNS resolver.',
+      tcp: 'Check the address and port in the original list. A connection failure alone does not identify which side failed.',
+      handshake: 'Confirm the protocol in the saved list matches the service configuration.',
+      tls: 'Check the system clock and certificate chain. Keep certificate verification enabled.',
+      auth: 'Check which service requested authentication. Keep credentials out of support reports.',
+      rate_limit: 'Pause requests and respect the service’s retry interval.',
+      http3: 'Review the redirect destination and the expected status codes.',
+      http4: 'Check the requested path and the expected response codes for your service.',
+      http5: 'Compare with service incidents at that time. A server error alone does not prove an address is faulty.',
+      assertion: 'Compare the expected text or checksum with a known good response.',
+      content: 'Check for truncated responses or a response size above the configured limit.',
+      budget: 'Review the job limits and the recorded stop reason.',
+      scope: 'Review local exclusions and the configured reputation policy.',
+      device_network: 'Check whether the device lost its network connection.',
+      other: 'Open the last check details. The saved record does not identify a specific failure.'
+    },
+    ru: {
+      timeout: 'Сопоставьте время ответа с заданным таймаутом. Проверьте, не замедлился ли сам сервис в этом интервале.',
+      dns: 'Проверьте имя сервиса и работу локального DNS.',
+      tcp: 'Сверьте адрес и порт с исходным списком. По одному сбою соединения нельзя определить, на чьей стороне проблема.',
+      handshake: 'Сверьте протокол в списке с настройками сервиса.',
+      tls: 'Проверьте системное время и цепочку сертификатов. Оставьте проверку сертификатов включённой.',
+      auth: 'Уточните, какой сервис запросил вход. Пароли в отчёт для поддержки не включайте.',
+      rate_limit: 'Приостановите запросы и соблюдайте интервал повторной попытки, указанный сервисом.',
+      http3: 'Проверьте, куда ведёт перенаправление и какие коды ответа ожидаются.',
+      http4: 'Сверьте путь страницы и ожидаемые коды ответа вашего сервиса.',
+      http5: 'Проверьте, были ли в это время сбои у сервиса. Ошибка сервера сама по себе не доказывает неисправность адреса.',
+      assertion: 'Сравните ожидаемый текст или контрольную сумму с заведомо корректным ответом.',
+      content: 'Проверьте, не прерывалась ли передача и помещается ли ответ в заданный лимит.',
+      budget: 'Сверьте ограничения задания с сохранённой причиной остановки.',
+      scope: 'Проверьте локальные исключения и правила проверки репутации.',
+      device_network: 'Проверьте, не прерывалось ли подключение устройства к сети.',
+      other: 'Откройте детали последней проверки. В сохранённых данных нет однозначной причины сбоя.'
+    },
+    uk: {
+      timeout: 'Порівняйте час відповіді з таймаутом і перевірте, чи не сповільнився сервіс.',
+      dns: 'Перевірте ім’я сервісу та роботу локального DNS.',
+      tcp: 'Звірте адресу й порт із початковим списком. Один збій з’єднання не визначає, де проблема.',
+      handshake: 'Звірте протокол у списку з налаштуваннями сервісу.',
+      tls: 'Перевірте час на пристрої та ланцюжок сертифікатів. Залиште перевірку сертифікатів увімкненою.',
+      auth: 'Уточніть, який сервіс запитав вхід. Не додавайте паролі до звіту.',
+      rate_limit: 'Призупиніть запити та дотримуйтеся інтервалу повторної спроби, вказаного сервісом.',
+      http3: 'Перевірте адресу переспрямування й очікувані коди відповіді.',
+      http4: 'Звірте шлях сторінки та очікувані коди відповіді сервісу.',
+      http5: 'Звірте час із періодами недоступності сервісу. Помилка сервера не доводить несправність адреси.',
+      assertion: 'Звірте очікуваний текст або контрольну суму зі справною відповіддю.',
+      content: 'Перевірте, чи не перервано передачу й чи вміщується відповідь у ліміт.',
+      budget: 'Звірте обмеження завдання із записаною причиною зупинки.',
+      scope: 'Перевірте локальні винятки та правила перевірки репутації.',
+      device_network: 'Перевірте, чи не переривалося підключення пристрою до мережі.',
+      other: 'Відкрийте деталі останньої перевірки. Збережені дані не вказують на конкретну причину.'
+    }
+  };
+
+  function renderFailures(l, time, percent) {
+    const {failure_reasons: reasons = {}, comparison, totals, buckets, interval} = result;
+    const past = comparison?.previous_failures || {};
+    const keys = [...new Set([...Object.keys(reasons), ...Object.keys(past)])]
+      .filter(key => Object.hasOwn(advice.en, key))
+      .sort((a, b) => (reasons[b]?.count || 0) - (reasons[a]?.count || 0)
+          || (past[b] || 0) - (past[a] || 0) || a.localeCompare(b));
+    if (!keys.length) return '';
+    const names = {http3: 'HTTP 3xx', http4: 'HTTP 4xx', http5: 'HTTP 5xx',
+      timeout: l.timeout, auth: l.auth, assertion: l.mismatch, content: l.content, other: l.other};
+    const helpLang = Object.hasOwn(advice, lang) ? lang : 'en';
+    const signed = new Intl.NumberFormat(lang, {maximumFractionDigits: 1, signDisplay: 'exceptZero'});
+    const share = (n, count) => count ? percent.format(n / count) : '—';
+    const items = keys.map(key => {
+      const row = reasons[key];
+      const name = names[key] || t('diag.stage.' + key);
+      const n = row?.count || 0;
+      const prior = past[key] || 0;
+      const before = comparison?.previous_checks;
+      const change = before && totals.checks && !comparison.limited && !result.limited
+        ? signed.format(100 * (n / totals.checks - prior / before)) + ' ' + l.points : '—';
+      const trend = comparison
+        ? `${share(prior, before)} → ${share(n, totals.checks)} · ${change}`
+        : share(n, totals.checks);
+      const slots = (row?.buckets || []).map((count, i) => {
+        if (!count) return '';
+        const slot = buckets[i];
+        return `<tr><td>${esc(time(slot.start))} – ${esc(time(slot.start + interval))}</td>
+          <td>${fmt(count)} / ${fmt(slot.checks)}</td><td>${esc(share(count, slot.checks))}</td></tr>`;
+      }).reverse().join('');
+      return `<details class="diag-loss">
+        <summary><strong>${esc(name)}</strong> · ${totals.checks ? fmt(n) : '—'} · ${esc(trend)}</summary>
+        <p class="hint">${esc(l.unique)} · ${totals.checks ? fmt(row?.unique || 0) : '—'}${comparison
+          ? ' · ' + esc(t('results.compareBefore')) + ' ' + (before ? fmt(prior) + ' / ' + fmt(before) : '—')
+          + ' · ' + esc(t('results.compareAfter')) + ' ' + (totals.checks ? fmt(n) + ' / ' + fmt(totals.checks) : '—') : ''}</p>
+        <p class="diag-action" lang="${esc(helpLang)}">${esc(advice[helpLang][key])}</p>
+        ${slots ? `<div class="table-wrap" tabindex="0"><table class="matrix-table" aria-label="${esc(name)}">
+          <thead><tr><th scope="col">${esc(t('col.time'))}</th><th scope="col">${esc(t('view.failed'))} / ${esc(l.checks)}</th>
+            <th scope="col">%</th></tr></thead><tbody>${slots}</tbody>
+        </table></div>` : ''}
+      </details>`;
+    });
+    return `<details class="advanced-accordion" id="quality-failures">
+      <summary>${esc(l.failures)}${totals.checks ? ' · ' + fmt(totals.failed) + ' / ' + fmt(totals.checks) : ''}</summary>
+      <p class="hint">${esc(l.failureHint)}</p>
+      <div class="maint-list">${items.join('')}</div>
+    </details>`;
+  }
 
   function renderNetworks(l, ratio, latency) {
     const data = result.networks;
@@ -288,9 +418,10 @@
     const stat = (name, value) => `<div class="rep-stat-col">
       <span class="rep-stat-label">${esc(name)}</span><strong>${esc(value)}</strong></div>`;
     const comparison = renderComparison(l, time, ratio, latency, stat);
+    const breakdown = renderFailures(l, time, percent);
     if (!totals.checks) {
       status.textContent += ' ' + l.empty;
-      output.innerHTML = comparison;
+      output.innerHTML = breakdown + comparison;
       return;
     }
     const errors = ['timeout', 'connection', 'http', 'other'].filter(key => failures[key])
@@ -310,6 +441,7 @@
             latency(totals.median_ms) + ' / ' + latency(totals.p95_ms))}
     </div>
     ${errors ? `<p class="hint">${errors}</p>` : ''}
+    ${breakdown}
     ${comparison}
     ${renderNetworks(l, ratio, latency)}
     <div class="table-wrap" tabindex="0"><table class="matrix-table" aria-label="${esc(l.title)}">

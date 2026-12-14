@@ -1,8 +1,9 @@
 """Aggregate comparable saved observations for the local Results view."""
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
 from contextlib import closing
+from itertools import chain
 import json
 import math
 import sqlite3
@@ -105,23 +106,36 @@ def _compare(previous, current, start, limited):
 
 
 def _failure(row):
-    """One category per failed check. Never expose free-form error messages."""
-    error = row.get('error_code') or row.get('error')
+    """Count the first identifiable cause once, even if a job retried it.
+
+    Only fixed categories leave this function. In particular, classification
+    can return arbitrary SOURCE_* markers from imported diagnostics.
+    """
     samples = row.get('samples')
-    if not error and isinstance(samples, list):
-        for sample in samples:
-            if isinstance(sample, dict) and not sample.get('ok'):
-                error = sample.get('error_code') or sample.get('error')
-                if error:
-                    break
-    stage, code = diagnostics.classification(error if isinstance(error, str) else None)
-    if code in ('TIMEOUT', 'DNS_TIMEOUT', 'TCP_TIMEOUT'):
-        return 'timeout'
-    if stage in ('tcp', 'dns', 'handshake', 'tls'):
-        return 'connection'
-    if code.startswith('HTTP_') or code in ('RATE_LIMITED', 'AUTH_FAILED'):
-        return 'http'
-    return 'other'
+    attempts = samples if isinstance(samples, list) else ()
+    for item in chain((row,), attempts):
+        if not isinstance(item, dict) or item.get('ok') is True:
+            continue
+        marker = item.get('error_code') or item.get('error')
+        if isinstance(marker, dict):
+            marker = marker.get('code') or marker.get('error')
+        stage, code = diagnostics.classification(marker if isinstance(marker, str) else None)
+        status = item.get('status')
+        if code in ('', 'UNKNOWN_FAILURE') and type(status) is int and 300 <= status <= 599:
+            stage, code = diagnostics.classification(f'HTTP_{status}')
+        if code in ('TIMEOUT', 'DNS_TIMEOUT', 'TCP_TIMEOUT'):
+            return 'timeout', stage if stage in ('tcp', 'dns') else 'timeout'
+        if stage in ('tcp', 'dns', 'handshake', 'tls'):
+            return 'connection', stage
+        if stage in ('auth', 'rate_limit'):
+            return 'http', stage
+        if code.startswith('HTTP_') and code[5:6] in ('3', '4', '5'):
+            return 'http', 'http' + code[5]
+        if stage in ('assertion', 'scope', 'device_network', 'budget'):
+            return 'other', stage
+        if code in ('BODY_TOO_LARGE', 'CONTENT_TRUNCATED'):
+            return 'other', 'content'
+    return 'other', 'other'
 
 
 def _read(conn, scope, collection, start, end, consume):
@@ -206,6 +220,10 @@ def dashboard(app, query):
     buckets = [_Counts() for _ in range(days * DAY // interval)]
     totals = _Counts()
     failures = dict(timeout=0, connection=0, http=0, other=0)
+    affected = defaultdict(set)
+    by_reason = defaultdict(lambda: [0] * len(buckets))
+    previous_failures = Counter()
+    previous_checks = 0
 
     def consume(endpoint, at, passed, row):
         if comparison or networks:
@@ -214,7 +232,17 @@ def dashboard(app, query):
         for counts in (totals, buckets[index]):
             counts.add(endpoint, passed, row.get('latency_ms'))
         if not passed:
-            failures[_failure(row)] += 1
+            category, reason = _failure(row)
+            failures[category] += 1
+            affected[reason].add(endpoint)
+            by_reason[reason][index] += 1
+
+    def consume_previous(endpoint, at, passed, row):
+        nonlocal previous_checks
+        _latest(previous, endpoint, at, passed, row)
+        previous_checks += 1
+        if not passed:
+            previous_failures[_failure(row)[1]] += 1
 
     limited = prior_limited = False
     plan = app.result_plan({})
@@ -244,15 +272,19 @@ def dashboard(app, query):
                         # [previous_start, start) and [start, end] never overlap.
                         prior_limited = _read(
                             conn, scope, collection, previous_start, math.nextafter(start, -math.inf),
-                            lambda *args: _latest(previous, *args))
+                            consume_previous)
         except sqlite3.Error:
             raise ValueError('Не удалось прочитать историю проверок.') from None
     data = dict(days=days, start=start, end=end, interval=interval, limited=limited,
                 totals=totals.summary(), failures=failures,
+                failure_reasons={key: dict(count=sum(counts), unique=len(affected[key]), buckets=counts)
+                                 for key, counts in by_reason.items()},
                 buckets=[dict(start=start + i * interval, **counts.summary())
                          for i, counts in enumerate(buckets)])
     if comparison:
         data['comparison'] = _compare(previous, current, previous_start, limited or prior_limited)
+        data['comparison']['previous_checks'] = previous_checks
+        data['comparison']['previous_failures'] = dict(previous_failures)
     if networks:
         data['networks'] = _networks(current, previous)
     return data

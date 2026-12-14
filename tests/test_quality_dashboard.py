@@ -80,6 +80,47 @@ class QualityDashboardTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             quality.dashboard(self.app, {'days': ['1', '7']})
 
+    def test_failure_breakdown_counts_each_failed_check_once_and_hides_raw_text(self):
+        samples = [{'ok': True, 'status': 503}, {'ok': False, 'error': 'private note'},
+                   {'ok': False, 'error': 'DNS_ERROR'}, {'ok': False, 'error': 'HTTP_502'}]
+        self.save(age=1900, passed=False, samples=samples)
+        self.save(age=3700, passed=False, samples=samples)
+        self.save(age=7200, index=1, passed=False, error_code='DNS_TIMEOUT', samples=samples)
+        self.save(age=0, passed=True, samples=samples)
+        self.save(age=0, index=1, passed=False, error='SOURCE_PRIVATE_MARKER')
+        self.save(age=0, passed=False, error={'code': 'HTTP_503', 'private': 'private data'})
+        self.save(age=0, passed=False, samples=[{'ok': False, 'status': 429}])
+        self.save(age=0, passed=False, samples=[{'ok': False, 'status': 200, 'error': 'HASH_MISMATCH'}])
+        data = self.read(days=1)
+        reasons = data['failure_reasons']
+        self.assertEqual(set(reasons), {'dns', 'other', 'http5', 'rate_limit', 'assertion'})
+        self.assertEqual(reasons['dns']['count'], 3)
+        self.assertEqual(reasons['dns']['unique'], 2)
+        self.assertEqual(reasons['dns']['buckets'][-2:], [2, 1])
+        self.assertEqual(sum(r['count'] for r in reasons.values()), data['totals']['failed'])
+        self.assertEqual(sum(data['failures'].values()), data['totals']['failed'])
+        for i, slot in enumerate(data['buckets']):
+            self.assertEqual(sum(r['buckets'][i] for r in reasons.values()), slot['failed'])
+        for marker in ('private', 'SOURCE_', '192.0.2', '2001:db8', '503', 'HTTP_502'):
+            self.assertNotIn(marker, json.dumps(reasons))
+
+    def test_prior_failure_shares_use_all_scoped_checks_once_across_boundary(self):
+        self.save(age=2 * quality.DAY, passed=False, error='HTTP_404')
+        self.save(age=quality.DAY + 1, passed=False, error='TLS_CERT_INVALID')
+        self.save(age=quality.DAY + 1, passed=True)
+        self.save(age=quality.DAY + 1, passed=False, error='DNS_ERROR', network_id='unrelated')
+        self.save(age=quality.DAY, passed=False, samples=[{'ok': False, 'status': 401}])
+        self.save(age=0, passed=False, samples=[{'ok': False, 'status': 503}])
+        self.save(age=0, index=1, passed=False, error='CONTENT_TRUNCATED')
+        db.add_scope_exclusion(self.conn, self.rows[1]['proxy'])
+        data = self.read(days=1, compare='previous')
+        self.assertEqual(data['comparison']['previous_checks'], 3)
+        self.assertEqual(data['comparison']['previous_failures'], {'http4': 1, 'tls': 1})
+        self.assertEqual(set(data['failure_reasons']), {'auth', 'http5'})
+        self.assertEqual(data['failure_reasons']['auth']['buckets'][0], 1)
+        self.assertEqual(data['failure_reasons']['http5']['buckets'][-1], 1)
+        self.assertEqual(self.read(days=1)['failure_reasons'], data['failure_reasons'])
+
     def test_profile_revision_network_collection_and_consumer_identity(self):
         ws.publish_generation(self.home, self.rows, ws.profile_id(), now=self.now,
                               extra={'profile_revision': 3, 'network_id': 'lab'})
@@ -327,16 +368,31 @@ const api = url => new Promise((resolve, reject) => requests.push({url, resolve,
   const result = {start: 86400, end: 172800, totals, failures: {}, buckets: [],
     comparison: {start: 0, matched: 2, recovered: 1, regressed: 0, current_unique: 3, previous_unique: 2,
       before: totals, after: {...totals, passed: 2, median_ms: 0, p95_ms: 0}}};
+  result.buckets = [{start: 86400, ...totals}];
+  result.interval = 3600;
+  result.failure_reasons = {http5: {count: 1, unique: 1, buckets: [1]}};
+  result.comparison.previous_checks = 4;
+  result.comparison.previous_failures = {http5: 1, timeout: 1};
   requests[4].resolve(result);
   await previous;
   const content = $('.quality-content');
   assert.match(content.innerHTML, /Восстановились/);
   assert.match(content.innerHTML, /\+50 п\. п\./);
   assert.match(content.innerHTML, /-10/);
+  assert.match(content.innerHTML, /Разбор сбоев/);
+  assert.match(content.innerHTML, /HTTP 5xx/);
+  assert.match(content.innerHTML, /\+25 п\. п\./);
+  assert.match(content.innerHTML, /-25 п\. п\./);
   lang = 'en';
   document['pwb:language']();
   assert.equal(requests.length, 5);
   assert.match(content.innerHTML, /Recovered/);
+  assert.match(content.innerHTML, /Failure analysis/);
+  assert.match(content.innerHTML, /server error/);
+  result.comparison.limited = true;
+  document['pwb:language']();
+  assert.doesNotMatch(content.innerHTML, /[+-]25 pp/);
+  result.comparison.limited = false;
   const networks = $('#quality-networks');
   networks.checked = true;
   const split = networks.change();
@@ -355,9 +411,11 @@ const api = url => new Promise((resolve, reject) => requests.push({url, resolve,
   result.comparison.matched = 0;
   result.comparison.limited = true;
   result.totals = {checks: 0};
+  result.failure_reasons = {};
   document['pwb:language']();
   assert.match(content.innerHTML, /No addresses/);
   assert.match(status.textContent, /Partial history/);
-  assert.doesNotMatch(content.innerHTML, /Recovered|NaN|undefined|private/);
+  assert.match(content.innerHTML, /Failure analysis/);
+  assert.doesNotMatch(content.innerHTML, /Recovered|NaN|undefined|private|0 \/ 0/);
 })().catch(err => {console.error(err); process.exitCode = 1;});
 """)
