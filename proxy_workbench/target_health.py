@@ -5,6 +5,26 @@ from . import diagnostics, probes
 
 
 _TRANSPORT_ONLY = (probes.TCP, probes.HANDSHAKE, probes.COLLECT_ONLY, 'tcp_open', 'handshake_ok')
+_ISSUE_REASONS = ('rate_limit', 'proxy_auth', 'http_5xx', 'http_4xx', 'http_3xx', 'timeout',
+                  'dns', 'tls', 'connect', 'assertion', 'response_limit', 'other')
+
+
+class InvalidIssueQuery(ValueError):
+    """A bad filter or service index, distinct from an unavailable saved profile."""
+
+
+def issue_query(payload):
+    fields = {'query', 'scope_digest', 'mode', 'target', 'kind', 'reason', 'offset', 'limit'}
+    if not isinstance(payload, dict) or payload.keys() != fields:
+        raise InvalidIssueQuery
+    target, kind, reason = payload['target'], payload['kind'], payload['reason']
+    offset, limit = payload['offset'], payload['limit']
+    if (type(target) is not int or target < 0
+            or kind not in ('issues', 'failed', 'mixed', 'missing', 'skipped')
+            or (reason != '' and (reason not in _ISSUE_REASONS or kind in ('missing', 'skipped')))
+            or type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 50):
+        raise InvalidIssueQuery
+    return dict(target=target, kind=kind, reason=reason, offset=offset, limit=limit)
 
 
 def checks_transfer(config):
@@ -102,6 +122,36 @@ def attempt_outcomes(row, config):
     """A successful HTTP status alone does not establish a successful check."""
     return [('passed' if sample['ok'] else _reason(sample)) if sample is not None else None
             for sample in valid_attempts(row, config)]
+
+
+def issue(row, size, target, kind, reason):
+    """Project only one service's counts, using the same attempts as the aggregate."""
+    attempts = successes = 0
+    reasons = {}
+    samples = row.get('samples')
+    if isinstance(samples, list) and not _transport_only(row):
+        for sample in _attempts(samples, size):
+            if sample['target'] != target:
+                continue
+            attempts += 1
+            if sample['ok']:
+                successes += 1
+            else:
+                code = _reason(sample)
+                reasons[code] = reasons.get(code, 0) + 1
+    if not attempts:
+        actual = 'skipped' if row.get('aborted') is True else 'missing'
+    elif reasons:
+        actual = 'mixed' if successes else 'failed'
+    else:
+        return None
+    if actual != kind and not (kind == 'issues' and reasons):
+        return None
+    if reason and reason not in reasons:
+        return None
+    revision = row.get('access_revision')
+    return dict(proxy=row['proxy'], kind=actual, attempts=attempts, successes=successes, reasons=reasons,
+                access_revision=revision if type(revision) is int else None)
 
 
 def summarize(matches, size, mode, *, attempts=None, minimum=None):

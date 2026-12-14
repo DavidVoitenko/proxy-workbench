@@ -31,6 +31,21 @@ const b={...a,target:1,successes:1,passed_rows:1,failed_rows:4,comparable:5,isol
   reasons:{http_5xx:3,timeout:1,'PRIVATE-error':1}};
 const data={mode:'all',addresses:6,rows:6,aborted_rows:1,invalid_samples:0,targets:[a,b]};
 const reply=value=>replies.push(()=>value);
+const traces=$('target-issues-dialog'),entries=$('target-issues-entries'),kind=$('target-issues-kind'),
+  reason=$('target-issues-reason'),range=$('target-issues-range'),opened=[];
+const details=(row,note,context)=>opened.push({row,note,context});
+services.contains=entries.contains=()=>true;
+const issueClick=(target,cause)=>services.onclick({target:{closest:()=>({dataset:{issuesTarget:String(target),issuesReason:cause}})}});
+const issueDetail=index=>entries.onclick({target:{closest:()=>({dataset:{issueDetail:String(index)}})}});
+const issuePage=(args={})=>{
+  const result={mode:'all',target:1,kind:'issues',reason:'http_5xx',offset:0,limit:20,total:21,...args};
+  const empty=['skipped','missing'].includes(result.kind);
+  return {...result,rows:Array.from({length:Math.max(0,Math.min(result.limit,result.total-result.offset))},(_,i)=>({
+    proxy:'http://192.0.2.1:'+(8000+i+result.offset),detail_token:'PRIVATE-token-'+(i+result.offset),
+    access_revision:2,attempts:empty?0:3,successes:0,kind:empty?result.kind:'failed',
+    reasons:empty?{}:{http_5xx:2,timeout:1,'PRIVATE-error':1}
+  }))};
+};
 const open=()=>$('open-target-health').click();
 const delayed=()=>{let finish; replies.push(()=>new Promise(resolve=>finish=resolve));return value=>finish(value);};
 """
@@ -39,10 +54,102 @@ const delayed=()=>{let finish; replies.push(()=>new Promise(resolve=>finish=reso
 @unittest.skipUnless(shutil.which('node'), 'node is required')
 class TargetHealthBrowserTests(unittest.TestCase):
     def run_js(self, checks):
-        source = ws.js_slice('const healthReasons =', 'async function loadMatrix()')
+        source = (ws.js_slice('const healthReasons =', 'async function loadMatrix()')
+                  + ws.js_slice('const pageControlIds =', 'const duplicateCodes =')
+                  + ws.js_slice('function displayPageRange(', 'async function loadImportIssues('))
         ws.node_ok(HARNESS + source + '\n(async()=>{setupTargetHealth();\n' + checks +
                    "\nassert.deepEqual([...selection],['kept']);" +
                    '\n})().catch(err=>{console.error(err);process.exitCode=1;});')
+
+    def test_issue_reason_opens_exact_page_and_details_without_exposing_private_data(self):
+        self.run_js("""
+reply(data);
+await open();
+assert.match(services.innerHTML,/data-issues-target="1" data-issues-reason="http_5xx"/);
+reply(issuePage());
+await issueClick(1,'http_5xx');
+assert.ok(traces.open && panel.open);
+assert.equal(reason.value,'http_5xx');
+assert.equal(kind.value,'issues');
+assert.deepEqual(calls[1],{url:'/api/results/target-issues',body:{
+  query:{tag:'PRIVATE-tag',view:'fresh'},scope_digest:'scope1',mode:'all',
+  target:1,kind:'issues',reason:'http_5xx',offset:0,limit:20}});
+assert.match(range.textContent,/1 20 21/);
+assert.match(entries.innerHTML,/8000/);
+assert.doesNotMatch(entries.innerHTML,/PRIVATE|8020/);
+reply(issuePage({offset:20}));
+await $('target-issues-last').click();
+assert.equal(calls[2].body.offset,20);
+assert.match(range.textContent,/21 21 21/);
+assert.match(entries.innerHTML,/8020/);
+assert.ok($('target-issues-next').disabled);
+issueDetail(0);
+assert.equal(opened[0].row.detail_token,'PRIVATE-token-20');
+assert.equal(opened[0].context.service,1);
+assert.equal(opened[0].context.filter,'http_5xx');
+assert.deepEqual(opened[0].context.query,calls[1].body.query);
+assert.deepEqual(opened[0].context.targets,resultTargets);
+assert.equal(calls.length,3);
+traces.close();
+assert.ok(panel.open && !traces.open);
+assert.equal(entries.innerHTML,'');
+await save.click();
+assert.doesNotMatch(saved[0].text,/192[.]0[.]2|PRIVATE/);
+""")
+
+    def test_issue_filters_discard_stale_pages_and_keep_missing_distinct(self):
+        self.run_js("""
+reply(data);
+await open();
+const late=delayed();
+const pending=issueClick(1,'http_5xx');
+kind.value='skipped';
+reply(issuePage({kind:'skipped',reason:'',total:1}));
+await kind.onchange();
+late(issuePage());
+await pending;
+assert.ok(reason.disabled && !reason.value);
+assert.equal(calls.at(-1).body.reason,'');
+assert.match(entries.innerHTML,/targetHealth.skipped_rows/);
+assert.doesNotMatch(entries.innerHTML,/targetHealth.failed_rows|http_5xx/);
+kind.value='missing';
+reply(issuePage({kind:'missing',reason:'',total:0}));
+await kind.onchange();
+assert.match(range.textContent,/targetIssues.empty/);
+assert.equal(entries.innerHTML,'');
+assert.ok($('target-issues-first').disabled && $('target-issues-next').disabled);
+kind.value='mixed';
+const lateClose=delayed();
+const stale=kind.onchange();
+traces.close();
+lateClose(issuePage({kind:'mixed',reason:''}));
+await stale;
+assert.equal(entries.innerHTML,'');
+assert.ok(!traces.open && panel.open);
+""")
+
+    def test_issue_scope_change_closes_list_and_disables_old_actions(self):
+        self.run_js("""
+reply(data);
+await open();
+mode.value='view';
+reply({...data,mode:'view'});
+await mode.onchange();
+reply(issuePage({mode:'view',reason:''}));
+await issueClick(1);
+assert.equal(calls.at(-1).body.mode,'view');
+const late=delayed();
+const pending=$('target-issues-next').click();
+assert.equal(entries.innerHTML,'');
+panel.onresultschange();
+late(issuePage({mode:'view',reason:'',offset:20}));
+await pending;
+issueDetail(0);
+assert.ok(!traces.open && panel.open && save.disabled);
+assert.equal(status.textContent,'targetHealth.changed');
+assert.equal(opened.length,0);
+assert.equal(entries.innerHTML,'');
+""")
 
     def test_summary_uses_current_scope_omits_offset_and_prioritizes_isolated_failures(self):
         self.run_js(r"""

@@ -13,6 +13,7 @@ from tests import workbench_support as fixture
 
 
 ROUTE = '/api/results/target-health'
+ISSUES = '/api/results/target-issues'
 NOW = 1_800_000_000
 CATEGORIES = ('passed_rows', 'failed_rows', 'mixed_rows', 'missing_rows', 'skipped_rows')
 REASONS = {'rate_limit', 'proxy_auth', 'http_5xx', 'http_4xx', 'http_3xx', 'timeout', 'dns',
@@ -85,6 +86,137 @@ class TargetHealthTests(unittest.TestCase):
         return {p.relative_to(self.home): (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
                 for p in self.home.rglob('*') if p.is_file() and not p.name.endswith('-shm')}
 
+    def issues(self, body, status=200, code=None, **options):
+        response = self.client.post(ISSUES, json=body, **options)
+        self.assertEqual(response.status_code, status, response.text[:200])
+        for private in ('PRIVATE-', 'example.com', 'example.org', ws.profile_id(), str(self.home),
+                        'sqlite3.', 'Traceback'):
+            self.assertNotIn(private, response.text)
+        data = response.json()
+        if status != 200:
+            self.assertNotIn('.invalid', response.text)
+            self.assertIn('error', data)
+            if code:
+                self.assertEqual(data['code'], code)
+            return
+        fields = {'mode', 'target', 'kind', 'reason', 'offset', 'limit'}
+        self.assertEqual(set(data), fields | {'total', 'rows'})
+        for key in fields:
+            self.assertEqual(data[key], body[key])
+        self.assertIs(type(data['total']), int)
+        self.assertEqual(len(data['rows']), min(data['limit'], max(0, data['total'] - data['offset'])))
+        for item in data['rows']:
+            self.assertEqual(set(item), {'proxy', 'detail_token', 'kind', 'attempts', 'successes',
+                                         'reasons', 'access_revision'})
+            self.assertIsInstance(item['detail_token'], str)
+            self.assertTrue(item['detail_token'])
+            self.assertIn(type(item['access_revision']), (int, type(None)))
+            self.assertIs(type(item['attempts']), int)
+            self.assertIs(type(item['successes']), int)
+            self.assertLessEqual(item['reasons'].keys(), REASONS)
+            self.assertTrue(all(type(n) is int and n > 0 for n in item['reasons'].values()))
+            self.assertEqual(sum(item['reasons'].values()), item['attempts'] - item['successes'])
+            if item['kind'] in ('missing', 'skipped'):
+                self.assertEqual((item['attempts'], item['successes']), (0, 0))
+        return data
+
+    def test_issue_categories_and_reason_filters_match_only_valid_attempts_of_one_target(self):
+        rows = [
+            row(1, samples=[sample(0, False, status=407), sample(1, True, attempt=1),
+                            sample(1, False, attempt=2, status=429, error='PRIVATE-upstream'),
+                            sample(1, False, status=429), sample(1, False, status=503),
+                            sample(1, True, attempt=3), sample(1, False, attempt=3, status=407),
+                            sample(1, False, attempt=0), sample(1, False, kind='handshake')]),
+            row(2, samples=[sample(0, False, status=429), sample(1, False, status=407)]),
+            row(3, samples=[sample(1, True, evidence='tcp_open'), sample(1, 'PRIVATE-invalid')]),
+            row(4, aborted=True, samples=[sample(0, True)]),
+            row(5, samples=[sample(1, True)]),
+            row(6, mode='tcp', samples=[sample(1, False, status=503)]),
+        ]
+        self.start(rows)
+        ticket = self.ticket(view='all')
+        summary = self.health(ticket)['targets'][1]
+        body = dict(ticket, target=1, kind='issues', reason='', offset=0, limit=50)
+        with closing(sqlite3.connect(self.path.as_uri() + '?mode=ro', uri=True)) as observer, \
+                patch.object(self.app, 'start', side_effect=AssertionError('unexpected job')), \
+                patch.object(proxytool, 'request_once', side_effect=AssertionError('unexpected request')):
+            version = observer.execute('PRAGMA data_version').fetchone()[0]
+            before = self.files()
+            result = self.issues(body)
+            self.assertEqual(observer.execute('PRAGMA data_version').fetchone()[0], version)
+            self.assertEqual(self.files(), before)
+        self.assertEqual(result['total'], summary['failed_rows'] + summary['mixed_rows'])
+        self.assertEqual([(r['kind'], r['attempts'], r['successes'], r['reasons']) for r in result['rows']], [
+            ('mixed', 4, 1, dict(rate_limit=2, http_5xx=1)), ('failed', 1, 0, dict(proxy_auth=1))])
+        for kind, indices in [('failed', [2]), ('mixed', [1]), ('missing', [3, 6]), ('skipped', [4])]:
+            page = self.issues(dict(body, kind=kind))
+            self.assertEqual(page['total'], summary[kind + '_rows'])
+            self.assertEqual([(r['proxy'], r['kind']) for r in page['rows']],
+                             [(rows[i - 1]['proxy'], kind) for i in indices])
+        # A reason selects a measurement once and preserves its other failures.
+        self.assertEqual(self.issues(dict(body, reason='rate_limit'))['rows'], result['rows'][:1])
+        self.assertEqual(self.issues(dict(body, reason='proxy_auth', kind='mixed'))['total'], 0)
+        self.assertEqual(self.issues(dict(body, reason='proxy_auth', kind='failed'))['rows'], result['rows'][1:])
+
+    def test_issue_pages_keep_filtered_scope_and_sign_revisions_across_page_boundary(self):
+        rows = {i: row(i, latency=100 - i, country='FR' if i == 51 else 'DE', published=i != 54,
+                       valid_until=NOW - 1 if i == 5 else NOW + 300, samples=[sample(0, False, status=407)])
+                for i in range(60, 0, -1)}
+        self.start(list(rows.values()))
+        self.app.annotations.write(dict(entries={r['proxy']: dict(favorite=i != 52, note='PRIVATE-note')
+                                                 for i, r in rows.items()}))
+        original = rows[50]
+        extra = [sample(0, False, status=429), sample(0, True)]
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            db.add_scope_exclusion(conn, rows[53]['proxy'])
+            fixture.store_result(conn, (ws.profile_id(), original['proxy'], dict(original, samples=extra)),
+                                 access_revision=2)
+        ticket = self.ticket(view='fresh', sort='speed', country='DE', mark='favorite')
+        body = dict(ticket, target=0, kind='issues', reason='', offset=0, limit=50)
+        for mode, tab in [('all', 'all'), ('view', 'fresh')]:
+            query = dict(ticket['query'], view=tab)
+            expected = sorted((r['proxy'], r['access_revision']) for offset in (0, 50)
+                              for r in self.table(query, offset)['rows'])
+            summary = self.health(dict(ticket, mode=mode))['targets'][0]
+            first = self.issues(dict(body, mode=mode))
+            second = self.issues(dict(body, mode=mode, offset=50))
+            self.assertEqual(first['total'], summary['failed_rows'] + summary['mixed_rows'])
+            self.assertEqual(second['total'], len(expected))
+            self.assertGreater(len(expected), 50)
+            self.assertEqual([(r['proxy'], r['access_revision']) for r in first['rows'] + second['rows']], expected)
+            if mode == 'all':
+                pair = [first['rows'][-1], second['rows'][0]]
+                self.assertEqual([r['proxy'] for r in pair], [original['proxy']] * 2)
+                self.assertNotEqual(pair[0]['detail_token'], pair[1]['detail_token'])
+                for revision, item in enumerate(pair, 1):
+                    response = self.client.post('/api/result-detail', json=dict(
+                        proxy=item['proxy'], detail_token=item['detail_token'], query=ticket['query']))
+                    self.assertEqual(response.status_code, 200)
+                    detail = response.json()
+                    self.assertEqual(detail['access_revision'], revision)
+                    self.assertEqual(detail['samples'], original['samples'] if revision == 1 else extra)
+        self.assertEqual(self.issues(dict(body, offset=1000))['rows'], [])
+
+    def test_issue_requests_reject_bad_fields_and_stale_or_unauthorized_scopes(self):
+        self.start([row(1, samples=[sample(0, False, error='PRIVATE-upstream')])])
+        body = dict(self.ticket(view='all'), target=0, kind='issues', reason='', offset=0, limit=50)
+        for headers in ({'X-Workbench-Token': ''}, {'Origin': 'https://other.invalid'}):
+            self.issues(body, 403, headers=headers)
+        for field in body:
+            self.issues({key: value for key, value in body.items() if key != field}, 400)
+        for invalid in (dict(extra=1), dict(mode='other'), dict(query=dict(offset=1)), dict(target=True),
+                        dict(target=-1), dict(target=2), dict(kind='passed'), dict(reason='PRIVATE-code'),
+                        dict(kind='missing', reason='timeout'), dict(kind='skipped', reason='other'),
+                        dict(offset=False), dict(offset=-1), dict(limit=True), dict(limit=0), dict(limit=51)):
+            self.issues(dict(body, **invalid), 400)
+        duplicate = '{"target":1,' + json.dumps(body)[1:]
+        self.issues(None, 400, content=duplicate, headers={'Content-Type': 'application/json'})
+        self.issues(dict(body, scope_digest='PRIVATE-stale'), 409, 'scope_changed')
+        self.issues(dict(body, query=dict(view='fresh')), 409, 'scope_changed')
+        (self.home / 'exports' / 'current.json').write_text(
+            '{"generation":".generation-PRIVATE-missing"}', encoding='utf-8')
+        self.issues(body, 409, 'snapshot_unavailable')
+
     def test_invalid_and_duplicate_attempts_missing_skipped_and_legacy_samples(self):
         bad = [None, 'PRIVATE-junk', {}, sample(True, True), sample('0', True), sample(0.0, False),
                sample(-1, True), sample(2, True), sample(1, 1), sample(0, None)]
@@ -142,7 +274,9 @@ class TargetHealthTests(unittest.TestCase):
     def test_transport_only_profile_is_not_a_service_measurement(self):
         config = dict(ws.PROFILE_CONFIG, mode='tcp')
         self.start([row(1, profile_id=ws.profile_id(config))], config=config)
-        self.health(self.ticket(view='all'), 409, 'no_transfer')
+        ticket = self.ticket(view='all')
+        self.health(ticket, 409, 'no_transfer')
+        self.issues(dict(ticket, target=0, kind='issues', reason='', offset=0, limit=50), 409, 'no_transfer')
 
     def test_signal_uses_unique_addresses_same_row_evidence_and_success_in_any_revision(self):
         rows = [row(i, country='DE' if i < 5 else 'FR',

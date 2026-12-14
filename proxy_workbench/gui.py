@@ -5096,11 +5096,12 @@ class App:
         country_of = self._result_country_lookup()
         provider = self.provider_resolver() if hosting else None
 
-        def matches(plan, *, ordered=False):
+        def matches(plan, *, ordered=False, detail_tokens=False):
             policy = self.result_policy(plan, cfg, denylist=denylist if denylist.rules else None, country_of=country_of)
             if policy.exclude_hosting:
                 policy = dataclasses.replace(policy, hosting_of=lambda proxy: core.is_hosting(proxy, provider))
-            return self._result_matches(conn, plan, policy, None, now=now, excluded=excluded, ordered=ordered)
+            return self._result_matches(conn, plan, policy, None, now=now, excluded=excluded, ordered=ordered,
+                                        detail_tokens=detail_tokens)
 
         return cfg, matches
 
@@ -5117,8 +5118,16 @@ class App:
     def results_target_health(self, payload):
         """Summarize saved target samples, pinned to the tab the user opened."""
         if (not isinstance(payload, dict) or payload.keys() - {'thresholds'} != {'query', 'scope_digest', 'mode'}
-                or type(payload.get('thresholds', False)) is not bool
-                or payload['mode'] not in ('all', 'view')
+                or type(payload.get('thresholds', False)) is not bool):
+            raise ValueError('Некорректные параметры диагностики.')
+        return self._target_diagnostics(payload)
+
+    def results_target_issues(self, payload):
+        """One page of saved measurements behind a service's issue counts."""
+        return self._target_diagnostics(payload, target_health.issue_query(payload))
+
+    def _target_diagnostics(self, payload, issues=None):
+        if (payload['mode'] not in ('all', 'view')
                 or not isinstance(payload['scope_digest'], str) or not payload['scope_digest'].strip()):
             raise ValueError('Некорректные параметры диагностики.')
         query = self._table_controls(payload['query'])
@@ -5144,14 +5153,53 @@ class App:
                         or any(not isinstance(t, dict) or not isinstance(t.get('url'), str)
                                or not t['url'].strip() for t in targets)):
                     raise ViewManagementError('snapshot_unavailable')
+                if issues is not None:
+                    if issues['target'] >= len(targets):
+                        raise target_health.InvalidIssueQuery
+                    return self._target_issue_page(conn, plan, cfg, matches(plan, detail_tokens=True),
+                                                   payload['mode'], **issues)
                 return target_health.summarize(
                     matches(plan), len(targets), payload['mode'], attempts=cfg.get('attempts'),
                     minimum=plan['min_success'] if payload.get('thresholds') else None)
-        except ViewManagementError:
+        except (ViewManagementError, target_health.InvalidIssueQuery):
             raise
         except (ValueError, KeyError, TypeError, AttributeError, IndexError, sqlite3.Error,
                 OSError, RecursionError, OverflowError):
             raise ViewManagementError('snapshot_unavailable') from None
+
+    def _target_issue_page(self, conn, plan, cfg, matches, mode, *, target, kind, reason, offset, limit):
+        import heapq
+
+        total = 0
+        size = len(cfg['targets'])
+
+        def candidates():
+            nonlocal total
+            for row, _, _ in matches:
+                item = target_health.issue(row, size, target, kind, reason)
+                if item is not None:
+                    total += 1
+                    item[_DETAIL_ROW] = row[_DETAIL_ROW]
+                    yield item
+
+        def rank(item):
+            revision = item['access_revision']
+            return item['proxy'], revision is None, revision
+
+        # A measurement contributes at most one hit for this service. As for
+        # recommendation pages, bound a deep page from the nearer end. The
+        # scan index preserves ties when reversing the suffix back to ascending.
+        stop = offset + limit
+        suffix = conn.execute('SELECT COUNT(*) FROM results').fetchone()[0] - offset if offset else stop
+        if suffix < stop:
+            tail = heapq.nlargest(max(1, suffix), enumerate(candidates()),
+                                  key=lambda pair: (rank(pair[1]), pair[0]))
+            rows = [item for _, item in reversed(tail[max(0, total-stop):max(0, total-offset)])]
+        else:
+            rows = heapq.nsmallest(stop, candidates(), key=rank)[offset:]
+        self._finish_detail_page(conn, plan, cfg, rows, tokens=True, samples=False)
+        return dict(mode=mode, target=target, kind=kind, reason=reason, offset=offset, limit=limit,
+                    total=total, rows=rows)
 
     def compare_views(self, payload):
         left, right = self._comparison_filters(payload)
@@ -7179,6 +7227,7 @@ UI_ASSETS = {
 _MARK_ROUTES = {'/api/results/marks-preview': False, '/api/results/marks-apply': True}
 _SELECTION_ROUTES = {'/api/collections/from-selection-preview': False, '/api/collections/from-selection': True}
 _INVALID_SELECTION = 'Проверьте название коллекции, выбранные измерения и число адресов.'
+_INVALID_TARGET_QUERY = 'Проверьте параметры диагностики сервисов.'
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -7545,6 +7594,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(400, _invalid_plan())
         return self.respond(200, result)
 
+    def _target_response(self, reader, payload):
+        try:
+            result = reader(payload)
+        except ViewManagementError as exc:
+            return self.respond(409, dict(code=exc.code, error=str(exc)))
+        except (ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError):
+            return self.respond(400, dict(error=_INVALID_TARGET_QUERY))
+        return self.respond(200, result)
+
     def _strict_post(self, path):
         # A duplicate field must never silently change the requested scope or edit.
         def unique_object(pairs):
@@ -7565,6 +7623,8 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             if path == '/api/check-plan':
                 return self.respond(400, _invalid_plan())
+            if path == '/api/results/target-issues':
+                return self.respond(400, dict(error=_INVALID_TARGET_QUERY))
             if path in _MARK_ROUTES:
                 return self.respond(400, dict(error=_INVALID_MARKS))
             if path in _SELECTION_ROUTES:
@@ -7572,6 +7632,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
         if path == '/api/check-plan':
             return self._check_plan(payload)
+        if path == '/api/results/target-issues':
+            return self._target_response(self.app.results_target_issues, payload)
         if path in _SELECTION_ROUTES:
             try:
                 result = self.app.collection_from_selection(payload, apply=_SELECTION_ROUTES[path])
@@ -7613,7 +7675,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             path = urlsplit(self.path).path
-            if (path in ('/api/quality/changes', '/api/check-plan') or path in _MARK_ROUTES
+            if (path in ('/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
                     or path in _SELECTION_ROUTES):
                 return self._strict_post(path)
             length = int(self.headers.get('Content-Length', '0'))
@@ -7721,13 +7783,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.respond(400, dict(error='Проверьте параметры выбранного измерения.'))
                 return self.respond(200, result)
             if path == '/api/results/target-health':
-                try:
-                    result = self.app.results_target_health(payload)
-                except ViewManagementError as exc:
-                    return self.respond(409, dict(code=exc.code, error=str(exc)))
-                except (ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError):
-                    return self.respond(400, dict(error='Проверьте параметры диагностики сервисов.'))
-                return self.respond(200, result)
+                return self._target_response(self.app.results_target_health, payload)
             if path == '/api/views':
                 return self.respond(200, self.app.store_view(payload))
             if path == '/api/views/manage':

@@ -3141,6 +3141,39 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     </details>
   </dialog>
 
+  <dialog id="target-issues-dialog" aria-labelledby="target-issues-title">
+    <div class="dialog-heading">
+      <h2 id="target-issues-title" data-i18n="targetIssues.title">Service measurements</h2>
+      <button type="button" class="button light" id="target-issues-close" data-i18n="common.close">Close</button>
+    </div>
+    <strong id="target-issues-service"></strong>
+    <p class="hint" data-i18n="targetIssues.help">One row per saved measurement, across all pages. The counts for each cause refer to individual failed attempts.</p>
+    <div class="button-row" id="target-issues-filters">
+      <label><span data-i18n="targetIssues.kind">Measurement outcome</span>
+        <select id="target-issues-kind">
+          <option value="issues" data-i18n="targetIssues.issues">Any failed attempt</option>
+          <option value="failed" data-i18n="targetHealth.failed_rows">Only failures</option>
+          <option value="mixed" data-i18n="targetHealth.mixed_rows">Mixed results</option>
+          <option value="missing" data-i18n="targetHealth.missing_rows">No record</option>
+          <option value="skipped" data-i18n="targetHealth.skipped_rows">Skipped after early stop</option>
+        </select>
+      </label>
+      <label><span data-i18n="targetIssues.reason">Failure reason</span>
+        <select id="target-issues-reason"></select>
+      </label>
+      <button type="button" class="button light chip" id="target-issues-refresh" data-i18n="common.refresh">Refresh</button>
+    </div>
+    <div class="button-row" id="target-issues-pager">
+      <button type="button" class="button chip" id="target-issues-first" data-i18n="col.first">First</button>
+      <button type="button" class="button chip" id="target-issues-prev" data-i18n="col.prev">Previous</button>
+      <span class="hint" role="status" id="target-issues-range"></span>
+      <button type="button" class="button chip" id="target-issues-next" data-i18n="col.next">Next</button>
+      <button type="button" class="button chip" id="target-issues-last" data-i18n="col.last">Last</button>
+    </div>
+    <p id="target-issues-status" class="hint" role="status"></p>
+    <div id="target-issues-entries" class="maint-list"></div>
+  </dialog>
+
   <dialog id="target-health-dialog" aria-labelledby="target-health-title">
     <div class="dialog-heading">
       <h2 id="target-health-title" data-i18n="targetHealth.title">Service diagnostics</h2>

@@ -8836,6 +8836,28 @@ td.empty {
   #threshold-explorer #threshold-actions { grid-template-columns: minmax(0,1fr); }
 }
 
+#target-health-services button[data-issues-reason] {
+  border: none; text-align: left; padding: 4px 0; color: inherit; background: transparent;
+  cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; white-space: normal;
+}
+#target-health-services button[data-issues-target] { margin-bottom: 6px; }
+#target-issues-dialog { width: min(94vw, 760px); overflow-wrap: anywhere; }
+#target-issues-dialog > * { flex-shrink: 0; }
+#target-issues-dialog .button-row { gap: 8px; align-items: end; flex-wrap: wrap; margin-block: 8px; }
+#target-issues-dialog label { min-width: 0; flex: 1 1 215px; }
+#target-issues-dialog select { width: 100%; }
+#target-issues-status:empty { display: none; }
+#target-issues-entries { max-height: 48vh; overflow-y: auto; }
+#target-issues-entries .maint-row { flex-wrap: wrap; align-items: center; padding: 10px; }
+#target-issues-entries .maint-row > div { flex: 1 1 230px; min-width: 0; }
+#target-issues-entries small { display: block; font-size: 12px; margin-top: 5px; }
+#target-issues-range { align-self: center; }
+@media (max-width: 680px) {
+  #target-issues-dialog .button-row { display: grid !important; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  #target-issues-filters > *, #target-issues-range { grid-column: 1 / -1; }
+  #target-issues-dialog .button, #target-health-services button[data-issues-target] { min-height: 44px !important; white-space: normal; }
+}
+
 #target-health-dialog { width: min(94vw, 760px); overflow-wrap: anywhere; }
 #target-health-dialog > * { flex-shrink: 0; }
 #target-health-dialog [hidden], #target-health-status:empty { display: none !important; }
