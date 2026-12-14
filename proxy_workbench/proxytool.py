@@ -4154,7 +4154,41 @@ def _decode_measurement(raw, short, long_digits):
     return row, row
 
 
-def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, compact=False):
+def _collection_window(conn, collection_id):
+    """Use a bounded list of endpoint IDs for sparse profile reads."""
+    more = conn.execute('SELECT 1 FROM membership WHERE collection_id=? LIMIT 1 OFFSET ?',
+                        (collection_id, CANDIDATE_PAGE)).fetchone()
+    if not more:
+        return 'SELECT endpoint_id FROM membership WHERE collection_id=?', (collection_id,)
+    return '', ()
+
+
+def _job_window(job_id, frozen, finished, *, recheck):
+    """A short queue or the unfinished tail of a resumed recheck.
+
+    Only explicit rechecks can ignore prior rows of terminal items. A normal
+    continuation still needs them to seed the success and uniqueness counts.
+    """
+    if frozen is None:
+        return None
+    if recheck and finished and len(frozen) - len(finished) <= CANDIDATE_PAGE:
+        from .jobs import UNFINISHED_ITEM_STATES
+        states = ','.join('?' * len(UNFINISHED_ITEM_STATES))
+        return (f'SELECT endpoint_id FROM job_item WHERE job_id=? AND state IN ({states})',
+                (job_id, *UNFINISHED_ITEM_STATES))
+    if len(frozen) <= CANDIDATE_PAGE:
+        return 'SELECT endpoint_id FROM job_item WHERE job_id=?', (job_id,)
+    return None
+
+
+def _result_restriction(window):
+    # The last column of the result key is endpoint_id. A subquery avoids
+    # binding a variable per item and keeps the original result ordering.
+    sql, params = window
+    return (f'AND r.endpoint_id IN ({sql})' if sql else ''), params
+
+
+def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, compact=False, window=None):
     """Stream one matching result per endpoint, including its job references.
 
     With the first four fields fixed, the results primary key orders records
@@ -4164,15 +4198,17 @@ def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, c
     # Continuation uses row-level verdicts. For large measurements leave the
     # attempts serialized until a replacement actually needs the prior row.
     summary = _MEASUREMENT_SUMMARY if compact else 'NULL'
+    clause, bindings = _result_restriction(window or _collection_window(conn, scope.collection_id))
     sql = f"""SELECT r.proxy, CAST(r.payload AS BLOB), r.endpoint_id, r.observation_id, {summary}
              FROM results r JOIN endpoints e ON e.id=r.endpoint_id AND e.canonical=r.proxy
              WHERE r.profile=? AND r.profile_id=? AND r.profile_revision=?
                AND r.access_id=? AND r.access_revision=?
                AND EXISTS (SELECT 1 FROM membership m
                            WHERE m.endpoint_id=r.endpoint_id AND m.collection_id=?)
+               {clause}
              ORDER BY r.endpoint_id"""
     params = (profile, scope.profile_id, scope.profile_revision, access.access_id,
-              access.access_revision, scope.collection_id)
+              access.access_revision, scope.collection_id, *bindings)
     long_digits = _long_integer_pattern()
     latest = None
     for proxy, raw, endpoint, observation, short in conn.execute(sql, params):
@@ -4224,9 +4260,21 @@ def newest_measurements(conn, profile, *, scope=None, access=None, policy=None):
     return newest
 
 
-def _candidate_batches(conn, collection_id, page):
+def _candidate_batches(conn, collection_id, page, *, job_window=None):
     """Use a membership lookup for a small collection and keyset pages for a large one."""
     if page == 0:
+        return
+    if job_window:
+        # Recheck current membership before sending even a frozen item.
+        # Start from the short job queue rather than walking every endpoint.
+        sql, params = job_window
+        rows = [address for (address,) in conn.execute(
+            f"SELECT DISTINCT e.canonical FROM ({sql}) j CROSS JOIN endpoints e ON e.id=j.endpoint_id "
+            "WHERE e.canonical>'' AND EXISTS (SELECT 1 FROM membership m "
+            "WHERE m.endpoint_id=e.id AND m.collection_id=?) ORDER BY e.canonical",
+            (*params, collection_id))]
+        if rows:
+            yield rows
         return
     # The covering key starts with collection_id. Probe at most one page of
     # index entries, without counting or visiting unrelated endpoints.
@@ -4432,12 +4480,26 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
     if job_id is not None and job_store is not None:
         from .jobs import TERMINAL_ITEM_STATES
         frozen_candidates = set()
-        for canonical, item_state in db.execute(
-                'SELECT e.canonical, j.state FROM job_item j '
-                'JOIN endpoints e ON e.id=j.endpoint_id WHERE j.job_id=?', (job_id,)):
+        removed = False
+        for canonical, item_state, member in db.execute(
+                'SELECT e.canonical, j.state, m.endpoint_id FROM job_item j '
+                'LEFT JOIN endpoints e ON e.id=j.endpoint_id '
+                'LEFT JOIN membership m ON m.endpoint_id=j.endpoint_id AND m.collection_id=? '
+                'WHERE j.job_id=?', (collection_id, job_id)):
+            if not canonical or member is None:
+                removed |= item_state not in TERMINAL_ITEM_STATES
+                continue
             frozen_candidates.add(canonical)
             if item_state in TERMINAL_ITEM_STATES:
                 finished_candidates.add(canonical)
+        # A removal between submission and execution must not leave a
+        # permanent pending item behind a successfully finished job.
+        if (removed and hasattr(job_store, 'sync_membership')
+                and job_store.job(job_id).scope.collection_id == collection_id):
+            members = db.execute(
+                'SELECT j.endpoint_id FROM job_item j CROSS JOIN membership m ON m.endpoint_id=j.endpoint_id '
+                'WHERE j.job_id=? AND m.collection_id=?', (job_id, collection_id))
+            job_store.sync_membership(job_id, (row[0] for row in members))
 
     def selected(proxy):
         # Protocol and country narrow which candidates are checked; they are not
@@ -4552,8 +4614,11 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
         if len(pending_items) >= jobs.SCAN_BATCH_SIZE:
             flush_items()
 
+    job_window = _job_window(job_id, frozen_candidates, finished_candidates,
+                             recheck=recheck and not recheck_passing)
+    window = job_window or _collection_window(db, collection_id)
     prior = _scoped_measurements(db, profile, scope, access, admission_policy,
-                                 frozen=frozen_candidates, compact=True)
+                                 frozen=frozen_candidates, compact=True, window=window)
     for proxy, row, endpoint_id, prior_observation, original in prior:
         if recheck_passing:
             if not (selected(proxy) and counts_as_passed(row)):
@@ -4603,7 +4668,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
     total = 0
     initial = 0
     queue = [] if open_job is not None and job_id is None else None
-    for proxy in candidate_pages(db, collection_id):
+    # Tracked jobs already have the exact live membership in memory.
+    scope_addresses = frozen_candidates if frozen_candidates is not None else candidate_pages(db, collection_id)
+    for proxy in scope_addresses:
         if (only is not None and proxy not in only) or not selected(proxy):
             continue
         total += 1
@@ -4622,10 +4689,11 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
     # makes the first results of a run the ones most likely to work.
     proven = set()
     if initial < total:
+        clause, bindings = _result_restriction(window)
         proven = {proxy for (proxy,) in db.execute(
-            "SELECT DISTINCT proxy FROM results WHERE profile<>? "
-            "AND CASE WHEN json_valid(payload) THEN json_extract(payload,'$.min_target_reliability')>0 END",
-            (profile,))}
+            f"SELECT DISTINCT r.proxy FROM results r WHERE r.profile<>? {clause} "
+            "AND CASE WHEN json_valid(r.payload) THEN json_extract(r.payload,'$.min_target_reliability')>0 END",
+            (profile, *bindings))}
 
     if find.enabled and find.what == 'exit' and not exit_address_possible(config, probe, expensive_probe):
         # Asked for a unit this profile cannot produce at all.  Saying so before
@@ -4798,7 +4866,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             # are sent afterwards one per host per round, so hosts stay in
             # parallel and the per-host limit still holds.
             spread = HostSpread()
-            for page in _candidate_batches(db, collection_id, CANDIDATE_PAGE):
+            for page in _candidate_batches(db, collection_id, CANDIDATE_PAGE, job_window=job_window):
                 if want:
                     # find-N mode shuffles so early results are not all from one
                     # subnet or source.  Per page, so the shuffle is still spread
@@ -5746,16 +5814,18 @@ def geo_country_verdict(criterion, row, country_of=None, now=None):
 _EXPORT_ROWID = object()
 
 
-def _export_measurements(db, profile, compact):
+def _export_measurements(db, profile, compact, collection_id):
     """Read summary rows for a slice, or full rows for a complete export."""
     if compact:
         table = db.execute("SELECT type, sql FROM sqlite_master WHERE name='results'").fetchone()
         compact = table and table[0] == 'table' and not re.search(r'WITHOUT\s+ROWID', table[1], re.I)
     fields = f'r.rowid, {_MEASUREMENT_SUMMARY}' if compact else 'NULL, NULL'
     long_digits = _long_integer_pattern()
-    for proxy, endpoint, raw, rowid, short in db.execute(
-            f'SELECT r.proxy, r.endpoint_id, CAST(r.payload AS BLOB), {fields} '
-            'FROM results r WHERE r.profile=?', (profile,)):
+    for proxy, endpoint, raw, rowid, short, member in db.execute(
+            f'SELECT r.proxy, r.endpoint_id, CAST(r.payload AS BLOB), {fields}, '
+            'EXISTS (SELECT 1 FROM membership m JOIN endpoints e ON e.id=m.endpoint_id '
+            'WHERE m.collection_id=? AND m.endpoint_id=r.endpoint_id AND e.canonical=r.proxy) '
+            'FROM results r WHERE r.profile=?', (collection_id, profile)):
         if raw is None:
             continue
         try:
@@ -5770,7 +5840,7 @@ def _export_measurements(db, profile, compact):
             row['endpoint_id'] = endpoint
         if isinstance(previous, str):
             row[_EXPORT_ROWID] = rowid
-        yield row
+        yield row, member
 
 
 def _restore_export_details(db, profile, rows):
@@ -5926,7 +5996,7 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
     top = top or 0
 
     def measurements():
-        for row in _export_measurements(db, profile, compact):
+        for row, member in _export_measurements(db, profile, compact, collection_id):
             # Source health includes every valid measurement, independently
             # of the active filters. Keep only the address and this verdict.
             source_checks.append((row['proxy'], int(result_allowed(row, min_success))))
@@ -5935,7 +6005,10 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
             level = (row.get('anonymity') or {}).get('level')
             if level:
                 anonymity_counts[level] = anonymity_counts.get(level, 0) + 1
-            yield row
+            # A saved success is historical evidence, not proof that this
+            # address is still in the collection at publication time.
+            if member or (legacy_public and not row.get('job_id')):
+                yield row
 
     # Pin row IDs between ranking and restoring attempts. Release the read
     # snapshot before rendering or publishing, preserving a caller transaction.
@@ -5947,6 +6020,11 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
         compact = bool(query or quick or selection_requested is not None
                        or (top > 0 and (not scope_candidates or top < scope_candidates)))
         candidate_count = db.execute('SELECT COUNT(*) FROM candidates').fetchone()[0]
+        # Older result-only stores have no catalogue at all. Never extend
+        # that compatibility path to a named collection or a live scan.
+        legacy_public = (collection_id == schema.PUBLIC_COLLECTION_ID and not run_state
+                         and not candidate_count and not scope_candidates
+                         and db.execute('SELECT 1 FROM membership LIMIT 1').fetchone() is None)
         selection = core.select(measurements(), scope, access, policy, published_at, published_at=published_at)
         stored_checked = len(source_checks)
         # A small profile may be backed by a much larger shared catalogue.
