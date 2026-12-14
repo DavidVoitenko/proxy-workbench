@@ -686,6 +686,16 @@ def collection_candidates(conn, collection_id):
         'WHERE m.collection_id = ? ORDER BY e.canonical', (collection_id,)).fetchall()
 
 
+def collection_queue(conn, collection_id, *, limit=None):
+    """Freeze existing endpoint IDs in the canonical order shared by CLI and API."""
+    from .jobs import QueueItem
+    maximum = -1 if limit is None else min(limit, 2**63 - 1)
+    return [QueueItem(endpoint_id=row[0], access_id=PUBLIC_ACCESS_ID, access_revision=1)
+            for row in conn.execute(
+                'SELECT m.endpoint_id FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id '
+                'WHERE m.collection_id=? ORDER BY e.canonical LIMIT ?', (collection_id, maximum))]
+
+
 def export_manifest(directory, pointer='current.json'):
     """Read one export pointer without ever accepting a path outside ``generations``."""
     try:
@@ -4188,6 +4198,16 @@ def _result_restriction(window):
     return (f'AND r.endpoint_id IN ({sql})' if sql else ''), params
 
 
+def _prior_successes(conn, profile, window, *, first_only=False):
+    """Other profiles are a ranking hint, never a current measurement."""
+    clause, bindings = _result_restriction(window)
+    limit = 'LIMIT 1' if first_only else ''
+    return {proxy for (proxy,) in conn.execute(
+        f"SELECT DISTINCT r.proxy FROM results r WHERE r.profile<>? {clause} "
+        "AND CASE WHEN json_valid(r.payload) THEN json_extract(r.payload,'$.min_target_reliability')>0 END "
+        f"{limit}", (profile, *bindings))}
+
+
 def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, compact=False, window=None):
     """Stream one matching result per endpoint, including its job references.
 
@@ -4681,21 +4701,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
     if queue is not None:
         job_id = open_job(queue)
 
-    # Addresses that already worked in another profile go first. In find-N mode
-    # the rest is shuffled so early results are not all from one subnet or
-    # source; a full sweep keeps key order, because random inserts into a large
-    # results index make SQLite commits much slower (worst on Windows).  The
-    # known-good index is the one set this run still materialises: it is what
-    # makes the first results of a run the ones most likely to work.
-    proven = set()
-    if initial < total:
-        clause, bindings = _result_restriction(window)
-        proven = {proxy for (proxy,) in db.execute(
-            f"SELECT DISTINCT r.proxy FROM results r WHERE r.profile<>? {clause} "
-            "AND CASE WHEN json_valid(r.payload) THEN json_extract(r.payload,'$.min_target_reliability')>0 END",
-            (profile, *bindings))}
-
-    if find.enabled and find.what == 'exit' and not exit_address_possible(config, probe, expensive_probe):
+    needs_more = not find.enabled or seeded < find.n
+    if (find.enabled and needs_more and find.what == 'exit'
+            and not exit_address_possible(config, probe, expensive_probe)):
         # Asked for a unit this profile cannot produce at all.  Saying so before
         # the first probe is the difference between a run that costs a minute and
         # a run that costs the whole budget to report `found=0`.
@@ -4721,6 +4729,15 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
                              found=seeded, eta_seconds=None, workers=0, peak_inflight=0,
                              concurrency={}, reputation=status_counts, unreachable=0, **counts))
         return profile
+
+    # Other profiles only influence the order of pending probes. When
+    # stored measurements already meet the goal, never read their payloads.
+    proven = set()
+    paged_priority = find.enabled and total > CANDIDATE_PAGE and find.n - seeded <= CANDIDATE_PAGE
+    if initial < total and needs_more:
+        # A small search often stops inside the first page. First establish
+        # whether a priority pass is needed at all, preserving shuffle order.
+        proven = _prior_successes(db, profile, window, first_only=paged_priority)
 
     limiter = Rate(rate)
     unreachable = 0
@@ -4867,6 +4884,14 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             # parallel and the per-host limit still holds.
             spread = HostSpread()
             for page in _candidate_batches(db, collection_id, CANDIDATE_PAGE, job_window=job_window):
+                if phase and paged_priority:
+                    # Restrict lookups by the indexed endpoint key. Retain the
+                    # matches for the second pass so no address is sent twice.
+                    for start in range(0, len(page), 500):
+                        part = page[start:start + 500]
+                        marks = ','.join('?' * len(part))
+                        ids = f'SELECT id FROM endpoints WHERE canonical IN ({marks})'
+                        proven.update(_prior_successes(db, profile, (ids, part)))
                 if want:
                     # find-N mode shuffles so early results are not all from one
                     # subnet or source.  Per page, so the shuffle is still spread
@@ -5320,6 +5345,9 @@ def submit_scan_job(workbench, db, kind, *, profile, profile_revision, collectio
     starting a second one.  Every queue item is created here, so
     a restart knows what was still unfinished.
 
+    Pass ``candidates=None`` to queue the collection directly. An explicit
+    iterable (including an empty selection) retains exactly its own scope.
+
     ``continue_interrupted`` is for a caller that holds ``workbench.lock``, so
     no other process can be measuring: a job of this kind still ``running`` was
     left by a process that died, and it is paused instead of blocking every
@@ -5332,19 +5360,24 @@ def submit_scan_job(workbench, db, kind, *, profile, profile_revision, collectio
     scope = jobs.Scope(collection_id=collection_id, profile_id=profile,
                       profile_revision=int(profile_revision or 1), profile_digest=profile,
                       filters=filters or {}, budgets=budgets or {})
-    items = [jobs.QueueItem(endpoint_id=schema.upsert_endpoint(db, value),
-                            access_id=PUBLIC_ACCESS_ID, access_revision=1)
-             for value in candidates]
+    if candidates is None:
+        items = collection_queue(db, collection_id)
+    else:
+        items = [jobs.QueueItem(endpoint_id=schema.upsert_endpoint(db, value),
+                                access_id=PUBLIC_ACCESS_ID, access_revision=1)
+                 for value in candidates]
     db.commit()
     if continue_interrupted:
         for stale in store.jobs(kind=kind, state='running'):
             store.pause(stale.id, reason_code=jobs.CODE_INTERRUPTED)
-        digest = jobs._input_digest(kind, scope, items)
-        for paused in reversed(store.jobs(kind=kind, state='paused')):
-            if paused.input_digest == digest:
-                store.resume(paused.id)
-                store.start(paused.id)
-                return paused.id
+        paused_jobs = store.jobs(kind=kind, state='paused', newest_first=True)
+        if paused_jobs:
+            digest = jobs._input_digest(kind, scope, items)
+            for paused in paused_jobs:
+                if paused.input_digest == digest:
+                    store.resume(paused.id)
+                    store.start(paused.id)
+                    return paused.id
     job = store.submit(kind, scope, items, idempotency_key=idempotency_key)
     # ``queued`` -> ``running`` before the first claim; refused with
     # E_CONFLICT_BUSY while another job is already measuring.
@@ -8366,8 +8399,7 @@ def _cmd_pool(workbench, args, action):
         job_id = submit_scan_job(
             workbench, workbench.conn, 'pool_recheck', profile=spec.profile_id,
             profile_revision=int(spec.profile_revision), collection_id=spec.collection_id,
-            candidates=[value for (value,) in collection_candidates(
-                workbench.conn, spec.collection_id)],
+            candidates=None,
             filters={'protocol': args.protocol or 'all'},
             budgets={'max_seconds': args.deadline or None},
             idempotency_key=_source_flag(args, 'id') or None)
@@ -9200,8 +9232,7 @@ def main(argv=None):
                 # One job per run, with its queue created up front: a stop in the
                 # middle leaves the unfinished items and the finished results
                 # both readable, and the same command run again continues it.
-                open_job([value for (value,) in collection_candidates(
-                    db, ensure_collection(db, args.collection or None))])
+                open_job(None)
             last_scan_state = run_scan(recheck=args.recheck, recheck_passing=args.recheck_passing, want=args.want)
             close_job()
             last_report = export_now(run_state=last_scan_state)

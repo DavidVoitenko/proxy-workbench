@@ -3837,10 +3837,7 @@ def collection_check_queue(conn, collection, *, endpoint=None, limit=None):
 
     # Sparse or full list: start from its membership key. Never upsert
     # existing endpoints merely to read the IDs the database already has.
-    maximum = -1 if limit is None else min(limit, 2**63 - 1)
-    return [item(row[0]) for row in conn.execute(
-        'SELECT m.endpoint_id FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id '
-        'WHERE m.collection_id=? ORDER BY e.canonical LIMIT ?', (collection, maximum))]
+    return proxytool.collection_queue(conn, collection, limit=limit)
 
 
 def schema_endpoint_id(conn, canonical):

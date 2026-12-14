@@ -1646,6 +1646,8 @@ class Pipeline:
         #: What the caller had already confirmed when the chain was built.  It
         #: remains a fixed base across runs; new results are cumulative as well.
         self._seed = config.initial_met
+        self._seed_ip_count = len(self._passed_ips)
+        self._seed_exit_count = len(self._passed_exit_ips)
 
     # -- public API ---------------------------------------------------------
 
@@ -2474,9 +2476,9 @@ class Pipeline:
             # asked for, and ``find.met`` can never disagree with the counter it
             # advances.  Advancing ``passed_endpoints`` first broke that for the
             # endpoint unit only, and made N endpoints arrive one item early.
-            self._advance_find(result)
-            counters.passed_endpoints += 1
             address_ip = _ip_of(result.address)
+            self._advance_find(result, address_ip)
+            counters.passed_endpoints += 1
             if address_ip and address_ip not in self._passed_ips:
                 self._passed_ips.add(address_ip)
                 counters.passed_unique_ips = len(self._passed_ips)
@@ -2535,11 +2537,13 @@ class Pipeline:
             return 0
         if policy.what == 'endpoint':
             return self._seed + self._counters.passed_endpoints
+        # Both sets start with all initial addresses and only grow, even across
+        # resumes. Subtract their initial sizes without copying the sets.
         if policy.what == 'ip':
-            return self._seed + len(self._passed_ips - self.config.initial_ips)
-        return self._seed + len(self._passed_exit_ips - self.config.initial_exit_ips)
+            return self._seed + len(self._passed_ips) - self._seed_ip_count
+        return self._seed + len(self._passed_exit_ips) - self._seed_exit_count
 
-    def _advance_find(self, result: ItemResult) -> None:
+    def _advance_find(self, result: ItemResult, address_ip: str | None) -> None:
         """Count toward N in exactly one of the three units the caller asked
         for, and never in a unit the result does not carry: a hostname endpoint
         has no IP to count, and an endpoint nobody measured through a target has
@@ -2551,7 +2555,6 @@ class Pipeline:
         if what == 'endpoint':
             counted = True
         elif what == 'ip':
-            address_ip = _ip_of(result.address)
             counted = address_ip is not None and address_ip not in self._passed_ips
         else:
             counted = bool(result.exit_ip) and result.exit_ip not in self._passed_exit_ips
