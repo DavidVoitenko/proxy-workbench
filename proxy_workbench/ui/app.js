@@ -1976,7 +1976,20 @@ const messages = {
     'jobs.done.cancel': 'Job {id} cancelled: {state}',
     'jobs.done.retry': 'Job {id} queued again: {state}',
     'diag.title': 'Why there is nothing to show',
-    'diag.lead': 'Every address that entered the check and did not reach the result is counted here, with the stage it was lost at. Each line carries the one action that recovers it.',
+    'diag.lead': 'One latest measurement per address in the selected profile, including addresses that did not reach the export. Table filters do not apply.',
+    'diag.inspect': 'Profile diagnostics',
+    'diag.published': 'Published profile.',
+    'diag.local': 'Local profile without a publication.',
+    'diag.ambiguous': 'No profile could be selected reliably. Results from different profiles are kept separate.',
+    'diag.broken': 'The publication cannot be read. Measurements from other profiles are excluded.',
+    'diag.sample': 'Addresses analyzed — {count} of {total}.',
+    'diag.checked': 'Checked at publication — {count}',
+    'diag.passed': 'Passed — {count}',
+    'diag.exported': 'Exported — {count}.',
+    'diag.truncated': 'Only the latest {count} addresses were considered.',
+    'diag.skipped': 'Unreadable measurements skipped — {count}.',
+    'diag.readFailed': 'Could not read the diagnostics. Refresh to try again.',
+    'diag.noRows': 'No readable measurements for this profile.',
     'diag.loading': 'Reading the last run…',
     'diag.lossesTitle': 'Where addresses are lost, with an action for each reason',
     'diag.healthTitle': 'Health of this installation',
@@ -4005,7 +4018,20 @@ const messages = {
     'jobs.done.cancel': 'Задание {id} отменено: {state}',
     'jobs.done.retry': 'Задание {id} снова в очереди: {state}',
     'diag.title': 'Почему результатов нет',
-    'diag.lead': 'Каждый адрес, который вошёл в проверку и не дошёл до результата, посчитан здесь вместе с этапом, на котором он потерян. У каждой строки есть одно действие, которое это исправляет.',
+    'diag.lead': 'Для каждого адреса берётся последний замер одного профиля, включая адреса, которые не попали в экспорт. Фильтры таблицы не применяются.',
+    'diag.inspect': 'Диагностика профиля',
+    'diag.published': 'Профиль текущей публикации.',
+    'diag.local': 'Локальный профиль без публикации.',
+    'diag.ambiguous': 'Не удалось однозначно выбрать профиль. Данные разных профилей хранятся отдельно.',
+    'diag.broken': 'Публикация не читается. Замеры из других профилей исключены.',
+    'diag.sample': 'Разобрано адресов — {count} из {total}.',
+    'diag.checked': 'Проверено при публикации — {count}',
+    'diag.passed': 'Прошли — {count}',
+    'diag.exported': 'В экспорте — {count}.',
+    'diag.truncated': 'В разбор вошли только последние {count} адресов.',
+    'diag.skipped': 'Пропущено повреждённых замеров — {count}.',
+    'diag.readFailed': 'Не удалось прочитать данные диагностики. Нажмите «Обновить».',
+    'diag.noRows': 'Нет доступных замеров этого профиля.',
     'diag.loading': 'Читаем последний прогон…',
     'diag.lossesTitle': 'Где теряются адреса, с действием по каждой причине',
     'diag.healthTitle': 'Состояние этой установки',
@@ -7864,7 +7890,12 @@ function renderResultFilters(data) {
   summary.hidden = !summary.innerHTML;
   const handle = event => {
     const target = event.target.closest('[data-result-filter]');
-    if (target) changeResultFilter(target.dataset.resultFilter);
+    if (target?.dataset.resultFilter === 'diagnostics') {
+      showTab('help');
+      const heading = $('diag-heading');
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:'center'});
+    } else if (target) changeResultFilter(target.dataset.resultFilter);
   };
   summary.onclick = help.onclick = handle;
   const stats = data?.filter_stats;
@@ -7900,6 +7931,8 @@ function renderResultFilters(data) {
       }
     }
   }
+  if (usable && !data.total && !data.collection && data.view === 'fresh' && !counts.all &&
+      !Object.values(stats?.hidden || {}).some(n => n > 0)) messages.push(button('diagnostics', t('diag.inspect')));
   help.innerHTML = messages.map(line => `<div>${line}</div>`).join('');
   help.hidden = !messages.length;
 }
@@ -16355,7 +16388,7 @@ try { setupScopeDialog(); } catch (e) { console.error(e); }
 // Diagnostics: the funnel, the one reason, and the local bundle
 // ---------------------------------------------------------------------------
 
-let diagState = {view: null, bundleText: ''};
+let diagState = {view: null, bundleText: '', request:0};
 
 const STAGE_ORDER = ['source', 'download', 'parser', 'scope', 'freshness', 'reputation', 'target',
                      'measurement', 'budget', 'export'];
@@ -16366,7 +16399,32 @@ function stageLabel(stage) {
   return label === key ? String(stage) : label;
 }
 
+function renderDiagnosticScope(view) {
+  const box = $('diag-coverage');
+  if (!box) return;
+  const scope = view.diagnostic_scope;
+  const sampled = view.sampled || 0, total = view.rows_total || 0;
+  const lines = [];
+  if (scope === 'broken' || scope === 'ambiguous') {
+    lines.push(t('diag.' + scope));
+  } else if (scope === 'published' || scope === 'local') {
+    lines.push(t('diag.' + scope));
+    lines.push(t('diag.sample',{count:fmt(sampled),total:fmt(total)}));
+    const {checked,passed,exported} = view.totals || {};
+    if (Number.isSafeInteger(checked)) {
+      const counts = [['checked',checked],['passed',passed],['exported',exported]]
+        .filter(([,n]) => Number.isSafeInteger(n) && n >= 0);
+      lines.push(counts.map(([key,n]) => t('diag.' + key,{count:fmt(n)})).join(' · '));
+    }
+    if (view.truncated) lines.push(t('diag.truncated',{count:fmt(sampled + (view.skipped_invalid || 0))}));
+    if (view.skipped_invalid) lines.push(t('diag.skipped',{count:fmt(view.skipped_invalid)}));
+  }
+  box.textContent = lines.join(' ');
+  box.hidden = !lines.length;
+}
+
 function renderFunnel(view) {
+  renderDiagnosticScope(view);
   const list = $('diag-funnel');
   const stages = (view.stages || []).slice().sort((a, b) => {
     const ia = STAGE_ORDER.indexOf(a.stage), ib = STAGE_ORDER.indexOf(b.stage);
@@ -16374,24 +16432,25 @@ function renderFunnel(view) {
   });
   if (list) {
     list.innerHTML = stages.length ? stages.map(item => {
-      const kept = (item.entered || 0) - (item.lost || 0);
+      const known = item.entered > 0 && item.lost <= item.entered;
+      const kept = known ? item.entered - item.lost : 0;
       const pct = item.entered ? Math.max(0, Math.min(100, 100 * kept / item.entered)) : 0;
       return `<div class="catalog-row funnel-row" role="row">
         <div class="catalog-cell catalog-cell-source" role="rowheader">
           <strong>${esc(stageLabel(item.stage))}</strong>
-          <div class="catalog-id">${esc(t('diag.entered'))}: ${fmt(item.entered)} ·
-            ${esc(t('diag.lostAt'))}: ${fmt(item.lost)} · ${esc(t('diag.kept'))}: ${fmt(kept)}</div>
+          <div class="catalog-id">${known ? `${esc(t('diag.entered'))} · ${fmt(item.entered)} · ` : ''}
+            ${esc(t('diag.lostAt'))} · ${fmt(item.lost)}${known ? ` · ${esc(t('diag.kept'))} · ${fmt(kept)}` : ''}</div>
         </div>
         <div class="catalog-cell catalog-cell-state" role="cell">
-          <div class="funnel-bar" role="img" aria-label="${esc(t('diag.keptOf', {kept: fmt(kept), entered: fmt(item.entered)}))}">
-            <div class="funnel-bar-fill" style="width:${pct.toFixed(1)}%"></div></div>
+          ${known ? `<div class="funnel-bar" role="img" aria-label="${esc(t('diag.keptOf', {kept: fmt(kept), entered: fmt(item.entered)}))}">
+            <div class="funnel-bar-fill" style="width:${pct.toFixed(1)}%"></div></div>` : ''}
         </div>
         <div class="catalog-cell catalog-cell-choice" role="cell">
           ${Object.entries(item.reasons || {}).slice(0, 3).map(([code, count]) =>
             `<span class="badge subtle" title="${esc(t('diag.codeHint'))}">${esc(code)} ${fmt(count)}</span>`).join(' ')}
         </div>
       </div>`;
-    }).join('') : `<p class="hint">${esc(t('diag.noRun'))}</p>`;
+    }).join('') : `<p class="hint">${esc(t(view.diagnostic_scope === 'none' ? 'diag.noRun' : 'diag.noRows'))}</p>`;
   }
 
   const zeroBox = $('diag-zero');
@@ -16420,7 +16479,7 @@ function renderFunnel(view) {
         </div>
         <p class="hint">${esc(serverText(item.title || ''))}</p>
         <p class="diag-action">${esc(serverText(item.action || ''))}</p>
-      </div>`).join('') : `<p class="hint">${esc(t('diag.noLosses'))}</p>`;
+      </div>`).join('') : `<p class="hint">${esc(t(view.sampled ? 'diag.noLosses' : 'diag.noRows'))}</p>`;
   }
 
   const health = $('diag-health');
@@ -16437,12 +16496,17 @@ function renderFunnel(view) {
 }
 
 async function loadDiagnostics() {
+  const request = ++diagState.request;
   try {
     const view = await api('/api/diagnostics?lang=' + encodeURIComponent(lang));
+    if (request !== diagState.request) return;
     diagState.view = view;
     renderFunnel(view);
   } catch (error) {
-    console.error(error);
+    if (request !== diagState.request) return;
+    diagState.view = null;
+    renderFunnel({});
+    $('diag-funnel').textContent = t('diag.readFailed');
   }
 }
 
@@ -16451,6 +16515,8 @@ async function previewBundle() {
   const box = $('diag-bundle-box');
   const note = $('diag-bundle-note');
   button.disabled = true;
+  $('diag-bundle-save').disabled = true;
+  diagState.bundleText = '';
   try {
     const view = await api('/api/diagnostics/bundle', {action: 'preview'}, {timeoutMs: 60000});
     diagState.bundleText = view.text || '';
@@ -16494,7 +16560,7 @@ function setupDiagnosticsListeners() {
       const result = await api('/api/diagnostics/bundle', {
         action: 'save',
         name: (($('diag-bundle-name') || {}).value || 'diagnostic.json').trim(),
-        text: edited ? (($('diag-bundle-text') || {}).value || '') : undefined
+        text: edited ? $('diag-bundle-text').value : diagState.bundleText
       });
       if (note) note.textContent = t('diag.bundleSaved', {name: result.name, path: result.path});
       toast(t('diag.bundleSavedShort', {name: result.name}));

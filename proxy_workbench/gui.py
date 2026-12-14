@@ -17,7 +17,7 @@ import threading
 import time
 from array import array
 from bisect import bisect_right
-from contextlib import closing, contextmanager, suppress
+from contextlib import closing, contextmanager, nullcontext, suppress
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 import secrets
@@ -56,6 +56,7 @@ from . import target_health
 from . import source_catalog
 from . import source_management
 from . import db as schema
+from . import diagnostic_read
 from . import servicecatalog
 
 def _source_id_flag(payload, flag):
@@ -6735,30 +6736,64 @@ class App:
     #: Where a saved bundle may go: inside the data folder, by name.
     BUNDLE_NAME = re.compile(r'^[A-Za-z0-9._-]{1,80}\.json$')
 
+    def _diagnostic_status(self):
+        """Use the generation's run counters, not the current number still fresh."""
+        status = dict(self.export_status())
+        if status.get('reader_state') == SNAPSHOT_MISSING:
+            return {}
+        for key in ('state', 'checked', 'passed'):
+            if status.get('published_' + key) is not None:
+                status[key] = status['published_' + key]
+        return status
+
     def diagnostic_rows(self, limit=None):
-        """Stored result payloads, newest profile row per address, bounded."""
+        """Latest usable measurements of the selected profile, bounded by address."""
         limit = self.DIAGNOSTIC_ROWS if limit is None else max(0, int(limit))
-        if limit <= 0:
+        if not limit:
             return []
+        status = self._diagnostic_status()
         conn = self.read_connection()
         if conn is None:
             return []
-        rows = []
-        try:
-            for (payload,) in conn.execute(
-                    'SELECT payload FROM results ORDER BY checked_at DESC LIMIT ?', (limit,)):
-                try:
-                    parsed = json.loads(payload)
-                except (TypeError, ValueError):
-                    continue
-                if isinstance(parsed, dict):
-                    rows.append(parsed)
-        except sqlite3.Error:
-            rows = []
-        finally:
-            with suppress(sqlite3.Error):
-                conn.close()
-        return rows
+        with closing(conn):
+            profile = diagnostic_read.select_profile(conn, self.data, status)
+            return [row for row in diagnostic_read.iter_latest(conn, profile, limit) if row is not None]
+
+    def _diagnostic_report(self, lang=None, *, sample=0):
+        """Stream a single read snapshot into the funnel, retaining only bundle examples."""
+        status = self._diagnostic_status()
+        examples = []
+        coverage = dict(rows_total=0, sampled=0, skipped_invalid=0, truncated=False,
+                        diagnostic_scope='none')
+        conn = self.read_connection()
+        with closing(conn) if conn is not None else nullcontext():
+            profile = diagnostic_read.select_profile(conn, self.data, status)
+            if status.get('reader_state') == SNAPSHOT_BROKEN:
+                coverage['diagnostic_scope'] = 'broken'
+            elif profile:
+                coverage['diagnostic_scope'] = 'published' if status.get('profile') else 'local'
+                status['profile'] = profile
+            elif conn is not None and conn.execute('SELECT 1 FROM results LIMIT 1').fetchone():
+                coverage['diagnostic_scope'] = 'ambiguous'
+            if conn is not None and profile:
+                total, = conn.execute('SELECT COUNT(DISTINCT proxy) FROM results WHERE profile=?',
+                                      (profile,)).fetchone()
+                coverage.update(rows_total=total, truncated=total > self.DIAGNOSTIC_ROWS)
+
+            def records():
+                for row in diagnostic_read.iter_latest(conn, profile, self.DIAGNOSTIC_ROWS):
+                    if row is None:
+                        coverage['skipped_invalid'] += 1
+                        continue
+                    coverage['sampled'] += 1
+                    if len(examples) < sample:
+                        examples.append(row)
+                    yield row
+
+            funnel, zero, losses = self.diagnostic_funnel(records(), status, lang)
+        if not profile or (not coverage['sampled'] and (coverage['rows_total'] or not status.get('published'))):
+            zero = None
+        return status, coverage, examples, funnel, zero, losses
 
     def diagnostic_funnel(self, rows=None, status=None, lang=None):
         """The run as counters, plus the one sentence that says what to do.
@@ -6770,21 +6805,20 @@ class App:
         """
         from . import diagnostics as diag
         rows = self.diagnostic_rows() if rows is None else rows
-        status = self.export_status() if status is None else status
+        status = self._diagnostic_status() if status is None else status
         funnel = diag.build_funnel(rows, status=status)
         zero = diag.explain_zero(funnel, lang=lang)
         losses = [{'stage': stage, 'code': code, 'count': count,
                    'title': diag.code_title(code, lang), 'action': diag.code_action(code, lang)}
                   for stage, code, count in funnel.losses()[:12]]
         return funnel, zero, losses
+
     def diagnostics_view(self, query=None):
         """Counters of the last run, and an action for every lost address."""
         from . import diagnostics as diag
         query = query or {}
         lang = str((query.get('lang') or [''])[0] or '')[:2] or None
-        rows = self.diagnostic_rows()
-        status = self.export_status()
-        funnel, zero, losses = self.diagnostic_funnel(rows, status, lang)
+        status, coverage, _, funnel, zero, losses = self._diagnostic_report(lang)
         known = []
         for code in {item['code'] for item in losses} | ({zero.code} if zero else set()):
             if not code or not diag.is_known_code(code):
@@ -6802,12 +6836,11 @@ class App:
             zero=zero.to_dict() if zero is not None else None,
             zero_text=zero.render(lang) if zero is not None else None,
             losses=losses, codes=known,
-            rows_total=len(rows), sampled=min(len(rows), self.DIAGNOSTIC_ROWS),
-            truncated=len(rows) > self.DIAGNOSTIC_ROWS,
+            **coverage,
             health=diag.health_report(
                 version=PRODUCT_VERSION, schema_version=self.schema_version(),
                 scope=dataclass_as_dict(self.snapshot_scope(status)),
-                profile=self.active_profile_id() or None,
+                profile=status.get('profile'), max_age_seconds=status.get('max_age_seconds'),
             ).to_dict(),
             environment=diag.local_environment(),
         )
@@ -6850,56 +6883,67 @@ class App:
         return sorted(needles)
 
     def diagnostics_bundle(self, payload):
-        """Preview, then save, the local diagnostic bundle. Never leaves the machine."""
+        """Save exactly the reviewed document, without rereading a changed profile."""
         from . import diagnostics as diag
         from . import sourcedesk
         payload = payload or {}
         action = str(payload.get('action') or 'preview')
-        rows = self.diagnostic_rows()
-        status = self.export_status()
-        funnel, zero, _losses = self.diagnostic_funnel(rows, status)
-        try:
-            bundle = diag.build_bundle(status=status, rows=rows, funnel=funnel, zero=zero)
-        except (diag.ActionableError, ValueError, TypeError) as exc:
-            raise ValueError('Не удалось собрать диагностический пакет: %s' % exc) from None
-        leaks = sourcedesk.find_secret_leaks(bundle.payload, self.diagnostic_needles())
-        if leaks:
-            # A live secret in the package is the one failure mode that must
-            # not produce a file.  The path is reported; the value is not.
-            raise ValueError('Пакет содержит секрет и не сохранён. Путь: %s'
-                             % ', '.join(sorted({path for path, _needle in leaks})))
-        text = bundle.to_json()
-        edited = payload.get('text')
-        if action == 'save':
-            if isinstance(edited, str) and edited.strip():
-                # The user may delete anything before saving.  What comes back
-                # is swept again, so an edit cannot smuggle a secret in either.
-                try:
-                    candidate = json.loads(edited)
-                except json.JSONDecodeError as exc:
-                    raise ValueError('Отредактированный пакет не является JSON: %s' % exc) from None
-                recheck = sourcedesk.find_secret_leaks(candidate, self.diagnostic_needles())
-                if recheck:
-                    raise ValueError('Отредактированный пакет содержит секрет; сохранение отменено.')
-                text = edited if edited.endswith('\n') else edited + '\n'
-            name = str(payload.get('name') or '').strip()
-            if not self.BUNDLE_NAME.fullmatch(name or ''):
-                raise ValueError('Имя файла пакета: латиница, цифры, «-», «_» или «.», оканчивается на .json.')
-            target = self.data/'diagnostics'/name
+        if action == 'save' and 'text' in payload:
+            text = payload['text']
+            if not isinstance(text, str) or not text.strip():
+                raise ValueError('Пустой диагностический пакет. Обновите предпросмотр.')
+
+            def unique_object(pairs):
+                obj = dict(pairs)
+                if len(obj) != len(pairs):
+                    raise ValueError
+                return obj
+
             try:
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(text, encoding='utf-8')
-            except OSError as exc:
-                raise ValueError('Не удалось записать пакет: %s' % exc) from None
-            return dict(saved=True, name=name, path=str(target), bytes=len(text.encode('utf-8')),
-                        redactions=[note.to_dict() for note in bundle.redactions],
-                        sample=bundle.sample_size, total=bundle.total_size,
-                        truncated=bundle.truncated, text=text, canary_clean=True)
-        return dict(saved=False, preview=bundle.preview(), text=text,
-                    redactions=[note.to_dict() for note in bundle.redactions],
-                    sample=bundle.sample_size, total=bundle.total_size,
-                    truncated=bundle.truncated, describe=bundle.describe(),
-                    canary_clean=True, canary_checked=len(self.diagnostic_needles()))
+                document = json.loads(text, object_pairs_hook=unique_object, parse_constant=_invalid_constant)
+            except (ValueError, RecursionError):
+                raise ValueError('Проверьте JSON в предпросмотре пакета.') from None
+            if not isinstance(document, dict):
+                raise ValueError('Диагностический пакет должен быть объектом JSON.')
+            if not text.endswith('\n'):
+                text += '\n'
+            rows = document.get('rows')
+            items = rows.get('items') if isinstance(rows, dict) else None
+            sampled = len(items) if isinstance(items, list) else 0
+            total = rows.get('total') if isinstance(rows, dict) else None
+            total = max(total, sampled) if type(total) is int else sampled
+            notes = []
+        else:
+            status, coverage, rows, funnel, zero, _ = self._diagnostic_report(sample=diag.DEFAULT_BUNDLE_SAMPLE)
+            try:
+                bundle = diag.build_bundle(status=status, rows=rows, row_total=coverage['rows_total'],
+                                           funnel=funnel, zero=zero)
+            except (diag.ActionableError, ValueError, TypeError) as exc:
+                raise ValueError('Не удалось собрать диагностический пакет: %s' % exc) from None
+            document = bundle.payload
+            text = bundle.to_json()
+            sampled, total = bundle.sample_size, bundle.total_size
+            notes = [note.to_dict() for note in bundle.redactions]
+
+        # Edits and server-generated previews pass the same check before any write.
+        needles = self.diagnostic_needles()
+        if sourcedesk.find_secret_leaks(document, needles):
+            raise ValueError('Пакет содержит секрет и не сохранён.')
+        response = dict(redactions=notes, sample=sampled, total=total, truncated=sampled < total,
+                        text=text, canary_clean=True, canary_checked=len(needles))
+        if action != 'save':
+            return dict(response, saved=False, preview=bundle.preview(), describe=bundle.describe())
+
+        name = str(payload.get('name') or '').strip()
+        if not self.BUNDLE_NAME.fullmatch(name):
+            raise ValueError('Имя файла пакета: латиница, цифры, «-», «_» или «.», оканчивается на .json.')
+        target = self.data/'diagnostics'/name
+        try:
+            with self.mutex:
+                core.atomic(target, text)
+        except OSError as exc:
+            raise ValueError('Не удалось записать пакет: %s' % exc) from None
+        return dict(response, saved=True, name=name, path=str(target), bytes=len(text.encode('utf-8')))
 
     # --- jobs --------------------------------------------------------
     #

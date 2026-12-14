@@ -8176,19 +8176,13 @@ def _cmd_backup_rebind(workbench, args):
 
 def _diagnose_inputs(workbench, args):
     """The pieces every diagnostic reads: stored rows, export status, source reports."""
-    profile = None
-    rows = []
-    conn = workbench.conn
-    latest = conn.execute('SELECT id FROM profiles ORDER BY created_at DESC LIMIT 1').fetchone()
-    if latest is not None:
-        profile = str(latest[0])
-        for (payload,) in conn.execute('SELECT payload FROM results WHERE profile=?',
-                                       (profile,)).fetchall():
-            try:
-                rows.append(json.loads(payload))
-            except (TypeError, ValueError):
-                continue
+    from . import diagnostic_read
+
     status = _diagnose_status(workbench)
+    conn = workbench.conn
+    profile = diagnostic_read.select_profile(conn, workbench.data, status)
+    latest = diagnostic_read.iter_latest(conn, profile) if profile else ()
+    rows = (row for row in latest if row is not None)
     sources = []
     report = Path(args.data) / 'sources-report.json'
     if report.is_file():
@@ -8196,39 +8190,37 @@ def _diagnose_inputs(workbench, args):
             sources.append(json.loads(report.read_text(encoding='utf-8')))
         except (OSError, ValueError):
             sources = []
-    return profile, rows, status, sources
+    return profile, rows, status or {}, sources
 
 
 def _diagnose_status(workbench):
-    """The status document of the current export generation.
-
-    `current.json` is a *pointer* -- a generation name and a manifest. The funnel
-    reads the run itself (`state`, `stop_reason`, `exported`, `checked`), which
-    lives in the generation's `status.json`; handing it the pointer made every
-    total empty and `explain_zero` answer "nothing to explain" for a run that had
-    measured nothing.
-    """
+    """Return {} before publication and None when the publication is broken."""
     exports = Path(workbench.data) / 'exports'
-    manifest = export_manifest(exports) or {}
-    generation = manifest.get('generation')
-    if isinstance(generation, str) and generation and '/' not in generation:
-        target = exports / 'generations' / generation / 'status.json'
-        if target.is_file():
-            try:
-                loaded = json.loads(target.read_text(encoding='utf-8'))
-                if isinstance(loaded, dict):
-                    return loaded
-            except (OSError, ValueError):
-                pass
-    legacy = exports / 'status.json'
-    if legacy.is_file():
-        try:
-            loaded = json.loads(legacy.read_text(encoding='utf-8'))
-            if isinstance(loaded, dict):
-                return loaded
-        except (OSError, ValueError):
-            pass
-    return {}
+    try:
+        manifest = export_manifest(exports)
+        if manifest:
+            target = export_file(exports, 'status.json', generation=manifest['generation'])
+        else:
+            # A compatibility copy can belong to a different generation.
+            if (exports / 'current.json').exists() or (exports / 'generations').is_dir():
+                return None
+            target = exports / 'status.json'
+            if not target.is_file():
+                return {}
+        status = json.loads(target.read_text(encoding='utf-8'))
+    except (OSError, ValueError, RecursionError):
+        return None
+    if not isinstance(status, dict):
+        return None
+    if manifest:
+        profile = status.get('profile')
+        if (not isinstance(profile, str) or not profile.strip()
+                or status.get('generation') not in (None, manifest['generation'])
+                or status.get('profile_id') not in (None, profile)
+                or manifest.get('profile') not in (None, profile)
+                or manifest.get('profile_id') not in (None, profile)):
+            return None
+    return status
 
 
 def _cmd_diagnose(workbench, args, action):
@@ -8242,9 +8234,22 @@ def _cmd_diagnose(workbench, args, action):
     action is a read; `bundle` writes a redacted file and says where.
     """
     from . import diagnostics
-    profile, rows, status, sources = _diagnose_inputs(workbench, args)
+    if action in ('', 'funnel', 'zero', 'bundle'):
+        # Pin profile selection, ranking and all payload batches to one snapshot.
+        with workbench.conn as conn:
+            conn.execute('BEGIN')
+            profile, rows, status, sources = _diagnose_inputs(workbench, args)
+            sample = []
+
+            def measurements():
+                for row in rows:
+                    if action == 'bundle' and len(sample) < diagnostics.DEFAULT_BUNDLE_SAMPLE:
+                        sample.append(row)
+                    yield row
+
+            funnel = diagnostics.build_funnel(measurements(), status=status, sources=sources)
     if action in ('', 'funnel'):
-        body = diagnostics.build_funnel(rows, status=status, sources=sources).to_dict()
+        body = funnel.to_dict()
         text = '\n'.join(
             [tr(f'Профиль: {profile or "—"}; состояние: {body.get("set_state") or "—"}; '
                 f'остановка: {body.get("stop_reason") or "—"}',
@@ -8254,7 +8259,6 @@ def _cmd_diagnose(workbench, args, action):
                for stage, value in (body.get('stages') or {}).items()])
         return emit(args, body, text)
     if action == 'zero':
-        funnel = diagnostics.build_funnel(rows, status=status, sources=sources)
         zero = diagnostics.explain_zero(funnel)
         # One shape either way: `zero` is the explanation or null, never a body
         # that changes type depending on the outcome.
@@ -8285,16 +8289,12 @@ def _cmd_diagnose(workbench, args, action):
             f'Здоровье: проверок {len(body.get("checks", []))}, проблем {len(problems)}',
             f'health: {len(body.get("checks", []))} checks, {len(problems)} problems'))
     if action == 'bundle':
-        funnel = diagnostics.build_funnel(rows, status=status, sources=sources)
         bundle = diagnostics.build_bundle(
             environment={'product': PRODUCT_NAME, 'version': PRODUCT_VERSION},
-            status=status, rows=rows, sources=sources, funnel=funnel,
+            status=status, rows=sample, row_total=funnel.entry(), sources=sources, funnel=funnel,
             zero=diagnostics.explain_zero(funnel))
         target = Path(args.data) / 'diagnostics' / 'bundle.json'
-        target.parent.mkdir(parents=True, exist_ok=True)
-        # `preview()` is the same document that `save()` would write, so the file
-        # on disk is exactly what the caller was shown before anything was kept.
-        atomic(target, json.dumps(bundle.preview(), ensure_ascii=False, indent=1, default=str))
+        atomic(target, bundle.to_json())
         return emit(args, {'path': str(target), 'redactions': bundle.redactions,
                            'schema_version': bundle.schema_version,
                            'sample_size': bundle.sample_size,

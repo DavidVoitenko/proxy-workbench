@@ -1576,6 +1576,7 @@ def build_bundle(*, environment: Mapping[str, Any] | None = None, status: Mappin
                  funnel: Funnel | None = None, job: Mapping[str, Any] | None = None,
                  control: ControlVerdict | None = None, zero: ZeroResult | None = None,
                  sample: int = DEFAULT_BUNDLE_SAMPLE, policy: Redaction = DEFAULT_REDACTION,
+                 row_total: int | None = None,
                  now: float | None = None, version: int = BUNDLE_SCHEMA_VERSION) -> DiagnosticBundle:
     """Assemble the local diagnostic bundle from already available data.
 
@@ -1587,6 +1588,8 @@ def build_bundle(*, environment: Mapping[str, Any] | None = None, status: Mappin
     if funnel is None:
         # Materialised above, so a generator of rows is not consumed twice.
         funnel = build_funnel(row_list, status=status, sources=sources, control=control)
+    # A caller with a precomputed funnel may retain just the preview rows.
+    total = max(len(row_list), row_total or 0)
     sampled = row_list[:max(sample, 0)]
     payload: dict[str, Any] = {
         'schema_version': version,
@@ -1607,11 +1610,11 @@ def build_bundle(*, environment: Mapping[str, Any] | None = None, status: Mappin
         payload['control'] = control.to_dict()
     if zero is not None:
         payload['zero_result'] = zero.to_dict()
-    payload['rows'] = {'total': len(row_list), 'sampled': len(sampled), 'items': sampled}
+    payload['rows'] = {'total': total, 'sampled': len(sampled), 'items': sampled}
     redacted, notes = redact_with_notes(payload, policy)
     return DiagnosticBundle(payload=redacted, redactions=notes, created_at=created_at,
-                            sample_size=len(sampled), total_size=len(row_list),
-                            truncated=len(sampled) < len(row_list))
+                            sample_size=len(sampled), total_size=total,
+                            truncated=len(sampled) < total)
 
 
 def local_environment() -> dict[str, Any]:

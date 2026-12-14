@@ -18668,6 +18668,8 @@ tbody tr:nth-child(even) td,
    new pages need, in the same voice as the rest of the file.
    --------------------------------------------------------------------------- */
 
+#diag-coverage { line-height: 1.55; margin: 10px 0; font-variant-numeric: tabular-nums; }
+
 .diag-zero {
   display: flex;
   flex-direction: column;

@@ -2782,13 +2782,14 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <div class="card-title">
           <div class="geo-title-wrap">
             <span class="code-editor-badge">DIAGNOSTICS</span>
-            <h2 data-i18n="diag.title">Why there is nothing to show</h2>
+            <h2 id="diag-heading" tabindex="-1" data-i18n="diag.title">Why there is nothing to show</h2>
           </div>
           <div class="catalog-head-meta">
             <button class="button light" id="diag-refresh" data-i18n="common.refresh">Refresh</button>
           </div>
         </div>
-        <p class="hint" data-i18n="diag.lead">Every address that entered the check and did not reach the result is counted here, with the stage it was lost at. Each line carries the one action that recovers it.</p>
+        <p class="hint" data-i18n="diag.lead">One latest measurement per address in the selected profile, including addresses that did not reach the export. Table filters do not apply.</p>
+        <p id="diag-coverage" role="status" hidden></p>
 
         <div id="diag-zero" class="diag-zero" hidden>
           <div class="card-title" style="margin:0;">
