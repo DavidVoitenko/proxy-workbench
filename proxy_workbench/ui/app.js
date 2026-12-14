@@ -965,6 +965,28 @@ const messages = {
     'results.copyCurl': 'cURL command',
     'results.copyPython': 'Python snippet',
     'results.copyJson': 'JSON object',
+    'recovery.rejected': 'Rejected by rules',
+    'recovery.other': 'Other rules',
+    'recovery.openRejected': 'Review rejections ({count})',
+    'recovery.whyRejected': 'Saved measurements did not meet the current rules. First reason per row — {reasons}.',
+    'recovery.active': 'Active filters',
+    'recovery.search': 'Search',
+    'recovery.protocol': 'Protocol',
+    'recovery.quick': 'Quick filter',
+    'recovery.hosting': 'Hosting',
+    'recovery.latency': '≤ {value} ms',
+    'recovery.remove': '{name} · {value} ×',
+    'recovery.threshold': 'Success {value} → at least one',
+    'recovery.reset': 'Clear filters, keep success threshold',
+    'recovery.undo': 'Undo filter change',
+    'recovery.noData': 'No saved profile yet. Open Scan to set up a check.',
+    'recovery.emptyCollection': 'No visible results for this collection in the current snapshot. Check its addresses in Sources.',
+    'recovery.emptyScope': 'The current scope contains no visible results before filters.',
+    'recovery.filters': 'Filters hid all {count} rows. Remove a filter above to review the matching rows.',
+    'recovery.view': 'Other statuses have matching rows.',
+    'recovery.reasons': 'First filter to exclude each row — {reasons}. Other filters may still apply.',
+    'recovery.status': 'After filtering — {statuses}.',
+    'recovery.showAll': 'Show all statuses ({count})',
     'regions.details': 'All countries and statuses',
     'regions.count': 'Addresses',
     'regions.share': 'Share',
@@ -2398,6 +2420,28 @@ const messages = {
     'results.copyCurl': 'Команда cURL',
     'results.copyPython': 'Код Python',
     'results.copyJson': 'JSON объект',
+    'recovery.rejected': 'Отклонены',
+    'recovery.other': 'Другие правила',
+    'recovery.openRejected': 'Разобрать отклонения ({count})',
+    'recovery.whyRejected': 'Сохранённые замеры не прошли действующие правила. Первая причина для каждой строки — {reasons}.',
+    'recovery.active': 'Активные фильтры',
+    'recovery.search': 'Поиск',
+    'recovery.protocol': 'Протокол',
+    'recovery.quick': 'Быстрый фильтр',
+    'recovery.hosting': 'Хостинг',
+    'recovery.latency': '≤ {value} мс',
+    'recovery.remove': '{name} · {value} ×',
+    'recovery.threshold': 'Успех {value} → хотя бы один',
+    'recovery.reset': 'Сбросить фильтры, сохранив порог успеха',
+    'recovery.undo': 'Отменить изменение фильтров',
+    'recovery.noData': 'Пока нет сохранённого профиля. Настроить проверку можно на вкладке «Проверка».',
+    'recovery.emptyCollection': 'В текущем снимке нет доступных результатов для этой коллекции. Посмотрите её адреса на вкладке «Источники».',
+    'recovery.emptyScope': 'В выбранной области нет доступных результатов ещё до применения фильтров.',
+    'recovery.filters': 'Фильтры скрыли все строки ({count}). Снимите одно из условий выше.',
+    'recovery.view': 'Подходящие строки есть в других статусах.',
+    'recovery.reasons': 'Первое ограничение для каждой строки — {reasons}. Могут действовать и другие условия.',
+    'recovery.status': 'После фильтрации — {statuses}.',
+    'recovery.showAll': 'Показать все статусы ({count})',
     'regions.details': 'Все страны и статусы',
     'regions.count': 'Адреса',
     'regions.share': 'Доля',
@@ -5778,6 +5822,131 @@ function renderResultsError(error) {
   if (retry) retry.onclick = () => loadResults();
 }
 
+const resultFilterDefaults = {
+  q: '', country: '', quick: '', protocol: 'all', min_anonymity: 'any',
+  max_latency: 0, hosting: '', min_success: '0'
+};
+const resultFilterFields = {
+  q: 'result-search', country: 'result-country', protocol: 'result-protocol',
+  min_anonymity: 'result-anon', max_latency: 'result-max-latency',
+  hosting: 'result-hosting', min_success: 'result-min'
+};
+let previousResultFilters = null;
+
+function filterContext(data) {
+  // Undo belongs to one scope and the exact controls left by the action.
+  return JSON.stringify([data?.generation, data?.profile, data?.collection, resultQuery(), activeResultChip()]);
+}
+
+function changeResultFilter(action) {
+  if (resultState.loading || !resultData) return;
+  const before = resultQuery();
+  const chip = activeResultChip();
+  let next = {...before, offset:0};
+  let nextChip = chip;
+  if (action === 'undo') {
+    if (!previousResultFilters || previousResultFilters.context !== filterContext(resultData)) return;
+    next = previousResultFilters.query;
+    nextChip = previousResultFilters.chip;
+    previousResultFilters = null;
+  } else {
+    if (action === 'all_rows') next.view = 'all';
+    else if (action === 'rejected') next.view = 'rejected';
+    else if (action === 'reset') {
+      next = {...next, ...resultFilterDefaults, min_success:before.min_success};
+      nextChip = 'all';
+    } else if (Object.hasOwn(resultFilterDefaults, action)) {
+      next[action] = resultFilterDefaults[action];
+      const chipKey = {fast:'max_latency', elite:'min_anonymity', socks5:'protocol'}[chip] || 'quick';
+      if (chipKey === action) nextChip = 'all';
+    } else return;
+  }
+  for (const [key, id] of Object.entries(resultFilterFields)) {
+    if (before[key] === next[key] || !$(id)) continue;
+    $(id).value = key === 'hosting' ? (next[key] === 'hide' ? 'exclude' : 'keep') : next[key];
+  }
+  if (before.country !== next.country) resultCountryComboboxInstance?.syncFromInput();
+  if (nextChip !== chip) {
+    document.querySelectorAll('#results-filter-chips .filter-chip').forEach(button => {
+      button.classList.toggle('active', button.dataset.filter === nextChip);
+    });
+  }
+  resultState.view = next.view;
+  offset = next.offset;
+  if (action !== 'undo') previousResultFilters = {query:before, chip, context:filterContext(resultData)};
+  clearTimeout(searchTimer);
+  loadResults();
+}
+
+function renderResultFilters(data) {
+  const summary = $('result-filter-summary');
+  const help = $('result-filter-help');
+  if (!summary || !help) return;
+  const query = resultQuery();
+  const usable = data && data.snapshot_state !== 'broken' && data.profile;
+  if (!usable || previousResultFilters?.context !== filterContext(data)) previousResultFilters = null;
+  const button = (action, text) => `<button class="button light chip" type="button" data-result-filter="${action}">${esc(text)}</button>`;
+  const selected = id => $(id)?.selectedOptions?.[0]?.textContent || $(id)?.value || '';
+  const caption = {
+    q: t('recovery.search'), country: t('col.country'), protocol: t('recovery.protocol'),
+    quick: t('recovery.quick'), max_latency: t('col.latency'), min_anonymity: t('col.anonymity'),
+    hosting: t('recovery.hosting'), min_success: t('col.success')
+  };
+  const labels = {
+    q: query.q.slice(0, 100), country: query.country, protocol: query.protocol.toUpperCase(),
+    quick: query.quick && t('filter.' + (query.quick === 'speed' ? 'withSpeed' : query.quick)),
+    max_latency: query.max_latency > 0 ? t('recovery.latency', {value:fmt(query.max_latency)}) : '',
+    min_anonymity: selected('result-anon'), hosting: selected('result-hosting'), min_success: selected('result-min')
+  };
+  const active = Object.keys(resultFilterDefaults).filter(key => key === 'min_success'
+    ? Number(query[key]) > 0 : query[key] !== resultFilterDefaults[key]);
+  const actions = active.map(key => button(key, key === 'min_success'
+    ? t('recovery.threshold', {value:labels[key]}) : t('recovery.remove', {name:caption[key], value:labels[key]})));
+  if (active.some(key => key !== 'min_success')) actions.push(button('reset', t('recovery.reset')));
+  if (previousResultFilters) actions.push(button('undo', t('recovery.undo')));
+  summary.innerHTML = usable && actions.length ? `<strong>${esc(t('recovery.active'))}</strong> ${actions.join(' ')}` : '';
+  summary.hidden = !summary.innerHTML;
+  const handle = event => {
+    const target = event.target.closest('[data-result-filter]');
+    if (target) changeResultFilter(target.dataset.resultFilter);
+  };
+  summary.onclick = help.onclick = handle;
+  const stats = data?.filter_stats;
+  const counts = data?.counts || {};
+  const messages = [];
+  if (data?.view === 'rejected' && data.total && stats) {
+    const reasons = Object.entries(stats.rejected).filter(([, count]) => count > 0)
+      .map(([key, count]) => (caption[key] || t('recovery.other')) + ' · ' + fmt(count));
+    messages.push(esc(t('recovery.whyRejected', {reasons:reasons.join(', ')})));
+  } else if (data && !data.total) {
+    if (data.snapshot_state === 'broken') messages.push(esc(t('results.snapshotBroken')));
+    else if (!data.profile) messages.push(esc(t('recovery.noData')));
+    else if (stats && !stats.in_scope) {
+      messages.push(esc(t(data.collection ? 'recovery.emptyCollection' : 'recovery.emptyScope')));
+    } else if (stats) {
+      const byView = counts.all > 0;
+      messages.push(esc(t(byView ? 'recovery.view' : 'recovery.filters', {count:fmt(stats.in_scope)})));
+      const blockers = Object.entries({...stats.hidden, ...(data.view === 'fresh' ? stats.rejected : {})})
+        .filter(([key, count]) => count > 0 && caption[key] && active.includes(key));
+      if (blockers.length) {
+        const parts = blockers.map(([key, count]) => caption[key] + ' · ' + fmt(count));
+        messages.push(esc(t('recovery.reasons', {reasons:parts.join(', ')})));
+      }
+      if (byView) {
+        const statuses = ['fresh','stale','failed','unknown','rejected'].filter(key => counts[key] > 0)
+          .map(key => t(key === 'rejected' ? 'col.rejected' : 'view.' + key) + ' · ' + fmt(counts[key]));
+        messages.push(esc(t('recovery.status', {statuses:statuses.join(', ')})));
+        if (counts.rejected && data.view !== 'rejected') {
+          messages.push(button('rejected', t('recovery.openRejected', {count:fmt(counts.rejected)})));
+        }
+        if (data.view !== 'all') messages.push(button('all_rows', t('recovery.showAll', {count:fmt(counts.all)})));
+      }
+    }
+  }
+  help.innerHTML = messages.map(line => `<div>${line}</div>`).join('');
+  help.hidden = !messages.length;
+}
+
 const regionBuckets = ['fresh', 'stale', 'failed', 'unknown', 'rejected'];
 
 function renderCountryDistribution(data) {
@@ -5906,6 +6075,7 @@ function renderResults(data) {
   if ($('page-number')) $('page-number').textContent = t('results.pageStatus', {page:fmt(curPage), pages:fmt(totalPages), total:fmt(total)});
   const copyTitle = esc(t('results.copyProxy') || 'Copy proxy address');
 
+  renderResultFilters(data);
   // Country distribution bar
   renderCountryDistribution(data);
 
@@ -6082,7 +6252,8 @@ function setResultsLoading(loading) {
     table.inert = loading;
     table.setAttribute('aria-busy', String(loading));
   }
-  for (const id of ['selection-action-bar', 'copy-page', 'country-distribution-card']) {
+  for (const id of ['selection-action-bar', 'copy-page', 'country-distribution-card',
+                    'result-filter-summary', 'result-filter-help']) {
     if ($(id)) $(id).inert = loading || !resultData;
   }
   if ($('refresh-results')) $('refresh-results').disabled = loading;
@@ -6111,7 +6282,7 @@ async function loadResults() {
   pendingLoadResults = false;
   setResultsLoading(true);
   try {
-    const params = {...resultQuery(), regions: '1'};
+    const params = {...resultQuery(), regions: '1', explain: '1'};
     const matrix = $('matrix-panel');
     if (matrix && !matrix.classList.contains('hidden')) {
       params.matrix = '1';
@@ -6142,6 +6313,9 @@ async function loadResults() {
     resultTargets = [];
     resultState.digest = '';
     renderCountryDistribution(null);
+    for (const id of ['result-filter-summary','result-filter-help']) {
+      if ($(id)) $(id).hidden = true;
+    }
     for (const id of ['result-total', 'page-number', 'result-context', 'matrix-note']) {
       if ($(id)) $(id).textContent = '';
     }
@@ -7724,7 +7898,14 @@ function renderViewTabs(data) {
 
 function renderFreshnessBadge(row) {
   const fresh = String(row.freshness || 'fresh');
-  const label = t(fresh === 'rejected' ? 'col.rejected' : 'view.' + fresh) || fresh;
+  const rule = {
+    E_SCOPE_PROTOCOL:'recovery.protocol', E_SCOPE_HOSTING:'recovery.hosting',
+    E_STATE_ANONYMITY:'col.anonymity', E_STATE_LATENCY:'col.latency',
+    E_STATE_MIN_SUCCESS:'col.success'
+  };
+  const label = fresh === 'rejected'
+    ? t('col.rejected') + ' · ' + t(rule[row.admission_reason] || 'recovery.other')
+    : t('view.' + fresh);
   return `<span class="freshness-badge freshness-${esc(fresh)}" title="${esc(t('code.title') + ': ' + (row.admission_reason || 'OK'))}">${esc(label)}</span>`;
 }
 

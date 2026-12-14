@@ -7721,6 +7721,32 @@ details[open] .target-accordion-chevron {
 .country-bar-wrap.thin-bar .country-bar-stats {
   flex-wrap: wrap;
 }
+#result-filter-summary:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+#result-filter-summary .button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#result-filter-help:not([hidden]) {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+#result-filter-summary[hidden],
+#result-filter-help[hidden] {
+  display: none;
+}
+
 #region-details summary {
   cursor: pointer;
   font-size: 12px;

@@ -806,6 +806,7 @@
             <button type="button" class="view-tab active" data-view="fresh" aria-pressed="true"><span data-i18n="view.fresh">Fresh</span> <span class="view-count">0</span></button>
             <button type="button" class="view-tab" data-view="stale" aria-pressed="false"><span data-i18n="view.stale">Expired</span> <span class="view-count">0</span></button>
             <button type="button" class="view-tab" data-view="failed" aria-pressed="false"><span data-i18n="view.failed">Failed</span> <span class="view-count">0</span></button>
+            <button type="button" class="view-tab" data-view="rejected" aria-pressed="false"><span data-i18n="recovery.rejected">Rejected by rules</span> <span class="view-count">0</span></button>
             <button type="button" class="view-tab" data-view="unknown" aria-pressed="false"><span data-i18n="view.unknown">Unknown</span> <span class="view-count">0</span></button>
             <button type="button" class="view-tab" data-view="all" aria-pressed="false"><span data-i18n="view.all">All</span> <span class="view-count">0</span></button>
           </div>
@@ -989,6 +990,9 @@
           </div>
         </div>
       </div>
+
+      <div id="result-filter-summary" class="button-row" hidden></div>
+      <div id="result-filter-help" class="hint" role="status" hidden></div>
 
       <!-- Export status feedback note -->
       <div id="export-note" class="export-note" style="margin-bottom: 6px; font-size: 11px;"></div>

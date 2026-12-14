@@ -189,7 +189,7 @@ RECOVERABLE_OPS = frozenset({'tag', 'untag', 'note', 'favorite', 'unfavorite', '
 BULK_OPS = frozenset({'recheck', 'export', 'copy', 'tag', 'untag', 'note', 'favorite',
                       'unfavorite', 'exclude', 'include', 'denylist'})
 BULK_SCOPES = frozenset({'page', 'selected', 'all_matching'})
-RESULT_VIEWS = ('fresh', 'stale', 'failed', 'unknown', 'all')
+RESULT_VIEWS = ('fresh', 'stale', 'failed', 'rejected', 'unknown', 'all')
 # Freshness buckets.  ``rejected`` exists only inside the "all" view: a row
 # that is neither fresh, expired, failed nor time-unknown was simply filtered
 # out by the current policy, and saying "failed" about it would be a lie.
@@ -509,7 +509,7 @@ def digest_of(*parts):
 
 
 def freshness_of(verdict, row):
-    """One of the four user-facing freshness buckets for one row."""
+    """Classify a saved row by measurement state and policy outcome."""
     reason = verdict.reason_code
     if verdict.time_state in (admission.TIME_UNKNOWN, admission.CLOCK_ROLLBACK) or (
             verdict.observation_state == admission.OBSERVATION_MISSING):
@@ -2569,19 +2569,6 @@ class App:
             with self.writable_connection() as conn:
                 yield conn
 
-    def collection_scope(self, plan):
-        """Addresses of the collection this plan is about, or None for all."""
-        wanted = plan.get('collection')
-        if not wanted:
-            return None
-        conn = self.read_connection()
-        if conn is None:
-            return frozenset()
-        try:
-            return frozenset(row[1] for row in self.collection_member_rows(conn, wanted))
-        finally:
-            conn.close()
-
     # -- service catalog ---------------------------------------------
     #
     # The catalog is a shipped manifest with an id, a version, a maintainer and
@@ -2927,7 +2914,13 @@ class App:
         # A collection that does not exist is refused, not answered with an
         # empty table: an empty table would read as "nothing passed here".
         if parsed['collection']:
-            self.collections({'selected': [parsed['collection']]})
+            conn = self.read_connection()
+            if conn is not None:
+                try:
+                    if self.collection_row(conn, parsed['collection']) is None:
+                        raise ValueError(f"Коллекция не найдена: {parsed['collection']}")
+                finally:
+                    conn.close()
         snapshot = self.snapshot()
         status = self.export_status(snapshot)
         published = bool(status.get('published')) and status.get('state') != 'error'
@@ -3037,7 +3030,8 @@ class App:
             return {}
         return cfg if isinstance(cfg, dict) else {}
 
-    def scoped_rows(self, plan, *, limit=None, offset=0, counts=None, include_samples=False, regions=None):
+    def scoped_rows(self, plan, *, limit=None, offset=0, counts=None, include_samples=False,
+                    regions=None, filter_stats=None):
         """One ordered window and the full matching total, optionally counting every view.
 
         Bulk operations still request the complete scope by omitting the window.
@@ -3076,7 +3070,7 @@ class App:
 
             def candidates():
                 nonlocal seen
-                for row, verdict, bucket in self._result_matches(conn, plan, policy, counts):
+                for row, verdict, bucket in self._result_matches(conn, plan, policy, counts, filter_stats):
                     seen += 1
                     if regions is not None:
                         # The active view is already applied, the page is not.
@@ -3134,12 +3128,22 @@ class App:
         finally:
             conn.close()
 
-    def _result_matches(self, conn, plan, policy, counts):
+    def _result_matches(self, conn, plan, policy, counts, filter_stats=None):
         """Classify once, counting across tabs before applying the active view."""
         status = plan.get('status') or {}
         scope, access = self.snapshot_scope(status), self.snapshot_access()
-        members = self.collection_scope(plan)
+        collection = plan.get('collection')
         excluded = frozenset(str(item.get('proxy')) for item in self.scope_exclusion_rows())
+        hidden = None
+        if filter_stats is not None:
+            hidden = filter_stats['hidden']
+            controls = {
+                'E_SCOPE_PROTOCOL': 'protocol',
+                'E_SCOPE_HOSTING': 'hosting',
+                'E_STATE_ANONYMITY': 'min_anonymity',
+                'E_STATE_LATENCY': 'max_latency',
+                'E_STATE_MIN_SUCCESS': 'min_success',
+            }
         now = time.time()
         # Preserve the fresh view's SQL predicate (including legacy rows
         # without min_target_reliability) without discarding other tabs' rows.
@@ -3149,10 +3153,23 @@ class App:
             eligibility_sql = ("json_extract(payload,'$.min_target_reliability')>0 AND "
                                "json_extract(payload,'$.min_target_reliability')+1e-12>=?")
             params.insert(0, plan['min_success'])
-        sql = 'SELECT payload, ' + eligibility_sql + ' FROM results WHERE profile=?'
+        # Restrict the SQL sort and payload decoding to members of this list.
+        # Read membership in the same transaction as the measurements. Legacy
+        # results have no endpoint key and still match by canonical address.
+        members = None
+        if collection and 'endpoint_id' in schema.columns(conn, 'results'):
+            sql = ('SELECT payload, ' + eligibility_sql + ', e.canonical FROM results '
+                   'JOIN membership m ON m.endpoint_id = results.endpoint_id '
+                   'JOIN endpoints e ON e.id = m.endpoint_id AND e.canonical = results.proxy '
+                   'WHERE profile=? AND m.collection_id=?')
+            params.append(collection)
+        else:
+            sql = 'SELECT payload, ' + eligibility_sql + ', NULL FROM results WHERE profile=?'
+            if collection:
+                members = frozenset(row[1] for row in self.collection_member_rows(conn, collection))
         if plan['sort'] != 'recommended':
             sql += ' ORDER BY ' + plan['order']
-        for payload, eligible in conn.execute(sql, params):
+        for payload, eligible, canonical in conn.execute(sql, params):
             if not eligible and counts is None:
                 continue
             try:
@@ -3160,17 +3177,24 @@ class App:
             except (TypeError, ValueError):
                 continue
             proxy = row.get('proxy', '')
+            if canonical is not None and proxy != canonical:
+                continue
             if plan['visible'] is not None and proxy not in plan['visible']:
                 continue
             if (members is not None and proxy not in members) or proxy in excluded:
                 continue
-            if not self.matches_filters(plan, row, policy):
+            if filter_stats is not None:
+                filter_stats['in_scope'] += 1
+            if not self.matches_filters(plan, row, policy, hidden):
                 continue
             verdict = admission.admit(row, scope, access, policy, now, published_at=status.get('generated_at'))
             bucket = freshness_of(verdict, row)
+            if filter_stats is not None and bucket == FRESHNESS_REJECTED:
+                # Only the actual first policy rejection counts. Failed, stale
+                # and time-unknown observations have their own tabs.
+                filter_stats['rejected'][controls.get(verdict.reason_code, 'other')] += 1
             if counts is not None:
                 counts[bucket] = counts.get(bucket, 0) + 1
-                # Policy rejections have no separate tab but are visible in All.
                 counts['all'] += 1
             if eligible and plan['view'] in ('all', bucket):
                 yield row, verdict, bucket
@@ -3180,23 +3204,33 @@ class App:
         code = country.strip().upper() if isinstance(country, str) and country.isascii() else ''
         return code if geoip.COUNTRY_CODE.fullmatch(code) else None
 
-    def matches_filters(self, plan, row, policy):
-        """Filters shared by every freshness view."""
+    def matches_filters(self, plan, row, policy, hidden=None):
+        """Apply shared filters in order, optionally counting only the first miss."""
         proxy = row.get('proxy', '')
         if plan['search'] and plan['search'] not in proxy.lower():
+            if hidden is not None:
+                hidden['q'] += 1
             return False
-        if plan['quick'] == 'clean' and core.reputation_status(row) != 'clean':
-            return False
-        if plan['quick'] == 'speed':
+        quick = plan['quick']
+        if quick == 'speed':
             speed = row.get('speed') if isinstance(row.get('speed'), dict) else {}
             speed_mbps = speed.get('mbps', row.get('mbps'))
-            if not (speed_mbps is not None and speed_mbps > 0):
-                return False
-        if plan['quick'] == 'http' and core.proxy_protocol(proxy) not in ('http', 'https'):
+            quick_match = speed_mbps is not None and speed_mbps > 0
+        elif quick == 'http':
+            quick_match = core.proxy_protocol(proxy) in ('http', 'https')
+        elif quick == 'clean':
+            quick_match = core.reputation_status(row) == 'clean'
+        else:
+            quick_match = True
+        if not quick_match:
+            if hidden is not None:
+                hidden['quick'] += 1
             return False
         if plan['countries']:
             country = self.region_code(core.row_country(row, policy.country_of))
             if country not in plan['countries']:
+                if hidden is not None:
+                    hidden['country'] += 1
                 return False
             row['country'] = country
         return True
@@ -3212,6 +3246,10 @@ class App:
         plan = self.result_plan(query)
         scope = dict(collection=plan['collection'], measured_collection=plan.get('measured_collection') or '')
         regions = {} if query.get('regions') == ['1'] else None
+        if query.get('explain') == ['1']:
+            scope['filter_stats'] = dict(
+                in_scope=0, hidden=dict(q=0, quick=0, country=0),
+                rejected=dict(protocol=0, hosting=0, min_anonymity=0, max_latency=0, min_success=0, other=0))
         if not plan['profile'] or not plan['available']:
             if regions is not None:
                 scope['regions'] = []
@@ -3225,7 +3263,8 @@ class App:
         counts = {}
         with_matrix = query.get('matrix') == ['1']
         window, total, _, cfg = self.scoped_rows(plan, offset=plan['offset'], limit=plan['limit'],
-                                                  counts=counts, include_samples=with_matrix, regions=regions)
+                                                  counts=counts, include_samples=with_matrix, regions=regions,
+                                                  filter_stats=scope.get('filter_stats'))
         if regions is not None:
             scope['regions'] = sorted(regions.values(),
                                       key=lambda r: (-r['total'], r['country'] is None, r['country']))
