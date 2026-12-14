@@ -25,6 +25,7 @@ The format follows Keep a Changelog and semantic versioning.
 - Importing an unknown collection ID keeps it visible for the next save. Settings exports include manual source edits, and migration preserves paused custom sources from older files.
 - Saving a result view under its existing name immediately selects the updated view. The picker clears the selection after deletion and disables Delete until another view is selected.
 - The Results column picker now lists all 15 columns, restores saved choices and fits narrow screens.
+- The desktop UI and local APIs bind directly to the numeric loopback address, avoiding startup delays when reverse DNS is unavailable.
 - Missing history no longer looks like a successful check or ranks ahead of measured results. Telegram links preserve the address and port for IPv6 results.
 - Published check totals remain available when the current snapshot loses eligible rows.
 

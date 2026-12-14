@@ -16,7 +16,7 @@ import os
 import threading
 import time
 from contextlib import closing, contextmanager, suppress
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 import secrets
 import sqlite3
@@ -33,6 +33,7 @@ from . import proxytool as core
 from .maintenance import clear_runtime, exclusive_lock
 from .reputation import Denylist, normalize_zones
 from . import anonymity
+from .local_network import LocalHTTPServer
 from . import api
 from . import apikeys
 from . import core as admission
@@ -5768,7 +5769,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def make_server(data, port=0, *, execute_jobs=False):
-    server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
+    server = LocalHTTPServer(('127.0.0.1', port), Handler)
     server.daemon_threads = True
     try:
         server.app = App(data, execute_jobs=execute_jobs)

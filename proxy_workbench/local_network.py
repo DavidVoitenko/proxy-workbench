@@ -1,6 +1,20 @@
 """Read the local routing choice without hostname DNS or network traffic."""
 import ipaddress
 import socket
+from http.server import ThreadingHTTPServer
+from socketserver import TCPServer
+
+
+class LocalHTTPServer(ThreadingHTTPServer):
+    """Serve the desktop endpoints without reverse DNS on the loopback address."""
+
+    def server_bind(self):
+        if self.server_address[0] != '127.0.0.1':
+            return super().server_bind()
+        # HTTPServer normally calls getfqdn() after bind. A local UI already
+        # knows its numeric address and must not wait on a network resolver.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 def route_addresses():

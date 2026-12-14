@@ -7,10 +7,24 @@ import threading
 import unittest
 from unittest import mock
 
-from proxy_workbench import api
+from proxy_workbench import api, gui
 
 
 class ApiLifecycleTests(unittest.TestCase):
+    def test_loopback_servers_start_without_reverse_dns(self):
+        for factory in (gui.make_server, api.make_api_server, api.make_control_api):
+            with self.subTest(factory=factory.__name__), tempfile.TemporaryDirectory() as folder:
+                with mock.patch.object(socket, 'getfqdn', side_effect=AssertionError('unexpected DNS')):
+                    server = factory(Path(folder), port=0)
+                try:
+                    self.assertEqual(server.server_address, ('127.0.0.1', server.server_port))
+                    self.assertGreater(server.server_port, 0)
+                    self.assertEqual(server.server_name, '127.0.0.1')
+                finally:
+                    if hasattr(server, 'app'):
+                        server.app.close()
+                    server.server_close()
+
     def test_legacy_refusal_drains_a_fragmented_body_before_closing(self):
         with tempfile.TemporaryDirectory() as folder:
             server = api.make_api_server(Path(folder), port=0)
@@ -57,7 +71,7 @@ class ApiLifecycleTests(unittest.TestCase):
                 home = Path(folder)
                 manager = api.key_manager(home)
                 with mock.patch.object(api, 'key_manager', return_value=manager), \
-                        mock.patch.object(api.ThreadingHTTPServer, 'server_bind', side_effect=OSError('busy')):
+                        mock.patch.object(api.LocalHTTPServer, 'server_bind', side_effect=OSError('busy')):
                     with self.assertRaises(OSError):
                         factory(home, port=0)
                 with self.assertRaises(sqlite3.ProgrammingError):

@@ -45,12 +45,13 @@ import time
 from collections import OrderedDict, deque
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 from urllib.parse import parse_qs, urlsplit
 
 from .branding import PRODUCT_NAME, PRODUCT_VERSION
+from .local_network import LocalHTTPServer
 from .i18n import tr
 from . import apikeys
 
@@ -2011,7 +2012,7 @@ class ApiV1:
                 finally:
                     response.stream.close()
 
-        server = ThreadingHTTPServer((self.config.host, self.config.port), Handler)
+        server = LocalHTTPServer((self.config.host, self.config.port), Handler)
         server.daemon_threads = True
         if self.config.tls_cert:
             try:

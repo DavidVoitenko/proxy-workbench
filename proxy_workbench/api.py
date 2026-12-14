@@ -28,11 +28,12 @@ import secrets as random_source
 import sqlite3
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from . import anonymity
+from .local_network import LocalHTTPServer
 from . import apikeys
 from . import apiv1
 from . import core
@@ -4603,7 +4604,7 @@ def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=Tr
             return self.send_json(200, body, headers=notice)
 
     try:
-        server = ThreadingHTTPServer((host, port), Handler)
+        server = LocalHTTPServer((host, port), Handler)
     except BaseException:
         if manager is not None:
             manager.conn.close()
