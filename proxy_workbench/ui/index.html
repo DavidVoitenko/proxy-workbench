@@ -1211,13 +1211,21 @@
         </div>
 
         <!-- Compact Pagination Footer -->
-        <div class="pagination compact-pagination">
+        <div class="pagination compact-pagination" id="result-pagination">
           <div class="result-total-pill" id="result-total">0 matching</div>
           <div class="pagination-nav">
-            <button class="button light nav-page-btn" id="prev" disabled aria-label="Previous page">←</button>
-            <div class="page-badge" id="page-number">1 / 1</div>
-            <button class="button light nav-page-btn" id="next" disabled aria-label="Next page">→</button>
+            <button type="button" class="button light nav-page-btn" id="result-first" disabled aria-label="First" data-i18n-aria-label="col.first" data-i18n-title="col.first">«</button>
+            <button type="button" class="button light nav-page-btn" id="prev" disabled aria-label="Previous page" data-i18n-aria-label="col.prev" data-i18n-title="col.prev">←</button>
+            <span class="page-badge" id="page-number" role="status">1 / 1</span>
+            <button type="button" class="button light nav-page-btn" id="next" disabled aria-label="Next page" data-i18n-aria-label="col.next" data-i18n-title="col.next">→</button>
+            <button type="button" class="button light nav-page-btn" id="result-last" disabled aria-label="Last" data-i18n-aria-label="col.last" data-i18n-title="col.last">»</button>
           </div>
+          <form id="result-page-jump" hidden>
+            <label for="result-page-input" data-i18n="results.pageJump">Go to page</label>
+            <input id="result-page-input" type="text" inputmode="numeric" enterkeyhint="go" maxlength="16" spellcheck="false" autocomplete="off" aria-describedby="page-number result-page-error">
+            <button type="submit" class="button light chip" id="result-page-go" data-i18n="results.pageGo">Go</button>
+          </form>
+          <span id="result-page-error" role="alert" hidden></span>
         </div>
       </section>
 

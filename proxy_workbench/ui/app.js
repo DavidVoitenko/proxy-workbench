@@ -258,6 +258,9 @@ const messages = {
     'results.groupData': 'Data & Tables',
     'results.groupProtocols': 'By Protocol',
     'results.groupClients': 'Client Configs',
+    'results.pageJump': 'Go to page',
+    'results.pageGo': 'Go',
+    'results.pageInvalid': 'Enter a whole page number from 1 to {pages}.',
     'results.pageStatus': 'Page {page} of {pages} ({total} proxies)',
     'results.copied': 'Copied',
     'results.copyProxy': 'Copy proxy address',
@@ -2272,6 +2275,9 @@ const messages = {
     'results.groupData': 'Данные и таблицы',
     'results.groupProtocols': 'По протоколам',
     'results.groupClients': 'Конфигурации клиентов',
+    'results.pageJump': 'На страницу',
+    'results.pageGo': 'Перейти',
+    'results.pageInvalid': 'Введите целый номер страницы от 1 до {pages}.',
     'results.pageStatus': 'Страница {page} из {pages} ({total} прокси)',
     'results.copied': 'Скопировано',
     'results.copyProxy': 'Скопировать адрес прокси',
@@ -8109,9 +8115,13 @@ function renderResults(data) {
     }
   }
   if ($('result-total')) $('result-total').textContent = t('results.total', {count:fmt(total)});
-  const curPage = Math.floor(start / 50) + 1;
-  const totalPages = Math.max(1, Math.ceil(total / 50));
-  if ($('page-number')) $('page-number').textContent = t('results.pageStatus', {page:fmt(curPage), pages:fmt(totalPages), total:fmt(total)});
+  const curPage = Math.floor(start / resultPageSize) + 1;
+  const totalPages = Math.max(1, Math.ceil(total / resultPageSize));
+  const badge = $('page-number');
+  if (badge) {
+    badge.textContent = fmt(curPage) + ' / ' + fmt(totalPages);
+    badge.setAttribute('aria-label', t('results.pageStatus',{page:fmt(curPage),pages:fmt(totalPages),total:fmt(total)}));
+  }
   const copyTitle = esc(t('results.copyProxy') || 'Copy proxy address');
 
   updateRankingTools(data);
@@ -8633,6 +8643,73 @@ function setupCheckLog() {
 let pendingLoadResults = false;
 let resultRevision = 0;
 
+const resultPageSize = 50;
+
+function setupResultPages() {
+  const jump = $('result-page-jump'), input = $('result-page-input'), error = $('result-page-error');
+  if (!jump || !input || !error) return;
+
+  function clearError() {
+    input.setAttribute('aria-invalid','false');
+    error.hidden = true;
+    error.textContent = '';
+  }
+  function navigate(number) {
+    if (resultState.loading || !resultData || !resultData.total) return;
+    const pages = Math.ceil(resultData.total / resultPageSize);
+    if (!Number.isSafeInteger(number) || number < 1 || number > pages) {
+      input.setAttribute('aria-invalid','true');
+      error.textContent = t('results.pageInvalid',{pages:fmt(pages)});
+      error.hidden = false;
+      input.focus();
+      input.select();
+      return;
+    }
+    clearError();
+    input.value = '';
+    const target = (number - 1) * resultPageSize;
+    if (target === resultData.offset) return;
+    offset = target;
+    return loadResults({pageChange:true});
+  }
+  input.oninput = clearError;
+  input.onkeydown = event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      input.value = '';
+      clearError();
+    }
+  };
+  jump.onsubmit = event => {
+    event.preventDefault();
+    const text = input.value.trim();
+    return navigate(/^\d+$/.test(text) ? Number(text) : NaN);
+  };
+  $('result-first').onclick = () => navigate(1);
+  $('prev').onclick = () => navigate(Math.floor(offset / resultPageSize));
+  $('next').onclick = () => navigate(Math.floor(offset / resultPageSize) + 2);
+  $('result-last').onclick = () => navigate(Math.ceil((resultData?.total || 0) / resultPageSize));
+}
+
+function syncResultPages(loading) {
+  const total = resultData?.total || 0;
+  const start = resultData?.offset || 0;
+  const single = total <= resultPageSize;
+  for (const id of ['result-first','prev']) if ($(id)) $(id).disabled = loading || !start;
+  for (const id of ['result-last','next']) if ($(id)) $(id).disabled = loading || start + resultPageSize >= total;
+  if ($('result-page-go')) $('result-page-go').disabled = loading || single;
+  const input = $('result-page-input');
+  if (!input) return;
+  input.disabled = loading || single;
+  if (loading) return;
+  $('result-page-jump').hidden = single;
+  $('result-page-error').hidden = true;
+  $('result-page-error').textContent = '';
+  input.setAttribute('aria-invalid','false');
+  input.value = '';
+  input.placeholder = String(Math.floor(start / resultPageSize) + 1);
+}
+
 function setResultsLoading(loading) {
   resultState.loading = loading;
   if (loading && $('target-health-dialog')?.open) $('target-health-dialog').dispatchEvent(new Event('resultschange'));
@@ -8646,8 +8723,7 @@ function setResultsLoading(loading) {
     if ($(id)) $(id).inert = loading || !resultData;
   }
   if ($('refresh-results')) $('refresh-results').disabled = loading;
-  if ($('prev')) $('prev').disabled = loading || !resultData || offset === 0;
-  if ($('next')) $('next').disabled = loading || offset + 50 >= (resultData?.total || 0);
+  syncResultPages(loading);
 }
 
 function scheduleResults() {
@@ -8660,7 +8736,7 @@ function scheduleResults() {
   searchTimer = setTimeout(loadResults, 150);
 }
 
-async function loadResults() {
+async function loadResults({pageChange = false} = {}) {
   clearTimeout(searchTimer);
   const revision = ++resultRevision;
   if (resultBusy) {
@@ -8686,7 +8762,7 @@ async function loadResults() {
     if (revision !== resultRevision) return;
     if (params.offset && params.offset >= data.total) {
       // Only a current response may correct the page. A zero total needs no retry.
-      params.offset = Math.max(0, Math.floor((data.total - 1) / 50) * 50);
+      params.offset = Math.max(0, Math.floor((data.total - 1) / resultPageSize) * resultPageSize);
       if (data.total > 0) {
         data = await requestPage();
         if (revision !== resultRevision) return;
@@ -8694,11 +8770,14 @@ async function loadResults() {
     }
     offset = data.total ? params.offset : 0;
     resultTargets = data.targets || [];
+    const wrapper = $('result-table')?.parentElement;
+    if (wrapper && resultData?.offset !== offset) wrapper.scrollTop = 0;
     resultData = {...data, offset};
     resultState.digest = data.scope_digest || '';
     syncSelectionScope(resultState.digest);
     renderViewTabs(data);
     renderResults(resultData);
+    if (pageChange && wrapper) wrapper.scrollIntoView({block:'nearest',inline:'nearest'});
     if (params.matrix && !matrix.classList.contains('hidden')) renderMatrix(resultData);
   } catch (error) {
     if (revision !== resultRevision) return;
@@ -10376,8 +10455,7 @@ if ($('copy-api')) {
   };
 }
 
-if ($('prev')) $('prev').onclick = () => { offset = Math.max(0, offset - 50); loadResults(); };
-if ($('next')) $('next').onclick = () => { offset += 50; loadResults(); };
+setupResultPages();
 function bindCodeEditor(textareaId, gutterId, counterId) {
   const textarea = $(textareaId);
   const gutter = $(gutterId);

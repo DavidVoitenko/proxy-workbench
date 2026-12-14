@@ -3390,6 +3390,10 @@ class App:
             if policy.exclude_hosting:
                 policy = dataclasses.replace(policy, hosting_of=lambda proxy: core.is_hosting(proxy, provider_of))
             ranked = plan['sort'] == 'recommended' and limit != 0
+            # A shallow heap is already bounded. For deep offsets keep
+            # measurements in SQLite until the page's exact rowids are known.
+            defer_rows = (ranked and not current_file and offset >= PAGE_SIZE_MAX
+                          and limit is not None and 0 < limit <= PAGE_SIZE_MAX and self._has_result_rowid(conn))
             page_sources = not ranked and not current_file and limit is not None and 0 < limit <= PAGE_SIZE_MAX
             full_sources = not ranked and not current_file and not page_sources
             source_keys = self.source_keys(conn, plan['profile']) if limit != 0 and full_sources else {}
@@ -3402,7 +3406,7 @@ class App:
             def candidates():
                 nonlocal seen
                 matches = self._result_matches(conn, plan, policy, counts, filter_stats,
-                                               detail_tokens=detail_tokens and not current_file)
+                                               detail_tokens=detail_tokens and not current_file, keep_rowids=defer_rows)
                 for row, verdict, bucket in matches:
                     if current_file or file_info is not None:
                         allowed = verdict.admitted and row.get('proxy') in plan['snapshot'].admitted
@@ -3440,7 +3444,8 @@ class App:
             window = candidates()
             if ranked:
                 window = self._recommended_window(conn, plan, window, offset, stop,
-                                                  file_row if current_file else None)
+                                                  file_row if current_file else None, defer_rows=defer_rows,
+                                                  include_samples=include_samples, detail_tokens=detail_tokens)
             elif page_sources:
                 # Consume the full iterator for view totals. It yields only
                 # the requested window for these SQL-ordered pages.
@@ -3481,7 +3486,8 @@ class App:
         finally:
             conn.close()
 
-    def _recommended_window(self, conn, plan, candidates, offset, stop, file_row):
+    def _recommended_window(self, conn, plan, candidates, offset, stop, file_row, *,
+                            defer_rows=False, include_samples=False, detail_tokens=False):
         """Score only matches, retaining provenance only through the requested window."""
         import heapq
         from itertools import islice
@@ -3523,9 +3529,13 @@ class App:
         def rank(item):
             return -(item[0]['recommended'] or 0.0), item[0].get('proxy') or ''
 
-        best = (sorted(scored(), key=rank) if stop is None
-                else heapq.nsmallest(stop, scored(), key=rank))
-        del best[:offset]
+        if defer_rows:
+            best = self._recommended_page(conn, plan['profile'], scored(), offset, stop,
+                                          include_samples=include_samples, detail_tokens=detail_tokens)
+        else:
+            best = (sorted(scored(), key=rank) if stop is None
+                    else heapq.nsmallest(stop, scored(), key=rank))
+            del best[:offset]
         if file_row:
             return best
         labels = {} if quality else self.source_keys(conn, proxies=[item[0]['proxy'] for item in best])
@@ -3540,8 +3550,50 @@ class App:
             best[i] = (row, verdict, bucket)
         return best
 
+    @staticmethod
+    def _recommended_page(conn, profile, scored, offset, stop, *, include_samples, detail_tokens):
+        """Retain admission and country decisions while deferring payloads to the final page."""
+        import heapq
+
+        seen = 0
+
+        def compact():
+            nonlocal seen
+            for seen, (row, verdict, bucket, keys, families) in enumerate(scored, 1):
+                # The original scan order resolves fully tied revisions.
+                yield (-row['recommended'], row['proxy'] or '', seen, row[_DETAIL_ROW], verdict, bucket,
+                       row.get('country'), row.get('exit_country'), row.get('country_match'), keys, families)
+
+        # A result can match at most once. SQLite's unfiltered count bounds
+        # the suffix without decoding any payload. Use the smaller heap and
+        # the actual match count to convert offsets measured from the end.
+        suffix = conn.execute('SELECT COUNT(*) FROM results').fetchone()[0] - offset
+        if suffix < stop:
+            last = heapq.nlargest(max(1, suffix), compact())
+            page = last[max(0, seen - stop):max(0, seen - offset)][::-1]
+            del last
+        else:
+            page = heapq.nsmallest(stop, compact())[offset:]
+        if not page:
+            return []
+        marks = ','.join('?' * len(page))
+        sql = f'SELECT rowid, payload FROM results WHERE profile=? AND rowid IN ({marks})'
+        payloads = dict(conn.execute(sql, (profile, *(item[3] for item in page))))
+        best = []
+        for score, proxy, _, rowid, verdict, bucket, country, observed, match, keys, families in page:
+            row = json.loads(payloads.pop(rowid))
+            if (row.get('proxy') or '') != proxy:
+                raise ValueError('Сохранённый результат повреждён.')
+            if not include_samples:
+                row.pop('samples', None)
+            if detail_tokens:
+                row[_DETAIL_ROW] = rowid
+            row.update(recommended=-score, country=country, exit_country=observed, country_match=match)
+            best.append((row, verdict, bucket, keys, families))
+        return best
+
     def _result_matches(self, conn, plan, policy, counts, filter_stats=None, *,
-                        now=None, excluded=None, ordered=True, detail_tokens=False):
+                        now=None, excluded=None, ordered=True, detail_tokens=False, keep_rowids=False):
         """Classify once, counting across tabs before applying the active view."""
         status = plan.get('status') or {}
         scope, access = self.snapshot_scope(status), self.snapshot_access()
@@ -3576,7 +3628,7 @@ class App:
         # Read membership in the same transaction as the measurements. Legacy
         # results have no endpoint key and still match by canonical address.
         members = None
-        by_rowid = detail_tokens and self._has_result_rowid(conn)
+        by_rowid = keep_rowids or (detail_tokens and self._has_result_rowid(conn))
         locator = ', results.rowid' if by_rowid else ''
         if collection and 'endpoint_id' in schema.columns(conn, 'results'):
             sql = ('SELECT payload, ' + eligibility_sql + ', e.canonical' + locator + ' FROM results '
@@ -3642,7 +3694,7 @@ class App:
                 counts[bucket] = counts.get(bucket, 0) + 1
                 counts['all'] += 1
             if eligible and plan['view'] in ('all', bucket):
-                if detail_tokens:
+                if by_rowid or detail_tokens:
                     # Most databases need only an integer while ranking.
                     # A legacy view or WITHOUT ROWID table has no such handle.
                     row[_DETAIL_ROW] = rowid if by_rowid else self._detail_digest(payload)

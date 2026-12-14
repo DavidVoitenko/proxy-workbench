@@ -53,6 +53,71 @@ class ResultsBrowserTests(unittest.TestCase):
                    + ws.js_slice('let pendingLoadResults =', 'function renderCheckHistory(', source)
                    + '\n(async()=>{\n' + checks + '\n})().catch(err=>{console.error(err);process.exitCode=1;});')
 
+    def test_page_jump_requests_one_offset_and_preserves_filters_and_table_scroll_axis(self):
+        self.run_js("""
+setupResultPages();
+search=':1';
+let moves=0;
+const wrapper=$('result-table').parentElement={scrollTop:127,scrollLeft:41,scrollIntoView(){moves++;}};
+const input=$('result-page-input'),jump=$('result-page-jump');
+resultData={total:11993,offset:0};
+syncResultPages(false);
+assert.ok(!jump.hidden && $('prev').disabled && $('result-first').disabled && !$('result-last').disabled);
+input.value=' 199 ';
+const pending=jump.onsubmit({preventDefault(){}});
+assert.equal(requests.length,1);
+assert.equal(requests[0].params.get('q'),':1');
+assert.equal(requests[0].params.get('offset'),'9900');
+assert.ok(input.disabled && $('next').disabled && $('result-first').disabled && $('result-last').disabled);
+$('result-last').onclick();
+assert.equal(requests.length,1);
+requests[0].resolve(response('same',11993));
+await pending;
+assert.equal(wrapper.scrollLeft,41);
+assert.equal(wrapper.scrollTop,0);
+assert.equal(moves,1);
+assert.equal(input.placeholder,'199');
+assert.ok(!input.disabled && !input.value);
+for (const [id,start] of [['result-last',11950],['prev',11900],['result-first',0],['next',50]]) {
+  const request=$(id).onclick();
+  assert.equal(requests.at(-1).params.get('offset'),String(start));
+  requests.at(-1).resolve(response('same',11993));
+  await request;
+  assert.equal(resultData.offset,start);
+  assert.equal($('next').disabled,start===11950);
+  assert.equal($('result-first').disabled,start===0);
+}
+assert.equal(requests.length,5);
+""")
+
+    def test_page_input_validates_locally_and_clamps_after_dataset_shrinks(self):
+        self.run_js("""
+setupResultPages();
+const input=$('result-page-input'),jump=$('result-page-jump'),error=$('result-page-error');
+input.focus=input.select=()=>{};
+resultData={total:101,offset:0};
+syncResultPages(false);
+const submit=value=>{input.value=value;return jump.onsubmit({preventDefault(){}});};
+for(const value of ['','0','-1','1.5','2e0','+2','4','1abc','9999999999999999']) {
+  submit(value);
+  assert.ok(!error.hidden && input['aria-invalid']==='true');
+  assert.match(error.textContent,/3/);
+}
+input.onkeydown({key:'Escape',preventDefault(){}});
+assert.ok(!input.value && error.hidden);
+submit('1');
+assert.ok(!requests.length);
+const pending=submit('3');
+requests[0].resolve(response('changed',32));
+await tick();
+assert.equal(requests[1].params.get('offset'),'0');
+requests[1].resolve(response('changed',32));
+await pending;
+assert.equal(resultData.offset,0);
+assert.ok(input.disabled && jump.hidden && $('result-first').disabled && $('result-last').disabled);
+assert.deepEqual(successes,['changed']);
+""")
+
     def test_old_response_cannot_render_or_correct_new_offset_during_debounce(self):
         self.run_js("""
 offset = 150;

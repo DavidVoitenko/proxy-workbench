@@ -1,6 +1,7 @@
 """Preserve the original recommended ranking across batches and result pages."""
 from collections import Counter
 from contextlib import closing
+import gc
 import hashlib
 import json
 import math
@@ -8,6 +9,7 @@ import shutil
 import sqlite3
 import unittest
 from unittest.mock import patch
+import weakref
 
 from proxy_workbench import db, gui, proxytool
 from tests import web_support as ws
@@ -202,6 +204,86 @@ class RecommendationTests(unittest.TestCase):
         self.assertTrue(all(set(r) == fields for r in records))
         for sort in gui.RESULT_ORDERS.keys() - {'recommended'}:
             self.assertTrue(all('recommendation' not in row for row in self.page(sort=sort)['rows']))
+
+    def test_deep_browser_pages_match_full_ranking_and_open_the_exact_measurements(self):
+        self.start(3100, revisions=True)
+        # Put both revisions of the same address at the start of the zero-score
+        # ties, with visibly different attempts despite identical timestamps.
+        first, second = self.rows[-2:]
+        second.update(samples=[dict(target=0, attempt=1, ok=False, status=407, elapsed_ms=29)],
+                      successes=0, requests=1, reliability=0, min_target_reliability=0)
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            for row in (first, second):
+                row['score'] = 0
+                conn.execute('UPDATE results SET payload=? WHERE profile=? AND proxy=? AND access_revision=?',
+                             (json.dumps(row), ws.profile_id(), row['proxy'], row['access_revision']))
+
+        full = self.app.scoped_rows
+
+        def slice_after_ranking(plan, *, offset, limit, **kwargs):
+            rows, total, _, config = full(plan, **kwargs)
+            page = rows[offset:offset + limit]
+            return page, total, len(page), config
+
+        for view in ('all', 'fresh'):
+            with self.subTest(view=view):
+                expected = self.expected(fresh=view == 'fresh')
+                index = next(i for i, row in enumerate(expected) if row['proxy'] == first['proxy'])
+                offset = index // 50 * 50
+                self.assertGreaterEqual(offset, 2000)
+                options = dict(view=view, offset=offset, limit=50, detail_tokens=1, explain=1,
+                               regions=1, fresh_file=1, matrix=1)
+                with patch.object(self.app, 'scoped_rows', slice_after_ranking):
+                    reference_page = self.page(**options)
+                page = self.page(**options)
+                self.assertEqual(page, reference_page)
+                self.check_rows(page['rows'], expected[offset:offset + 50])
+                self.assertTrue(all('samples' not in r for r in page['rows']))
+                records = [first, second] if view == 'all' else [first]
+                for i, saved in enumerate(records, index - offset):
+                    row, matrix = page['rows'][i], page['matrix'][i]
+                    self.assertEqual((row['country_match'], row['favorite'], row['note'], row['tags']),
+                                     ('endpoint', True, 'PRIVATE-note', ['PRIVATE-tag']))
+                    self.assertEqual([cell['ok'] for cell in matrix['cells']], [s['ok'] for s in saved['samples']])
+                    response = self.client.post('/api/result-detail', json=dict(
+                        proxy=row['proxy'], detail_token=row['detail_token'], query=dict(self.query, view=view)))
+                    self.assertEqual(response.status_code, 200)
+                    detail = response.json()
+                    self.assertEqual(detail['access_revision'], saved['access_revision'])
+                    self.assertEqual(detail['samples'], saved['samples'])
+                    outcomes = ['passed', 'passed'] if saved is first else ['proxy_auth']
+                    self.assertEqual(detail['attempt_outcomes'], outcomes)
+
+    def test_deep_page_releases_scored_rows_and_reads_the_page_in_batches(self):
+        self.start(3100)
+        matches, connect = self.app._result_matches, self.app.read_connection
+        retained, statements = [], []
+
+        class TrackedRow(dict):
+            pass
+
+        def tracked(*args, **kwargs):
+            refs = []
+            for row, verdict, bucket in matches(*args, **kwargs):
+                item = TrackedRow(row)
+                refs.append(weakref.ref(item))
+                yield item, verdict, bucket
+            # Inspect before the ranker discards the prefix. Count live objects,
+            # independent of interpreter allocation sizes and elapsed time.
+            gc.collect()
+            retained.append(sum(ref() is not None for ref in refs))
+
+        def traced():
+            conn = connect()
+            conn.set_trace_callback(statements.append)
+            return conn
+
+        with patch.object(self.app, '_result_matches', tracked), patch.object(self.app, 'read_connection', traced):
+            page = self.page(offset=2000, limit=50, matrix=1, detail_tokens=1)
+        self.assertEqual(len(page['rows']), 50)
+        self.assertLess(max(retained), 512)
+        reads = [sql for sql in statements if 'from results' in ' '.join(sql.lower().split())]
+        self.assertLess(len(reads), 10)
 
     def test_history_sources_and_publisher_mirrors_are_read_again_without_republication(self):
         self.start(8)
