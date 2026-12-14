@@ -42,6 +42,7 @@ import sys
 import tempfile
 import time
 from collections.abc import Mapping
+from contextlib import closing
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Iterable, Sequence
@@ -1914,14 +1915,63 @@ def read_pointer(directory: Any, pointer_name: str = POINTER_NAME) -> Pointer | 
                    collection_id=data.get('collection_id'))
 
 
+def _summary_records(raw: bytes) -> list | None:
+    """Project wide rows written by _redacted_json, or request normal decoding.
+
+    The API never exposes individual attempts. SQLite can validate them
+    without allocating a Python object for every sample. Accept only the
+    writer's one-object-per-line framing, with every separator accounted for.
+    """
+    if len(raw) < 256 * 1024 or not raw.startswith(b'[\n{') or not raw.endswith(b'}\n]\n'):
+        return None
+    # Small records cost less to decode directly. Estimate width on a prefix
+    # rather than making an extra pass over the entire file.
+    prefix = raw[:65536]
+    if b'"samples"' not in prefix or prefix.count(b'\n') > 32:
+        return None
+    limit = sys.get_int_max_str_digits()
+    long_integer = re.compile(rb'[0-9]{%d}' % (limit + 1)) if limit else None
+    stmt = "SELECT CASE WHEN json_valid(?1) THEN json_remove(?1,'$.samples') END"
+    records = io.StringIO()
+    records.write('[')
+    try:
+        with closing(sqlite3.connect(':memory:')) as conn, io.BytesIO(raw) as stream:
+            stream.seek(2)
+            end = len(raw) - 2
+            while stream.tell() < end:
+                line = stream.readline()
+                last = stream.tell() == end
+                suffix = b'\n' if last else b',\n'
+                if not line.startswith(b'{') or not line.endswith(b'}' + suffix):
+                    return None
+                # Do not let SQLite hide invalid suffixes or a Python integer
+                # overflow in an omitted sample. Keep legacy decoding for
+                # unusually deep documents as well.
+                if (b'\0' in line or (long_integer and len(line) > limit and long_integer.search(line))
+                        or line.count(b'[') + line.count(b'{') > sys.getrecursionlimit() // 2):
+                    return None
+                text = line.removesuffix(suffix).decode('utf-8')
+                summary = conn.execute(stmt, (text,)).fetchone()[0]
+                if summary is None:
+                    return None
+                records.write(summary)
+                records.write(']' if last else ',')
+    except sqlite3.Error:
+        # A Python build without SQLite's JSON extension can read the same files.
+        return None
+    return json.loads(records.getvalue())
+
+
 def load_snapshot(directory: Any, generation: str | None = None, *, verify: bool = True,
-                  now: float | None = None) -> LoadedSnapshot:
+                  now: float | None = None, include_samples: bool = True) -> LoadedSnapshot:
     """Read one generation, by name or by pointer, and refuse what cannot be trusted.
 
     A consumer passes the generation it bound to and keeps reading that one: a
     later publication does not move it (defect 8, §1.2(3)).  ``schema_version``,
     the declared generation and the manifest checksums are all checked; a
-    mismatch is a refusal, not an empty list.
+    mismatch is a refusal, not an empty list. Readers that only need row
+    verdicts can omit the detailed attempt arrays. Both paths verify the
+    original bytes against the same manifest.
     """
     root = Path(directory)
     name = generation
@@ -1937,32 +1987,37 @@ def load_snapshot(directory: Any, generation: str | None = None, *, verify: bool
     directory_path = root / 'generations' / name
     try:
         status_raw = (directory_path / 'status.json').read_text(encoding='utf-8')
-        rows_raw = (directory_path / 'ranked.json').read_text(encoding='utf-8')
+        rows_raw = (directory_path / 'ranked.json').read_bytes()
     except OSError as exc:
         raise ExportError('E_STATE_NO_SNAPSHOT', f'generation {name} is unreadable: {exc}') from None
     status = status_from_dict(json.loads(status_raw))
     if status.generation and status.generation != name:
         raise ExportError('E_STATE_SNAPSHOT_MIXED', pointer=name, generation=name,
                           declared=status.generation)
-    rows = json.loads(rows_raw)
+    rows = None if include_samples else _summary_records(rows_raw)
+    if rows is None:
+        rows = json.loads(rows_raw.decode('utf-8'))
     if not isinstance(rows, list) or any(not isinstance(row, Mapping) for row in rows):
         raise ExportError('E_VALIDATION_SCHEMA', f'ranked.json of {name} is not a row list')
+    if not include_samples:
+        for row in rows:
+            row.pop('samples', None)
     manifest = status.extra.get('manifest') or {}
     if verify:
-        _verify_manifest(directory_path, name, manifest)
+        _verify_manifest(directory_path, name, manifest, rows_raw)
     moment = float(now if now is not None else time.time())
     return LoadedSnapshot(generation=name, kind=status.kind, status=status,
-                          rows=tuple(dict(row) for row in rows), manifest=manifest,
+                          rows=tuple(rows), manifest=manifest,
                           now=moment, client_checks=dict(status.compat.get('client_checks') or {}))
 
 
-def _verify_manifest(directory: Path, generation: str, manifest: Mapping[str, Any]) -> None:
+def _verify_manifest(directory: Path, generation: str, manifest: Mapping[str, Any], ranked: bytes) -> None:
     for name, entry in manifest.items():
         described = entry.get('sha256') if isinstance(entry, Mapping) else None
         if not described:
             continue
         try:
-            raw = (directory / name).read_bytes()
+            raw = ranked if name == 'ranked.json' else (directory / name).read_bytes()
         except OSError as exc:
             raise ExportError('E_STATE_SNAPSHOT_MANIFEST', name=name, generation=generation) from exc
         if hashlib.sha256(raw).hexdigest() != described:

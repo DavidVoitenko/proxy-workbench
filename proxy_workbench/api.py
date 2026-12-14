@@ -410,12 +410,13 @@ class Exports:
             if key != self.key:
                 if generation:
                     try:
-                        snapshot = exportsvc.load_snapshot(self.directory, generation=generation, verify=True)
+                        snapshot = exportsvc.load_snapshot(self.directory, generation=generation,
+                                                           verify=True, include_samples=False)
                         records = snapshot.rows
                         status = snapshot.status.as_dict()
                     except exportsvc.ExportError as exc:
                         return self._refuse(key, exc.code)
-                    except (OSError, ValueError, TypeError):
+                    except (OSError, ValueError, TypeError, RecursionError):
                         return self._refuse(key, 'E_STATE_NO_SNAPSHOT')
                 else:
                     try:
@@ -425,7 +426,7 @@ class Exports:
                         self._cached = _ExportView((), (), {'reader_state': 'missing'},
                                                    float('-inf'), float('inf'))
                         return self._cached
-                    except (OSError, ValueError, UnicodeError):
+                    except (OSError, ValueError, UnicodeError, RecursionError):
                         return self._refuse(key, 'E_STATE_NO_SNAPSHOT')
                     try:
                         status = json.loads((self.directory / 'status.json').read_text(encoding='utf-8'))
