@@ -2889,6 +2889,10 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     </div>
     <p id="picked-collection-size"></p>
     <p class="hint" data-i18n="pickedList.help">Includes every checked address across the review, even those hidden by search. This does not change the main selection or start a check.</p>
+    <label id="picked-collection-chooser">
+      <span data-i18n="pickedList.target">Destination</span>
+      <select id="picked-collection-target"></select>
+    </label>
     <div id="picked-collection-members" class="maint-list"></div>
     <label id="picked-collection-field">
       <span data-i18n="col.newName">Name of a new collection</span>
@@ -2898,7 +2902,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     <div class="button-row">
       <button type="button" class="button light" id="picked-collection-check" data-i18n="imp.preview">Preview</button>
       <button type="button" class="button primary" id="picked-collection-create" data-i18n="restoreList.create" disabled>Create private list</button>
-      <button type="button" class="button primary" id="picked-collection-view" data-i18n="pickedList.view" hidden>Open new collection</button>
+      <button type="button" class="button primary" id="picked-collection-view" data-i18n="pickedList.view" hidden>Open collection</button>
     </div>
   </dialog>
 
@@ -2944,7 +2948,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     <p id="selection-status" role="status"></p>
     <div class="button-row">
       <button type="button" class="button primary" id="selection-save" data-i18n="picked.save">Use selection</button>
-      <button type="button" class="button light" id="selection-to-collection" data-i18n="pickedList.open" aria-haspopup="dialog" aria-controls="picked-collection">New collection</button>
+      <button type="button" class="button light" id="selection-to-collection" data-i18n="pickedList.open" aria-haspopup="dialog" aria-controls="picked-collection">Save to collection</button>
       <button type="button" class="button light" id="selection-cancel" data-i18n="common.cancel">Cancel</button>
     </div>
   </dialog>

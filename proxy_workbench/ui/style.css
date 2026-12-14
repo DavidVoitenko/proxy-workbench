@@ -8694,7 +8694,9 @@ td.empty {
 #picked-collection .button-row { gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
 #picked-collection-members { max-height: 28vh; overflow-y: auto; }
 #picked-collection-members code { white-space: normal; }
-#picked-collection-name { width: 100%; }
+#picked-collection-name, #picked-collection-target { width: 100%; min-width: 0; }
+#picked-collection-chooser { min-width: 0; }
+#picked-collection-members strong { font-size: 13px; margin-block: 4px; }
 #picked-collection .button { white-space: normal; }
 #picked-collection-size { margin: 0; font-weight: 600; }
 

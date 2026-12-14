@@ -82,6 +82,139 @@ class SelectionCollectionTests(unittest.TestCase):
                                     kind='private', members=len(body['items'])))
         return identifier
 
+    def private_collection(self, *members):
+        with self.database() as conn:
+            target = db.create_collection(conn, NAME)
+            for item in members:
+                db.add_member(conn, target, db.endpoint_id(item['proxy']), origin='import', now=123)
+        self.private.append(target)
+        return target
+
+    def preview_add(self, target, items, already=()):
+        body = dict(collection=target, items=items)
+        response = self.client.post(PREVIEW, json=body)
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        token = data.pop('preview_token')
+        added = len(items) - len(already)
+        self.assertIs(type(data['added']), int)
+        self.assertEqual(data, dict(collection=target, name=NAME, kind='private', members=len(items),
+                                    added=added, already=[item['proxy'] for item in already]))
+        if added:
+            self.assertIsInstance(token, str)
+            self.assertTrue(token.strip())
+            self.private.append(token)
+        else:
+            self.assertEqual(token, '')
+        return dict(body, preview_token=token, confirm_count=added)
+
+    def test_add_only_missing_members_and_preserve_existing_memberships(self):
+        self.start(5)
+        a, b, c, d, outside = self.page()
+        target = self.private_collection(a, c, outside)
+        with self.database() as conn:
+            other = db.create_collection(conn, 'Other')
+            db.add_member(conn, other, db.endpoint_id(b['proxy']), origin='gateway', now=456)
+        items = [c, b, a, d]
+        before = self.snapshot()
+        body = self.preview_add(target, items, already=[c, a])
+        self.assertEqual(self.snapshot(), before)
+        self.error(APPLY, dict(body, confirm_count=len(items)), 400)
+        response = self.client.post(APPLY, json=body)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), dict(collection=target, name=NAME, kind='private', members=4,
+                                               added=2, already=[c['proxy'], a['proxy']]))
+        after = self.snapshot()
+        new = [row for row in after['membership'] if row not in before['membership']]
+        self.assertCountEqual([(row[0], row[1], row[3]) for row in new],
+                              [(target, db.endpoint_id(item['proxy']), 'manual') for item in (b, d)])
+        self.assertEqual([row for row in after['membership'] if row not in new], before['membership'])
+        for table in ('results', 'endpoints'):
+            self.assertEqual(after[table], before[table])
+        self.assertEqual([r for r in after['collections'] if r[0] != target],
+                         [r for r in before['collections'] if r[0] != target])
+        self.error(APPLY, body, code='collection_changed')
+        nothing = self.preview_add(target, items, already=items)
+        self.error(APPLY, nothing, 400)
+        self.assertEqual(self.snapshot(), after)
+
+    def test_add_confirmation_stays_consumed_after_manual_removal(self):
+        self.start()
+        a, b, _ = self.page()
+        target = self.private_collection(a)
+        body = self.preview_add(target, [a, b], already=[a])
+        self.assertEqual(self.client.post(APPLY, json=body).status_code, 200)
+        with self.database() as conn:
+            db.remove_member(conn, target, db.endpoint_id(b['proxy']))
+        before = self.snapshot()
+        self.error(APPLY, body, code='collection_changed')
+        self.assertEqual(self.snapshot(), before)
+        fresh = self.preview_add(target, [a, b], already=[a])
+        self.assertEqual(self.client.post(APPLY, json=fresh).status_code, 200)
+
+    def test_add_rechecks_exact_overlap_even_if_count_is_unchanged(self):
+        self.start()
+        a, b, c = self.page()
+        target = self.private_collection(a)
+        body = self.preview_add(target, [a, b, c], already=[a])
+        with self.database() as conn:
+            db.remove_member(conn, target, db.endpoint_id(a['proxy']))
+            db.add_member(conn, target, db.endpoint_id(b['proxy']), origin='import', now=123)
+        before = self.snapshot()
+        self.error(APPLY, body, code='collection_changed')
+        self.preview_add(target, [a, b, c], already=[b])
+        self.assertEqual(self.snapshot(), before)
+
+    def test_add_requires_an_active_private_target_and_separate_confirmation(self):
+        self.start()
+        items = self.page()
+        target = self.private_collection()
+        with self.database() as conn:
+            other = db.create_collection(conn, 'Other')
+        body = self.preview_add(target, items)
+        create = self.preview(dict(name=target, items=items))
+        before = self.snapshot()
+        for invalid in (None, '', '  ', 1, []):
+            self.error(PREVIEW, dict(collection=invalid, items=items), 400)
+        self.error(PREVIEW, dict(collection=target, name=NAME, items=items), 400)
+        self.error(APPLY, dict(body, name=NAME), 400)
+        self.error(APPLY, dict(body, confirm_count=0), 400)
+        self.error(APPLY, dict(body, preview_token=create['preview_token']), code='collection_changed')
+        self.error(APPLY, dict(create, preview_token=body['preview_token']))
+        for identifier in (other, db.PUBLIC_COLLECTION_ID, 'PRIVATE-missing'):
+            self.error(APPLY, dict(body, collection=identifier), code='collection_changed')
+        for identifier in (db.PUBLIC_COLLECTION_ID, 'PRIVATE-missing'):
+            self.error(PREVIEW, dict(collection=identifier, items=items), code='collection_changed')
+        self.assertEqual(self.snapshot(), before)
+
+    def test_add_refuses_renamed_or_archived_target(self):
+        self.start()
+        items = self.page()
+        target = self.private_collection()
+        body = self.preview_add(target, items)
+        with self.database() as conn:
+            db.rename_collection(conn, target, 'PRIVATE-renamed')
+        self.error(APPLY, body, code='collection_changed')
+        with self.database() as conn:
+            db.rename_collection(conn, target, NAME)
+        body = self.preview_add(target, items)
+        with self.database() as conn:
+            db.archive_collection(conn, target)
+        self.error(APPLY, body, code='collection_changed')
+        self.error(PREVIEW, dict(collection=target, items=items), code='collection_changed')
+
+    def test_add_verifies_measurements_even_for_existing_members(self):
+        self.start()
+        items = self.page()
+        target = self.private_collection(items[0])
+        body = self.preview_add(target, items, already=items[:1])
+        with self.database() as conn:
+            conn.execute('DELETE FROM results WHERE proxy=?', (items[0]['proxy'],))
+        before = self.snapshot()
+        self.error(APPLY, body)
+        self.error(PREVIEW, dict(collection=target, items=items))
+        self.assertEqual(self.snapshot(), before)
+
     def test_multiple_pages_including_failed_only_link_existing_endpoints(self):
         self.start()
         first = self.rows[0]['proxy']
@@ -230,18 +363,26 @@ class SelectionCollectionTests(unittest.TestCase):
         self.error(APPLY, body)
         self.preview(dict(name=NAME, items=items[:-1]))
 
-    def test_database_failure_after_first_member_rolls_back_without_sql_details(self):
-        self.start()
-        body = self.preview(dict(name=NAME, items=self.page()))
+    def check_write_failure(self, body):
         with self.database() as conn:
             conn.execute("""
                 CREATE TRIGGER reject_second BEFORE INSERT ON membership
-                WHEN EXISTS (SELECT 1 FROM membership WHERE collection_id=NEW.collection_id)
+                WHEN EXISTS (SELECT 1 FROM membership WHERE collection_id=NEW.collection_id AND origin='manual')
                 BEGIN SELECT RAISE(ABORT, 'PRIVATE-trigger-failure'); END
             """)
         before = self.snapshot()
         self.error(APPLY, body, 500)
         self.assertEqual(self.snapshot(), before)
+
+    def test_database_failure_after_first_member_rolls_back_without_sql_details(self):
+        self.start()
+        self.check_write_failure(self.preview(dict(name=NAME, items=self.page())))
+
+    def test_add_rolls_back_both_new_members_on_second_insert_failure(self):
+        self.start()
+        items = self.page()
+        target = self.private_collection(items[0])
+        self.check_write_failure(self.preview_add(target, items, already=items[:1]))
 
     def test_full_selection_uses_bounded_reads_and_rechecks_in_write_transaction(self):
         self.start(gui.MAX_SELECTION + 1)

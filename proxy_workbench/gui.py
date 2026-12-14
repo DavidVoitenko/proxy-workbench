@@ -2763,21 +2763,30 @@ class App:
 
     def collection_from_selection(self, payload, *, apply=False):
         name, pairs = selection_collection.request(payload, apply=apply, maximum=MAX_SELECTION)
-        token = selection_collection.preview_token(self._selection_collection_key, name, pairs,
-                                                   payload.get('preview_token'))
+        key = self._selection_collection_key
+        if name is not None:
+            token = selection_collection.preview_token(key, name, pairs, payload.get('preview_token'))
+
+        def resolve(conn):
+            endpoints = selection_collection.verify(self, conn, name, pairs)
+            if name is None:
+                return selection_collection.extend(conn, payload, pairs, endpoints, key)
+            if apply:
+                return selection_collection.create(conn, name, endpoints, token)
+            return dict(name=name, members=len(pairs), preview_token=token)
+
+        unavailable = 'collection_changed' if name is None else 'selection_changed'
         if not apply:
             conn = self.read_connection()
             if conn is None:
-                raise selection_collection.Conflict()
+                raise selection_collection.Conflict(unavailable)
             with closing(conn):
-                selection_collection.verify(self, conn, name, pairs)
-            return dict(name=name, members=len(pairs), preview_token=token)
+                return resolve(conn)
         if not (self.data/'proxies.sqlite3').is_file():
-            raise selection_collection.Conflict()
+            raise selection_collection.Conflict(unavailable)
         with self.collection_write() as conn, conn:
             conn.execute('BEGIN IMMEDIATE')
-            ids = selection_collection.verify(self, conn, name, pairs)
-            return selection_collection.create(conn, name, ids, len(pairs), token)
+            return resolve(conn)
 
     def add_collection_members(self, payload):
         """Add addresses to one collection only, skipping repeats and bad lines."""

@@ -1016,9 +1016,20 @@ const messages = {
     'countryRule.match.needs_measurement': 'Needs measurement',
     'picked.copyScope': 'Copy scope',
     'picked.exportScope': 'Download scope',
-    'pickedList.view': 'Open new collection',
+    'pickedList.view': 'Open collection',
     'pickedList.title': 'Save to a private collection',
-    'pickedList.open': 'New collection',
+    'pickedList.open': 'Save to collection',
+    'pickedList.target': 'Destination',
+    'pickedList.new': 'Create a new collection',
+    'pickedList.add': 'Add new addresses',
+    'pickedList.compare': 'Preview to see which addresses are already in this collection.',
+    'pickedList.fresh': 'New addresses · {count}',
+    'pickedList.known': 'Already in the collection · {count}',
+    'pickedList.ready': '“{name}” · New addresses to add — {count}. Already present — {known}.',
+    'pickedList.allKnown': 'All selected addresses are already in “{name}”. Nothing to add.',
+    'pickedList.done': '“{name}” · Added — {count}. Left unchanged — {known}.',
+    'pickedList.changed': 'The collection changed or is no longer available. Preview it again or choose another collection.',
+    'pickedList.uncertain': 'Could not confirm the save. Check the collection before trying again.',
     'pickedList.count': 'Addresses to save · {count}',
     'pickedList.help': 'All checked addresses in this review are included, even those hidden by search. The main selection and check settings stay unchanged.',
     'pickedList.review': 'Preview the name and check the selected measurements before saving.',
@@ -3020,7 +3031,18 @@ const messages = {
     'picked.exportScope': 'Скачать выборку',
     'pickedList.view': 'Открыть коллекцию',
     'pickedList.title': 'Сохранить в личную коллекцию',
-    'pickedList.open': 'В новую коллекцию',
+    'pickedList.open': 'В коллекцию',
+    'pickedList.target': 'Куда сохранить',
+    'pickedList.new': 'Создать новую коллекцию',
+    'pickedList.add': 'Добавить новые адреса',
+    'pickedList.compare': 'Нажмите «Предпросмотр», чтобы увидеть, какие адреса уже есть в коллекции.',
+    'pickedList.fresh': 'Новые адреса — {count}',
+    'pickedList.known': 'Уже в коллекции — {count}',
+    'pickedList.ready': '«{name}». Добавится адресов — {count}. Уже есть — {known}.',
+    'pickedList.allKnown': 'Все отмеченные адреса уже есть в «{name}». Добавлять нечего.',
+    'pickedList.done': '«{name}». Добавлено — {count}. Без изменений — {known}.',
+    'pickedList.changed': 'Коллекция изменилась или недоступна. Повторите предпросмотр или выберите другую коллекцию.',
+    'pickedList.uncertain': 'Сохранение не подтверждено. Перед повтором проверьте содержимое коллекции.',
     'pickedList.count': 'Адресов для сохранения — {count}',
     'pickedList.help': 'Включены все отмеченные в этом окне адреса, даже скрытые поиском. Выделение основной таблицы и настройки проверок не изменятся.',
     'pickedList.review': 'Нажмите «Предпросмотр», чтобы проверить название и выбранные замеры.',
@@ -7239,14 +7261,52 @@ function setupSelectionCollection(parent, draft) {
   const input = $('picked-collection-name'), status = $('picked-collection-status');
   const members = $('picked-collection-members'), check = $('picked-collection-check');
   const submit = $('picked-collection-create'), view = $('picked-collection-view');
+  const target = $('picked-collection-target'), chooser = $('picked-collection-chooser');
+  const field = $('picked-collection-field');
   let session = null, seq = 0, writing = false;
+
+  function destinations(selected = '') {
+    const active = collectionsState.items.filter(item => item.kind === 'private' && !item.archived);
+    const names = new Set(), duplicates = new Set();
+    for (const item of active) {
+      if (names.has(item.name)) duplicates.add(item.name);
+      names.add(item.name);
+    }
+    target.innerHTML = `<option value="">${esc(t('pickedList.new'))}</option>` + active.map(item => {
+      const suffix = duplicates.has(item.name) ? ' · ' + item.id : '';
+      return `<option value="${esc(item.id)}">${esc(collectionLabel(item) + suffix)}</option>`;
+    }).join('');
+    session.destinations = new Map(active.map(item => [item.id,item.name]));
+    target.value = session.destinations.has(selected) ? selected : '';
+    chooser.hidden = !active.length;
+  }
+
+  function showMembers(known) {
+    const rows = items => items.map(item => `<code class="maint-row">${esc(item.proxy)}</code>`).join('');
+    const {items} = session;
+    if (known?.size) {
+      const fresh = items.filter(item => !known.has(item.proxy));
+      const kept = items.filter(item => known.has(item.proxy));
+      const label = (key,n) => esc(t(key,{count:fmt(n)}));
+      const added = fresh.length ? `<strong>${label('pickedList.fresh',fresh.length)}</strong>` : '';
+      members.innerHTML = added + rows(fresh) +
+        `<strong>${label('pickedList.known',kept.length)}</strong>` + rows(kept);
+    } else {
+      members.innerHTML = rows(items);
+    }
+    members.scrollTop = 0;
+  }
 
   function reset() {
     ++seq;
     session.review = null;
+    if (session.known) showMembers();
+    session.known = null;
     submit.disabled = true;
-    check.disabled = !input.value.trim();
-    status.textContent = t(check.disabled ? 'col.newName' : 'pickedList.review');
+    check.disabled = !target.value && !input.value.trim();
+    field.hidden = !!target.value;
+    submit.textContent = t(target.value ? 'pickedList.add' : 'restoreList.create');
+    status.textContent = t(target.value ? 'pickedList.compare' : check.disabled ? 'col.newName' : 'pickedList.review');
   }
 
   function unchanged() {
@@ -7259,33 +7319,65 @@ function setupSelectionCollection(parent, draft) {
     reset();
     if (error.code === 'selection_changed') {
       session.stale = true;
-      input.disabled = check.disabled = true;
+      target.disabled = input.disabled = check.disabled = true;
       status.textContent = t('pickedList.stale');
+    } else if (error.code === 'collection_changed') {
+      const request = seq, selected = target.value;
+      status.textContent = t('pickedList.changed');
+      loadCollections().then(() => {
+        if (request !== seq || !panel.open) return;
+        destinations(selected);
+        reset();
+        status.textContent = t('pickedList.changed');
+      });
     } else if (error.code === 'name_conflict') {
       status.textContent = t('restoreList.nameConflict');
       input.focus();
     } else {
-      status.textContent = t(saving ? 'restoreList.uncertain' : 'pickedList.failed');
+      status.textContent = t(saving ? 'pickedList.uncertain' : 'pickedList.failed');
     }
   }
 
   async function preview() {
-    if (!session || session.created || session.stale || writing || !panel.open) return;
+    if (!session || session.saved || session.stale || writing || !panel.open) return;
     reset();
     if (check.disabled) return;
     if (!unchanged()) { showError({code:'selection_changed'}); return; }
     const request = seq;
-    const payload = {name:input.value.trim(),items:session.items};
+    const destination = target.value ? {collection:target.value} : {name:input.value.trim()};
+    const payload = {...destination,items:session.items};
     check.disabled = true;
     status.textContent = t('activity.loading');
     try {
       const data = await api('/api/collections/from-selection-preview',payload);
       if (request !== seq || !panel.open) return;
       if (!unchanged()) { showError({code:'selection_changed'}); return; }
-      if (!data.preview_token || data.members !== payload.items.length || data.name !== payload.name) throw new Error();
-      session.review = {...payload,confirm_count:data.members,preview_token:data.preview_token};
-      status.textContent = t('restoreList.ready',{name:data.name,count:fmt(data.members)});
-      submit.disabled = check.disabled = false;
+      if (data.members !== payload.items.length) throw new Error();
+      check.disabled = false;
+      if (payload.collection) {
+        if (data.kind !== 'private' || data.collection !== payload.collection || !data.name ||
+            !Array.isArray(data.already)) throw new Error();
+        if (session.destinations.get(payload.collection) !== data.name) {
+          showError({code:'collection_changed'});
+          return;
+        }
+        const known = new Set(data.already);
+        if (known.size !== data.already.length || data.added !== data.members - known.size ||
+            payload.items.filter(item => known.has(item.proxy)).length !== known.size) throw new Error();
+        session.known = known;
+        showMembers(known);
+        status.textContent = t(data.added ? 'pickedList.ready' : 'pickedList.allKnown',
+          {name:data.name,count:fmt(data.added),known:fmt(known.size)});
+        if (!data.added) return;
+      } else {
+        if (data.name !== payload.name) throw new Error();
+        status.textContent = t('restoreList.ready',{name:data.name,count:fmt(data.members)});
+      }
+      if (!data.preview_token) throw new Error();
+      session.name = data.name;
+      session.review = {...payload,confirm_count:payload.collection ? data.added : data.members,
+                        preview_token:data.preview_token};
+      submit.disabled = false;
       submit.focus();
     } catch (error) {
       if (request === seq && panel.open) showError(error,false);
@@ -7301,17 +7393,18 @@ function setupSelectionCollection(parent, draft) {
     }
     session = {items};
     input.value = '';
-    input.disabled = false;
+    input.disabled = target.disabled = false;
     view.hidden = true;
-    $('picked-collection-field').hidden = submit.hidden = check.hidden = false;
+    submit.hidden = check.hidden = false;
     $('picked-collection-size').textContent = t('pickedList.count',{count:fmt(items.length)});
-    members.innerHTML = items.map(item => `<code class="maint-row">${esc(item.proxy)}</code>`).join('');
+    destinations();
+    showMembers();
     reset();
     panel.showModal();
-    panel.scrollTop = members.scrollTop = 0;
-    input.focus();
+    panel.scrollTop = 0;
+    (chooser.hidden ? input : target).focus();
   };
-  input.oninput = () => { if (session && !writing && !session.stale) reset(); };
+  input.oninput = target.onchange = () => { if (session && !writing && !session.stale) reset(); };
   input.onkeydown = event => {
     if (event.key === 'Enter' && !event.isComposing && !check.disabled) {
       event.preventDefault();
@@ -7323,31 +7416,37 @@ function setupSelectionCollection(parent, draft) {
     if (!session?.review || !panel.open || writing || submit.disabled) return;
     if (!unchanged()) { showError({code:'selection_changed'}); return; }
     const body = session.review;
-    if (body.name !== input.value.trim()) { reset(); return; }
+    if ((body.collection || '') !== target.value || (!body.collection && body.name !== input.value.trim())) {
+      reset();
+      return;
+    }
     const request = ++seq;
     session.review = null;
-    writing = close.disabled = input.disabled = check.disabled = submit.disabled = true;
+    writing = close.disabled = input.disabled = target.disabled = check.disabled = submit.disabled = true;
     status.textContent = t('restoreList.saving');
     try {
       const data = await api('/api/collections/from-selection',body);
-      if (data.kind !== 'private' || !data.collection || data.name !== body.name ||
-          data.members !== body.confirm_count) throw new Error();
+      if (data.kind !== 'private' || !data.collection || data.name !== session.name ||
+          data.members !== body.items.length || (body.collection &&
+          (data.collection !== body.collection || data.added !== body.confirm_count))) throw new Error();
       await loadCollections();
       if (request !== seq || !panel.open) return;
-      session.created = data.collection;
-      status.textContent = t('restoreList.done',{name:data.name,count:fmt(data.members)});
-      $('picked-collection-field').hidden = submit.hidden = check.hidden = true;
+      session.saved = data.collection;
+      status.textContent = body.collection
+        ? t('pickedList.done',{name:data.name,count:fmt(data.added),known:fmt(session.known.size)})
+        : t('restoreList.done',{name:data.name,count:fmt(data.members)});
+      chooser.hidden = field.hidden = submit.hidden = check.hidden = true;
       view.hidden = false;
       view.focus();
     } catch (error) {
       if (request === seq && panel.open) showError(error,true);
     } finally {
       writing = close.disabled = false;
-      input.disabled = !!session?.stale;
+      target.disabled = input.disabled = !!session?.stale;
     }
   };
   view.onclick = async () => {
-    const id = session?.created;
+    const id = session?.saved;
     if (!id || writing) return;
     panel.close();
     parent.close();
@@ -7365,7 +7464,7 @@ function setupSelectionCollection(parent, draft) {
     if (panel.open) return;
     ++seq;
     session = null;
-    input.value = status.textContent = members.innerHTML = '';
+    input.value = target.innerHTML = status.textContent = members.innerHTML = '';
   });
 }
 

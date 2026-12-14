@@ -15,6 +15,7 @@ const $=id=>fields[id]??={disabled:false,hidden:false,textContent:'',value:'',ch
   classList:{toggle(){}},setAttribute(){},focus(){this.focused=true;},
   click(){return this.onclick();},showModal(){this.open=true;},close(){this.open=false;this.onclose();},
   addEventListener(key,fn){this['on'+key]=fn;}};
+const collectionsState={items:[]},collectionLabel=item=>item.name;
 const resultState={loading:false,digest:'scope',selectionScope:'scope',scope:'page'};
 const sample=(n,revision=1)=>({proxy:'http://192.0.2.1:'+(8000+n),detail_token:'PRIVATE-'+n+'-'+revision,
   access_revision:revision,note:'PRIVATE-note',latency_ms:n,freshness:'fresh',country:'DE'});
@@ -139,7 +140,6 @@ assert.ok(boxes.every(box=>!box.checked));
         self.run_js("""
 const calls=[], refreshed=[];
 let activeTab='results';
-const collectionsState={};
 const loadCollections=async id=>{refreshed.push(id);};
 const showTab=tab=>{activeTab=tab;};
 const api=async(url,body)=>{
@@ -237,4 +237,103 @@ syncSelectionScope('next');
 await $('picked-collection-check').click();
 assert.equal($('picked-collection-status').textContent,'pickedList.stale');
 assert.ok($('picked-collection-create').disabled && $('selection-to-collection').disabled);
+""")
+
+    def test_existing_destination_displays_overlaps_and_adds_only_missing_addresses(self):
+        self.run_js("""
+collectionsState.items=[
+  {id:'private',name:'A',kind:'private'}, {id:'two',name:'A',kind:'private'},
+  {id:'archive',name:'old',kind:'private',archived:true}, {id:'pub',name:'Public',kind:'public'}
+];
+const calls=[],refreshed=[],loadCollections=async id=>{refreshed.push(id);};
+const api=async(url,body)=>{
+  calls.push({url,body});
+  const result={collection:'private',kind:'private',name:'A',members:2,already:[sample(0).proxy],added:1};
+  return url.endsWith('-preview')?{...result,preview_token:'go'}:result;
+};
+selectMeasurements(data1,true);
+opener.click();
+$('selection-to-collection').click();
+const target=$('picked-collection-target'),check=$('picked-collection-check'),submit=$('picked-collection-create');
+const members=$('picked-collection-members'),status=$('picked-collection-status');
+assert.ok(target.focused && !$('picked-collection-chooser').hidden);
+assert.match(target.innerHTML,/A · private/);
+assert.match(target.innerHTML,/A · two/);
+assert.doesNotMatch(target.innerHTML,/archive|Public/);
+target.value='private';target.onchange();
+assert.ok($('picked-collection-field').hidden && submit.disabled && !check.disabled);
+await check.click();
+assert.match(members.innerHTML,/pickedList.fresh 1.*8001.*pickedList.known 1.*8000/);
+assert.doesNotMatch(members.innerHTML,/PRIVATE/);
+assert.equal(status.textContent,'pickedList.ready A 1 1');
+assert.ok(!submit.disabled);
+const saveInFlight=submit.click();
+assert.ok(target.disabled && submit.disabled);
+await submit.click();
+await saveInFlight;
+assert.equal(status.textContent,'pickedList.done A 1 1');
+assert.ok(!$('picked-collection-view').hidden && $('picked-collection-chooser').hidden);
+assert.equal(calls.length,2);
+assert.deepEqual(calls[0].body,{collection:'private',items:[0,1].map(n=>({
+  proxy:sample(n).proxy,detail_token:sample(n).detail_token}))});
+assert.deepEqual(calls[1].body,{...calls[0].body,confirm_count:1,preview_token:'go'});
+assert.deepEqual(refreshed,[undefined]);
+assert.equal(selectedProxies.size,2);
+""")
+
+    def test_switching_destination_ignores_late_reply_and_noop_cannot_be_submitted(self):
+        self.run_js("""
+collectionsState.items=['A','B'].map(id=>({id,name:id,kind:'private'}));
+const replies=[],api=()=>replies.shift()();
+selectMeasurements(data1,true);
+opener.click();
+$('selection-to-collection').click();
+const target=$('picked-collection-target'),check=$('picked-collection-check'),submit=$('picked-collection-create');
+const status=$('picked-collection-status');
+target.value='A';target.onchange();
+let release;
+const preview={collection:'A',name:'A',kind:'private',members:2,already:[],added:2,preview_token:'go'};
+replies.push(()=>new Promise(resolve=>release=resolve));
+const first=check.click();
+target.value='B';target.onchange();
+replies.push(async()=>({...preview,collection:'B',name:'B',added:0,
+  already:[sample(0).proxy,sample(1).proxy],preview_token:''}));
+await check.click();
+release(preview);
+await first;
+assert.match(status.textContent,/pickedList.allKnown B/);
+assert.ok(submit.disabled);
+await submit.click();
+assert.match(status.textContent,/pickedList.allKnown B/);
+target.value='A';target.onchange();
+replies.push(async()=>preview);
+await check.click();
+assert.ok(!submit.disabled);
+target.value='';target.onchange();
+assert.ok(submit.disabled && !$('picked-collection-field').hidden);
+assert.doesNotMatch($('picked-collection-members').innerHTML,/pickedList.known/);
+""")
+
+    def test_list_change_during_confirmation_revokes_preview_and_refreshes_destinations(self):
+        self.run_js("""
+collectionsState.items=[{id:'p',name:'A',kind:'private'}];
+const loadCollections=async()=>{collectionsState.items=[{id:'p',name:'B',kind:'private'}];};
+const api=async(url,body)=>{
+  if(url.endsWith('-preview'))return {collection:'p',kind:'private',name:'A',members:2,already:[],added:2,preview_token:'go'};
+  throw Object.assign(new Error('PRIVATE'),{code:'collection_changed'});
+};
+selectMeasurements(data1,true);
+opener.click();
+$('selection-to-collection').click();
+const target=$('picked-collection-target'),check=$('picked-collection-check'),submit=$('picked-collection-create');
+target.value='p';target.onchange();
+await check.click();
+await submit.click();
+assert.ok(submit.disabled && !target.disabled && !check.disabled);
+assert.equal(target.value,'p');
+assert.match(target.innerHTML,/>B</);
+assert.equal($('picked-collection-status').textContent,'pickedList.changed');
+await check.click();
+assert.ok(submit.disabled);
+assert.equal($('picked-collection-status').textContent,'pickedList.changed');
 """)
