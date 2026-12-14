@@ -971,6 +971,40 @@ const messages = {
     'recovery.other': 'Other rules',
     'recovery.openRejected': 'Review rejections ({count})',
     'recovery.whyRejected': 'Saved measurements did not meet the current rules. First reason per row — {reasons}.',
+    'marksFile.title': 'Back up personal marks',
+    'marksFile.warning': 'The database backup excludes personal marks. This JSON file contains addresses and tags in plain text. Keep it private.',
+    'marksFile.withNotes': 'Include note text in the file',
+    'marksFile.export': 'Save marks to JSON',
+    'marksFile.open': 'Restore marks',
+    'marksFile.saving': 'Preparing the file…',
+    'marksFile.saved': 'Download started for {n} addresses.',
+    'marksFile.empty': 'No marks match the selected options.',
+    'marksFile.preview': 'Review mark import',
+    'marksFile.merge': 'Favorites and tags will be added to your lists. Nothing is deleted. This does not start a check.',
+    'marksFile.fields': 'Fields to restore',
+    'marksFile.tags': 'Tags',
+    'marksFile.notes': 'Notes in file · {n}',
+    'marksFile.replace': 'Replace conflicting local notes with those in the file',
+    'marksFile.apply': 'Import marks',
+    'marksFile.confirmReplace': 'Import and replace notes ({n})',
+    'marksFile.select': 'Select at least one field.',
+    'marksFile.invalid': 'Choose a valid Proxy Workbench marks file.',
+    'marksFile.wrongPicker': 'Choose Restore marks to open this file.',
+    'marksFile.large': 'Choose a marks file smaller than 32 MiB.',
+    'marksFile.unchanged': 'No changes with these options.',
+    'marksFile.change': 'Addresses to change · {n}. Nothing has been saved yet.',
+    'marksFile.importing': 'Importing marks…',
+    'marksFile.done': 'Updated {n} addresses. Undo this import in Results → Recent actions.',
+    'marksFile.stale': 'The marks or options have changed. Preview the changes again.',
+    'marksFile.total': 'Addresses in file',
+    'marksFile.added': 'New entries',
+    'marksFile.updated': 'Existing entries to update',
+    'marksFile.unchangedCount': 'Unchanged entries',
+    'marksFile.favorites_added': 'New favorites',
+    'marksFile.tags_added': 'Tags to add',
+    'marksFile.notes_added': 'Notes to add',
+    'marksFile.notes_kept': 'Local notes kept on conflict',
+    'marksFile.notes_replaced': 'Local notes to replace',
     'edit.title': 'Personal marks',
     'edit.add': 'Add tag',
     'edit.remove': 'Remove tag “{tag}”',
@@ -2473,6 +2507,40 @@ const messages = {
     'recovery.other': 'Другие правила',
     'recovery.openRejected': 'Разобрать отклонения ({count})',
     'recovery.whyRejected': 'Сохранённые замеры не прошли действующие правила. Первая причина для каждой строки — {reasons}.',
+    'marksFile.title': 'Резервная копия пометок',
+    'marksFile.warning': 'Резервная копия базы не включает пометки. В файле JSON адреса и теги хранятся открытым текстом. Не публикуйте его.',
+    'marksFile.withNotes': 'Добавить в файл текст заметок',
+    'marksFile.export': 'Сохранить пометки в JSON',
+    'marksFile.open': 'Восстановить пометки',
+    'marksFile.saving': 'Готовим файл…',
+    'marksFile.saved': 'Файл передан на скачивание. Адресов в копии — {n}.',
+    'marksFile.empty': 'Для выбранных полей нет пометок.',
+    'marksFile.preview': 'Проверка пометок перед восстановлением',
+    'marksFile.merge': 'Избранное и теги дополнят ваши списки. Адреса не удаляются, проверка не запускается.',
+    'marksFile.fields': 'Что восстановить',
+    'marksFile.tags': 'Теги',
+    'marksFile.notes': 'Заметки в файле · {n}',
+    'marksFile.replace': 'Заменить отличающиеся местные заметки версиями из файла',
+    'marksFile.apply': 'Импортировать пометки',
+    'marksFile.confirmReplace': 'Импортировать и заменить заметки ({n})',
+    'marksFile.select': 'Выберите хотя бы одно поле.',
+    'marksFile.invalid': 'Выберите корректный файл пометок Proxy Workbench.',
+    'marksFile.wrongPicker': 'Для этого файла выберите «Восстановить пометки».',
+    'marksFile.large': 'Файл пометок должен быть меньше 32 МиБ.',
+    'marksFile.unchanged': 'При этих настройках изменений нет.',
+    'marksFile.change': 'Изменятся записи для {n} адресов. Пока ничего не сохранено.',
+    'marksFile.importing': 'Импортируем пометки…',
+    'marksFile.done': 'Обновлено адресов — {n}. Отменить импорт можно в разделе «Результаты → Последние действия».',
+    'marksFile.stale': 'Пометки или параметры изменились. Проверьте изменения заново.',
+    'marksFile.total': 'Адресов в файле',
+    'marksFile.added': 'Новые записи',
+    'marksFile.updated': 'Обновятся существующие записи',
+    'marksFile.unchangedCount': 'Без изменений',
+    'marksFile.favorites_added': 'Добавится в избранное',
+    'marksFile.tags_added': 'Добавится тегов',
+    'marksFile.notes_added': 'Добавится заметок',
+    'marksFile.notes_kept': 'Местные заметки, которые сохранятся при конфликте',
+    'marksFile.notes_replaced': 'Будут заменены местные заметки',
     'edit.title': 'Мои пометки',
     'edit.add': 'Добавить тег',
     'edit.remove': 'Убрать тег «{tag}»',
@@ -7759,6 +7827,141 @@ if ($('copy-page')) {
     }
   };
 }
+function setupMarkTransfer() {
+  const panel = $('marks-preview');
+  if (!panel) return;
+  const save = $('marks-export'), include = $('marks-with-notes'), message = $('marks-message');
+  const open = $('marks-open'), picker = $('marks-file'), choices = $('marks-fields');
+  const status = $('marks-status'), counts = $('marks-counts'), replace = $('marks-replace');
+  const apply = $('marks-apply'), retry = $('marks-retry'), cancel = $('marks-cancel');
+  const keys = ['favorite', 'tags', 'note'];
+  let draft = null;
+  const active = request => panel.open && draft === request;
+
+  save.onclick = async () => {
+    if (save.disabled) return;
+    save.disabled = include.disabled = true;
+    message.textContent = t('marksFile.saving');
+    try {
+      const file = await api('/api/annotations/export', {include_notes:include.checked});
+      if (!file.entries.length) {
+        message.textContent = t('marksFile.empty');
+        return;
+      }
+      const blob = new Blob([JSON.stringify(file)], {type:'application/json;charset=utf-8'});
+      await saveAsFallback(blob, 'proxy-workbench-marks.json');
+      message.textContent = t('marksFile.saved', {n:fmt(file.entries.length)});
+      include.checked = false;
+    } catch (error) {
+      message.textContent = error.message || t('marksFile.invalid');
+    } finally {
+      save.disabled = include.disabled = false;
+    }
+  };
+
+  function show(phase, text, stats) {
+    draft.phase = phase;
+    const pending = phase === 'saving';
+    cancel.disabled = pending;
+    choices.disabled = pending || phase === 'reading' || phase === 'invalid';
+    apply.disabled = phase !== 'ready';
+    retry.hidden = phase !== 'retry';
+    status.textContent = text;
+    counts.hidden = !stats;
+    const rows = ['total', 'added', 'updated', 'unchanged', 'favorites_added', 'tags_added',
+                  'notes_added', 'notes_kept', 'notes_replaced'];
+    counts.innerHTML = stats ? rows.map(key =>
+      `<div class="maint-row"><span>${esc(t('marksFile.' + (key === 'unchanged' ? 'unchangedCount' : key)))}</span><strong>${fmt(stats[key])}</strong></div>`
+    ).join('') : '';
+    apply.textContent = stats?.notes_replaced
+      ? t('marksFile.confirmReplace', {n:fmt(stats.notes_replaced)}) : t('marksFile.apply');
+  }
+
+  async function preview() {
+    if (!draft?.document || draft.phase === 'saving') return;
+    const current = draft;
+    const seq = ++current.sequence;
+    const fields = keys.filter(key => $('marks-' + key).checked);
+    replace.disabled = !fields.includes('note');
+    if (replace.disabled) replace.checked = false;
+    current.confirmed = null;
+    if (!fields.length) { show('select', t('marksFile.select')); return; }
+    const request = {document:current.document, fields, note_mode:replace.checked ? 'replace' : 'keep'};
+    show('checking', t('settings.importPreviewLoading'));
+    try {
+      const report = await api('/api/annotations/import-preview', request);
+      if (!active(current) || seq !== current.sequence) return;
+      const stats = report.counts;
+      if (!stats.changed) { show('unchanged', t('marksFile.unchanged'), stats); return; }
+      current.confirmed = {...request, preview_token:report.preview_token};
+      show('ready', t('marksFile.change', {n:fmt(stats.changed)}), stats);
+    } catch (error) {
+      if (active(current) && seq === current.sequence) show('retry', error.message || t('marksFile.invalid'));
+    }
+  }
+
+  open.onclick = () => picker.click();
+  picker.onchange = async () => {
+    const file = picker.files[0];
+    picker.value = '';
+    if (!file || document.querySelector('dialog[open]')) return;
+    const current = draft = {sequence:0};
+    for (const key of keys) $('marks-' + key).checked = key !== 'note';
+    $('marks-note').disabled = false;
+    $('marks-note-count').textContent = t('marksFile.notes', {n:'…'});
+    replace.checked = false;
+    replace.disabled = true;
+    show('reading', t('settings.importPreviewLoading'));
+    panel.showModal();
+    try {
+      if (file.size > 32 * 1024 * 1024 - 1024) { show('invalid', t('marksFile.large')); return; }
+      const data = JSON.parse(await file.text());
+      if (!active(current)) return;
+      if (data?.kind !== 'proxy-workbench-annotations' || !Array.isArray(data.entries)) {
+        show('invalid', t('marksFile.invalid'));
+        return;
+      }
+      const n = data.entries.filter(row => typeof row?.note === 'string' && row.note).length;
+      $('marks-note-count').textContent = t('marksFile.notes', {n:fmt(n)});
+      $('marks-note').disabled = !n;
+      current.document = data;
+      await preview();
+    } catch {
+      if (active(current)) show('invalid', t('marksFile.invalid'));
+    }
+  };
+  choices.onchange = preview;
+  retry.onclick = preview;
+  cancel.onclick = () => { if (draft?.phase !== 'saving') panel.close(); };
+  panel.addEventListener('cancel', event => {
+    if (draft?.phase === 'saving') event.preventDefault();
+  });
+  panel.addEventListener('close', () => {
+    if (panel.open) return;
+    draft = null;
+    counts.innerHTML = '';
+    open.focus({preventScroll:true});
+  });
+  apply.onclick = async () => {
+    const current = draft;
+    if (!current?.confirmed || current.phase !== 'ready' || !active(current)) return;
+    show('saving', t('marksFile.importing'));
+    try {
+      const result = await api('/api/annotations/import', current.confirmed);
+      if (active(current)) panel.close();
+      message.textContent = t('marksFile.done', {n:fmt(result.counts.changed)});
+      if (result.history) pushHistory(result.history);
+      if (currentTab === 'results') loadResults();
+      poll();
+    } catch (error) {
+      if (!active(current)) return;
+      current.confirmed = null;
+      show('retry', error.status === 409 ? t('marksFile.stale') : error.message || t('marksFile.invalid'));
+    }
+  };
+}
+setupMarkTransfer();
+
 async function exportTransferFile(event) {
   const button = event.currentTarget;
   const views = button.dataset.action === 'export-views';
@@ -7970,6 +8173,10 @@ function setupSettingsImport() {
         const parsed = JSON.parse(await current.file.text());
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error();
         if (!isCurrent(current)) return;
+        if (parsed.kind === 'proxy-workbench-annotations') {
+          showState(current, 'invalid', t('marksFile.wrongPicker'));
+          return;
+        }
         current.views = parsed.kind === 'proxy-workbench-saved-views';
         current.path = current.views ? '/api/views' : '/api/settings';
         current.payload = current.views ? {document: parsed} : {settings: parsed};
@@ -8567,7 +8774,7 @@ function renderActionHistory(items) {
   last.onclick = latest ? () => undoAction(latest.id) : null;
   const describe = item => {
     const op = item.summary?.split(':', 1)[0];
-    const label = {edit:'edit.title', favorite:'results.favorite', unfavorite:'results.unfavorite', note:'results.note',
+    const label = {import:'marksFile.apply', edit:'edit.title', favorite:'results.favorite', unfavorite:'results.unfavorite', note:'results.note',
       tag:'results.tag', untag:'results.untag', exclude:'results.exclude', include:'results.include'}[op];
     return item.kind === 'annotations' && label ? t(label) + ' · ' + fmt(item.count) : item.summary || item.id;
   };

@@ -8577,6 +8577,21 @@ td.empty {
   color: var(--ink-secondary);
 }
 
+#marks-preview { width: min(94vw, 580px); }
+#marks-preview [hidden], #marks-message:empty { display: none !important; }
+#marks-preview .button-row { flex-wrap: wrap; }
+#marks-transfer .check-label, #marks-fields .check-label { margin-top: 8px; }
+#marks-fields {
+  min-width: 0;
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+  margin: 14px 0;
+  border-radius: var(--radius-sm);
+}
+#marks-preview .maint-row { justify-content: space-between; padding: 4px 8px; }
+#marks-preview .maint-row strong { font-variant-numeric: tabular-nums; }
+#marks-status { margin: 10px 0; }
+
 #settings-import-dialog [hidden],
 #settings-import-status:empty {
   display: none !important;

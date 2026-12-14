@@ -34,6 +34,7 @@ from . import proxytool as core
 from .maintenance import clear_runtime, exclusive_lock
 from .reputation import Denylist, normalize_zones
 from . import anonymity
+from . import annotation_transfer
 from .local_network import LocalHTTPServer
 from . import api
 from . import apikeys
@@ -982,6 +983,7 @@ class App:
         self._annotation_cache = None
         self.views = Sidecar(self.data/VIEWS_FILE, {'views': []})
         self.history = Sidecar(self.data/HISTORY_FILE, {'entries': []})
+        self._history_cache = None
         self.service_sets = Sidecar(self.data/SERVICE_SETS_FILE, {'sets': {}, 'pinned': None})
         self.scope_exclusions_doc = Sidecar(self.data/SCOPE_EXCLUSIONS_FILE, {'exclusions': []})
         # One-time move of the exclusions a previous build kept in the sidecar
@@ -2405,8 +2407,7 @@ class App:
                          downloads=self.export_downloads(export),
                          tags=self.tags_in_use(),
                          views=self.saved_views(),
-                         history=[dict(item, undo=None) for item in
-                                  (self.history.read().get('entries') or [])[-10:]][::-1],
+                         history=self.public_history(10),
                          columns=list(COMPACT_COLUMNS),
                          all_columns=list(ALL_COLUMNS))
             if not active and self.job.get('exit_code', 0) not in (0, 130):
@@ -3855,6 +3856,87 @@ class App:
             changes['tags'] = sorted({tag.strip() for tag in tags})
         return proxy, changes, versions
 
+    def export_annotations(self, payload):
+        if not isinstance(payload, dict) or set(payload) - {'include_notes'}:
+            raise ValueError('Некорректные параметры копии пометок.')
+        include = payload.get('include_notes', False)
+        if not isinstance(include, bool):
+            raise ValueError('Укажите, нужны ли заметки в файле.')
+        entries = self._annotation_snapshot()[0]
+        result = annotation_transfer.export_document(entries, include_notes=include)
+        # Leave room for preview options and the confirmation token on reimport.
+        if len(json.dumps(result, ensure_ascii=False, separators=(',', ':')).encode()) > MAX_BODY - 1024:
+            raise ValueError('Файл пометок слишком велик для переноса.')
+        return result
+
+    def import_annotations(self, payload, *, apply=False):
+        if not isinstance(payload, dict) or set(payload) - {'document', 'fields', 'note_mode', 'preview_token'}:
+            raise ValueError('Некорректные параметры переноса пометок.')
+        incoming = payload.get('document')
+        fields = payload.get('fields', ['favorite', 'tags'])
+        mode = payload.get('note_mode', 'keep')
+        with self.history.lock, self.annotations.lock:
+            original = self._annotations_document()
+            updated, counts, edits = annotation_transfer.plan_import(
+                original['entries'], incoming, fields=fields, note_mode=mode)
+            # Bind every field in both documents, including skipped records.
+            plan = json.dumps(['import-marks-v1', original, incoming, fields, mode],
+                              ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()
+            token = hmac.digest(self._annotation_key, plan, 'sha256').hex()
+            if not apply:
+                return dict(counts=counts, preview_token=token)
+            supplied = payload.get('preview_token')
+            if not isinstance(supplied, str) or not supplied.isascii() or not hmac.compare_digest(token, supplied):
+                raise AnnotationChanged('Пометки или параметры изменились. Повторите предпросмотр.')
+            if not edits:
+                return dict(counts=counts, history=None)
+            log = self._history_document()
+            undo = dict(kind='annotations', op='import', edits=edits)
+            history = self._write_annotation_edit(original, updated, log, undo, len(edits))
+            return dict(counts=counts, history=history)
+
+    def _history_document(self):
+        """A missing file is empty. Never replace a history that failed to load."""
+        try:
+            log = json.loads(self.history.path.read_text(encoding='utf-8'))
+            if (not isinstance(log, dict) or not isinstance(log.get('entries'), list)
+                    or not all(isinstance(item, dict) for item in log['entries'])):
+                raise ValueError
+            return log
+        except FileNotFoundError:
+            return {'entries': []}
+        except (ValueError, RecursionError, OSError):
+            raise ValueError('Не удалось прочитать историю. Проверьте gui-history.json.') from None
+
+    def public_history(self, limit):
+        """Keep private undo payloads, especially large imports, out of idle polls."""
+        with self.history.lock:
+            try:
+                info = self.history.path.stat()
+                stamp = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+                if self._history_cache is None or self._history_cache[0] != stamp:
+                    entries = self._history_document()['entries']
+                    public = [{k: v for k, v in entry.items() if k != 'undo'}
+                              for entry in reversed(entries[-20:])]
+                    self._history_cache = stamp, public
+                return copy.deepcopy(self._history_cache[1][:limit])
+            except (OSError, ValueError):
+                self._history_cache = None
+                return []
+
+    def _write_annotation_edit(self, original, entries, log, undo, count):
+        """Both locks are held. Roll back the marks if saving the history fails."""
+        self.annotations.write(dict(original, entries=entries))
+        try:
+            if undo is None:
+                self.history.write(log)
+                return None
+            return self.record_history('annotations', f"{undo['op']}: {count}", undo,
+                                       count=count, document=log)
+        except (OSError, ValueError):
+            self.annotations.write(original)
+            raise
+
     def edit_annotation(self, payload):
         """Merge only the submitted fields against the latest on-disk entry."""
         proxy, changes, supplied = self._annotation_request(payload)
@@ -3874,9 +3956,8 @@ class App:
                 if row is None:
                     raise AnnotationChanged(unavailable)
             document = self._annotations_document()
-            entries = document['entries']
-            original = entries.get(proxy)
-            entry = dict(original or {})
+            entries = dict(document['entries'])
+            entry = dict(entries.get(proxy) or {})
             current = self._annotation_fields(entry)
             versions = self._annotation_versions(plan, proxy, current)
             if any(not supplied[k].isascii() or not hmac.compare_digest(supplied[k], versions[k])
@@ -3885,17 +3966,7 @@ class App:
             changed = {k: v for k, v in changes.items() if current[k] != v}
             history = None
             if changed:
-                # Read both documents before writing either one. Sidecar.read()
-                # falls back to an empty document on malformed JSON.
-                try:
-                    log = json.loads(self.history.path.read_text(encoding='utf-8'))
-                    if (not isinstance(log, dict) or not isinstance(log.get('entries'), list)
-                            or not all(isinstance(item, dict) for item in log['entries'])):
-                        raise ValueError
-                except FileNotFoundError:
-                    log = {'entries': []}
-                except (ValueError, RecursionError, OSError):
-                    raise ValueError('Не удалось прочитать историю. Проверьте gui-history.json.') from None
+                log = self._history_document()
                 before = {k: entry.get(k) for k in changed}
                 for key, value in changed.items():
                     if key in ('note', 'tags') and not value:
@@ -3907,22 +3978,13 @@ class App:
                 else:
                     entries.pop(proxy, None)
                 undo = dict(kind='annotations', op='edit', proxy=proxy, before=before, after=changed)
-                self.annotations.write(document)
-                try:
-                    history = self.record_history('annotations', 'edit: 1', undo, count=1, document=log)
-                except OSError:
-                    if original is None:
-                        entries.pop(proxy, None)
-                    else:
-                        entries[proxy] = original
-                    self.annotations.write(document)
-                    raise
+                history = self._write_annotation_edit(document, entries, log, undo, 1)
                 current.update(changed)
                 versions = self._annotation_versions(plan, proxy, current)
             return dict(proxy=proxy, **current, annotation_versions=versions,
                         changed=bool(changed), history=history)
 
-    def _undo_annotation_edit(self, descriptor):
+    def _restore_mark_fields(self, state, descriptor):
         """Only tags added or removed by this save participate in its undo."""
         proxy = descriptor.get('proxy')
         before, after = descriptor.get('before'), descriptor.get('after')
@@ -3930,40 +3992,51 @@ class App:
         if (not isinstance(proxy, str) or not isinstance(before, dict) or not isinstance(after, dict)
                 or before.keys() != after.keys() or not after or after.keys() - {'favorite', 'note', 'tags'}):
             raise ValueError(damaged)
-        with self.annotations.lock:
-            document = self._annotations_document()
-            state = document['entries']
-            entry = state.get(proxy, {})
-            current = self._annotation_fields(entry)
-            restored = dict(entry)
-            for key, target in after.items():
-                previous = before[key]
-                if key == 'tags':
-                    if (not isinstance(target, list) or (previous is not None and not isinstance(previous, list))
-                            or not all(isinstance(t, str) for t in target)
-                            or not all(isinstance(t, str) for t in previous or [])):
-                        raise ValueError(damaged)
-                    old, new, tags = set(previous or []), set(target), set(current[key])
-                    added, removed = new - old, old - new
-                    conflict = not added <= tags or bool(removed & tags)
-                    previous = sorted((tags - added) | removed) or None
-                else:
-                    expected = bool if key == 'favorite' else str
-                    if not isinstance(target, expected) or (previous is not None and not isinstance(previous, expected)):
-                        raise ValueError(damaged)
-                    conflict = current[key] != target
-                if conflict:
-                    raise ValueError('Пометка уже изменилась. Отмените более позднее изменение. Ничего не изменено.')
-                if previous is None:
-                    restored.pop(key, None)
-                else:
-                    restored[key] = previous
-            if restored:
-                state[proxy] = restored
+        entry = state.get(proxy, {})
+        current = self._annotation_fields(entry)
+        restored = dict(entry)
+        for key, target in after.items():
+            previous = before[key]
+            if key == 'tags':
+                if (not isinstance(target, list) or (previous is not None and not isinstance(previous, list))
+                        or not all(isinstance(t, str) for t in target)
+                        or not all(isinstance(t, str) for t in previous or [])):
+                    raise ValueError(damaged)
+                old, new, tags = set(previous or []), set(target), set(current[key])
+                added, removed = new - old, old - new
+                conflict = not added <= tags or bool(removed & tags)
+                previous = sorted((tags - added) | removed) or None
             else:
-                state.pop(proxy, None)
-            self.annotations.write(document)
-        return 1
+                expected = bool if key == 'favorite' else str
+                if not isinstance(target, expected) or (previous is not None and not isinstance(previous, expected)):
+                    raise ValueError(damaged)
+                conflict = current[key] != target
+            if conflict:
+                raise ValueError('Пометка уже изменилась. Отмените более позднее изменение. Ничего не изменено.')
+            if previous is None:
+                restored.pop(key, None)
+            else:
+                restored[key] = previous
+        if restored:
+            state[proxy] = restored
+        else:
+            state.pop(proxy, None)
+
+    def _undo_annotation_edit(self, descriptor, *, log=None):
+        edits = [descriptor] if descriptor.get('op') == 'edit' else descriptor.get('edits')
+        if not isinstance(edits, list) or not edits or not all(isinstance(edit, dict) for edit in edits):
+            raise ValueError('Запись об отмене пометок повреждена.')
+        with self.annotations.lock:
+            original = self._annotations_document()
+            entries = dict(original['entries'])
+            for edit in edits:
+                self._restore_mark_fields(entries, edit)
+            # A conflict in any row prevents changes to every other row.
+            if log is None:
+                self.annotations.write(dict(original, entries=entries))
+            else:
+                self._write_annotation_edit(original, entries, log, None, len(edits))
+        return len(edits)
 
     def set_annotation(self, proxies, op, value=None):
         """Record just the changed field, or membership of one individual tag."""
@@ -4017,7 +4090,7 @@ class App:
             entry[field] = value
 
     def annotation_undo(self, descriptor, *, summary=''):
-        if descriptor.get('op') == 'edit':
+        if descriptor.get('op') in ('edit', 'import'):
             return self._undo_annotation_edit(descriptor)
         before = descriptor.get('before')
         if not isinstance(before, dict):
@@ -4085,6 +4158,10 @@ class App:
             descriptor = found.get('undo') or {}
             if not isinstance(descriptor, dict):
                 raise ValueError('Запись об отмене повреждена.')
+            if descriptor.get('kind') == 'annotations' and descriptor.get('op') in ('edit', 'import'):
+                found.update(undone=True, undone_at=time.time())
+                self._undo_annotation_edit(descriptor, log=document)
+                return dict(undone=found['id'], summary=found.get('summary'), kind=found.get('kind'))
             if descriptor.get('kind') == 'annotations':
                 self.annotation_undo(descriptor, summary=found.get('summary'))
             elif descriptor.get('kind') == 'denylist':
@@ -6198,9 +6275,7 @@ class Handler(BaseHTTPRequestHandler):
             if path.path == '/api/history':
                 # The undo descriptor is internal: the page needs to know that
                 # an action can be reversed, not how.
-                entries = [{key: value for key, value in item.items() if key != 'undo'}
-                           for item in (self.app.history.read().get('entries') or [])]
-                return self.respond(200, dict(entries=entries[::-1][:20]))
+                return self.respond(200, dict(entries=self.app.public_history(20)))
             if path.path == '/api/result-detail':
                 proxy = query.get('proxy', [''])[0]
                 return self.respond(200, self.app.detail(proxy))
@@ -6421,6 +6496,16 @@ class Handler(BaseHTTPRequestHandler):
                                     attachment=f'fresh-results.{fmt}', result_count=count)
             if path == '/api/results/bulk':
                 return self.respond(200, self.app.bulk(payload))
+            if path == '/api/annotations/export':
+                return self.respond(200, self.app.export_annotations(payload))
+            if path in ('/api/annotations/import-preview', '/api/annotations/import'):
+                try:
+                    value = self.app.import_annotations(payload, apply=path == '/api/annotations/import')
+                except AnnotationChanged as exc:
+                    return self.respond(409, dict(error=str(exc)))
+                except OSError:
+                    return self.respond(500, dict(error='Не удалось сохранить пометки и историю.'))
+                return self.respond(200, value)
             if path == '/api/annotations/edit':
                 try:
                     return self.respond(200, self.app.edit_annotation(payload))

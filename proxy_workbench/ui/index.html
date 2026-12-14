@@ -2492,6 +2492,20 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
                     title="Review changes before importing settings or saved views from a JSON file.">Import settings or views</button>
             <input type="file" id="import-settings" data-action="import-settings" accept=".json,application/json" hidden>
           </div>
+          <div class="maint-block" id="marks-transfer">
+            <h3 data-i18n="marksFile.title">Back up personal marks</h3>
+            <p class="hint" data-i18n="marksFile.warning">Database backups exclude personal marks. This JSON file contains addresses and tags in plain text. Keep it private.</p>
+            <label class="check-label">
+              <input id="marks-with-notes" type="checkbox" autocomplete="off">
+              <span data-i18n="marksFile.withNotes">Include note text in the file</span>
+            </label>
+            <div class="button-row storage-btn-row">
+              <button type="button" class="button light" id="marks-export" data-tool-destination data-i18n="marksFile.export">Save marks to JSON</button>
+              <button type="button" class="button light" id="marks-open" data-tool-destination data-i18n="marksFile.open">Restore marks</button>
+              <input type="file" id="marks-file" accept=".json,application/json" hidden>
+            </div>
+            <p class="hint" role="status" id="marks-message"></p>
+          </div>
         </section>
 
         <section class="card help-storage-card danger-zone">
@@ -2739,6 +2753,27 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
            data-i18n-aria-label="finder.title" aria-label="Find a tool" data-i18n-placeholder="finder.placeholder" placeholder="Search tools and sections…">
     <div class="catalog-list" id="tool-finder-results"></div>
     <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
+  </dialog>
+
+  <dialog id="marks-preview" aria-labelledby="marks-title">
+    <div class="dialog-heading">
+      <h2 id="marks-title" data-i18n="marksFile.preview">Review mark import</h2>
+    </div>
+    <p class="hint" data-i18n="marksFile.merge">Favorites and tags are added. Existing marks are kept. No checks are started.</p>
+    <fieldset id="marks-fields">
+      <legend data-i18n="marksFile.fields">Fields to restore</legend>
+      <label class="check-label"><input type="checkbox" id="marks-favorite" checked><span data-i18n="personal.favorite">Favorites</span></label>
+      <label class="check-label"><input type="checkbox" id="marks-tags" checked><span data-i18n="marksFile.tags">Tags</span></label>
+      <label class="check-label"><input type="checkbox" id="marks-note"><span id="marks-note-count"></span></label>
+      <label class="check-label"><input type="checkbox" id="marks-replace" disabled><span data-i18n="marksFile.replace">Replace conflicting local notes with those in the file</span></label>
+    </fieldset>
+    <div id="marks-counts" class="maint-list" hidden></div>
+    <p id="marks-status" role="status" class="hint" tabindex="-1"></p>
+    <div class="button-row">
+      <button type="button" class="button light" id="marks-cancel" data-i18n="common.cancel" autofocus>Cancel</button>
+      <button type="button" class="button light" id="marks-retry" data-i18n="settings.importPreviewRecheck" hidden>Preview again</button>
+      <button type="button" class="button primary" id="marks-apply" disabled data-i18n="marksFile.apply">Import marks</button>
+    </div>
   </dialog>
 
   <dialog id="settings-import-dialog" aria-labelledby="settings-import-title">
