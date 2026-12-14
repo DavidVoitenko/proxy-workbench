@@ -1,0 +1,177 @@
+"""Aggregate comparable saved observations for the local Results view."""
+from __future__ import annotations
+
+from contextlib import closing
+import json
+import sqlite3
+import sys
+import time
+
+from . import db, diagnostics
+
+
+DAY = 86400
+# The only time index starts with endpoint_id. A time-ordered query for the
+# whole profile would read and sort the entire database before applying LIMIT.
+ROW_LIMIT = 25000
+BYTE_LIMIT = 48 * 1024 * 1024
+VERDICT_LIMIT = 512 * 1024
+
+
+class _Counts:
+    def __init__(self):
+        self.checks = self.passed = 0
+        self.endpoints = set()
+        self.latencies = []
+
+    def add(self, endpoint, passed, latency):
+        self.checks += 1
+        self.endpoints.add(endpoint)
+        if passed:
+            self.passed += 1
+            if type(latency) in (float, int) and 0 <= latency <= sys.float_info.max:
+                self.latencies.append(latency)
+
+    def summary(self):
+        values = sorted(self.latencies)
+        n = len(values)
+        median = p95 = None
+        if n:
+            left, right = values[(n - 1) // 2], values[n // 2]
+            median = left + (right - left) / 2
+            p95 = values[(95 * n - 1) // 100]  # Nearest rank.
+        return dict(checks=self.checks, passed=self.passed, failed=self.checks - self.passed,
+                    unique=len(self.endpoints), latency_count=n, median_ms=median, p95_ms=p95)
+
+
+def _failure(row):
+    """One category per failed check. Never expose free-form error messages."""
+    error = row.get('error_code') or row.get('error')
+    samples = row.get('samples')
+    if not error and isinstance(samples, list):
+        for sample in samples:
+            if isinstance(sample, dict) and not sample.get('ok'):
+                error = sample.get('error_code') or sample.get('error')
+                if error:
+                    break
+    stage, code = diagnostics.classification(error if isinstance(error, str) else None)
+    if code in ('TIMEOUT', 'DNS_TIMEOUT', 'TCP_TIMEOUT'):
+        return 'timeout'
+    if stage in ('tcp', 'dns', 'handshake', 'tls'):
+        return 'connection'
+    if code.startswith('HTTP_') or code in ('RATE_LIMITED', 'AUTH_FAILED'):
+        return 'http'
+    return 'other'
+
+
+def _read(conn, scope, collection, start, end, consume):
+    tables = {name for name, in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
+        "('observations','candidate_scope_exclusion')")}
+    if 'observations' not in tables:
+        return False
+    cutoff = conn.execute('SELECT rowid FROM observations ORDER BY rowid DESC LIMIT 1 OFFSET ?',
+                          (ROW_LIMIT,)).fetchone()
+    limited = cutoff is not None
+    sql = """
+        SELECT o.endpoint_id, o.started_at,
+               CASE WHEN length(CAST(o.verdict AS BLOB)) <= ? THEN CAST(o.verdict AS BLOB) END
+        FROM observations AS o
+        WHERE o.profile_id=? AND o.profile_revision=? AND o.started_at BETWEEN ? AND ?
+    """
+    params = [VERDICT_LIMIT, scope['profile_id'], scope['profile_revision'], start, end]
+    if cutoff:
+        sql += ' AND o.rowid > ?'
+        params.append(cutoff[0])
+    if collection:
+        # A collection selected in Results restricts current membership, while
+        # the collection at measurement time remains part of the scope below.
+        sql += ' AND EXISTS (SELECT 1 FROM membership WHERE collection_id=? AND endpoint_id=o.endpoint_id)'
+        params.append(collection)
+    if 'candidate_scope_exclusion' in tables:
+        sql += """ AND NOT EXISTS (
+            SELECT 1 FROM endpoints e JOIN candidate_scope_exclusion x ON x.proxy=e.canonical
+            WHERE e.id=o.endpoint_id AND x.scope_digest=?)"""
+        params.append(db.DEFAULT_SCOPE)
+    remaining = BYTE_LIMIT
+    for endpoint, at, raw in conn.execute(sql + ' ORDER BY o.rowid DESC', params):
+        if raw is None:
+            limited = True
+            continue
+        remaining -= len(raw)
+        if remaining < 0:
+            return True
+        try:
+            row = json.loads(raw)
+        except (ValueError, RecursionError):
+            continue
+        # observations.access_id refers to the vault, not the consumer.
+        if not isinstance(row, dict) or any(row.get(k) != v or type(row.get(k)) is not type(v)
+                                            for k, v in scope.items()):
+            continue
+        proxy = row.get('proxy')
+        history = row.get('history')
+        if (not isinstance(proxy, str) or not proxy or len(proxy) > 512 or not proxy.isascii()
+                or db.endpoint_id(proxy) != endpoint or row.get('checked_at') != at
+                or not isinstance(history, dict) or 'last_ok' not in history):
+            continue
+        last_ok = history['last_ok']
+        if last_ok is not None and (type(last_ok) not in (int, float) or not 0 < last_ok <= at):
+            continue
+        consume(endpoint, at, last_ok == at, row)
+    return limited
+
+
+def dashboard(app, query):
+    """Return rolling 1-hour or 24-hour intervals, oldest first, and totals."""
+    period = query.get('days', ['7'])
+    if len(period) != 1 or period[0] not in ('1', '7', '30'):
+        raise ValueError('Выберите период 1, 7 или 30 дней.')
+    selected = query.get('collection', [''])
+    if len(selected) != 1 or len(selected[0]) > 128:
+        raise ValueError('Некорректная коллекция.')
+    collection = selected[0].strip()
+    days = int(period[0])
+    end = time.time()
+    start = end - days * DAY
+    interval = 3600 if days == 1 else DAY
+    buckets = [_Counts() for _ in range(days * DAY // interval)]
+    totals = _Counts()
+    failures = dict(timeout=0, connection=0, http=0, other=0)
+
+    def consume(endpoint, at, passed, row):
+        index = min(int((at - start) // interval), len(buckets) - 1)
+        for counts in (totals, buckets[index]):
+            counts.add(endpoint, passed, row.get('latency_ms'))
+        if not passed:
+            failures[_failure(row)] += 1
+
+    limited = False
+    plan = app.result_plan({})
+    status = plan.get('status') or {}
+    # Do not infer the network or collection from an arbitrary latest row
+    # when only last-profile.txt survives, or the publication is broken.
+    if plan['available'] and plan['published'] and plan['profile'] and status.get('collection_id'):
+        identity = app.snapshot_scope(status)
+        access = app.snapshot_access()
+        scope = dict(profile_id=plan['profile'],
+                     profile_revision=status.get('profile_revision', identity.profile_revision),
+                     network_id=status.get('request_profile_digest') or status.get('network_id') or identity.network_id,
+                     collection_id=identity.collection_id,
+                     access_id=access.access_id, access_revision=access.access_revision)
+        if (type(scope['profile_revision']) is not int or scope['profile_revision'] <= 0
+                or not isinstance(scope['network_id'], str)):
+            raise ValueError('Некорректная область проверки.')
+        try:
+            conn = app.read_connection()
+            if conn is not None:
+                with closing(conn):
+                    if collection and not app.collection_row(conn, collection):
+                        raise ValueError('Коллекция не найдена.')
+                    limited = _read(conn, scope, collection, start, end, consume)
+        except sqlite3.Error:
+            raise ValueError('Не удалось прочитать историю проверок.') from None
+    return dict(days=days, start=start, end=end, interval=interval, limited=limited,
+                totals=totals.summary(), failures=failures,
+                buckets=[dict(start=start + i * interval, **counts.summary())
+                         for i, counts in enumerate(buckets)])

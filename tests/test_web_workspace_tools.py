@@ -1,0 +1,69 @@
+"""Integration boundaries shared by the standalone workspace tools."""
+import re
+import shutil
+import unittest
+
+from tests import web_support as ws
+
+
+class WorkspaceToolsTests(unittest.TestCase):
+    def setUp(self):
+        row = ws.measurement('http://192.0.2.22:8080')
+        folder = ws.build_data([row], extra_status={'checked': 10, 'scope_candidates': 10, 'passed': 6})
+        self.addCleanup(shutil.rmtree, folder)
+        self.server = ws.ServerFixture(folder)
+        self.addCleanup(self.server.close)
+        self.client = self.server.client
+
+    def test_feature_scripts_follow_the_app_and_are_individually_cacheable(self):
+        page = self.client.get('/').text
+        scripts = re.findall(r'<script src="(/[^"]+)" defer>', page)
+        self.assertTrue(scripts[0].startswith('/app.js?'))
+        self.assertCountEqual(scripts[1:], ['/start-guide.js', '/compare.js', '/alerts.js',
+                                             '/quality.js', '/share-report.js'])
+        for name in ('start-guide', 'quality-dashboard', 'compare-selected', 'compare-dialog',
+                     'share-report', 'share-report-dialog', 'alerts-indicator', 'local-alerts'):
+            self.assertEqual(page.count('id="' + name + '"'), 1)
+        for url in scripts + ['/demo.html', '/demo.js', '/demo.css']:
+            response = self.client.get(url, headers={'X-Workbench-Token': ''})
+            self.assertEqual(response.status_code, 200, url)
+            self.assertNotIn(self.server.app.token, response.text)
+            self.assertIn('no-cache', response.headers['Cache-Control'])
+            self.assertEqual(self.client.get(url, headers={'If-None-Match': response.headers['ETag']}).status_code, 304)
+        for url in ('/quality.py', '/api/quality', '/demo.json', '/demo/other.js'):
+            self.assertEqual(self.client.get(url, headers={'X-Workbench-Token': ''}).status_code, 403)
+
+    def test_published_totals_are_not_replaced_by_available_rows(self):
+        report = self.client.get('/api/state').json()['export']
+        self.assertEqual(report['available'], 1)
+        self.assertEqual(report['published_checked'], 10)
+        self.assertEqual(report['published_passed'], 6)
+        self.assertEqual(report['published_state'], 'complete')
+        self.assertEqual(self.client.get('/api/quality?days=3').status_code, 400)
+        for days in (1, 7, 30):
+            response = self.client.get('/api/quality', params={'days': days})
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json()['totals']['checks'], 0)
+
+    def test_background_poll_only_when_opted_in_and_throttled(self):
+        ws.node_ok("""
+const assert = require('node:assert/strict');
+const opt = {dataset:{enabled:'false'}};
+const $ = id => id === 'local-alerts' ? opt : null;
+const document = {hidden:true};
+let polling = false, calls = 0;
+const UNCHANGED = Symbol();
+const api = async () => { calls++; return UNCHANGED; };
+""" + ws.js_slice('let stateTag = null;', 'const selectedProxies') + """
+(async () => {
+  await poll();
+  assert.equal(calls, 0);
+  opt.dataset.enabled = 'true';
+  await poll();
+  await poll();
+  assert.equal(calls, 1);
+  document.hidden = false;
+  await poll();
+  assert.equal(calls, 2);
+})().catch(err => { console.error(err); process.exitCode = 1; });
+""")

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b121b">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Results demo · Proxy Workbench</title>
+  <link rel="stylesheet" href="demo.css">
+  <script defer src="demo.js"></script>
+</head>
+<body>
+  <header>
+    <div class="shell">
+      <strong>Proxy Workbench</strong>
+      <label>
+        <span class="sr-only" data-ru="Язык">Language</span>
+        <select id="language">
+          <option value="en" lang="en">English</option>
+          <option value="ru" lang="ru">Русский</option>
+        </select>
+      </label>
+      <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/latest"
+         data-ru="Скачать программу на GitHub">Download on GitHub</a>
+    </div>
+  </header>
+  <main class="shell">
+    <p class="eyebrow" data-ru="Автономное демо · Вымышленные данные">Offline demo · Synthetic data</p>
+    <h1 data-ru="Результаты проверок">Check results</h1>
+    <p data-ru="Здесь пять учебных проверок с интервалом 15 минут. Выберите адрес, чтобы увидеть задержки и причины сбоев. Демо работает без подключения к прокси.">Explore five sample checks taken 15 minutes apart. Select an address to see latency and failure details. This demo never connects to a proxy.</p>
+    <noscript>Enable JavaScript to try the demo. <span lang="ru">Для работы демо нужен JavaScript.</span></noscript>
+
+    <section class="filters" aria-labelledby="filters-heading">
+      <h2 class="sr-only" id="filters-heading" data-ru="Фильтры и сортировка">Filters and sorting</h2>
+      <label>
+        <span data-ru="Подборка">Collection</span>
+        <select id="collection">
+          <option value="all" data-ru="Все подборки">All collections</option>
+          <option value="office" data-ru="Офис">Office</option>
+          <option value="lab" data-ru="Тестовый стенд">Test lab</option>
+          <option value="backup" data-ru="Резерв">Backup</option>
+        </select>
+      </label>
+      <label>
+        <span data-ru="Результат">Status</span>
+        <select id="status">
+          <option value="all" data-ru="Все результаты">All results</option>
+          <option value="passed" data-ru="Прошли">Passed</option>
+          <option value="failed" data-ru="Не прошли">Failed</option>
+          <option value="recovered" data-ru="Восстановились">Recovered</option>
+          <option value="lost" data-ru="Перестали работать">New failures</option>
+        </select>
+      </label>
+      <label>
+        <span data-ru="Адрес или протокол">Address or protocol</span>
+        <input id="search" type="search" placeholder="192.0.2 / SOCKS5" autocomplete="off" spellcheck="false">
+      </label>
+      <label>
+        <span data-ru="Сортировка">Sort by</span>
+        <select id="sort">
+          <option value="fast" data-ru="Сначала быстрые">Fastest first</option>
+          <option value="slow" data-ru="Сначала медленные">Slowest first</option>
+          <option value="reliable" data-ru="Больше успехов">Most passes</option>
+          <option value="address" data-ru="По адресу">Address</option>
+        </select>
+      </label>
+      <button id="reset" data-ru="Сбросить">Reset</button>
+    </section>
+
+    <section aria-labelledby="summary-heading">
+      <h2 id="summary-heading" data-ru="Сводка с учётом фильтров">Filtered summary</h2>
+      <dl class="summary" aria-live="polite" aria-atomic="true">
+        <div><dt data-ru="Адреса">Addresses</dt><dd id="total"></dd></div>
+        <div><dt data-ru="Прошли">Passed</dt><dd id="passed" class="pass"></dd></div>
+        <div><dt data-ru="Не прошли">Failed</dt><dd id="failed"></dd></div>
+        <div><dt data-ru="Медиана задержки">Median latency</dt><dd id="median"></dd></div>
+      </dl>
+      <div class="compare">
+        <label>
+          <span data-ru="Сравнить 10:00 с">Compare 10:00 with</span>
+          <select id="baseline">
+            <option value="09:45">09:45</option>
+            <option value="09:30">09:30</option>
+            <option value="09:15">09:15</option>
+            <option value="09:00">09:00</option>
+          </select>
+        </label>
+        <p id="changes" role="status"></p>
+      </div>
+    </section>
+
+    <table id="results">
+      <caption class="sr-only" data-ru="Результаты в 10:00. Нажмите на адрес, чтобы раскрыть историю.">Results at 10:00. Select an address to open its history.</caption>
+      <thead>
+        <tr>
+          <th scope="col" data-ru="Адрес и история">Address &amp; history</th>
+          <th scope="col">10:00</th>
+          <th scope="col" id="difference"></th>
+          <th scope="col" data-ru="Успехи">Passes</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="empty" hidden data-ru="Совпадений нет. Измените запрос или сбросьте фильтры.">No matches. Change your search or reset the filters.</p>
+    <p class="note" data-ru="Медиана рассчитана по успешным проверкам в 10:00. В столбце «Успехи» учтены все пять проверок. Чем меньше задержка, тем быстрее ответ.">Median latency includes only successful checks at 10:00. Passes count all five checks. Lower latency means a faster response.</p>
+  </main>
+</body>
+</html>

@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Added
 
+- Explore synthetic results in an offline demo and follow the first-run guide through common tasks.
+- Compare two to five saved measurements side by side. Inspect the last 20 comparable checks per address and see success rates, latency percentiles and failure categories over 24 hours, 7 days or 30 days.
+- Preview a report containing aggregate metrics only. Save as offline HTML or print to PDF, including deltas when a comparable earlier export is available.
+- Opt into local completion, failure and threshold alerts. Browser notifications have a separate permission control.
 - Transfer saved Results views between computers from **How it works**. Preview imported filters and columns by name, keep both versions when names collide and skip identical copies on repeat imports.
 - Review settings from a JSON file in **How it works** before importing them. Cancel to keep the current draft, or refresh the preview after another tab saves changes. Partial files can update individual settings.
 - Compare two saved export reports in **Results**. See the original counts and, for matching settings, how many addresses appeared in both exports or only in one.
@@ -21,6 +25,8 @@ The format follows Keep a Changelog and semantic versioning.
 - Importing an unknown collection ID keeps it visible for the next save. Settings exports include manual source edits, and migration preserves paused custom sources from older files.
 - Saving a result view under its existing name immediately selects the updated view. The picker clears the selection after deletion and disables Delete until another view is selected.
 - The Results column picker now lists all 15 columns, restores saved choices and fits narrow screens.
+- Missing history no longer looks like a successful check or ranks ahead of measured results. Telegram links preserve the address and port for IPv6 results.
+- Published check totals remain available when the current snapshot loses eligible rows.
 
 ## [3.0.4] — 2026-09-28
 

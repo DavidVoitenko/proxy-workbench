@@ -458,8 +458,8 @@ RESULT_ORDERS = {
     'quality': "json_extract(payload,'$.score') DESC, json_extract(payload,'$.latency_ms'), proxy",
     'speed': "json_extract(payload,'$.latency_ms'), json_extract(payload,'$.reliability') DESC, proxy",
     'stability': "json_extract(payload,'$.jitter_ms'), json_extract(payload,'$.latency_ms'), proxy",
-    'uptime': "COALESCE(1.0*json_extract(payload,'$.history.passes')/json_extract(payload,'$.history.checks'), 1) DESC, "
-              "COALESCE(json_extract(payload,'$.history.checks'), 1) DESC, json_extract(payload,'$.score') DESC, proxy",
+    'uptime': "1.0*json_extract(payload,'$.history.passes')/json_extract(payload,'$.history.checks') DESC, "
+              "json_extract(payload,'$.history.checks') DESC, json_extract(payload,'$.score') DESC, proxy",
     'bandwidth': "json_extract(payload,'$.speed.mbps') IS NULL, json_extract(payload,'$.speed.mbps') DESC, "
                  "json_extract(payload,'$.score') DESC, proxy",
 }
@@ -1811,6 +1811,9 @@ class App:
         selection = admission.select(snapshot.rows, self.snapshot_scope(status), self.snapshot_access(),
                                      policy, now, published_at=status.get('generated_at'),
                                      generation=snapshot.generation)
+        # Keep publication totals separate from today's freshness verdict.
+        for key in ('state', 'checked', 'passed'):
+            status['published_' + key] = status.get(key)
         status.update(selection.as_status())
         status['available'] = len(selection.admitted)
         status['expired_count'] = sum(1 for item in selection.rejected
@@ -3175,6 +3178,52 @@ class App:
         return dict(rows=rows, targets=targets, generation=plan['generation'],
                     scope_digest=plan['digest'], profile=plan['profile'])
 
+    @staticmethod
+    def recent_checks(conn, row):
+        """Return only the timing and recorded outcome of comparable checks."""
+        scope = ('profile_id', 'profile_revision', 'collection_id', 'network_id',
+                 'access_id', 'access_revision')
+        if not all(row.get(key) for key in scope) or not row.get('proxy'):
+            return []
+        at = row.get('checked_at')
+        if type(at) not in (int, float) or not 0 < at < 8640000000000:
+            return []
+        # The observations table references the vault identity. The verdict
+        # carries the consumer identity used by the results table.
+        query = """
+            SELECT started_at, verdict FROM observations
+            WHERE endpoint_id=? AND profile_id=? AND profile_revision=?
+              AND started_at>0 AND started_at<=?
+              AND CASE WHEN json_valid(verdict) THEN
+                    json_extract(verdict,'$.collection_id')=?
+                AND json_extract(verdict,'$.network_id')=?
+                AND json_extract(verdict,'$.access_id')=?
+                AND json_extract(verdict,'$.access_revision')=?
+              END
+            ORDER BY started_at DESC, rowid DESC LIMIT 20
+        """
+        params = (schema.endpoint_id(row['proxy']), row['profile_id'], row['profile_revision'],
+                  at, row['collection_id'], row['network_id'], row['access_id'], row['access_revision'])
+        checks = []
+        try:
+            for started, raw in conn.execute(query, params):
+                saved = json.loads(raw)
+                history = saved.get('history')
+                if (saved.get('proxy') != row['proxy'] or saved.get('checked_at') != started
+                        or not isinstance(history, dict) or 'last_ok' not in history):
+                    continue
+                # history_of stamps last_ok only when this measurement passed.
+                # Changing today's filter must not rewrite earlier outcomes.
+                passed = history['last_ok'] == started
+                latency = saved.get('latency_ms')
+                if not passed or type(latency) not in (int, float) or not 0 <= latency < math.inf:
+                    latency = None
+                checks.append(dict(checked_at=started, passed=passed, latency_ms=latency))
+        except sqlite3.OperationalError as error:
+            if 'no such table: observations' not in str(error):
+                raise
+        return checks
+
     def detail(self, proxy):
         """Full row with its samples.  Read-only, lock-free, and honest about age.
 
@@ -3195,23 +3244,19 @@ class App:
         try:
             record = conn.execute('SELECT payload FROM results WHERE profile=? AND proxy=?',
                                   (plan['profile'], proxy)).fetchone()
+            if not record:
+                raise ValueError('Детали прокси не найдены.')
+            row = json.loads(record[0])
+            if not isinstance(row, dict) or row.get('proxy') != proxy:
+                raise ValueError('Сохранённый результат повреждён.')
+            recent = self.recent_checks(conn, row)
+            cfg = self.profile_config(conn, plan['profile'])
+        except (TypeError, json.JSONDecodeError):
+            raise ValueError('Сохранённый результат повреждён.') from None
         except sqlite3.Error:
             raise ValueError('Не удалось прочитать результаты.') from None
         finally:
             conn.close()
-        if not record:
-            raise ValueError('Детали прокси не найдены.')
-        try:
-            row = json.loads(record[0])
-        except (TypeError, ValueError):
-            raise ValueError('Сохранённый результат повреждён.') from None
-        cfg = {}
-        conn = self.read_connection()
-        try:
-            cfg = self.profile_config(conn, plan['profile'])
-        finally:
-            if conn is not None:
-                conn.close()
         denylist = Denylist.from_file(self.data/'denylist.txt', normalizer=core.normalize)
         policy = self.result_policy(plan, cfg, denylist=denylist)
         verdict = admission.admit(row, self.snapshot_scope(plan.get('status') or {}),
@@ -3225,6 +3270,7 @@ class App:
         payload['favorite'] = bool(annotation.get('favorite'))
         payload['note'] = annotation.get('note') or ''
         payload['generation'] = plan['generation']
+        payload['recent_checks'] = recent
         return payload
 
     def test_proxy(self, payload):
@@ -5257,6 +5303,19 @@ class App:
         self.instance_lock.close()
 
 
+# A closed list of public assets. User data and reports require the session token.
+DEMO_DIR = ROOT / 'demo'
+if not DEMO_DIR.is_dir() and (ROOT.parent / 'pyproject.toml').is_file():
+    DEMO_DIR = ROOT.parent / 'docs'
+UI_ASSETS = {
+    **{f'/{name}.js': (ROOT / 'ui' / f'{name}.js', 'text/javascript')
+       for name in ('start-guide', 'quality', 'compare', 'share-report', 'alerts')},
+    '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
+    '/demo.js': (DEMO_DIR / 'demo.js', 'text/javascript'),
+    '/demo.css': (DEMO_DIR / 'demo.css', 'text/css'),
+}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = f'{PRODUCT_ID}/{PRODUCT_VERSION}'
 
@@ -5339,7 +5398,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path)
         # Language packs are public static strings (no user data) and are loaded
         # via a plain <script> tag, which cannot carry the session header.
-        public = path.path in ('/', '/app.js', '/style.css', '/favicon.ico') or path.path.startswith('/i18n/')
+        public = (path.path in ('/', '/app.js', '/style.css', '/favicon.ico')
+                  or path.path in UI_ASSETS or path.path.startswith('/i18n/'))
         if not self.allowed(auth=not public):
             return
         try:
@@ -5357,6 +5417,9 @@ class Handler(BaseHTTPRequestHandler):
                     style_v = js_v = PRODUCT_VERSION
                 content = content.replace('__STYLE_V__', style_v).replace('__JS_V__', js_v)
                 return self.respond(200, content.encode(), 'text/html; charset=utf-8')
+            if path.path in UI_ASSETS:
+                source, mime = UI_ASSETS[path.path]
+                return self.serve_static(source, mime + '; charset=utf-8')
             if path.path.startswith('/i18n/'):
                 # Lazy-loaded UI language packs: ui/i18n/<code>.js.
                 # The code is validated strictly, so no path parts can escape ui/i18n.
@@ -5385,6 +5448,9 @@ class Handler(BaseHTTPRequestHandler):
                 etag = hashlib.sha1(payload).hexdigest()[:24]
                 return self.respond(200, payload, etag=etag)
             query = parse_qs(path.query)
+            if path.path == '/api/quality':
+                from . import quality
+                return self.respond(200, quality.dashboard(self.app, query))
             if path.path == '/api/results':
                 return self.respond(200, self.app.results(query))
             if path.path == '/api/results/matrix':

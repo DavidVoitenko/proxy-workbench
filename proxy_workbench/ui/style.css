@@ -5236,6 +5236,149 @@ tbody tr:hover td.td-num {
   margin-bottom: 20px;
 }
 
+#compare-selected[hidden], #share-report-frame[hidden] { display: none !important; }
+#start-guide, #share-report, #quality-dashboard, #local-alerts { min-width: 0; }
+#share-report:not(:empty) { margin: 8px 0; }
+#share-report-dialog, #compare-dialog { max-width: min(94vw, 1060px); }
+#details-title { min-width: 0; overflow-wrap: anywhere; }
+#close-details { flex-shrink: 0; }
+
+/* The first-run guide stays in document flow above the active page. */
+#start-guide {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-bottom: 12px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+#start-guide:empty { display: none; }
+#start-guide .guide-step {
+  flex: 1 1 320px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink-secondary);
+}
+#start-guide strong { color: var(--ink); margin-right: 4px; }
+#start-guide .button { text-decoration: none; }
+#start-guide [data-guide="hide"] { margin-inline-start: auto; }
+
+
+/* Saved proxy comparison. Keep the metric and address visible while scrolling. */
+#compare-dialog[open] {
+  max-width: 1150px;
+}
+#compare-dialog .dialog-heading {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+}
+#compare-status { margin: 0; }
+#compare-scroll {
+  overflow: auto;
+  min-height: 0;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+#compare-scroll table { font-variant-numeric: tabular-nums; }
+#compare-scroll th,
+#compare-scroll td {
+  min-width: 154px;
+  padding: 9px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+#compare-scroll th {
+  max-width: 205px;
+  background: var(--bg-card);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 12px;
+  text-transform: none;
+  font-weight: 600;
+}
+#compare-scroll th[scope="row"],
+#compare-scroll thead th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 120px;
+  border-right: 1px solid var(--line);
+}
+#compare-scroll thead th:first-child { z-index: 12; }
+#compare-scroll th[scope="colgroup"] { background: var(--bg-surface-elevated); }
+#compare-scroll bdi { font-family: var(--font-mono); }
+#compare-scroll small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#compare-scroll strong { color: var(--ink); font-weight: 800; }
+@media (max-width: 640px) {
+  #compare-dialog[open] { padding: 12px; }
+  #compare-scroll th[scope="row"], #compare-scroll thead th:first-child { max-width: 120px; }
+  #compare-scroll th, #compare-scroll td { min-width: 138px; padding: 7px; }
+}
+
+#quality-dashboard { min-width: 0; }
+#quality-dashboard summary { cursor: pointer; }
+#quality-dashboard .button-row { flex-wrap: wrap; align-items: center; }
+#quality-dashboard .button-row > * { flex: 0 1 auto; }
+#quality-dashboard .reputation-card-grid { margin: 12px 0; font-variant-numeric: tabular-nums; }
+#quality-dashboard .table-wrap { min-height: 0; max-height: 280px; overflow: auto; }
+#quality-dashboard .matrix-table { min-width: max-content; font-variant-numeric: tabular-nums; }
+#quality-dashboard progress { width: 68px; height: 8px; accent-color: var(--teal); vertical-align: middle; }
+
+/* The mobile Pools form's full-width input rule also matches checkboxes. */
+#page-pools #local-alerts input[type="checkbox"] {
+  width: 16px !important;
+  min-height: 16px !important;
+  height: 16px !important;
+}
+#alerts-indicator .button {
+  min-width: 44px;
+  white-space: nowrap;
+}
+#local-alerts .catalog-head-meta {
+  align-items: flex-end;
+  gap: 12px 18px;
+}
+#local-alerts #alerts-list {
+  max-height: 18rem;
+  overflow: auto;
+}
+
+.check-history summary {
+  margin-top: 12px;
+  padding-block: 4px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.check-history-strip {
+  display: flex;
+  margin-top: 6px;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.check-history-strip span {
+  flex: 1 1 0;
+  max-width: 24px;
+  border-bottom: 2px solid currentColor;
+}
+
+.check-history-strip .is-pass { color: var(--teal); }
+.check-history-strip .is-fail { color: var(--rose); }
+.check-history details[open] summary { margin-bottom: 10px; }
+.check-history .table-wrap { max-height: 240px; overflow: auto; }
+.check-history .matrix-table { min-width: max-content; }
+
 .reputation-card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));

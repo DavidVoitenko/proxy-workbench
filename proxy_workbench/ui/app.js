@@ -469,6 +469,10 @@ const messages = {
     'details.cleanliness': 'Cleanliness:',
     'details.localRule': ' · local rule: ',
     'details.service': 'Service {number}',
+    'details.recent': 'Recent checks',
+    'details.median': 'Median latency on success',
+    'details.lastPass': 'Last successful check',
+    'details.timeline': 'Saved checks under the same conditions, newest first.',
     'details.success': 'Success',
     'dnsbl.listed': 'listed',
     'dnsbl.clear': 'clear',
@@ -1854,6 +1858,10 @@ const messages = {
     'details.cleanliness': 'Чистота:',
     'details.localRule': ' · локальное правило: ',
     'details.service': 'Сервис {number}',
+    'details.recent': 'Последние проверки',
+    'details.median': 'Медиана задержки при успехе',
+    'details.lastPass': 'Последняя успешная проверка',
+    'details.timeline': 'Сохранённые проверки в тех же условиях, сначала новые.',
     'details.success': 'Успешно',
     'dnsbl.listed': 'найден',
     'dnsbl.clear': 'чисто',
@@ -2865,6 +2873,7 @@ function repaintLanguage() {
   try { renderLiveFeedItems(); } catch (e) { console.error(e); }
   if (resultData) { try { renderResults(resultData); } catch (e) { console.error(e); } }
   if (detailRow) { try { renderDetails(detailRow); } catch (e) { console.error(e); } }
+  document.dispatchEvent?.(new Event('pwb:language'));
 }
 
 // A saved or system language outside `messages` lives in a lazy pack.  It has
@@ -3353,6 +3362,7 @@ function renderTab(name) {
     if ($('restore-backup')) loadBackups();
   }
   if (name === 'keys' && typeof loadKeys === 'function') loadKeys();
+  document.dispatchEvent?.(new Event('pwb:tab'));
 }
 
 function toolSearchText(value) {
@@ -5224,7 +5234,7 @@ function snapshotNotes(report) {
     notes.push(t('results.snapshotError', {reason:snapshot.reason}));
   }
   if (snapshot.state === 'partial') {
-    notes.push(t('results.snapshotPartial', {reason:snapshot.reason, checked:fmt(report.checked), candidates:fmt(report.scope_candidates ?? report.candidates)}));
+    notes.push(t('results.snapshotPartial', {reason:snapshot.reason, checked:fmt(report.published_checked ?? report.checked), candidates:fmt(report.scope_candidates ?? report.candidates)}));
   }
   if (snapshot.stale) {
     notes.push(t('results.snapshotStale', {generation:snapshot.generation, time:snapshotTime(snapshot.validUntil)}));
@@ -5247,12 +5257,13 @@ function diagnosticNote(report, progress) {
   const snapshot = snapshotView(report);
   const status = t(snapshot.state === 'error' ? 'phase.error' : 'phase.partial');
   return t('results.diagnostic', {
-    status, reason:snapshot.reason, checked:fmt(report.checked), candidates:fmt(report.scope_candidates ?? report.candidates)
+    status, reason:snapshot.reason, checked:fmt(report.published_checked ?? report.checked), candidates:fmt(report.scope_candidates ?? report.candidates)
   });
 }
 
 function renderState(value) {
   state = value;
+  document.dispatchEvent?.(new Event('pwb:state'));
   const progress = value.progress || {};
   const job = value.job || {};
   const exportReport = value.export || {};
@@ -5337,7 +5348,7 @@ function renderState(value) {
   // "OK" says nothing about which proxy was measured.
   renderLiveFeed(value);
 
-  const passedCount = progress.passed ?? exportReport.passed ?? 0;
+  const passedCount = progress.passed ?? exportReport.published_passed ?? exportReport.passed ?? exportReport.available ?? 0;
   if ($('nav-count')) {
     $('nav-count').textContent = fmt(passedCount);
     $('nav-count').classList.toggle('has-results', passedCount > 0);
@@ -5347,7 +5358,7 @@ function renderState(value) {
   }
   if (exportReport.profile && $('export-note')) {
     const counts = exportReport.reputation?.counts || {};
-    const reportText = t('results.exportReady', {exported:fmt(exportReport.exported), passed:fmt(exportReport.passed), checked:fmt(exportReport.checked), candidates:fmt(exportReport.scope_candidates ?? exportReport.candidates), clean:fmt(counts.clean || 0), listed:fmt((counts.listed || 0) + (counts.local_denied || 0)), unknown:fmt(counts.unknown || 0), local:(exportReport.local_filtered ? t('results.localFiltered', {count:fmt(exportReport.local_filtered)}) : '') + anonymityCounts(exportReport)});
+    const reportText = t('results.exportReady', {exported:fmt(exportReport.exported), passed:exportReport.passed == null ? '—' : fmt(exportReport.passed), checked:exportReport.published_checked == null ? '—' : fmt(exportReport.published_checked), candidates:fmt(exportReport.scope_candidates ?? exportReport.candidates), clean:fmt(counts.clean || 0), listed:fmt((counts.listed || 0) + (counts.local_denied || 0)), unknown:fmt(counts.unknown || 0), local:(exportReport.local_filtered ? t('results.localFiltered', {count:fmt(exportReport.local_filtered)}) : '') + anonymityCounts(exportReport)});
     const snapshotText = snapshotNotes(exportReport);
     const diagnosticText = diagnosticNote(value.diagnostic, progress);
     $('export-note').textContent = reportText + (snapshotText ? ' ' + snapshotText : '') + (diagnosticText ? ' ' + diagnosticText : '');
@@ -5567,9 +5578,15 @@ function renderSources(report, urls, keys=[], quality={}) {
 
 let stateTag = null; // ETag of the last /api/state answer: an idle bench revalidates instead of resending
 
+let lastHiddenPoll = 0;
 async function poll() {
   if (polling) return;
-  if (document.hidden) return; // background tab: skip the work, the next tick catches up
+  if (document.hidden) {
+    // Background tabs are normally idle. An opted-in local alert can still arrive
+    // while the dashboard is out of sight, subject to browser timer throttling.
+    if ($('local-alerts')?.dataset?.enabled !== 'true' || Date.now() - lastHiddenPoll < 15000) return;
+    lastHiddenPoll = Date.now();
+  }
   polling = true;
   try {
     const answer = await api('/api/state', undefined, {etag: stateTag});
@@ -5622,6 +5639,7 @@ function updateSelectionUI() {
   const countBadge = $('selection-count');
   const selectAll = $('select-all-proxies');
   const count = selectedProxies.size;
+  document.dispatchEvent?.(new Event('pwb:selection'));
 
   if (bar) {
     const hasRows = document.querySelectorAll('.proxy-select-box').length > 0;
@@ -5642,6 +5660,20 @@ function updateSelectionUI() {
     selectAll.checked = allChecked;
     selectAll.indeterminate = someChecked && !allChecked;
   }
+}
+
+function telegramResultLink(proxy) {
+  if (!proxy.startsWith('socks5://')) return '';
+  const {host, port} = splitGatewayAddress(proxy.slice('socks5://'.length));
+  if (!host || !/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535) return '';
+  return `tg://socks?server=${encodeURIComponent(host)}&port=${port}`;
+}
+
+function checkRatio(history) {
+  const {checks, passes} = history || {};
+  if (!Number.isSafeInteger(checks) || checks <= 0 ||
+      !Number.isSafeInteger(passes) || passes < 0 || passes > checks) return '—';
+  return `${fmt(passes)}/${fmt(checks)}`;
 }
 
 function renderResultsError(error) {
@@ -5770,13 +5802,8 @@ function renderResults(data) {
     const isChecked = selectedProxies.has(row.proxy) ? 'checked' : '';
     const flag = getCountryFlag(row.country);
 
-    const isSocks5 = row.proxy.startsWith('socks5://');
-    let tgBtn = '';
-    if (isSocks5) {
-      const clean = row.proxy.replace('socks5://', '');
-      const [h, p] = clean.split(':');
-      tgBtn = `<a href="tg://socks?server=${encodeURIComponent(h)}&port=${encodeURIComponent(p || '1080')}" class="button chip row-tg-btn" title="Telegram" target="_blank">TG</a>`;
-    }
+    const telegram = telegramResultLink(rawProxy);
+    const tgBtn = telegram ? `<a href="${esc(telegram)}" class="button chip row-tg-btn" title="Telegram" target="_blank" rel="noopener">TG</a>` : '';
 
     const testBtn = `<button type="button" class="button chip quick-test-btn" data-test-proxy="${esc(row.proxy)}" title="${esc(t('action.test') || 'Test')}">⚡</button>`;
     const favBtn = `<button type="button" class="button chip fav-btn${row.favorite ? ' is-favorite' : ''}" data-favorite="${esc(row.proxy)}" title="${esc(t('results.favorite'))}" aria-pressed="${row.favorite ? 'true' : 'false'}">★</button>`;
@@ -5790,7 +5817,7 @@ function renderResults(data) {
       <td data-col="col-jitter">${latencyBadge(row.jitter_ms)}</td>
       <td data-col="col-speed">${row.speed && row.speed.mbps != null ? esc(Number(row.speed.mbps).toFixed(1)) : '—'}</td>
       <td data-col="col-success">${(Number(row.min_target_reliability) * 100).toFixed(0)}%</td>
-      <td data-col="col-uptime">${row.history ? esc(`${fmt(row.history.passes)}/${fmt(row.history.checks)}`) : '1/1'}</td>
+      <td data-col="col-uptime">${esc(checkRatio(row.history))}</td>
       <td data-col="col-cleanliness">${reputationBadge(row)}</td>
       <td data-col="col-anonymity">${anonymityBadge(row)}</td>
       <td class="country" data-col="col-country" title="${esc(row.anonymity && row.anonymity.exit_ip ? t('results.exitIp', {ip:row.anonymity.exit_ip}) : '')}"><span class="country-flag">${flag}</span> ${esc(countryLabel(row))}</td>
@@ -5959,6 +5986,45 @@ async function loadResults() {
   }
 }
 
+function renderCheckHistory(row) {
+  const recent = row.recent_checks || [];
+  const passed = recent.filter(check => check.passed);
+  const times = passed.map(check => check.latency_ms).filter(Number.isFinite).sort((a, b) => a - b);
+  const mid = Math.floor(times.length / 2);
+  const median = !times.length ? null : times.length % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2;
+  const time = stamp => Number.isFinite(stamp) && stamp > 0 && stamp < 8640000000000
+    ? new Date(stamp * 1000).toLocaleString(lang) : '—';
+  const last = row.history?.last_ok ?? passed[0]?.checked_at;
+  const stat = (label, value) => `<div class="rep-stat-col">
+    <span class="rep-stat-label">${esc(t(label))}</span><strong>${esc(value)}</strong></div>`;
+  const ratio = t('details.passedRatio', {passed:fmt(passed.length), total:fmt(recent.length)});
+  const timeline = recent.slice().reverse().map(check =>
+    `<span class="${check.passed ? 'is-pass' : 'is-fail'}">${check.passed ? '✓' : '×'}</span>`).join('');
+  const checks = recent.map(check => `<tr>
+    <td>${esc(time(check.checked_at))}</td>
+    <td><span class="badge ${check.passed ? 'pass' : 'fail'}">${esc(t(check.passed ? 'details.success' : 'view.failed'))}</span></td>
+    <td>${latencyBadge(check.latency_ms)}</td>
+  </tr>`).join('');
+  return `<section class="detail-reputation-card check-history">
+    <div class="reputation-card-grid">
+      ${stat('col.uptime', checkRatio(row.history))}
+      ${stat('details.lastPass', time(last))}
+    </div>
+    ${recent.length ? `<details>
+      <summary>${esc(t('details.recent'))} · ${esc(ratio)}
+        <span class="check-history-strip" aria-hidden="true">${timeline}</span>
+      </summary>
+      ${median !== null ? stat('details.median', ms(fmt(median))) : ''}
+      <p class="hint">${esc(t('details.timeline'))}</p>
+      <div class="table-wrap"><table class="matrix-table" aria-label="${esc(t('details.recent'))}">
+        <thead><tr><th scope="col">${esc(t('col.time'))}</th><th scope="col">${esc(t('col.result'))}</th>
+          <th scope="col">${esc(t('col.latency'))}</th></tr></thead>
+        <tbody>${checks}</tbody>
+      </table></div>
+    </details>` : `<p class="hint">${esc(t('cat.noHistory'))}</p>`}
+  </section>`;
+}
+
 function renderDetails(row) {
   const titleEl = $('details-title');
   if (titleEl) titleEl.textContent = row.proxy;
@@ -5993,6 +6059,7 @@ function renderDetails(row) {
     ${row.aborted ? `<div class="detail-aborted-banner">${esc(t('details.aborted'))}</div>` : ''}
   </div>`;
 
+  html += renderCheckHistory(row);
   const samples = row.samples || [];
   html += resultTargets.map((target, index) => {
     const targetSamples = samples.filter(sample => sample.target === index);
@@ -6022,7 +6089,8 @@ function renderDetails(row) {
         codeLabel = isTimeout ? 'Timeout' : esc(sample.error || 'Error');
       }
 
-      const latencyClass = sample.ms < 800 ? 'stat-fast' : sample.ms < 2000 ? 'stat-med' : 'stat-slow';
+      const elapsed = sample.ms ?? sample.elapsed_ms;
+      const latencyClass = !Number.isFinite(elapsed) ? '' : elapsed < 800 ? 'stat-fast' : elapsed < 2000 ? 'stat-med' : 'stat-slow';
 
       return `<div class="attempt-card ${sample.ok ? 'attempt-ok' : 'attempt-fail'}">
         <div class="attempt-card-header">
@@ -6036,11 +6104,11 @@ function renderDetails(row) {
         <div class="attempt-metrics">
           <div class="attempt-metric">
             <span class="metric-label">${esc(t('details.time'))}</span>
-            <span class="metric-value ${latencyClass}">${esc(ms(sample.ms))}</span>
+            <span class="metric-value ${latencyClass}">${Number.isFinite(elapsed) ? esc(ms(fmt(elapsed))) : '—'}</span>
           </div>
           <div class="attempt-metric">
             <span class="metric-label">${esc(t('details.bytes'))}</span>
-            <span class="metric-value">${fmt(sample.bytes)} B</span>
+            <span class="metric-value">${Number.isFinite(sample.bytes) ? fmt(sample.bytes) + ' B' : '—'}</span>
           </div>
         </div>
         ${!sample.ok && sample.error ? `<div class="attempt-error-detail" title="${esc(sample.error)}">${esc(sample.error)}</div>` : ''}

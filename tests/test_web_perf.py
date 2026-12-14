@@ -102,7 +102,8 @@ class PollSkipTests(unittest.TestCase):
     """The JS poll: an unchanged state must not repaint anything."""
 
     def setUp(self):
-        self.source = ws.js_slice('let stateTag = null;', 'const selectedProxies')
+        self.source = (ws.js_slice('function activeQuickFilter()', 'async function start(action,') +
+                       ws.js_slice('let stateTag = null;', 'const selectedProxies'))
 
     def run_poll(self, script):
         return ws.run_node(

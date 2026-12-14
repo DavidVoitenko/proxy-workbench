@@ -8,6 +8,11 @@
   <script>try{document.documentElement.dataset.theme=localStorage.getItem("proxy-workbench-theme")||"dark"}catch{}</script>
   <link rel="stylesheet" href="/style.css?v=__STYLE_V__">
   <script src="/app.js?v=__JS_V__" defer></script>
+  <script src="/start-guide.js" defer></script>
+  <script src="/quality.js" defer></script>
+  <script src="/compare.js" defer></script>
+  <script src="/share-report.js" defer></script>
+  <script src="/alerts.js" defer></script>
 
 
   <script>
@@ -167,6 +172,7 @@
         <b id="page-label">Scan</b>
       </div>
       <div class="header-actions">
+        <span id="alerts-indicator"></span>
         <button type="button" class="button light" id="open-tool-finder" aria-haspopup="dialog" aria-controls="tool-finder"
                 aria-keyshortcuts="Control+K Meta+K" data-i18n-aria-label="finder.open" aria-label="Find a tool">
           <span aria-hidden="true">🔍</span>
@@ -182,7 +188,7 @@
     <div id="toast" role="status" hidden></div>
     <div id="lang-menu" class="lang-menu hidden" role="menu" aria-label="Language"></div>
 
-    <!-- Page: Scan -->
+    <div id="start-guide"></div>
 
     <!-- Page: Scan Dashboard (Dense 1-Screen Dashboard) -->
     <section class="page active" id="page-scan">
@@ -986,6 +992,8 @@
       <div id="export-note" class="export-note" style="margin-bottom: 6px; font-size: 11px;"></div>
       <div class="breakdown hidden" id="breakdown"></div>
 
+      <div id="quality-dashboard"></div>
+      <div id="share-report"></div>
       <details class="advanced-accordion" id="report-comparison">
         <summary data-i18n="results.compareTitle">Compare export reports</summary>
         <div class="accordion-content">
@@ -1113,6 +1121,7 @@
           <button type="button" class="button light chip selection-only" id="action-copy-selected" data-i18n="results.copySelected">Copy Selected</button>
           <button type="button" class="button light chip" id="bulk-copy" data-i18n="results.copySelected">Copy scope</button>
           <button type="button" class="button light chip selection-only" id="action-export-selected" data-i18n="results.exportSelected">Download Selected</button>
+          <button type="button" class="button light chip" id="compare-selected" hidden></button>
           <button type="button" class="button light chip" id="bulk-export" data-i18n="results.exportSelected">Download scope</button>
           <button type="button" class="button light chip" id="bulk-recheck" data-i18n="results.bulkRecheck" title="Full re-check">Re-check</button>
           <input type="text" id="bulk-tag-input" class="compact-input" data-i18n-placeholder="results.tagInput" data-i18n-aria-label="results.tag" aria-label="Tag" placeholder="Tag" maxlength="40">
@@ -1855,6 +1864,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </details>
       </section>
 
+      <div id="local-alerts"></div>
       <section class="card catalog-card" id="schedules-card">
         <div class="card-title">
           <div class="geo-title-wrap">
@@ -2633,6 +2643,9 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     </div>
     <div id="scope-body"></div>
   </dialog>
+
+  <dialog id="compare-dialog"></dialog>
+  <dialog id="share-report-dialog"></dialog>
 
   <!-- Modal Dialog: Details -->
   <dialog id="details-dialog">

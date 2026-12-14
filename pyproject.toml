@@ -44,7 +44,9 @@ Issues = "https://github.com/DavidVoitenko/proxy-workbench/issues"
 proxy-workbench = "proxy_workbench.__main__:main"
 
 [tool.setuptools]
-packages = ["proxy_workbench"]
+packages = ["proxy_workbench", "proxy_workbench.demo"]
+package-dir = {"proxy_workbench.demo" = "docs"}
 
 [tool.setuptools.package-data]
+"proxy_workbench.demo" = ["demo.html", "demo.css", "demo.js"]
 proxy_workbench = ["*.json", "data/*.json", "ui/*", "ui/i18n/*"]

@@ -39,6 +39,16 @@ Free proxy lists go stale quickly. Proxy Workbench turns candidates into a list 
 
 The interface and its local API bind to loopback by default. The headless service can be exposed deliberately with a separate API token.
 
+## Explore saved results
+
+These features are available in the development build. The [3.0.4 release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.0.4) predates them.
+
+- **Getting started** guides you through comparing results, reviewing failures, importing a list, or transferring settings. To try the interactive demo offline, open `docs/demo.html` in your browser. Keep `demo.js` and `demo.css` beside it. The demo uses fictional measurements and never contacts a proxy.
+- In **Results**, select two to five rows and click **Compare**. The comparison uses saved checks. A dash means the measurement is missing. **Details → Recent checks** shows up to 20 comparable observations. The strip runs from oldest to newest, and the table lists the newest first.
+- **Check quality over time** groups saved measurements from the current export profile and network into hourly or daily intervals for 24 hours, 7 days, or 30 days. The success rate describes recorded checks. P50 and P95 use successful checks with a measured latency. Large databases show a partial-history notice when the read limit is reached.
+- **Preview anonymous report** previews totals from the last published export, with a comparison when the earlier report is compatible. Save the preview as standalone HTML or print to PDF with browser headers and footers turned off. The report omits addresses, targets, logs and keys.
+- Under **Pools & Schedules**, opt into local alerts for completed or failed checks, a drop below your minimum, and recovery. System notifications require separate permission. Keep the app and browser tab open. Browser suspension can delay notifications. The browser stores up to 20 recent alerts for the local site.
+
 ## 📸 Screenshots
 
 <table>
