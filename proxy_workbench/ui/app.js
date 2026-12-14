@@ -267,6 +267,8 @@ const messages = {
     'gateway.title': 'Rotating Proxy Gateway',
     'gateway.online': 'Online',
     'gateway.offline': 'Offline',
+    'recovery.skippedInvalid': 'Skipped {count} unreadable or inconsistent measurements before filtering. The table counts only readable records. The database is unchanged.',
+    'recovery.unreadable': 'None of the saved measurements in this scope could be read.',
     'results.noneYet': 'No results yet. Start a check on the first tab.',
     'results.noneMatching': 'No matching proxies for these conditions yet.',
     'results.total': '{count} matching',
@@ -2284,6 +2286,8 @@ const messages = {
     'gateway.title': 'Шлюз с ротацией прокси',
     'gateway.online': 'В сети',
     'gateway.offline': 'Отключен',
+    'recovery.skippedInvalid': 'До фильтрации пропущено повреждённых замеров — {count}. Они не вошли в итоги таблицы. Записи в базе не изменены.',
+    'recovery.unreadable': 'Не удалось прочитать ни одного замера в выбранной области.',
     'results.noneYet': 'Ещё нет результатов. Запустите проверку на первой вкладке.',
     'results.noneMatching': 'По этим условиям пока нет подходящих прокси.',
     'results.total': '{count} подходящих',
@@ -7620,6 +7624,7 @@ function checkRatio(history) {
 }
 
 function renderResultsError(error) {
+  renderReadWarning(null);
   updateRankingTools(null);
   const rowsContainer = $('result-rows');
   if (!rowsContainer) return;
@@ -7779,7 +7784,31 @@ function changeResultFilter(action) {
   loadResults();
 }
 
+function unreadableResultsOnly(data) {
+  return data?.skipped_invalid > 0 && data.filter_stats?.in_scope === 0;
+}
+
+function renderReadWarning(data) {
+  const panel = $('result-read-warning');
+  if (!panel) return;
+  const message = $('result-read-message'), retry = $('result-read-retry'), backups = $('result-read-backups');
+  const count = data?.skipped_invalid;
+  panel.hidden = !Number.isSafeInteger(count) || count < 1;
+  message.textContent = panel.hidden ? '' : t('recovery.skippedInvalid',{count:fmt(count)});
+  retry.onclick = panel.hidden ? null : () => {
+    if (!resultState.loading) return loadResults();
+  };
+  backups.onclick = panel.hidden ? null : () => {
+    const heading = $('backup-list-heading');
+    if (!heading || resultState.loading) return;
+    showTab('help');
+    heading.focus({preventScroll:true});
+    heading.scrollIntoView({block:'center'});
+  };
+}
+
 function renderResultFilters(data) {
+  renderReadWarning(data);
   const summary = $('result-filter-summary');
   const help = $('result-filter-help');
   if (!summary || !help) return;
@@ -7826,6 +7855,7 @@ function renderResultFilters(data) {
   } else if (data && !data.total) {
     if (data.snapshot_state === 'broken') messages.push(esc(t('results.snapshotBroken')));
     else if (!data.profile) messages.push(esc(t('recovery.noData')));
+    else if (unreadableResultsOnly(data)) messages.push(esc(t('recovery.unreadable')));
     else if (stats && !stats.in_scope) {
       messages.push(esc(t(data.collection ? 'recovery.emptyCollection' : 'recovery.emptyScope')));
     } else if (stats) {
@@ -8182,7 +8212,7 @@ function renderResults(data) {
         </div>
       </td>
     </tr>`;
-  }).join('') : `<tr><td colspan="15" class="empty"><div class="empty-table-state"><div class="empty-table-icon">🔍</div><div class="empty-table-title">${esc(t(data ? 'results.noneMatching' : 'results.noneYet'))}</div></div></td></tr>`;
+  }).join('') : `<tr><td colspan="15" class="empty"><div class="empty-table-state"><div class="empty-table-icon">🔍</div><div class="empty-table-title">${esc(t(unreadableResultsOnly(data) ? 'recovery.unreadable' : data ? 'results.noneMatching' : 'results.noneYet'))}</div></div></td></tr>`;
 
   $('result-rows').querySelectorAll('[data-ranking]').forEach(node => {
     node.onclick = () => openRanking(data, node.dataset.ranking);
@@ -8719,7 +8749,7 @@ function setResultsLoading(loading) {
     table.setAttribute('aria-busy', String(loading));
   }
   for (const id of ['selection-action-bar', 'copy-page', 'country-distribution-card',
-                    'result-filter-summary', 'result-filter-help', 'fresh-file', 'ranking-tools']) {
+                    'result-filter-summary', 'result-filter-help', 'result-read-warning', 'fresh-file', 'ranking-tools']) {
     if ($(id)) $(id).inert = loading || !resultData;
   }
   if ($('refresh-results')) $('refresh-results').disabled = loading;

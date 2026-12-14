@@ -520,6 +520,25 @@ def digest_of(*parts):
     return hashlib.sha256(raw.encode('utf-8')).hexdigest()[:20]
 
 
+def _measurement_float(text):
+    # A valid JSON exponent can exceed the range of a double. As with other
+    # missing metrics, keep the measurement and leave this field unavailable.
+    number = float(text)
+    return number if math.isfinite(number) else None
+
+
+def _invalid_constant(text):
+    # NaN and Infinity are not JSON. Match SQLite even on Python-only reads.
+    raise ValueError('Invalid numeric constant in measurement')
+
+
+_MEASUREMENT_JSON = json.JSONDecoder(parse_float=_measurement_float, parse_constant=_invalid_constant)
+
+
+def _decode_measurement(raw):
+    return _MEASUREMENT_JSON.decode(raw.decode('utf-8') if isinstance(raw, bytes) else raw)
+
+
 def freshness_of(verdict, row):
     """Classify a saved row by measurement state and policy outcome."""
     reason = verdict.reason_code
@@ -3363,7 +3382,8 @@ class App:
         return {}
 
     def scoped_rows(self, plan, *, limit=None, offset=0, counts=None, include_samples=False,
-                    regions=None, filter_stats=None, current_file=False, file_info=None, detail_tokens=False):
+                    regions=None, filter_stats=None, current_file=False, file_info=None, detail_tokens=False,
+                    diagnostics=None):
         """One ordered window and the full matching total, optionally counting every view.
 
         Bulk operations still request the complete scope by omitting the window.
@@ -3406,7 +3426,8 @@ class App:
             def candidates():
                 nonlocal seen
                 matches = self._result_matches(conn, plan, policy, counts, filter_stats,
-                                               detail_tokens=detail_tokens and not current_file, keep_rowids=defer_rows)
+                                               detail_tokens=detail_tokens and not current_file, keep_rowids=defer_rows,
+                                               diagnostics=diagnostics)
                 for row, verdict, bucket in matches:
                     if current_file or file_info is not None:
                         allowed = verdict.admitted and row.get('proxy') in plan['snapshot'].admitted
@@ -3581,7 +3602,7 @@ class App:
         payloads = dict(conn.execute(sql, (profile, *(item[3] for item in page))))
         best = []
         for score, proxy, _, rowid, verdict, bucket, country, observed, match, keys, families in page:
-            row = json.loads(payloads.pop(rowid))
+            row = _decode_measurement(payloads.pop(rowid))
             if (row.get('proxy') or '') != proxy:
                 raise ValueError('Сохранённый результат повреждён.')
             if not include_samples:
@@ -3593,7 +3614,8 @@ class App:
         return best
 
     def _result_matches(self, conn, plan, policy, counts, filter_stats=None, *,
-                        now=None, excluded=None, ordered=True, detail_tokens=False, keep_rowids=False):
+                        now=None, excluded=None, ordered=True, detail_tokens=False, keep_rowids=False,
+                        diagnostics=None):
         """Classify once, counting across tabs before applying the active view."""
         status = plan.get('status') or {}
         scope, access = self.snapshot_scope(status), self.snapshot_access()
@@ -3629,38 +3651,59 @@ class App:
         # results have no endpoint key and still match by canonical address.
         members = None
         by_rowid = keep_rowids or (detail_tokens and self._has_result_rowid(conn))
-        locator = ', results.rowid' if by_rowid else ''
+        locator = 'results.rowid' if by_rowid else 'NULL'
+        search = plan['search']
+        sql_order = ordered and plan['sort'] != 'recommended'
+        # Sorting and Fresh eligibility both use json_extract before Python
+        # sees a row. Leave an invalid payload as NULL so its key can still
+        # be checked against the publication, collection and exclusions.
+        value = 'results.payload'
+        if search or sql_order or plan['view'] == FRESHNESS_FRESH:
+            value = 'CASE WHEN json_valid(results.payload) THEN results.payload END'
+        source = f'SELECT results.proxy, {locator} AS locator, {value} AS payload FROM results '
         if collection and 'endpoint_id' in schema.columns(conn, 'results'):
-            sql = ('SELECT payload, ' + eligibility_sql + ', e.canonical' + locator + ' FROM results '
-                   'JOIN membership m ON m.endpoint_id = results.endpoint_id '
-                   'JOIN endpoints e ON e.id = m.endpoint_id AND e.canonical = results.proxy '
-                   'WHERE profile=? AND m.collection_id=?')
+            source += ('JOIN membership m ON m.endpoint_id = results.endpoint_id '
+                       'JOIN endpoints e ON e.id = m.endpoint_id AND e.canonical = results.proxy '
+                       'WHERE profile=? AND m.collection_id=?')
             params.append(collection)
         else:
-            sql = 'SELECT payload, ' + eligibility_sql + ', NULL' + locator + ' FROM results WHERE profile=?'
+            source += 'WHERE profile=?'
             if collection:
                 members = frozenset(row[0] for row in conn.execute(
                     'SELECT e.canonical FROM membership m JOIN endpoints e ON e.id=m.endpoint_id '
                     'WHERE m.collection_id=?', (collection,)))
-        if ordered and plan['sort'] != 'recommended':
+        identity = ("json_type(payload,'$.proxy')='text' AND json_extract(payload,'$.proxy')=proxy"
+                    if search else '0')
+        # Keep SQLite from flattening the subquery and repeating json_valid
+        # for each sort key and filter. Decode the bytes per row so invalid
+        # UTF-8 inside a stored JSON string cannot abort the SQLite iterator.
+        sql = (f'SELECT CAST(payload AS BLOB), {eligibility_sql}, proxy, locator, {identity} '
+               f'FROM ({source} LIMIT -1 OFFSET 0)')
+        if sql_order:
             sql += ' ORDER BY ' + plan['order']
-        for record in conn.execute(sql, params):
-            if by_rowid:
-                payload, eligible, canonical, rowid = record
-            else:
-                payload, eligible, canonical = record
+        for raw, eligible, proxy, rowid, same_proxy in conn.execute(sql, params):
             if not eligible and counts is None:
-                continue
-            try:
-                row = json.loads(payload)
-            except (TypeError, ValueError):
-                continue
-            proxy = row.get('proxy', '')
-            if canonical is not None and proxy != canonical:
                 continue
             if plan['visible'] is not None and proxy not in plan['visible']:
                 continue
             if (members is not None and proxy not in members) or proxy in excluded:
+                continue
+            # A search miss needs only the address for the normal filter
+            # order. SQLite takes the first duplicate key, Python the last,
+            # so leave repeated or Unicode-escaped keys to the full decoder.
+            try:
+                payload = raw.decode('utf-8') if raw is not None else None
+                if (same_proxy and isinstance(proxy, str) and search not in proxy.lower()
+                        and payload.count('"proxy"') == 1 and '\\u' not in payload and '\0' not in payload):
+                    row = {'proxy': proxy}
+                else:
+                    row = _decode_measurement(payload) if payload is not None else None
+            except (TypeError, ValueError, RecursionError):
+                row = None
+            if (not isinstance(row, dict) or not isinstance(proxy, str) or not proxy.strip()
+                    or row.get('proxy') != proxy):
+                if diagnostics is not None:
+                    diagnostics['skipped_invalid'] = diagnostics.get('skipped_invalid', 0) + 1
                 continue
             if filter_stats is not None:
                 filter_stats['in_scope'] += 1
@@ -3784,7 +3827,7 @@ class App:
         window, total, _, cfg = self.scoped_rows(plan, offset=plan['offset'], limit=plan['limit'],
                                                   counts=counts, include_samples=with_matrix, regions=regions,
                                                   filter_stats=scope.get('filter_stats'), file_info=scope.get('fresh_file'),
-                                                  detail_tokens=query.get('detail_tokens') == ['1'])
+                                                  detail_tokens=query.get('detail_tokens') == ['1'], diagnostics=scope)
         if regions is not None:
             scope['regions'] = sorted(regions.values(),
                                       key=lambda r: (-r['total'], r['country'] is None, r['country']))
@@ -3888,7 +3931,7 @@ class App:
         record = conn.execute(sql, params).fetchone()
         if record is None:
             return None
-        row = json.loads(record[0])
+        row = _decode_measurement(record[0])
         if not isinstance(row, dict) or row.get('proxy') != proxy:
             raise ValueError('Сохранённый результат повреждён.')
         return row
@@ -3962,7 +4005,7 @@ class App:
         for rowid, raw, *identity in conn.execute(sql, params):
             expected = self._detail_token(context, proxy, rowid, self._detail_digest(raw), identity)
             if hmac.compare_digest(expected, token):
-                row = json.loads(raw)
+                row = _decode_measurement(raw)
                 return row if isinstance(row, dict) and row.get('proxy') == proxy else None
         return None
 

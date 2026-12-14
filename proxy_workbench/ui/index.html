@@ -1174,6 +1174,12 @@
         <div class="history-list" id="history-list"></div>
       </section>
 
+      <div id="result-read-warning" hidden>
+        <span id="result-read-message" role="status"></span>
+        <button type="button" class="button light chip" id="result-read-retry" data-i18n="results.refresh">Refresh table</button>
+        <button type="button" class="button light chip" id="result-read-backups" data-i18n="maint.backupsTitle">Local database backups</button>
+      </div>
+
       <!-- Main Results Table (Sticky thead, 38px compact rows) -->
       <section class="card results-card table-focus-card">
         <div class="table-wrap">
@@ -2718,7 +2724,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <p class="hint" data-i18n="maint.restoreLead">A restore never overwrites the folder you are working in: it writes a copy into a new, empty folder and leaves the current data exactly where it is. The copy goes through SQLite's own backup API, so a database with a write-ahead log is copied consistently.</p>
         <div class="maint-block">
           <div class="card-title">
-            <h3 data-i18n="maint.backupsTitle" data-tool-aliases="maint.backupCreate">Local database backups</h3>
+            <h3 id="backup-list-heading" tabindex="-1" data-i18n="maint.backupsTitle" data-tool-aliases="maint.backupCreate">Local database backups</h3>
             <div class="catalog-head-meta">
               <button type="button" class="button light" id="backup-refresh" data-i18n="common.refresh" aria-controls="restore-backup">Refresh</button>
               <button type="button" class="button primary" id="backup-create" data-i18n="maint.backupCreate">Create backup</button>

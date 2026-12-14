@@ -1,5 +1,6 @@
 """Filter explanations use the same local selection and admission as Results."""
 from contextlib import closing
+import json
 from pathlib import Path
 import shutil
 import tempfile
@@ -9,6 +10,7 @@ from unittest.mock import patch
 
 from proxy_workbench import db, gui, proxytool
 from tests import web_support as ws
+from tests import workbench_support as fixture
 
 
 class ResultFilterDiagnosticsTests(unittest.TestCase):
@@ -35,6 +37,7 @@ class ResultFilterDiagnosticsTests(unittest.TestCase):
             if i == 15:
                 row['published'] = False
             rows.append(row)
+        self.rows = rows
         self.home = ws.build_data(rows, config=config, now=self.now)
         self.addCleanup(shutil.rmtree, self.home)
         with closing(proxytool.open_db(self.home / 'proxies.sqlite3')) as conn, conn:
@@ -152,6 +155,47 @@ class ResultFilterDiagnosticsTests(unittest.TestCase):
         body = dict(query=params, scope_digest=first['scope_digest'], scope='all_matching')
         self.assertEqual(self.app.resolve_scope(body), [r['proxy'] for r in expected])
 
+    def test_address_search_skips_attempt_decoding_for_misses_without_losing_filter_counts(self):
+        decoded = []
+        loads = gui._decode_measurement
+
+        def watch(value, *args, **kwargs):
+            result = loads(value, *args, **kwargs)
+            if isinstance(result, dict) and 'samples' in result and 'proxy' in result:
+                decoded.append(result['proxy'])
+            return result
+
+        target = self.rows[10]['proxy']
+        query = self.app.query_of(dict(view='all', q=':8081', sort='recommended', explain=1, matrix=1))
+        with patch.object(gui, '_decode_measurement', side_effect=watch):
+            page = self.app.results(query)
+        self.assertEqual([row['proxy'] for row in page['rows']], [target])
+        self.assertEqual(set(decoded), {target})
+        self.assertEqual(page['filter_stats']['hidden']['q'], 13)
+        self.check_totals(page)
+
+    def test_non_json_constants_are_skipped_and_overflow_is_missing_in_table_and_detail(self):
+        def unexpected(value):
+            self.fail(f'Browser cannot decode {value}')
+
+        with closing(proxytool.open_db(self.home / 'proxies.sqlite3')) as conn, conn:
+            for row, value in zip(self.rows, ('1e309', 'NaN', '-Infinity', 'Infinity')):
+                raw = json.dumps(row).replace('"jitter_ms": 8.0', '"jitter_ms": ' + value)
+                self.assertIn(value, raw)
+                conn.execute('UPDATE results SET payload=? WHERE proxy=?', (raw, row['proxy']))
+        for sort, view in (('recommended', 'all'), ('recommended', 'fresh'), ('speed', 'all')):
+            query = dict(sort=sort, view=view)
+            response = self.server.client.get('/api/results', params=dict(query, detail_tokens=1))
+            self.assertEqual(response.status_code, 200)
+            page = json.loads(response.content, parse_constant=unexpected)
+            self.assertEqual(page['skipped_invalid'], 3)
+            row = next(item for item in page['rows'] if item['proxy'] == self.rows[0]['proxy'])
+            self.assertIsNone(row['jitter_ms'])
+            detail = self.server.client.post('/api/result-detail', json=dict(
+                query=query, proxy=row['proxy'], detail_token=row['detail_token']))
+            self.assertEqual(detail.status_code, 200)
+            self.assertIsNone(json.loads(detail.content, parse_constant=unexpected)['jitter_ms'])
+
     def test_selected_collection_limits_decoding_and_rejects_mismatched_payload(self):
         query = self.app.query_of(dict(collection=self.group, explain=1, view='all', sort='quality'))
         with closing(proxytool.open_db(self.home / 'proxies.sqlite3')) as conn, conn:
@@ -163,6 +207,69 @@ class ResultFilterDiagnosticsTests(unittest.TestCase):
             page = self.app.results(query)
         self.assertEqual(page['filter_stats']['in_scope'], 12)
         self.assertNotIn('http://192.0.2.16:8080', [r['proxy'] for r in page['rows']])
+        self.assertEqual(page['skipped_invalid'], 1)
+
+    def test_bad_rows_are_counted_by_stored_key_before_filters_without_changing_healthy_results(self):
+        healthy = self.rows[0]
+        self.app.annotations.write(dict(entries={healthy['proxy']: dict(favorite=True, tags=['Desk'])}))
+        # Row 14 is excluded, 15 unpublished, 16 outside Group. A copied
+        # payload must not borrow the visibility of the healthy first row.
+        spoof = json.dumps(dict(healthy, error='PRIVATE-copied'))
+        # SQLite extracts the first duplicate key, Python the last. A search
+        # miss must not turn a mismatched measurement into a healthy row.
+        duplicate = '{"proxy":' + json.dumps(self.rows[1]['proxy']) + ',"proxy":"PRIVATE-other"}'
+        bad = {2: duplicate, 3: '{PRIVATE-broken', 4: '[]', 5: '{}', 6: '{"proxy":[]}', 7: spoof,
+               14: spoof, 15: spoof, 16: 'null'}
+        updates = [(payload, self.rows[i - 1]['proxy']) for i, payload in bad.items()]
+        path = self.home / 'proxies.sqlite3'
+        with closing(proxytool.open_db(path)) as conn, conn:
+            conn.executemany('UPDATE results SET payload=? WHERE proxy=?', updates)
+            fixture.store_result(conn, ('other-profile', healthy['proxy'], healthy))
+            conn.execute("UPDATE results SET payload='{PRIVATE-other' WHERE profile='other-profile'")
+
+        def read(params):
+            if 'mark' not in params:
+                return self.get(**params)
+            response = self.server.client.post('/api/results/query', json=dict(query=params))
+            self.assertEqual(response.status_code, 200, response.text[:200])
+            return response.json()
+
+        options = dict(regions=1, explain=1, matrix=1, detail_tokens=1)
+        cases = [
+            (7, dict(options, sort='recommended', view='fresh', fresh_file=1)),
+            (6, dict(options, sort='speed', view='all', collection=self.group, offset=1, limit=3)),
+            (6, dict(options, sort='quality', view='all', collection=self.group, q=':8080', mark='favorite')),
+            (7, dict(sort='uptime', view='failed', q='no-match')),
+        ]
+        with patch.object(gui.time, 'time', return_value=self.now):
+            damaged = [read(params) for _, params in cases]
+            self.assertNotIn('skipped_invalid', self.get(collection=self.empty, view='all'))
+            # Compare the entire response, including tokens, matrix and filter
+            # counts, to the same snapshot with just the bad records removed.
+            with closing(proxytool.open_db(path)) as conn, conn:
+                conn.executemany('DELETE FROM results WHERE proxy=?', [(proxy,) for _, proxy in updates])
+                conn.execute("DELETE FROM results WHERE profile='other-profile'")
+            for (count, params), page in zip(cases, damaged):
+                with self.subTest(sort=params['sort']):
+                    control = read(params)
+                    self.assertNotIn('skipped_invalid', control)
+                    self.assertIs(type(page['skipped_invalid']), int)
+                    self.assertEqual(page, dict(control, skipped_invalid=count))
+                    self.assertNotIn('PRIVATE-', json.dumps(page))
+
+    def test_only_damaged_members_return_empty_results_with_visible_skip_count(self):
+        row = self.rows[0]
+        proxy = row['proxy']
+        with closing(proxytool.open_db(self.home / 'proxies.sqlite3')) as conn, conn:
+            db.add_member(conn, self.empty, db.endpoint_id(proxy))
+            fixture.store_result(conn, (row['profile_id'], proxy, row), access_revision=2)
+            conn.execute('UPDATE results SET payload=? WHERE proxy=?', ('{PRIVATE-broken', proxy))
+        page = self.get(collection=self.empty, sort='recommended', view='fresh', explain=1, regions=1, matrix=1)
+        self.assertEqual(page['skipped_invalid'], 2)
+        self.assertEqual((page['total'], page['rows'], page['matrix'], page['regions']), (0, [], [], []))
+        self.assertEqual(page['counts'], dict.fromkeys(gui.RESULT_VIEWS, 0))
+        self.assertEqual(page['filter_stats']['in_scope'], 0)
+        self.check_totals(page)
 
     def test_collection_read_works_before_results_have_an_endpoint_key(self):
         params = dict(self.filters, view='all', explain=1, regions=1)

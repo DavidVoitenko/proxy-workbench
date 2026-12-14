@@ -266,3 +266,30 @@ assert.ok(help.innerHTML.includes('Other rules · 2'));
 click(summary,'undo');
 checkLoad(before);
 """)
+
+    def test_bad_result_warning_distinguishes_empty_scope_and_preserves_filters(self):
+        self.run_js("""
+const notice=fields['result-read-warning']=panel(),message=fields['result-read-message']=panel();
+const retry=fields['result-read-retry']=panel(),backups=fields['result-read-backups']=panel();
+const visits=[],showTab=name=>visits.push(name);
+fields['backup-list-heading']={focus(){visits.push('focus');},scrollIntoView(){visits.push('scroll');}};
+const before=resultQuery();
+render({skipped_invalid:3});
+assert.ok(!notice.hidden && message.textContent.includes('3'));
+assert.ok(help.hidden);
+retry.onclick();
+checkLoad(before);
+backups.onclick();
+assert.deepEqual(visits,['help','focus','scroll']);
+assert.deepEqual(resultQuery(),before);
+render({total:0,skipped_invalid:2,counts:{all:0},filter_stats:{in_scope:0,hidden:{},rejected:{}}});
+expectHelp('recovery.unreadable');
+assert.ok(!help.innerHTML.includes(t('recovery.emptyCollection')));
+render({total:0,skipped_invalid:1,counts:{all:0},filter_stats:{in_scope:7,hidden:{q:7},rejected:{}}});
+expectHelp('recovery.filters');
+assert.ok(!notice.hidden);
+render();
+assert.ok(notice.hidden && !message.textContent && !retry.onclick && !backups.onclick);
+render({skipped_invalid:'<PRIVATE>'});
+assert.ok(notice.hidden && !message.textContent);
+""")
