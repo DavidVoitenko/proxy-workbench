@@ -12650,6 +12650,23 @@ summary:focus-visible { outline: 2px solid var(--teal, #34d399); outline-offset:
   color: var(--muted);
 }
 
+#import-issues [hidden], #import-issues[hidden] { display: none !important; }
+#import-issues .button-row { gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+#issue-table { overflow: auto; max-height: 340px; }
+#issue-table .imp-table { width: 100%; }
+#issue-table td { white-space: normal; overflow-wrap: anywhere; }
+#issue-table td:first-child { font-variant-numeric: tabular-nums; }
+#fix-address { width: 100%; }
+#fix-status:empty { display: none; }
+@media (max-width: 640px) {
+  #import-issue-list .button-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #issue-page { grid-column: 1 / -1; }
+  #issue-table .button { white-space: normal; overflow-wrap: anywhere; }
+}
+
 .imp-summary {
   display: flex;
   flex-direction: column;

@@ -1687,6 +1687,49 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </div>
 
         <div class="catalog-preview" id="import-preview-body"></div>
+        <section id="import-issues" class="maint-block" hidden>
+          <div class="button-row" id="import-fixes" hidden>
+            <strong id="import-corrected"></strong>
+            <button type="button" class="button light chip" id="import-undo-fix" data-i18n="fix.undo">Undo last correction</button>
+            <button type="button" class="button light chip" id="import-reset-fixes" data-i18n="fix.reset">Review original</button>
+          </div>
+          <div id="import-issue-list">
+            <div class="field-grid">
+              <label>
+                <span data-i18n="fix.group">Rows to review</span>
+                <select id="import-issue-state">
+                  <option value="rejected" data-i18n="imp.rejectedLines">Rejected rows</option>
+                  <option value="duplicate" data-i18n="fix.duplicates">Duplicates</option>
+                </select>
+              </label>
+              <label>
+                <span data-i18n="imp.reason">Reason</span>
+                <select id="import-issue-reason"></select>
+              </label>
+            </div>
+            <p class="hint" id="import-location-hint"></p>
+            <div class="button-row">
+              <button type="button" class="button chip" id="issue-first" data-i18n="col.first" disabled>First</button>
+              <button type="button" class="button chip" id="issue-prev" data-i18n="col.prev" disabled>Previous</button>
+              <span id="issue-page" role="status" class="hint"></span>
+              <button type="button" class="button chip" id="issue-next" data-i18n="col.next" disabled>Next</button>
+              <button type="button" class="button chip" id="issue-last" data-i18n="col.last" disabled>Last</button>
+            </div>
+            <div id="issue-table" class="table-wrap"></div>
+          </div>
+          <div id="import-fix-editor" hidden>
+            <label>
+              <span id="fix-prompt"></span>
+              <input type="text" id="fix-address" maxlength="512" spellcheck="false" autocomplete="off" placeholder="http://192.0.2.1:8080">
+            </label>
+            <p class="hint" data-i18n="fix.hint">Enter one complete address without credentials. The original file stays unchanged.</p>
+            <div class="button-row">
+              <button type="button" class="button primary" id="fix-recheck" data-i18n="fix.recheck">Check correction</button>
+              <button type="button" class="button light" id="fix-cancel" data-i18n="common.cancel">Cancel</button>
+            </div>
+            <p class="hint" id="fix-status" role="status"></p>
+          </div>
+        </section>
         <div class="catalog-list" id="import-report"></div>
         <div class="catalog-detail" id="import-history" hidden></div>
       </section>

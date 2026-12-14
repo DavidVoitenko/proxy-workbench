@@ -902,6 +902,48 @@ def _parse(source: ImportSource, fmt: str | None, mapping: ColumnMapping | None,
     return rows, used, problem, needs, chosen, suggestion, found_header
 
 
+def _correct_rows(rows: list, corrections: list, fmt: str, policy: EndpointPolicy,
+                  batch_id: str, has_header: bool) -> tuple[list, str]:
+    """Replace rejected records by their adapter line numbers, never by text offsets."""
+    replacements = {}
+    for edit in corrections:
+        line = edit.get('line') if isinstance(edit, dict) else None
+        if type(line) is not int or line <= 0 or not rows or line > rows[-1].line:
+            raise ImportProblem('Неверный номер исправляемой строки.', code=CODE_FIELD)
+        detail = {'line': line}
+        if edit.keys() != {'line', 'replacement'}:
+            raise ImportProblem('Для исправления нужны номер строки и новый адрес.', code=CODE_FIELD, detail=detail)
+        if line in replacements:
+            raise ImportProblem('Номер исправляемой строки повторяется.', code=CODE_FIELD, detail=detail)
+        value = edit['replacement']
+        if (not isinstance(value, str) or not value.strip() or value.splitlines() != [value]
+                or not value.isprintable() or '%' in value or '@' in value):
+            raise ImportProblem('Укажите один адрес без учётных данных.', code=CODE_FIELD, detail=detail)
+        candidate = _line_row(line, value.strip(), fmt == 'uri', policy)
+        if candidate.state != VALID or candidate.credentials is not None:
+            raise ImportProblem('Новый адрес не подходит для этого формата или коллекции.',
+                                code=CODE_FIELD, detail=detail)
+        replacements[line] = candidate
+
+    pending = set(replacements)
+    for index, row in enumerate(rows):
+        if row.line in pending and row.state == REJECTED:
+            rows[index] = replacements[row.line]
+            pending.remove(row.line)
+        elif row.reason == ROW_DUPLICATE_IN_SOURCE:
+            # A correction may precede the former first occurrence.
+            rows[index] = replace(row, state=VALID, reason=None, duplicate_of=None)
+    if pending:
+        raise ImportProblem('Исправлять можно только отклонённые строки предпросмотра.',
+                            code=CODE_FIELD, detail={'line': min(pending)})
+
+    # Keep source_digest tied to the original bytes. Equivalent addresses and
+    # different submission orders must still replay the same corrected batch.
+    changes = sorted((line, row.canonical) for line, row in replacements.items())
+    payload = json.dumps(['corrections', batch_id, policy.public_only, has_header, changes])
+    return _mark_duplicates(rows), hashlib.sha256(payload.encode()).hexdigest()[:16]
+
+
 # --- collections ------------------------------------------------------------
 def create_collection(conn: sqlite3.Connection, name: str, kind: str = 'private') -> str:
     """Create a collection, or return the existing one with the same name and kind.
@@ -1052,12 +1094,13 @@ def preview(conn: sqlite3.Connection, source: ImportSource, *, collection_id: st
             mode: str = 'merge', mapping: ColumnMapping | None = None,
             policy: EndpointPolicy | None = None, fmt: str | None = None,
             header: bool | None = None, idempotency_key: str | None = None,
-            now: float | None = None) -> Preview:
+            now: float | None = None, corrections: list[dict] | None = None) -> Preview:
     """Read an import and say what it would do.  Writes nothing at all.
 
     `header` is the caller's answer for a CSV: `True` makes the first record a
     column header, `False` makes it data, and `None` (the default) lets the
     adapter decide.  JSON objects carry their own keys, so it applies to CSV only.
+    Each correction replaces one rejected record with a credential-free address.
     """
     if not isinstance(source, ImportSource):
         raise ImportProblem('Нужен ImportSource.', code=CODE_FIELD)
@@ -1067,12 +1110,27 @@ def preview(conn: sqlite3.Connection, source: ImportSource, *, collection_id: st
     policy = DEFAULT_POLICY if policy is None else policy
     if not isinstance(policy, EndpointPolicy):
         raise ImportProblem('policy должен быть EndpointPolicy.', code=CODE_FIELD)
+    if corrections is not None and not isinstance(corrections, list):
+        raise ImportProblem('Исправления должны быть списком.', code=CODE_FIELD)
+    if corrections and (idempotency_key is not None or policy.stores_credentials):
+        raise ImportProblem('Исправления несовместимы с ручным ключом или сохранением учётных данных.',
+                            code=CODE_FIELD)
     if not _exists(conn, 'SELECT 1 FROM collections WHERE id = ?', (collection_id,)):
         raise UnknownCollection(f'Коллекция {collection_id} не найдена.',
                                 detail={'collection_id': collection_id})
     revision = collection_revision(conn, collection_id)
-    rows, used, problem, needs, chosen, suggestion, found_header = _parse(source, fmt, mapping,
-                                                                        policy, header)
+    try:
+        rows, used, problem, needs, chosen, suggestion, found_header = _parse(source, fmt, mapping,
+                                                                            policy, header)
+    except ImportFormatError:
+        if not corrections:
+            raise
+        raise ImportFormatError('Проверьте формат исходного файла и сопоставление колонок.') from None
+    batch_id = _batch_id(collection_id, source, chosen, used, mode, idempotency_key)
+    if corrections:
+        if needs:
+            raise ImportFormatError('Сначала сопоставьте колонки исходного файла.')
+        rows, batch_id = _correct_rows(rows, corrections, chosen, policy, batch_id, bool(found_header))
     present = _members(conn, collection_id)
     result = []
     for row in rows:
@@ -1088,7 +1146,7 @@ def preview(conn: sqlite3.Connection, source: ImportSource, *, collection_id: st
     removed = tuple(present[identifier] for identifier in gone)
     skipped = _skipped(source.text, chosen)
     return Preview(
-        batch_id=_batch_id(collection_id, source, chosen, used, mode, idempotency_key),
+        batch_id=batch_id,
         collection_id=collection_id, collection_revision=revision,
         source_name=source.name, source_digest=source.digest, channel=source.channel,
         format=chosen, mode=mode, mapping=used, policy=policy, rows=tuple(result),
@@ -1256,6 +1314,16 @@ def commit(conn: sqlite3.Connection, plan: Preview, *, allow_partial: bool = Fal
                 detail={'collection_id': plan.collection_id,
                         'expected': plan.collection_revision, 'current': current})
         before = _members(conn, plan.collection_id)
+        # Manual membership edits and archival do not increment the import
+        # revision. A row counted as new must still be new, and rows already
+        # present at preview time must still be there.
+        if (not _exists(conn, 'SELECT 1 FROM collections WHERE id=? AND archived_at IS NULL',
+                        (plan.collection_id,))
+                or any((row.state == VALID and row.endpoint_id in before)
+                       or (row.reason == ROW_ALREADY_MEMBER and row.endpoint_id not in before)
+                       for row in plan.rows)):
+            raise ImportRevisionConflict('Состав коллекции изменился после предпросмотра; повторите его.',
+                                         detail={'collection_id': plan.collection_id})
         removed_ids = _sorted(before, set(before) - set(keep_ids)) if plan.mode == 'replace' else []
         if plan.mode == 'replace' and (
                 set(removed_ids) != set(plan.removed_ids)

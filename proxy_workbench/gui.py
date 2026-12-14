@@ -15,6 +15,7 @@ import math
 import os
 import threading
 import time
+from array import array
 from bisect import bisect_right
 from contextlib import closing, contextmanager, suppress
 from http.server import BaseHTTPRequestHandler
@@ -567,6 +568,13 @@ class Snapshot:
 
 class CurrentResultsChanged(ValueError):
     """The requested file can no longer be produced from this result scope."""
+
+
+class ImportPreviewChanged(ValueError):
+    """A compact confirmation must refer to the exact preview still in memory."""
+
+    def __init__(self):
+        super().__init__('Предпросмотр устарел или не найден. Повторите предпросмотр.')
 
 
 class AnnotationChanged(ValueError):
@@ -5031,19 +5039,56 @@ class App:
             return importer.DEFAULT_POLICY
         return importer.EndpointPolicy(public_only=False)
 
-    def remember_import_plan(self, plan):
-        stored = [item for item in self._import_plans if item[0] != plan.batch_id]
-        stored.append((plan.batch_id, plan))
-        self._import_plans = stored[-IMPORT_PLANS:]
+    def remember_import_plan(self, plan, token=None, previous_token=None):
+        # An issue needs only two 32-bit positions (state and reason). Paging
+        # then touches at most the requested 200 rows, even on the last page.
+        index = {}
+        if token is not None:
+            for position, row in enumerate(plan.rows):
+                if row.state in (importer.REJECTED, importer.DUPLICATE):
+                    for reason in (('', row.reason) if row.reason else ('',)):
+                        key = (row.state, reason)
+                        if key not in index:
+                            index[key] = array('I')
+                        index[key].append(position)
+        with self.mutex:
+            # A correction supersedes this tab's original preview. Retaining
+            # every version would keep several copies of a large file alive.
+            stored = [item for item in self._import_plans if item[0] != plan.batch_id and not (
+                token and previous_token and item[2] == previous_token
+                and item[1].source_digest == plan.source_digest
+                and item[1].collection_id == plan.collection_id)]
+            stored.append((plan.batch_id, plan, token, index))
+            self._import_plans = stored[-IMPORT_PLANS:]
         return plan.batch_id
+
+    def _import_plan(self, payload, *, issues=False):
+        """Check the stored mode even when the caller omits compact on commit."""
+        batch_id = payload.get('batch_id')
+        with self.mutex:
+            found = next((item for item in self._import_plans if item[0] == batch_id), None)
+        if found is None:
+            raise ImportPreviewChanged()
+        _, plan, token, index = found
+        if token is not None:
+            supplied = payload.get('preview_token')
+            if not isinstance(supplied, str) or not supplied.isascii() or not hmac.compare_digest(token, supplied):
+                raise ImportPreviewChanged()
+        elif issues or 'preview_token' in payload or payload.get('compact') is True:
+            # A regular preview may have replaced the same batch id.
+            raise ImportPreviewChanged()
+        return plan, token is not None, index
 
     def import_preview(self, payload):
         """Read an import and say what it would do. Writes nothing at all."""
-        payload = payload or {}
+        if not isinstance(payload, dict) or type(payload.get('compact', False)) is not bool:
+            raise ValueError('Некорректные параметры предпросмотра.')
+        compact = payload.get('compact', False)
+        options = {'corrections': payload['corrections']} if 'corrections' in payload else {}
         mode = str(payload.get('mode') or 'merge')
         fmt = str(payload.get('format') or '') or None
         if fmt and fmt not in importer.FORMATS:
-            raise ValueError('Неизвестный формат импорта: ' + fmt)
+            raise ValueError('Неизвестный формат импорта.')
         source = self.import_source_of(payload)
         conn = self.read_connection()
         if conn is None:
@@ -5053,17 +5098,29 @@ class App:
             plan = importer.preview(conn, source, collection_id=wanted, mode=mode, fmt=fmt,
                                     mapping=self.import_mapping_of(payload),
                                     policy=self.import_policy_of(wanted),
-                                    idempotency_key=payload.get('idempotency_key') or None)
+                                    idempotency_key=payload.get('idempotency_key') or None, **options)
         except importer.ImportProblem as exc:
+            if compact or options:
+                raise
             raise ValueError(str(exc)) from None
         finally:
             conn.close()
-        self.remember_import_plan(plan)
-        return self.import_plan_view(plan)
+        token = secrets.token_urlsafe(32) if compact else None
+        result = self.import_plan_view(plan, token=token, corrected=len(options.get('corrections') or []))
+        self.remember_import_plan(plan, token, payload.get('previous_token'))
+        return result
 
     @staticmethod
-    def import_plan_view(plan):
-        body = plan.to_dict()
+    def import_plan_view(plan, *, token=None, corrected=0):
+        if token is None:
+            body = plan.to_dict()
+        else:
+            # Do not build, serialize or retain full lists just to discard them.
+            body = dataclasses.replace(plan, rows=(), added=(), unchanged=(), removed=()).to_dict()
+            for key in ('rows', 'added', 'unchanged', 'removed'):
+                body.pop(key, None)
+            body.update(counts=plan.counts, reasons=plan.reasons, source={'digest': plan.source_digest},
+                        preview_token=token, corrected_count=corrected)
         # `Preview.to_dict` describes the problem but not the proposal, and the
         # page cannot offer a column picker without knowing which columns the
         # header had and which role each one could take.  Both come from the
@@ -5076,6 +5133,29 @@ class App:
         body['formats'] = list(importer.FORMATS)
         return body
 
+    def import_issues(self, payload):
+        """Return only line numbers and reason codes from the pinned preview."""
+        keys = {'batch_id', 'preview_token', 'state', 'reason', 'offset', 'limit'}
+        if not isinstance(payload, dict) or payload.keys() - keys:
+            raise ValueError('Некорректные параметры списка строк.')
+        plan, _, index = self._import_plan(payload, issues=True)
+        state, reason = payload.get('state'), payload.get('reason', '')
+        offset, limit = payload.get('offset', 0), payload.get('limit', PAGE_SIZE)
+        if state not in (importer.REJECTED, importer.DUPLICATE) or not isinstance(reason, str):
+            raise ValueError('Выберите отклонённые строки или дубликаты и укажите причину строкой.')
+        if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= PAGE_SIZE_MAX:
+            raise ValueError(f'Укажите смещение от нуля и размер страницы от 1 до {PAGE_SIZE_MAX}.')
+
+        positions = index.get((state, reason), ())
+        matched = len(positions)
+        if offset >= matched:
+            offset = max(0, matched - 1) // limit * limit
+        rows = []
+        for i in positions[offset:offset + limit]:
+            row = plan.rows[i]
+            rows.append(dict(line=row.line, state=row.state, reason=row.reason, duplicate_of=row.duplicate_of))
+        return dict(batch_id=plan.batch_id, state=state, offset=offset, limit=limit, matched=matched, rows=rows)
+
     def import_commit(self, payload):
         """Apply exactly the plan the page was shown.
 
@@ -5085,30 +5165,44 @@ class App:
         computation.  A repeated commit of the same plan replays (F29
         idempotency) and adds nothing.
         """
-        payload = payload or {}
-        batch_id = str(payload.get('batch_id') or '').strip()
-        found = next((item for item in self._import_plans if item[0] == batch_id), None)
-        if found is None:
-            raise ValueError('Предпросмотр устарел или не найден. Повторите предпросмотр.')
-        plan = found[1]
-        allow_partial = bool(payload.get('allow_partial'))
-        if plan.rejected and not allow_partial:
-            raise ValueError('В файле %d непригодных строк. Подтвердите импорт только пригодных '
-                             'или исправьте файл.' % len(plan.rejected))
+        if not isinstance(payload, dict) or type(payload.get('compact', False)) is not bool:
+            raise ValueError('Некорректные параметры импорта.')
+        # A concurrent preview cannot replace the checked plan before commit.
+        with self.mutex:
+            plan, compact, index = self._import_plan(payload)
+            report = self._commit_import_plan(payload, plan, compact, index)
+        if compact:
+            return dict(batch_id=report.batch_id, replayed=report.replayed, counts=report.counts,
+                        reasons=report.reasons, rejected_lines=[row['line'] for row in report.rejected[:50]])
+        body = report.to_dict()
+        if payload.get('include_members') is not False:
+            body['members'] = self.collection_members({'collection': plan.collection_id})
+        return body
+
+    def _commit_import_plan(self, payload, plan, compact, index):
+        partial = payload.get('allow_partial')
+        allow_partial = partial is True if compact else bool(partial)
+        if compact and plan.mode == 'replace' and plan.removed:
+            confirm = payload.get('confirm_removed')
+            if type(confirm) is not int or confirm != len(plan.removed):
+                raise ValueError('Подтвердите точное количество удаляемых адресов.')
+        if not allow_partial:
+            rejected = len(index.get((importer.REJECTED, ''), ())) if compact else len(plan.rejected)
+            if rejected:
+                raise ValueError('В файле %d непригодных строк. Подтвердите импорт только пригодных '
+                                 'или исправьте файл.' % rejected)
         # Read the reason before the write lock: `importer.commit` wants a
         # callable, and the callable must not open a second connection to the
         # file the writer already holds.
         busy_reason = self.busy_collection(plan.collection_id)
         with self.collection_write() as conn:
             try:
-                report = importer.commit(conn, plan, allow_partial=allow_partial,
-                                         busy=lambda: busy_reason)
+                return importer.commit(conn, plan, allow_partial=allow_partial,
+                                       busy=lambda: busy_reason)
             except importer.ImportProblem as exc:
+                if compact and isinstance(exc, importer.ImportRevisionConflict):
+                    raise ImportPreviewChanged() from None
                 raise ValueError(str(exc)) from None
-        body = report.to_dict()
-        if payload.get('include_members') is not False:
-            body['members'] = self.collection_members({'collection': plan.collection_id})
-        return body
 
     def busy_collection(self, collection_id):
         """Why a collection cannot take members right now, or None.
@@ -6728,9 +6822,30 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/api-keys/action':
                 return self.respond(200, self.app.key_action(payload))
             if path == '/api/import/preview':
-                return self.respond(200, self.app.import_preview(payload))
-            if path == '/api/import/commit':
-                return self.respond(200, self.app.import_commit(payload))
+                try:
+                    return self.respond(200, self.app.import_preview(payload))
+                except importer.ImportProblem as exc:
+                    if not payload.get('compact') and 'corrections' not in payload:
+                        raise
+                    # Parser messages can include a source name or a raw cell.
+                    # Expose only a stable code and the adapter's own line number.
+                    line = exc.detail.get('line')
+                    message = 'Проверьте формат файла и сопоставление колонок.'
+                    if exc.code == importer.CODE_SIZE:
+                        message = 'Превышен допустимый размер импорта.'
+                    elif exc.code == importer.CODE_FIELD:
+                        message = 'Проверьте параметры импорта и исправленные адреса.'
+                    error = dict(code=exc.code, error=message)
+                    if type(line) is int and line > 0:
+                        error.update(line=line, error=f'Строка {line}. Проверьте номер строки и новый адрес.')
+                    return self.respond(400, error)
+            if path in ('/api/import/issues', '/api/import/commit'):
+                try:
+                    result = (self.app.import_issues(payload) if path == '/api/import/issues'
+                              else self.app.import_commit(payload))
+                except ImportPreviewChanged as exc:
+                    return self.respond(409, dict(error=str(exc)))
+                return self.respond(200, result)
             if path == '/api/pools/create':
                 return self.respond(200, self.app.pool_create(payload))
             if path == '/api/pools/action':

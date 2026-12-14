@@ -1210,6 +1210,31 @@ const messages = {
     'nav.keys': 'API Keys',
     'common.cancel': 'Cancel',
     'common.close': 'Close',
+    'fix.delta': 'Rejected rows {before} → {after}',
+    'fix.undo': 'Undo last correction',
+    'fix.reset': 'Review original',
+    'fix.group': 'Rows to review',
+    'fix.duplicates': 'Duplicates',
+    'fix.hint': 'Enter one complete address without credentials. Corrections apply to this preview only. The original file stays unchanged.',
+    'fix.recheck': 'Check correction',
+    'fix.corrected': 'Corrected rows · {count}',
+    'fix.json': 'JSON objects are numbered by position. String lists use text line numbers. Original values are hidden.',
+    'fix.lines': 'Numbers refer to the first line of each record in the original file. Original values are hidden.',
+    'fix.any': 'All reasons',
+    'fix.range': '{start}–{end} of {count}',
+    'fix.none': 'No matching records.',
+    'fix.edit': 'Correct #{line}',
+    'fix.first': 'Record #{line}',
+    'fix.correction': 'Correction',
+    'fix.original': 'First occurrence',
+    'fix.prompt': 'Replacement for record #{line}',
+    'fix.expired': 'This preview is out of date. Preview the list again.',
+    'fix.failed': 'Could not read the rows. Preview the list again.',
+    'fix.required': 'Enter the replacement address.',
+    'fix.removal': 'Replace “{list}” and remove {count} addresses from this collection?',
+    'fix.skipped': 'Skipped records · first {shown} of {total}',
+    'fix.size': 'Import files must be at most 20 MiB.',
+    'fix.emptyReplace': 'This would empty the collection. Fix the list before replacing it.',
     'imp.title': 'Import a list from a file, with a preview',
     'imp.lead': 'TXT, URI, CSV and JSON. The preview reads the file and writes nothing: it says how many lines are valid, how many are duplicates and which line numbers are refused, and only the confirmation changes the list.',
     'imp.file': '↑ Choose a file to import',
@@ -2816,6 +2841,31 @@ const messages = {
     'nav.keys': 'Ключи API',
     'common.cancel': 'Отмена',
     'common.close': 'Закрыть',
+    'fix.delta': 'Отклонено строк {before} → {after}',
+    'fix.undo': 'Отменить последнее исправление',
+    'fix.reset': 'Вернуться к исходному списку',
+    'fix.group': 'Строки для проверки',
+    'fix.duplicates': 'Дубликаты',
+    'fix.hint': 'Укажите один полный адрес без логина и пароля. Исправление действует в этом предпросмотре. Исходный файл останется без изменений.',
+    'fix.recheck': 'Проверить исправление',
+    'fix.corrected': 'Исправлено строк — {count}',
+    'fix.json': 'Объекты JSON нумеруются по порядку, для массивов строк указаны номера строк текста. Исходный текст скрыт.',
+    'fix.lines': 'Указаны номера первых строк записей в исходном списке. Исходный текст скрыт.',
+    'fix.any': 'Все причины',
+    'fix.range': '{start}–{end} из {count}',
+    'fix.none': 'Нет подходящих записей.',
+    'fix.edit': 'Исправить №{line}',
+    'fix.first': 'Запись №{line}',
+    'fix.correction': 'Исправление',
+    'fix.original': 'Первое вхождение',
+    'fix.prompt': 'Новый адрес для записи №{line}',
+    'fix.expired': 'Предпросмотр устарел. Повторите предпросмотр списка.',
+    'fix.failed': 'Не удалось прочитать строки. Повторите предпросмотр.',
+    'fix.required': 'Введите новый адрес.',
+    'fix.removal': 'Из коллекции «{list}» будет удалено адресов — {count}. Подтвердить замену?',
+    'fix.skipped': 'Пропущенные записи · первые {shown} из {total}',
+    'fix.size': 'Размер файла для импорта ограничен 20 МиБ.',
+    'fix.emptyReplace': 'Такая замена очистила бы коллекцию. Сначала исправьте список.',
     'imp.title': 'Импорт списка из файла, с предпросмотром',
     'imp.lead': 'TXT, URI, CSV и JSON. Предпросмотр только читает файл и ничего не пишет: он показывает, сколько строк пригодно, сколько дубликатов и номера отклонённых строк. Список меняется только после подтверждения.',
     'imp.file': '↑ Выберите файл для импорта',
@@ -11390,21 +11440,32 @@ function setupServiceCatalogListeners() {
 // click on Apply replays instead of duplicating.
 // ---------------------------------------------------------------------------
 
-let importState = {plan: null, source: null, mapping: null, busy: false, revision: 0};
+let importState = {plan:null, source:null, mapping:null, busy:false, revision:0, committing:false,
+  corrections:new Map(), editLine:null, issueSeq:0, issuePage:null, expired:false};
 
-// One place decides whether "Apply" is clickable, so a finishing request can
-// never re-enable a button the preview had just disabled for "nothing to do".
+function emptyReplacement(plan) {
+  return plan?.mode === 'replace' && !plan.counts.added && !plan.counts.unchanged;
+}
+
 function updateImportButtons() {
   const preview = $('import-preview');
   const apply = $('import-commit');
-  const plan = importState.plan;
-  const counts = (plan && plan.counts) || {};
-  if (preview) preview.disabled = !!importState.busy;
+  const {plan, busy, committing, editLine, expired} = importState;
+  const counts = plan?.counts || {};
+  if (preview) preview.disabled = busy || !!editLine;
   if (apply) {
-    apply.disabled = !!importState.busy || !plan || plan.needs_mapping
-      || ((counts.added || 0) === 0 && (counts.removed || 0) === 0);
-    apply.dataset.partial = (counts.rejected || 0) > 0 ? '1' : '';
+    apply.disabled = busy || !!editLine || expired || !plan || plan.needs_mapping ||
+      (!counts.added && !counts.removed) || emptyReplacement(plan);
+    apply.dataset.partial = counts.rejected ? '1' : '';
   }
+  for (const id of ['import-source-file','import-text','import-collection','import-mode','import-format']) {
+    if ($(id)) $(id).disabled = committing;
+  }
+  if ($('import-mapping-grid')) $('import-mapping-grid').inert = committing;
+  for (const id of ['import-undo-fix','import-reset-fixes']) {
+    if ($(id)) $(id).disabled = busy || !!editLine;
+  }
+  if ($('import-issues')) $('import-issues').inert = busy;
 }
 
 function setImportBusy(busy) {
@@ -11416,11 +11477,159 @@ function invalidateImportPreview() {
   importState.revision += 1;
   importState.plan = null;
   importState.busy = false;
-  const preview = $('import-preview-body');
-  if (preview) preview.innerHTML = '';
-  const count = $('imp-count');
-  if (count) count.textContent = '0';
+  importState.corrections = new Map();
+  clearImportIssues();
+  if ($('import-preview-body')) $('import-preview-body').innerHTML = '';
+  if ($('imp-count')) $('imp-count').textContent = '0';
   updateImportButtons();
+}
+
+const issueNavigation = ['first', 'prev', 'next', 'last'];
+const duplicateCodes = new Set(['E_IMPORT_DUPLICATE_IN_SOURCE', 'E_IMPORT_ALREADY_MEMBER']);
+
+function clearImportIssues() {
+  ++importState.issueSeq;
+  importState.issuePage = null;
+  importState.editLine = null;
+  importState.expired = false;
+  if ($('import-issues')) $('import-issues').hidden = true;
+  if ($('issue-table')) $('issue-table').innerHTML = '';
+  if ($('fix-address')) $('fix-address').value = '';
+}
+
+function showImportIssues(plan, page, reason) {
+  const panel = $('import-issues');
+  if (!panel) return;
+  const counts = plan.counts || {};
+  const corrected = plan.corrected_count || 0;
+  panel.hidden = !corrected && !counts.rejected && !counts.duplicates;
+  $('import-fixes').hidden = !corrected;
+  $('import-corrected').textContent = t('fix.corrected', {count:fmt(corrected)});
+  $('import-fix-editor').hidden = true;
+  $('import-issue-list').hidden = !counts.rejected && !counts.duplicates;
+  if ($('import-issue-list').hidden) return;
+  const state = $('import-issue-state');
+  state.value = counts.rejected ? 'rejected' : 'duplicate';
+  state.querySelector('[value="rejected"]').disabled = !counts.rejected;
+  state.querySelector('[value="duplicate"]').disabled = !counts.duplicates;
+  $('import-location-hint').textContent = t(plan.format === 'json' ? 'fix.json' : 'fix.lines');
+  fillIssueReasons();
+  if (page && state.value === page.state && (!reason || plan.reasons?.[reason])) {
+    $('import-issue-reason').value = reason || '';
+    loadImportIssues(page.offset);
+  } else loadImportIssues();
+}
+
+function fillIssueReasons() {
+  const duplicates = $('import-issue-state').value === 'duplicate';
+  const reasons = Object.entries(importState.plan.reasons || {}).filter(([code,count]) =>
+    count > 0 && duplicateCodes.has(code) === duplicates);
+  const target = $('import-issue-reason');
+  target.innerHTML = `<option value="">${esc(t('fix.any'))}</option>` + reasons.map(([code,count]) =>
+    `<option value="${esc(code)}">${esc(importReasonText(code))} · ${fmt(count)}</option>`).join('');
+  target.value = '';
+}
+
+async function loadImportIssues(offset = 0) {
+  const plan = importState.plan;
+  if (!plan || importState.expired) return;
+  const seq = ++importState.issueSeq;
+  const table = $('issue-table');
+  const label = $('issue-page');
+  const state = $('import-issue-state').value;
+  const reason = $('import-issue-reason').value;
+  importState.issuePage = null;
+  for (const id of issueNavigation) $('issue-' + id).disabled = true;
+  label.textContent = '…';
+  table.innerHTML = '';
+  try {
+    const data = await api('/api/import/issues', {batch_id:plan.batch_id, preview_token:plan.preview_token,
+      state, reason, offset, limit:25});
+    if (seq !== importState.issueSeq || plan !== importState.plan) return;
+    if (data.batch_id !== plan.batch_id || data.state !== state) throw new Error();
+    importState.issuePage = data;
+    const rows = data.rows;
+    label.textContent = rows.length ? t('fix.range', {start:fmt(data.offset + 1), end:fmt(data.offset + rows.length),
+      count:fmt(data.matched)}) : t('fix.none');
+    for (const id of issueNavigation) {
+      $('issue-' + id).disabled = ['first','prev'].includes(id)
+        ? !data.offset : data.offset + data.limit >= data.matched;
+    }
+    const lines = rows.map(row => {
+      const action = state === 'rejected' ? `<button type="button" class="button light chip"
+        data-fix-line="${row.line}">${esc(t('fix.edit', {line:row.line}))}</button>`
+        : row.duplicate_of ? esc(t('fix.first', {line:row.duplicate_of})) : '—';
+      return `<tr><td>${fmt(row.line)}</td><td>${esc(importReasonText(row.reason))}</td><td>${action}</td></tr>`;
+    }).join('');
+    table.innerHTML = rows.length ? `<table class="imp-table"><thead><tr>
+      <th>${esc(t('imp.rows'))}</th><th>${esc(t('imp.reason'))}</th>
+      <th>${esc(t(state === 'rejected' ? 'fix.correction' : 'fix.original'))}</th>
+      </tr></thead><tbody>${lines}</tbody></table>` : '';
+    table.scrollTop = 0;
+    table.querySelectorAll('[data-fix-line]').forEach(button => {
+      button.onclick = () => {
+        if (seq !== importState.issueSeq || importState.busy) return;
+        importState.editLine = Number(button.dataset.fixLine);
+        $('import-issue-list').hidden = true;
+        $('import-fix-editor').hidden = false;
+        $('fix-prompt').textContent = t('fix.prompt', {line:importState.editLine});
+        $('fix-status').textContent = '';
+        $('fix-address').value = '';
+        updateImportButtons();
+        $('fix-address').focus();
+      };
+    });
+  } catch (error) {
+    if (seq !== importState.issueSeq || plan !== importState.plan) return;
+    importState.expired = error.status === 409;
+    label.textContent = t(importState.expired ? 'fix.expired' : 'fix.failed');
+    updateImportButtons();
+  }
+}
+
+function setupIssueBrowser() {
+  if (!$('import-issues')) return;
+  $('import-issue-state').onchange = () => { fillIssueReasons(); return loadImportIssues(); };
+  $('import-issue-reason').onchange = () => loadImportIssues();
+  for (const id of issueNavigation) {
+    const button = $('issue-' + id);
+    button.onclick = () => {
+      const data = importState.issuePage;
+      if (!data || button.disabled) return;
+      const last = Math.floor(Math.max(0, data.matched-1) / data.limit) * data.limit;
+      return loadImportIssues({first:0, prev:data.offset-data.limit, next:data.offset+data.limit, last}[id]);
+    };
+  }
+  $('fix-cancel').onclick = () => {
+    if (importState.busy) return;
+    const line = importState.editLine;
+    importState.editLine = null;
+    $('import-issue-list').hidden = false;
+    $('import-fix-editor').hidden = true;
+    $('fix-address').value = '';
+    updateImportButtons();
+    $('issue-table').querySelector(`[data-fix-line="${line}"]`)?.focus();
+  };
+  $('fix-recheck').onclick = () => {
+    if (!importState.editLine || importState.busy) return;
+    const replacement = $('fix-address').value.trim();
+    if (!replacement) { $('fix-status').textContent = t('fix.required'); return; }
+    const next = new Map(importState.corrections);
+    next.set(importState.editLine, replacement);
+    return previewChanges(next);
+  };
+  $('fix-address').onkeydown = event => {
+    if (event.isComposing || !['Enter','Escape'].includes(event.key)) return;
+    event.preventDefault();
+    $(event.key === 'Enter' ? 'fix-recheck' : 'fix-cancel').click();
+  };
+  $('import-undo-fix').onclick = () => {
+    if (importState.busy || !importState.corrections.size) return;
+    const previous = new Map(importState.corrections);
+    previous.delete([...previous.keys()].at(-1));
+    return previewChanges(previous);
+  };
+  $('import-reset-fixes').onclick = () => previewChanges(new Map());
 }
 
 function importNote(text) {
@@ -11445,8 +11654,8 @@ function fillSelect(select, values, {value, label, empty}) {
 
 function currentImportSource() {
   if (importState.source) return importState.source;
-  const text = (($('import-text') || {}).value || '').trim();
-  if (!text) return null;
+  const text = $('import-text')?.value || '';
+  if (!text.trim()) return null;
   return {text, name: 'pasted list', channel: 'clipboard'};
 }
 
@@ -11487,22 +11696,16 @@ function renderImportMapping(suggestion, problem) {
 
 function renderImportPreview(plan) {
   const body = $('import-preview-body');
-  const apply = $('import-commit');
   const counts = plan.counts || {};
   if (body) {
     const summary = t(plan.mode === 'replace' ? 'imp.summaryReplace' : 'imp.summary', {
       valid: fmt(counts.valid || 0), duplicates: fmt(counts.duplicates || 0),
       rejected: fmt(counts.rejected || 0), removed: fmt(counts.removed || 0)
     });
-    const rejected = (plan.rows || []).filter(row => row.state === 'rejected').slice(0, 60);
-    // `plan.rejected` is not a field of the answer: the refused lines are the
-    // rows whose state says so, and `counts.rejected` is how many there are.
-    // Reading a field that is always absent made this counter read 0 while the
-    // table right below it listed the very lines it claimed there were none of.
     const groups = [
-      ['imp.added', (plan.added || []).length],
-      ['imp.unchanged', (plan.unchanged || []).length],
-      ['imp.removed', (plan.removed || []).length],
+      ['imp.added', counts.added || 0],
+      ['imp.unchanged', counts.unchanged || 0],
+      ['imp.removed', counts.removed || 0],
       ['imp.rejectedLines', counts.rejected || 0]
     ];
     const head = `<div class="imp-summary">
@@ -11511,27 +11714,16 @@ function renderImportPreview(plan) {
         <div class="imp-counters">${groups.map(([key, value]) =>
           `<span class="imp-counter"><b>${esc(fmt(value))}</b><span>${esc(t(key))}</span></span>`).join('')}</div>
         <p class="hint">${esc(t('imp.batch'))}: <code>${esc(plan.batch_id)}</code> ·
-          ${esc(t('imp.digest'))}: <code>${esc(String(plan.source_digest || '').slice(0, 16))}</code> ·
+          ${esc(t('imp.digest'))}: <code>${esc(String(plan.source?.digest || plan.source_digest || '').slice(0, 16))}</code> ·
           ${esc(plan.format || 'txt')}</p>
       </div>`;
-    const table = rejected.length ? `<div class="imp-rejected"><h4>${esc(t('imp.rejectedLines'))}</h4>
-        <table class="imp-table"><thead><tr>
-          <th>${esc(t('imp.rows'))}</th><th>${esc(t('imp.reason'))}</th><th>${esc(t('imp.proxy'))}</th>
-        </tr></thead><tbody>${rejected.map(row => `<tr>
-          <td>${esc(row.line)}</td>
-          <td>${esc(importReasonText(row.reason))}</td>
-          <td class="mono">${esc(row.sample || '')}</td>
-        </tr>`).join('')}</tbody></table>
-        ${(counts.rejected || 0) > rejected.length
-          ? `<p class="hint">${esc(fmt(counts.rejected - rejected.length))} …</p>` : ''}
-      </div>` : '';
-    body.innerHTML = head + table;
+    body.innerHTML = head;
   }
-  const hasChanges = (counts.added || 0) > 0 || (counts.removed || 0) > 0;
+
+  const hasChanges = counts.added || counts.removed;
   updateImportButtons();
-  importNote((counts.rejected || 0)
-    ? t('imp.partial', {count: fmt(counts.rejected)})
-    : (hasChanges ? '' : t('imp.noChanges')));
+  importNote(emptyReplacement(plan) ? t('fix.emptyReplace') : counts.rejected
+    ? t('imp.partial', {count:fmt(counts.rejected)}) : hasChanges ? '' : t('imp.noChanges'));
 }
 
 function importReasonText(reason) {
@@ -11559,34 +11751,58 @@ function mappingFromForm() {
 }
 
 async function runImportPreview() {
+  if (importState.editLine || importState.busy) return;
+  return previewChanges(importState.corrections);
+}
+
+async function previewChanges(corrections) {
+  if (importState.busy) return;
   const source = currentImportSource();
-  invalidateImportPreview();
-  if (!source) { importNote(t('imp.needFile')); return; }
-  const revision = importState.revision;
+  if (!source) { invalidateImportPreview(); importNote(t('imp.needFile')); return; }
+  const revision = ++importState.revision;
+  const mapping = mappingFromForm() || importState.mapping;
+  const editing = importState.editLine;
+  const previous = importState.plan;
+  const page = editing ? importState.issuePage : null;
+  const reason = editing ? $('import-issue-reason').value : '';
   setImportBusy(true);
   try {
     const plan = await api('/api/import/preview', {
-      collection: (($('import-collection') || {}).value || ''),
-      format: (($('import-format') || {}).value || '') || null,
-      mode: (($('import-mode') || {}).value || 'merge'),
-      mapping: mappingFromForm(),
-      text: source.text,
-      name: source.name,
-      channel: source.channel
+      collection: $('import-collection')?.value || '',
+      format: $('import-format')?.value || null,
+      mode: $('import-mode')?.value || 'merge',
+      mapping, text:source.text, name:source.name, channel:source.channel, compact:true,
+      previous_token:previous?.preview_token,
+      corrections:Array.from(corrections, ([line,replacement]) => ({line,replacement}))
     });
     if (revision !== importState.revision) return;
+    clearImportIssues();
     importState.plan = plan;
     importState.source = source;
+    importState.mapping = mapping;
+    importState.corrections = corrections;
     renderImportMapping(plan.mapping_suggestion, plan.mapping_problem);
     renderImportPreview(plan);
-    const count = $('imp-count');
-    if (count) count.textContent = fmt((plan.counts || {}).total || 0);
+    showImportIssues(plan, page, reason);
+    if (previous && plan.corrected_count) {
+      $('import-corrected').textContent += ' · ' + t('fix.delta', {
+        before:fmt(previous.counts.rejected), after:fmt(plan.counts.rejected)
+      });
+    }
+    if ($('imp-count')) $('imp-count').textContent = fmt(plan.counts.total);
     if (plan.needs_mapping) importNote(t('imp.needMapping'));
+    if (editing) $('import-corrected')?.scrollIntoView?.({block:'nearest'});
   } catch (error) {
-    if (revision === importState.revision) {
+    if (revision !== importState.revision) return;
+    if (editing) {
+      // A refused correction never replaces the last valid preview.
+      $('fix-status').textContent = error.message || t('fix.failed');
+    } else {
       importState.plan = null;
-      importNote('');
-      toast(error.message, true);
+      clearImportIssues();
+      if ($('import-preview-body')) $('import-preview-body').innerHTML = '';
+      if ($('imp-count')) $('imp-count').textContent = '0';
+      importNote(error.message || t('fix.failed'));
     }
   } finally {
     if (revision === importState.revision) setImportBusy(false);
@@ -11595,41 +11811,51 @@ async function runImportPreview() {
 
 async function runImportCommit() {
   const plan = importState.plan;
-  if (!plan) { importNote(t('imp.needFile')); return; }
-  const apply = $('import-commit');
-  if (apply && apply.dataset.partial && !confirm(t('imp.partial', {count: fmt((plan.counts || {}).rejected || 0)}))) {
+  if (!plan || importState.busy || importState.expired || importState.editLine || $('import-commit')?.disabled) return;
+  const target = $('import-collection')?.value;
+  if (target && plan.collection_id !== target) {
+    invalidateImportPreview();
+    importNote(t('fix.expired'));
     return;
   }
+  const counts = plan.counts;
+  const warnings = [];
+  if (counts.rejected) warnings.push(t('imp.partial', {count:fmt(counts.rejected)}));
+  if (plan.mode === 'replace' && counts.removed) {
+    const list = $('import-collection')?.selectedOptions?.[0]?.textContent || plan.collection_id;
+    warnings.push(t('fix.removal', {count:fmt(counts.removed), list}));
+  }
+  if (warnings.length && !confirm(warnings.join('\n\n'))) return;
+  importState.committing = true;
   setImportBusy(true);
   try {
     const report = await api('/api/import/commit', {
-      batch_id: plan.batch_id, allow_partial: true, include_members: false
+      compact:true, batch_id:plan.batch_id, preview_token:plan.preview_token,
+      allow_partial:counts.rejected > 0, confirm_removed:counts.removed, include_members:false
     });
+    const data = report.counts || {};
+    const summary = t('imp.applied', {added:fmt(data.added || 0), removed:fmt(data.removed || 0),
+      rejected:fmt(data.rejected || 0)});
     const reportBox = $('import-report');
     if (reportBox) {
-      const counts = report.counts || {};
+      const shown = report.rejected_lines || [];
       reportBox.innerHTML = `<div class="imp-summary">
-          <p class="imp-summary-line">${esc(t('imp.applied', {
-            added: fmt(counts.added || 0), removed: fmt(counts.removed || 0),
-            rejected: fmt(counts.rejected || 0)}))}</p>
-          <p class="hint">${esc(report.replayed ? t('imp.replayed') : t('imp.batch') + ': ' + report.batch_id)}</p>
-          ${((report.rows || []).filter(row => row.state === 'rejected')).length
-            ? `<p class="hint">${esc(t('imp.rejectedLines'))}: ${
-              esc((report.rows || []).filter(row => row.state === 'rejected')
-                .map(row => row.line).join(', '))}</p>` : ''}
-        </div>`;
+        <p class="imp-summary-line">${esc(summary)}</p>
+        <p class="hint">${esc(report.replayed ? t('imp.replayed') : t('imp.batch') + ' · ' + report.batch_id)}</p>
+        ${shown.length ? `<p class="hint">${esc(t('fix.skipped', {shown:fmt(shown.length), total:fmt(data.rejected)}))} · ${esc(shown.join(', '))}</p>` : ''}
+      </div>`;
     }
-    toast(t('imp.applied', {
-      added: fmt((report.counts || {}).added || 0), removed: fmt((report.counts || {}).removed || 0),
-      rejected: fmt((report.counts || {}).rejected || 0)}));
+    toast(summary);
     importState.plan = null;
-    if (apply) apply.disabled = true;
-    const preview = $('import-preview-body');
-    if (preview) preview.innerHTML = '';
+    clearImportIssues();
+    if ($('import-preview-body')) $('import-preview-body').innerHTML = '';
+    importNote('');
     await loadCollections();
   } catch (error) {
-    toast(error.message, true);
+    if (error.status === 409) importState.expired = true;
+    importNote(importState.expired ? t('fix.expired') : error.message);
   } finally {
+    importState.committing = false;
     setImportBusy(false);
   }
 }
@@ -11658,56 +11884,63 @@ async function loadImportHistory() {
 }
 
 function setupImportListeners() {
+  setupIssueBrowser();
   const file = $('import-source-file');
-  if (file) {
-    file.onchange = async () => {
-      const chosen = file.files && file.files[0];
-      if (!chosen) return;
-      invalidateImportPreview();
-      importState.source = null;
-      if (chosen.size > 32 * 1024 * 1024) {
-        importNote(t('error.fileTooLarge'));
-        return;
-      }
-      try {
-        importState.source = {
-          text: await chosen.text(),
-          name: chosen.name,
-          channel: 'file'
-        };
-        const box = $('import-paste-box');
-        if (box) box.open = false;
-        importNote('');
-        await runImportPreview();
-      } catch (error) {
-        toast(error.message, true);
-      }
-    };
-  }
-  const paste = $('import-text');
-  if (paste) {
-    paste.oninput = () => { importState.source = null; invalidateImportPreview(); };
-  }
-  const collection = $('import-collection');
-  if (collection) collection.onchange = () => {
-    invalidateImportPreview();
-    if (currentImportSource()) runImportPreview();
+  if (file) file.onchange = async () => {
+    const chosen = file.files?.[0];
+    file.value = '';
+    if (!chosen || importState.committing) return;
+    resetImportSource();
+    const revision = importState.revision;
+    if (chosen.size > 20 * 1024 * 1024) { importNote(t('fix.size')); return; }
+    setImportBusy(true);
+    try {
+      const text = await chosen.text();
+      if (revision !== importState.revision) return;
+      importState.source = {text, name:chosen.name, channel:'file'};
+      if ($('import-paste-box')) $('import-paste-box').open = false;
+      setImportBusy(false);
+      return runImportPreview();
+    } catch (error) {
+      if (revision !== importState.revision) return;
+      setImportBusy(false);
+      importNote(error.message || t('fix.failed'));
+    }
   };
+  if ($('import-text')) $('import-text').oninput = resetImportSource;
   const mapping = $('import-mapping-grid');
-  if (mapping) mapping.onchange = () => invalidateImportPreview();
+  if (mapping) mapping.onchange = () => {
+    importState.mapping = null;
+    invalidateImportPreview();
+  };
   if ($('import-preview')) $('import-preview').onclick = runImportPreview;
   if ($('import-commit')) $('import-commit').onclick = runImportCommit;
   if ($('imp-refresh')) $('imp-refresh').onclick = loadImportHistory;
-  const mode = $('import-mode');
-  if (mode) mode.onchange = () => {
-    invalidateImportPreview();
-    if (currentImportSource()) runImportPreview();
-  };
-  const format = $('import-format');
-  if (format) format.onchange = () => {
-    invalidateImportPreview();
-    if (currentImportSource()) runImportPreview();
-  };
+  for (const id of ['import-collection','import-mode','import-format']) {
+    const node = $(id);
+    if (!node) continue;
+    node.onchange = () => {
+      if (importState.committing) return;
+      if (id === 'import-format') {
+        importState.mapping = null;
+        if ($('import-mapping')) $('import-mapping').hidden = true;
+      }
+      const corrections = importState.corrections;
+      invalidateImportPreview();
+      if (id === 'import-mode') importState.corrections = corrections;
+      if (currentImportSource()) return runImportPreview();
+    };
+  }
+}
+
+function resetImportSource() {
+  if (importState.committing) return;
+  importState.source = null;
+  importState.mapping = null;
+  if ($('import-mapping')) $('import-mapping').hidden = true;
+  if ($('import-report')) $('import-report').innerHTML = '';
+  invalidateImportPreview();
+  importNote('');
 }
 
 // ---------------------------------------------------------------------------
