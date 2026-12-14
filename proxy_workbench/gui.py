@@ -143,7 +143,7 @@ ANNOTATIONS_FILE = 'gui-annotations.json'
 VIEWS_FILE = 'gui-views.json'
 VIEWS_KIND = 'proxy-workbench-saved-views'
 INVALID_VIEWS_FILE = 'Некорректный файл представлений.'
-VIEW_FILTERS = frozenset({'sort', 'view', 'min_success', 'min_anonymity', 'protocol', 'quick', 'filter_chip',
+VIEW_FILTERS = frozenset({'sort', 'view', 'min_success', 'min_anonymity', 'protocol', 'quick', 'filter_chip', 'mark', 'tag',
                           'max_latency', 'q', 'country', 'country_basis', 'country_unknown', 'hosting', 'collection'})
 HISTORY_FILE = 'gui-history.json'
 HISTORY_LIMIT = 50
@@ -191,9 +191,7 @@ BULK_OPS = frozenset({'recheck', 'export', 'copy', 'tag', 'untag', 'note', 'favo
                       'unfavorite', 'exclude', 'include', 'denylist'})
 BULK_SCOPES = frozenset({'page', 'selected', 'all_matching'})
 RESULT_VIEWS = ('fresh', 'stale', 'failed', 'rejected', 'unknown', 'all')
-# Freshness buckets.  ``rejected`` exists only inside the "all" view: a row
-# that is neither fresh, expired, failed nor time-unknown was simply filtered
-# out by the current policy, and saying "failed" about it would be a lie.
+# A policy rejection is separate from a failed measurement.
 FRESHNESS_FRESH = 'fresh'
 FRESHNESS_STALE = 'stale'
 FRESHNESS_FAILED = 'failed'
@@ -969,12 +967,14 @@ class App:
         self.asn_cache = (None, None)
         self.mutex = threading.RLock()
         self.process = None
+        self._wait_thread = None
         self.log_handle = None
         self.job = read_json(self.data/'gui-job.json', {})
         self.export_reader = api.Exports(self.data/'exports')
         self.stop_path = self.data/'gui-stop'
         self.progress_path = self.data/'gui-progress.json'
         self.annotations = Sidecar(self.data/ANNOTATIONS_FILE, {'entries': {}})
+        self._annotation_cache = None
         self.views = Sidecar(self.data/VIEWS_FILE, {'views': []})
         self.history = Sidecar(self.data/HISTORY_FILE, {'entries': []})
         self.service_sets = Sidecar(self.data/SERVICE_SETS_FILE, {'sets': {}, 'pinned': None})
@@ -2133,6 +2133,17 @@ class App:
             export_hosting = ''
             export_quick = ''
             if action == 'export':
+                # The worker does not read personal notes. Resolve the matching
+                # addresses locally, before creating any job or writing files.
+                if 'result_query' in payload:
+                    if 'selection' in payload or not payload.get('scope_digest'):
+                        raise ValueError('Обновите таблицу перед экспортом выборки.')
+                    matching = self.resolve_scope(dict(scope='all_matching', query=payload['result_query'],
+                                                       scope_digest=payload['scope_digest']))
+                    if not matching:
+                        raise ValueError('В этой выборке нет строк для экспорта.')
+                    payload = dict(payload, selection=matching)
+                    max_selection = MAX_BULK_SELECTION
                 if 'selection' in payload:
                     values = payload.get('selection')
                     if not isinstance(values, list) or not 1 <= len(values) <= max_selection:
@@ -2183,6 +2194,8 @@ class App:
                 if 'hosting' in payload:
                     settings['exclude_hosting'] = export_hosting == 'hide'
                 if selection is not None:
+                    if 'result_query' in payload and settings['top'] > 0:
+                        selection = selection[:settings['top']]
                     settings['top'] = 0
             else:
                 settings = self.save(self.settings() if submitted is None else submitted)
@@ -2278,7 +2291,8 @@ class App:
                 selection_path.unlink(missing_ok=True)
                 raise ValueError('Не удалось запустить проверку.') from None
             core.atomic(self.data/'gui-job.json', json.dumps(self.job))
-            threading.Thread(target=self._wait, args=(self.process,), daemon=True).start()
+            self._wait_thread = threading.Thread(target=self._wait, args=(self.process,), daemon=True)
+            self._wait_thread.start()
             return self.job
 
     def _wait(self, process):
@@ -2935,6 +2949,15 @@ class App:
         sort = query.get('sort', ['quality'])[0]
         order = RESULT_ORDERS.get(sort)
         view = query.get('view', [FRESHNESS_FRESH])[0]
+        personal = {}
+        for key, maximum in (('mark', 10), ('tag', 40), ('note_q', 200)):
+            values = query.get(key, [''])
+            if (not isinstance(values, (list, tuple)) or len(values) != 1
+                    or not isinstance(values[0], str) or len(values[0]) > maximum):
+                raise ValueError('Некорректный фильтр пометок.')
+            personal[key] = values[0].strip()
+        if personal['mark'] not in ('', 'favorite', 'tagged', 'noted', 'unmarked'):
+            raise ValueError('Неизвестный фильтр пометок.')
         try:
             threshold = float(query.get('min_success', [2/3])[0])
             offset = max(0, int(query.get('offset', ['0'])[0]))
@@ -2974,7 +2997,8 @@ class App:
         return dict(sort=sort, order=order, view=view, min_success=threshold, offset=offset, limit=limit,
                     min_anonymity=min_anonymity, protocol=protocol, quick=quick, max_latency=max_latency,
                     search=search, countries=countries, hide_hosting=hide_hosting, collection=collection,
-                    country_basis=country_basis, country_unknown=country_unknown)
+                    country_basis=country_basis, country_unknown=country_unknown,
+                    mark=personal['mark'], tag=personal['tag'].casefold(), note_q=personal['note_q'].casefold())
 
     def result_plan(self, query):
         """One validated description of "which rows the table is about"."""
@@ -3009,6 +3033,10 @@ class App:
                            parsed['quick'], parsed['max_latency'], parsed['search'],
                            sorted(parsed['countries']), parsed['hide_hosting'], published,
                            parsed['collection'], parsed['country_basis'], parsed['country_unknown'])
+        if parsed['mark'] or parsed['tag'] or parsed['note_q']:
+            entries, _, revision = self._annotation_snapshot()
+            parsed.update(annotation_entries=entries, annotation_revision=revision)
+            digest = digest_of(digest, parsed['mark'], parsed['tag'], parsed['note_q'], revision)
         parsed.update(profile=profile, generation=snapshot.generation, snapshot=snapshot, status=status,
                       published=published, visible=visible, digest=digest,
                       measured_collection=(status.get('collection_id') or ''),
@@ -3196,7 +3224,9 @@ class App:
             if current_file:
                 compact = [item[0] for item in window]
                 return compact, seen, len(compact), cfg
-            entries = (self.annotations.read().get('entries') or {}) if limit != 0 else {}
+            entries = plan.get('annotation_entries')
+            if entries is None:
+                entries = self._annotation_snapshot(strict=False)[0] if limit != 0 else {}
             matched = []
             for summary, verdict, bucket in window:
                 proxy = summary.get('proxy', '')
@@ -3273,6 +3303,24 @@ class App:
                 continue
             if filter_stats is not None:
                 filter_stats['in_scope'] += 1
+            if 'annotation_entries' in plan:
+                entry = plan['annotation_entries'].get(proxy) or {}
+                tags = entry.get('tags') or ()
+                note = (entry.get('note') or '').strip()
+                mark = plan['mark']
+                missed = None
+                if ((mark == 'favorite' and not entry.get('favorite'))
+                        or (mark == 'noted' and not note) or (mark == 'tagged' and not tags)
+                        or (mark == 'unmarked' and (entry.get('favorite') or tags or note))):
+                    missed = 'mark'
+                elif plan['tag'] and not any(tag.strip().casefold() == plan['tag'] for tag in tags):
+                    missed = 'tag'
+                elif plan['note_q'] and plan['note_q'] not in note.casefold():
+                    missed = 'note_q'
+                if missed:
+                    if hidden is not None:
+                        hidden[missed] += 1
+                    continue
             if not self.matches_filters(plan, row, policy, hidden):
                 continue
             verdict = admission.admit(row, scope, access, policy, now, published_at=status.get('generated_at'))
@@ -3340,6 +3388,9 @@ class App:
             scope['filter_stats'] = dict(
                 in_scope=0, hidden=dict(q=0, quick=0, country=0),
                 rejected=dict(protocol=0, hosting=0, min_anonymity=0, max_latency=0, min_success=0, other=0))
+            for key in ('mark', 'tag', 'note_q'):
+                if plan[key]:
+                    scope['filter_stats']['hidden'][key] = 0
         if not plan['profile'] or not plan['available']:
             if regions is not None:
                 scope['regions'] = []
@@ -3372,7 +3423,7 @@ class App:
                     counts=counts, columns=list(COMPACT_COLUMNS),
                     request_profile=cfg.get('request_profile', 'workbench'),
                     reputation_policy=cfg.get('reputation', {}), anonymity=bool(cfg.get('anonymity')),
-                    stale=False, favorites_only=False)
+                    stale=False, favorites_only=plan['mark'] == 'favorite')
 
     def current_results_file(self, payload):
         """A point-in-time download across the current Fresh tab, without publishing."""
@@ -3398,6 +3449,7 @@ class App:
         publication, _ = self._publication()
         if (publication.generation != plan['generation'] or publication.state != plan['snapshot'].state
                 or publication.admitted != plan['snapshot'].admitted
+                or ('annotation_revision' in plan and self._annotation_snapshot()[2] != plan['annotation_revision'])
                 or min(row['valid_until'] for row in rows) <= time.time()):
             raise CurrentResultsChanged('Срок действия или публикация изменились. Обновите результаты.')
         return fmt, content, len(rows)
@@ -3523,7 +3575,7 @@ class App:
         verdict = admission.admit(row, self.snapshot_scope(plan.get('status') or {}),
                                   self.snapshot_access(), policy, time.time(),
                                   published_at=(plan.get('status') or {}).get('generated_at'))
-        annotation = (self.annotations.read().get('entries') or {}).get(proxy) or {}
+        annotation = self._annotation_snapshot(strict=False)[0].get(proxy) or {}
         payload = dict(row)
         payload.update(verdict.as_dict())
         payload['freshness'] = freshness_of(verdict, row)
@@ -3678,96 +3730,176 @@ class App:
 
     # -- tags, favourites, notes, saved views, history ------------------
 
+    def _annotations_document(self):
+        """A missing file is empty. A broken one must never be overwritten."""
+        try:
+            data = json.loads(self.annotations.path.read_text(encoding='utf-8'))
+            if not isinstance(data, dict) or not isinstance(data.get('entries'), dict):
+                raise ValueError
+            for entry in data['entries'].values():
+                if (not isinstance(entry, dict) or not isinstance(entry.get('tags', []), list)
+                        or not all(isinstance(item, str) for item in entry.get('tags', []))
+                        or not isinstance(entry.get('note', ''), str)
+                        or not isinstance(entry.get('favorite', False), bool)):
+                    raise ValueError
+            return data
+        except FileNotFoundError:
+            return {'entries': {}}
+        except (ValueError, RecursionError, OSError):
+            raise ValueError('Не удалось прочитать файл пометок. Проверьте gui-annotations.json.') from None
+
+    def _annotation_snapshot(self, *, strict=True):
+        """One read-only revision shared by filters, row labels and tag suggestions."""
+        with self.annotations.lock:
+            try:
+                info = self.annotations.path.stat()
+                stamp = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+                if self._annotation_cache and self._annotation_cache[0] == stamp:
+                    return self._annotation_cache[1]
+                entries = self._annotations_document()['entries']
+                tags = sorted({tag for entry in entries.values() for tag in entry.get('tags', [])})
+                snapshot = (entries, tuple(tags), digest_of(entries))
+                self._annotation_cache = (stamp, snapshot) if info.st_size <= 8 * 1024 * 1024 else None
+                return snapshot
+            except FileNotFoundError:
+                self._annotation_cache = None
+            except (ValueError, OSError):
+                self._annotation_cache = None
+                if strict:
+                    raise ValueError('Не удалось прочитать файл пометок. Проверьте gui-annotations.json.') from None
+            return {}, (), digest_of({})
+
     def annotation_state(self):
-        document = self.annotations.read()
-        entries = document.get('entries')
-        return entries if isinstance(entries, dict) else {}
+        return copy.deepcopy(self._annotation_snapshot()[0])
 
     def tags_in_use(self):
-        return sorted({tag for entry in self.annotation_state().values()
-                       for tag in (entry.get('tags') or []) if isinstance(tag, str)})
+        return list(self._annotation_snapshot(strict=False)[1])
 
     def set_annotation(self, proxies, op, value=None):
-        """Apply one annotation operation and return its undo descriptor."""
-        state = dict(self.annotation_state())
+        """Record just the changed field, or membership of one individual tag."""
+        field, target = self._annotation_target(op, value)
+        tag = str(value) if field == 'tags' else None
         before = {}
-        changed = 0
-        for proxy in proxies:
-            entry = dict(state.get(proxy) or {})
-            previous = dict(entry)
-            if op == 'tag':
-                tags = set(entry.get('tags') or [])
-                tags.add(str(value))
-                entry['tags'] = sorted(tags)
-            elif op == 'untag':
-                entry['tags'] = sorted(set(entry.get('tags') or []) - {str(value)})
-                if not entry['tags']:
-                    entry.pop('tags', None)
-            elif op == 'note':
-                entry['note'] = str(value or '')[:2000]
-            elif op == 'favorite':
-                entry['favorite'] = True
-            elif op == 'unfavorite':
-                entry['favorite'] = False
-            elif op == 'exclude':
-                entry['excluded'] = True
-            elif op == 'include':
-                entry['excluded'] = False
-                if not entry.get('excluded'):
-                    entry.pop('excluded', None)
-            else:
-                raise ValueError('Неизвестная операция с метками.')
-            if entry != previous:
-                state[proxy] = {key: item for key, item in entry.items() if item not in (None, [], {})}
+        with self.annotations.lock:
+            document = self._annotations_document()
+            state = document['entries']
+            for proxy in proxies:
+                entry = state.get(proxy, {})
+                previous = self._annotation_value(entry, field, tag)
+                if previous == target:
+                    continue
                 before[proxy] = previous
-                changed += 1
-        self.annotations.write(dict(self.annotations.read(), entries=state))
-        return changed, {'kind': 'annotations', 'before': before}
+                self._put_annotation(entry, field, tag, target)
+                state[proxy] = entry
+            if not before:
+                return 0, None
+            self.annotations.write(document)
+        return len(before), dict(kind='annotations', op=op, value=tag if tag is not None else target, before=before)
 
-    def annotation_undo(self, descriptor):
-        state = dict(self.annotation_state())
-        for proxy, previous in (descriptor.get('before') or {}).items():
-            if previous:
-                state[proxy] = previous
+    @staticmethod
+    def _annotation_target(op, value):
+        if op in ('tag', 'untag'):
+            return 'tags', op == 'tag'
+        if op == 'note':
+            return 'note', str(value or '')[:2000]
+        if op in ('favorite', 'unfavorite'):
+            return 'favorite', op == 'favorite'
+        if op in ('exclude', 'include'):
+            return 'excluded', True if op == 'exclude' else None
+        raise ValueError('Неизвестная операция с метками.')
+
+    @staticmethod
+    def _annotation_value(entry, field, tag):
+        return tag in entry.get('tags', []) if field == 'tags' else entry.get(field)
+
+    @staticmethod
+    def _put_annotation(entry, field, tag, value):
+        if field == 'tags':
+            tags = set(entry.get('tags', []))
+            if value:
+                tags.add(tag)
             else:
-                state.pop(proxy, None)
-        self.annotations.write(dict(self.annotations.read(), entries=state))
-        return len(descriptor.get('before') or {})
+                tags.discard(tag)
+            value = sorted(tags) or None
+        if value is None:
+            entry.pop(field, None)
+        else:
+            entry[field] = value
+
+    def annotation_undo(self, descriptor, *, summary=''):
+        before = descriptor.get('before')
+        if not isinstance(before, dict):
+            raise ValueError('Запись об отмене пометок повреждена.')
+        op = descriptor.get('op')
+        if op is None:
+            # Older history saved the entire previous entry, but not the new
+            # note or tag. Only flag operations have an unambiguous target.
+            op = str(summary).partition(':')[0]
+            if op not in ('favorite', 'unfavorite', 'exclude', 'include') or not all(
+                    isinstance(item, dict) for item in before.values()):
+                raise ValueError('В старой записи недостаточно данных для безопасной отмены. '
+                                 'Измените пометку вручную.')
+            field, _ = self._annotation_target(op, None)
+            before = {proxy: item.get(field) for proxy, item in before.items()}
+        value = descriptor.get('value')
+        field, target = self._annotation_target(op, value)
+        tag = value if field == 'tags' else None
+        previous_type = str if field == 'note' else bool
+        if ((field in ('tags', 'note') and not isinstance(value, str))
+                or any(old is not None and not isinstance(old, previous_type) for old in before.values())):
+            raise ValueError('Запись об отмене пометок повреждена.')
+        with self.annotations.lock:
+            document = self._annotations_document()
+            state = document['entries']
+            # Check every target before changing even one row of a bulk edit.
+            for proxy in before:
+                if self._annotation_value(state.get(proxy, {}), field, tag) != target:
+                    raise ValueError('Пометка уже изменилась. Отмените более позднее изменение '
+                                     'или исправьте пометку вручную. Ничего не изменено.')
+            for proxy, previous in before.items():
+                entry = state.setdefault(proxy, {})
+                self._put_annotation(entry, field, tag, previous)
+                if not entry:
+                    del state[proxy]
+            if before:
+                self.annotations.write(document)
+        return len(before)
 
     def record_history(self, kind, summary, undo=None, **extra):
-        document = self.history.read()
-        entries = [item for item in (document.get('entries') or []) if isinstance(item, dict)]
-        entry = dict(id=secrets.token_hex(6), at=time.time(), kind=kind, summary=summary,
-                     recoverable=bool(undo), undo=undo, **extra)
-        entries.append(entry)
-        self.history.write(dict(document, entries=entries[-HISTORY_LIMIT:]))
+        with self.history.lock:
+            document = self.history.read()
+            entries = [item for item in (document.get('entries') or []) if isinstance(item, dict)]
+            entry = dict(id=secrets.token_hex(6), at=time.time(), kind=kind, summary=summary,
+                         recoverable=bool(undo), undo=undo, **extra)
+            entries.append(entry)
+            self.history.write(dict(document, entries=entries[-HISTORY_LIMIT:]))
+        if kind == 'annotations':
+            return {key: item for key, item in entry.items() if key != 'undo'}
         return entry
 
     def undo_history(self, payload):
         target = (payload or {}).get('id')
-        document = self.history.read()
-        entries = [item for item in (document.get('entries') or []) if isinstance(item, dict)]
-        found = None
-        for entry in reversed(entries):
-            if target and entry.get('id') != target:
-                continue
-            if entry.get('recoverable') and not entry.get('undone'):
-                found = entry
-                break
-        if found is None:
-            raise ValueError('Нет операции, которую можно отменить.')
-        descriptor = found.get('undo') or {}
-        if descriptor.get('kind') == 'annotations':
-            self.annotation_undo(descriptor)
-        elif descriptor.get('kind') == 'denylist':
-            self.denylist_undo(descriptor)
-        else:
-            raise ValueError('Эту операцию нельзя отменить автоматически.')
-        for entry in entries:
-            if entry.get('id') == found.get('id'):
-                entry['undone'] = True
-                entry['undone_at'] = time.time()
-        self.history.write(dict(document, entries=entries))
+        # state() takes mutex before reading history. Keep that order even
+        # when denylist_undo needs to re-enter mutex to save settings.
+        with self.mutex, self.history.lock:
+            document = self.history.read()
+            entries = [item for item in (document.get('entries') or []) if isinstance(item, dict)]
+            found = next((entry for entry in reversed(entries)
+                          if (not target or entry.get('id') == target)
+                          and entry.get('recoverable') and not entry.get('undone')), None)
+            if found is None:
+                raise ValueError('Нет операции, которую можно отменить.')
+            descriptor = found.get('undo') or {}
+            if not isinstance(descriptor, dict):
+                raise ValueError('Запись об отмене повреждена.')
+            if descriptor.get('kind') == 'annotations':
+                self.annotation_undo(descriptor, summary=found.get('summary'))
+            elif descriptor.get('kind') == 'denylist':
+                self.denylist_undo(descriptor)
+            else:
+                raise ValueError('Эту операцию нельзя отменить автоматически.')
+            found.update(undone=True, undone_at=time.time())
+            self.history.write(dict(document, entries=entries))
         return dict(undone=found['id'], summary=found.get('summary'), kind=found.get('kind'))
 
     def denylist_undo(self, descriptor):
@@ -3843,7 +3975,8 @@ class App:
         from . import diagnostics
 
         for view in views:
-            for value in (view['name'], view['query'].get('q', ''), view['query'].get('collection', '')):
+            for value in (view['name'], view['query'].get('q', ''), view['query'].get('collection', ''),
+                          view['query'].get('tag', '')):
                 if (apikeys.redact(value) != value or diagnostics.redact_value('?' + value) != '?' + value
                         or ('@' in value and ':' in value.partition('@')[0])
                         or self.token in value or self.gateway_token in value):
@@ -3894,6 +4027,8 @@ class App:
         query = (payload or {}).get('query') or {}
         if not isinstance(query, dict):
             raise ValueError('Некорректные условия представления.')
+        if query.get('note_q'):
+            raise ValueError('Поиск по тексту заметки действует только в этом окне.')
         try:
             self.parse_results_query(self.query_of(query))
         except ValueError:
@@ -3929,9 +4064,16 @@ class App:
             values = (payload or {}).get('proxies')
             if not isinstance(values, list) or not 1 <= len(values) <= MAX_SELECTION:
                 raise ValueError(f'Выберите от 1 до {MAX_SELECTION} прокси.')
+            query = payload.get('query') or {}
+            if any(query.get(key) for key in ('mark', 'tag', 'note_q')):
+                current = self.result_plan(self.query_of(query))
+                if current['digest'] != payload.get('scope_digest'):
+                    raise ValueError('Область изменилась: обновите таблицу и повторите действие.')
             proxies = []
+            normalize = (core.normalize_custom if payload.get('op') in ('favorite', 'unfavorite', 'tag', 'untag', 'note')
+                         else core.normalize)
             for value in values:
-                normalized = core.normalize(value) if isinstance(value, str) else None
+                normalized = normalize(value) if isinstance(value, str) else None
                 if normalized and normalized not in proxies:
                     proxies.append(normalized)
             if not proxies:
@@ -3946,6 +4088,8 @@ class App:
         page = scope == 'page'
         rows, _, _, _ = self.scoped_rows(plan, offset=plan['offset'] if page else 0,
                                          limit=plan['limit'] if page else None)
+        if 'annotation_revision' in plan and self._annotation_snapshot()[2] != plan['annotation_revision']:
+            raise ValueError('Область изменилась: обновите таблицу и повторите действие.')
         proxies = [row['proxy'] for row in rows if row.get('proxy')]
         if len(proxies) > MAX_BULK_SELECTION:
             raise ValueError(f'Слишком много строк ({len(proxies)}). Сузите фильтры.')
@@ -3993,10 +4137,11 @@ class App:
                                         {'kind': 'denylist', 'removed': list(added['added'])},
                                         count=added['count'])
             return dict(common, added=added['added'], count=len(added['added']), history=entry)
-        changed, undo = self.set_annotation(proxies, op, value)
-        summary = f'{op}: {changed}'
-        entry = self.record_history('annotations', summary, undo if op in RECOVERABLE_OPS else None,
-                                    count=changed)
+        with self.history.lock:
+            changed, undo = self.set_annotation(proxies, op, value)
+            summary = f'{op}: {changed}'
+            entry = self.record_history('annotations', summary, undo if op in RECOVERABLE_OPS else None,
+                                        count=changed)
         return dict(common, changed=changed, history=entry)
 
     # -- real measurement events -------------------------
@@ -5675,6 +5820,10 @@ class App:
                             process.kill()
                         with suppress(subprocess.TimeoutExpired, OSError):
                             process.wait(timeout=5)
+        # A terminated process can still have a pending completion callback.
+        # Let it write the job record before another instance opens this folder.
+        if self._wait_thread is not None and self._wait_thread is not threading.current_thread():
+            self._wait_thread.join(timeout=5)
         with suppress(OSError):
             (self.data/'gui-selection.json').unlink(missing_ok=True)
         self.instance_lock.close()
@@ -6079,6 +6228,10 @@ class Handler(BaseHTTPRequestHandler):
                                     attachment=f'fresh-results.{fmt}', result_count=count)
             if path == '/api/results/bulk':
                 return self.respond(200, self.app.bulk(payload))
+            if path == '/api/results/query':
+                if not isinstance(payload, dict) or not isinstance(payload.get('query'), dict):
+                    raise ValueError('Некорректные условия выборки.')
+                return self.respond(200, self.app.results(self.app.query_of(payload['query'])))
             if path == '/api/views':
                 return self.respond(200, self.app.store_view(payload))
             if path == '/api/views/export':

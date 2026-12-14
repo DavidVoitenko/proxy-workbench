@@ -991,6 +991,37 @@
         </div>
       </div>
 
+      <details class="advanced-accordion" id="personal-filters">
+        <summary data-i18n="personal.title">Favorites, tags and notes</summary>
+        <div class="accordion-content">
+          <div class="field-grid">
+            <label>
+              <span data-i18n="personal.mark">Personal marks</span>
+              <select id="result-mark">
+                <option value="" data-i18n="personal.all">All rows</option>
+                <option value="favorite" data-i18n="personal.favorite">Favorites</option>
+                <option value="tagged" data-i18n="personal.tagged">With tags</option>
+                <option value="noted" data-i18n="personal.noted">With notes</option>
+                <option value="unmarked" data-i18n="personal.unmarked">Without marks</option>
+              </select>
+            </label>
+            <label>
+              <span data-i18n="personal.tag">Exact tag</span>
+              <input id="result-tag" type="search" maxlength="40" list="result-tag-suggestions" autocomplete="off" spellcheck="false">
+              <datalist id="result-tag-suggestions"></datalist>
+            </label>
+            <label>
+              <span data-i18n="personal.note">Text in notes</span>
+              <input id="result-note-search" type="search" maxlength="200" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+          <div class="button-row">
+            <button type="button" class="button light chip" id="result-marks-clear" data-i18n="personal.clear">Clear personal filters</button>
+            <small class="hint" data-i18n="personal.hint">Filters work together across all pages. Note searches stay in this tab.</small>
+          </div>
+        </div>
+      </details>
+
       <p class="hint" id="archive-warning" role="status" hidden></p>
       <div id="fresh-file" hidden>
         <div class="button-row">
@@ -1167,8 +1198,10 @@
           <button type="button" class="button light chip" id="compare-selected" hidden></button>
           <button type="button" class="button light chip" id="bulk-export" data-i18n="results.exportSelected">Download scope</button>
           <button type="button" class="button light chip" id="bulk-recheck" data-i18n="results.bulkRecheck" title="Full re-check">Re-check</button>
-          <input type="text" id="bulk-tag-input" class="compact-input" data-i18n-placeholder="results.tagInput" data-i18n-aria-label="results.tag" aria-label="Tag" placeholder="Tag" maxlength="40">
+          <input type="text" id="bulk-tag-input" list="result-tag-suggestions" class="compact-input" data-i18n-placeholder="results.tagInput" data-i18n-aria-label="results.tag" aria-label="Tag" placeholder="Tag" maxlength="40">
           <button type="button" class="button light chip" id="bulk-tag" data-i18n="results.tag">Tag</button>
+          <button type="button" class="button light chip" id="bulk-untag" data-i18n="results.untag">Remove tag</button>
+          <button type="button" class="button light chip" id="bulk-favorite" data-i18n="results.favorite">Favorite</button>
           <button type="button" class="button light chip" id="bulk-unfavorite" data-i18n="results.unfavorite">Unfavourite</button>
           <input type="text" id="bulk-note-input" class="compact-input wide" data-i18n-placeholder="results.noteInput" data-i18n-aria-label="results.note" aria-label="Note" placeholder="Note" maxlength="2000">
           <button type="button" class="button light chip" id="bulk-note" data-i18n="results.note">Note</button>

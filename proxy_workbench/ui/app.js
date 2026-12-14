@@ -971,6 +971,20 @@ const messages = {
     'recovery.other': 'Other rules',
     'recovery.openRejected': 'Review rejections ({count})',
     'recovery.whyRejected': 'Saved measurements did not meet the current rules. First reason per row — {reasons}.',
+    'personal.title': 'Favorites, tags and notes',
+    'personal.mark': 'Personal marks',
+    'personal.all': 'Any marks',
+    'personal.favorite': 'Favorites',
+    'personal.tagged': 'With tags',
+    'personal.noted': 'With notes',
+    'personal.unmarked': 'Without marks',
+    'personal.tag': 'Exact tag',
+    'personal.note': 'Text in notes',
+    'personal.active': 'Search active',
+    'personal.clear': 'Clear personal filters',
+    'personal.private': 'Clear the note search before saving a view.',
+    'personal.hint': 'All conditions apply together across all pages. Note searches stay in this tab.',
+    'personal.byTag': 'Filter by tag {tag}',
     'freshFile.format': 'Fresh results file',
     'freshFile.save': 'Download fresh rows ({count})',
     'freshFile.saving': 'Preparing file…',
@@ -2437,6 +2451,20 @@ const messages = {
     'recovery.other': 'Другие правила',
     'recovery.openRejected': 'Разобрать отклонения ({count})',
     'recovery.whyRejected': 'Сохранённые замеры не прошли действующие правила. Первая причина для каждой строки — {reasons}.',
+    'personal.title': 'Избранное, теги и заметки',
+    'personal.mark': 'Мои пометки',
+    'personal.all': 'Любые пометки',
+    'personal.favorite': 'Избранное',
+    'personal.tagged': 'С тегами',
+    'personal.noted': 'С заметками',
+    'personal.unmarked': 'Без пометок',
+    'personal.tag': 'Точный тег',
+    'personal.note': 'Текст в заметках',
+    'personal.active': 'Поиск включён',
+    'personal.clear': 'Сбросить фильтры пометок',
+    'personal.private': 'Перед сохранением представления очистите поиск по заметкам.',
+    'personal.hint': 'Условия действуют вместе на всех страницах. Поиск по заметкам сохраняется только в этой вкладке.',
+    'personal.byTag': 'Отобрать по тегу «{tag}»',
     'freshFile.format': 'Файл свежих результатов',
     'freshFile.save': 'Скачать свежие ({count})',
     'freshFile.saving': 'Готовим файл…',
@@ -4855,6 +4883,11 @@ async function start(action, selection=null) {
       request.quick = activeQuickFilter();
       request.hosting = resultHostingFilter();
       if (selection !== null) request.selection = selection;
+      else if (Object.keys(personalResultFilters()).length) {
+        if (resultState.loading || !resultState.digest) { toast(t('toast.scopeChanged'), true); return; }
+        request.result_query = resultQuery();
+        request.scope_digest = resultState.digest;
+      }
     } else {
       syncResultControls();
     }
@@ -5526,6 +5559,9 @@ function renderState(value) {
     $('export-note').textContent = reportText + (snapshotText ? ' ' + snapshotText : '') + (diagnosticText ? ' ' + diagnosticText : '');
   }
   else if ($('export-note')) $('export-note').textContent = '';
+  const marksChanged = Array.isArray(value.history) && markHistoryKey(value.history) !== markHistoryKey(recentActions);
+  if (Array.isArray(value.history)) renderActionHistory(value.history);
+  updateTagSuggestions(value.tags);
   renderFreshFile(resultData, exportReport);
   renderPublicationExpiry(exportReport);
   renderBreakdown(exportReport.breakdown);
@@ -5657,10 +5693,17 @@ function renderState(value) {
   if ($('action-export-selected')) $('action-export-selected').disabled = snapshotUnavailable || value.running;
   const report = progress.sources ? progress : value.sources || {};
   renderSources(report, value.source_urls || [], value.source_keys || [], (value.export || {}).source_quality || {});
-  followPublishedResults(value);
+  followPublishedResults(value, marksChanged);
 }
 
-function followPublishedResults(value) {
+function markHistoryKey(entries) {
+  // Compare only public action metadata. An edit or undo from another
+  // window can change the matching rows without changing the publication.
+  return JSON.stringify(entries.filter(item => item.kind === 'annotations')
+    .map(item => [item.id, Boolean(item.undone)]));
+}
+
+function followPublishedResults(value, marksChanged = false) {
   const report = value.export || {};
   const finished = value.job?.id && !value.running ? value.job.id : null;
   const completed = finished && finished !== lastFinished && value.job.action !== 'collect';
@@ -5673,7 +5716,7 @@ function followPublishedResults(value) {
   lastResultPublication = key;
   if (currentTab !== 'results') return;
   const scanning = value.running && value.progress?.phase === 'scanning' && Date.now() - lastLiveReload > 5000;
-  if (!changed && !completed && !scanning) return;
+  if (!changed && !completed && !scanning && !marksChanged) return;
   if (document.hidden) {
     resultsWhenVisible = true;
     return;
@@ -5939,6 +5982,33 @@ function renderResultsError(error) {
   if (retry) retry.onclick = () => loadResults();
 }
 
+function setupPersonalFilters() {
+  const panel = $('personal-filters');
+  if (!panel) return;
+  $('result-mark').onchange = () => { offset = 0; loadResults(); };
+  $('result-tag').oninput = scheduleResults;
+  $('result-note-search').oninput = scheduleResults;
+  $('result-marks-clear').onclick = () => changeResultFilter('clear_marks');
+  $('result-rows').addEventListener('click', event => {
+    const button = event.target.closest('[data-result-tag]');
+    if (!button || resultState.loading) return;
+    $('result-tag').value = button.dataset.resultTag;
+    panel.open = true;
+    offset = 0;
+    loadResults();
+  });
+}
+
+function updateTagSuggestions(tags) {
+  const list = $('result-tag-suggestions');
+  if (!list) return;
+  const items = Array.isArray(tags) ? tags : [];
+  const key = JSON.stringify(items);
+  if (list.dataset.values === key) return;
+  list.dataset.values = key;
+  list.innerHTML = items.map(tag => `<option value="${esc(tag)}"></option>`).join('');
+}
+
 function renderFreshFile(data, report) {
   const box = $('fresh-file');
   if (!box) return;
@@ -6001,10 +6071,12 @@ function renderFreshFile(data, report) {
 }
 
 const resultFilterDefaults = {
+  mark: '', tag: '', note_q: '',
   q: '', country: '', quick: '', protocol: 'all', min_anonymity: 'any',
   max_latency: 0, hosting: '', min_success: '0'
 };
 const resultFilterFields = {
+  mark:'result-mark', tag:'result-tag', note_q:'result-note-search',
   q: 'result-search', country: 'result-country', protocol: 'result-protocol',
   min_anonymity: 'result-anon', max_latency: 'result-max-latency',
   hosting: 'result-hosting', min_success: 'result-min'
@@ -6030,6 +6102,7 @@ function changeResultFilter(action) {
   } else {
     if (action === 'all_rows') next.view = 'all';
     else if (action === 'rejected') next.view = 'rejected';
+    else if (action === 'clear_marks') Object.assign(next, {mark:'', tag:'', note_q:''});
     else if (action === 'reset') {
       next = {...next, ...resultFilterDefaults, min_success:before.min_success};
       nextChip = 'all';
@@ -6041,7 +6114,7 @@ function changeResultFilter(action) {
   }
   for (const [key, id] of Object.entries(resultFilterFields)) {
     if (before[key] === next[key] || !$(id)) continue;
-    $(id).value = key === 'hosting' ? (next[key] === 'hide' ? 'exclude' : 'keep') : next[key];
+    $(id).value = key === 'hosting' ? (next[key] === 'hide' ? 'exclude' : 'keep') : (next[key] ?? '');
   }
   if (before.country !== next.country) resultCountryComboboxInstance?.syncFromInput();
   if (nextChip !== chip) {
@@ -6066,18 +6139,20 @@ function renderResultFilters(data) {
   const button = (action, text) => `<button class="button light chip" type="button" data-result-filter="${action}">${esc(text)}</button>`;
   const selected = id => $(id)?.selectedOptions?.[0]?.textContent || $(id)?.value || '';
   const caption = {
+    mark: t('personal.mark'), tag: t('personal.tag'), note_q: t('personal.note'),
     q: t('recovery.search'), country: t('col.country'), protocol: t('recovery.protocol'),
     quick: t('recovery.quick'), max_latency: t('col.latency'), min_anonymity: t('col.anonymity'),
     hosting: t('recovery.hosting'), min_success: t('col.success')
   };
   const labels = {
+    mark: selected('result-mark'), tag: query.tag || '', note_q: t('personal.active'),
     q: query.q.slice(0, 100), country: query.country, protocol: query.protocol.toUpperCase(),
     quick: query.quick && t('filter.' + (query.quick === 'speed' ? 'withSpeed' : query.quick)),
     max_latency: query.max_latency > 0 ? t('recovery.latency', {value:fmt(query.max_latency)}) : '',
     min_anonymity: selected('result-anon'), hosting: selected('result-hosting'), min_success: selected('result-min')
   };
   const active = Object.keys(resultFilterDefaults).filter(key => key === 'min_success'
-    ? Number(query[key]) > 0 : query[key] !== resultFilterDefaults[key]);
+    ? Number(query[key]) > 0 : (query[key] ?? '') !== resultFilterDefaults[key]);
   const actions = active.map(key => button(key, key === 'min_success'
     ? t('recovery.threshold', {value:labels[key]}) : t('recovery.remove', {name:caption[key], value:labels[key]})));
   if (active.some(key => key !== 'min_success')) actions.push(button('reset', t('recovery.reset')));
@@ -6284,7 +6359,7 @@ function renderResults(data) {
     const tgBtn = telegram ? `<a href="${esc(telegram)}" class="button chip row-tg-btn" title="Telegram" target="_blank" rel="noopener">TG</a>` : '';
 
     const testBtn = `<button type="button" class="button chip quick-test-btn" data-test-proxy="${esc(row.proxy)}" title="${esc(t('action.test') || 'Test')}">⚡</button>`;
-    const favBtn = `<button type="button" class="button chip fav-btn${row.favorite ? ' is-favorite' : ''}" data-favorite="${esc(row.proxy)}" title="${esc(t('results.favorite'))}" aria-pressed="${row.favorite ? 'true' : 'false'}">★</button>`;
+    const favBtn = `<button type="button" class="button chip fav-btn${row.favorite ? ' is-favorite' : ''}" data-favorite="${esc(row.proxy)}" title="${esc(t(row.favorite ? 'results.unfavorite' : 'results.favorite'))}" aria-pressed="${row.favorite ? 'true' : 'false'}">★</button>`;
 
     return `<tr>
       <td class="td-check" data-col="col-check"><input type="checkbox" class="proxy-select-box" data-proxy="${esc(row.proxy)}" aria-label="${esc(t('results.selectProxy', {proxy:row.proxy}))}" ${isChecked}></td>
@@ -6332,10 +6407,17 @@ function renderResults(data) {
       btn.classList.toggle('is-favorite', !was);
       btn.setAttribute('aria-pressed', String(!was));
       try {
-        await api('/api/results/bulk', {op: was ? 'unfavorite' : 'favorite', scope: 'selected', proxies: [proxy]});
+        btn.disabled = true;
+        const response = await api('/api/results/bulk', {op: was ? 'unfavorite' : 'favorite',
+          scope: 'selected', proxies: [proxy], query:resultQuery(), scope_digest:resultState.digest});
+        if (response.history) pushHistory(response.history);
+        loadResults();
       } catch (err) {
         btn.classList.toggle('is-favorite', was);
+        btn.setAttribute('aria-pressed', String(was));
         toast(err.message, true);
+      } finally {
+        btn.disabled = false;
       }
     };
   });
@@ -6468,13 +6550,17 @@ async function loadResults() {
       $('matrix-body').textContent = '…';
       $('matrix-note').textContent = '';
     }
-    let data = await api('/api/results?' + new URLSearchParams(params));
+    // Never place a note search or private tag in the URL or browser history.
+    const requestPage = () => params.mark || params.tag || params.note_q
+      ? api('/api/results/query', {query:params})
+      : api('/api/results?' + new URLSearchParams(params));
+    let data = await requestPage();
     if (revision !== resultRevision) return;
     if (params.offset && params.offset >= data.total) {
       // Only a current response may correct the page. A zero total needs no retry.
       params.offset = Math.max(0, Math.floor((data.total - 1) / 50) * 50);
       if (data.total > 0) {
-        data = await api('/api/results?' + new URLSearchParams(params));
+        data = await requestPage();
         if (revision !== resultRevision) return;
       }
     }
@@ -7974,8 +8060,20 @@ const COLUMN_LABELS = {
 const COLUMNS_KEY = 'proxy-workbench-columns';
 const resultState = {view: 'fresh', scope: 'page', digest: '', columns: null, views: [], selectionScope: ''};
 
+function personalResultFilters() {
+  const personal = {};
+  const mark = $('result-mark')?.value || '';
+  const tag = $('result-tag')?.value.trim() || '';
+  const note = $('result-note-search')?.value.trim() || '';
+  if (mark) personal.mark = mark;
+  if (tag) personal.tag = tag;
+  if (note) personal.note_q = note;
+  return personal;
+}
+
 function resultQuery() {
   return {
+    ...personalResultFilters(),
     sort: $('result-sort') ? $('result-sort').value : 'recommended',
     min_success: $('result-min') ? $('result-min').value : '1',
     min_anonymity: $('result-anon') ? $('result-anon').value : 'any',
@@ -8093,7 +8191,10 @@ function renderRowMarks(row) {
   const bits = [];
   if (row.favorite) bits.push('<span class="row-mark mark-favorite" title="★">★</span>');
   const tags = Array.isArray(row.tags) ? row.tags : [];
-  if (tags.length) bits.push(`<span class="row-mark mark-tags">${esc(tags.join(', '))}</span>`);
+  for (const tag of tags) {
+    bits.push(`<button type="button" class="button text chip row-mark mark-tags" data-result-tag="${esc(tag)}"
+      aria-label="${esc(t('personal.byTag', {tag}))}">${esc(tag)}</button>`);
+  }
   if (row.note) bits.push(`<span class="row-mark mark-note" title="${esc(String(row.note))}">✎</span>`);
   return bits.join('');
 }
@@ -8141,7 +8242,7 @@ async function bulkAction(op, extra={}) {
     }
     if (res.history) pushHistory(res.history);
     if (op === 'tag' || op === 'untag' || op === 'note' || op === 'favorite' || op === 'unfavorite') {
-      const input = op === 'tag' ? $('bulk-tag-input') : (op === 'note' ? $('bulk-note-input') : null);
+      const input = (op === 'tag' || op === 'untag') ? $('bulk-tag-input') : (op === 'note' ? $('bulk-note-input') : null);
       if (input) input.value = '';
     }
     loadResults();
@@ -8160,27 +8261,59 @@ async function currentSettingsPayload() {
   }
 }
 
-function pushHistory(entry) {
+let historyBusy = false;
+let recentActions = [];
+
+function renderActionHistory(items) {
   const list = $('history-list');
-  if (!list || !entry) return;
-  const items = [entry, ...Array.from(list.querySelectorAll('[data-history-id]'))
-    .map(node => ({id: node.dataset.historyId, summary: node.dataset.historySummary, recoverable: node.dataset.historyRecoverable === '1'}))]
-    .slice(0, 8);
-  list.innerHTML = items.map(item => `<div class="history-item" data-history-id="${esc(item.id)}" data-history-summary="${esc(item.summary || '')}" data-history-recoverable="${item.recoverable ? '1' : '0'}"><span>${esc(item.summary || item.id)}</span>${item.recoverable ? `<button type="button" class="button text chip history-undo" data-undo="${esc(item.id)}">${esc(t('results.undo'))}</button>` : ''}</div>`).join('');
+  const last = $('history-undo-last');
+  if (!list || !last) return;
+  recentActions = (items || []).filter(item => item && item.id).slice(0, 10);
+  const canUndo = item => item.recoverable && !item.undone;
+  const latest = recentActions.find(canUndo);
+  last.disabled = historyBusy || !latest;
+  last.onclick = latest ? () => undoAction(latest.id) : null;
+  const describe = item => {
+    const op = item.summary?.split(':', 1)[0];
+    const label = {favorite:'results.favorite', unfavorite:'results.unfavorite', note:'results.note',
+      tag:'results.tag', untag:'results.untag', exclude:'results.exclude', include:'results.include'}[op];
+    return item.kind === 'annotations' && label ? t(label) + ' · ' + fmt(item.count) : item.summary || item.id;
+  };
+  const markup = recentActions.map(item => {
+    const summary = describe(item);
+    const text = item.undone ? t('results.undone', {summary}) : summary;
+    const undo = canUndo(item) ? `<button type="button" class="button text chip history-undo"
+      data-undo="${esc(item.id)}" ${historyBusy ? 'disabled' : ''}>${esc(t('results.undo'))}</button>` : '';
+    return `<div class="history-item" data-history-id="${esc(item.id)}"><span>${esc(text)}</span>${undo}</div>`;
+  }).join('');
+  if (list._historyMarkup === markup) return;
+  list._historyMarkup = markup;
+  list.innerHTML = markup;
   list.querySelectorAll('[data-undo]').forEach(button => {
-    button.onclick = async () => {
-      try {
-        const res = await api('/api/history/undo', {id: button.dataset.undo});
-        toast(t('results.undone', {summary: res.summary || ''}));
-        loadResults();
-        pushHistory({id: res.undone, summary: t('results.undone', {summary: res.summary || ''}), recoverable: false});
-      } catch (error) {
-        toast(error.message || t('results.nothingUndo'), true);
-      }
-    };
+    button.onclick = () => undoAction(button.dataset.undo);
   });
-  const badge = $('history-undo-last');
-  if (badge) badge.disabled = !items.some(item => item.recoverable);
+}
+
+function pushHistory(entry) {
+  if (!entry) return;
+  renderActionHistory([entry, ...recentActions.filter(item => item.id !== entry.id)]);
+}
+
+async function undoAction(id) {
+  if (historyBusy) return;
+  historyBusy = true;
+  renderActionHistory(recentActions);
+  try {
+    const result = await api('/api/history/undo', {id});
+    recentActions = recentActions.map(item => item.id === result.undone ? {...item, undone:true} : item);
+    toast(t('results.undone', {summary:result.summary || ''}));
+    loadResults();
+  } catch (error) {
+    toast(error.message || t('results.nothingUndo'), true);
+  } finally {
+    historyBusy = false;
+    renderActionHistory(recentActions);
+  }
 }
 
 async function loadMatrix() {
@@ -8281,6 +8414,7 @@ function applySavedView(view) {
     'result-country': value('country'),
     'result-hosting': ['hide', 'exclude'].includes(value('hosting')) ? 'exclude' : 'keep',
     'result-collection': collection,
+    'result-mark': value('mark'), 'result-tag': value('tag'), 'result-note-search': '',
     'result-search': value('q')
   };
   for (const [id, saved] of Object.entries(controls)) {
@@ -8289,6 +8423,7 @@ function applySavedView(view) {
   }
   document.dispatchEvent?.(new Event('pwb:collection'));
   resultCountryComboboxInstance?.syncFromInput();
+  if ($('personal-filters')) $('personal-filters').open = !!(value('mark') || value('tag'));
   const visualChip = value('filter_chip');
   const chip = value('quick') || (['fast', 'elite', 'socks5'].includes(visualChip) ? visualChip : 'all');
   document.querySelectorAll('#results-filter-chips .filter-chip').forEach(button => {
@@ -8498,7 +8633,7 @@ function setupResultList() {
     if (event.key === 'Enter') { event.preventDefault(); bulkAction('note'); }
   };
   const bulk = {copy: 'bulk-copy', export: 'bulk-export', recheck: 'bulk-recheck', tag: 'bulk-tag', note: 'bulk-note',
-    unfavorite: 'bulk-unfavorite', exclude: 'bulk-exclude', include: 'bulk-include'};
+    favorite: 'bulk-favorite', unfavorite: 'bulk-unfavorite', untag: 'bulk-untag', exclude: 'bulk-exclude', include: 'bulk-include'};
   for (const [op, id] of Object.entries(bulk)) {
     const button = $(id);
     if (!button) continue;
@@ -8521,6 +8656,7 @@ function setupResultList() {
   const saveView = $('save-view');
   if (saveView) {
     saveView.onclick = async () => {
+      if ($('result-note-search')?.value.trim()) { toast(t('personal.private'), true); return; }
       const name = prompt(t('results.viewName'));
       if (!name?.trim()) return;
       saveView.disabled = true;
@@ -11713,6 +11849,7 @@ try { setupServiceCatalogListeners(); } catch (e) { console.error(e); }
 try { setupCountryComboboxes(); } catch (e) { console.error(e); }
 try { setupFieldPresetChips(); } catch (e) { console.error(e); }
 try { setupEnhancedListeners(); } catch (e) { console.error(e); }
+try { setupPersonalFilters(); } catch (e) { console.error(e); }
 try { setupResultList(); } catch (e) { console.error(e); }
 try { setupImportListeners(); } catch (e) { console.error(e); }
 try { setupPoolsListeners(); } catch (e) { console.error(e); }
