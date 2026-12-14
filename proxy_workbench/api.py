@@ -19,6 +19,7 @@ path* and says so in a ``Warning`` header.
 """
 from __future__ import annotations
 
+import copy
 import dataclasses
 import hmac
 import ipaddress
@@ -100,6 +101,7 @@ def public_row(row, now=None):
     calculation here: a consumer that recomputed freshness locally would
     disagree with the engine as soon as the clock or the policy moved.
     """
+    timing = time_state_of(row, now)
     proxy = row['proxy']
     address = proxy.partition('://')[2]
     host, _, port = address.rpartition(':')
@@ -145,14 +147,14 @@ def public_row(row, now=None):
         'admission_reason': row.get('admission_reason'),
         # One decision about the clock, taken now, for both fields: a row must
         # not report one time state and the freshness of another.
-        'time_state': TIME_STATE_CODES.get(time_state_of(row)['state']),
+        'time_state': TIME_STATE_CODES.get(timing['state']),
         # A legacy row that carries no recorded lifetime is read with a one-time
         # backfill, and the fact that it was backfilled is visible here.  Without
         # these two the API showed a fresh row with no way to tell it apart from
         # one whose lifetime was really measured.
         'max_age_seconds': row.get('max_age_seconds') or READ_POLICY.max_age_seconds,
-        'ttl_backfilled': bool(time_state_of(row).get('ttl_backfilled')),
-        'freshness': freshness_of(row),
+        'ttl_backfilled': bool(timing.get('ttl_backfilled')),
+        'freshness': FRESHNESS_BY_STATE.get(timing['state'], 'unknown'),
         'reputation_status': reputation_status(row),
         'reputation_sources': ','.join(item.get('zone', '') for item in dnsbl
                                        if isinstance(item, dict) and item.get('status') == 'listed'),
@@ -235,6 +237,80 @@ def freshness_of(row, now=None):
     return FRESHNESS_BY_STATE.get(time_state_of(row, now)['state'], 'unknown')
 
 
+class _ExportView:
+    """One generation between two freshness transitions. Borrow rows for reads only."""
+
+    def __init__(self, rows, fresh, status, since, until):
+        self.rows = rows
+        self.fresh = fresh
+        self.status = status
+        self.since = since
+        self.until = until
+        self._lock = threading.Lock()
+        self._orders = {}
+        self._countries = None
+        self._by_name = None
+
+    def ordered(self, sort):
+        # Only the finite set of supported sorts is cached. Never retain a
+        # user's filters, permissions, cursor, or random choices.
+        if sort not in _SORT_KEYS:
+            return self.fresh
+        with self._lock:
+            if sort not in self._orders:
+                self._orders[sort] = tuple(sort_rows(self.fresh, sort))
+            return self._orders[sort]
+
+    def find(self, name):
+        """The first published match for each public result identifier."""
+        with self._lock:
+            if self._by_name is None:
+                index = {}
+                for row in self.rows:
+                    endpoint = row.get('endpoint_id')
+                    if isinstance(endpoint, str) and endpoint:
+                        index.setdefault(endpoint, row)
+                    address = row['proxy']
+                    index.setdefault(address, row)
+                    scheme, _, hostport = address.partition('://')
+                    if scheme in ('http', 'https', 'socks5'):
+                        index.setdefault(hostport, row)
+                self._by_name = index
+            return self._by_name.get(name)
+
+    def by_country(self, rows, countries):
+        """Published endpoint claims are already local. Index each code once."""
+        from . import geo
+        if not countries:
+            return rows
+        criterion = country_criterion_of({'countries': countries})
+        # The public country query currently accepts only endpoint includes.
+        # Keep richer country policies on the shared, general evaluation path.
+        if (criterion.basis != geo.BASIS_ENDPOINT or criterion.exclude or not criterion.include
+                or criterion.max_age_seconds is not None or criterion.unknown != geo.UNKNOWN_EXCLUDE):
+            return country_selected(rows, {'countries': countries})
+        if rows is self.fresh and len(criterion.include) == 1:
+            with self._lock:
+                if self._countries is None:
+                    groups = {}
+                    for row in rows:
+                        code = geo.normalize_code(row.get('country'))
+                        if code:
+                            groups.setdefault(code, []).append(row)
+                    self._countries = {key: tuple(group) for key, group in groups.items()}
+                return self._countries.get(next(iter(criterion.include)), ())
+        return [row for row in rows if geo.normalize_code(row.get('country')) in criterion.include]
+
+
+def _copy_result(row):
+    """Detach mutable output values only for rows that leave the service."""
+    result = row.copy()
+    result['source_keys'] = list(row.get('source_keys') or ())
+    if isinstance(row.get('provider'), (dict, list)):
+        result['provider'] = copy.deepcopy(row['provider'])
+    return result
+
+
 class Exports:
     """One coherent current generation, reloaded when its pointer or files change.
 
@@ -256,16 +332,19 @@ class Exports:
         self.status = {}
         self.detail = None
         self.reader_state = 'missing'
+        self._cached = None
 
     def _refuse(self, key, detail):
-        """Refuse a publication and say so, instead of returning an empty list."""
-        self._clear(key, detail)
-        return [], {'reader_state': self.reader_state, 'reader_detail': self.detail,
-                    'state': 'error', 'state_detail': detail, 'available': 0,
-                    'exported': 0, 'stale': False}
+        if self.key != key or self._cached is None:
+            self._clear(key, detail)
+            status = dict(reader_state=self.reader_state, reader_detail=detail, state='error',
+                          state_detail=detail, available=0, exported=0, stale=False)
+            self._cached = _ExportView((), (), status, float('-inf'), float('inf'))
+        return self._cached
 
     def _clear(self, key=None, detail=None):
         self.key = key
+        self._cached = None
         self.revision += 1
         self.visible = None
         self.rows = []
@@ -274,95 +353,96 @@ class Exports:
         self.reader_state = 'broken' if detail else 'missing'
 
     def load(self):
-        """Return the admitted rows of the pinned generation and its status.
+        """External callers own the returned list, dictionaries and metadata."""
+        view = self._view()
+        return [_copy_result(row) for row in view.fresh], copy.deepcopy(view.status)
 
-        A single expired row no longer empties the answer: the set lives as long
-        as its newest member, and every row carries its own reason.
-        """
-        manifest = proxytool_export_manifest(self.directory)
-        pointer_generation = manifest.get('generation') if manifest else None
-        generation = self.generation or pointer_generation
+    def _view(self):
+        """Check the publication on every call, and the clock on every cache hit."""
         with self.lock:
-            if not generation:
-                # A pre-generation installation has no pointer at all.  Its
-                # mutable root files are the snapshot until the first immutable
-                # generation exists; the state says so instead of pretending
-                # the export completed.
-                return self._load_legacy_root(pointer_generation)
-            # The re-read key is the generation plus the checksums the pointer
-            # published, so a file edited behind the reader's back is a new key
-            # and is then refused by the manifest check.
-            key = (generation, _manifest_digest(manifest),
-                   _read_stamp(self.directory, generation))
+            manifest = proxytool_export_manifest(self.directory)
+            generation = self.generation or (manifest or {}).get('generation')
+            if generation:
+                key = (generation, _manifest_digest(manifest), _read_stamp(self.directory, generation))
+            elif (self.directory / 'generations').is_dir() or (self.directory / 'current.json').exists():
+                return self._refuse((None, 'pointer_unreadable'), 'E_STATE_NO_SNAPSHOT')
+            else:
+                key = ('legacy-root', _root_stamp(self.directory))
+
             if key != self.key:
+                if generation:
+                    try:
+                        snapshot = exportsvc.load_snapshot(self.directory, generation=generation, verify=True)
+                        records = snapshot.rows
+                        status = snapshot.status.as_dict()
+                    except exportsvc.ExportError as exc:
+                        return self._refuse(key, exc.code)
+                    except (OSError, ValueError, TypeError):
+                        return self._refuse(key, 'E_STATE_NO_SNAPSHOT')
+                else:
+                    try:
+                        records = json.loads((self.directory / 'ranked.json').read_text(encoding='utf-8'))
+                    except FileNotFoundError:
+                        self._clear(key)
+                        self._cached = _ExportView((), (), {'reader_state': 'missing'},
+                                                   float('-inf'), float('inf'))
+                        return self._cached
+                    except (OSError, ValueError, UnicodeError):
+                        return self._refuse(key, 'E_STATE_NO_SNAPSHOT')
+                    try:
+                        status = json.loads((self.directory / 'status.json').read_text(encoding='utf-8'))
+                    except (OSError, ValueError, UnicodeError):
+                        status = {}
+                    if not isinstance(records, list) or not isinstance(status, dict):
+                        return self._refuse(key, 'E_STATE_SNAPSHOT_SCHEMA')
+                    status = dict(status, schema_version=status.get('schema_version', 1),
+                                  stop_reason='legacy', state='partial', complete=False)
                 try:
-                    snapshot = exportsvc.load_snapshot(self.directory, generation=generation, verify=True)
-                except exportsvc.ExportError as exc:
-                    # A generation that cannot be verified is a broken
-                    # publication, not a licence to serve something else.
-                    return self._refuse(key, exc.code)
-                except (OSError, ValueError, TypeError):
-                    return self._refuse(key, 'E_STATE_NO_SNAPSHOT')
-                self.rows = [public_row(dict(row)) for row in snapshot.rows]
-                self.status = snapshot.status.as_dict()
-                self.detail = None
-                self.reader_state = 'ok'
-                self.key = key
-            rows = [dict(row, freshness=freshness_of(row)) for row in self.rows]
-            admitted = [row for row in rows if row['freshness'] == 'fresh']
-            visible = (self.key, tuple(row['proxy'] for row in admitted))
-            if visible != self.visible:
-                self.visible = visible
-                self.revision += 1
-            status = dict(self.status)
-            if status:
-                _apply_set_state(status, admitted, rows)
-            status['reader_state'] = self.reader_state
-            status['reader_detail'] = self.detail
-            return admitted, status
-    def _load_legacy_root(self, pointer_generation):
-        """Read a pre-generation installation: root files, and an honest state."""
-        root = self.directory
-        if (root / 'generations').is_dir() or (root / 'current.json').exists():
-            # Generations exist but the pointer does not resolve: that is a broken
-            # publication, and silently serving something else is defect 9.
-            return self._refuse((pointer_generation, 'pointer_unreadable'), 'E_STATE_NO_SNAPSHOT')
-        key = ('legacy-root', _root_stamp(root))
-        if key == self.key:
-            return [dict(row, freshness=freshness_of(row)) for row in self.rows
-                    if freshness_of(row) == 'fresh'], dict(self.status)
-        try:
-            rows = json.loads((root / 'ranked.json').read_text(encoding='utf-8'))
-        except (OSError, UnicodeError, ValueError):
-            self._clear(key, 'E_STATE_NO_SNAPSHOT')
-            return [], {}
-        try:
-            status = json.loads((root / 'status.json').read_text(encoding='utf-8'))
-        except (OSError, UnicodeError, ValueError):
-            # A 2.x installation may have no status at all; the rows are still
-            # readable, and the state says the export is not a proven snapshot.
-            status = {}
-        if not isinstance(rows, list) or not isinstance(status, dict):
-            self._clear(key, 'E_STATE_SNAPSHOT_SCHEMA')
-            return [], {}
-        self.rows = [public_row(dict(row)) for row in rows]
-        # A pre-generation status carries no scope counts, so it cannot advertise
-        # a completed export; the state says only what is actually known.
-        self.status = dict(status, schema_version=status.get('schema_version', 1),
-                           stop_reason='legacy', state='partial', complete=False)
-        self.detail = None
-        self.reader_state = 'legacy'
-        self.key = key
-        self.revision += 1
-        admitted = [dict(row, freshness=freshness_of(row)) for row in self.rows
-                    if freshness_of(row) == 'fresh']
-        published = dict(self.status)
-        _apply_set_state(published, admitted, self.rows)
-        published['reader_state'] = self.reader_state
-        published['reader_detail'] = self.detail
-        return admitted, published
+                    now = time.time()
+                    self.rows = [public_row(row, now) for row in records]
+                except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
+                    return self._refuse(key, 'E_STATE_SNAPSHOT_SCHEMA')
+                self.status = status
+                self.reader_state = 'ok' if generation else 'legacy'
+                self.key, self.detail, self._cached = key, None, None
+            now = time.time()
+            cached = self._cached
+            if cached is not None and cached.since <= now < cached.until:
+                return cached
+            if self.reader_state == 'broken':
+                return self._refuse(key, self.detail)
+            return self._refresh_time(now)
 
-
+    def _refresh_time(self, now):
+        """Reclassify on expiry, future timestamps becoming valid, or clock rollback."""
+        rows, fresh = [], []
+        until = float('inf')
+        for row in self.rows:
+            timing = time_state_of(row, now)
+            state = timing['state']
+            freshness = FRESHNESS_BY_STATE.get(state, 'unknown')
+            code = TIME_STATE_CODES.get(state)
+            if row['freshness'] != freshness or row['time_state'] != code:
+                # A reader of an older window can still be serializing its page.
+                row = dict(row, freshness=freshness, time_state=code,
+                           ttl_backfilled=bool(timing.get('ttl_backfilled')))
+            rows.append(row)
+            if state == core.TIME_OK:
+                fresh.append(row)
+                until = min(until, timing['valid_until'])
+            elif state == core.TIME_FUTURE:
+                until = min(until, timing['checked_at'] - READ_POLICY.future_tolerance_seconds)
+        visible = self.key, tuple(row['proxy'] for row in fresh)
+        if visible != self.visible:
+            self.visible = visible
+            self.revision += 1
+        self.rows = rows
+        status = dict(self.status)
+        if status:
+            _apply_set_state(status, fresh, rows, now=now)
+        status.update(reader_state=self.reader_state, reader_detail=self.detail)
+        self._cached = _ExportView(tuple(rows), tuple(fresh), status, now, until)
+        return self._cached
 
 
 def _root_stamp(root):
@@ -374,7 +454,7 @@ def _root_stamp(root):
         except OSError:
             parts.append(f'{name}:missing')
             continue
-        parts.append(f'{name}:{stat.st_mtime_ns}:{stat.st_size}')
+        parts.append(f'{name}:{stat.st_ino}:{stat.st_ctime_ns}:{stat.st_mtime_ns}:{stat.st_size}')
     return hashlib.sha256('|'.join(parts).encode('utf-8')).hexdigest()
 
 
@@ -404,11 +484,11 @@ def _read_stamp(directory, generation):
         except OSError:
             parts.append(f'{name}:missing')
             continue
-        parts.append(f'{name}:{stat.st_size}:{stat.st_mtime_ns}')
+        parts.append(f'{name}:{stat.st_ino}:{stat.st_ctime_ns}:{stat.st_size}:{stat.st_mtime_ns}')
     return '|'.join(parts)
 
 
-def _apply_set_state(status, admitted, rows):
+def _apply_set_state(status, admitted, rows, *, now=None):
     """Fill the set-level fields the way the contract separates them (§4.3).
 
     ``state`` describes the run, ``state_detail`` the reason the set is what it
@@ -416,7 +496,7 @@ def _apply_set_state(status, admitted, rows):
     ``min()`` over the rows, which is what made one dead address empty a whole
     pool.
     """
-    now = time.time()
+    now = time.time() if now is None else now
     status.setdefault('generation', None)
     expires_at = status.get('expires_at')
     if admitted:
@@ -500,7 +580,7 @@ def policy_of(query, *, min_success=2/3, strict=False, denylist=None, max_age_se
         allow_missing_identity=True, protocol_of=proxy_protocol)
 
 
-def select(rows, query, *, denylist=None, now=None, workbench=None):
+def select(rows, query, *, denylist=None, now=None, workbench=None, limit=None):
     """The rows a query selects, decided by the one admission contract.
 
     Every surface that shows a list -- CLI ``get``, the GUI table and this API --
@@ -533,6 +613,8 @@ def select(rows, query, *, denylist=None, now=None, workbench=None):
         if policy.protocol and policy.protocol != 'all' and row['protocol'] != policy.protocol:
             continue
         selected.append(row)
+        if limit and not policy.countries and len(selected) >= limit:
+            break
     return country_selected(selected, query, now=now, workbench=workbench)
 
 
@@ -687,11 +769,10 @@ class WorkbenchService(apiv1.Service):
         keeps its own ``freshness`` value and its own reason, so a mixed-age set
         stays mixed instead of being sorted into "there is nothing here".
         """
-        if wanted is None or wanted == {'fresh'}:
-            return self.exports.load()
-        rows, status = self.exports.load()
-        views = wanted if isinstance(wanted, (set, frozenset)) else {str(wanted)}
-        return [row for row in self.exports.rows if row.get('freshness') in views], status
+        view = self.exports._view()
+        views = wanted if isinstance(wanted, (set, frozenset)) else {str(wanted or 'fresh')}
+        rows = view.fresh if views == {'fresh'} else (r for r in view.rows if r['freshness'] in views)
+        return [_copy_result(row) for row in rows], copy.deepcopy(view.status)
 
     def page(self, items, stream_id, offset=0, limit=None):
         """One page plus the ``(stream_id, seq)`` cursor the contract defines.
@@ -756,7 +837,8 @@ class WorkbenchService(apiv1.Service):
     # -- service area ------------------------------------------------------
 
     def _op_service_state(self, call):
-        rows, status = self.exports.load()
+        view = self.exports._view()
+        rows, status = view.fresh, view.status
         return {'version': PRODUCT_VERSION, 'queue': self.queue_state(),
                 'pools': self._pools_summary(), 'generation': status.get('generation'),
                 'available': len(rows), 'state': status.get('state'),
@@ -769,9 +851,10 @@ class WorkbenchService(apiv1.Service):
                 'api_version': '1', 'schema_version': exportsvc.SNAPSHOT_SCHEMA_VERSION}
 
     def _op_service_health(self, call):
-        rows, status = self.exports.load()
-        return {'state': 'error' if self.exports.reader_state == 'broken' else 'ok',
-                'reader_state': self.exports.reader_state, 'detail': self.exports.detail,
+        view = self.exports._view()
+        rows, status = view.fresh, view.status
+        return {'state': 'error' if status.get('reader_state') == 'broken' else 'ok',
+                'reader_state': status.get('reader_state'), 'detail': status.get('reader_detail'),
                 'available': len(rows), 'generation': status.get('generation')}
 
     def _op_service_capabilities(self, call):
@@ -791,9 +874,9 @@ class WorkbenchService(apiv1.Service):
                 'network': {'bind': 'loopback'}}
 
     def _op_service_readiness(self, call):
-        rows, _status = self.exports.load()
-        return {'ready': self.exports.reader_state == 'ok', 'available': len(rows),
-                'reader_state': self.exports.reader_state}
+        view = self.exports._view()
+        state = view.status.get('reader_state')
+        return {'ready': state == 'ok', 'available': len(view.fresh), 'reader_state': state}
 
     def _op_service_queue(self, call):
         return self.queue_state()
@@ -807,7 +890,8 @@ class WorkbenchService(apiv1.Service):
         # following ``next_cursor`` returned the first page again forever.
         offset = self._offset(call)
         stream_id = f'generation:{status.get("generation") or "none"}'
-        page = self.page(list(rows), stream_id, offset, limit)
+        page = self.page(rows, stream_id, offset, limit)
+        page['items'] = [_copy_result(row) for row in page['items']]
         page['generation'] = status.get('generation')
         page['state'] = status.get('state')
         page['state_detail'] = status.get('state_detail')
@@ -840,7 +924,8 @@ class WorkbenchService(apiv1.Service):
         parameter at all (F07: a parameter is never silently ignored).
         """
         query = call.query or {}
-        rows, status = self.rows_for(query, self._freshness_view(query))
+        view = self.exports._view()
+        status = view.status
         wanted = query.get('generation')
         if wanted and wanted != status.get('generation'):
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404,
@@ -848,9 +933,21 @@ class WorkbenchService(apiv1.Service):
                                           'published': status.get('generation')},
                                  action=tr('читайте опубликованное поколение',
                                            'read the published generation'))
-        rows = self._filter_rows(rows, query)
-        rows = self._guard_objects(rows, call, 'collection_id', 'collections')
-        return sort_rows(rows, query.get('sort')), status
+        views = self._freshness_view(query)
+        if views == {'fresh'}:
+            rows = view.ordered(query.get('sort'))
+        else:
+            rows = sort_rows((row for row in view.rows if row['freshness'] in views), query.get('sort'))
+        if query.get('country'):
+            rows = view.by_country(rows, geoip.parse_countries(str(query['country'])))
+            query = dict(query, country=None)
+        if (query.get('protocol') not in (None, '', 'all') or query.get('collection_id')
+                or query.get('profile_id') or query.get('profile_revision') is not None
+                or query.get('max_latency_ms') is not None or query.get('min_mbps')
+                or query.get('anonymity') not in (None, '', 'any') or _flag(query, 'exclude_hosting')
+                or query.get('max_age_seconds') is not None):
+            rows = self._filter_rows(rows, query)
+        return self._guard_objects(rows, call, 'collection_id', 'collections'), status
 
     def _op_results_list(self, call):
         rows, status = self._selected_rows(call)
@@ -862,7 +959,8 @@ class WorkbenchService(apiv1.Service):
         # parameter of this route, so reading it always gave one row.
         count = min(int(call.query.get('count') or 1), 100)
         picked = random.sample(rows, min(len(rows), count)) if rows else []
-        return {'items': picked, 'stream_id': f'generation:{status.get("generation") or "none"}',
+        return {'items': [_copy_result(row) for row in picked],
+                'stream_id': f'generation:{status.get("generation") or "none"}',
                 'next_seq': None, 'generation': status.get('generation')}
 
     def _op_results_top(self, call):
@@ -870,7 +968,7 @@ class WorkbenchService(apiv1.Service):
         count = min(int(call.query.get('count') or 10), apiv1.MAX_PAGE_LIMIT)
         return self._result_page(call, rows[:count], status, limit=count)
 
-    def _find_row(self, wanted):
+    def _find_row(self, wanted, *, view=None):
         """The published row a path segment names, or ``None``.
 
         A path segment cannot carry a full address: `ID_PATTERN` allows
@@ -886,20 +984,13 @@ class WorkbenchService(apiv1.Service):
         text = str(wanted or '').strip()
         if not text:
             return None
-        self.exports.load()
-        candidates = {text}
-        if '://' not in text:
-            candidates.add('http://' + text)
-            candidates.add('https://' + text)
-            candidates.add('socks5://' + text)
-        for row in self.exports.rows:
-            if row.get('endpoint_id') == text or row.get('proxy') in candidates:
-                return row
-        return None
+        view = view or self.exports._view()
+        row = view.find(text)
+        return _copy_result(row) if row is not None else None
 
-    def _guarded_row(self, call, wanted):
+    def _guarded_row(self, call, wanted, *, view=None):
         """One published row, refused when the key's scope does not name it."""
-        row = self._find_row(wanted)
+        row = self._find_row(wanted, view=view)
         if row is None:
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': wanted})
         if not self._guard_objects([row], call, 'collection_id', 'collections'):
@@ -909,8 +1000,9 @@ class WorkbenchService(apiv1.Service):
         return row
 
     def _op_results_detail(self, call):
-        row = self._guarded_row(call, call.params.get('id'))
-        return {'item': row, 'generation': self.exports.status.get('generation')}
+        view = self.exports._view()
+        row = self._guarded_row(call, call.params.get('id'), view=view)
+        return {'item': row, 'generation': view.status.get('generation')}
 
     def _op_results_observations(self, call):
         wanted = call.params.get('id')
@@ -1006,10 +1098,11 @@ class WorkbenchService(apiv1.Service):
     # -- status and exports -------------------------------------------------
 
     def _op_service_status(self, call):
-        rows, status = self.exports.load()
-        body = dict(status)
+        view = self.exports._view()
+        rows, status = view.fresh, view.status
+        body = copy.deepcopy(status)
         body['available'] = len(rows)
-        body['rows_total'] = len(self.exports.rows)
+        body['rows_total'] = len(view.rows)
         body['endpoints'] = ENDPOINTS
         body['service'] = PRODUCT_NAME
         body['version'] = PRODUCT_VERSION
@@ -3085,7 +3178,8 @@ class WorkbenchService(apiv1.Service):
         return items
 
     def _gateway_published(self):
-        rows, status = self.exports.load()
+        view = self.exports._view()
+        rows, status = view.fresh, view.status
         return {'generation': status.get('generation'),
                 'collection_id': status.get('collection_id'),
                 'profile': status.get('profile'),
@@ -3475,7 +3569,8 @@ class WorkbenchService(apiv1.Service):
     def _op_results_selection(self, call):
         """An explicit selection, read against its own scope and nothing else."""
         wanted = [item for item in str(call.query.get('endpoint_ids') or '').split(',') if item]
-        rows, status = self.exports.load()
+        view = self.exports._view()
+        rows, status = view.fresh, view.status
         if not wanted:
             return self._result_page(call, [], status, stream_kind='selection')
         # The same three spellings ``results.detail`` accepts: an endpoint id,
@@ -4567,7 +4662,8 @@ def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=Tr
                     return self.send_json(400, {'error': str(exc)})
                 finally:
                     _close(db)
-            rows, status = exports.load()
+            view = exports._view()
+            rows, status = view.fresh, view.status
             if url.path in ('/', '/status'):
                 return self.send_json(200, _status_body(status, len(rows)), headers=notice)
             if url.path not in ('/proxies', '/random', '/pac', '/clash', '/singbox'):
@@ -4576,7 +4672,16 @@ def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=Tr
                 query = parse_query(url.query)
             except ValueError as exc:
                 return self.send_json(400, {'error': str(exc)})
-            selected = select(rows, query)
+            # The reader has already decided freshness for this instant.
+            # Never include non-admitted rows in client configurations.
+            if query['freshness'] not in ('fresh', 'all'):
+                selected = ()
+            else:
+                selected = view.by_country(rows, query['countries'])
+                if (query['protocol'] != 'all' or query['max_latency'] or query['min_mbps']
+                        or query['hosting'] or query['anonymity'] != 'any'):
+                    selected = select(selected, dict(query, countries=(), freshness='all'),
+                                      limit=query['limit'] if url.path == '/proxies' else None)
             if url.path == '/pac':
                 return self.send(200, formats.pac(row['proxy'] for row in selected),
                                  'application/x-ns-proxy-autoconfig', notice)

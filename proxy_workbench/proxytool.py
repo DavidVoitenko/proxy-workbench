@@ -3985,6 +3985,58 @@ def _recency(row):
     return (_number(row.get('checked_at')), _number(row.get('valid_until')))
 
 
+def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, compact=False):
+    """Stream one matching result per endpoint, including its job references.
+
+    With the first four fields fixed, the results primary key orders records
+    by endpoint. Older keys can have several jobs for the same endpoint, so
+    keep the newest eligible record in each group before seeding counters.
+    """
+    # Continuation uses row-level verdicts. For large measurements leave the
+    # attempts serialized until a replacement actually needs the prior row.
+    summary = 'NULL'
+    if compact:
+        summary = """CASE WHEN length(CAST(r.payload AS BLOB)) >= 1024 AND json_valid(r.payload)
+                          THEN CAST(json_remove(r.payload, '$.samples') AS BLOB) END"""
+    sql = f"""SELECT r.proxy, CAST(r.payload AS BLOB), r.endpoint_id, r.observation_id, {summary}
+             FROM results r JOIN endpoints e ON e.id=r.endpoint_id AND e.canonical=r.proxy
+             WHERE r.profile=? AND r.profile_id=? AND r.profile_revision=?
+               AND r.access_id=? AND r.access_revision=?
+               AND EXISTS (SELECT 1 FROM membership m
+                           WHERE m.endpoint_id=r.endpoint_id AND m.collection_id=?)
+             ORDER BY r.endpoint_id"""
+    params = (profile, scope.profile_id, scope.profile_revision, access.access_id,
+              access.access_revision, scope.collection_id)
+    digit_limit = sys.get_int_max_str_digits()
+    long_digits = re.compile(r'[0-9]{%d}' % (digit_limit + 1)) if digit_limit else None
+    latest = None
+    for proxy, raw, endpoint, observation, short in conn.execute(sql, params):
+        if raw is None or (frozen is not None and proxy not in frozen):
+            continue
+        try:
+            payload = raw.decode('utf-8')
+            # SQLite accepts embedded NUL suffixes and integers beyond
+            # Python's digit limit. Don't hide either in omitted attempts.
+            if short is not None and '\0' not in payload and not (long_digits and long_digits.search(payload)):
+                row = json.loads(short.decode('utf-8'))
+                previous = payload
+            else:
+                row = previous = json.loads(payload)
+        except (TypeError, ValueError, RecursionError):
+            continue
+        if (not isinstance(row, dict) or row.get('proxy') != proxy
+                or core._identity_reason(row, scope, access, policy) is not None):
+            continue
+        if latest is not None:
+            if latest[0] != proxy:
+                yield latest
+            elif _recency(latest[1]) >= _recency(row):
+                continue
+        latest = proxy, row, endpoint, observation, previous
+    if latest is not None:
+        yield latest
+
+
 def newest_measurements(conn, profile, *, scope=None, access=None, policy=None):
     """The most recent verdict of every address of one profile.
 
@@ -3997,24 +4049,15 @@ def newest_measurements(conn, profile, *, scope=None, access=None, policy=None):
     not carry was inherited from it.  The newest measurement wins here, so
     ``--recheck`` builds on the verdict the user would see in the list.
     """
-    newest = {}
-    sql = 'SELECT r.proxy, r.payload FROM results r WHERE r.profile=?'
-    params = [profile]
     if scope is not None:
-        sql += (' AND r.profile_id=? AND r.profile_revision=?'
-                ' AND r.access_id=? AND r.access_revision=?'
-                ' AND EXISTS (SELECT 1 FROM membership m'
-                ' WHERE m.endpoint_id=r.endpoint_id AND m.collection_id=?)')
-        params.extend((scope.profile_id, scope.profile_revision,
-                       access.access_id, access.access_revision, scope.collection_id))
-    for proxy, payload in conn.execute(sql, params):
+        return {proxy: row for proxy, row, _, _, _ in _scoped_measurements(conn, profile, scope, access, policy)}
+    newest = {}
+    for proxy, payload in conn.execute('SELECT proxy, payload FROM results WHERE profile=?', (profile,)):
         try:
             row = json.loads(payload)
         except (TypeError, ValueError):
             continue
         if not isinstance(row, dict):
-            continue
-        if scope is not None and core._identity_reason(row, scope, access, policy) is not None:
             continue
         known = newest.get(proxy)
         if known is not None and _recency(known) >= _recency(row):
@@ -4023,28 +4066,39 @@ def newest_measurements(conn, profile, *, scope=None, access=None, policy=None):
     return newest
 
 
-def candidate_pages(conn, collection_id, *, page=CANDIDATE_PAGE):
-    """The addresses of one collection, in address order, one page at a time.
-
-    Membership is the scope and the order is the address
-    order, which is also the order that makes inserting the results cheapest.
-    Pagination is by address, not by offset, so a page stays correct however many
-    rows the sweep has written since.
-
-    The page is read as an ordered range over ``endpoints`` with membership as a
-    membership *test*.  Joining from ``membership`` instead would satisfy the
-    collection filter first and then sort every remaining row to apply
-    ``ORDER BY`` — once per page, so a half-million addresses would be sorted
-    thirty times over.
-    """
+def _candidate_batches(conn, collection_id, page):
+    """Use a membership lookup for a small collection and keyset pages for a large one."""
+    if page == 0:
+        return
+    # The covering key starts with collection_id. Probe at most one page of
+    # index entries, without counting or visiting unrelated endpoints.
+    more = (conn.execute('SELECT 1 FROM membership WHERE collection_id=? LIMIT 1 OFFSET ?',
+                         (collection_id, page)).fetchone() if page > 0 else None)
+    if more is None:
+        rows = [address for (address,) in conn.execute(
+            "SELECT e.canonical FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id "
+            "WHERE m.collection_id=? AND e.canonical>'' ORDER BY e.canonical", (collection_id,))]
+        if rows:
+            yield rows
+        return
+    # Sorting every remaining membership again per page is costly on a
+    # large list. Save the cursor before the caller can reorder the batch.
     last = ''
     while True:
-        rows = conn.execute(_CANDIDATE_PAGE_SQL, (last, collection_id, page)).fetchall()
+        rows = [address for (address,) in conn.execute(_CANDIDATE_PAGE_SQL, (last, collection_id, page))]
         if not rows:
             return
-        last = rows[-1][0]
-        for (canonical,) in rows:
-            yield canonical
+        last = rows[-1]
+        final = len(rows) < page
+        yield rows
+        if final:
+            return
+
+
+def candidate_pages(conn, collection_id, *, page=CANDIDATE_PAGE):
+    """Yield the selected collection in canonical address order."""
+    for batch in _candidate_batches(conn, collection_id, page):
+        yield from batch
 
 
 def _raise_open_fds(requested):
@@ -4302,17 +4356,16 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
     done = set()
     now = time.time()
     scope = core.Scope(collection_id, profile, int(profile_revision or 1), network_id)
-    for proxy, row in newest_measurements(db, profile, scope=scope, access=access,
-                                          policy=admission_policy).items():
-        if frozen_candidates is not None and proxy not in frozen_candidates:
-            continue
+    prior = _scoped_measurements(db, profile, scope, access, admission_policy,
+                                 frozen=frozen_candidates, compact=True)
+    for proxy, row, endpoint_id, prior_observation, original in prior:
         if recheck_passing:
             if not (selected(proxy) and counts_as_passed(row)):
                 continue
-            previous[proxy] = row
+            previous[proxy] = original
             continue
         if recheck:
-            previous[proxy] = row
+            previous[proxy] = original
             continue
         # A normal continuation may skip a result only while its verdict is still
         # trustworthy.  In particular, UNREACHABLE and expired rows are pending on
@@ -4325,28 +4378,19 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             if not selected(proxy):
                 continue
             if job_store is not None and job_id and proxy not in finished_candidates:
-                reused = db.execute(
-                    'SELECT endpoint_id, observation_id FROM results WHERE profile=? AND proxy=? '
-                    'AND profile_revision=? AND access_id=? AND access_revision=? '
-                    'ORDER BY checked_at DESC LIMIT 1',
-                    (profile, proxy, int(profile_revision or 1), access.access_id or '',
-                     int(access.access_revision or 0))).fetchone()
-                if reused is not None:
-                    endpoint_id, observation_id = reused
-                    if observation_id:
-                        finish_job_item(job_store, job_id, endpoint_id, row, observation_id)
-                    else:
-                        item = job_store.claim(job_id, item_id=endpoint_id)
-                        if item is not None:
-                            job_store.finish_item(job_id, item.item_id, 'partial',
-                                                  verdict={'reused': True})
+                if prior_observation:
+                    finish_job_item(job_store, job_id, endpoint_id, row, prior_observation)
+                else:
+                    item = job_store.claim(job_id, item_id=endpoint_id)
+                    if item is not None:
+                        job_store.finish_item(job_id, item.item_id, 'partial', verdict={'reused': True})
             status = reputation_status(row)
             status_counts[status] = status_counts.get(status, 0) + 1
             if counts_as_passed(row):
                 passed += 1
                 seeded += counted(row)
             continue
-        previous[proxy] = row
+        previous[proxy] = original
     done.update(finished_candidates)
     if recheck_passing:
         only = set(previous)
@@ -4374,9 +4418,12 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
     # results index make SQLite commits much slower (worst on Windows).  The
     # known-good index is the one set this run still materialises: it is what
     # makes the first results of a run the ones most likely to work.
-    proven = {proxy for (proxy,) in db.execute(
-        "SELECT DISTINCT proxy FROM results WHERE profile<>? AND json_extract(payload,'$.min_target_reliability')>0",
-        (profile,))}
+    proven = set()
+    if initial < total:
+        proven = {proxy for (proxy,) in db.execute(
+            "SELECT DISTINCT proxy FROM results WHERE profile<>? "
+            "AND CASE WHEN json_valid(payload) THEN json_extract(payload,'$.min_target_reliability')>0 END",
+            (profile,))}
 
     if find.enabled and find.what == 'exit' and not exit_address_possible(config, probe, expensive_probe):
         # Asked for a unit this profile cannot produce at all.  Saying so before
@@ -4473,7 +4520,10 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             endpoint_id=endpoint, checked_at=row.get('checked_at'), verdict=row,
             error=row.get('error'), job_id=job_id, network_id=network_id,
             ok=result_allowed(row, min_success))
-        merged = core.apply_measurement(previous.get(proxy), measurement, admission_policy,
+        old = previous.get(proxy)
+        if isinstance(old, str):
+            old = json.loads(old)
+        merged = core.apply_measurement(old, measurement, admission_policy,
                                         access=access, collection_id=collection_id,
                                         profile=(profile, int(profile_revision or 1)))
         merged.setdefault('proxy', proxy)
@@ -4523,12 +4573,13 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
         collection first — the addresses have to be in the database to be a
         scope — but from here the bytes flow into the measurements directly.
         """
+        if initial == total:
+            return
         # Proven addresses first, so the first results of a run are the ones
         # most likely to work.  With an empty known-good index the order is the
         # address order, which is also the cheapest order to insert into SQLite.
         phases = (True, False) if proven else (None,)
         for phase in phases:
-            last = ''
             # Pages come in address order, so the thousands of ports some lists
             # publish for one IP arrive together and every worker queued behind
             # that one host (a 663k corpus ran at 28 checks/s).  The first port
@@ -4536,12 +4587,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             # are sent afterwards one per host per round, so hosts stay in
             # parallel and the per-host limit still holds.
             spread = HostSpread()
-            while True:
-                page = [proxy for (proxy,) in db.execute(
-                    _CANDIDATE_PAGE_SQL, (last, collection_id, CANDIDATE_PAGE))]
-                if not page:
-                    break
-                last = page[-1]
+            for page in _candidate_batches(db, collection_id, CANDIDATE_PAGE):
                 if want:
                     # find-N mode shuffles so early results are not all from one
                     # subnet or source.  Per page, so the shuffle is still spread
