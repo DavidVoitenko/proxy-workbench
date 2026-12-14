@@ -243,6 +243,8 @@
         <button type="button" class="button light chip"></button>
         <button type="button" id="quality-report-preview" class="button light chip" disabled
                 aria-haspopup="dialog" aria-controls="share-report-dialog"></button>
+        <button type="button" id="quality-changes-open" class="button light chip"
+                aria-haspopup="dialog" aria-controls="quality-changes"></button>
         <label class="check-label"><input type="checkbox" id="quality-compare"><span></span></label>
         <label class="check-label"><input type="checkbox" id="quality-networks"><span id="quality-networks-label"></span></label>
         <label class="check-label"><input type="checkbox" id="quality-live" checked><span id="quality-live-label"></span></label>
@@ -256,6 +258,7 @@
   const period = root.querySelector('select');
   const refresh = root.querySelector('button');
   const preview = root.querySelector('#quality-report-preview');
+  const changes = root.querySelector('#quality-changes-open');
   const compare = root.querySelector('#quality-compare');
   const networks = root.querySelector('#quality-networks');
   const status = root.querySelector('[role="status"]');
@@ -433,6 +436,7 @@
     updateStamp();
     const l = labels[lang] || labels.en;
     preview.textContent = l.report;
+    changes.textContent = t('movement.title');
     preview.disabled = loading || failed || typeof previewQualityHistory !== 'function'
       || !(result?.totals.checks || result?.comparison?.previous_checks);
     refresh.disabled = loading;
@@ -616,6 +620,7 @@
 
   panel.addEventListener('toggle', load);
   refresh.addEventListener('click', load);
+  changes.addEventListener('click', () => openQualityChanges(Number(period.value)));
   preview.addEventListener('click', () => {
     if (preview.disabled || !result) return;
     if (loadedQuery !== periodQuery()) return load();

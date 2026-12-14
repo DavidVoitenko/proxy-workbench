@@ -6918,7 +6918,7 @@ if not DEMO_DIR.is_dir() and (ROOT.parent / 'pyproject.toml').is_file():
     DEMO_DIR = ROOT.parent / 'docs'
 UI_ASSETS = {
     **{f'/{name}.js': (ROOT / 'ui' / f'{name}.js', 'text/javascript')
-       for name in ('start-guide', 'quality-report', 'quality', 'compare', 'share-report', 'alerts')},
+       for name in ('start-guide', 'quality-report', 'quality-changes', 'quality', 'compare', 'share-report', 'alerts')},
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
     '/demo.js': (DEMO_DIR / 'demo.js', 'text/javascript'),
     '/demo.css': (DEMO_DIR / 'demo.css', 'text/css'),
@@ -7258,17 +7258,48 @@ class Handler(BaseHTTPRequestHandler):
         elif length != 0:
             self.close_connection = True
 
+    def _quality_changes(self):
+        # A duplicate collection must never silently widen a request to all addresses.
+        def unique_object(pairs):
+            obj = dict(pairs)
+            if len(obj) != len(pairs):
+                raise ValueError
+            return obj
+
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+            if length > MAX_BODY:
+                self.close_connection = True
+                return self.respond(413, dict(error='Слишком большой запрос.'))
+            if length <= 0:
+                raise ValueError
+            payload = json.loads(self.rfile.read(length), object_pairs_hook=unique_object)
+        except (ValueError, RecursionError, OverflowError):
+            self.close_connection = True
+            return self.respond(400, dict(error='Проверьте период и коллекцию.'))
+        try:
+            result = quality.changes(self.app, payload)
+        except quality.InvalidSelection as exc:
+            return self.respond(400, dict(error=str(exc)))
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError, sqlite3.Error,
+                OSError, RecursionError, OverflowError):
+            error = ViewManagementError('snapshot_unavailable')
+            return self.respond(409, dict(code=error.code, error=str(error)))
+        return self.respond(200, result)
+
     def do_POST(self):
         if not self.allowed():
             self.discard_body()
             return
         try:
+            path = urlsplit(self.path).path
+            if path == '/api/quality/changes':
+                return self._quality_changes()
             length = int(self.headers.get('Content-Length', '0'))
             if not 0 < length <= MAX_BODY:
                 self.close_connection = True
                 return self.respond(413, dict(error='Слишком большой запрос.'))
             payload = json.loads(self.rfile.read(length))
-            path = urlsplit(self.path).path
             if path == '/api/settings':
                 return self.respond(200, self.app.save(payload))
             if path == '/api/settings/export':

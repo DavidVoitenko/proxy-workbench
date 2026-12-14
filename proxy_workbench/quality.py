@@ -276,6 +276,83 @@ def _read(conn, scope, collection, start, end, consume):
     return limited
 
 
+class InvalidSelection(ValueError):
+    """The request cannot select this period or collection."""
+
+
+def _windows(days):
+    end = time.time()
+    start = end - days * DAY
+    return start - days * DAY, start, end
+
+
+def _read_windows(app, collection, previous_start, start, end, consume, consume_previous=None, *, required=False):
+    """Pin one publication and transaction, with a separate byte cap per period."""
+    plan = app.result_plan({}, now=end)
+    status = plan.get('status') or {}
+    # Do not infer the network or collection from an arbitrary latest row
+    # when only last-profile.txt survives, or the publication is broken.
+    if not (plan['available'] and plan['published'] and plan['profile'] and status.get('collection_id')):
+        if required:
+            raise ValueError('Нет доступного снимка результатов.')
+        return False, False
+    identity = app.snapshot_scope(status)
+    access = app.snapshot_access()
+    scope = dict(profile_id=plan['profile'],
+                 profile_revision=status.get('profile_revision', identity.profile_revision),
+                 network_id=status.get('request_profile_digest') or status.get('network_id') or identity.network_id,
+                 collection_id=identity.collection_id,
+                 access_id=access.access_id, access_revision=access.access_revision)
+    if (type(scope['profile_revision']) is not int or scope['profile_revision'] <= 0
+            or not isinstance(scope['network_id'], str)):
+        raise ValueError('Некорректная область проверки.')
+    if required and any(not isinstance(value, str) or not value.strip() for value in
+                        (status.get('profile'), status['collection_id'], scope['network_id'])):
+        raise ValueError('Некорректная область проверки.')
+    try:
+        conn = app.read_connection()
+        if conn is None:
+            if required:
+                raise ValueError('Нет доступного снимка результатов.')
+            return False, False
+        with closing(conn):
+            if collection and not app.collection_row(conn, collection):
+                raise InvalidSelection('Коллекция не найдена.')
+            if required:
+                app.profile_config(conn, plan['profile'], required=True)
+            limited = _read(conn, scope, collection, start, end, consume)
+            prior_limited = False
+            if consume_previous is not None:
+                # [previous_start, start) and [start, end] never overlap.
+                prior_limited = _read(conn, scope, collection, previous_start,
+                                      math.nextafter(start, -math.inf), consume_previous)
+            return limited, prior_limited
+    except sqlite3.Error:
+        raise ValueError('Не удалось прочитать историю проверок.') from None
+
+
+def changes(app, payload):
+    """Return address-level changes only on explicit request."""
+    from .quality_changes import Changes
+
+    if (not isinstance(payload, dict) or payload.keys() != {'days', 'collection'}
+            or type(payload['days']) is not int or payload['days'] not in (1, 7, 30)
+            or not isinstance(payload['collection'], str) or len(payload['collection']) > 128
+            or payload['collection'] != payload['collection'].strip() or not payload['collection'].isprintable()):
+        raise InvalidSelection('Проверьте период и коллекцию.')
+    days = payload['days']
+    previous_start, start, end = _windows(days)
+    comparison = Changes()
+
+    def consume_previous(endpoint, at, passed, row):
+        comparison.observe(endpoint, at, passed, row, previous=True)
+
+    limited, prior_limited = _read_windows(
+        app, payload['collection'], previous_start, start, end, comparison.observe, consume_previous, required=True)
+    return dict(days=days, start=start, end=end, previous_start=previous_start,
+                limited=limited or prior_limited or comparison.skipped, **comparison.result())
+
+
 def dashboard(app, query):
     """Return rolling 1-hour or 24-hour intervals, oldest first, and totals."""
     period = query.get('days', ['7'])
@@ -293,9 +370,7 @@ def dashboard(app, query):
         raise ValueError('Некорректный параметр группировки по сетям.')
     previous, current = {}, {}
     days = int(period[0])
-    end = time.time()
-    start = end - days * DAY
-    previous_start = start - days * DAY
+    previous_start, start, end = _windows(days)
     interval = 3600 if days == 1 else DAY
     buckets = [_Counts() for _ in range(days * DAY // interval)]
     totals = _Counts()
@@ -324,37 +399,8 @@ def dashboard(app, query):
         if not passed:
             previous_failures[_failure(row)[1]] += 1
 
-    limited = prior_limited = False
-    plan = app.result_plan({})
-    status = plan.get('status') or {}
-    # Do not infer the network or collection from an arbitrary latest row
-    # when only last-profile.txt survives, or the publication is broken.
-    if plan['available'] and plan['published'] and plan['profile'] and status.get('collection_id'):
-        identity = app.snapshot_scope(status)
-        access = app.snapshot_access()
-        scope = dict(profile_id=plan['profile'],
-                     profile_revision=status.get('profile_revision', identity.profile_revision),
-                     network_id=status.get('request_profile_digest') or status.get('network_id') or identity.network_id,
-                     collection_id=identity.collection_id,
-                     access_id=access.access_id, access_revision=access.access_revision)
-        if (type(scope['profile_revision']) is not int or scope['profile_revision'] <= 0
-                or not isinstance(scope['network_id'], str)):
-            raise ValueError('Некорректная область проверки.')
-        try:
-            conn = app.read_connection()
-            if conn is not None:
-                with closing(conn):
-                    if collection and not app.collection_row(conn, collection):
-                        raise ValueError('Коллекция не найдена.')
-                    limited = _read(conn, scope, collection, start, end, consume)
-                    if comparison:
-                        # Same read transaction and scope, separate byte caps.
-                        # [previous_start, start) and [start, end] never overlap.
-                        prior_limited = _read(
-                            conn, scope, collection, previous_start, math.nextafter(start, -math.inf),
-                            consume_previous)
-        except sqlite3.Error:
-            raise ValueError('Не удалось прочитать историю проверок.') from None
+    limited, prior_limited = _read_windows(
+        app, collection, previous_start, start, end, consume, consume_previous if comparison else None)
     data = dict(days=days, start=start, end=end, interval=interval, limited=limited,
                 totals=totals.summary(), failures=failures,
                 failure_reasons={key: dict(count=sum(counts), unique=len(affected[key]), buckets=counts)

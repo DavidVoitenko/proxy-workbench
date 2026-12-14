@@ -871,6 +871,31 @@ const messages = {
     'view.failed': 'Failed',
     'view.unknown': 'Unknown time',
     'view.all': 'All rows',
+    'movement.title': 'Changes by address',
+    'movement.help': 'Compare the last check per address in two consecutive periods. Only the period and collection determine this list. The results table stays unchanged.',
+    'movement.period': 'Days per period',
+    'movement.search': 'Address or port',
+    'movement.group': 'Change',
+    'movement.reason': 'Last failure in the pair',
+    'movement.threshold': 'Minimum change, ms',
+    'movement.order': 'Order',
+    'movement.byChange': 'New failures first',
+    'movement.byLatency': 'Largest latency increase',
+    'movement.byDate': 'Most recent',
+    'movement.privacy': 'CSV contains filtered counts by group only. Latency is compared only for successful checks with known timing on both sides.',
+    'movement.absent': 'No check',
+    'movement.badThreshold': 'Enter a nonnegative difference in milliseconds.',
+    'movement.summary': 'Addresses · {count}. Checked in both periods · {paired}.',
+    'movement.limited': 'Partial history. A read limit was reached or unsupported addresses were omitted.',
+    'movement.failed': 'Could not compare the periods. Check the collection and refresh.',
+    'movement.regressed': 'New failure',
+    'movement.recovered': 'Recovered',
+    'movement.steady_pass': 'Both passed',
+    'movement.steady_fail': 'Both failed',
+    'movement.only_current': 'Current only',
+    'movement.only_previous': 'Previous only',
+    'movement.slower': 'Slower',
+    'movement.faster': 'Faster',
     'trend.title': 'Measurement history',
     'trend.open': 'Analyze history',
     'trend.scope': 'Up to 200 saved checks through the selected measurement with the same profile, network, collection and access revision. Dates use local time.',
@@ -2738,6 +2763,31 @@ const messages = {
     'view.failed': 'Ошибки',
     'view.unknown': 'Время неизвестно',
     'view.all': 'Все строки',
+    'movement.title': 'Изменения по адресам',
+    'movement.help': 'Сравниваем последний замер каждого адреса за два соседних периода. Для этой сводки учитываются только период и коллекция. Фильтры основной таблицы не меняются.',
+    'movement.period': 'Дней в периоде',
+    'movement.search': 'Адрес или порт',
+    'movement.group': 'Изменение',
+    'movement.reason': 'Последняя ошибка в паре',
+    'movement.threshold': 'Разница от, мс',
+    'movement.order': 'Сортировка',
+    'movement.byChange': 'Сначала новые отказы',
+    'movement.byLatency': 'По росту задержки',
+    'movement.byDate': 'Сначала последние',
+    'movement.privacy': 'В CSV попадают только счётчики по группам с учётом фильтров. Задержка сравнивается только у двух успешных проверок с известным временем ответа.',
+    'movement.absent': 'Нет замера',
+    'movement.badThreshold': 'Введите разницу в миллисекундах от нуля.',
+    'movement.summary': 'Адресов — {count}. Проверены в обоих периодах — {paired}.',
+    'movement.limited': 'История показана частично. Достигнут лимит чтения или пропущены некорректные адреса.',
+    'movement.failed': 'Не удалось сравнить периоды. Проверьте коллекцию и обновите данные.',
+    'movement.regressed': 'Новый отказ',
+    'movement.recovered': 'Восстановился',
+    'movement.steady_pass': 'Два успеха',
+    'movement.steady_fail': 'Два отказа',
+    'movement.only_current': 'Только сейчас',
+    'movement.only_previous': 'Только раньше',
+    'movement.slower': 'Стали медленнее',
+    'movement.faster': 'Стали быстрее',
     'trend.title': 'История замеров',
     'trend.open': 'Разобрать историю',
     'trend.scope': 'До 200 проверок по выбранный замер включительно. Учитываются одинаковые профиль, сеть, коллекция и версия доступа. Время местное.',
@@ -7441,6 +7491,151 @@ function renderResults(data) {
   // The rows were just rebuilt, so the hidden columns have to be hidden in the
   // new cells too; otherwise the cells slide under the wrong headers.
   applyColumns(resultState.columns);
+}
+
+function setupQualityChanges() {
+  const panel = $('quality-changes');
+  if (!panel) return;
+  const days = $('change-days'), collection = $('change-collection'), refresh = $('change-refresh');
+  const status = $('change-status'), body = $('change-body'), list = $('change-entries');
+  const search = $('change-search'), group = $('change-group'), order = $('change-order');
+  const reason = $('change-reason'), threshold = $('change-threshold'), save = $('change-download');
+  const range = $('change-range'), summary = $('change-summary');
+  const groups = ['regressed','recovered','steady_fail','steady_pass','only_current','only_previous'];
+  const size = 20;
+  let request = 0, page = null, data = null, matches = [], timer;
+
+  function filters() {
+    search.value = reason.value = '';
+    order.value = 'change';
+    group.value = 'all';
+    threshold.value = '100';
+    $('change-threshold-box').hidden = true;
+  }
+  function time(at) {
+    return Number.isFinite(at) && at > 0 && at < 8640000000000
+      ? new Date(at * 1000).toLocaleString(lang) : '—';
+  }
+  function cell(check, label) {
+    if (!check) return `<div class="change-window"><small>${esc(t(label))}</small>${esc(t('movement.absent'))}</div>`;
+    const outcome = check.passed ? t('details.success') : t(checkFailureLabels[check.reason] || 'targetHealth.other');
+    const latency = check.passed && Number.isFinite(check.latency_ms) ? ' · ' + ms(fmt(check.latency_ms)) : '';
+    return `<div class="change-window"><small>${esc(t(label))}</small>
+      ${esc(outcome + latency)}<small>${esc(time(check.at))}</small></div>`;
+  }
+  function draw(offset = 0) {
+    const rows = matches.slice(offset,offset + size);
+    page = {rows, limit:size, offset, matched:matches.length};
+    displayPageRange('change-',range,page);
+    list.innerHTML = rows.map(row => {
+      const diff = window.PWBQualityChanges.delta(row);
+      const shift = diff === null ? '' : ' · ' + (diff > 0 ? '+' : '') + ms(fmt(diff));
+      const tone = row.group === 'regressed' ? 'fail' : row.group === 'recovered' ? 'pass' : 'subtle';
+      return `<div class="maint-row"><div class="change-address">
+        <code>${esc(row.proxy)}</code>
+        <p class="hint"><span class="badge ${tone}">${esc(t('movement.' + row.group) + shift)}</span></p>
+        </div>${cell(row.previous,'trend.before')}${cell(row.current,'trend.recent')}</div>`;
+    }).join('');
+    list.scrollTop = 0;
+    save.disabled = !matches.length;
+  }
+  function apply() {
+    clearTimeout(timer);
+    if (!data) return;
+    const needsLimit = ['slower','faster'].includes(group.value);
+    $('change-threshold-box').hidden = !needsLimit;
+    if (needsLimit && (!threshold.value || !Number.isFinite(Number(threshold.value)) || Number(threshold.value) < 0)) {
+      matches = [];
+      draw();
+      range.textContent = t('movement.badThreshold');
+      return;
+    }
+    matches = window.PWBQualityChanges.select(data.rows,{q:search.value.trim(),group:group.value,order:order.value,
+      reason:reason.value,threshold:Number(threshold.value)});
+    draw();
+  }
+  function render() {
+    const {totals,rows} = data;
+    const paired = totals.steady_pass + totals.steady_fail + totals.recovered + totals.regressed;
+    const counts = groups.map(key => `<span class="imp-counter"><b>${fmt(totals[key])}</b>
+      <span>${esc(t('movement.' + key))}</span></span>`).join('');
+    summary.innerHTML = `<strong>${esc(t('movement.summary',{count:fmt(rows.length), paired:fmt(paired)}))}</strong>
+      <span class="hint">${esc(time(data.previous_start))} → ${esc(time(data.start))} → ${esc(time(data.end))}</span>
+      <div class="imp-counters">${counts}</div>`;
+    const options = [['all',t('activity.any')], ...[...groups,'slower','faster'].map(key=>[key,t('movement.' + key)])];
+    group.innerHTML = options.map(([key,label]) =>
+      `<option value="${key}">${esc(label)}${Object.hasOwn(totals,key) ? ' · ' + fmt(totals[key]) : ''}</option>`).join('');
+    const codes = new Set(rows.map(row => row.current?.reason || row.previous?.reason));
+    reason.innerHTML = `<option value="">${esc(t('fix.any'))}</option>` +
+      Object.entries(checkFailureLabels).filter(([key]) => codes.has(key)).map(([key,label]) =>
+        `<option value="${key}">${esc(t(label))}</option>`).join('');
+    filters();
+    apply();
+    body.hidden = false;
+  }
+  function clear() {
+    ++request;
+    clearTimeout(timer);
+    data = page = null;
+    matches = [];
+    list.innerHTML = summary.innerHTML = '';
+    body.hidden = save.disabled = true;
+  }
+  async function load() {
+    clear();
+    const seq = request;
+    refresh.disabled = true;
+    status.textContent = t('activity.loading');
+    try {
+      const next = await api('/api/quality/changes',{days:Number(days.value),collection:collection.value});
+      if (request !== seq || !panel.open) return;
+      data = next;
+      status.textContent = [next.limited ? t('movement.limited') : '', !next.rows.length ? t('trend.empty') : '']
+        .filter(Boolean).join(' ');
+      if (next.rows.length) render();
+    } catch (error) {
+      if (request !== seq || !panel.open) return;
+      status.textContent = t(error.code === 'snapshot_unavailable' ? 'viewPair.noSnapshot' : 'movement.failed');
+    } finally { if (request === seq) refresh.disabled = false; }
+  }
+
+  bindPageControls('change-', () => page, draw);
+  $('change-close').onclick = () => panel.close();
+  panel.addEventListener('close', () => {
+    if (panel.open) return;
+    clear();
+    search.value = collection.innerHTML = reason.innerHTML = status.textContent = '';
+  });
+  group.onchange = order.onchange = reason.onchange = threshold.oninput = apply;
+  search.oninput = () => {
+    clearTimeout(timer);
+    page = null;
+    list.innerHTML = '';
+    save.disabled = true;
+    displayPageRange('change-',range,null);
+    timer = setTimeout(apply,160);
+  };
+  search.onkeydown = event => {
+    if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); apply(); }
+  };
+  $('change-reset').onclick = () => { filters(); apply(); search.focus(); };
+  refresh.onclick = days.onchange = collection.onchange = load;
+  save.onclick = () => {
+    if (panel.open && !save.disabled && matches.length) {
+      return saveAsFallback(window.PWBQualityChanges.csv(matches),'quality-changes.csv');
+    }
+  };
+  return period => {
+    if (panel.open) return;
+    const source = $('result-collection');
+    collection.innerHTML = source.innerHTML;
+    collection.value = source.value;
+    days.value = String([1,7,30].includes(period) ? period : 7);
+    panel.showModal();
+    panel.scrollTop = 0;
+    days.focus();
+    return load();
+  };
 }
 
 const checkFailureLabels = {
@@ -12944,7 +13139,7 @@ function invalidateImportPreview() {
   updateImportButtons();
 }
 
-const issueNavigation = ['first', 'prev', 'next', 'last'];
+const pageControlIds = ['first', 'prev', 'next', 'last'];
 const duplicateCodes = new Set(['E_IMPORT_DUPLICATE_IN_SOURCE', 'E_IMPORT_ALREADY_MEMBER']);
 
 function clearImportIssues() {
@@ -12993,17 +13188,17 @@ function setIssueReasons(target, reasons, selected = '') {
   target.value = selected;
 }
 
-function displayImportPage(prefix, label, page, empty = 'fix.none') {
+function displayPageRange(prefix, label, page, empty = 'fix.none') {
   label.textContent = !page ? '…' : !page.rows.length ? t(empty)
     : t('fix.range', {start:fmt(page.offset + 1), end:fmt(page.offset + page.rows.length), count:fmt(page.matched)});
-  for (const id of issueNavigation) {
+  for (const id of pageControlIds) {
     $(prefix + id).disabled = !page || (['first','prev'].includes(id)
       ? !page.offset : page.offset + page.limit >= page.matched);
   }
 }
 
-function bindImportPager(prefix, current, load) {
-  for (const id of issueNavigation) {
+function bindPageControls(prefix, current, load) {
+  for (const id of pageControlIds) {
     const button = $(prefix + id);
     button.onclick = () => {
       const data = current();
@@ -13023,7 +13218,7 @@ async function loadImportIssues(offset = 0) {
   const state = $('import-issue-state').value;
   const reason = $('import-issue-reason').value;
   importState.issuePage = null;
-  displayImportPage('issue-', label, null);
+  displayPageRange('issue-', label, null);
   table.innerHTML = '';
   try {
     const data = await api('/api/import/issues', {batch_id:plan.batch_id, preview_token:plan.preview_token,
@@ -13032,7 +13227,7 @@ async function loadImportIssues(offset = 0) {
     if (data.batch_id !== plan.batch_id || data.state !== state) throw new Error();
     importState.issuePage = data;
     const rows = data.rows;
-    displayImportPage('issue-', label, data);
+    displayPageRange('issue-', label, data);
     const lines = rows.map(row => {
       const action = state === 'rejected' ? `<button type="button" class="button light chip"
         data-fix-line="${row.line}">${esc(t('fix.edit', {line:row.line}))}</button>`
@@ -13069,7 +13264,7 @@ function setupIssueBrowser() {
   if (!$('import-issues')) return;
   $('import-issue-state').onchange = () => { fillIssueReasons(); return loadImportIssues(); };
   $('import-issue-reason').onchange = () => loadImportIssues();
-  bindImportPager('issue-', () => importState.issuePage, loadImportIssues);
+  bindPageControls('issue-', () => importState.issuePage, loadImportIssues);
   $('fix-cancel').onclick = () => {
     if (importState.busy) return;
     const line = importState.editLine;
@@ -13527,7 +13722,7 @@ function setupImportHistory() {
     download.disabled = true;
     entries.innerHTML = '';
     error.textContent = '';
-    displayImportPage('imports-', range, null);
+    displayPageRange('imports-', range, null);
   }
 
   async function load(offset = 0, restore = '') {
@@ -13543,7 +13738,7 @@ function setupImportHistory() {
       const data = await api('/api/import/history' + (batch ? '/report?' : '?') + params);
       if (!active(request)) return;
       if (batch && data.batch.id !== batch) throw new Error();
-      displayImportPage('imports-', range, data, filters.q || filters.collection || filters.state !== 'all'
+      displayPageRange('imports-', range, data, filters.q || filters.collection || filters.state !== 'all'
         || batch ? 'fix.none' : 'imp.historyEmpty');
       entries.scrollTop = 0;
       if (batch) renderReport(data, filter);
@@ -13602,7 +13797,7 @@ function setupImportHistory() {
     if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); return load(); }
   };
   collection.onchange = state.onchange = reason.onchange = () => load();
-  bindImportPager('imports-', () => page, load);
+  bindPageControls('imports-', () => page, load);
   download.onclick = async () => {
     if (!batch || !page?.matched || download.disabled) return;
     const request = seq;
@@ -14835,6 +15030,8 @@ try { setupActionLog(); } catch (e) { console.error(e); }
 try { setupMarkEditor(); } catch (e) { console.error(e); }
 try { setupPersonalFilters(); } catch (e) { console.error(e); }
 try { setupCountryRules(); } catch (e) { console.error(e); }
+let openQualityChanges;
+try { openQualityChanges = setupQualityChanges(); } catch (e) { console.error(e); }
 let openCheckLog;
 try { openCheckLog = setupCheckLog(); } catch (e) { console.error(e); }
 try { setupTargetHealth(); } catch (e) { console.error(e); }

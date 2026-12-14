@@ -11,6 +11,7 @@
   <script src="/start-guide.js" defer></script>
   <script src="/quality-report.js" defer></script>
   <script src="/share-report.js" defer></script>
+  <script src="/quality-changes.js" defer></script>
   <script src="/quality.js" defer></script>
   <script src="/compare.js" defer></script>
   <script src="/alerts.js" defer></script>
@@ -2874,6 +2875,56 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
            data-i18n-aria-label="finder.title" aria-label="Find a tool" data-i18n-placeholder="finder.placeholder" placeholder="Search tools and sections…">
     <div class="catalog-list" id="tool-finder-results"></div>
     <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
+  </dialog>
+
+  <dialog id="quality-changes" aria-labelledby="change-title">
+    <div class="dialog-heading">
+      <h2 id="change-title" data-i18n="movement.title">Changes by address</h2>
+      <button type="button" class="button light" id="change-close" data-i18n="common.close">Close</button>
+    </div>
+    <p class="hint" data-i18n="movement.help">Compare the last recorded check per address in two consecutive periods. The main table stays unchanged.</p>
+    <div class="field-grid" id="change-source">
+      <label><span data-i18n="movement.period">Days per period</span>
+        <select id="change-days"><option>1</option><option>7</option><option>30</option></select>
+      </label>
+      <label><span data-i18n="imp.historyCollection">List</span><select id="change-collection"></select></label>
+      <button type="button" class="button light" id="change-refresh" data-i18n="common.refresh">Refresh</button>
+    </div>
+    <p role="status" id="change-status"></p>
+    <div id="change-body" hidden>
+      <div id="change-summary" class="imp-summary"></div>
+      <div class="field-grid" id="change-filters">
+        <label><span data-i18n="movement.search">Address or port</span>
+          <input type="search" autocomplete="off" spellcheck="false" id="change-search" maxlength="128">
+        </label>
+        <label><span data-i18n="movement.group">Change</span><select id="change-group"></select></label>
+        <label><span data-i18n="movement.reason">Latest failure</span><select id="change-reason"></select></label>
+        <label id="change-threshold-box" hidden><span data-i18n="movement.threshold">Minimum change, ms</span>
+          <input type="number" id="change-threshold" min="0" step="any" value="100">
+        </label>
+        <label><span data-i18n="movement.order">Order</span>
+          <select id="change-order">
+            <option value="change" data-i18n="movement.byChange">New failures first</option>
+            <option value="latency" data-i18n="movement.byLatency">Largest latency increase</option>
+            <option value="recent" data-i18n="movement.byDate">Most recent</option>
+            <option value="address" data-i18n="col.proxy">Address</option>
+          </select>
+        </label>
+      </div>
+      <div class="button-row" id="change-actions">
+        <button type="button" class="button light chip" id="change-reset" data-i18n="col.reset">Clear filters</button>
+        <button type="button" class="button light chip" id="change-download" data-i18n="viewPair.download">Summary CSV</button>
+      </div>
+      <p class="hint" data-i18n="movement.privacy">CSV includes counts by group only. Latency compares successful checks with known timing on both sides.</p>
+      <div class="button-row" id="change-navigation">
+        <button type="button" class="button chip" id="change-first" data-i18n="col.first">First</button>
+        <button type="button" class="button chip" id="change-prev" data-i18n="col.prev">Previous</button>
+        <span id="change-range" class="hint" role="status"></span>
+        <button type="button" class="button chip" id="change-next" data-i18n="col.next">Next</button>
+        <button type="button" class="button chip" id="change-last" data-i18n="col.last">Last</button>
+      </div>
+      <div id="change-entries"></div>
+    </div>
   </dialog>
 
   <dialog id="check-log" aria-labelledby="check-log-title">

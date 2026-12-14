@@ -8591,6 +8591,31 @@ td.empty {
 #attempt-groups .target-ratio-badge { white-space: normal; }
 #attempt-groups .attempt-grid:empty { display: none; }
 
+#quality-changes { width: min(94vw, 880px); overflow-wrap: anywhere; }
+#quality-changes > * { flex-shrink: 0; }
+#quality-changes [hidden], #change-status:empty { display: none !important; }
+#quality-changes .button-row { gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+#change-source { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; align-items: end; gap: 10px; }
+#change-filters { grid-template-columns: repeat(auto-fit, minmax(min(158px,100%),1fr)); gap: 10px; margin-top: 12px; }
+#quality-changes label, #quality-changes input, #quality-changes select { min-width: 0; width: 100%; }
+#change-summary { margin-top: 12px; }
+#change-summary .hint, #change-entries .hint { margin: 2px 0; }
+#change-entries { max-height: 41vh; overflow-y: auto; font-variant-numeric: tabular-nums; }
+#change-entries .maint-row { flex-wrap: wrap; gap: 10px; margin-bottom: 6px; align-items: center; padding: 10px; }
+#change-entries .change-address { flex: 1 1 180px; }
+#change-entries .change-window { flex: 1 1 140px; min-width: 0; }
+#change-entries .badge { white-space: normal; }
+#change-entries small { display: block; color: var(--muted); line-height: 1.5; }
+@media (max-width: 640px) {
+  #change-source, #change-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #change-refresh, #change-range { grid-column: 1 / -1; }
+  #change-navigation, #change-actions, #check-log-actions { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #check-log-actions label, #check-log-download { grid-column: 1 / -1; }
+  #quality-changes .button { min-width: 0; white-space: normal; }
+  #change-entries .change-address { flex-basis: 100%; }
+  #change-entries .change-window { flex-basis: 115px; }
+}
+
 #check-log { width: min(94vw, 820px); overflow-wrap: anywhere; }
 #check-log [hidden], #check-log-status:empty { display: none !important; }
 #check-log > * { flex-shrink: 0; }
