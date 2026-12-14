@@ -2841,6 +2841,39 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
   </dialog>
 
+  <dialog id="view-comparison" aria-labelledby="view-pair-title">
+    <div class="dialog-heading">
+      <h2 id="view-pair-title" data-i18n="viewPair.title">Compare saved views</h2>
+      <button type="button" class="button light" id="view-pair-close" data-i18n="common.close">Close</button>
+    </div>
+    <p class="hint" data-i18n="viewPair.help">Compare all matching rows in the local results. No new checks will run.</p>
+    <div class="field-grid" id="view-pair-fields">
+      <label><span data-i18n="viewPair.left">View A</span>
+        <select id="view-pair-left"></select>
+      </label>
+      <label><span data-i18n="viewPair.right">View B</span>
+        <select id="view-pair-right"></select>
+      </label>
+    </div>
+    <div class="button-row">
+      <button type="button" class="button primary" id="view-pair-run" data-i18n="viewPair.run">Compare</button>
+      <button type="button" class="button light" id="view-pair-swap" data-i18n="pair.swap">Swap A and B</button>
+      <button type="button" class="button light" id="view-pair-save" data-i18n="viewPair.download" hidden>Summary CSV</button>
+    </div>
+    <p class="hint" id="view-pair-status" role="status"></p>
+    <button type="button" class="button light" id="view-pair-reload" data-i18n="viewEdit.reload" hidden>Load latest version</button>
+    <div id="view-pair-results" hidden>
+      <strong id="view-pair-overlap"></strong>
+      <div id="view-pair-counts" class="imp-counters"></div>
+      <div id="view-pair-table"></div>
+      <p class="hint" data-i18n="viewPair.note">Latency uses recorded measurements only. The CSV omits names, filters and addresses.</p>
+    </div>
+    <details id="view-pair-settings">
+      <summary data-i18n="viewPair.settings">Differences in filters and columns</summary>
+      <div id="view-pair-diff"></div>
+    </details>
+  </dialog>
+
   <dialog id="view-manager" aria-labelledby="view-title">
     <div class="dialog-heading">
       <h2 id="view-title" data-i18n="results.views">Saved views</h2>
@@ -2852,6 +2885,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <input type="search" id="view-search" spellcheck="false" maxlength="100" autocomplete="off">
       </label>
       <div class="button-row">
+        <button type="button" class="button primary chip" id="view-compare" data-i18n="viewPair.open" disabled>Compare views</button>
         <button type="button" class="button light chip" id="view-refresh" data-i18n="common.refresh">Refresh</button>
         <button type="button" class="button light chip" id="view-prev" data-i18n="col.prev">Previous</button>
         <span class="hint" id="view-range" role="status"></span>
@@ -2866,6 +2900,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </div>
       <div class="button-row" id="view-actions">
         <button type="button" class="button primary" id="view-apply" data-i18n="viewEdit.apply">Apply</button>
+        <button type="button" class="button light" id="view-compare-from" data-i18n="viewPair.run">Compare</button>
         <button type="button" class="button light" id="view-rename" data-i18n="viewEdit.rename">Rename</button>
         <button type="button" class="button light" id="view-duplicate" data-i18n="viewEdit.duplicate">Duplicate</button>
         <button type="button" class="button light" id="view-update" data-i18n="viewEdit.update">Use current filters</button>

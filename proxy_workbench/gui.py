@@ -891,6 +891,8 @@ class ViewManagementError(ValueError):
             'name_conflict': 'Представление с таким названием уже существует.',
             'view_changed': 'Представление изменено или удалено. Обновите список.',
             'unsafe_view': 'Проверьте название и фильтры. Учётные данные и поиск по заметкам сохранять нельзя.',
+            'snapshot_unavailable': 'Нет доступного снимка результатов для сравнения.',
+            'collection_missing': 'Не найдена коллекция из сохранённого представления.',
         }[code])
 
 
@@ -3110,7 +3112,7 @@ class App:
                     country_basis=country_basis, country_unknown=country_unknown,
                     mark=personal['mark'], tag=personal['tag'].casefold(), note_q=personal['note_q'].casefold())
 
-    def result_plan(self, query):
+    def result_plan(self, query, *, now=None):
         """One validated description of "which rows the table is about"."""
         parsed = self.parse_results_query(query)
         # A collection that does not exist is refused, not answered with an
@@ -3123,7 +3125,7 @@ class App:
                         raise ValueError(f"Коллекция не найдена: {parsed['collection']}")
                 finally:
                     conn.close()
-        snapshot, status = self._publication()
+        snapshot, status = self._publication(now=now)
         published = bool(status.get('published')) and status.get('state') != 'error'
         profile = status.get('profile') if published else None
         visible = snapshot.visible if published else None
@@ -3156,13 +3158,15 @@ class App:
     def provider_resolver(self):
         return core.provider_resolver(self.asn())
 
-    def result_policy(self, plan, cfg, *, denylist):
+    def result_policy(self, plan, cfg, *, denylist, geo=_MISSING):
         """The admission policy of this read, assembled in one place."""
         reputation = cfg.get('reputation', {}) if isinstance(cfg, dict) else {}
         strict = bool(reputation.get('strict', False))
         if not (cfg or {}).get('anonymity'):
             plan = dict(plan, min_anonymity='any')
         max_age = self.status_max_age(plan['status']) if plan.get('status') else admission.DEFAULT_MAX_AGE_SECONDS
+        if geo is _MISSING:
+            geo = self.geo()
         # The country half is the ``geo.CountryCriterion`` the export already
         # applies, not the legacy ``countries=`` shortcut.  The shortcut is an
         # include-only set that cannot say "not this country", cannot compare an
@@ -3183,7 +3187,7 @@ class App:
                                 allow_missing_identity=True,
                                 deny_match=(denylist.match if denylist else None),
                                 protocol_of=core.proxy_protocol,
-                                country_of=(self.geo().country_of if self.geo() else None),
+                                country_of=geo.country_of if geo else None,
                                 hosting_of=(lambda proxy: core.is_hosting(proxy, self.provider_resolver())))
 
     def status_max_age(self, status):
@@ -3218,20 +3222,19 @@ class App:
             conn.row_factory = sqlite3.Row
         return conn
 
-    def profile_config(self, conn, profile):
+    def profile_config(self, conn, profile, *, required=False):
         if not profile or conn is None:
             return {}
         try:
             record = conn.execute('SELECT config FROM profiles WHERE id=?', (profile,)).fetchone()
-        except sqlite3.Error:
-            return {}
-        if not record:
-            return {}
-        try:
-            cfg = json.loads(record[0])
-        except (TypeError, ValueError):
-            return {}
-        return cfg if isinstance(cfg, dict) else {}
+            cfg = json.loads(record[0]) if record else None
+        except (sqlite3.Error, TypeError, ValueError):
+            cfg = None
+        if isinstance(cfg, dict):
+            return cfg
+        if required:
+            raise ViewManagementError('snapshot_unavailable')
+        return {}
 
     def scoped_rows(self, plan, *, limit=None, offset=0, counts=None, include_samples=False,
                     regions=None, filter_stats=None, current_file=False, file_info=None):
@@ -3356,12 +3359,14 @@ class App:
         finally:
             conn.close()
 
-    def _result_matches(self, conn, plan, policy, counts, filter_stats=None):
+    def _result_matches(self, conn, plan, policy, counts, filter_stats=None, *,
+                        now=None, excluded=None, ordered=True):
         """Classify once, counting across tabs before applying the active view."""
         status = plan.get('status') or {}
         scope, access = self.snapshot_scope(status), self.snapshot_access()
         collection = plan.get('collection')
-        excluded = frozenset(str(item.get('proxy')) for item in self.scope_exclusion_rows())
+        if excluded is None:
+            excluded = frozenset(str(item.get('proxy')) for item in self.scope_exclusion_rows())
         hidden = None
         if filter_stats is not None:
             hidden = filter_stats['hidden']
@@ -3372,7 +3377,8 @@ class App:
                 'E_STATE_LATENCY': 'max_latency',
                 'E_STATE_MIN_SUCCESS': 'min_success',
             }
-        now = time.time()
+        if now is None:
+            now = time.time()
         # Preserve the fresh view's SQL predicate (including legacy rows
         # without min_target_reliability) without discarding other tabs' rows.
         eligibility_sql = '1'
@@ -3394,8 +3400,10 @@ class App:
         else:
             sql = 'SELECT payload, ' + eligibility_sql + ', NULL FROM results WHERE profile=?'
             if collection:
-                members = frozenset(row[1] for row in self.collection_member_rows(conn, collection))
-        if plan['sort'] != 'recommended':
+                members = frozenset(row[0] for row in conn.execute(
+                    'SELECT e.canonical FROM membership m JOIN endpoints e ON e.id=m.endpoint_id '
+                    'WHERE m.collection_id=?', (collection,)))
+        if ordered and plan['sort'] != 'recommended':
             sql += ' ORDER BY ' + plan['order']
         for payload, eligible, canonical in conn.execute(sql, params):
             if not eligible and counts is None:
@@ -4495,14 +4503,31 @@ class App:
             return dict(id=item['id'], revision=revision, unavailable=True)
         return dict(view, id=item['id'], revision=revision)
 
+    def _view_positions(self, views):
+        positions = {self._checked_view_id(item['id']): i for i, item in enumerate(views)}
+        if len(positions) != len(views):
+            raise ValueError(INVALID_VIEWS_FILE)
+        return positions
+
+    def _view_at_revision(self, views, positions, reference):
+        identifier = self._checked_view_id(reference['id'])
+        supplied = reference['revision']
+        if not isinstance(supplied, str) or not supplied.strip():
+            raise ValueError(INVALID_VIEWS_FILE)
+        index = positions.get(identifier)
+        if index is None:
+            raise ViewManagementError('view_changed')
+        projected = self._managed_view(views[index])
+        if not supplied.isascii() or not hmac.compare_digest(supplied, projected['revision']):
+            raise ViewManagementError('view_changed')
+        return index, projected
+
     def manage_views(self, payload=_MISSING):
         """Serialize read/check/write, but scope each revision to one entry."""
         with self.views.lock:
             document = self._views_document(strict=True)
             views = document['views']
-            positions = {self._checked_view_id(item['id']): i for i, item in enumerate(views)}
-            if len(positions) != len(views):
-                raise ValueError(INVALID_VIEWS_FILE)
+            positions = self._view_positions(views)
             if payload is _MISSING:
                 return dict(views=[self._managed_view(item) for item in views])
 
@@ -4517,21 +4542,12 @@ class App:
             if not isinstance(op, str) or payload.keys() != fields.get(op):
                 raise ValueError(INVALID_VIEWS_FILE)
             if op != 'create':
-                identifier = self._checked_view_id(payload['id'])
-                supplied = payload['revision']
-                if not isinstance(supplied, str) or not supplied.strip():
-                    raise ValueError(INVALID_VIEWS_FILE)
-                index = positions.get(identifier)
-                if index is None:
-                    raise ViewManagementError('view_changed')
+                index, projected = self._view_at_revision(views, positions, payload)
                 original = views[index]
-                projected = self._managed_view(original)
-                if not supplied.isascii() or not hmac.compare_digest(supplied, projected['revision']):
-                    raise ViewManagementError('view_changed')
                 if op == 'delete':
                     views.pop(index)
                     self.views.write(document)
-                    return dict(removed=identifier)
+                    return dict(removed=projected['id'])
                 if projected.get('unavailable'):
                     raise ViewManagementError('unsafe_view')
 
@@ -4559,6 +4575,118 @@ class App:
             result = self._managed_view(saved)
             self.views.write(document)
             return dict(view=result)
+
+    def _comparison_filters(self, payload):
+        if (not isinstance(payload, dict) or payload.keys() != {'left', 'right'}
+                or any(not isinstance(ref, dict) or ref.keys() != {'id', 'revision'}
+                       for ref in payload.values())
+                or payload['left']['id'] == payload['right']['id']):
+            raise ValueError(INVALID_VIEWS_FILE)
+        filters = []
+        with self.views.lock:
+            views = self._views_document(strict=True)['views']
+            positions = self._view_positions(views)
+            for side in ('left', 'right'):
+                _, view = self._view_at_revision(views, positions, payload[side])
+                if view.get('unavailable'):
+                    raise ViewManagementError('unsafe_view')
+                plan = self.parse_results_query(self.query_of(view['query']))
+                # Sorting, columns and paging cannot affect membership or metrics.
+                for key in ('sort', 'order', 'offset', 'limit'):
+                    plan.pop(key)
+                filters.append(plan)
+        return filters
+
+    def _comparison_exclusions(self, conn):
+        """Mirror the table's exclusions without importing a sidecar on a read."""
+        excluded = set()
+        if schema.columns(conn, 'candidate_scope_exclusion'):
+            excluded.update(row[0] for row in conn.execute(
+                'SELECT proxy FROM candidate_scope_exclusion WHERE scope_digest=?', (schema.DEFAULT_SCOPE,)))
+        if not self._scope_sidecar_imported:
+            legacy = self.scope_exclusions_doc.read().get('exclusions') or []
+            excluded.update(str(item['proxy']).strip() for item in legacy[:SCOPE_EXCLUSION_LIMIT]
+                            if isinstance(item, dict) and item.get('proxy'))
+        return excluded
+
+    @staticmethod
+    def _view_metrics(matches, addresses, side):
+        """One bit per side in a shared address index. Keep only latency samples."""
+        stats = dict(rows=0, addresses=0, fresh=0, stale=0, failed=0, rejected=0, unknown=0)
+        values = []
+        for row, _, bucket in matches:
+            stats['rows'] += 1
+            stats[bucket] += 1
+            proxy = row.get('proxy')
+            seen = addresses.get(proxy, 0)
+            if proxy and not (seen & side):
+                stats['addresses'] += 1
+                addresses[proxy] = seen | side
+            latency = row.get('latency_ms')
+            if type(latency) in (float, int) and 0 <= latency <= sys.float_info.max:
+                values.append(latency)
+        n = len(values)
+        median = p95 = None
+        if n:
+            values.sort()
+            lo, hi = values[(n - 1) // 2], values[n // 2]
+            # Use the ordinary midpoint without overflowing on two large
+            # but individually finite measurements.
+            if n % 2:
+                median = hi
+            else:
+                median = (lo + hi) / 2 if hi <= sys.float_info.max / 2 else lo / 2 + hi / 2
+            p95 = values[(95 * n - 1) // 100]
+        return dict(stats, latency_samples=n, median_ms=median, p95_ms=p95)
+
+    def compare_views(self, payload):
+        left, right = self._comparison_filters(payload)
+        now = time.time()
+        try:
+            base = self.result_plan({}, now=now)
+            if not base['profile'] or not base['available']:
+                raise ViewManagementError('snapshot_unavailable')
+            conn = self.read_connection()
+            if conn is None:
+                raise ViewManagementError('snapshot_unavailable')
+            with closing(conn):
+                cfg = self.profile_config(conn, base['profile'], required=True)
+                for collection in {left['collection'], right['collection']} - {''}:
+                    if self.collection_row(conn, collection) is None:
+                        raise ViewManagementError('collection_missing')
+                excluded = self._comparison_exclusions(conn)
+                entries = None
+                if any(p['mark'] or p['tag'] or p['note_q'] for p in (left, right)):
+                    entries = self._annotation_snapshot()[0]
+                denylist = Denylist.from_file(self.data/'denylist.txt', normalizer=core.normalize)
+                if denylist.error:
+                    raise ViewManagementError('snapshot_unavailable')
+                geo = self.geo()
+                provider = self.provider_resolver() if left['hide_hosting'] or right['hide_hosting'] else None
+                addresses = {}
+
+                def measure(filters, side):
+                    plan = dict(filters, profile=base['profile'], visible=base['visible'], status=base['status'])
+                    if filters['mark'] or filters['tag'] or filters['note_q']:
+                        plan['annotation_entries'] = entries
+                    policy = self.result_policy(plan, cfg, denylist=denylist if denylist.rules else None, geo=geo)
+                    if policy.exclude_hosting:
+                        policy = dataclasses.replace(policy, hosting_of=lambda proxy: core.is_hosting(proxy, provider))
+                    matches = self._result_matches(conn, plan, policy, None, now=now, excluded=excluded, ordered=False)
+                    return self._view_metrics(matches, addresses, side)
+
+                a = measure(left, 1)
+                b = a if left == right else measure(right, 2)
+        except ViewManagementError:
+            raise
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError, sqlite3.Error,
+                OSError, RecursionError, OverflowError):
+            raise ViewManagementError('snapshot_unavailable') from None
+        union = len(addresses)
+        shared = a['addresses'] + b['addresses'] - union
+        return dict(as_of=now, published=base['published'], left=a, right=b,
+                    overlap=dict(left_only=union - b['addresses'], shared=shared,
+                                 right_only=union - a['addresses'], union=union))
 
     def export_views(self):
         views = [self._portable_view(item, stored=True) for item in self._views_document()['views']]
@@ -6977,6 +7105,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.store_view(payload))
             if path == '/api/views/manage':
                 return self._manage_views(payload)
+            if path == '/api/views/compare':
+                try:
+                    result = self.app.compare_views(payload)
+                except ViewManagementError as exc:
+                    return self.respond(400 if exc.code == 'unsafe_view' else 409, dict(code=exc.code, error=str(exc)))
+                except (ValueError, KeyError, TypeError, RecursionError, OverflowError, OSError):
+                    return self.respond(400, dict(error='Проверьте выбранные представления.'))
+                return self.respond(200, result)
             if path == '/api/views/export':
                 return self.respond(200, self.app.export_views())
             if path in ('/api/views/import-preview', '/api/views/import'):

@@ -871,6 +871,31 @@ const messages = {
     'view.failed': 'Failed',
     'view.unknown': 'Unknown time',
     'view.all': 'All rows',
+    'viewPair.title': 'Compare saved views',
+    'viewPair.run': 'Compare',
+    'viewPair.open': 'Compare views',
+    'viewPair.help': 'Compare all matching rows in the local results. No new checks will run.',
+    'viewPair.left': 'View A',
+    'viewPair.right': 'View B',
+    'viewPair.metric': 'Metric',
+    'viewPair.addresses': 'Unique addresses',
+    'viewPair.rows': 'Measurements',
+    'viewPair.median': 'Median latency, ms',
+    'viewPair.p95': '95th percentile, ms',
+    'viewPair.samples': 'Rows with latency',
+    'viewPair.settings': 'Differences in filters and columns',
+    'viewPair.identical': 'Filters and columns match.',
+    'viewPair.download': 'Summary CSV',
+    'viewPair.note': 'Latency uses only rows with a recorded value. P95 is the time at or below which 95% of those measurements fall. CSV omits names, filters and addresses.',
+    'viewPair.needTwo': 'Save at least two views to compare them.',
+    'viewPair.distinct': 'Choose two different views.',
+    'viewPair.published': 'Published results · compared {time}',
+    'viewPair.legacy': 'Local results without a publication · compared {time}',
+    'viewPair.overlap': 'Shared addresses · {shared} of {total} ({ratio})',
+    'viewPair.empty': 'Neither view matches any rows.',
+    'viewPair.noSnapshot': 'There are no readable local results yet.',
+    'viewPair.noCollection': 'One of these views uses a collection that is missing on this device.',
+    'viewPair.failed': 'Could not compare views. Try again.',
     'viewEdit.manage': 'Manage views',
     'viewEdit.search': 'Search names, countries, tags or collections',
     'viewEdit.open': 'Review',
@@ -2573,6 +2598,31 @@ const messages = {
     'view.failed': 'Ошибки',
     'view.unknown': 'Время неизвестно',
     'view.all': 'Все строки',
+    'viewPair.title': 'Сравнение представлений',
+    'viewPair.run': 'Сравнить',
+    'viewPair.open': 'Сравнить представления',
+    'viewPair.help': 'Сравнение по всем страницам локальных результатов. Новые проверки не запускаются.',
+    'viewPair.left': 'Представление A',
+    'viewPair.right': 'Представление B',
+    'viewPair.metric': 'Показатель',
+    'viewPair.addresses': 'Уникальные адреса',
+    'viewPair.rows': 'Замеры',
+    'viewPair.median': 'Медиана задержки, мс',
+    'viewPair.p95': '95-й процентиль, мс',
+    'viewPair.samples': 'Замеры с задержкой',
+    'viewPair.settings': 'Отличия фильтров и столбцов',
+    'viewPair.identical': 'Фильтры и столбцы совпадают.',
+    'viewPair.download': 'Сводка CSV',
+    'viewPair.note': 'Для задержки учитываются только замеры с известным значением. У 95% таких замеров задержка не превышает 95-й процентиль. CSV не содержит названий, фильтров и адресов.',
+    'viewPair.needTwo': 'Для сравнения сохраните хотя бы два представления.',
+    'viewPair.distinct': 'Выберите два разных представления.',
+    'viewPair.published': 'Опубликованный снимок · сравнение {time}',
+    'viewPair.legacy': 'Локальные данные без публикации · сравнение {time}',
+    'viewPair.overlap': 'Общих адресов — {shared} из {total} ({ratio})',
+    'viewPair.empty': 'В обоих представлениях нет подходящих строк.',
+    'viewPair.noSnapshot': 'Пока нет доступных локальных результатов.',
+    'viewPair.noCollection': 'Для одного из представлений на этом устройстве нет нужной коллекции.',
+    'viewPair.failed': 'Не удалось сравнить представления. Повторите попытку.',
     'viewEdit.manage': 'Мои представления',
     'viewEdit.search': 'Поиск по названию, стране, тегу или коллекции',
     'viewEdit.open': 'Подробнее',
@@ -9510,7 +9560,7 @@ function savedViewRows(view) {
   ];
 }
 
-function savedViewPreview(view, replacement) {
+function savedViewPreview(view, replacement, pair = false) {
   const before = savedViewRows(view);
   const after = replacement && savedViewRows(replacement);
   const rows = before.map(([label, old], index) => {
@@ -9521,8 +9571,152 @@ function savedViewPreview(view, replacement) {
   }).join('');
   if (!rows) return '';
   const headers = after ? `<thead><tr><th>${esc(t('viewEdit.field'))}</th>
-    <th>${esc(t('viewEdit.saved'))}</th><th>${esc(t('viewEdit.current'))}</th></tr></thead>` : '';
+    <th>${pair ? 'A' : esc(t('viewEdit.saved'))}</th><th>${pair ? 'B' : esc(t('viewEdit.current'))}</th></tr></thead>` : '';
   return `<table class="imp-table">${headers}<tbody>${rows}</tbody></table>`;
+}
+
+const viewMetrics = {
+  addresses:'viewPair.addresses', rows:'viewPair.rows', fresh:'view.fresh', stale:'view.stale',
+  rejected:'recovery.rejected', failed:'view.failed', unknown:'view.unknown',
+  median_ms:'viewPair.median', p95_ms:'viewPair.p95', latency_samples:'viewPair.samples'
+};
+
+function viewComparisonCsv(data) {
+  // Fixed codes and finite numbers only. No private filter text or view names.
+  const lines = ['metric,A,B,combined'];
+  const number = value => Number.isFinite(value) ? String(value) : '';
+  for (const key of Object.keys(viewMetrics)) {
+    lines.push([key, number(data.left[key]), number(data.right[key]), ''].join(','));
+  }
+  for (const key of ['left_only','shared','right_only','union']) {
+    lines.push(key + ',,,' + number(data.overlap[key]));
+  }
+  lines.push('as_of_unix,,,' + number(data.as_of), 'published,,,' + (data.published ? 1 : 0));
+  return new Blob([lines.join('\r\n') + '\r\n'], {type:'text/csv;charset=utf-8'});
+}
+
+function setupViewComparison(available, selected, reload) {
+  const panel = $('view-comparison');
+  if (!panel) return;
+  const left = $('view-pair-left'), right = $('view-pair-right'), run = $('view-pair-run');
+  const status = $('view-pair-status'), results = $('view-pair-results'), save = $('view-pair-save');
+  const settings = $('view-pair-settings'), diff = $('view-pair-diff'), swap = $('view-pair-swap');
+  const retry = $('view-pair-reload');
+  let seq = 0, report = null, views = new Map(), stale = false;
+
+  function reset() {
+    ++seq;
+    report = null;
+    save.hidden = results.hidden = true;
+    run.textContent = t('viewPair.run');
+    const a = views.get(left.value), b = views.get(right.value);
+    const same = !a || !b || a.id === b.id;
+    run.disabled = stale || same;
+    swap.disabled = stale || same;
+    settings.hidden = same || stale;
+    if (stale) return;
+    status.textContent = views.size < 2 ? t('viewPair.needTwo') : same ? t('viewPair.distinct') : '';
+    diff.innerHTML = same ? '' : savedViewPreview(a, b, true) || esc(t('viewPair.identical'));
+  }
+
+  function show(data) {
+    const {overlap, as_of, published} = data;
+    const time = new Date(as_of * 1000).toLocaleString(lang);
+    status.textContent = t(published ? 'viewPair.published' : 'viewPair.legacy', {time});
+    const {union, shared, left_only, right_only} = overlap;
+    const ratio = union && new Intl.NumberFormat(lang, {style:'percent', maximumFractionDigits:1}).format(shared / union);
+    $('view-pair-overlap').textContent = union
+      ? t('viewPair.overlap', {shared:fmt(shared), total:fmt(union), ratio}) : t('viewPair.empty');
+    $('view-pair-counts').innerHTML = [['left',left_only],['shared',shared],['right',right_only]]
+      .map(([key, n]) => `<span class="imp-counter"><b>${fmt(n)}</b><span>${esc(t('pair.' + key))}</span></span>`).join('');
+    const number = value => Number.isFinite(value) ? fmt(value) : '—';
+    const rows = Object.entries(viewMetrics).map(([key,label]) => {
+      const a = data.left[key], b = data.right[key];
+      const delta = Number.isFinite(a) && Number.isFinite(b) ? b - a : null;
+      const change = delta > 0 ? '+' + number(delta) : number(delta);
+      return `<tr><th scope="row">${esc(t(label))}</th>
+        <td>${number(a)}</td><td>${number(b)}</td><td>${change}</td></tr>`;
+    }).join('');
+    $('view-pair-table').innerHTML = `<table class="imp-table"><thead><tr>
+      <th>${esc(t('viewPair.metric'))}</th><th>A</th><th>B</th><th>B − A</th>
+      </tr></thead><tbody>${rows}</tbody></table>`;
+    report = data;
+    results.hidden = save.hidden = false;
+    run.textContent = t('common.refresh');
+  }
+
+  function open(first) {
+    if (panel.open) return;
+    const items = available().filter(view => !view.unavailable);
+    views = new Map(items.map(item => [item.id, item]));
+    const a = views.has(first) ? first : items[0]?.id;
+    const b = items.find(item => item.id !== a)?.id;
+    const options = items.map(view => `<option value="${esc(view.id)}">${esc(view.name)}</option>`).join('');
+    left.innerHTML = right.innerHTML = options;
+    left.value = a || '';
+    right.value = b || '';
+    left.disabled = right.disabled = items.length < 2;
+    settings.open = false;
+    retry.hidden = true;
+    stale = false;
+    reset();
+    panel.showModal();
+    panel.scrollTop = 0;
+    (run.disabled ? $('view-pair-close') : right).focus();
+  }
+
+  $('view-compare').onclick = () => open($('saved-views').value);
+  $('view-compare-from').onclick = () => open(selected()?.id);
+  $('view-pair-close').onclick = () => panel.close();
+  panel.addEventListener('close', () => {
+    if (panel.open) return;
+    ++seq;
+    views.clear();
+    report = null;
+    left.innerHTML = right.innerHTML = diff.innerHTML = $('view-pair-table').innerHTML = '';
+  });
+  left.onchange = right.onchange = reset;
+  swap.onclick = () => {
+    if (swap.disabled) return;
+    const prior = report;
+    [left.value, right.value] = [right.value, left.value];
+    reset();
+    if (prior) {
+      const {left_only, right_only} = prior.overlap;
+      show({...prior, left:prior.right, right:prior.left,
+        overlap:{...prior.overlap, left_only:right_only, right_only:left_only}});
+    }
+  };
+  run.onclick = async () => {
+    if (run.disabled || !panel.open) return;
+    reset();
+    const request = seq;
+    run.disabled = true;
+    status.textContent = t('activity.loading');
+    const reference = ({id, revision}) => ({id, revision});
+    try {
+      const data = await api('/api/views/compare', {
+        left:reference(views.get(left.value)), right:reference(views.get(right.value))
+      });
+      if (request === seq && panel.open) show(data);
+    } catch (error) {
+      if (request !== seq || !panel.open) return;
+      stale = error.code === 'view_changed';
+      if (stale) {
+        left.disabled = right.disabled = swap.disabled = settings.hidden = true;
+        retry.hidden = false;
+      }
+      const key = stale ? 'viewEdit.changed' : error.code === 'snapshot_unavailable' ? 'viewPair.noSnapshot'
+        : error.code === 'collection_missing' ? 'viewPair.noCollection' : 'viewPair.failed';
+      status.textContent = t(key);
+    } finally {
+      if (request === seq) run.disabled = stale;
+    }
+  };
+  retry.onclick = () => { panel.close(); return reload(); };
+  save.onclick = () => {
+    if (report && panel.open) return saveAsFallback(viewComparisonCsv(report), 'view-comparison.csv');
+  };
 }
 
 function setupViewManager() {
@@ -9532,6 +9726,7 @@ function setupViewManager() {
   const message = $('view-message'), input = $('view-new-name'), submit = $('view-submit');
   const pageSize = 10;
   let rows = [], page = 0, request = 0, busy = false, current = null, operation = '', snapshot = null;
+  setupViewComparison(() => rows.map(row => row.view), () => current, () => refresh(current?.id));
   const title = view => view.unavailable ? t('viewEdit.unavailable') + ' · ' + view.id : view.name;
   const showError = key => { message.textContent = t(key); };
   const editorKeys = {create:'results.viewSave', rename:'viewEdit.rename', duplicate:'viewEdit.duplicate',
@@ -9588,11 +9783,12 @@ function setupViewManager() {
     rows = [];
     browse();
     range.textContent = t('activity.loading');
-    search.disabled = $('view-refresh').disabled = true;
+    $('view-compare').disabled = search.disabled = $('view-refresh').disabled = true;
     try {
       const data = await api('/api/views/manage');
       if (!dialog.open || request !== seq) return;
       const names = new Map(Array.from($('result-collection')?.options || [], option => [option.value, option.textContent]));
+      $('view-compare').disabled = false;
       rows = data.views.map(view => indexView(view, names));
       const target = rows.find(row => row.view.id === restore);
       if (target) showDetails(target.view);
@@ -9635,7 +9831,7 @@ function setupViewManager() {
     $('view-name').textContent = view ? title(view) : '';
     $('view-back').hidden = !!op;
     $('view-actions').hidden = !!op;
-    for (const id of ['view-apply','view-update','view-rename','view-duplicate']) $(id).hidden = !!view?.unavailable;
+    for (const id of ['view-apply','view-update','view-rename','view-duplicate','view-compare-from']) $(id).hidden = !!view?.unavailable;
     const named = ['create','duplicate','rename'].includes(op);
     $('view-name-field').hidden = !named;
     input.value = op === 'rename' ? view.name : op === 'duplicate' ? t('viewEdit.copyName', {name:view.name}).slice(0,80) : '';

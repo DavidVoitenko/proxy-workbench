@@ -8577,6 +8577,26 @@ td.empty {
   color: var(--ink-secondary);
 }
 
+#view-comparison { width: min(94vw, 780px); overflow-wrap: anywhere; }
+#view-comparison [hidden], #view-pair-status:empty { display: none !important; }
+#view-comparison > * { flex-shrink: 0; }
+#view-comparison .button-row { margin: 10px 0; gap: 8px; align-items: center; flex-wrap: wrap; }
+#view-pair-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#view-pair-fields label, #view-pair-fields select { min-width: 0; width: 100%; }
+#view-pair-counts { margin: 8px 0; }
+#view-pair-table table, #view-pair-diff table { table-layout: fixed; }
+#view-pair-table th:first-child { width: 40%; }
+#view-comparison .imp-table td, #view-comparison .imp-table th { white-space: normal; text-transform: none; }
+#view-pair-table tr > :not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+#view-pair-settings summary { cursor: pointer; margin: 10px 0; }
+@media (max-width: 640px) {
+  #view-pair-fields { grid-template-columns: minmax(0, 1fr); }
+  #view-comparison .button-row { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-pair-save, #view-compare { grid-column: 1 / -1; }
+  #view-comparison .button { white-space: normal; min-width: 0; }
+  #view-comparison .imp-table td, #view-comparison .imp-table th { padding: 6px 3px; }
+}
+
 #view-manager { width: min(94vw, 780px); overflow-wrap: anywhere; }
 #view-manager [hidden], #view-message:empty, #view-guidance:empty { display: none !important; }
 #view-manager > * { flex-shrink: 0; }
