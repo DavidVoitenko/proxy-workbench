@@ -528,6 +528,9 @@ def _summarize_ids(ids: Sequence[str], limit: int = 50) -> dict:
     return payload
 
 
+SCAN_BATCH_SIZE = 128
+
+
 class JobStore:
     """Persistent job and item state over one SQLite connection.
 
@@ -1121,6 +1124,89 @@ class JobStore:
                        {'state': state, 'verdict': payload, 'observation_id': observation_id},
                        item_id=item_id)
             return item
+
+    def finish_scan_batch(self, job_id: str, items: Iterable[tuple[str, str, str | None, str | None]]) -> None:
+        """Claim and finish up to 128 scan items atomically, retaining individual events."""
+        if not isinstance(items, Iterable) or isinstance(items, (str, bytes, Mapping)):
+            raise Validation('expected a batch of scan items')
+        batch = {}
+        events = []
+
+        def event(kind, code, payload):
+            _check_public_payload(payload)
+            events.append((kind, code, _canonical(payload)))
+
+        for item in items:
+            if len(batch) >= SCAN_BATCH_SIZE:
+                raise Validation(f'a scan batch holds at most {SCAN_BATCH_SIZE} items')
+            if not isinstance(item, tuple) or len(item) != 4:
+                raise Validation('expected item_id, state, observation_id and error_code')
+            item_id, state, observation_id, error_code = item
+            _text(item_id, 'item_id', max_length=256)
+            if item_id in batch:
+                raise Validation('duplicate item_id in scan batch')
+            if state == 'partial':
+                if observation_id is not None or error_code is not None:
+                    raise Validation('a reused partial item has no new observation or error')
+                verdict = {'reused': True}
+            elif state in ('done', 'unreachable'):
+                _text(observation_id, 'observation_id', max_length=256)
+                if error_code is not None:
+                    _text(error_code, 'error_code', max_length=64)
+                    _check_public_payload(error_code, 'error_code')
+                event('item.observation', CODE_OK, {'item_id': item_id, 'observation_id': observation_id})
+                verdict = {}
+            else:
+                raise Validation('invalid scan item state')
+            event('item.verdict', error_code or CODE_OK,
+                  {'item_id': item_id, 'state': state, 'verdict': verdict, 'observation_id': observation_id})
+            batch[item_id] = (state, observation_id, error_code)
+
+        if not batch:
+            return
+        with self._write() as conn:
+            job = self._job(conn, job_id)
+            if job.state != 'running':
+                raise StateConflict(f'claiming requires a running job, state is {job.state}')
+            marks = ','.join('?' * len(batch))
+            scope = f'job_id=? AND item_id IN ({marks})'
+            ids = (job_id, *batch)
+            states = dict(conn.execute(f'SELECT item_id, state FROM job_item WHERE {scope}', ids))
+            for item_id, (state, _, _) in batch.items():
+                if item_id not in states:
+                    raise ItemNotFound(f'{job_id}/{item_id}')
+                if ('probing' not in ITEM_TRANSITIONS.get(states[item_id], ())
+                        or state not in ITEM_TRANSITIONS['probing']):
+                    raise StateConflict(f'item {item_id} is {states[item_id]}, not queued')
+
+            claimed = conn.execute(f"UPDATE job_item SET state='probing' WHERE {scope}", ids)
+            if claimed.rowcount != len(batch):
+                raise StateConflict('incomplete scan batch claim')
+            # At most 7 * 128 + 1 bindings, within SQLite's older limit of 999.
+            # Requeued observations and error codes survive absent replacements.
+            case = 'CASE item_id ' + 'WHEN ? THEN ? ' * len(batch) + 'END'
+            fields = [value for index in range(3) for key, values in batch.items() for value in (key, values[index])]
+            finished = conn.execute(
+                f'UPDATE job_item SET state={case}, observation_id=coalesce({case}, observation_id), '
+                f"error_code=coalesce({case}, error_code) WHERE {scope} AND state='probing'", (*fields, *ids))
+            if finished.rowcount != len(batch):
+                raise StateConflict('incomplete scan batch verdict')
+
+            # Reserve exactly the sequence used by this transaction. A rollback
+            # or an intervening event cannot leave stale numbers in the store.
+            last = conn.execute('SELECT max(seq) FROM job_event WHERE job_id=?', (job_id,)).fetchone()[0]
+            seq = int(last or 0)
+            for start in range(0, len(events), SCAN_BATCH_SIZE):
+                chunk = events[start:start + SCAN_BATCH_SIZE]
+                args = []
+                for kind, code, data in chunk:
+                    seq += 1
+                    args.extend((job_id, seq, self._now(), kind, code, data))
+                values = ','.join(['(?,?,?,?,?,?)'] * len(chunk))
+                inserted = conn.execute(
+                    'INSERT INTO job_event (job_id, seq, at, type, code, data_json) VALUES ' + values, args)
+                if inserted.rowcount != len(chunk):
+                    raise StateConflict('incomplete scan batch events')
 
     def _item_state(self, conn: sqlite3.Connection, item: JobItem, new_state: str, *,
                     error_code: str | None = None) -> JobItem:

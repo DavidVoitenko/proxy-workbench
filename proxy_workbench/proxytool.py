@@ -4356,6 +4356,44 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
     done = set()
     now = time.time()
     scope = core.Scope(collection_id, profile, int(profile_revision or 1), network_id)
+    # Completed observations and reused results share the same bounded
+    # journal path. Never buffer network responses or credentials here.
+    from . import jobs
+    batch_writer = getattr(job_store, 'finish_scan_batch', None)
+    pending_items = []
+    journal_failures = 0
+
+    def finish_items(batch):
+        try:
+            batch_writer(job_id, batch)
+            return 0
+        except (jobs.ItemNotFound, jobs.Validation, jobs.StateConflict, sqlite3.IntegrityError):
+            # The savepoint rolled back. Isolate an invalid item while keeping
+            # the event order of every successful sub-batch.
+            if len(batch) <= 1:
+                return len(batch)
+            mid = len(batch) // 2
+            return finish_items(batch[:mid]) + finish_items(batch[mid:])
+        except (jobs.JobError, sqlite3.Error):
+            # Retrying the whole queue individually cannot repair a DB failure.
+            return len(batch)
+
+    def flush_items():
+        nonlocal journal_failures
+        if pending_items:
+            batch = tuple(pending_items)
+            pending_items.clear()
+            journal_failures += finish_items(batch)
+
+    def queue_item(endpoint, row, observation):
+        if observation:
+            state = 'unreachable' if row.get('error') == 'UNREACHABLE' else 'done'
+            pending_items.append((endpoint, state, observation, row.get('error_code')))
+        else:
+            pending_items.append((endpoint, 'partial', None, None))
+        if len(pending_items) >= jobs.SCAN_BATCH_SIZE:
+            flush_items()
+
     prior = _scoped_measurements(db, profile, scope, access, admission_policy,
                                  frozen=frozen_candidates, compact=True)
     for proxy, row, endpoint_id, prior_observation, original in prior:
@@ -4378,7 +4416,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             if not selected(proxy):
                 continue
             if job_store is not None and job_id and proxy not in finished_candidates:
-                if prior_observation:
+                if batch_writer is not None:
+                    queue_item(endpoint_id, row, prior_observation)
+                elif prior_observation:
                     finish_job_item(job_store, job_id, endpoint_id, row, prior_observation)
                 else:
                     item = job_store.claim(job_id, item_id=endpoint_id)
@@ -4391,6 +4431,10 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
                 seeded += counted(row)
             continue
         previous[proxy] = original
+    flush_items()
+    if journal_failures:
+        # A stopped or incomplete queue cannot seed another run as complete.
+        raise WorkbenchError('Не удалось обновить очередь сохранённых проверок.', 'E_STATE_JOB_TRANSITION')
     done.update(finished_candidates)
     if recheck_passing:
         only = set(previous)
@@ -4486,7 +4530,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
     limits = chain.Limits(max_per_host=max(1, int(max_per_host)),
                           min_host_interval_s=max(0.0, float(min_host_interval_s)),
                           targets=targets)
-    observation_id = [None]
+    access_store = None
     # What the scope already holds when the run starts.  ``completed`` counts a
     # row from the moment the scope is satisfied, so "how much of the scope is
     # done" is one number throughout the run and not one that jumps when the
@@ -4501,8 +4545,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
         ``--want`` count and the pass counter cannot disagree about the same
         measurement: one decision, one number, three places.
         """
-        nonlocal completed, last_commit, passed
-        observation_id[0] = None
+        nonlocal completed, last_commit, passed, access_store
+        observation_id = None
         if not db.in_transaction:
             db.execute('BEGIN')
         country = country_of(proxy)
@@ -4531,16 +4575,19 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
         # at it, so no stop can leave a result without an observation behind it.
         # It exists only when the run is a tracked job.
         if job_store is not None and job_id:
-            observation_id[0] = record_observation(
+            if access_store is None:
+                access_store = _observation_access_store(db)
+            observation_id = record_observation(
                 db, merged, job_id=job_id, endpoint_id=endpoint, access=access,
-                profile=profile, profile_revision=profile_revision, provider_of=provider_of)
+                profile=profile, profile_revision=profile_revision, provider_of=provider_of,
+                access_store=access_store)
         db.execute(INSERT_RESULT, (
             profile, proxy, json.dumps(merged, ensure_ascii=False), endpoint,
             access.access_id or '', int(access.access_revision or 0), profile,
             int(profile_revision or 1),
             merged.get('checked_at'), merged.get('valid_until'),
             merged.get('error_code'), merged.get('error_stage'), job_id or '',
-            observation_id[0]))
+            observation_id))
         completed += 1
         previous.pop(proxy, None)
         status = reputation_status(merged)
@@ -4552,14 +4599,18 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
         if passed_ok:
             passed += 1
             counted(merged)
+        if observation_id is not None:
+            if batch_writer is not None:
+                queue_item(endpoint, merged, observation_id)
+            else:
+                finish_job_item(job_store, job_id, endpoint, merged, observation_id)
         # Flush at least once a second while measurements arrive, or every
         # thousand fast results. Tiny batches rewrite the same index pages and
         # stall a large scan on Windows; cancellation still commits in finally.
         if completed % 1000 == 0 or time.monotonic() - last_commit >= 1:
+            flush_items()
             db.commit()
             last_commit = time.monotonic()
-        if observation_id[0] is not None:
-            finish_job_item(job_store, job_id, endpoint, merged, observation_id[0])
 
     # -- the chain's own source, stages and result stream --------------------
 
@@ -4842,6 +4893,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             # corpus of nothing; the reason names the unit that was unreachable.
             stop_reason = ('want_unreachable_' + find.what if not found_now
                            else 'want_short_' + find.what)
+        if journal_failures or store_failures:
+            snapshot_state, stop_reason = 'partial', 'E_DATA_WRITE'
         counts = {'endpoints': passed, 'unique_ips': len(unique_ips),
                   'exit_ips': len(unique_exits)}
         metrics = engine.live_metrics()
@@ -4871,6 +4924,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
 
     async def reporter():
         while True:
+            # A progress callback may inspect the queue on the same connection.
+            flush_items()
             publish()
             await asyncio.sleep(2)
 
@@ -4915,9 +4970,14 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
                 reporter_task = group.create_task(reporter())
             group.create_task(consume())
     finally:
-        db.commit()
-        rows.clear()
-        publish()
+        try:
+            flush_items()
+        finally:
+            db.commit()
+            rows.clear()
+            publish()
+    if journal_failures and run_state is not None:
+        run_state['job_item_failures'] = journal_failures
     if store_failures and run_state is not None:
         # A verdict the run decided and could not write is not a verdict the user
         # can rely on, so it is named rather than counted away.
@@ -4926,7 +4986,12 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
     return profile
 
 
-def anonymous_access(db, endpoint_id, scheme):
+def _observation_access_store(db):
+    from . import secrets as secretstore
+    return secretstore.AccessStore(db, secretstore.vault_for_database(db), commit=False)
+
+
+def anonymous_access(db, endpoint_id, scheme, *, store=None):
     """The credential-free access identity of one endpoint (``secrets``).
 
     An address without a login is still measured *as somebody*, and the schema
@@ -4936,7 +5001,8 @@ def anonymous_access(db, endpoint_id, scheme):
     notions of "who measured this".
     """
     from . import secrets as secretstore
-    store = secretstore.AccessStore(db, secretstore.vault_for_database(db), commit=False)
+    if store is None:
+        store = _observation_access_store(db)
     for access in store.list_for_endpoint(endpoint_id):
         if access.mode == secretstore.MODE_NONE:
             return access
@@ -4944,7 +5010,7 @@ def anonymous_access(db, endpoint_id, scheme):
 
 
 def record_observation(db, row, *, job_id, endpoint_id, access, profile, profile_revision,
-                       provider_of=None):
+                       provider_of=None, access_store=None):
     """Write one finished measurement as an ``observations`` row and return its id.
 
     The observation is the measurement of record: the row the item refers to and
@@ -4969,7 +5035,7 @@ def record_observation(db, row, *, job_id, endpoint_id, access, profile, profile
         if type(asn) is int and 0 < asn < 2**32:
             row['observed_asn'] = asn
     scheme = (formats.split(row.get('proxy', ''))[0] if row.get('proxy') else 'http')
-    stored = anonymous_access(db, endpoint_id, scheme)
+    stored = anonymous_access(db, endpoint_id, scheme, store=access_store)
     access = core.Access(stored.id, stored.access_revision)
     observation_id = uuid.uuid4().hex
     db.execute(
