@@ -2881,6 +2881,36 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
   </dialog>
 
+  <dialog id="mark-batch" aria-labelledby="mark-batch-title">
+    <div class="dialog-heading">
+      <h2 id="mark-batch-title" data-i18n="batchMarks.title">Review mark changes</h2>
+      <button type="button" class="button light" id="mark-batch-close" data-i18n="common.close">Close</button>
+    </div>
+    <p id="mark-batch-scope"></p>
+    <div class="imp-summary" id="mark-batch-content" hidden>
+      <strong id="mark-batch-caption"></strong>
+      <span id="mark-batch-value"></span>
+    </div>
+    <label id="mark-batch-options" hidden>
+      <span data-i18n="batchMarks.policy">Existing notes</span>
+      <select id="mark-batch-mode">
+        <option value="empty" data-i18n="batchMarks.empty">Fill empty notes only</option>
+        <option value="replace" data-i18n="batchMarks.replace">Replace existing notes too</option>
+      </select>
+    </label>
+    <div class="maint-list" id="mark-batch-counts"></div>
+    <p class="hint" id="mark-batch-status" role="status"></p>
+    <label class="check-label" id="mark-batch-confirmation" hidden>
+      <input type="checkbox" id="mark-batch-authorize"><span id="mark-batch-impact"></span>
+    </label>
+    <div class="button-row">
+      <button type="button" class="button primary" id="mark-batch-apply" disabled data-i18n="batchMarks.apply">Apply changes</button>
+      <button type="button" class="button light" id="mark-batch-retry" data-i18n="batchMarks.retry" hidden>Review again</button>
+      <button type="button" class="button light" id="mark-batch-refresh" data-i18n="results.refresh" hidden>Refresh table</button>
+      <button type="button" class="button light" id="mark-batch-cancel" data-i18n="common.cancel">Cancel</button>
+    </div>
+  </dialog>
+
   <dialog id="check-plan" aria-labelledby="plan-title">
     <div class="dialog-heading">
       <h2 id="plan-title" data-i18n="plan.title">Review check settings</h2>

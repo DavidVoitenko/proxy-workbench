@@ -36,7 +36,9 @@ from .maintenance import clear_runtime, exclusive_lock
 from .reputation import Denylist, normalize_zones
 from . import anonymity
 from . import annotation_transfer
+from . import bulk_marks
 from . import check_plan
+from . import mark_scope
 from .local_network import LocalHTTPServer
 from . import api
 from . import apikeys
@@ -198,6 +200,8 @@ RECOVERABLE_OPS = frozenset({'tag', 'untag', 'note', 'favorite', 'unfavorite', '
 BULK_OPS = frozenset({'recheck', 'export', 'copy', 'tag', 'untag', 'note', 'favorite',
                       'unfavorite', 'exclude', 'include', 'denylist'})
 BULK_SCOPES = frozenset({'page', 'selected', 'all_matching'})
+_INVALID_MARKS = 'Проверьте выборку и параметры пометок.'
+_MARKS_CHANGED = 'Пометки или выборка изменились. Повторите предпросмотр.'
 RESULT_VIEWS = ('fresh', 'stale', 'failed', 'rejected', 'unknown', 'all')
 # A policy rejection is separate from a failed measurement.
 FRESHNESS_FRESH = 'fresh'
@@ -4243,6 +4247,46 @@ class App:
             history = self._write_annotation_edit(original, updated, log, undo, len(edits))
             return dict(counts=counts, history=history)
 
+    def results_marks(self, payload, *, apply=False):
+        """Preview or confirm one field edit against the current Results selection."""
+        if not isinstance(payload, dict):
+            raise ValueError(_INVALID_MARKS)
+        op, scope = payload.get('op'), payload.get('scope')
+        keys = {'op', 'scope', 'scope_digest', 'query'}
+        if scope == 'selected':
+            keys.add('proxies')
+        if op in ('tag', 'untag'):
+            keys.add('tag')
+        elif op == 'note':
+            keys.update(('note', 'note_mode'))
+        elif op not in ('favorite', 'unfavorite'):
+            raise ValueError(_INVALID_MARKS)
+        if apply:
+            keys.add('preview_token')
+        if (payload.keys() != keys or not isinstance(scope, str) or scope not in BULK_SCOPES
+                or not isinstance(payload['query'], dict)
+                or not isinstance(payload['scope_digest'], str) or not payload['scope_digest'].strip()
+                or (scope == 'selected' and not isinstance(payload['proxies'], list))
+                or (apply and not isinstance(payload['preview_token'], str))):
+            raise ValueError(_INVALID_MARKS)
+
+        # Same order as a single-row edit. Resolve the selection again on
+        # apply, including annotation filters, before signing its current values.
+        with self.history.lock, self.annotations.lock:
+            proxies = mark_scope.resolve(self, payload)
+            original = self._annotations_document()
+            counts, token, updated, undo = bulk_marks.plan(self, payload, proxies, original['entries'], apply=apply)
+            if not apply:
+                return dict(counts=counts, preview_token=token)
+            supplied = payload['preview_token']
+            if not supplied.isascii() or not hmac.compare_digest(token, supplied):
+                raise AnnotationChanged(_MARKS_CHANGED)
+            history = None
+            if counts['changed']:
+                history = self._write_annotation_edit(original, updated, self._history_document(),
+                                                      undo, counts['changed'])
+            return dict(counts=counts, history=history)
+
     def _history_document(self):
         """A missing file is empty. Never replace a history that failed to load."""
         try:
@@ -4281,7 +4325,7 @@ class App:
                 return None
             return self.record_history('annotations', f"{undo['op']}: {count}", undo,
                                        count=count, document=log)
-        except (OSError, ValueError):
+        except (OSError, ValueError, TypeError, RecursionError, OverflowError):
             self.annotations.write(original)
             raise
 
@@ -4876,7 +4920,7 @@ class App:
         return dict(stats, latency_samples=n, median_ms=median, p95_ms=p95)
 
     def _analysis_reader(self, conn, profile, now, *, hosting):
-        """Pin the table's local inputs and stream matches without sorting or enrichment."""
+        """Pin the table's local inputs. Only a page needs the table's sort order."""
         cfg = self.profile_config(conn, profile, required=True)
         excluded = self._comparison_exclusions(conn)
         denylist = Denylist.from_file(self.data/'denylist.txt', normalizer=core.normalize)
@@ -4885,11 +4929,11 @@ class App:
         country_of = self._result_country_lookup()
         provider = self.provider_resolver() if hosting else None
 
-        def matches(plan):
+        def matches(plan, *, ordered=False):
             policy = self.result_policy(plan, cfg, denylist=denylist if denylist.rules else None, country_of=country_of)
             if policy.exclude_hosting:
                 policy = dataclasses.replace(policy, hosting_of=lambda proxy: core.is_hosting(proxy, provider))
-            return self._result_matches(conn, plan, policy, None, now=now, excluded=excluded, ordered=False)
+            return self._result_matches(conn, plan, policy, None, now=now, excluded=excluded, ordered=ordered)
 
         return cfg, matches
 
@@ -6965,6 +7009,9 @@ UI_ASSETS = {
 }
 
 
+_MARK_ROUTES = {'/api/results/marks-preview': False, '/api/results/marks-apply': True}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = f'{PRODUCT_ID}/{PRODUCT_VERSION}'
 
@@ -7329,8 +7376,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(400, _invalid_plan())
         return self.respond(200, result)
 
-    def _review_request(self, path):
-        # A duplicate collection must never silently widen a request to all addresses.
+    def _strict_post(self, path):
+        # A duplicate field must never silently change the requested scope or edit.
         def unique_object(pairs):
             obj = dict(pairs)
             if len(obj) != len(pairs):
@@ -7349,9 +7396,21 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             if path == '/api/check-plan':
                 return self.respond(400, _invalid_plan())
+            if path in _MARK_ROUTES:
+                return self.respond(400, dict(error=_INVALID_MARKS))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
         if path == '/api/check-plan':
             return self._check_plan(payload)
+        if path in _MARK_ROUTES:
+            try:
+                result = self.app.results_marks(payload, apply=_MARK_ROUTES[path])
+            except (AnnotationChanged, mark_scope.ScopeChanged):
+                return self.respond(409, dict(code='marks_changed', error=_MARKS_CHANGED))
+            except (ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError, OverflowError):
+                return self.respond(400, dict(error=_INVALID_MARKS))
+            except (OSError, sqlite3.Error, schema.DbError):
+                return self.respond(500, dict(error='Не удалось прочитать результаты или сохранить пометки и историю.'))
+            return self.respond(200, result)
         try:
             result = quality.changes(self.app, payload)
         except quality.InvalidSelection as exc:
@@ -7368,8 +7427,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             path = urlsplit(self.path).path
-            if path in ('/api/quality/changes', '/api/check-plan'):
-                return self._review_request(path)
+            if path in ('/api/quality/changes', '/api/check-plan') or path in _MARK_ROUTES:
+                return self._strict_post(path)
             length = int(self.headers.get('Content-Length', '0'))
             if not 0 < length <= MAX_BODY:
                 self.close_connection = True

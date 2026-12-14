@@ -8688,6 +8688,19 @@ td.empty {
 #result-table .country-match { display: block; font-size: 11px; line-height: 1.4; color: var(--muted); }
 #result-table .country-match.unverified { color: var(--warning, var(--ink)); }
 
+#mark-batch { width: min(94vw, 580px); overflow-wrap: anywhere; }
+#mark-batch [hidden], #mark-batch-counts:empty { display: none !important; }
+#mark-batch > * { flex-shrink: 0; }
+#mark-batch .button-row { gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+#mark-batch-scope { margin: 0 0 10px; }
+#mark-batch-options { margin-top: 10px; display: block; }
+#mark-batch-mode { width: 100%; }
+#mark-batch-value { white-space: pre-wrap; max-height: 16vh; overflow-y: auto; }
+#mark-batch-counts strong { font-variant-numeric: tabular-nums; }
+#mark-batch-confirmation { display: flex; gap: 8px; align-items: start; white-space: normal; }
+#mark-batch-confirmation input { flex-shrink: 0; }
+#mark-batch .button { white-space: normal; min-width: 0; }
+
 #threshold-explorer { margin-top: 10px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 #threshold-explorer > summary { font-weight: 600; }
 #threshold-explorer #threshold-value { display: block; font-size: 13px; font-weight: 600; }

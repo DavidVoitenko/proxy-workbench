@@ -954,14 +954,22 @@ process.stdout.write(JSON.stringify({kept, after: selectedProxies.size, toasts: 
 resultState.digest = 'digest-1';
 resultState.scope = 'all_matching';
 selectedProxies.add('http://11.0.0.1:8080');
-globalThis.__api = async (path, body) => { globalThis.__body = body; return {count: body.query ? 1 : 0, text: ''}; };
+const requests=[];
+globalThis.__api = async (path,body) => {
+  requests.push({path,body});
+  return {counts:{rows:1,addresses:1,changed:1,unchanged:0},preview_token:'valid'};
+};
 const baseLookup = globalThis.__lookup;
-globalThis.__lookup = id => (id === 'bulk-tag-input' ? {value: 'fast'} : baseLookup(id));
-globalThis.navigator = {clipboard: {writeText: async () => {}}};
+const review={};
+globalThis.__lookup = id => id.startsWith('mark-batch') ?
+  (review[id]??={showModal(){this.open=true;},focus(){}}) :
+  (id === 'bulk-tag-input' ? {value: 'fast'} : baseLookup(id));
 await bulkAction('tag');
-process.stdout.write(JSON.stringify(globalThis.__body));
+process.stdout.write(JSON.stringify(requests));
 """, self.harness())
-        body = json.loads(out)
+        request, = json.loads(out)
+        self.assertEqual(request['path'], '/api/results/marks-preview')
+        body = request['body']
         self.assertEqual(body['scope'], 'all_matching')
         self.assertEqual(body['scope_digest'], 'digest-1')
         self.assertEqual(body['tag'], 'fast')

@@ -1014,6 +1014,32 @@ const messages = {
     'countryRule.match.both': 'Both match',
     'countryRule.match.unverified': 'Unverified',
     'countryRule.match.needs_measurement': 'Needs measurement',
+    'batchMarks.title': 'Review mark changes',
+    'batchMarks.policy': 'Existing notes',
+    'batchMarks.empty': 'Fill empty notes only',
+    'batchMarks.replace': 'Replace existing notes too',
+    'batchMarks.apply': 'Apply changes',
+    'batchMarks.applyCount': 'Apply to {count} addresses',
+    'batchMarks.retry': 'Review again',
+    'batchMarks.clear': 'Clear notes',
+    'batchMarks.newNote': 'New note',
+    'batchMarks.rows': 'Rows in scope',
+    'batchMarks.addresses': 'Distinct addresses',
+    'batchMarks.changed': 'Addresses to change',
+    'batchMarks.unchanged': 'Unchanged',
+    'batchMarks.created_notes': 'Notes added',
+    'batchMarks.overwritten_notes': 'Notes replaced',
+    'batchMarks.cleared_notes': 'Notes cleared',
+    'batchMarks.protected_notes': 'Existing notes kept',
+    'batchMarks.ready': 'Each address is edited once. Undo the whole change from Action history.',
+    'batchMarks.noop': 'Nothing would change.',
+    'batchMarks.confirmClear': 'Clear {count} existing notes',
+    'batchMarks.confirmReplace': 'Replace {count} existing notes',
+    'batchMarks.conflict': 'The selection or marks changed. Preview again or refresh the table.',
+    'batchMarks.invalid': 'Check your selection and text. Tags must be one line of up to 40 characters. Notes are limited to 2,000 characters.',
+    'batchMarks.failed': 'Could not confirm the changes. Refresh the table before retrying.',
+    'batchMarks.saving': 'Saving marks…',
+    'batchMarks.done': 'Addresses changed · {count}',
     'limits.title': 'What if the success threshold changed?',
     'limits.help': 'This fixed selection keeps the same measurements. Only the success rule per service is evaluated. No other filters, settings or checks are changed.',
     'limits.unavailable': 'The number of attempts is missing or unsupported for this profile.',
@@ -2962,6 +2988,32 @@ const messages = {
     'countryRule.match.both': 'Оба совпадают',
     'countryRule.match.unverified': 'Не подтверждено',
     'countryRule.match.needs_measurement': 'Нужен замер',
+    'batchMarks.title': 'Проверка изменений пометок',
+    'batchMarks.policy': 'Существующие заметки',
+    'batchMarks.empty': 'Заполнить только пустые',
+    'batchMarks.replace': 'Заменить и непустые заметки',
+    'batchMarks.apply': 'Применить изменения',
+    'batchMarks.applyCount': 'Применить · {count}',
+    'batchMarks.retry': 'Проверить заново',
+    'batchMarks.clear': 'Очистить заметки',
+    'batchMarks.newNote': 'Новая заметка',
+    'batchMarks.rows': 'Строк в выборке',
+    'batchMarks.addresses': 'Уникальных адресов',
+    'batchMarks.changed': 'Будут изменены',
+    'batchMarks.unchanged': 'Без изменений',
+    'batchMarks.created_notes': 'Новых заметок',
+    'batchMarks.overwritten_notes': 'Заменяемых заметок',
+    'batchMarks.cleared_notes': 'Удаляемых заметок',
+    'batchMarks.protected_notes': 'Останутся без замены',
+    'batchMarks.ready': 'Каждый адрес изменится один раз, даже если у него несколько замеров. Правку можно отменить целиком в истории действий.',
+    'batchMarks.noop': 'Правка ничего не изменит.',
+    'batchMarks.confirmClear': 'Подтверждаю очистку заметок — {count}',
+    'batchMarks.confirmReplace': 'Подтверждаю замену заметок — {count}',
+    'batchMarks.conflict': 'Выборка или пометки изменились. Повторите предпросмотр или обновите таблицу.',
+    'batchMarks.invalid': 'Проверьте выборку и текст. Тег должен занимать одну строку до 40 символов, заметка — до 2 000 символов.',
+    'batchMarks.failed': 'Не удалось подтвердить изменения. Обновите таблицу перед повторной попыткой.',
+    'batchMarks.saving': 'Сохраняем пометки…',
+    'batchMarks.done': 'Изменено адресов — {count}',
     'limits.title': 'Что изменит другой порог успешности?',
     'limits.help': 'Используем одну выборку замеров и проверяем только число успехов на каждый сервис. Настройки и фильтры не меняются. Новых запросов к сервисам нет.',
     'limits.unavailable': 'В профиле не указано число попыток или оно вне поддерживаемого диапазона.',
@@ -10312,6 +10364,125 @@ function renderRowMarks(row) {
   return bits.join('');
 }
 
+let markReviewRequest = 0;
+
+async function reviewBulkMarks(body) {
+  const panel = $('mark-batch');
+  if (panel.open) return;
+  const mode = $('mark-batch-mode'), status = $('mark-batch-status'), summary = $('mark-batch-counts');
+  const confirm = $('mark-batch-confirmation'), allow = $('mark-batch-authorize');
+  const apply = $('mark-batch-apply'), retry = $('mark-batch-retry'), refresh = $('mark-batch-refresh');
+  const close = $('mark-batch-close'), cancel = $('mark-batch-cancel');
+  const note = body.op === 'note', tag = ['tag','untag'].includes(body.op);
+  const input = note ? $('bulk-note-input') : tag ? $('bulk-tag-input') : null;
+  const original = input?.value;
+  const scope = body.scope === 'all_matching' ? 'scope.allMatching' : 'scope.' + body.scope;
+  const action = note && !body.note ? 'batchMarks.clear' : 'results.' + body.op;
+  let plan = null, saving = false;
+  const active = request => request === markReviewRequest && panel.open;
+  const sameScope = () => resultState.digest === body.scope_digest && resultState.scope === body.scope &&
+    (body.scope !== 'page' || offset === body.query.offset) &&
+    (body.scope !== 'selected' || (selectedProxies.size === body.proxies.length &&
+      body.proxies.every(proxy => selectedProxies.has(proxy))));
+
+  function reset() {
+    plan = null;
+    allow.checked = false;
+    apply.textContent = t('batchMarks.apply');
+    apply.disabled = confirm.hidden = retry.hidden = refresh.hidden = true;
+    summary.innerHTML = '';
+    $('mark-batch-impact').textContent = '';
+  }
+  function failed(error) {
+    reset();
+    const stale = error.status === 409;
+    const same = sameScope();
+    retry.hidden = !same;
+    refresh.hidden = !stale && error.status === 400;
+    status.textContent = t(stale ? 'batchMarks.conflict' : error.status === 400 ? 'batchMarks.invalid' : 'batchMarks.failed');
+  }
+
+  async function preview() {
+    if (saving || !panel.open) return;
+    const request = ++markReviewRequest;
+    reset();
+    if (!sameScope()) { failed({status:409}); return; }
+    status.textContent = t('activity.loading');
+    const proposed = note ? {...body,note_mode:body.note ? mode.value : 'replace'} : body;
+    try {
+      const result = await api('/api/results/marks-preview',proposed);
+      if (!active(request)) return;
+      if (!sameScope()) { failed({status:409}); return; }
+      const c = result.counts;
+      if (!result.preview_token || !Number.isSafeInteger(c.changed) || c.changed < 0 ||
+          c.changed + c.unchanged !== c.addresses || c.addresses > c.rows) throw new Error();
+      const names = ['rows','addresses','changed','unchanged'];
+      if (note) names.push('created_notes','overwritten_notes','cleared_notes','protected_notes');
+      summary.innerHTML = names.filter(key => !key.endsWith('_notes') || c[key] > 0).map(key =>
+        `<div class="maint-row"><span>${esc(t('batchMarks.' + key))}</span><strong>${fmt(c[key])}</strong></div>`).join('');
+      status.textContent = t(c.changed ? 'batchMarks.ready' : 'batchMarks.noop');
+      if (!c.changed) return;
+      if (note && (c.overwritten_notes || c.cleared_notes)) {
+        confirm.hidden = false;
+        $('mark-batch-impact').textContent = t(c.cleared_notes ? 'batchMarks.confirmClear' : 'batchMarks.confirmReplace',
+          {count:fmt(c.cleared_notes || c.overwritten_notes)});
+      }
+      plan = {...proposed,preview_token:result.preview_token};
+      apply.textContent = t('batchMarks.applyCount',{count:fmt(c.changed)});
+      apply.disabled = !confirm.hidden;
+    } catch (error) {
+      if (active(request)) failed(error);
+    }
+  }
+
+  async function submit() {
+    if (!plan || saving || !panel.open || apply.disabled || (!confirm.hidden && !allow.checked)) return;
+    if (!sameScope()) { failed({status:409}); return; }
+    const request = ++markReviewRequest;
+    const confirmed = plan;
+    plan = null;
+    saving = close.disabled = cancel.disabled = apply.disabled = mode.disabled = allow.disabled = true;
+    status.textContent = t('batchMarks.saving');
+    try {
+      const result = await api('/api/results/marks-apply',confirmed);
+      if (result.history) pushHistory(result.history);
+      if (input && input.value === original) input.value = '';
+      if (active(request)) panel.close();
+      toast(t('batchMarks.done',{count:fmt(result.counts.changed)}));
+      loadResults();
+    } catch (error) {
+      if (active(request)) failed(error);
+    } finally {
+      saving = close.disabled = cancel.disabled = mode.disabled = allow.disabled = false;
+    }
+  }
+
+  $('mark-batch-scope').textContent = t(action) + ' · ' + t(scope);
+  $('mark-batch-content').hidden = !(tag || (note && body.note));
+  $('mark-batch-caption').textContent = t(note ? 'batchMarks.newNote' : 'results.tagInput');
+  $('mark-batch-value').textContent = body.note || body.tag || '';
+  $('mark-batch-options').hidden = !note || !body.note;
+  mode.value = 'empty';
+  mode.onchange = retry.onclick = preview;
+  allow.onchange = () => { apply.disabled = saving || !plan || (!confirm.hidden && !allow.checked); };
+  apply.onclick = submit;
+  close.onclick = cancel.onclick = () => { if (!saving) panel.close(); };
+  refresh.onclick = () => { if (!saving) { panel.close(); return loadResults(); } };
+  panel.oncancel = event => { if (saving) event.preventDefault(); };
+  panel.onclose = () => {
+    if (panel.open) return;
+    ++markReviewRequest;
+    reset();
+    mode.onchange = allow.onchange = apply.onclick = retry.onclick = null;
+    refresh.onclick = close.onclick = cancel.onclick = panel.oncancel = panel.onclose = null;
+    $('mark-batch-value').textContent = status.textContent = '';
+  };
+  panel.showModal();
+  panel.scrollTop = 0;
+  cancel.focus();
+  return preview();
+}
+
 async function bulkAction(op, extra={}) {
   if (resultState.loading || !resultState.digest) return;
   const query = resultQuery();
@@ -10339,9 +10510,17 @@ async function bulkAction(op, extra={}) {
       return;
     }
   }
-  if (!body.proxies && scope === 'selected' && !selectedProxies.size) {
+  if (scope === 'selected' && !body.proxies?.length) {
     toast(t('results.scope') + ': ' + t('scope.selected'), true);
     return;
+  }
+  if (['tag','untag','note','favorite','unfavorite'].includes(op)) {
+    if ((op === 'tag' || op === 'untag') && !body.tag) {
+      $('bulk-tag-input')?.focus();
+      toast(t('results.tagInput'),true);
+      return;
+    }
+    return reviewBulkMarks(body);
   }
   const busyBtn = extra.button || null;
   if (busyBtn) busyBtn.disabled = true;
@@ -10354,10 +10533,6 @@ async function bulkAction(op, extra={}) {
       toast(t('results.bulkDone', {op: op, count: fmt(res.count || 0)}));
     }
     if (res.history) pushHistory(res.history);
-    if (op === 'tag' || op === 'untag' || op === 'note' || op === 'favorite' || op === 'unfavorite') {
-      const input = (op === 'tag' || op === 'untag') ? $('bulk-tag-input') : (op === 'note' ? $('bulk-note-input') : null);
-      if (input) input.value = '';
-    }
     loadResults();
   } catch (error) {
     toast(error.message || t('toast.scopeChanged'), true);
