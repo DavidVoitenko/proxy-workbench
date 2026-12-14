@@ -871,6 +871,17 @@ const messages = {
     'view.failed': 'Failed',
     'view.unknown': 'Unknown time',
     'view.all': 'All rows',
+    'countryRule.title': 'Country matching',
+    'countryRule.endpoint': 'Endpoint address',
+    'countryRule.exclude': 'Exclude unknowns',
+    'countryRule.flag': 'Keep and flag for measurement',
+    'countryRule.defaults': 'Restore country defaults',
+    'countryRule.help': 'Select countries above. Rows show endpoint → exit. The country summary groups by endpoint. Choosing a country in that summary restores the default rules. No new checks run.',
+    'countryRule.match.endpoint': 'Endpoint match',
+    'countryRule.match.exit': 'Exit match',
+    'countryRule.match.both': 'Both match',
+    'countryRule.match.unverified': 'Unverified',
+    'countryRule.match.needs_measurement': 'Needs measurement',
     'targetHealth.title': 'Service diagnostics',
     'targetHealth.help': 'Review attempts from all pages without sending new requests to services.',
     'targetHealth.mode': 'Measurements to include',
@@ -2655,6 +2666,17 @@ const messages = {
     'view.failed': 'Ошибки',
     'view.unknown': 'Время неизвестно',
     'view.all': 'Все строки',
+    'countryRule.title': 'Как определять страну',
+    'countryRule.endpoint': 'Адрес прокси',
+    'countryRule.exclude': 'Исключать неизвестные',
+    'countryRule.flag': 'Оставлять с пометкой «Нужен замер»',
+    'countryRule.defaults': 'Вернуть стандартные правила',
+    'countryRule.help': 'Выберите страны в фильтре выше. В строках показаны адрес прокси и через стрелку — выход. Сводка группирует по стране адреса. Выбор страны из сводки вернёт стандартные правила. Новые проверки не запускаются.',
+    'countryRule.match.endpoint': 'По адресу',
+    'countryRule.match.exit': 'По выходу',
+    'countryRule.match.both': 'Оба совпадают',
+    'countryRule.match.unverified': 'Не подтверждено',
+    'countryRule.match.needs_measurement': 'Нужен замер',
     'targetHealth.title': 'Диагностика сервисов',
     'targetHealth.help': 'Анализ попыток со всех страниц без новых обращений к сервисам.',
     'targetHealth.mode': 'Какие замеры учитывать',
@@ -5497,6 +5519,7 @@ async function start(action, selection=null) {
       value.protocol = $('result-protocol') ? $('result-protocol').value : 'all';
       value.max_latency = Number($('result-max-latency') ? $('result-max-latency').value : 0) || 0;
       value.countries = $('result-country') ? $('result-country').value : '';
+      if (value.countries) Object.assign(request, resultState.countryRules);
       request.q = $('result-search') ? $('result-search').value.trim() : '';
       request.quick = activeQuickFilter();
       request.hosting = resultHostingFilter();
@@ -6740,7 +6763,7 @@ function changeResultFilter(action) {
       button.classList.toggle('active', button.dataset.filter === nextChip);
     });
   }
-  resultState.countryRules = savedCountryRules(next.country_basis, next.country_unknown);
+  setCountryRules(next.country_basis, next.country_unknown);
   resultState.view = next.view;
   offset = next.offset;
   if (action !== 'undo') previousResultFilters = {query:before, chip, context:filterContext(resultData)};
@@ -6857,6 +6880,9 @@ function renderCountryDistribution(data) {
   const clear = $('region-clear');
   clear.disabled = !picker.value.trim();
   const selectCountry = code => {
+    if (code && (resultState.countryRules?.country_basis || resultState.countryRules?.country_unknown)) {
+      setCountryRules('endpoint', 'exclude');
+    }
     picker.value = code;
     resultCountryComboboxInstance?.syncFromInput();
     offset = 0;
@@ -6994,7 +7020,7 @@ function renderResults(data) {
       <td data-col="col-uptime">${esc(checkRatio(row.history))}</td>
       <td data-col="col-cleanliness">${reputationBadge(row)}</td>
       <td data-col="col-anonymity">${anonymityBadge(row)}</td>
-      <td class="country" data-col="col-country" title="${esc(row.anonymity && row.anonymity.exit_ip ? t('results.exitIp', {ip:row.anonymity.exit_ip}) : '')}"><span class="country-flag">${flag}</span> ${esc(countryLabel(row))}</td>
+      <td class="country" data-col="col-country" title="${esc(row.anonymity && row.anonymity.exit_ip ? t('results.exitIp', {ip:row.anonymity.exit_ip}) : '')}"><span class="country-flag">${flag}</span> ${esc(countryLabel(row))}${countryMatchLabel(row)}</td>
       <td class="provider" data-col="col-provider" title="${esc(row.provider ? `AS${row.provider.asn} ${row.provider.org}` : '')}">${providerCell(row)}</td>
       <td class="td-age" data-col="col-age">${ageCell(row)}</td>
       <td class="td-actions" data-col="col-actions">
@@ -9066,6 +9092,35 @@ function savedCountryRules(basis, unknown) {
   return rules;
 }
 
+function setCountryRules(basis, unknown) {
+  const rules = resultState.countryRules = savedCountryRules(basis, unknown);
+  const source = $('result-country-basis'), missing = $('result-country-unknown');
+  if (source) source.value = rules.country_basis || 'endpoint';
+  if (missing) missing.value = rules.country_unknown || 'exclude';
+  if ($('country-rule-defaults')) $('country-rule-defaults').disabled = !Object.keys(rules).length;
+}
+
+function setupCountryRules() {
+  const source = $('result-country-basis'), missing = $('result-country-unknown');
+  if (!source || !missing) return;
+  const apply = (basis, unknown) => {
+    setCountryRules(basis, unknown);
+    clearTimeout(searchTimer);
+    offset = 0;
+    return loadResults();
+  };
+  source.onchange = missing.onchange = () => apply(source.value, missing.value);
+  $('country-rule-defaults').onclick = () => apply('endpoint', 'exclude');
+  setCountryRules('endpoint', 'exclude');
+}
+
+function countryMatchLabel(row) {
+  const key = row.country_match;
+  if (!['endpoint','exit','both','unverified','needs_measurement'].includes(key)) return '';
+  const uncertain = key === 'unverified' || key === 'needs_measurement';
+  return `<span class="country-match${uncertain ? ' unverified' : ''}">${esc(t('countryRule.match.' + key))}</span>`;
+}
+
 function personalResultFilters() {
   const personal = {};
   const mark = $('result-mark')?.value || '';
@@ -9762,7 +9817,7 @@ function applySavedView(view) {
   document.querySelectorAll('#results-filter-chips .filter-chip').forEach(button => {
     button.classList.toggle('active', button.dataset.filter === chip);
   });
-  resultState.countryRules = savedCountryRules(value('country_basis'), value('country_unknown'));
+  setCountryRules(value('country_basis'), value('country_unknown'));
   resultState.view = value('view', 'fresh');
   if (Array.isArray(view.columns) && view.columns.length) applyColumns(view.columns);
   clearTimeout(searchTimer);
@@ -14220,6 +14275,7 @@ try { setupEnhancedListeners(); } catch (e) { console.error(e); }
 try { setupActionLog(); } catch (e) { console.error(e); }
 try { setupMarkEditor(); } catch (e) { console.error(e); }
 try { setupPersonalFilters(); } catch (e) { console.error(e); }
+try { setupCountryRules(); } catch (e) { console.error(e); }
 try { setupTargetHealth(); } catch (e) { console.error(e); }
 try { setupResultList(); } catch (e) { console.error(e); }
 try { setupImportHistory(); } catch (e) { console.error(e); }

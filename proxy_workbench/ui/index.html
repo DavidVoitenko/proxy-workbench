@@ -992,6 +992,35 @@
         </div>
       </div>
 
+      <details class="advanced-accordion" id="country-rules">
+        <summary data-i18n="countryRule.title">Country matching</summary>
+        <div class="accordion-content">
+          <div class="field-grid" id="country-rule-fields">
+            <label>
+              <span data-i18n="viewEdit.basis">Country based on</span>
+              <select id="result-country-basis">
+                <option value="endpoint" data-i18n="countryRule.endpoint">Endpoint address</option>
+                <option value="exit" data-i18n="viewEdit.exit">Exit address</option>
+                <option value="either" data-i18n="viewEdit.either">Endpoint or exit</option>
+              </select>
+            </label>
+            <label>
+              <span data-i18n="viewEdit.unknown">Unknown country</span>
+              <select id="result-country-unknown">
+                <option value="exclude" data-i18n="countryRule.exclude">Exclude</option>
+                <option value="include_unverified" data-i18n="viewEdit.include_unverified">Include unverified</option>
+                <option value="require_measurement" data-i18n="countryRule.flag">Keep and flag for measurement</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint" data-i18n="countryRule.help">Select countries in the results toolbar. Rows show endpoint → exit. The country summary always groups by endpoint. No new checks are run.</p>
+          <div class="button-row">
+            <button type="button" class="button light chip" id="country-rule-defaults" data-i18n="countryRule.defaults">Restore country defaults</button>
+          </div>
+        </div>
+      </details>
+
+
       <details class="advanced-accordion" id="personal-filters">
         <summary data-i18n="personal.title">Favorites, tags and notes</summary>
         <div class="accordion-content">

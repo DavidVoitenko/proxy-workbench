@@ -619,6 +619,23 @@ class _Publication:
         return report
 
 
+def _snapshot_country_filter(status):
+    """Older snapshots record an endpoint-only include list in their scope."""
+    if 'country_filter' not in status:
+        return None
+    rule = status['country_filter']
+    if (not isinstance(rule, dict) or rule.keys() != {'basis', 'unknown', 'exclude'}
+            or not isinstance(rule['exclude'], list)
+            or not isinstance(status.get('scope'), dict)
+            or not isinstance(status['scope'].get('countries'), list)):
+        raise ValueError('Некорректный фильтр стран в снимке.')
+    included = status['scope']['countries']
+    if any(not isinstance(code, str) or not re.fullmatch('[A-Z]{2}', code)
+           for code in included + rule['exclude']):
+        raise ValueError('Некорректный код страны в снимке.')
+    return core.country_criterion(included, rule['exclude'], rule['basis'], rule['unknown'])
+
+
 def read_snapshot(data, *, now=None):
     """Read the current generation once; never take the exclusive data lock."""
     exports = Path(data)/'exports'
@@ -642,6 +659,11 @@ def read_snapshot(data, *, now=None):
         if status.get('generation') not in (None, generation):
             return Snapshot(SNAPSHOT_BROKEN, generation=generation, directory=exports,
                             detail='generation_mismatch')
+        try:
+            _snapshot_country_filter(status)
+        except ValueError:
+            return Snapshot(SNAPSHOT_BROKEN, generation=generation, directory=exports,
+                            detail='generation_malformed')
         return Snapshot(SNAPSHOT_OK, generation=generation, rows=rows, status=status, directory=exports)
     if (exports/'current.json').exists():
         # A broken pointer must not expose legacy files or unrelated DB rows.
@@ -653,7 +675,11 @@ def read_snapshot(data, *, now=None):
             status = read_json(exports/'status.json', {})
         except (OSError, UnicodeError, ValueError):
             return Snapshot(SNAPSHOT_BROKEN, directory=exports, detail='legacy_unreadable')
-        if not isinstance(rows, list):
+        if not isinstance(rows, list) or not isinstance(status, dict):
+            return Snapshot(SNAPSHOT_BROKEN, directory=exports, detail='legacy_malformed')
+        try:
+            _snapshot_country_filter(status)
+        except ValueError:
             return Snapshot(SNAPSHOT_BROKEN, directory=exports, detail='legacy_malformed')
         return Snapshot(SNAPSHOT_LEGACY, rows=rows, status=status, directory=exports)
     if (exports/'generations').is_dir():
@@ -1987,6 +2013,7 @@ class App:
                                 strict=bool(((status or {}).get('reputation') or {}).get('strict')),
                                 protocol=protocol if protocol in core.PROTOCOLS else None,
                                 countries=countries,
+                                country_criterion=_snapshot_country_filter(status or {}),
                                 exclude_hosting=bool(scope.get('exclude_hosting')),
                                 max_latency_ms=(float(scope['max_latency'])
                                                 if isinstance(scope.get('max_latency'), (int, float)) else None),
@@ -2210,6 +2237,10 @@ class App:
                 export_quick = payload.get('quick', '')
                 if export_quick not in ('', 'clean', 'speed', 'http'):
                     raise ValueError('Неверный быстрый фильтр экспорта.')
+                export_basis = payload.get('country_basis', 'endpoint')
+                export_unknown = payload.get('country_unknown', 'exclude')
+                if export_basis not in COUNTRY_BASES or export_unknown not in COUNTRY_UNKNOWNS:
+                    raise ValueError('Проверьте правила отбора по стране.')
                 try:
                     active_profile = (self.data/'last-profile.txt').read_text(encoding='utf-8').strip()
                 except (OSError, UnicodeError):
@@ -2291,6 +2322,10 @@ class App:
                     command.extend(['--export-hosting', export_hosting])
                 if 'quick' in payload:
                     command.extend(['--export-quick', export_quick])
+                if export_basis != 'endpoint':
+                    command.extend(['--country-basis', export_basis])
+                if export_unknown != 'exclude':
+                    command.extend(['--country-unknown', export_unknown])
             for key in ('attempts', 'timeout', 'connect_timeout', 'workers', 'rate', 'max_bytes', 'source_timeout',
                         'min_success', 'top', 'sort', 'min_anonymity', 'protocol', 'max_latency', 'want', 'watch', 'prefilter'):
                 command.extend(['--'+key.replace('_', '-'), str(settings[key])])
@@ -3166,22 +3201,28 @@ class App:
     def provider_resolver(self):
         return core.provider_resolver(self.asn())
 
-    def result_policy(self, plan, cfg, *, denylist, geo=_MISSING):
+    def _result_country_lookup(self, geo=_MISSING):
+        """Bounded per-read cache, including misses for repeated exit IPs."""
+        from functools import lru_cache
+        if geo is _MISSING:
+            geo = self.geo()
+        return lru_cache(maxsize=4096)(geo.country_of) if geo else None
+
+    def result_policy(self, plan, cfg, *, denylist, geo=_MISSING, country_of=_MISSING):
         """The admission policy of this read, assembled in one place."""
         reputation = cfg.get('reputation', {}) if isinstance(cfg, dict) else {}
         strict = bool(reputation.get('strict', False))
         if not (cfg or {}).get('anonymity'):
             plan = dict(plan, min_anonymity='any')
         max_age = self.status_max_age(plan['status']) if plan.get('status') else admission.DEFAULT_MAX_AGE_SECONDS
-        if geo is _MISSING:
-            geo = self.geo()
-        # The country half is the ``geo.CountryCriterion`` the export already
-        # applies, not the legacy ``countries=`` shortcut.  The shortcut is an
-        # include-only set that cannot say "not this country", cannot compare an
-        # exit country and drops an unknown one without saying so -- so the
-        # table and an export of the same rows could disagree about one filter.
-        # Behaviour is unchanged for the picker the page has: an include list
-        # with ``unknown='exclude'`` keeps exactly what it kept before.
+        if country_of is _MISSING:
+            country_of = self._result_country_lookup(geo)
+
+        def exit_country_of(address):
+            # Admission supplies a raw judge address. Reuse the local adapter
+            # that formats both IPv4 and bracketed IPv6 for the country DB.
+            return core.exit_country({'anonymity': {'exit_ip': address}}, country_of)
+
         return admission.Policy(max_age_seconds=max_age, min_success=max(plan['min_success'], 1e-9),
                                 min_anonymity=plan['min_anonymity'], strict=strict,
                                 protocol=plan['protocol'],
@@ -3195,7 +3236,7 @@ class App:
                                 allow_missing_identity=True,
                                 deny_match=(denylist.match if denylist else None),
                                 protocol_of=core.proxy_protocol,
-                                country_of=geo.country_of if geo else None,
+                                country_of=country_of, exit_country_of=exit_country_of,
                                 hosting_of=(lambda proxy: core.is_hosting(proxy, self.provider_resolver())))
 
     def status_max_age(self, status):
@@ -3283,6 +3324,9 @@ class App:
                                                core.listed_counts(conn), source_keys, plan['min_success'])
             seen = 0
             stop = None if limit is None else offset + limit
+            criterion = policy.country_criterion
+            endpoint_checked = criterion.active and criterion.basis != 'exit'
+            exit_checked = criterion.active and criterion.basis != 'endpoint'
 
             def candidates():
                 nonlocal seen
@@ -3299,7 +3343,8 @@ class App:
                     if regions is not None:
                         # The active view is already applied, the page is not.
                         # Keep the original country value for the table itself.
-                        country = row['country'] = core.row_country(row, policy.country_of)
+                        country = row['country'] if endpoint_checked else core.row_country(row, policy.country_of)
+                        row['country'] = country
                         code = self.region_code(country)
                         if code not in regions:
                             regions[code] = dict(country=code, total=0, fresh=0, stale=0,
@@ -3313,7 +3358,8 @@ class App:
                     if current_file:
                         # Project before sorting to avoid holding full payloads,
                         # samples and user annotations across the entire scope.
-                        row = dict(proxy=row['proxy'], country=self.region_code(core.row_country(row, policy.country_of)),
+                        country = row['country'] if endpoint_checked else core.row_country(row, policy.country_of)
+                        row = dict(proxy=row['proxy'], country=self.region_code(country),
                                    checked_at=verdict.checked_at, valid_until=verdict.valid_until,
                                    latency_ms=row.get('latency_ms'),
                                    min_target_reliability=row.get('min_target_reliability'),
@@ -3353,9 +3399,13 @@ class App:
                 proxy = summary.get('proxy', '')
                 summary.update(verdict.as_dict())
                 summary['freshness'] = bucket
-                if regions is None:
+                if regions is None and not endpoint_checked:
                     summary['country'] = core.row_country(summary, policy.country_of)
-                summary['exit_country'] = core.exit_country(summary, policy.country_of)
+                if not exit_checked:
+                    resolved = policy.exit_country_of(admission.exit_address_of_row(summary))
+                    summary['exit_country'] = self.region_code(resolved) or self.region_code(summary.get('exit_country'))
+                if not criterion.active:
+                    summary.pop('country_match', None)
                 summary['source_keys'] = list(dict.fromkeys(source_keys.get(proxy, ())))
                 summary['provider'] = provider_of(proxy) if provider_of else None
                 annotation = entries.get(proxy) or {}
@@ -3387,6 +3437,10 @@ class App:
             }
         if now is None:
             now = time.time()
+        # The country decision must precede freshness, including for failed
+        # and expired rows. Admission then only needs the remaining checks.
+        remaining = (dataclasses.replace(policy, country_criterion=None, countries=frozenset())
+                     if policy.country_criterion.active else policy)
         # Preserve the fresh view's SQL predicate (including legacy rows
         # without min_target_reliability) without discarding other tabs' rows.
         eligibility_sql = '1'
@@ -3447,9 +3501,9 @@ class App:
                     if hidden is not None:
                         hidden[missed] += 1
                     continue
-            if not self.matches_filters(plan, row, policy, hidden):
+            if not self.matches_filters(plan, row, policy, hidden, now=now):
                 continue
-            verdict = admission.admit(row, scope, access, policy, now, published_at=status.get('generated_at'))
+            verdict = admission.admit(row, scope, access, remaining, now, published_at=status.get('generated_at'))
             bucket = freshness_of(verdict, row)
             if filter_stats is not None and bucket == FRESHNESS_REJECTED:
                 # Only the actual first policy rejection counts. Failed, stale
@@ -3466,7 +3520,7 @@ class App:
         code = country.strip().upper() if isinstance(country, str) and country.isascii() else ''
         return code if geoip.COUNTRY_CODE.fullmatch(code) else None
 
-    def matches_filters(self, plan, row, policy, hidden=None):
+    def matches_filters(self, plan, row, policy, hidden=None, *, now=None):
         """Apply shared filters in order, optionally counting only the first miss."""
         proxy = row.get('proxy', '')
         if plan['search'] and plan['search'] not in proxy.lower():
@@ -3488,13 +3542,26 @@ class App:
             if hidden is not None:
                 hidden['quick'] += 1
             return False
-        if plan['countries']:
-            country = self.region_code(core.row_country(row, policy.country_of))
-            if country not in plan['countries']:
+        criterion = policy.country_criterion
+        if criterion.active:
+            decision, endpoint, observed = admission.country_verdict(row, policy, now)
+            if not decision.matched:
                 if hidden is not None:
                     hidden['country'] += 1
                 return False
-            row['country'] = country
+            if criterion.basis != 'exit':
+                row['country'] = endpoint
+            if criterion.basis != 'endpoint':
+                row['exit_country'] = observed
+            if decision.unknown:
+                row['country_match'] = 'needs_measurement' if decision.needs_measurement else 'unverified'
+            elif criterion.basis == 'either':
+                if endpoint in criterion.include and observed in criterion.include:
+                    row['country_match'] = 'both'
+                else:
+                    row['country_match'] = 'endpoint' if endpoint in criterion.include else 'exit'
+            else:
+                row['country_match'] = criterion.basis
         return True
 
     def source_keys(self, conn, profile=None, *, proxies=None):
@@ -4654,11 +4721,11 @@ class App:
         denylist = Denylist.from_file(self.data/'denylist.txt', normalizer=core.normalize)
         if denylist.error:
             raise ViewManagementError('snapshot_unavailable')
-        geo = self.geo()
+        country_of = self._result_country_lookup()
         provider = self.provider_resolver() if hosting else None
 
         def matches(plan):
-            policy = self.result_policy(plan, cfg, denylist=denylist if denylist.rules else None, geo=geo)
+            policy = self.result_policy(plan, cfg, denylist=denylist if denylist.rules else None, country_of=country_of)
             if policy.exclude_hosting:
                 policy = dataclasses.replace(policy, hosting_of=lambda proxy: core.is_hosting(proxy, provider))
             return self._result_matches(conn, plan, policy, None, now=now, excluded=excluded, ordered=False)
@@ -4882,6 +4949,11 @@ class App:
             body = dict(action=action, selection=proxies, settings=payload.get('settings'))
             if op == 'export':
                 body['q'] = payload.get('q', '')
+                query = payload.get('query') or {}
+                if 'country' in query and isinstance(body['settings'], dict):
+                    body['settings'] = dict(body['settings'], countries=query['country'])
+                    body['country_basis'] = query.get('country_basis', 'endpoint')
+                    body['country_unknown'] = query.get('country_unknown', 'exclude')
             job = self.start(body, max_selection=MAX_BULK_SELECTION)
             entry = self.record_history('job', f'{op}: {len(proxies)}', None, count=len(proxies),
                                         scope=scope, job_id=job.get('id'))

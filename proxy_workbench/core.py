@@ -45,7 +45,8 @@ __all__ = [
     'OBSERVATION_STATES', 'REASON_CODES', 'SELECTION_STATES',
     'STATIC_TTL_NOTICE', 'STATE_DETAILS', 'TIME_STATES',
     'admit', 'apply_measurement', 'capabilities_of', 'history_of',
-    'observation_state', 'pin_generation', 'row_country', 'row_protocol',
+    'observation_state', 'pin_generation', 'row_country', 'row_exit_country', 'row_protocol',
+    'country_verdict',
     'select', 'time_state_of',
 ]
 
@@ -416,13 +417,18 @@ def row_protocol(row: Mapping[str, Any], policy: Policy) -> str | None:
     return None
 
 
+def _country_code(value: Any) -> str | None:
+    code = value.strip() if isinstance(value, str) else ''
+    return code.upper() if len(code) == 2 and code.isascii() and code.isalpha() else None
+
+
 def row_country(row: Mapping[str, Any], policy: Policy) -> str | None:
     """Country from the row; unknown stays unknown and is never counted as verified."""
-    country = _text(row.get('country'))
+    country = _country_code(row.get('country'))
     if country:
-        return country.upper()
+        return country
     if policy.country_of:
-        return _text(policy.country_of(str(row.get('proxy') or '')))
+        return _country_code(policy.country_of(str(row.get('proxy') or '')))
     return None
 
 
@@ -434,16 +440,13 @@ def row_exit_country(row: Mapping[str, Any], policy: Policy) -> str | None:
     the endpoint's own.  The address comes from the judge echo the row recorded
     -- the same place `proxytool.exit_address_of` reads it.
     """
-    exit_address = _text(row.get('exit_ip'))
-    if not exit_address:
-        anonymity = row.get('anonymity')
-        if isinstance(anonymity, Mapping):
-            exit_address = _text(anonymity.get('exit_ip'))
-    if not exit_address:
-        return None
-    if policy.exit_country_of:
-        return _text(policy.exit_country_of(exit_address))
-    return None
+    address = exit_address_of_row(row)
+    if address and policy.exit_country_of:
+        resolved = _country_code(policy.exit_country_of(address))
+        if resolved:
+            return resolved
+    # Published snapshots can retain the exit country without the exit IP.
+    return _country_code(row.get('exit_country'))
 
 
 class _CountryFact:
@@ -485,34 +488,27 @@ def _country_fact(code, source, address, at):
     return _CountryFact(code, source, at, address)
 
 
-def _country_criterion_reason(row: Mapping[str, Any], policy: Policy):
-    """``E_SCOPE_COUNTRY`` when the criterion rejects the row, else ``None``.
-
-    The verdict itself is ``geo.evaluate``'s -- the same call the GUI filter
-    and the export engine make -- so an export and a table can no longer
-    disagree about whether a row is in the requested country.
-    """
+def country_verdict(row: Mapping[str, Any], policy: Policy, now: float | None = None):
+    """Evaluate the same facts for all result tabs and ordinary admission."""
     from . import geo
+    criterion = policy.country_criterion
+    moment = time.time() if now is None else now
+    # Explicit exclusions always inspect both facts, regardless of basis.
+    declared = row_country(row, policy) if criterion.exclude or criterion.basis != geo.BASIS_EXIT else None
+    observed = row_exit_country(row, policy) if criterion.exclude or criterion.basis != geo.BASIS_ENDPOINT else None
+    address = str(row.get('proxy') or '').partition('://')[2]
+    endpoint = _country_fact(declared, 'source', address, moment) if declared else None
+    exit_fact = _country_fact(observed, 'observed_exit', exit_address_of_row(row), moment) if observed else None
+    verdict = geo.evaluate(criterion, endpoint=endpoint, exit=exit_fact, now=moment)
+    return verdict, declared, observed
+
+
+def _country_criterion_reason(row: Mapping[str, Any], policy: Policy):
+    """Return the shared criterion's rejection, if any."""
     criterion = policy.country_criterion
     if not getattr(criterion, 'active', False):
         return None
-    moment = time.time()
-    declared = row_country(row, policy)
-    address = str(row.get('proxy') or '').partition('://')[2]
-    endpoint = None
-    if declared:
-        endpoint = _country_fact(declared, 'source', address, moment)
-    elif policy.country_of:
-        resolved = _text(policy.country_of(str(row.get('proxy') or '')))
-        if resolved:
-            endpoint = _country_fact(resolved, 'resolved', address, moment)
-    exit_country = row_exit_country(row, policy)
-    exit_fact = None
-    if exit_country:
-        # The exit's country is an *observed* one, and the precedence in
-        # ``geo.SOURCE_PRECEDENCE`` puts it above the endpoint's own claim.
-        exit_fact = _country_fact(exit_country, 'observed_exit', exit_address_of_row(row), moment)
-    verdict = geo.evaluate(criterion, endpoint=endpoint, exit=exit_fact, now=moment)
+    verdict, declared, exit_country = country_verdict(row, policy)
     if verdict.matched:
         # ``unknown=True`` is not a rejection: ``include_unverified`` and
         # ``require_measurement`` both admit the row and say how little is
@@ -530,12 +526,16 @@ def _country_criterion_reason(row: Mapping[str, Any], policy: Policy):
 def exit_address_of_row(row: Mapping[str, Any]) -> str:
     """The exit address a row recorded, whichever field carries it."""
     value = _text(row.get('exit_ip'))
-    if value:
-        return value
     anonymity = row.get('anonymity')
-    if isinstance(anonymity, Mapping):
-        return _text(anonymity.get('exit_ip')) or ''
-    return ''
+    nested = _text(anonymity.get('exit_ip')) if isinstance(anonymity, Mapping) else None
+    if value and nested and value != nested:
+        # A corrupt top-level value must not hide a usable judge address.
+        import ipaddress
+        try:
+            ipaddress.ip_address(value)
+        except ValueError:
+            return nested
+    return value or nested or ''
 
 
 def capabilities_of(row: Mapping[str, Any]) -> frozenset[str]:

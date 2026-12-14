@@ -8577,6 +8577,12 @@ td.empty {
   color: var(--ink-secondary);
 }
 
+#country-rule-fields { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+#country-rule-fields label, #country-rule-fields select { min-width: 0; width: 100%; }
+#country-rules .button-row { margin-top: 8px; }
+#result-table .country-match { display: block; font-size: 11px; line-height: 1.4; color: var(--muted); }
+#result-table .country-match.unverified { color: var(--warning, var(--ink)); }
+
 #target-health-dialog { width: min(94vw, 760px); overflow-wrap: anywhere; }
 #target-health-dialog > * { flex-shrink: 0; }
 #target-health-dialog [hidden], #target-health-status:empty { display: none !important; }

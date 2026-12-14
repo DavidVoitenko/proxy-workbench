@@ -5315,8 +5315,9 @@ def matches_selection(row, protocol='all', max_latency=None, countries=(), count
     if criterion is not None and getattr(criterion, 'active', False):
         policy = core.Policy(country_criterion=criterion, country_of=country_of,
                              exit_country_of=exit_country_of)
-        return core._country_criterion_reason(row, policy) is None
-    if countries:
+        if core._country_criterion_reason(row, policy) is not None:
+            return False
+    elif countries:
         # The same criterion object the GUI and the API build; ``unknown``
         # excludes an address whose country was never established.
         verdict = geo_country_verdict(country_criterion(countries), row, country_of)
@@ -5520,11 +5521,11 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
         published_row['reputation_sources'] = ','.join(item.get('zone', '') for item in dnsbl
                                                        if isinstance(item, dict) and item.get('status') == 'listed')
         published_row['country'] = row_country(row, country_of) or ''
-        published_row['exit_ip'] = (row.get('anonymity') or {}).get('exit_ip', '')
+        published_row['exit_ip'] = core.exit_address_of_row(row)
         published_row['listed_in'] = listed.get(proxy, 1)
         published_row['source_keys'] = list(_source_values(sources.get(proxy)))
         published_row['recommended'] = recommended(row)
-        published_row['exit_country'] = exit_country(row, country_of) or ''
+        published_row['exit_country'] = core.row_exit_country(row, policy) or ''
         provider = (provider_of(proxy) if provider_of else None) or {}
         published_row['asn'] = provider.get('asn')
         published_row['provider'] = provider.get('org')
@@ -5590,6 +5591,11 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
         min_success=min_success, protocol=protocol, max_latency=max_latency,
         countries=list(countries or ()), exclude_hosting=bool(exclude_hosting and provider_of),
         query=query, quick=quick, sort=sort, top=int(top or 0))
+    # The reader must be able to recheck this generation offline, using the
+    # recorded countries even if the local GeoIP database changes later.
+    if criterion.active and (criterion.basis != 'endpoint' or criterion.unknown != 'exclude' or criterion.exclude):
+        extra['country_filter'] = dict(basis=criterion.basis, unknown=criterion.unknown,
+                                       exclude=list(criterion.exclude))
     artifact = exportsvc.write_snapshot(directory, selected, scope=export_scope, options=options,
                                         kind=kind, policy=policy, selection=selection, now=published_at,
                                         run_state=run_state, extra=extra, grant=secret_grant,
