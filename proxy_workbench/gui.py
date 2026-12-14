@@ -46,6 +46,7 @@ from .i18n import tr, utf8_output, state_detail_text
 from . import paths
 from . import geoip
 from . import importer
+from . import import_history
 from . import source_catalog
 from . import source_management
 from . import db as schema
@@ -5244,6 +5245,19 @@ class App:
         return dict(batches=rows, report=None, limits=dict(
             modes=list(importer.MODES), formats=list(importer.FORMATS)))
 
+    def import_history(self, query, *, report=False, csv=False):
+        """Only the new GUI views use the private history projection."""
+        conn = self.read_connection()
+        try:
+            if report or csv:
+                return import_history.report(conn, query, csv=csv)
+            return import_history.batches(conn, query)
+        except (sqlite3.Error, UnicodeError, json.JSONDecodeError, RecursionError, OverflowError):
+            raise ValueError('Не удалось прочитать историю импорта или отчёт повреждён.') from None
+        finally:
+            if conn is not None:
+                conn.close()
+
     # --- pools and schedules ------------------------------------
     #
     # `pools.py` and `scheduler.py` are complete and were reachable only from
@@ -6580,6 +6594,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.keys_view({}))
             if path.path == '/api/import/batches':
                 return self.respond(200, self.app.import_batches(query))
+            if path.path in ('/api/import/history', '/api/import/history/report',
+                             '/api/import/history/rejections.csv'):
+                options = parse_qs(path.query, keep_blank_values=True)
+                if path.path.endswith('.csv'):
+                    content, count = self.app.import_history(options, csv=True)
+                    return self.respond(200, content, 'text/csv; charset=utf-8',
+                                        attachment='import-issues.csv', result_count=count)
+                return self.respond(200, self.app.import_history(options, report=path.path.endswith('/report')))
             if path.path == '/api/pools':
                 return self.respond(200, self.app.pools_view(query))
             if path.path == '/api/schedules':

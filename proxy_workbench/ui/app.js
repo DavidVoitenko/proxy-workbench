@@ -1235,6 +1235,21 @@ const messages = {
     'fix.skipped': 'Skipped records · first {shown} of {total}',
     'fix.size': 'Import files must be at most 20 MiB.',
     'fix.emptyReplace': 'This would empty the collection. Fix the list before replacing it.',
+    'imports.search': 'List name or batch ID',
+    'imports.committed': 'Applied',
+    'imports.failed': 'Failed',
+    'imports.cancelled': 'Cancelled',
+    'imports.open': 'Open report',
+    'imports.report': 'Import report',
+    'imports.back': 'Back to history',
+    'imports.merge': 'Merge',
+    'imports.replace': 'Replace',
+    'imports.rolledBack': 'The list was unchanged. Rejected rows in the preview · {count}.',
+    'imports.incomplete': 'Saved row numbers · {count} of {total}.',
+    'imports.download': 'Download CSV · {count} rows',
+    'imports.historyError': 'Could not load import history. Try refreshing.',
+    'imports.reportError': 'Could not read the saved report. Refresh or return to history.',
+    'imports.csvError': 'Could not download the CSV. Try again.',
     'imp.title': 'Import a list from a file, with a preview',
     'imp.lead': 'TXT, URI, CSV and JSON. The preview reads the file and writes nothing: it says how many lines are valid, how many are duplicates and which line numbers are refused, and only the confirmation changes the list.',
     'imp.file': '↑ Choose a file to import',
@@ -2866,6 +2881,21 @@ const messages = {
     'fix.skipped': 'Пропущенные записи · первые {shown} из {total}',
     'fix.size': 'Размер файла для импорта ограничен 20 МиБ.',
     'fix.emptyReplace': 'Такая замена очистила бы коллекцию. Сначала исправьте список.',
+    'imports.search': 'Название списка или ID пакета',
+    'imports.committed': 'Применён',
+    'imports.failed': 'Ошибка',
+    'imports.cancelled': 'Отменён',
+    'imports.open': 'Открыть отчёт',
+    'imports.report': 'Отчёт об импорте',
+    'imports.back': 'К истории',
+    'imports.merge': 'Объединение',
+    'imports.replace': 'Замена',
+    'imports.rolledBack': 'Список остался прежним. При предпросмотре отклонено строк — {count}.',
+    'imports.incomplete': 'Сохранено номеров строк — {count} из {total}.',
+    'imports.download': 'Скачать CSV · строк {count}',
+    'imports.historyError': 'Не удалось загрузить историю. Нажмите «Обновить».',
+    'imports.reportError': 'Не удалось прочитать отчёт. Обновите его или вернитесь к истории.',
+    'imports.csvError': 'Не удалось скачать CSV. Попробуйте ещё раз.',
     'imp.title': 'Импорт списка из файла, с предпросмотром',
     'imp.lead': 'TXT, URI, CSV и JSON. Предпросмотр только читает файл и ничего не пишет: он показывает, сколько строк пригодно, сколько дубликатов и номера отклонённых строк. Список меняется только после подтверждения.',
     'imp.file': '↑ Выберите файл для импорта',
@@ -2894,7 +2924,7 @@ const messages = {
     'imp.historyState': 'Состояние',
     'imp.historyCollection': 'Список',
     'imp.historyWhen': 'Когда',
-    'imp.historyRevision': 'Ревозия',
+    'imp.historyRevision': 'Версия',
     'imp.summary': 'Предпросмотр: пригодно {valid}, дубликатов {duplicates}, отклонено {rejected}, будет удалено {removed}.',
     'imp.summaryReplace': 'Предпросмотр: пригодно {valid}, дубликатов {duplicates}, отклонено {rejected}, будет УДАЛЕНО из списка {removed}.',
     'imp.nothingWritten': 'Пока ничего не записано — список не изменён.',
@@ -11524,10 +11554,34 @@ function fillIssueReasons() {
   const duplicates = $('import-issue-state').value === 'duplicate';
   const reasons = Object.entries(importState.plan.reasons || {}).filter(([code,count]) =>
     count > 0 && duplicateCodes.has(code) === duplicates);
-  const target = $('import-issue-reason');
+  setIssueReasons($('import-issue-reason'), reasons);
+}
+
+function setIssueReasons(target, reasons, selected = '') {
   target.innerHTML = `<option value="">${esc(t('fix.any'))}</option>` + reasons.map(([code,count]) =>
     `<option value="${esc(code)}">${esc(importReasonText(code))} · ${fmt(count)}</option>`).join('');
-  target.value = '';
+  target.value = selected;
+}
+
+function displayImportPage(prefix, label, page, empty = 'fix.none') {
+  label.textContent = !page ? '…' : !page.rows.length ? t(empty)
+    : t('fix.range', {start:fmt(page.offset + 1), end:fmt(page.offset + page.rows.length), count:fmt(page.matched)});
+  for (const id of issueNavigation) {
+    $(prefix + id).disabled = !page || (['first','prev'].includes(id)
+      ? !page.offset : page.offset + page.limit >= page.matched);
+  }
+}
+
+function bindImportPager(prefix, current, load) {
+  for (const id of issueNavigation) {
+    const button = $(prefix + id);
+    button.onclick = () => {
+      const data = current();
+      if (!data || button.disabled) return;
+      const last = Math.floor(Math.max(0, data.matched - 1) / data.limit) * data.limit;
+      return load({first:0, prev:data.offset - data.limit, next:data.offset + data.limit, last}[id]);
+    };
+  }
 }
 
 async function loadImportIssues(offset = 0) {
@@ -11539,8 +11593,7 @@ async function loadImportIssues(offset = 0) {
   const state = $('import-issue-state').value;
   const reason = $('import-issue-reason').value;
   importState.issuePage = null;
-  for (const id of issueNavigation) $('issue-' + id).disabled = true;
-  label.textContent = '…';
+  displayImportPage('issue-', label, null);
   table.innerHTML = '';
   try {
     const data = await api('/api/import/issues', {batch_id:plan.batch_id, preview_token:plan.preview_token,
@@ -11549,12 +11602,7 @@ async function loadImportIssues(offset = 0) {
     if (data.batch_id !== plan.batch_id || data.state !== state) throw new Error();
     importState.issuePage = data;
     const rows = data.rows;
-    label.textContent = rows.length ? t('fix.range', {start:fmt(data.offset + 1), end:fmt(data.offset + rows.length),
-      count:fmt(data.matched)}) : t('fix.none');
-    for (const id of issueNavigation) {
-      $('issue-' + id).disabled = ['first','prev'].includes(id)
-        ? !data.offset : data.offset + data.limit >= data.matched;
-    }
+    displayImportPage('issue-', label, data);
     const lines = rows.map(row => {
       const action = state === 'rejected' ? `<button type="button" class="button light chip"
         data-fix-line="${row.line}">${esc(t('fix.edit', {line:row.line}))}</button>`
@@ -11591,15 +11639,7 @@ function setupIssueBrowser() {
   if (!$('import-issues')) return;
   $('import-issue-state').onchange = () => { fillIssueReasons(); return loadImportIssues(); };
   $('import-issue-reason').onchange = () => loadImportIssues();
-  for (const id of issueNavigation) {
-    const button = $('issue-' + id);
-    button.onclick = () => {
-      const data = importState.issuePage;
-      if (!data || button.disabled) return;
-      const last = Math.floor(Math.max(0, data.matched-1) / data.limit) * data.limit;
-      return loadImportIssues({first:0, prev:data.offset-data.limit, next:data.offset+data.limit, last}[id]);
-    };
-  }
+  bindImportPager('issue-', () => importState.issuePage, loadImportIssues);
   $('fix-cancel').onclick = () => {
     if (importState.busy) return;
     const line = importState.editLine;
@@ -11843,6 +11883,7 @@ async function runImportCommit() {
         <p class="imp-summary-line">${esc(summary)}</p>
         <p class="hint">${esc(report.replayed ? t('imp.replayed') : t('imp.batch') + ' · ' + report.batch_id)}</p>
         ${shown.length ? `<p class="hint">${esc(t('fix.skipped', {shown:fmt(shown.length), total:fmt(data.rejected)}))} · ${esc(shown.join(', '))}</p>` : ''}
+        <div><button type="button" class="button light chip" data-import-batch="${esc(report.batch_id)}">${esc(t('imports.open'))}</button></div>
       </div>`;
     }
     toast(summary);
@@ -11860,27 +11901,158 @@ async function runImportCommit() {
   }
 }
 
-async function loadImportHistory() {
-  const box = $('import-history');
-  if (!box) return;
-  try {
-    const value = await api('/api/import/batches');
-    const rows = value.batches || [];
-    box.hidden = false;
-    box.innerHTML = `<h3>${esc(t('imp.historyTitle'))}</h3>` + (rows.length
-      ? `<table class="imp-table"><thead><tr>
-          <th>${esc(t('imp.historyBatch'))}</th><th>${esc(t('imp.historyState'))}</th>
-          <th>${esc(t('imp.historyCollection'))}</th><th>${esc(t('imp.historyRevision'))}</th>
-          <th>${esc(t('imp.historyWhen'))}</th>
-        </tr></thead><tbody>${rows.map(row => `<tr>
-          <td class="mono">${esc(row.id)}</td><td>${esc(row.state)}</td>
-          <td class="mono">${esc(row.collection_id)}</td><td>${esc(row.revision)}</td>
-          <td>${esc(humanWhen(row.created_at))}</td>
-        </tr>`).join('')}</tbody></table>`
-      : `<p class="hint">${esc(t('imp.historyEmpty'))}</p>`);
-  } catch (error) {
-    toast(error.message, true);
+// The saved report is read-only. Browsing it never replaces the live import preview.
+function setupImportHistory() {
+  const panel = $('import-history');
+  if (!panel) return;
+  const search = $('imports-search'), state = $('imports-state'), collection = $('imports-list');
+  const summary = $('imports-summary'), reason = $('imports-reason'), download = $('imports-download');
+  const entries = $('imports-entries'), range = $('imports-range'), error = $('imports-error');
+  let seq = 0, timer, batch = '', page = null, listOffset = 0;
+  const active = request => request === seq && panel.open;
+  const batchTitle = row => [row.collection_name || row.collection_id, t('imports.' + row.state),
+    row.created_at == null ? '—' : new Date(row.created_at * 1000).toLocaleString(lang)].join(' · ');
+  const batchInfo = row => [row.id, t('imp.historyRevision') + ' ' + (row.revision ?? '—')].join(' · ');
+
+  function renderReport(data, filter) {
+    const {counts, available, mode, format} = data;
+    const applied = data.batch.state === 'committed';
+    const result = applied ? t('imp.applied', {added:fmt(counts.added), removed:fmt(counts.removed),
+      rejected:fmt(counts.rejected)}) : t('imports.rolledBack', {count:fmt(counts.rejected)});
+    const meta = [format.toUpperCase(), t('imports.' + mode), t('imp.rows') + ' ' + fmt(counts.total),
+      t('fix.duplicates') + ' ' + fmt(counts.duplicates)].join(' · ');
+    summary.innerHTML = `<strong>${esc(batchTitle(data.batch))}</strong>
+      <span class="hint">${esc(batchInfo(data.batch))}</span>
+      <span class="hint">${esc(meta)}</span><span>${esc(result)}</span>
+      ${available < counts.rejected ? `<span>${esc(t('imports.incomplete',
+        {count:fmt(available), total:fmt(counts.rejected)}))}</span>` : ''}
+      ${available ? `<span class="hint">${esc(t(format === 'json' ? 'fix.json' : 'fix.lines'))}</span>` : ''}`;
+    summary.hidden = false;
+    $('imports-diagnostics').hidden = !available;
+    $('imports-pager').hidden = !available;
+    if (!available) return;
+    setIssueReasons(reason, Object.entries(data.reasons), filter);
+    download.textContent = t('imports.download', {count:fmt(data.matched)});
+    download.disabled = !data.matched;
+    entries.innerHTML = !data.rows.length ? '' : `<table class="imp-table">
+      <thead><tr><th>${esc(t('imp.rows'))}</th><th>${esc(t('imp.reason'))}</th></tr></thead>
+      <tbody>${data.rows.map(row => `<tr><td>${fmt(row.line)}</td><td>${esc(importReasonText(row.reason))}</td></tr>`).join('')}</tbody></table>`;
   }
+
+  function renderList(data, restore) {
+    listOffset = data.offset;
+    entries.innerHTML = data.rows.map((row,index) => `<div class="maint-row">
+      <div class="imports-description"><strong>${esc(batchTitle(row))}</strong>
+        <p class="hint">${esc(batchInfo(row))}</p></div>
+      <button type="button" class="button light chip" data-report-index="${index}">${esc(t('imports.open'))}</button>
+    </div>`).join('');
+    entries.querySelectorAll('[data-report-index]').forEach(button => {
+      const row = data.rows[Number(button.dataset.reportIndex)];
+      button.onclick = () => openBatch(row.id);
+      if (row.id === restore) button.focus();
+    });
+  }
+
+  function invalidate() {
+    clearTimeout(timer);
+    ++seq;
+    page = null;
+    download.disabled = true;
+    entries.innerHTML = '';
+    error.textContent = '';
+    displayImportPage('imports-', range, null);
+  }
+
+  async function load(offset = 0, restore = '') {
+    invalidate();
+    const request = seq;
+    const filter = reason.value;
+    const filters = {q:search.value.trim(), collection:collection.value, state:state.value};
+    const params = new URLSearchParams(batch ? {batch, reason:filter} : filters);
+    params.set('offset', offset);
+    params.set('limit', 25);
+    $('imports-pager').hidden = false;
+    try {
+      const data = await api('/api/import/history' + (batch ? '/report?' : '?') + params);
+      if (!active(request)) return;
+      if (batch && data.batch.id !== batch) throw new Error();
+      displayImportPage('imports-', range, data, filters.q || filters.collection || filters.state !== 'all'
+        || batch ? 'fix.none' : 'imp.historyEmpty');
+      entries.scrollTop = 0;
+      if (batch) renderReport(data, filter);
+      else renderList(data, restore);
+      page = data;
+    } catch {
+      if (!active(request)) return;
+      summary.hidden = $('imports-diagnostics').hidden = $('imports-pager').hidden = true;
+      error.textContent = t(batch ? 'imports.reportError' : 'imports.historyError');
+    }
+  }
+
+  function openBatch(id) {
+    const restore = batch;
+    batch = id;
+    $('imports-title').textContent = t(id ? 'imports.report' : 'imp.history');
+    $('imports-filters').hidden = $('imports-clear').hidden = !!id;
+    $('imports-back').hidden = !id;
+    summary.hidden = $('imports-diagnostics').hidden = true;
+    reason.value = '';
+    panel.scrollTop = 0;
+    (id ? $('imports-back') : search).focus();
+    return load(id ? 0 : listOffset, restore);
+  }
+
+  function reset() {
+    search.value = collection.value = '';
+    state.value = 'all';
+    listOffset = 0;
+  }
+  function open(id = '') {
+    if (panel.open) return;
+    fillSelect(collection, collectionsState.items, {empty:t('activity.any')});
+    reset();
+    panel.showModal();
+    return openBatch(id);
+  }
+
+  $('imp-refresh').onclick = () => open();
+  $('import-report').onclick = event => {
+    const id = event.target.closest('[data-import-batch]')?.dataset.importBatch;
+    if (id) return open(id);
+  };
+  $('imports-close').onclick = () => panel.close();
+  panel.addEventListener('close', () => {
+    if (panel.open) return;
+    invalidate();
+    batch = '';
+    summary.innerHTML = '';
+  });
+  $('imports-back').onclick = () => openBatch('');
+  $('imports-refresh').onclick = () => load(page?.offset || 0);
+  $('imports-clear').onclick = () => { reset(); return load(); };
+  search.oninput = () => { invalidate(); timer = setTimeout(() => load(), 220); };
+  search.onkeydown = event => {
+    if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); return load(); }
+  };
+  collection.onchange = state.onchange = reason.onchange = () => load();
+  bindImportPager('imports-', () => page, load);
+  download.onclick = async () => {
+    if (!batch || !page?.matched || download.disabled) return;
+    const request = seq;
+    const params = new URLSearchParams({batch, reason:reason.value});
+    download.disabled = true;
+    error.textContent = '';
+    try {
+      const res = await api('/api/import/history/rejections.csv?' + params, undefined, {download:true});
+      if (!res.ok || !res.headers.get('Content-Type')?.startsWith('text/csv')) throw new Error();
+      const blob = await res.blob();
+      if (active(request)) await saveAsFallback(blob, 'import-issues.csv');
+    } catch {
+      if (active(request)) error.textContent = t('imports.csvError');
+    } finally {
+      if (active(request)) download.disabled = false;
+    }
+  };
 }
 
 function setupImportListeners() {
@@ -11915,7 +12087,6 @@ function setupImportListeners() {
   };
   if ($('import-preview')) $('import-preview').onclick = runImportPreview;
   if ($('import-commit')) $('import-commit').onclick = runImportCommit;
-  if ($('imp-refresh')) $('imp-refresh').onclick = loadImportHistory;
   for (const id of ['import-collection','import-mode','import-format']) {
     const node = $(id);
     if (!node) continue;
@@ -13097,6 +13268,7 @@ try { setupActionLog(); } catch (e) { console.error(e); }
 try { setupMarkEditor(); } catch (e) { console.error(e); }
 try { setupPersonalFilters(); } catch (e) { console.error(e); }
 try { setupResultList(); } catch (e) { console.error(e); }
+try { setupImportHistory(); } catch (e) { console.error(e); }
 try { setupImportListeners(); } catch (e) { console.error(e); }
 try { setupPoolsListeners(); } catch (e) { console.error(e); }
 try { setupScheduleListeners(); } catch (e) { console.error(e); }

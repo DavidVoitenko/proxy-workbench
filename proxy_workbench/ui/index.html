@@ -1731,7 +1731,6 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </div>
         </section>
         <div class="catalog-list" id="import-report"></div>
-        <div class="catalog-detail" id="import-history" hidden></div>
       </section>
 
       <!-- Collections: the scope of a check and of the results view -->
@@ -2840,6 +2839,50 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
            data-i18n-aria-label="finder.title" aria-label="Find a tool" data-i18n-placeholder="finder.placeholder" placeholder="Search tools and sections…">
     <div class="catalog-list" id="tool-finder-results"></div>
     <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
+  </dialog>
+
+  <dialog id="import-history" aria-labelledby="imports-title">
+    <div class="dialog-heading">
+      <h2 id="imports-title" data-i18n="imp.history">Import history</h2>
+      <button type="button" class="button light" id="imports-close" data-i18n="common.close">Close</button>
+    </div>
+    <div id="imports-filters" class="field-grid">
+      <label><span data-i18n="imports.search">List name or batch ID</span>
+        <input type="search" id="imports-search" autocomplete="off" maxlength="100">
+      </label>
+      <label><span data-i18n="imp.historyCollection">List</span>
+        <select id="imports-list"></select>
+      </label>
+      <label><span data-i18n="imp.historyState">State</span>
+        <select id="imports-state">
+          <option value="all" data-i18n="activity.any">All</option>
+          <option value="committed" data-i18n="imports.committed">Applied</option>
+          <option value="failed" data-i18n="imports.failed">Failed</option>
+          <option value="cancelled" data-i18n="imports.cancelled">Cancelled</option>
+        </select>
+      </label>
+    </div>
+    <div class="button-row">
+      <button type="button" class="button light chip" id="imports-back" data-i18n="imports.back" hidden>Back to history</button>
+      <button type="button" class="button light chip" id="imports-clear" data-i18n="col.reset">Clear filters</button>
+      <button type="button" class="button light chip" id="imports-refresh" data-i18n="common.refresh">Refresh</button>
+    </div>
+    <div id="imports-summary" class="imp-summary" hidden></div>
+    <div id="imports-diagnostics" hidden>
+      <label><span data-i18n="imp.reason">Reason</span>
+        <select id="imports-reason"></select>
+      </label>
+      <button type="button" class="button light" id="imports-download" disabled>CSV</button>
+    </div>
+    <p id="imports-error" role="alert" class="hint"></p>
+    <div id="imports-pager" class="button-row">
+      <button type="button" class="button chip" id="imports-first" data-i18n="col.first" disabled>First</button>
+      <button type="button" class="button chip" id="imports-prev" data-i18n="col.prev" disabled>Previous</button>
+      <span id="imports-range" role="status" class="hint"></span>
+      <button type="button" class="button chip" id="imports-next" data-i18n="col.next" disabled>Next</button>
+      <button type="button" class="button chip" id="imports-last" data-i18n="col.last" disabled>Last</button>
+    </div>
+    <div id="imports-entries"></div>
   </dialog>
 
   <dialog id="activity-dialog" aria-labelledby="activity-title">
