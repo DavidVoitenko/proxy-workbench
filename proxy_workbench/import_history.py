@@ -1,12 +1,17 @@
-"""Read-only, allowlisted projections of local import history for the GUI."""
+"""Private import history projections and recovery into a new local collection."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 from io import BytesIO
 import json
 import math
 import re
+import secrets
+import time
 
-from . import importer
+from . import db as schema
+from . import importer, proxytool
 
 
 _STATES = ('committed', 'failed', 'cancelled')
@@ -160,3 +165,129 @@ def report(conn, query, *, csv=False):
         offset, rows = _offset(offset, limit, matched), tail
     return dict(summary, reasons=reasons, available=available, matched=matched,
                 offset=offset, limit=limit, rows=rows)
+
+
+class RecoveryConflict(Exception):
+    """The name is taken or the confirmed plan is no longer current."""
+
+    def __init__(self, code):
+        self.code = code
+        super().__init__('Коллекция с таким названием уже существует.' if code == 'name_conflict'
+                         else 'Состав коллекции или отчёт изменился. Повторите предпросмотр.')
+
+
+class RecoveryInput(ValueError):
+    """Validation messages that can be displayed without exposing saved data."""
+
+
+def recovery_request(payload, *, apply):
+    fields = {'batch', 'name', 'scope'}
+    if apply:
+        fields.update(('preview_token', 'confirm_count'))
+    if not isinstance(payload, dict) or payload.keys() != fields:
+        raise RecoveryInput('Проверьте параметры восстановления.')
+    batch, name, scope = payload['batch'], payload['name'], payload['scope']
+    if not isinstance(batch, str) or not batch.strip() or scope not in ('missing', 'all'):
+        raise RecoveryInput('Выберите импорт и состав новой коллекции.')
+    if (not isinstance(name, str) or not 1 <= len(name.strip()) <= 160
+            or re.search(r'[\x00\ud800-\udfff]', name)):
+        raise RecoveryInput('Введите название коллекции длиной от 1 до 160 символов.')
+    if apply:
+        token, count = payload['preview_token'], payload['confirm_count']
+        if not isinstance(token, str) or not token.strip() or type(count) is not int or count < 1:
+            raise RecoveryInput('Подтвердите непустую выборку и точное число адресов.')
+    return batch, name.strip(), scope
+
+
+# Use the same joins for the preview and the INSERT. A matching address in
+# another collection says nothing about whether it returned to this one.
+_RECOVERY_SOURCE = """
+    FROM import_batch b JOIN json_each(b.report_json, '$.removed') item
+    LEFT JOIN endpoints e ON e.canonical=item.value
+    LEFT JOIN membership m ON m.collection_id=b.collection_id AND m.endpoint_id=e.id
+    WHERE b.id=:batch
+"""
+
+
+def recovery_plan(conn, batch, name, scope, key, *, confirmation=None):
+    """Validate the report and sign the identities, not just category sizes."""
+    if confirmation is not None and not re.fullmatch('[0-9a-f]{88}', confirmation):
+        raise RecoveryConflict('preview_changed')
+    nonce = secrets.token_hex(12) if confirmation is None else confirmation[:24]
+    data = report(conn, {'batch': [batch], 'limit': ['1']})
+    meta = data['batch']
+    expected = data['counts']['removed']
+    if meta['state'] != 'committed' or data['mode'] != 'replace' or not expected:
+        raise RecoveryInput('Выберите завершённый импорт с заменой и удалёнными адресами.')
+    # A committed report repeats its batch identity. Never trust a blob
+    # transplanted from another collection or a different revision.
+    rowid, identity, removed_type, added_type, added_count = conn.execute("""
+        SELECT rowid,
+               json_extract(report_json, '$.batch_id', '$.collection_id', '$.state',
+                            '$.revision_after', '$.created_at'),
+               json_type(report_json, '$.removed'), json_type(report_json, '$.added'),
+               json_array_length(report_json, '$.added')
+        FROM import_batch WHERE id=?
+    """, (batch,)).fetchone()
+    identity = json.loads(identity)
+    if (identity != [batch, meta['collection_id'], 'committed', meta['revision'], meta['created_at']]
+            or type(identity[3]) is not int or identity[3] <= 0 or type(identity[4]) not in (int, float)
+            or removed_type != 'array' or added_type != 'array' or added_count != data['counts']['added']):
+        raise ValueError(_INVALID)
+    if any(row[0].strip().casefold() == name.casefold() for row in conn.execute('SELECT name FROM collections')):
+        raise RecoveryConflict('name_conflict')
+    mac = hmac.new(key, digestmod='sha256')
+    mac.update(json.dumps([meta, name, scope, nonce], sort_keys=True).encode())
+    # Bind the whole report without copying the entire private JSON into Python.
+    digest = hashlib.sha256()
+    with conn.blobopen('import_batch', 'report_json', rowid, readonly=True) as blob:
+        while chunk := blob.read(64 * 1024):
+            digest.update(chunk)
+    mac.update(digest.digest())
+    counts = dict(removed=0, returned=0, unavailable=0, missing=0)
+    sql = ('SELECT item.type, item.value, e.id, m.endpoint_id' + _RECOVERY_SOURCE +
+           ' ORDER BY item.value COLLATE BINARY')
+    previous = None
+    for kind, address, endpoint, member in conn.execute(sql, {'batch': batch}):
+        if (kind != 'text' or address == previous or '@' in address
+                or proxytool.normalize_custom(address) != address):
+            raise ValueError(_INVALID)
+        previous = address
+        counts['removed'] += 1
+        if endpoint is None:
+            counts['unavailable'] += 1
+        elif member is not None:
+            counts['returned'] += 1
+        else:
+            counts['missing'] += 1
+        mac.update(json.dumps([address, endpoint, member is not None]).encode())
+    if counts['removed'] != expected:
+        raise ValueError(_INVALID)
+    counts['selected'] = counts['missing'] + (counts['returned'] if scope == 'all' else 0)
+    return dict(batch=batch, name=name, scope=scope, counts=counts,
+                preview_token=nonce + mac.hexdigest() if counts['selected'] else None)
+
+
+def recover(conn, plan, payload):
+    """Called under BEGIN IMMEDIATE with a freshly evaluated plan."""
+    supplied = payload['preview_token']
+    token = plan['preview_token']
+    if not token or not supplied.isascii() or not hmac.compare_digest(token, supplied):
+        raise RecoveryConflict('preview_changed')
+    if payload['confirm_count'] != plan['counts']['selected']:
+        raise RecoveryInput('Подтвердите точное число восстанавливаемых адресов.')
+    # Replaying the same confirmation cannot recreate a renamed collection.
+    # A new explicit preview receives its own nonce and thus a different ID.
+    identifier = 'col-' + hashlib.sha256(token.encode('ascii')).hexdigest()[:24]
+    if conn.execute('SELECT 1 FROM collections WHERE id=?', (identifier,)).fetchone():
+        raise RecoveryConflict('preview_changed')
+    now = time.time()
+    schema.create_collection(conn, plan['name'], kind='private', now=now, collection_id=identifier)
+    sql = ('INSERT INTO membership(collection_id, endpoint_id, added_at, origin) '
+           'SELECT :collection, e.id, :now, :origin' + _RECOVERY_SOURCE +
+           " AND e.id IS NOT NULL AND (:scope='all' OR m.endpoint_id IS NULL)")
+    cursor = conn.execute(sql, dict(collection=identifier, now=now, origin=importer.ORIGIN_IMPORT,
+                                    batch=plan['batch'], scope=plan['scope']))
+    if cursor.rowcount != plan['counts']['selected']:
+        raise RecoveryConflict('preview_changed')
+    return dict(collection=identifier, name=plan['name'], kind='private', members=cursor.rowcount)

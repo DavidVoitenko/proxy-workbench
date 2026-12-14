@@ -1235,6 +1235,29 @@ const messages = {
     'fix.skipped': 'Skipped records · first {shown} of {total}',
     'fix.size': 'Import files must be at most 20 MiB.',
     'fix.emptyReplace': 'This would empty the collection. Fix the list before replacing it.',
+    'restoreList.title': 'Recover removed addresses',
+    'restoreList.help': 'Only addresses still in the local database can be copied. The original list and check settings stay unchanged.',
+    'restoreList.scope': 'Copy to a private list',
+    'restoreList.onlyMissing': 'Still missing from the original',
+    'restoreList.all': 'All available removals',
+    'restoreList.defaultName': 'Recovered · {id}',
+    'restoreList.removed': 'Removed by this import',
+    'restoreList.returned': 'Already back in the original list',
+    'restoreList.unavailable': 'No longer in the local database',
+    'restoreList.missing': 'Available and still missing',
+    'restoreList.selected': 'Selected for the new list',
+    'restoreList.view': 'Open recovered list',
+    'restoreList.create': 'Create private list',
+    'restoreList.review': 'Preview the new list to confirm the selection.',
+    'restoreList.already': 'All available addresses are already in the original list. Choose all available removals to copy them.',
+    'restoreList.unavailableAll': 'None of the removed addresses are still in the local database.',
+    'restoreList.nameConflict': 'This name is taken. Enter a different name and preview again.',
+    'restoreList.changed': 'The selection changed. Preview the list again before creating it.',
+    'restoreList.failed': 'Could not build a recovery preview. Check the name and refresh the report.',
+    'restoreList.uncertain': 'Could not confirm creation. Refresh the collection list before retrying.',
+    'restoreList.ready': 'Addresses to copy to “{name}” · {count}',
+    'restoreList.saving': 'Creating the collection…',
+    'restoreList.done': 'Created “{name}” with {count} addresses.',
     'imports.search': 'List name or batch ID',
     'imports.committed': 'Applied',
     'imports.failed': 'Failed',
@@ -2881,6 +2904,29 @@ const messages = {
     'fix.skipped': 'Пропущенные записи · первые {shown} из {total}',
     'fix.size': 'Размер файла для импорта ограничен 20 МиБ.',
     'fix.emptyReplace': 'Такая замена очистила бы коллекцию. Сначала исправьте список.',
+    'restoreList.title': 'Восстановить удалённые адреса',
+    'restoreList.help': 'Можно скопировать адреса, которые остались в локальной базе. Исходный список и настройки проверок не изменятся.',
+    'restoreList.scope': 'Скопировать в личную коллекцию',
+    'restoreList.onlyMissing': 'Отсутствующие в исходном списке',
+    'restoreList.all': 'Все доступные из удалённых',
+    'restoreList.defaultName': 'Восстановлено · {id}',
+    'restoreList.removed': 'Удалено при этом импорте',
+    'restoreList.returned': 'Уже вернулись в исходный список',
+    'restoreList.unavailable': 'Нет в локальной базе',
+    'restoreList.missing': 'Доступны и отсутствуют в списке',
+    'restoreList.selected': 'Для новой коллекции',
+    'restoreList.view': 'Открыть новую коллекцию',
+    'restoreList.create': 'Создать личную коллекцию',
+    'restoreList.review': 'Откройте предпросмотр, чтобы проверить состав новой коллекции.',
+    'restoreList.already': 'Все доступные адреса уже есть в исходном списке. Чтобы создать копию, выберите все доступные из удалённых.',
+    'restoreList.unavailableAll': 'В локальной базе не осталось ни одного из удалённых адресов.',
+    'restoreList.nameConflict': 'Это название уже занято. Введите другое и повторите предпросмотр.',
+    'restoreList.changed': 'Данные изменились. Проверьте состав коллекции ещё раз.',
+    'restoreList.failed': 'Не удалось подготовить восстановление. Проверьте название и обновите отчёт.',
+    'restoreList.uncertain': 'Создание не подтверждено. Перед повтором обновите список коллекций.',
+    'restoreList.ready': 'Будет скопировано в «{name}» — {count}',
+    'restoreList.saving': 'Создаём коллекцию…',
+    'restoreList.done': 'Создана коллекция «{name}». Адресов — {count}.',
     'imports.search': 'Название списка или ID пакета',
     'imports.committed': 'Применён',
     'imports.failed': 'Ошибка',
@@ -3831,6 +3877,7 @@ async function requestApi(path, body, opts) {
   if (!response.ok) {
     const error = new Error(value && value.error ? serverText(value.error) : t('error.app'));
     error.status = response.status;
+    if (typeof value?.code === 'string') error.code = value.code;
     throw error;
   }
   return wantsEtag ? {value, etag: response.headers.get('ETag') || ''} : value;
@@ -11901,6 +11948,140 @@ async function runImportCommit() {
   }
 }
 
+// Recovery only creates a separate collection. No addresses from the report
+// or changes to the current import draft are needed in the browser.
+function setupListRecovery(historyPanel, currentReport) {
+  const panel = $('restore-list'), launch = $('imports-recover');
+  if (!panel || !launch) return;
+  const name = $('restore-list-name'), scope = $('restore-list-scope');
+  const status = $('restore-list-status'), counts = $('restore-list-counts');
+  const check = $('restore-list-preview'), create = $('restore-list-create');
+  const close = $('restore-list-close'), view = $('restore-list-view');
+  let session = null, plan = null, writing = false, seq = 0;
+
+  function reset() {
+    ++seq;
+    plan = null;
+    create.hidden = create.disabled = true;
+    check.hidden = false;
+    check.disabled = !name.value.trim();
+    counts.innerHTML = '';
+    status.textContent = t(check.disabled ? 'col.newName' : 'restoreList.review');
+  }
+
+  function showError(error, saving) {
+    reset();
+    const key = error.code === 'name_conflict' ? 'nameConflict'
+      : error.status === 409 ? 'changed' : saving ? 'uncertain' : 'failed';
+    status.textContent = t('restoreList.' + key);
+  }
+
+  async function preview() {
+    if (!session || writing || session.created) return;
+    reset();
+    if (check.disabled) return;
+    const request = seq;
+    const input = {batch:session.batch, name:name.value.trim(), scope:scope.value};
+    check.disabled = true;
+    status.textContent = t('activity.loading');
+    try {
+      const result = await api('/api/import/history/recovery-preview', input);
+      if (request !== seq || !panel.open) return;
+      const n = result.counts;
+      const keys = ['removed', 'returned', 'unavailable', 'missing', 'selected'];
+      if (result.batch !== input.batch || result.name !== input.name || result.scope !== input.scope
+          || keys.some(k => !Number.isSafeInteger(n[k]) || n[k] < 0)
+          || n.removed !== n.returned + n.unavailable + n.missing
+          || n.selected !== n.missing + (input.scope === 'all' ? n.returned : 0)
+          || (n.selected && !result.preview_token)) throw new Error();
+      counts.innerHTML = keys.map(k => `<div class="maint-row"><span>${esc(t('restoreList.' + k))}</span>
+        <strong>${fmt(n[k])}</strong></div>`).join('');
+      check.disabled = false;
+      if (!n.selected) {
+        status.textContent = t(n.returned ? 'restoreList.already' : 'restoreList.unavailableAll');
+        return;
+      }
+      plan = {...input, preview_token:result.preview_token, confirm_count:n.selected};
+      status.textContent = t('restoreList.ready', {name:input.name, count:fmt(n.selected)});
+      create.textContent = t('restoreList.create');
+      create.hidden = create.disabled = false;
+    } catch (error) {
+      if (request === seq && panel.open) showError(error, false);
+    }
+  }
+
+  launch.onclick = () => {
+    const data = currentReport();
+    if (panel.open || writing || data?.batch?.state !== 'committed' ||
+        data.mode !== 'replace' || !data.counts.removed) return;
+    const row = data.batch;
+    session = {batch:row.id};
+    $('restore-list-fields').hidden = false;
+    $('restore-list-source').textContent = [row.collection_name || row.collection_id, row.id].join(' · ');
+    name.value = t('restoreList.defaultName', {id:row.id});
+    scope.value = 'missing';
+    view.hidden = true;
+    panel.showModal();
+    panel.scrollTop = 0;
+    name.focus();
+    return preview();
+  };
+  name.oninput = () => { if (!writing) reset(); };
+  name.onkeydown = event => {
+    if (event.key === 'Enter' && !event.isComposing && !check.disabled) {
+      event.preventDefault();
+      return preview();
+    }
+  };
+  scope.onchange = check.onclick = preview;
+  create.onclick = async () => {
+    if (!panel.open || !plan || writing) return;
+    if (plan.name !== name.value.trim() || plan.scope !== scope.value) { reset(); return; }
+    const current = session, body = plan;
+    plan = null;
+    writing = close.disabled = create.disabled = check.disabled = scope.disabled = name.disabled = true;
+    status.textContent = t('restoreList.saving');
+    try {
+      const result = await api('/api/import/history/recover', body);
+      if (result.kind !== 'private' || !result.collection || result.name !== body.name ||
+          result.members !== body.confirm_count) throw new Error();
+      // Refresh all selectors even if the user left Sources while the write completed.
+      await loadCollections();
+      if (current !== session || !panel.open) return;
+      current.created = result.collection;
+      status.textContent = t('restoreList.done', {name:result.name, count:fmt(result.members)});
+      $('restore-list-fields').hidden = check.hidden = create.hidden = true;
+      view.hidden = false;
+      view.focus();
+    } catch (error) {
+      if (current === session && panel.open) showError(error, true);
+    } finally {
+      writing = close.disabled = scope.disabled = name.disabled = false;
+      create.disabled = true;
+    }
+  };
+  view.onclick = async () => {
+    const id = session?.created;
+    if (!id || writing) return;
+    panel.close();
+    historyPanel.close();
+    await loadCollections(id);
+    const box = $('collection-members-box');
+    if (box?.open && collectionsState.detailId === id) {
+      $('collection-browse').focus({preventScroll:true});
+      box.scrollIntoView({block:'start'});
+    }
+  };
+  close.onclick = () => { if (!writing) panel.close(); };
+  panel.addEventListener('cancel', event => { if (writing) event.preventDefault(); });
+  panel.addEventListener('close', () => {
+    if (panel.open) return;
+    ++seq;
+    plan = session = null;
+    name.value = counts.innerHTML = status.textContent = $('restore-list-source').textContent = '';
+  });
+}
+
 // The saved report is read-only. Browsing it never replaces the live import preview.
 function setupImportHistory() {
   const panel = $('import-history');
@@ -11910,6 +12091,7 @@ function setupImportHistory() {
   const entries = $('imports-entries'), range = $('imports-range'), error = $('imports-error');
   let seq = 0, timer, batch = '', page = null, listOffset = 0;
   const active = request => request === seq && panel.open;
+  setupListRecovery(panel, () => page);
   const batchTitle = row => [row.collection_name || row.collection_id, t('imports.' + row.state),
     row.created_at == null ? '—' : new Date(row.created_at * 1000).toLocaleString(lang)].join(' · ');
   const batchInfo = row => [row.id, t('imp.historyRevision') + ' ' + (row.revision ?? '—')].join(' · ');
@@ -11917,6 +12099,7 @@ function setupImportHistory() {
   function renderReport(data, filter) {
     const {counts, available, mode, format} = data;
     const applied = data.batch.state === 'committed';
+    $('imports-recover').hidden = !(applied && mode === 'replace' && counts.removed > 0);
     const result = applied ? t('imp.applied', {added:fmt(counts.added), removed:fmt(counts.removed),
       rejected:fmt(counts.rejected)}) : t('imports.rolledBack', {count:fmt(counts.rejected)});
     const meta = [format.toUpperCase(), t('imports.' + mode), t('imp.rows') + ' ' + fmt(counts.total),
@@ -11957,6 +12140,7 @@ function setupImportHistory() {
     clearTimeout(timer);
     ++seq;
     page = null;
+    $('imports-recover').hidden = true;
     download.disabled = true;
     entries.innerHTML = '';
     error.textContent = '';

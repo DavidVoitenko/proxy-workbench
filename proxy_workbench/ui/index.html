@@ -2841,6 +2841,33 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
   </dialog>
 
+  <dialog id="restore-list" aria-labelledby="restore-list-title">
+    <div class="dialog-heading">
+      <h2 id="restore-list-title" data-i18n="restoreList.title">Recover removed addresses</h2>
+      <button type="button" class="button light" id="restore-list-close" data-i18n="common.close">Close</button>
+    </div>
+    <p id="restore-list-source"></p>
+    <p class="hint" data-i18n="restoreList.help">Only addresses still in the local database can be copied. The original list and check settings stay unchanged.</p>
+    <div class="field-grid" id="restore-list-fields">
+      <label><span data-i18n="col.newName">Name of a new collection</span>
+        <input id="restore-list-name" maxlength="160" spellcheck="false" autocomplete="off">
+      </label>
+      <label><span data-i18n="restoreList.scope">Copy to a private list</span>
+        <select id="restore-list-scope">
+          <option value="missing" data-i18n="restoreList.onlyMissing">Only those still missing from the original</option>
+          <option value="all" data-i18n="restoreList.all">All available addresses removed in this import</option>
+        </select>
+      </label>
+    </div>
+    <div class="maint-list" id="restore-list-counts"></div>
+    <p class="hint" id="restore-list-status" role="status"></p>
+    <div class="button-row">
+      <button type="button" class="button light" id="restore-list-preview" data-i18n="imp.preview">Preview</button>
+      <button type="button" class="button primary" id="restore-list-create" hidden disabled>Create private list</button>
+      <button type="button" class="button primary" id="restore-list-view" data-i18n="restoreList.view" hidden>Open recovered list</button>
+    </div>
+  </dialog>
+
   <dialog id="import-history" aria-labelledby="imports-title">
     <div class="dialog-heading">
       <h2 id="imports-title" data-i18n="imp.history">Import history</h2>
@@ -2865,6 +2892,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     <div class="button-row">
       <button type="button" class="button light chip" id="imports-back" data-i18n="imports.back" hidden>Back to history</button>
       <button type="button" class="button light chip" id="imports-clear" data-i18n="col.reset">Clear filters</button>
+      <button type="button" class="button light chip" id="imports-recover" data-i18n="restoreList.title" hidden>Recover removed addresses</button>
       <button type="button" class="button light chip" id="imports-refresh" data-i18n="common.refresh">Refresh</button>
     </div>
     <div id="imports-summary" class="imp-summary" hidden></div>

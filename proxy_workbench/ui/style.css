@@ -8577,6 +8577,16 @@ td.empty {
   color: var(--ink-secondary);
 }
 
+#restore-list { width: min(94vw, 600px); overflow-wrap: anywhere; }
+#restore-list [hidden], #restore-list-counts:empty { display: none !important; }
+#restore-list > * { flex-shrink: 0; }
+#restore-list-source { margin: 0; }
+#restore-list-fields { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+#restore-list-fields input, #restore-list-fields select { width: 100%; min-width: 0; }
+#restore-list-counts strong { font-variant-numeric: tabular-nums; }
+#restore-list .button-row { gap: 8px; flex-wrap: wrap; }
+#restore-list .button, #imports-recover { white-space: normal; }
+
 #import-history { width: min(94vw, 840px); }
 #import-history [hidden], #imports-error:empty { display: none !important; }
 #import-history .button-row { gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }

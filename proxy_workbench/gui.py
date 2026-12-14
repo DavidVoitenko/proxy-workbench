@@ -983,6 +983,7 @@ class App:
         self.token = secrets.token_urlsafe(32)
         self.settings_import_key = secrets.token_bytes(32)
         self._annotation_key = secrets.token_bytes(32)
+        self._import_recovery_key = secrets.token_bytes(32)
         # The gateway password is a separate secret: the GUI session token must
         # never travel into a QR code or a phone profile.
         self.gateway_token = secrets.token_urlsafe(24)
@@ -5258,6 +5259,24 @@ class App:
             if conn is not None:
                 conn.close()
 
+    def recover_import(self, payload, *, apply=False):
+        batch, name, scope = import_history.recovery_request(payload, apply=apply)
+        if not apply:
+            conn = self.read_connection()
+            if conn is None:
+                raise import_history.RecoveryInput('Отчёт об импорте не найден.')
+            with closing(conn):
+                return import_history.recovery_plan(conn, batch, name, scope, self._import_recovery_key)
+        if not (self.data/'proxies.sqlite3').is_file():
+            raise import_history.RecoveryInput('Отчёт об импорте не найден.')
+        # Re-evaluate the exact signed selection only after acquiring the
+        # writer reservation. The connection context rolls back both inserts.
+        with self.collection_write() as conn, conn:
+            conn.execute('BEGIN IMMEDIATE')
+            plan = import_history.recovery_plan(conn, batch, name, scope, self._import_recovery_key,
+                                                confirmation=payload['preview_token'])
+            return import_history.recover(conn, plan, payload)
+
     # --- pools and schedules ------------------------------------
     #
     # `pools.py` and `scheduler.py` are complete and were reachable only from
@@ -6843,6 +6862,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.key_bootstrap(payload))
             if path == '/api/api-keys/action':
                 return self.respond(200, self.app.key_action(payload))
+            if path in ('/api/import/history/recovery-preview', '/api/import/history/recover'):
+                try:
+                    result = self.app.recover_import(payload, apply=path.endswith('/recover'))
+                except import_history.RecoveryConflict as exc:
+                    return self.respond(409, dict(code=exc.code, error=str(exc)))
+                except import_history.RecoveryInput as exc:
+                    return self.respond(400, dict(error=str(exc)))
+                except (ValueError, TypeError, KeyError, AttributeError, IndexError, RuntimeError,
+                        OverflowError, sqlite3.Error, schema.DbError, OSError):
+                    return self.respond(400, dict(error='Не удалось восстановить адреса. Проверьте отчёт импорта.'))
+                return self.respond(200, result)
             if path == '/api/import/preview':
                 try:
                     return self.respond(200, self.app.import_preview(payload))
