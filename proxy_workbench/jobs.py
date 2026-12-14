@@ -32,6 +32,7 @@ import sqlite3
 import threading
 import time
 from dataclasses import dataclass, field
+from itertools import islice
 from types import MappingProxyType
 from typing import Any, Iterable, Mapping, Sequence
 
@@ -235,9 +236,19 @@ def new_job_id() -> str:
 
 def _input_digest(kind: str, scope: Scope, queue: Sequence[QueueItem]) -> str:
     """What a job was asked to do: kind, scope and the exact queue of the request."""
-    return _digest(kind, scope.canonical(),
-                   [[item.item_id, item.endpoint_id, item.access_id, item.access_revision]
-                    for item in queue])
+    # Keep the canonical [kind, scope_json, [[...], ...]] byte stream.
+    # Queue fields are scalars, so they need no recursive copy via _plain.
+    prefix = _canonical([kind, scope.canonical()])[:-1] + ',['
+    digest = hashlib.sha256(prefix.encode('utf-8'))
+    for start in range(0, len(queue), 1024):
+        rows = [(item.item_id, item.endpoint_id, item.access_id, item.access_revision)
+                for item in queue[start:start + 1024]]
+        if start:
+            digest.update(b',')
+        block = json.dumps(rows, sort_keys=True, separators=(',', ':'), allow_nan=False)
+        digest.update(block[1:-1].encode('utf-8'))
+    digest.update(b']]')
+    return digest.hexdigest()
 
 
 @dataclass(frozen=True)
@@ -668,25 +679,38 @@ class JobStore:
         return False
 
     def _insert_items(self, conn: sqlite3.Connection, job_id: str, items: Iterable[QueueItem]) -> int:
-        seen: set[str] = set()
-        rows = []
+        queue = {}
         for item in items:
-            if item.item_id in seen:
+            if item.item_id in queue:
                 raise Validation(f'duplicate item_id {item.item_id}: one item is checked once')
-            seen.add(item.item_id)
-            rows.append((job_id, item.item_id, item.endpoint_id, item.access_id,
-                         item.access_revision, 'pending'))
-        if not rows:
+            queue[item.item_id] = item
+        if not queue:
             return 0
-        if len(rows) > self.max_queue_items:
-            raise QueueLimit(f'{len(rows)} items exceed max_queue_items={self.max_queue_items}')
+        if len(queue) > self.max_queue_items:
+            raise QueueLimit(f'{len(queue)} items exceed max_queue_items={self.max_queue_items}')
+        insert = 'INSERT INTO job_item (job_id, item_id, endpoint_id, access_id, access_revision, state) '
+        first = next(iter(queue.values()))
         try:
-            conn.executemany(
-                'INSERT INTO job_item (job_id, item_id, endpoint_id, access_id, access_revision, state)'
-                ' VALUES (?,?,?,?,?,?)', rows)
+            # The normal check queue varies only by endpoint. Bind each ID
+            # once, in insertion order, and share the other three parameters.
+            if len(queue) >= 1024 and all(
+                    item.item_id == item.endpoint_id and item.access_id == first.access_id
+                    and item.access_revision == first.access_revision for item in queue.values()):
+                # Even an unusably low limit must attempt the insert and
+                # raise SQLite's binding error inside the transaction.
+                size = max(1, min(2048, conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 3))
+                ids = iter(queue)
+                while batch := tuple(islice(ids, size)):
+                    values = ','.join(['(?)'] * len(batch))
+                    conn.execute(insert + "SELECT ?,column1,column1,?,?,'pending' FROM (VALUES " + values + ')',
+                                 (job_id, first.access_id, first.access_revision, *batch))
+            else:
+                conn.executemany(insert + "VALUES (?,?,?,?,?,'pending')",
+                                 ((job_id, item.item_id, item.endpoint_id, item.access_id, item.access_revision)
+                                  for item in queue.values()))
         except sqlite3.IntegrityError as exc:
             raise Validation(f'item already queued: {exc}') from None
-        return len(rows)
+        return len(queue)
 
     def _set_state(self, conn: sqlite3.Connection, job: Job, new_state: str, *,
                    at: float | None = None, reason_code: str | None = None,

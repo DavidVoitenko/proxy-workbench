@@ -6260,14 +6260,7 @@ class App:
         from . import jobs as jobs_module
         with core.Workbench(self.data) as workbench:
             spec = workbench.pools().require(pool_id)
-            conn = workbench.conn
-            members = [row[0] for row in conn.execute(
-                'SELECT e.canonical FROM membership m JOIN endpoints e ON e.id = m.endpoint_id '
-                'WHERE m.collection_id=? ORDER BY e.canonical', (spec.collection_id,)).fetchall()]
-            items = [jobs_module.QueueItem(endpoint_id=api.schema_endpoint_id(conn, value),
-                                           access_id=core.PUBLIC_ACCESS_ID, access_revision=1)
-                     for value in members]
-            conn.commit()
+            items = api.collection_check_queue(workbench.conn, spec.collection_id)
             job = workbench.jobs().submit(
                 'pool_recheck',
                 jobs_module.Scope(collection_id=spec.collection_id, profile_id=spec.profile_id,

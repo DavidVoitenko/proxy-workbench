@@ -1098,17 +1098,17 @@ class WorkbenchService(apiv1.Service):
         wanted = call.params.get('id')
         row = self._guarded_row(call, wanted)
         endpoint = row.get('endpoint_id')
-        if not endpoint:
-            conn = self.connection()
-            try:
-                endpoint = schema_endpoint_id(conn, row['proxy']) if conn is not None else None
-            finally:
-                if conn is not None:
-                    conn.close()
         conn = self.connection()
         try:
             if conn is None:
                 return {'items': [], 'stream_id': 'observations', 'next_seq': None}
+            if not endpoint:
+                # A legacy publication can lack the ID. Resolve it on the
+                # same read-only connection without attempting an upsert.
+                known = conn.execute('SELECT id FROM endpoints WHERE canonical=?', (row['proxy'],)).fetchone()
+                if known is None:
+                    return {'items': [], 'stream_id': 'observations', 'next_seq': None}
+                endpoint = known[0]
             rows = conn.execute(
                 'SELECT o.* FROM observations o WHERE o.endpoint_id = ?'
                 ' ORDER BY o.finished_at DESC LIMIT 200', (endpoint,)).fetchall()
@@ -2317,18 +2317,12 @@ class WorkbenchService(apiv1.Service):
             conn = workbench.conn
             if not conn.execute('SELECT 1 FROM collections WHERE id=?', (collection,)).fetchone():
                 raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
-            members = [row[0] for row in conn.execute(
-                'SELECT e.canonical FROM membership m JOIN endpoints e ON e.id = m.endpoint_id '
-                'WHERE m.collection_id=? ORDER BY e.canonical', (collection,)).fetchall()]
+            endpoint = None
             if kind == 'quick_test':
                 endpoint = engine.normalize_custom(body.get('endpoint'))
                 if endpoint is None:
                     raise apiv1.field_error('endpoint', 'a valid credential-free proxy address is required')
-                if endpoint not in members:
-                    raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
-                members = [endpoint]
-            if budgets.get('max_items') is not None:
-                members = members[:int(budgets['max_items'])]
+            items = collection_check_queue(conn, collection, endpoint=endpoint, limit=budgets.get('max_items'))
             profile_id, revision, _ = jobrunner.resolve_profile(
                 workbench, body.get('profile_id') or self.published_profile_id(),
                 body.get('profile_revision'))
@@ -2337,10 +2331,6 @@ class WorkbenchService(apiv1.Service):
                                       profile_digest=profile_id,
                                       filters={'protocol': body.get('protocol', 'all'),
                                                'want': int(body.get('want') or 0)}, budgets=budgets)
-            items = [jobs_module.QueueItem(endpoint_id=schema_endpoint_id(conn, value),
-                                           access_id=engine.PUBLIC_ACCESS_ID, access_revision=1)
-                     for value in members]
-            conn.commit()
             job = workbench.jobs().submit(kind, scope, items,
                                           idempotency_key=call.idempotency_key)
             return {'job_id': job.id, 'kind': job.kind, 'state': job.state,
@@ -2527,14 +2517,7 @@ class WorkbenchService(apiv1.Service):
             pool_id = str(call.params.get('id'))
             spec = workbench.pools().require(pool_id)
             collection = str(spec.collection_id)
-            conn = workbench.conn
-            members = [row[0] for row in conn.execute(
-                'SELECT e.canonical FROM membership m JOIN endpoints e ON e.id = m.endpoint_id '
-                'WHERE m.collection_id=? ORDER BY e.canonical', (collection,)).fetchall()]
-            items = [jobs_module.QueueItem(endpoint_id=schema_endpoint_id(conn, value),
-                                           access_id=engine.PUBLIC_ACCESS_ID, access_revision=1)
-                     for value in members]
-            conn.commit()
+            items = collection_check_queue(workbench.conn, collection)
             job = workbench.jobs().submit(
                 'pool_recheck',
                 jobs_module.Scope(collection_id=collection, profile_id=spec.profile_id,
@@ -3817,6 +3800,40 @@ class _ModuleErrors(tuple):
 
 
 _MODULE_ERRORS = _ModuleErrors(_module_errors())
+
+
+def collection_check_queue(conn, collection, *, endpoint=None, limit=None):
+    """Freeze only the requested endpoint IDs, in canonical address order."""
+    from .jobs import QueueItem
+
+    def item(identifier):
+        return QueueItem(endpoint_id=identifier, access_id=proxytool.PUBLIC_ACCESS_ID, access_revision=1)
+
+    if endpoint is not None:
+        row = conn.execute(
+            'SELECT e.id FROM endpoints e WHERE e.canonical=? AND EXISTS '
+            '(SELECT 1 FROM membership m WHERE m.collection_id=? AND m.endpoint_id=e.id)',
+            (endpoint, collection)).fetchone()
+        if row is None:
+            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
+        return [item(row[0])]
+
+    if limit is not None and 0 < limit <= proxytool.CANDIDATE_PAGE:
+        # A dense collection usually fills a small request from the first
+        # few addresses. Bound this probe even if the collection is sparse.
+        rows = conn.execute(
+            'SELECT e.id FROM (SELECT id, canonical FROM endpoints ORDER BY canonical LIMIT ?) e '
+            'CROSS JOIN membership m ON m.endpoint_id=e.id WHERE m.collection_id=? '
+            'ORDER BY e.canonical LIMIT ?', (max(32, limit * 2), collection, limit)).fetchall()
+        if len(rows) == limit:
+            return [item(row[0]) for row in rows]
+
+    # Sparse or full list: start from its membership key. Never upsert
+    # existing endpoints merely to read the IDs the database already has.
+    maximum = -1 if limit is None else min(limit, 2**63 - 1)
+    return [item(row[0]) for row in conn.execute(
+        'SELECT m.endpoint_id FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id '
+        'WHERE m.collection_id=? ORDER BY e.canonical LIMIT ?', (collection, maximum))]
 
 
 def schema_endpoint_id(conn, canonical):
