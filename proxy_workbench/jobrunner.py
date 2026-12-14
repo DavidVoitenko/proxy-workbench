@@ -406,6 +406,8 @@ class JobRunner:
                               max_requests=limits.get('max_requests'), max_bytes=limits.get('max_bytes'),
                               workers=int(limits.get('workers') or 128), probe=probe,
                               progress=False, run_state=state)
+                if 'max_per_host' in filters:
+                    kwargs['max_per_host'] = int(filters['max_per_host'])
                 if self.scan is None:
                     kwargs['provider_of'] = proxytool.local_provider_resolver(self.data)
                 asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))

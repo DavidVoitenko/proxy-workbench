@@ -276,11 +276,19 @@ cp service.example.json data/service.json
 | `method` | `GET` (default) or `HEAD`. |
 | `statuses` | Accepted status codes, default 200–299. |
 | `contains` | UTF-8 text that must be present in the body. |
+| `not_contains` | Fail if this UTF-8 text appears, for example on a maintenance page. |
+| `content_type` | Required media type. Parameters such as charset are ignored. |
+| `min_body_bytes`, `max_body_bytes` | Inclusive size bounds. The run's byte limits still apply. |
+| `json_assertions` | Up to 32 conditions on JSON fields. For example, `[{"path":"items.0.ready","op":"equals","value":true}]`. |
 | `sha256` | Expected SHA-256 of the full body. |
 | `headers` | Safe headers only: `Accept*`, `Cache-Control`, `Pragma`, `User-Agent`, `X-Request-ID`, `X-Client-Version`. |
 | `request_profile` | `workbench`, `standard` or `minimal` — neutral User-Agent/Accept presets. |
 | `reputation` | Local denylist and DNSBL policy. |
 | `anonymity.judge_url` | Optional echo endpoint for anonymity levels (see [FAQ](#-faq)). |
+
+Use `exists`, `equals`, `not_equals`, `type`, `contains`, `min` and `max` with dot-separated JSON paths. Add `exists` without a value if a field checked with `not_equals` must be present. The checker distinguishes booleans from numbers. A new response rule selects a version 3 profile so older successful measurements cannot silently satisfy it.
+
+For several independent targets, `scan` and `run` can use spare worker capacity within the host limit. Try `--workers 8 --max-per-host 3` on your own services, or set `"max_per_host": 3` in the body of a check, recheck or quick-test API request. The default is 1. The checker respects request pacing, byte budgets and early termination. If a failure could end the check, subsequent targets wait. In `ranked.json`, `probe_targets` records attempts, successes, reliability and skipped targets separately.
 
 </details>
 

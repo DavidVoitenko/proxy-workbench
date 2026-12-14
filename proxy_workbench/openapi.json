@@ -6798,6 +6798,11 @@
                   "notes": {
                     "type": "string",
                     "maxLength": 512
+                  },
+                  "max_per_host": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
                   }
                 }
               }
@@ -6981,6 +6986,11 @@
                   "notes": {
                     "type": "string",
                     "maxLength": 512
+                  },
+                  "max_per_host": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
                   }
                 }
               }
@@ -7121,6 +7131,11 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 3600
+                  },
+                  "max_per_host": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
                   }
                 }
               }

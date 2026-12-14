@@ -2224,9 +2224,6 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             endpoint_count = 0
             budget = {'used': 0}
             error = None
-            page = 1
-            expected_total = None
-            signatures = set()
             started_at = clock()
             state = _source_state_row(db, key) if record_provenance else None
             seen = {'values': set(), 'new': 0, 'duplicate': 0, 'metadata': {},
@@ -2583,7 +2580,12 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         return None
                 raise SourceFetchError('SOURCE_REDIRECT_TOO_MANY')
 
-            async with gate:
+            async def read_pages():
+                nonlocal pages, error, fallback_used, final_url, http_state, parse_state
+                nonlocal received, status_code, body_digest
+                page = 1
+                expected_total = None
+                signatures = set()
                 page_url = url
                 while True:
                     data = None
@@ -2622,7 +2624,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             try:
                                 seen['defer'] = kind not in CATALOG_ADAPTER_KINDS and kind != 'geonode'
                                 try:
-                                    async with asyncio.timeout(timeout):
+                                    # One slot per active attempt, including its redirects.
+                                    # Neither backoff nor page pacing holds a slot.
+                                    async with gate, asyncio.timeout(timeout):
                                         data = await request_source(candidate, page, headers)
                                 finally:
                                     seen['defer'] = False
@@ -2797,6 +2801,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     page += 1
                     commit()
                     await asyncio.sleep(.1)
+
+            await read_pages()
             total_rows += count
             if bounded_prefix and budget.get('truncated'):
                 # A streaming read the check's own bound cut short.  The lines
@@ -3027,10 +3033,34 @@ def validate_speedtest(config):
     return {'url': url, 'max_bytes': size}
 
 
+_RESPONSE_CHECKS = frozenset({'content_type', 'not_contains', 'min_body_bytes', 'max_body_bytes', 'json_assertions'})
+
+
+def _response_profile(target, max_bytes):
+    """Validate opt-in response rules, including profiles reloaded directly from storage."""
+    if _RESPONSE_CHECKS.isdisjoint(target):
+        return None
+    from . import probes
+    rules = {key: target[key] for key in _RESPONSE_CHECKS if key in target}
+    for key, value in rules.items():
+        if value is None or (isinstance(value, (str, list, tuple)) and not value):
+            raise ValueError(f'Цель: {key}: пустое условие проверки.')
+    # The checker has always accepted empty GET/HEAD responses by default.
+    rules.setdefault('min_body_bytes', 0)
+    rules.setdefault('max_body_bytes', max_bytes)
+    profile = probes.validate_target(dict(
+        name='target', url=target['url'], method=target['method'], statuses=target['statuses'],
+        contains=target.get('contains'), sha256=target.get('sha256'), **rules))
+    if profile.min_body_bytes > max_bytes:
+        raise ValueError('Цель: min_body_bytes не может превышать общий лимит max_bytes.')
+    return profile
+
+
 def validate_targets(targets, args, request_profile=None, reputation=None, denylist=None, anonymity_config=None,
                      speedtest_config=None):
     request_profile = request_profile or getattr(args, 'request_profile', None) or DEFAULT_REQUEST_PROFILE
     validate_profile(request_profile)
+    version = 2
     for t in targets:
         if not isinstance(t, dict) or not isinstance(t.get('url'), str):
             raise ValueError('target: нужен объект с URL')
@@ -3063,6 +3093,13 @@ def validate_targets(targets, args, request_profile=None, reputation=None, denyl
             raise ValueError('contains: ожидается строка')
         if t['sha256'] is not None and (not isinstance(t['sha256'], str) or not re.fullmatch('[a-fA-F0-9]{64}', t['sha256'])):
             raise ValueError('sha256: ожидается хеш из 64 hex символов')
+        profile = _response_profile(t, args.max_bytes)
+        if profile is not None:
+            # v2 stored these keys without checking them. Never resume its successes.
+            version = 3
+            for key in _RESPONSE_CHECKS.intersection(t):
+                value = getattr(profile, key)
+                t[key] = list(value) if key == 'json_assertions' else value
     args_dnsbl = getattr(args, 'dnsbl', None)
     args_zones = getattr(args, 'dnsbl_zones', None)
     args_timeout = getattr(args, 'reputation_timeout', None)
@@ -3074,7 +3111,7 @@ def validate_targets(targets, args, request_profile=None, reputation=None, denyl
                          zones_override=args_zones if args_zones else None,
                          timeout_override=args_timeout,
                          strict_override=args_strict)
-    config = dict(version=2, targets=targets, attempts=args.attempts,
+    config = dict(version=version, targets=targets, attempts=args.attempts,
                   timeout=args.timeout, max_bytes=args.max_bytes,
                   request_profile=request_profile,
                   request_profile_digest=profile_digest(request_profile),
@@ -3551,9 +3588,11 @@ async def request_once(proxy, target, config, rate):
     start = time.monotonic()
     result = dict(ok=False, status=None, ms=None, bytes=0, error=None)
     try:
+        profile = _response_profile(target, config['max_bytes'])
+        cap = min(config['max_bytes'], profile.max_body_bytes) if profile else config['max_bytes']
         async with asyncio.timeout(config['timeout']):
             # Fresh connections make samples comparable (including CONNECT/TLS).
-            async with _probe_io(config['max_bytes']) as usage, proxy_client(proxy, config) as client:
+            async with _probe_io(cap) as usage, proxy_client(proxy, config) as client:
                 headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE), target['headers'])
                 async with client.stream(target['method'], target['url'],
                                          headers=headers) as response:
@@ -3565,7 +3604,18 @@ async def request_once(proxy, target, config, rate):
                         body = await _read_probe_body(response, usage)
                     finally:
                         result['bytes'] = usage['bytes']
-                    if target['contains'] is not None and target['contains'].encode() not in body:
+                    if profile is not None:
+                        from . import probes
+                        answer = probes.ProbeResponse(
+                            status=response.status_code, body=body,
+                            headers=(('content-type', response.headers.get('content-type', '')),))
+                        outcome = probes.evaluate_response(profile, answer, body_limit=usage['max_bytes'])
+                        # The optional diagnostic detail may contain private response data.
+                        result['ok'] = outcome.ok
+                        if not outcome.ok:
+                            result.update(error=outcome.code, error_code=outcome.code,
+                                          error_stage=diagnostics.stage_of(outcome.code))
+                    elif target['contains'] is not None and target['contains'].encode() not in body:
                         result['error'] = 'CONTENT_MISMATCH'
                     elif target['sha256'] and hashlib.sha256(body).hexdigest() != target['sha256'].lower():
                         result['error'] = 'HASH_MISMATCH'
@@ -3581,8 +3631,10 @@ async def request_once(proxy, target, config, rate):
         # The stage and the stable code come from the one classifier, so the
         # funnel in a diagnostic packet can tell "the proxy died at the TCP
         # stage" from "the target answered 503".
-        result['error'] = str(exc) if isinstance(exc, ValueError) and str(exc) == 'BODY_TOO_LARGE' else type(exc).__name__
-        result['error_stage'], result['error_code'] = diagnostics.classification(exc)
+        result['ok'] = False
+        too_large = isinstance(exc, ValueError) and str(exc) == 'BODY_TOO_LARGE'
+        result['error'] = 'BODY_TOO_LARGE' if too_large else type(exc).__name__
+        result['error_stage'], result['error_code'] = diagnostics.classification(result['error'] if too_large else exc)
     finally:
         result['ms'] = round((time.monotonic() - start) * 1000, 2)
     return result
@@ -3734,13 +3786,17 @@ def plan_outcome_of(proxy, config, mode, samples, *, own_ips=None):
         subset = [item for item in samples if item.get('target') == index]
         ok = bool(subset) and all(item['ok'] for item in subset)
         last = subset[-1] if subset else {}
+        failure = next((item for item in reversed(subset) if not item['ok']), {})
+        body_limit = int(config.get('max_bytes') or 0) or None
+        if type(target.get('max_body_bytes')) is int and target['max_body_bytes'] > 0:
+            body_limit = min(body_limit or target['max_body_bytes'], target['max_body_bytes'])
         outcomes.append(probes.TargetOutcome(
             target_id=str(target.get('name') or index), ok=ok,
-            code=None if ok else (last.get('error_code') or last.get('error')),
-            stage=last.get('error_stage'), status=last.get('status'),
+            code=failure.get('error_code') or failure.get('error'),
+            stage=failure.get('error_stage'), status=(failure or last).get('status'),
             bytes=sum(item.get('bytes') or 0 for item in subset),
-            attempts=len(subset) or 1, url=str(target.get('url') or ''),
-            total_ms=last.get('ms'), body_limit=int(config.get('max_bytes') or 0) or None,
+            attempts=len(subset), url=str(target.get('url') or ''),
+            total_ms=(failure or last).get('ms'), body_limit=body_limit,
             connection='cold'))
     ok = bool(outcomes) and all(item.ok for item in outcomes)
     span = max((item.get('ms') or 0.0 for item in samples), default=0.0)
@@ -3754,25 +3810,67 @@ def plan_outcome_of(proxy, config, mode, samples, *, own_ips=None):
         started_at=finished - span / 1000.0, finished_at=finished)
 
 
+async def _check_target_batch(proxy, config, rate, start, width):
+    """Run distinct targets in one attempt. Preserve target order on return."""
+    targets = config['targets']
+    if width == 1:
+        return [await request_once(proxy, targets[start], config, rate)]
+    tasks = [asyncio.create_task(request_once(proxy, target, config, rate))
+             for target in targets[start:start + width]]
+    try:
+        return await asyncio.gather(*tasks)
+    except BaseException:
+        # A local resource failure, cancellation or exhausted budget is not
+        # a partial verdict. Finish closing the other transports before exit.
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
+
+
 async def check_proxy(proxy, config, rate, own_ips=None):
-    from . import probes
+    from . import pipeline as chain, probes
     samples = []
     limit = allowed_failures(config)
     mode, _options = probe_plan(config)
-    failures = [0] * len(config['targets'])
+    targets = config['targets']
+    failures = [0] * len(targets)
+    budget = chain.CURRENT_REQUEST_BUDGET.get()
+    parallel = (budget is not None and budget.hosts is not None
+                and budget.hosts.max_per_host > 1 and not budget.hosts.min_interval_s
+                and len(targets) > 1)
     transport = Transport(proxy, config)
     for attempt in range(config['attempts']):
-        for index, target in enumerate(config['targets']):
-            sample = await request_once(proxy, target, config, rate)
-            samples.append(dict(sample, target=index, attempt=attempt + 1))
-            failures[index] += not sample['ok']
-            # Once one target can no longer reach the threshold the proxy cannot
-            # pass, so the remaining requests would only cost time.
-            if limit is not None and failures[index] > limit:
-                row = summarize(proxy, samples, config)
-                row['aborted'] = True
-                _stamp_evidence(row, plan_outcome_of(proxy, config, mode, samples))
-                return row
+        index = 0
+        while index < len(targets):
+            end = index + 1
+            if parallel:
+                # Never schedule past a target whose next failure can stop
+                # the check. Attempts of the same target remain sequential.
+                urls = {targets[index]['url']}
+                last = min(len(targets), index + min(budget.hosts.max_per_host, probes.MAX_TARGETS))
+                while end < last:
+                    if limit is not None and failures[end - 1] >= limit:
+                        break
+                    if targets[end]['url'] in urls:
+                        break
+                    urls.add(targets[end]['url'])
+                    end += 1
+            if end == index + 1:
+                batch = [await request_once(proxy, targets[index], config, rate)]
+            else:
+                async with budget.target_slots(end - index, config['max_bytes']) as width:
+                    batch = await _check_target_batch(proxy, config, rate, index, width)
+            for sample in batch:
+                samples.append(dict(sample, target=index, attempt=attempt + 1))
+                failures[index] += not sample['ok']
+                if limit is not None and failures[index] > limit:
+                    row = summarize(proxy, samples, config)
+                    row['aborted'] = True
+                    row['mode'] = mode.name
+                    _stamp_evidence(row, plan_outcome_of(proxy, config, mode, samples))
+                    return row
+                index += 1
     row = summarize(proxy, samples, config)
     row['mode'] = mode.name
     _stamp_evidence(row, plan_outcome_of(proxy, config, mode, samples))
@@ -3798,6 +3896,13 @@ def _stamp_evidence(row, outcome):
     row['code'] = outcome.code
     row['stage'] = outcome.stage
     row['probe_targets'] = [item.to_public() for item in outcome.targets]
+    successes = [0] * len(outcome.targets)
+    for sample in row['samples']:
+        successes[sample['target']] += int(sample['ok'])
+    for target, count in zip(row['probe_targets'], successes):
+        attempts = target['attempts']
+        target.update(successes=count, reliability=count / attempts if attempts else None,
+                      skipped=not attempts)
     return row
 
 
@@ -7122,8 +7227,8 @@ def parser():
     p.add_argument('--run-max-bytes', dest='run_max_bytes', type=int, default=None,
                    help=tr('бюджет байтов на задание; 0 — без потолка', 'byte budget for the run; 0 = no ceiling'))
     p.add_argument('--max-per-host', dest='max_per_host', type=int, default=1,
-                   help=tr('одновременных проверок одного адреса узла; 1 — не долбить одну машину',
-                           'simultaneous measurements of one host; 1 = do not hammer one machine'))
+                   help=tr('лимит одновременных проверок одного узла, включая разные цели одного прокси (по умолчанию 1)',
+                           'maximum simultaneous checks per host, including independent targets of one proxy (default 1)'))
     p.add_argument('--min-host-interval', dest='min_host_interval', type=float, default=0.0,
                    help=tr('минимальная пауза между двумя проверками одного узла, секунд',
                            'minimum pause between two measurements of one host, seconds'))

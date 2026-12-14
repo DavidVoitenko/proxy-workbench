@@ -488,6 +488,22 @@ class ResourceGate:
         the budget's own."""
         return max(1, min(int(self._limit_provider()), self.budgets.max_inflight))
 
+    def _try_reserve(self, reservation: Reservation) -> bool:
+        """Claim a free slot without waiting. Call only under the gate condition."""
+        if (self._inflight >= self._limit()
+                or self._fds + reservation.fds > self.budgets.max_open_fds
+                or self._ram + reservation.ram > self.budgets.max_ram_bytes):
+            return False
+        self._inflight += 1
+        self._fds += reservation.fds
+        self._ram += reservation.ram
+        self._requests += reservation.requests
+        self._bytes += reservation.bytes
+        self._peak_inflight = max(self._peak_inflight, self._inflight)
+        self._peak_fds = max(self._peak_fds, self._fds)
+        self._peak_ram = max(self._peak_ram, self._ram)
+        return True
+
     async def acquire(self, *, fds: int = 1, ram: int = 0, requests: int = 0,
                       bytes: int = 0) -> Reservation:
         """Reserve one in-flight slot plus its fds, RAM and request cost.
@@ -505,22 +521,12 @@ class ResourceGate:
             while True:
                 self.check_totals()
                 self._check_affordable(reservation)
-                if (self._inflight < self._limit()
-                        and self._fds + reservation.fds <= self.budgets.max_open_fds
-                        and self._ram + reservation.ram <= self.budgets.max_ram_bytes):
+                if self._try_reserve(reservation):
                     break
                 if not waited:
                     waited = True
                     self._blocked_waits += 1
                 await self._cond.wait()
-            self._inflight += 1
-            self._fds += reservation.fds
-            self._ram += reservation.ram
-            self._requests += reservation.requests
-            self._bytes += reservation.bytes
-            self._peak_inflight = max(self._peak_inflight, self._inflight)
-            self._peak_fds = max(self._peak_fds, self._fds)
-            self._peak_ram = max(self._peak_ram, self._ram)
         return reservation
 
     async def release(self, reservation: Reservation | None = None, *, fds: int = 1, ram: int = 0,
@@ -565,8 +571,11 @@ class RequestBudget:
     """
 
     def __init__(self, gate: ResourceGate, reservation: Reservation, *,
-                 target_policy: TargetPolicy | None = None, target_used: dict[str, int] | None = None):
+                 target_policy: TargetPolicy | None = None, target_used: dict[str, int] | None = None,
+                 hosts: HostLimiter | None = None, host: str | None = None):
         self.gate = gate
+        self.hosts = hosts
+        self.host = host
         self.reservation = reservation
         self.target_policy = target_policy
         self.target_used = target_used if target_used is not None else {}
@@ -588,6 +597,40 @@ class RequestBudget:
     def check(self):
         if self.exhausted is not None:
             raise self.exhausted
+
+    @contextlib.asynccontextmanager
+    async def target_slots(self, count: int, body_limit: int):
+        """Borrow idle capacity for a single endpoint's independent targets.
+
+        The parent already holds one slot. Never wait for another one while
+        holding it: the rest of the workers could be doing the same thing.
+        Actual request and byte charges stay at the transport boundary.
+        """
+        gate, hosts = self.gate, self.hosts
+        if count <= 1 or hosts is None or self.host is None or hosts.min_interval_s:
+            yield 1
+            return
+        extra = Reservation(fds=self.reservation.fds, ram=self.reservation.ram)
+        borrowed = 0
+        try:
+            async with gate._cond:
+                available = gate.remaining_requests()
+                if available is not None:
+                    count = min(count, available)
+                remaining = gate.remaining_bytes()
+                if remaining is not None:
+                    count = min(count, (remaining - gate._reserved_bytes) // max(1, body_limit))
+                while borrowed + 1 < count and hosts.free_now(self.host):
+                    if not gate._try_reserve(extra):
+                        break
+                    # No await between testing and taking the host slot.
+                    hosts.try_acquire(self.host)
+                    borrowed += 1
+            yield borrowed + 1
+        finally:
+            for _ in range(borrowed):
+                await gate.release(extra)
+                await hosts.release(self.host)
 
     async def reserve(self, max_bytes: int) -> Reservation:
         gate = self.gate
@@ -2337,7 +2380,8 @@ class Pipeline:
             # rather than as a measurement that failed.
             self._stop('budget_exhausted', exc.code)
             return StageOutcome(stage, False, code=exc.code, detail=exc.message)
-        budget = RequestBudget(gate, reservation, target_policy=target_policy, target_used=self._target_used)
+        budget = RequestBudget(gate, reservation, target_policy=target_policy, target_used=self._target_used,
+                               hosts=self._hosts if stage == STAGE_BASIC else None, host=item.address)
         limit = replace(limit, budget=budget)
         try:
             try:

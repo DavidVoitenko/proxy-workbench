@@ -727,21 +727,29 @@ def _validate_json_assertions(value, name):
             raise ProbeError(E_VALIDATION_FIELD, f'{name}: утверждение должно быть объектом.')
         _reject_unknown(item, ('path', 'op', 'value'), f'{name}[]')
         path = item.get('path')
-        if not isinstance(path, str) or not path or len(path) > 200:
+        if not isinstance(path, str) or len(path) > 200 or any(not part.strip() for part in path.split('.')):
             raise ProbeError(E_VALIDATION_FIELD, f'{name}.path: ожидается непустой путь до поля JSON.')
         op = _choice(item.get('op'), f'{name}.op', JSON_OPS, required=True)
         entry = {'path': path, 'op': op}
         if op in ('equals', 'not_equals', 'contains'):
             if 'value' not in item:
                 raise ProbeError(E_VALIDATION_FIELD, f'{name}.value: операция {op} требует value.')
+            if op == 'contains' and item['value'] == '':
+                raise ProbeError(E_VALIDATION_FIELD, f'{name}.value: пустая подстрока.')
+            try:
+                json.dumps(item['value'], allow_nan=False)
+            except (TypeError, ValueError, RecursionError):
+                raise ProbeError(E_VALIDATION_FIELD, f'{name}.value: ожидается значение JSON.') from None
             entry['value'] = item['value']
         elif op in ('min', 'max'):
             number = item.get('value')
-            if isinstance(number, bool) or not isinstance(number, (int, float)) or not math.isfinite(number):
+            if type(number) not in (int, float) or (isinstance(number, float) and not math.isfinite(number)):
                 raise ProbeError(E_VALIDATION_FIELD, f'{name}.value: ожидается конечное число.')
-            entry['value'] = float(number)
+            entry['value'] = number
+        elif op == 'type':
+            entry['value'] = _choice(item.get('value'), f'{name}.value', JSON_TYPES, required=True)
         elif 'value' in item:
-            entry['value'] = item['value']
+            raise ProbeError(E_VALIDATION_FIELD, f'{name}.value: операция exists не принимает value.')
         clean.append(entry)
     return tuple(clean)
 
@@ -848,7 +856,8 @@ def validate_target(data, *, own_profile=False) -> TargetProfile:
         raise ProbeError(E_VALIDATION_FIELD, 'Цель: sha256: 64 hex-символа.')
     content_type = data.get('content_type')
     if content_type is not None:
-        if not isinstance(content_type, str) or not _MEDIA_TYPE_RE.fullmatch(content_type.strip()):
+        if (not isinstance(content_type, str) or '\r' in content_type or '\n' in content_type
+                or not _MEDIA_TYPE_RE.fullmatch(content_type.strip())):
             raise ProbeError(E_VALIDATION_FIELD, 'Цель: content_type: ожидается media-type, например application/json.')
         content_type = content_type.strip()
     min_body = _number(data.get('min_body_bytes'), 'Цель: min_body_bytes', Limit('байт', 0, 8 * 1024 * 1024, 'int'),
@@ -1166,13 +1175,31 @@ def _json_path(document, path):
     return current
 
 
+def _json_equal(actual, expected):
+    """Compare JSON values without treating booleans as numbers, even inside containers."""
+    if _json_type(actual) != _json_type(expected):
+        return False
+    if isinstance(actual, list):
+        return len(actual) == len(expected) and all(_json_equal(a, b) for a, b in zip(actual, expected))
+    if isinstance(actual, dict):
+        return actual.keys() == expected.keys() and all(_json_equal(actual[k], expected[k]) for k in actual)
+    return actual == expected
+
+
+def _finite_json_float(text):
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError('non-finite JSON number')
+    return value
+
+
 def check_json_assertions(body, assertions):
     """Returns ``(ok, detail)``; a body that is not JSON fails the assertion."""
     if not assertions:
         return True, None
     try:
-        document = json.loads(body.decode('utf-8'))
-    except (UnicodeDecodeError, json.JSONDecodeError):
+        document = json.loads(body.decode('utf-8'), parse_float=_finite_json_float, parse_constant=_finite_json_float)
+    except (ValueError, RecursionError):
         return False, 'body is not valid JSON'
     for assertion in assertions:
         try:
@@ -1187,9 +1214,9 @@ def check_json_assertions(body, assertions):
         op = assertion['op']
         if op == 'exists':
             continue
-        if op == 'equals' and value != assertion['value']:
+        if op == 'equals' and not _json_equal(value, assertion['value']):
             return False, f"{assertion['path']} != {assertion['value']!r}"
-        if op == 'not_equals' and value == assertion['value']:
+        if op == 'not_equals' and _json_equal(value, assertion['value']):
             return False, f"{assertion['path']} == {assertion['value']!r}"
         if op == 'type' and _json_type(value) != assertion.get('value'):
             return False, f"{assertion['path']}: тип {_json_type(value)}"
@@ -1199,7 +1226,7 @@ def check_json_assertions(body, assertions):
                 if expected not in value:
                     return False, f"{assertion['path']}: нет {expected!r}"
             elif isinstance(value, list):
-                if expected not in value:
+                if not any(_json_equal(item, expected) for item in value):
                     return False, f"{assertion['path']}: нет {expected!r}"
             else:
                 return False, f"{assertion['path']}: contains неприменим к типу {_json_type(value)}"

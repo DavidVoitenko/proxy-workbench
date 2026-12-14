@@ -2332,11 +2332,13 @@ class WorkbenchService(apiv1.Service):
             profile_id, revision, _ = jobrunner.resolve_profile(
                 workbench, body.get('profile_id') or self.published_profile_id(),
                 body.get('profile_revision'))
+            filters = {'protocol': body.get('protocol', 'all'), 'want': int(body.get('want') or 0)}
+            if body.get('max_per_host') is not None:
+                filters['max_per_host'] = body['max_per_host']
             scope = jobs_module.Scope(collection_id=collection,
                                       profile_id=profile_id, profile_revision=revision,
                                       profile_digest=profile_id,
-                                      filters={'protocol': body.get('protocol', 'all'),
-                                               'want': int(body.get('want') or 0)}, budgets=budgets)
+                                      filters=filters, budgets=budgets)
             job = workbench.jobs().submit(kind, scope, items,
                                           idempotency_key=call.idempotency_key)
             jobrunner.notify_queued(self.db_path, job)

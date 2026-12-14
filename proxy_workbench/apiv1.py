@@ -1198,6 +1198,7 @@ def sort_fields():
             Field('include_stale', 'bool'))
 
 
+CHECK_HOST_LIMIT = Field('max_per_host', 'int', minimum=1, maximum=20)
 CHECK_BODY = (COLLECTION_FIELD,
               Field('profile_id', 'string', max_len=128),
               Field('profile_revision', 'int', minimum=1),
@@ -1462,14 +1463,14 @@ ROUTES = (
           'collect candidates as a job', mutating=True, async_job=True, body=CHECK_BODY,
           tags=('checks',)),
     Route('POST', '/v1/checks/check', 'checks.check', 'jobs.submit', 'check endpoints as a job',
-          mutating=True, async_job=True, body=CHECK_BODY, tags=('checks',)),
+          mutating=True, async_job=True, body=CHECK_BODY + (CHECK_HOST_LIMIT,), tags=('checks',)),
     Route('POST', '/v1/checks/recheck', 'checks.recheck', 'jobs.submit', 'recheck results as a job',
-          mutating=True, async_job=True, body=CHECK_BODY, tags=('checks',)),
+          mutating=True, async_job=True, body=CHECK_BODY + (CHECK_HOST_LIMIT,), tags=('checks',)),
     Route('POST', '/v1/checks/quick-test', 'checks.quick_test', 'jobs.submit',
           'quick test one endpoint as a job, under the common policy', mutating=True, async_job=True,
           body=(COLLECTION_FIELD, Field('endpoint', 'string', required=True, max_len=512),
                 Field('profile_id', 'string', max_len=128),
-                Field('max_seconds', 'int', minimum=1, maximum=3600)), tags=('checks',)),
+                Field('max_seconds', 'int', minimum=1, maximum=3600), CHECK_HOST_LIMIT), tags=('checks',)),
     Route('GET', '/v1/jobs', 'jobs.list', 'jobs.read', 'jobs inside the scope of the key',
           paginated=True, query=PAGE_QUERY, tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
