@@ -6257,7 +6257,7 @@ class App:
 
     def pool_recheck(self, pool_id, payload):
         """Queue a measurement of the pool's own collection."""
-        from . import jobs as jobs_module
+        from . import jobrunner, jobs as jobs_module
         with core.Workbench(self.data) as workbench:
             spec = workbench.pools().require(pool_id)
             items = api.collection_check_queue(workbench.conn, spec.collection_id)
@@ -6267,6 +6267,7 @@ class App:
                                   profile_revision=int(spec.profile_revision),
                                   profile_digest=spec.profile_id),
                 items, idempotency_key=workbench.clock_ns())
+            jobrunner.notify_queued(workbench.db_path, job)
             return dict(pool_id=pool_id, job_id=job.id, state=job.state,
                         collection_id=spec.collection_id, items=len(items), action='recheck')
 
@@ -7096,7 +7097,7 @@ class App:
 
     def job_action(self, payload):
         """Pause, resume, cancel or retry one job, with the state it reached."""
-        from . import jobs as jobs_module
+        from . import jobrunner, jobs as jobs_module
         payload = payload or {}
         job_id = str(payload.get('id') or '').strip()
         action = str(payload.get('action') or '').strip()
@@ -7128,6 +7129,8 @@ class App:
                 else:
                     raise ValueError('Неизвестное действие с заданием: ' + (action or '—'))
                 progress = store.progress(job.id).to_json()
+                if action in ('resume', 'retry'):
+                    jobrunner.notify_queued(workbench.db_path, job)
             except jobs_module.JobError as exc:
                 raise ValueError(str(exc) or 'Задание отклонило действие.') from None
         return dict(action=action, id=job.id, state=job.state, progress=progress,

@@ -139,6 +139,7 @@ class JobRunner:
         self._work_lock = threading.Lock()
         self._state_lock = threading.Lock()
         self._stop = threading.Event()
+        self._wake = threading.Event()
         self._thread = None
         self._users = 0
         self.last_error = None
@@ -163,24 +164,40 @@ class JobRunner:
             if self._users:
                 return
             self._stop.set()
+            self._wake.set()
             thread = self._thread
         if thread is not None and thread is not threading.current_thread():
             thread.join(timeout)
 
     def _loop(self):
-        while not self._stop.is_set():
-            error = None
+        next_tick = 0.0
+        schedule_error = None
+        while True:
+            # Clear before reading the durable queue. A concurrent submission
+            # is then either visible in SQLite or leaves the event set.
+            self._wake.clear()
+            if self._stop.is_set():
+                return
+            if time.monotonic() >= next_tick:
+                try:
+                    from .schedule_runtime import runtime_for
+                    runtime_for(self.data, db_path=self.db_path).tick()
+                    schedule_error = None
+                except Exception as exc:
+                    schedule_error = getattr(exc, 'code', None) or type(exc).__name__
+                next_tick = time.monotonic() + self.poll_seconds
+            if self._stop.is_set():
+                return
             try:
-                from .schedule_runtime import runtime_for
-                runtime_for(self.data, db_path=self.db_path).tick()
+                reports = self.run_pending()
+                self.last_error = schedule_error
             except Exception as exc:
-                error = getattr(exc, 'code', None) or type(exc).__name__
-            try:
-                self.run_pending()
-            except Exception as exc:
-                error = getattr(exc, 'code', None) or type(exc).__name__
-            self.last_error = error
-            self._stop.wait(self.poll_seconds)
+                reports = []
+                self.last_error = getattr(exc, 'code', None) or type(exc).__name__
+            # Release the writer between jobs. Only an empty or busy queue
+            # needs to wait. Periodic polling also picks up other processes.
+            if not reports:
+                self._wake.wait(max(0.0, next_tick - time.monotonic()))
 
     def run_pending(self, limit=1):
         """Run bounded queued work; never steal the CLI's writer or duplicate a job."""
@@ -200,9 +217,9 @@ class JobRunner:
                 if store.jobs(state='running', limit=1):
                     store.recover()
                     return []
-                pending = list(reversed(store.jobs(state='queued')))
+                pending = store.jobs(state='queued', limit=max(0, int(limit)), newest_first=True)
                 reports = []
-                for job in pending[:max(0, int(limit))]:
+                for job in pending:
                     try:
                         reports.append(self._execute(workbench, job))
                     except jobs.Busy:
@@ -448,6 +465,17 @@ class JobRunner:
 
 _RUNNERS = {}
 _RUNNERS_LOCK = threading.Lock()
+
+
+def notify_queued(db_path, job):
+    """Wake an existing local consumer after the submitter commits the job."""
+    if job.state != 'queued':
+        return
+    target = Path(db_path).resolve()
+    with _RUNNERS_LOCK:
+        runner = _RUNNERS.get(target)
+    if runner is not None:
+        runner._wake.set()
 
 
 def runner_for(data, *, db_path=None):

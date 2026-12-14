@@ -1261,7 +1261,7 @@ class WorkbenchService(apiv1.Service):
         durable job record, so the same idempotency key can be replayed and a
         client can watch the run without owning it (F11, F29 acceptance 3).
         """
-        from . import jobs as jobs_module
+        from . import jobrunner, jobs as jobs_module
 
         body = call.body or {}
         budgets = self._check_job_options(body, 'collect')
@@ -1292,6 +1292,7 @@ class WorkbenchService(apiv1.Service):
                                            'wait for the running job to finish')) from None
         finally:
             _close(conn)
+        jobrunner.notify_queued(self.db_path, job)
         return {'job_id': job.id, 'state': job.state, 'collection_id': collection_id,
                 'created_at': job.created_at}
 
@@ -2162,8 +2163,13 @@ class WorkbenchService(apiv1.Service):
             self._job_store_of(workbench).pause(call.params.get('id'), reason_code='paused_by_user')))
 
     def _op_jobs_resume(self, call):
-        return self._with_workbench(lambda workbench: _job_dict(
+        return self._with_workbench(lambda workbench: self._queued_job_dict(
             self._job_store_of(workbench).resume(call.params.get('id'))))
+
+    def _queued_job_dict(self, job):
+        from . import jobrunner
+        jobrunner.notify_queued(self.db_path, job)
+        return _job_dict(job)
 
     def _op_jobs_cancel(self, call):
         """Cancel is idempotent and never erases what was already measured."""
@@ -2202,7 +2208,7 @@ class WorkbenchService(apiv1.Service):
             except jobs_module.JobError:
                 blocked = set()
             if not blocked:
-                answer = _job_dict(store.retry(job_id, idempotency_key=call.idempotency_key))
+                answer = self._queued_job_dict(store.retry(job_id, idempotency_key=call.idempotency_key))
                 # The route is an async job: it must carry a `job_id` or the
                 # transport refuses the answer, and a client would have no id
                 # to follow the new run with.
@@ -2226,7 +2232,7 @@ class WorkbenchService(apiv1.Service):
                               'jobs/{id}/recover, which requeues unfinished items rather '
                               'than the ones that left the collection'))
             retried = store.retry(job_id, items=pending, idempotency_key=call.idempotency_key)
-            answer = _job_dict(retried)
+            answer = self._queued_job_dict(retried)
             answer['job_id'] = answer['id']
             answer['excluded_blocked'] = len(blocked)
             return answer
@@ -2333,6 +2339,7 @@ class WorkbenchService(apiv1.Service):
                                                'want': int(body.get('want') or 0)}, budgets=budgets)
             job = workbench.jobs().submit(kind, scope, items,
                                           idempotency_key=call.idempotency_key)
+            jobrunner.notify_queued(self.db_path, job)
             return {'job_id': job.id, 'kind': job.kind, 'state': job.state,
                     'collection_id': collection, 'items': len(items),
                     'budget': budgets}
