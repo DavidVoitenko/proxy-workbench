@@ -4,7 +4,7 @@ import json
 import shutil
 import unittest
 
-from proxy_workbench import gui
+from proxy_workbench import core, exportsvc, gui
 from tests import web_support as ws
 
 
@@ -42,6 +42,12 @@ function change(name, checked) {
   box.checked = checked;
   box.onchange();
 }
+function choose(name, value) {
+  const field = $('alerts-' + name);
+  assert(!field.disabled);
+  field.value = String(value);
+  field.onchange();
+}
 function publish(value) {
   state = value;
   handlers['pwb:state']();
@@ -54,7 +60,7 @@ function scan(t, n, fields = {}) {
     export: {
       generation, generated_at: t - 1, published: true, kind: 'published',
       state: n ? 'complete' : 'empty', published_state: n ? 'partial' : 'empty',
-      comparison_key: 'secret-scope', scope_candidates: 20, published_checked: 20,
+      comparison_key: 'a'.repeat(64), scope_candidates: 20, published_checked: 20,
       published_passed: n, checked: 1, available: 1, pending: 0, stop_reason: 'complete',
       ...fields,
     }
@@ -140,8 +146,153 @@ publish(scan(t += 10, 4));
 publish(scan(t += 10, 5));
 assert.deepEqual(saved().entries.map(e => [e.kind, e.n, e.min]), [['recovered', 4, 4], ['low', 0, 4]]);
 publish(scan(t += 10, 3));
-publish(scan(t += 10, 10, {comparison_key: 'other'}));
+publish(scan(t += 10, 10, {comparison_key: 'b'.repeat(64)}));
 assert.equal(saved().entries.length, 3);
+""")
+
+    def test_confirmed_totals_without_a_rule_identity_never_claim_recovery(self):
+        self.check_js(r"""
+enable();
+let t = 0;
+for (const key of [undefined, null, '', '  ', 'a'.repeat(63), 'z'.repeat(64), {}, 42]) {
+  const fields = {comparison_key: key, scope_digest: 'c'.repeat(64)};
+  publish(scan(t += 10, 0, fields));
+  assert.equal(saved().entries[0].kind, 'low');
+  publish(scan(t += 10, 9, fields));
+  assert.equal(saved().entries[0].kind, 'match');
+}
+publish(scan(t += 10, 0));
+publish(scan(t += 10, 10, {comparison_key: null}));
+publish(scan(t += 10, 10));
+assert(!toasts.some(text => text.includes('again')));
+""")
+
+    def test_different_scope_or_conditions_never_claim_recovery(self):
+        self.check_js(r"""
+enable();
+let t = 0;
+for (const fields of [
+  {profile_id: 'secret-profile'}, {profile_revision: 2}, {profile: 'secret'},
+  {collection_id: 'secret-list'}, {network_id: 'secret-network'}, {request_profile: 'secret'},
+  {request_profile_digest: 'changed'},
+  {min_success: .95}, {max_latency: 1200}, {min_anonymity: 'elite'}, {reputation: {strict: true}},
+  {comparison_key: 'b'.repeat(64)}, {scope_digest: 'c'.repeat(64)},
+]) {
+  publish(scan(t += 10, 2));
+  publish(scan(t += 10, 9, fields));
+  assert.equal(saved().entries[0].kind, 'match');
+}
+assert(!JSON.stringify(saved()).includes('secret'));
+assert(!JSON.stringify(saved()).includes('a'.repeat(64)));
+""")
+
+    def test_real_keys_include_policy_changes_omitted_from_scope_digest(self):
+        scope = exportsvc.ExportScope(core.Scope('fixture', 'profile', 1))
+        keys = [exportsvc._report_comparison_key(
+            scope, core.Policy(), exportsvc.ExportOptions(), {}, {}, denylist,
+        ) for denylist in ('first', 'second')]
+        self.assertNotEqual(*keys)
+        self.check_js(r"""
+enable();
+const first = {scope_digest: digest, comparison_key: keys[0]};
+const second = {scope_digest: digest, comparison_key: keys[1]};
+publish(scan(10, 2, first));
+publish(scan(20, 7, second));
+publish(scan(30, 2, second));
+publish(scan(40, 7, second));
+assert.deepEqual(saved().entries.map(e => e.kind), ['recovered', 'low', 'match', 'low']);
+""", before='const [digest, keys] = ' + json.dumps([scope.digest(), keys]) + ';')
+
+    def test_percent_of_all_checked_and_exact_boundary(self):
+        self.check_js(r"""
+enable();
+choose('metric', 'rate');
+assert.equal($('alerts-min').max, '100');
+choose('min', 29);
+const full = {scope_candidates: 100000, published_checked: 100000, checked: 1, top: 1, exported: 1};
+publish(scan(10, 28999, full));
+assert(toasts[0].includes('28.99%'));
+publish(scan(20, 29000, full));
+assert(toasts[1].includes('29%'));
+publish(scan(30, 0));
+publish(scan(40, 6));
+assert(toasts[2].includes('0 of 20 matched (0%)'));
+assert.deepEqual(saved().entries.map(e => [e.kind, e.checked, e.min]), [
+  ['recovered', 20, 29], ['low', 20, 29], ['recovered', 100000, 29], ['low', 100000, 29]
+]);
+for (const input of ['0', '101', '30.5', '']) {
+  choose('min', input);
+  assert.equal(saved().minRate, 29);
+  assert.equal(Number($('alerts-min').value), 29);
+}
+choose('min', 100);
+publish(scan(50, 19));
+publish(scan(60, 20));
+assert.equal(saved().entries[0].kind, 'recovered');
+assert(toasts.at(-1).includes('100%'));
+publish(scan(70, 1, full));
+assert(toasts.at(-1).includes('<0.01%'));
+""")
+
+    def test_partial_and_selected_results_never_become_percentages(self):
+        self.check_js(r"""
+enable();
+choose('metric', 'rate');
+publish(scan(10, 0));
+let t = 10;
+for (const fields of [
+  {selection_requested: 1}, {selection_truncated: 2}, {pending: 2},
+  {stop_reason: 'want_reached'}, {stop_reason: 'recheck_passing'},
+  {published_checked: 10}, {scope_candidates: 0, published_checked: 0, published_passed: 0},
+  {published_passed: 21}, {published_checked: null}, {published_passed: null}
+]) {
+  publish(scan(t += 10, 17, fields));
+  assert.equal(saved().entries[0].kind, 'unknown');
+  assert(!toasts.at(-1).includes('%'));
+}
+publish(scan(t += 10, 10));
+assert.equal(saved().entries[0].kind, 'recovered');
+""")
+
+    def test_rule_changes_reset_baseline_and_preserve_old_preferences(self):
+        self.check_js(r"""
+publish({running: false, job: {}});
+assert.equal($('alerts-metric').value, 'count');
+assert.equal(Number($('alerts-min').value), 7);
+assert($('alerts-list').innerHTML.includes('minimum 7.'));
+publish(scan(10, 1));
+choose('min', 8);
+publish(scan(20, 9));
+publish(scan(30, 1));
+choose('metric', 'rate');
+choose('min', 40);
+publish(scan(40, 10));
+publish(scan(50, 1));
+choose('metric', 'count');
+assert.equal(Number($('alerts-min').value), 8);
+publish(scan(60, 9));
+publish(scan(70, 1));
+change('limits', false);
+assert($('alerts-metric').disabled);
+change('limits', true);
+publish(scan(80, 9));
+choose('metric', 'rate');
+assert.equal(Number($('alerts-min').value), 40);
+publish(scan(90, 1));
+const key = [...storage.keys()][0];
+storage.set(key, JSON.stringify({...saved(), minRate: 45}));
+handlers.storage({key});
+publish(scan(100, 10));
+assert(!toasts.some(text => text.includes('again')));
+assert($('alerts-list').innerHTML.includes('minimum 40%'));
+assert($('alerts-list').innerHTML.includes('minimum 7.'));
+lang = 'ru';
+handlers['pwb:language']();
+assert($('alerts-list').innerHTML.includes('при минимуме 40%'));
+""", before=r"""
+storage.set('proxy-workbench-alerts-v1', JSON.stringify({
+  enabled: true, min: 7, entries: [{at: 4, kind: 'low', n: 1, min: 7}]
+}));
 """)
 
     def test_waiting_rounds_and_unknown_totals(self):

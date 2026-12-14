@@ -9103,6 +9103,7 @@ function renderCollections(view) {
   collectionsState.selected = view.selected || '';
   renderCollectionScope();
   fillCollectionSelect('result-collection', collectionsState.items);
+  document.dispatchEvent?.(new Event('pwb:collection'));
   const count = $('col-count');
   if (count) count.textContent = fmt(collectionsState.items.length);
   const list = $('collection-list');

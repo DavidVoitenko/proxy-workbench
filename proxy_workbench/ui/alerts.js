@@ -6,8 +6,9 @@
   const copy = {
     en: {
       title: 'Local alerts', enable: 'Enable alerts', done: 'Check completed', failed: 'Check failed',
-      limits: 'Below minimum and recovery', minimum: 'Minimum matching results',
-      help: 'Alerts work only while Workbench is open. The minimum applies to matches in a full check, before the export limit. Partial checks never trigger a threshold alert.',
+      limits: 'Below minimum and recovery', minimum: 'Minimum matching results', minRate: 'Minimum match rate (%)',
+      metric: 'Measure', count: 'Match count', rate: 'Match rate (%)', invalidRate: 'Enter a whole number from 1 to 100.',
+      help: 'Alerts work only while Workbench is open. The threshold uses matches before the export limit. The percentage is the share of all checked candidates that matched. Only full checks qualify. Recovery requires comparable checks with the same threshold.',
       system: 'Enable system notifications', disable: 'Turn off system notifications',
       denied: 'System notifications are blocked in browser settings. In-app alerts still work.',
       unsupported: 'System notifications are unavailable here. You can use in-app alerts.',
@@ -16,11 +17,15 @@
       history: 'Recent alerts', clear: 'Clear history', empty: 'No alerts yet.',
       match: 'Check complete. Matching results: {n}.', unknown: 'Check ended. No confirmed total.',
       low: 'Below minimum. {n} matches, minimum {min}.', recovered: 'Minimum reached again. {n} matches, minimum {min}.',
+      matchRate: 'Check complete. {n} of {checked} matched ({rate}%).',
+      lowRate: 'Below minimum. {n} of {checked} matched ({rate}%), minimum {min}%.',
+      recoveredRate: 'Minimum reached again. {n} of {checked} matched ({rate}%), minimum {min}%.',
     },
     ru: {
       title: 'Локальные оповещения', enable: 'Включить оповещения', done: 'Проверка завершена', failed: 'Ошибка проверки',
-      limits: 'Снижение ниже порога и восстановление', minimum: 'Минимум подходящих результатов',
-      help: 'Оповещения работают, пока открыт Workbench. Порог учитывает все подходящие результаты полной проверки до ограничения экспорта. Частичная проверка не меняет статус порога.',
+      limits: 'Снижение ниже порога и восстановление', minimum: 'Минимум подходящих результатов', minRate: 'Минимальная доля (%)',
+      metric: 'Показатель', count: 'Количество подходящих', rate: 'Доля подходящих (%)', invalidRate: 'Введите целое число от 1 до 100.',
+      help: 'Оповещения работают, пока открыт Workbench. Порог действует только для полной проверки до ограничения экспорта. Доля показывает, сколько процентов всех проверенных кандидатов подошло. Для восстановления нужны сопоставимые проверки с одним и тем же порогом.',
       system: 'Включить системные уведомления', disable: 'Отключить системные уведомления',
       denied: 'Браузер блокирует системные уведомления. Оповещения в приложении доступны.',
       unsupported: 'Системные уведомления недоступны. Можно получать оповещения в приложении.',
@@ -30,11 +35,15 @@
       match: 'Проверка завершена. Подходят {n}.', unknown: 'Проверка завершилась. Итоговое количество не подтверждено.',
       low: 'Результатов меньше порога. Подходят {n} при минимуме {min}.',
       recovered: 'Порог снова достигнут. Подходят {n} при минимуме {min}.',
+      matchRate: 'Проверка завершена. Подходят {n} из {checked} ({rate}%).',
+      lowRate: 'Доля ниже порога. Подходят {n} из {checked} ({rate}%) при минимуме {min}%.',
+      recoveredRate: 'Порог снова достигнут. Подходят {n} из {checked} ({rate}%) при минимуме {min}%.',
     },
     uk: {
       title: 'Локальні сповіщення', enable: 'Увімкнути сповіщення', done: 'Перевірку завершено', failed: 'Помилка перевірки',
-      limits: 'Зниження нижче порога й відновлення', minimum: 'Мінімум відповідних результатів',
-      help: 'Сповіщення працюють, поки відкрито Workbench. Поріг враховує всі відповідні результати повної перевірки до обмеження експорту. Часткова перевірка не змінює стан порога.',
+      limits: 'Зниження нижче порога й відновлення', minimum: 'Мінімум відповідних результатів', minRate: 'Мінімальна частка (%)',
+      metric: 'Показник', count: 'Кількість відповідних', rate: 'Частка відповідних (%)', invalidRate: 'Введіть ціле число від 1 до 100.',
+      help: 'Сповіщення працюють, поки відкрито Workbench. Поріг діє лише для повної перевірки до обмеження експорту. Частка показує, скільки відсотків усіх перевірених кандидатів підійшло. Для відновлення потрібні зіставні перевірки з однаковим порогом.',
       system: 'Увімкнути системні сповіщення', disable: 'Вимкнути системні сповіщення',
       denied: 'Браузер блокує системні сповіщення. Сповіщення в застосунку доступні.',
       unsupported: 'Системні сповіщення недоступні. Можна отримувати сповіщення в застосунку.',
@@ -44,6 +53,9 @@
       match: 'Перевірку завершено. Підходять {n}.', unknown: 'Перевірка закінчилася. Підсумкову кількість не підтверджено.',
       low: 'Результатів менше за поріг. Підходять {n} за мінімуму {min}.',
       recovered: 'Порога знову досягнуто. Підходять {n} за мінімуму {min}.',
+      matchRate: 'Перевірку завершено. Підходять {n} із {checked} ({rate}%).',
+      lowRate: 'Частка нижча за поріг. Підходять {n} із {checked} ({rate}%) за мінімуму {min}%.',
+      recoveredRate: 'Порога знову досягнуто. Підходять {n} із {checked} ({rate}%) за мінімуму {min}%.',
     },
   };
   const msg = key => (copy[lang] || copy.en)[key];
@@ -51,13 +63,15 @@
   const limit = 20;
   const count = n => Number.isSafeInteger(n) && n >= 0;
   const minimum = n => count(n) && n > 0 && n <= 999999;
+  const percentage = n => minimum(n) && n <= 100;
   const timestamp = n => Number.isFinite(n) && n > 0 && n < 8.64e12;
   let memoryOnly = false;
   let pending = false;
   let unavailable = false;
   let cursor = 0;
   let ready = false;
-  let previous = null;
+  let lowScope = null;
+  let rule;
 
   // Persist only small, typed fields. Job ids, logs, error text and addresses
   // never enter storage, the rendered messages or browser notifications.
@@ -73,20 +87,39 @@
     if (Array.isArray(obj.entries)) {
       for (const item of obj.entries.slice(0, limit)) {
         if (!item || !timestamp(item.at)) continue;
-        const {kind, at, n, min} = item;
+        const {kind, at, n, min, checked} = item;
         if (['unknown', 'failed', 'test'].includes(kind)) entries.push({kind, at});
-        else if (kind === 'match' && count(n)) entries.push({kind, at, n});
-        else if (['low', 'recovered'].includes(kind) && count(n) && minimum(min)) entries.push({kind, at, n, min});
+        else if (count(n) && ['match', 'low', 'recovered'].includes(kind)) {
+          const entry = {kind, at, n};
+          if (checked !== undefined) {
+            if (!count(checked) || !checked || n > checked) continue;
+            entry.checked = checked;
+          }
+          if (kind !== 'match') {
+            if (!(checked ? percentage(min) : minimum(min))) continue;
+            entry.min = min;
+          }
+          entries.push(entry);
+        }
       }
     }
     return {
       enabled: obj.enabled === true, system: obj.enabled === true && obj.system === true,
       done: obj.done !== false, failed: obj.failed !== false, limits: obj.limits !== false,
       min: minimum(obj.min) ? obj.min : 5, seen: timestamp(obj.seen) ? obj.seen : 0,
+      metric: obj.metric === 'rate' ? 'rate' : 'count',
+      minRate: percentage(obj.minRate) ? obj.minRate : 50,
       entries, unread: count(obj.unread) ? Math.min(entries.length, obj.unread) : 0,
     };
   }
   let prefs = read();
+  const threshold = () => prefs.metric === 'rate' ? prefs.minRate : prefs.min;
+
+  function syncRule() {
+    const active = prefs.enabled && prefs.limits ? prefs.metric + '-' + threshold() : null;
+    if (active !== rule) lowScope = null;
+    rule = active;
+  }
 
   function save() {
     try { localStorage.setItem(key, JSON.stringify(prefs)); } catch { memoryOnly = true; }
@@ -94,6 +127,13 @@
   }
 
   function line(item) {
+    if (item.checked) {
+      // Round down for display so a near miss never reads as meeting the minimum.
+      const rate = Number(10000n * BigInt(item.n) / BigInt(item.checked)) / 100;
+      const shown = item.n && !rate ? '<' + (0.01).toLocaleString(lang) : rate.toLocaleString(lang);
+      return msg(item.kind + 'Rate').replace('{n}', fmt(item.n)).replace('{checked}', fmt(item.checked))
+        .replace('{rate}', shown).replace('{min}', fmt(item.min));
+    }
     return msg(item.kind).replace('{n}', fmt(item.n)).replace('{min}', fmt(item.min));
   }
 
@@ -106,6 +146,7 @@
   }
 
   function refresh() {
+    syncRule();
     root.dataset.enabled = String(prefs.enabled);
     for (const name of ['enabled', 'done', 'failed', 'limits']) {
       const field = $('alerts-' + name);
@@ -113,7 +154,13 @@
       field.disabled = name !== 'enabled' && !prefs.enabled;
     }
     const min = $('alerts-min');
-    if (document.activeElement !== min) min.value = prefs.min;
+    const rate = prefs.metric === 'rate';
+    const metric = $('alerts-metric');
+    if (document.activeElement !== min || metric.value !== prefs.metric) min.value = threshold();
+    metric.value = prefs.metric;
+    metric.disabled = !prefs.enabled || !prefs.limits;
+    $('alerts-min-label').textContent = msg(rate ? 'minRate' : 'minimum');
+    min.max = rate ? '100' : '999999';
     min.disabled = !prefs.enabled || !prefs.limits;
     $('alerts-test').disabled = !prefs.enabled;
     const mode = permission();
@@ -142,10 +189,13 @@
     save();
   }
 
-  function notify(kind, n, stamp) {
+  function notify(kind, result, stamp) {
     const item = {kind, at: Date.now() / 1000};
-    if (count(n)) item.n = n;
-    if (kind === 'low' || kind === 'recovered') item.min = prefs.min;
+    if (result) {
+      item.n = result.n;
+      if (prefs.metric === 'rate') item.checked = result.checked;
+    }
+    if (kind === 'low' || kind === 'recovered') item.min = threshold();
     prefs.entries = [item, ...prefs.entries].slice(0, limit);
     if (document.hidden || !$('alerts-history').open || currentTab !== 'pools') {
       prefs.unread = Math.min(limit, prefs.unread + 1);
@@ -160,6 +210,19 @@
     } catch { systemFailed(); }
   }
 
+  // Only comparison_key covers the full admission policy. scope_digest alone
+  // omits rules such as the deny list. Also reject contradictory labels on
+  // otherwise identical keys. This identity never leaves the tab.
+  function comparison(report) {
+    if (typeof report.comparison_key !== 'string' || !/^[a-f0-9]{64}$/.test(report.comparison_key)) return null;
+    return JSON.stringify([
+      report.comparison_key, report.scope_digest, report.collection_id, report.profile,
+      report.profile_id, report.profile_revision, report.network_id, report.request_profile, report.request_profile_digest,
+      report.min_success, report.min_anonymity, report.max_latency, report.max_age_seconds,
+      report.reputation?.strict, report.protocol, report.countries, report.exclude_hosting,
+    ]);
+  }
+
   // The reader recalculates state and checked for the exported, possibly
   // truncated list. Only the original publication describes scan coverage.
   function confirmed(report) {
@@ -167,11 +230,13 @@
         !['complete', 'partial', 'empty'].includes(report.published_state) ||
         !['complete', 'partial', 'empty'].includes(report.state) ||
         !/^(complete|want_(short|unreachable)_\w+)$/.test(report.stop_reason) ||
+        (report.selection_requested !== undefined && report.selection_requested !== 0) ||
+        (report.selection_truncated !== undefined && report.selection_truncated !== 0) ||
         !count(report.scope_candidates) || !report.scope_candidates ||
         !count(report.published_checked) || report.published_checked < report.scope_candidates ||
         report.pending !== 0 || !count(report.published_passed) ||
         report.published_passed > report.published_checked) return null;
-    return {n: report.published_passed, scope: report.comparison_key || report.scope_digest};
+    return {n: report.published_passed, checked: report.published_checked, scope: comparison(report)};
   }
 
   function observe() {
@@ -191,26 +256,32 @@
     if (!waiting && !Number.isInteger(job.exit_code)) return;
     const failed = !waiting && (job.exit_code !== 0 || progress.phase === 'error');
     const sameRun = timestamp(report.generated_at) && report.generated_at >= job.started_at &&
-      report.generated_at <= stamp && report.generation && report.generation === progress.generation;
+      report.generated_at <= stamp && typeof report.generation === 'string' &&
+      report.generation.trim() && report.generation === progress.generation;
     const result = !failed && sameRun ? confirmed(report) : null;
-    const prior = previous;
-    if (result) previous = result;
+    if (!initial && prefs.enabled && !memoryOnly) prefs = read(prefs);
+    syncRule();
+    let crossing;
+    if (result && rule) {
+      const below = prefs.metric === 'rate'
+        ? BigInt(result.n) * 100n < BigInt(result.checked) * BigInt(prefs.minRate)
+        : result.n < prefs.min;
+      const wasLow = lowScope !== null && lowScope === result.scope;
+      // A low total stands on its own. Recovery needs two comparable sweeps.
+      if (below && !wasLow) crossing = 'low';
+      if (!below && wasLow) crossing = 'recovered';
+      lowScope = below ? result.scope : null;
+    }
     // Loading the page establishes a baseline. No old alerts on reload, on a
     // repeated poll, on another tab's event, or when enabling a rule.
-    if (initial || !prefs.enabled) return;
-    if (!memoryOnly) prefs = read(prefs);
-    if (!prefs.enabled || stamp <= prefs.seen) return;
+    if (initial || !prefs.enabled || stamp <= prefs.seen) return;
     prefs.seen = stamp;
     if (failed) {
       if (prefs.failed) notify('failed', null, stamp);
       return;
     }
-    if (result && prefs.limits) {
-      const wasLow = prior && prior.scope === result.scope && prior.n < prefs.min;
-      if (result.n < prefs.min && !wasLow) return notify('low', result.n, stamp);
-      if (result.n >= prefs.min && wasLow) return notify('recovered', result.n, stamp);
-    }
-    if (prefs.done) notify(result ? 'match' : 'unknown', result?.n, stamp);
+    if (crossing) return notify(crossing, result, stamp);
+    if (prefs.done) notify(result ? 'match' : 'unknown', result, stamp);
   }
 
   async function toggleSystem() {
@@ -250,7 +321,13 @@
       ${check('enabled', 'enable')}
       <div class="catalog-head-meta">${check('done')}${check('failed')}${check('limits')}</div>
       <div class="catalog-head-meta">
-        <label><span>${esc(msg('minimum'))}</span>
+        <label><span>${esc(msg('metric'))}</span>
+          <select id="alerts-metric">
+            <option value="count">${esc(msg('count'))}</option>
+            <option value="rate">${esc(msg('rate'))}</option>
+          </select>
+        </label>
+        <label><span id="alerts-min-label"></span>
           <input id="alerts-min" type="number" step="1" min="1" max="999999" required>
         </label>
         <button type="button" class="button light" id="alerts-system"></button>
@@ -271,15 +348,22 @@
         save();
       };
     }
+    const metric = $('alerts-metric');
+    metric.onchange = () => {
+      prefs.metric = metric.value === 'rate' ? 'rate' : 'count';
+      save();
+    };
     const min = $('alerts-min');
     min.onchange = () => {
       const value = Number(min.value);
-      if (!minimum(value)) {
-        min.value = prefs.min;
-        toast(msg('invalid'), true);
+      const rate = prefs.metric === 'rate';
+      if (!(rate ? percentage(value) : minimum(value))) {
+        min.value = threshold();
+        toast(msg(rate ? 'invalidRate' : 'invalid'), true);
         return;
       }
-      prefs.min = value;
+      if (rate) prefs.minRate = value;
+      else prefs.min = value;
       save();
     };
     $('alerts-system').onclick = toggleSystem;

@@ -6,6 +6,7 @@
 
   const labels = {
     en: {
+      live: 'Auto-refresh', updated: 'Updated', changed: 'New data available',
       report: 'Preview quality report',
       auth: 'Authentication', failures: 'Failure analysis', checks: 'Checks', mismatch: 'Unexpected response', content: 'Response size',
       failureHint: 'One recorded reason per failed check. Percentages use all checks in each period. Expand a reason to see when it occurred.',
@@ -24,6 +25,7 @@
       timeout: 'Timeout', connection: 'Connection', other: 'Other'
     },
     ru: {
+      live: 'Автообновление', updated: 'Обновлено', changed: 'Есть новые данные',
       report: 'Открыть отчёт о качестве',
       auth: 'Аутентификация', failures: 'Разбор сбоев', checks: 'Проверки', mismatch: 'Ответ не совпал', content: 'Размер ответа',
       failureHint: 'Каждый сбой учтён один раз. Доля рассчитана от всех проверок за период. Раскройте причину, чтобы увидеть интервалы со сбоями.',
@@ -42,6 +44,7 @@
       timeout: 'Таймаут', connection: 'Соединение', other: 'Прочее'
     },
     uk: {
+      live: 'Автооновлення', updated: 'Оновлено', changed: 'Є нові дані',
       report: 'Відкрити звіт про якість',
       auth: 'Автентифікація', failures: 'Аналіз збоїв', checks: 'Перевірки', mismatch: 'Невідповідність відповіді', content: 'Розмір відповіді',
       failureHint: 'Кожен збій враховано один раз. Частку обчислено від усіх перевірок за період. Розгорніть причину, щоб побачити час збоїв.',
@@ -60,6 +63,7 @@
       timeout: 'Тайм-аут', connection: 'З’єднання', other: 'Інше'
     },
     de: {
+      live: 'Automatisch aktualisieren', updated: 'Aktualisiert', changed: 'Neue Daten verfügbar',
       report: 'Qualitätsbericht öffnen',
       auth: 'Authentifizierung', failures: 'Fehleranalyse', checks: 'Prüfungen', mismatch: 'Unerwartete Antwort', content: 'Antwortgröße',
       failureHint: 'Ein Grund pro fehlgeschlagener Prüfung. Die Anteile beziehen sich auf alle Prüfungen des Zeitraums. Grund für Zeitangaben aufklappen.',
@@ -78,6 +82,7 @@
       timeout: 'Zeitüberschreitung', connection: 'Verbindung', other: 'Sonstige'
     },
     es: {
+      live: 'Actualización automática', updated: 'Actualizado', changed: 'Hay datos nuevos',
       report: 'Ver informe de calidad',
       auth: 'Autenticación', failures: 'Análisis de fallos', checks: 'Pruebas', mismatch: 'Respuesta inesperada', content: 'Tamaño de respuesta',
       failureHint: 'Un motivo por fallo. Porcentajes sobre todas las pruebas del periodo. Despliega un motivo para ver los intervalos afectados.',
@@ -96,6 +101,7 @@
       timeout: 'Tiempo agotado', connection: 'Conexión', other: 'Otros'
     },
     fr: {
+      live: 'Actualisation automatique', updated: 'Mis à jour', changed: 'Nouvelles données disponibles',
       report: 'Aperçu du rapport qualité',
       auth: 'Authentification', failures: 'Analyse des échecs', checks: 'Tests', mismatch: 'Réponse inattendue', content: 'Taille de la réponse',
       failureHint: 'Une cause par échec. Les taux portent sur tous les tests de la période. Dépliez une cause pour voir les intervalles concernés.',
@@ -114,6 +120,7 @@
       timeout: 'Délai dépassé', connection: 'Connexion', other: 'Autres'
     },
     pt: {
+      live: 'Atualização automática', updated: 'Atualizado', changed: 'Há novos dados',
       report: 'Ver relatório de qualidade',
       auth: 'Autenticação', failures: 'Análise de falhas', checks: 'Verificações', mismatch: 'Resposta inesperada', content: 'Tamanho da resposta',
       failureHint: 'Uma causa por falha. Percentagens sobre todas as verificações do período. Expanda uma causa para ver os intervalos afetados.',
@@ -132,6 +139,7 @@
       timeout: 'Tempo esgotado', connection: 'Conexão', other: 'Outros'
     },
     it: {
+      live: 'Aggiornamento automatico', updated: 'Aggiornato', changed: 'Nuovi dati disponibili',
       report: 'Apri rapporto sulla qualità',
       auth: 'Autenticazione', failures: 'Analisi degli errori', checks: 'Verifiche', mismatch: 'Risposta inattesa', content: 'Dimensione della risposta',
       failureHint: 'Una causa per errore. Percentuali su tutte le verifiche del periodo. Espandi una causa per vedere gli intervalli interessati.',
@@ -150,6 +158,7 @@
       timeout: 'Timeout', connection: 'Connessione', other: 'Altro'
     },
     pl: {
+      live: 'Odświeżaj automatycznie', updated: 'Zaktualizowano', changed: 'Dostępne nowe dane',
       report: 'Podgląd raportu jakości',
       auth: 'Uwierzytelnianie', failures: 'Analiza błędów', checks: 'Testy', mismatch: 'Nieoczekiwana odpowiedź', content: 'Rozmiar odpowiedzi',
       failureHint: 'Jedna przyczyna na nieudany test. Procenty dotyczą wszystkich testów w okresie. Rozwiń przyczynę, aby zobaczyć przedziały czasowe.',
@@ -168,6 +177,7 @@
       timeout: 'Limit czasu', connection: 'Połączenie', other: 'Inne'
     },
     tr: {
+      live: 'Otomatik yenile', updated: 'Güncellendi', changed: 'Yeni veriler var',
       report: 'Kalite raporunu aç',
       auth: 'Kimlik doğrulama', failures: 'Hata analizi', checks: 'Kontroller', mismatch: 'Beklenmeyen yanıt', content: 'Yanıt boyutu',
       failureHint: 'Her başarısız kontrol için bir neden. Oranlar dönemin tüm kontrollerine göredir. Zaman aralıkları için nedeni genişletin.',
@@ -186,6 +196,7 @@
       timeout: 'Zaman aşımı', connection: 'Bağlantı', other: 'Diğer'
     },
     zh: {
+      live: '自动刷新', updated: '更新于', changed: '有新数据',
       report: '预览质量报告',
       auth: '身份验证', failures: '故障分析', checks: '检查次数', mismatch: '响应内容不符', content: '响应大小',
       failureHint: '每次失败仅统计一个原因。百分比以各时段内的所有检查为基数。展开原因即可查看发生故障的时间段。',
@@ -204,6 +215,7 @@
       timeout: '超时', connection: '连接', other: '其他'
     },
     ja: {
+      live: '自動更新', updated: '更新日時', changed: '新しいデータがあります',
       report: '品質レポートを表示',
       auth: '認証', failures: '失敗の分析', checks: 'チェック数', mismatch: '応答の不一致', content: '応答サイズ',
       failureHint: '失敗ごとに原因を1つ集計。割合は期間内の全チェック数が基準です。原因を開くと発生時間帯を確認できます。',
@@ -233,7 +245,9 @@
                 aria-haspopup="dialog" aria-controls="share-report-dialog"></button>
         <label class="check-label"><input type="checkbox" id="quality-compare"><span></span></label>
         <label class="check-label"><input type="checkbox" id="quality-networks"><span id="quality-networks-label"></span></label>
+        <label class="check-label"><input type="checkbox" id="quality-live" checked><span id="quality-live-label"></span></label>
       </div>
+      <p class="hint" id="quality-stamp"></p>
       <p class="hint" role="status"></p>
       <div class="quality-content"></div>
     </div>
@@ -247,7 +261,7 @@
   const status = root.querySelector('[role="status"]');
   const output = root.querySelector('.quality-content');
   const collection = $('result-collection');
-  let result = null, loading = false, failed = false, sequence = 0, loadedCollection = '';
+  let result = null, loading = false, failed = false, sequence = 0;
 
   const advice = {
     en: {
@@ -336,13 +350,13 @@
         return `<tr><td>${esc(time(slot.start))} – ${esc(time(slot.start + interval))}</td>
           <td>${fmt(count)} / ${fmt(slot.checks)}</td><td>${esc(share(count, slot.checks))}</td></tr>`;
       }).reverse().join('');
-      return `<details class="diag-loss">
+      return `<details class="diag-loss" data-reason="${esc(key)}">
         <summary><strong>${esc(name)}</strong> · ${totals.checks ? fmt(n) : '—'} · ${esc(trend)}</summary>
         <p class="hint">${esc(l.unique)} · ${totals.checks ? fmt(row?.unique || 0) : '—'}${comparison
           ? ' · ' + esc(t('results.compareBefore')) + ' ' + (before ? fmt(prior) + ' / ' + fmt(before) : '—')
           + ' · ' + esc(t('results.compareAfter')) + ' ' + (totals.checks ? fmt(n) + ' / ' + fmt(totals.checks) : '—') : ''}</p>
         <p class="diag-action" lang="${esc(helpLang)}">${esc(advice[helpLang][key])}</p>
-        ${slots ? `<div class="table-wrap" tabindex="0"><table class="matrix-table" aria-label="${esc(name)}">
+        ${slots ? `<div class="table-wrap" tabindex="0" data-scroll="failure-${esc(key)}"><table class="matrix-table" aria-label="${esc(name)}">
           <thead><tr><th scope="col">${esc(t('col.time'))}</th><th scope="col">${esc(t('view.failed'))} / ${esc(l.checks)}</th>
             <th scope="col">%</th></tr></thead><tbody>${slots}</tbody>
         </table></div>` : ''}
@@ -372,7 +386,7 @@
       <h3>${esc(l.networks)} · ${esc(size)}</h3>
       <p class="hint">${esc(l.networksHint)} ${result.comparison ? esc(l.sameNetwork) : ''}</p>
       ${data.unknown ? `<p class="hint">${esc(l.missingAsn)} · ${fmt(data.unknown)}. ${esc(l.needAsn)}</p>` : ''}
-      ${rows.length ? `<div class="table-wrap" tabindex="0"><table class="matrix-table" aria-label="${esc(l.networks)}">
+      ${rows.length ? `<div class="table-wrap" tabindex="0" data-scroll="networks"><table class="matrix-table" aria-label="${esc(l.networks)}">
         <thead><tr>${headings.map(label => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>
         <tbody>${rows.join('')}</tbody>
       </table></div>` : ''}
@@ -407,7 +421,7 @@
         ${matched ? stat(l.recovered, fmt(c.recovered)) + stat(l.regressed, fmt(c.regressed)) : ''}
       </div>
       <p class="hint">${esc(matched ? l.lastCheck : l.unmatched)}</p>
-      <div class="table-wrap" tabindex="0"><table class="matrix-table" aria-label="${esc(l.compare)}">
+      <div class="table-wrap" tabindex="0" data-scroll="comparison"><table class="matrix-table" aria-label="${esc(l.compare)}">
         <thead><tr>${headings.map(label => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>
         <tbody>${rows.join('')}</tbody>
       </table></div>
@@ -416,6 +430,7 @@
   }
 
   function render() {
+    updateStamp();
     const l = labels[lang] || labels.en;
     preview.textContent = l.report;
     preview.disabled = loading || failed || typeof previewQualityHistory !== 'function'
@@ -423,8 +438,27 @@
     refresh.disabled = loading;
     refresh.textContent = t(failed ? 'results.retry' : 'common.refresh');
     status.textContent = failed ? l.error : loading ? '…' : l.scope;
-    output.innerHTML = '';
-    if (!result) return;
+    if (!result) {
+      output.innerHTML = '';
+      return;
+    }
+    const expanded = new Set(Array.from(output.querySelectorAll?.('details[open]') || [],
+      node => node.id || node.dataset.reason));
+    const scroll = new Map(Array.from(output.querySelectorAll?.('[data-scroll]') || [],
+      node => [node.dataset.scroll, [node.scrollTop, node.scrollLeft]]));
+    const focused = document.activeElement?.closest?.('details');
+    const focusedKey = focused && output.contains?.(focused) ? focused.id || focused.dataset.reason : null;
+    const restore = () => {
+      for (const node of output.querySelectorAll?.('details') || []) {
+        const key = node.id || node.dataset.reason;
+        if (expanded.has(key)) node.open = true;
+        if (focusedKey === key) node.querySelector('summary')?.focus({preventScroll: true});
+      }
+      for (const node of output.querySelectorAll?.('[data-scroll]') || []) {
+        const position = scroll.get(node.dataset.scroll);
+        if (position) [node.scrollTop, node.scrollLeft] = position;
+      }
+    };
 
     const {totals, failures, buckets, limited, interval} = result;
     if (limited || result.comparison?.limited) status.textContent += ' ' + l.limited;
@@ -440,6 +474,7 @@
     if (!totals.checks) {
       status.textContent += ' ' + l.empty;
       output.innerHTML = breakdown + comparison;
+      restore();
       return;
     }
     const errors = ['timeout', 'connection', 'http', 'other'].filter(key => failures[key])
@@ -462,11 +497,12 @@
     ${breakdown}
     ${comparison}
     ${renderNetworks(l, ratio, latency)}
-    <div class="table-wrap" tabindex="0"><table class="matrix-table" aria-label="${esc(l.title)}">
+    <div class="table-wrap" tabindex="0" data-scroll="history"><table class="matrix-table" aria-label="${esc(l.title)}">
       <thead><tr>${[t('col.time'), t('col.success'), t('col.result'),
         t('view.failed'), l.unique, 'P50', 'P95'].map(title => `<th scope="col">${esc(title)}</th>`).join('')}</tr></thead>
       <tbody>${rows}</tbody>
     </table></div>`;
+    restore();
   }
 
   function translate() {
@@ -475,6 +511,7 @@
     root.querySelector('label span').textContent = l.period;
     root.querySelector('.check-label span').textContent = l.compare;
     root.querySelector('#quality-networks-label').textContent = l.networks;
+    root.querySelector('#quality-live-label').textContent = l.live;
     const days = period.value || '7';
     period.innerHTML = [1, 7, 30].map(n => {
       const unit = n === 1 ? 'hour' : 'day';
@@ -485,27 +522,94 @@
     render();
   }
 
-  async function load() {
-    if (!panel.open) return;
-    const request = ++sequence;
+  // Follow the workbench's existing state notifications. No second poller.
+  // An active scan can change every two seconds, while the history read may
+  // span many thousands of observations. Coalesce only intermediate updates.
+  const live = root.querySelector('#quality-live');
+  const stamp = root.querySelector('#quality-stamp');
+  const periodQuery = () => {
     const query = new URLSearchParams({days: period.value});
-    loadedCollection = collection?.value || '';
-    if (loadedCollection) query.set('collection', loadedCollection);
+    if (collection?.value) query.set('collection', collection.value);
     if (compare.checked) query.set('compare', 'previous');
     if (networks.checked) query.set('networks', '1');
-    result = null;
+    return query.toString();
+  };
+  const publication = () => {
+    const report = typeof state === 'undefined' ? null : state?.export;
+    return JSON.stringify([report?.generation, report?.generated_at, report?.profile,
+      report?.profile_revision, report?.collection_id, report?.network_id, report?.published]);
+  };
+  const signal = () => {
+    if (typeof state === 'undefined') return '';
+    const job = state?.job, progress = state?.progress;
+    return JSON.stringify([job?.id, job?.finished_at, progress?.generation, progress?.checked,
+      progress?.phase, state?.running]);
+  };
+  let loadedQuery = '', loadedPublication = '', loadedSignal = '';
+  let lastRead = 0, pendingTimer = null;
+
+  function updateStamp() {
+    const l = labels[lang] || labels.en;
+    const date = result?.end;
+    const parts = [];
+    if (Number.isFinite(date) && date > 0) parts.push(l.updated + ' ' + new Date(date * 1000).toLocaleString(lang));
+    if (result && (loadedPublication !== publication() || loadedSignal !== signal())) parts.push(l.changed);
+    stamp.textContent = parts.join(' · ');
+  }
+
+  function cancelTimer() {
+    if (pendingTimer !== null) clearTimeout(pendingTimer);
+    pendingTimer = null;
+  }
+
+  function follow() {
+    cancelTimer();
+    if (!panel.open || document.hidden || (typeof currentTab !== 'undefined' && currentTab !== 'results')) return;
+    if (periodQuery() !== loadedQuery) return load();
+    updateStamp();
+    if (!live.checked || loading) return;
+    const published = loadedPublication !== publication();
+    if (!published && (failed || loadedSignal === signal())) return;
+    const scanning = typeof state !== 'undefined' && state?.running && state?.progress?.phase === 'scanning';
+    const wait = 15000 - (Date.now() - lastRead);
+    if (!published && scanning && wait > 0) {
+      pendingTimer = setTimeout(follow, wait);
+      return;
+    }
+    return load(true);
+  }
+
+  async function load(automatic = false) {
+    cancelTimer();
+    if (!panel.open) return;
+    const request = ++sequence;
+    const query = periodQuery();
+    const refreshing = automatic === true && loadedQuery === query && result;
+    const samePublication = loadedPublication === publication();
+    if (!refreshing) result = null;
+    loadedQuery = query;
+    loadedPublication = publication();
+    loadedSignal = signal();
+    lastRead = Date.now();
     failed = false;
     loading = true;
-    render();
+    if (refreshing) {
+      refresh.disabled = preview.disabled = true;
+      status.textContent = '…';
+    } else render();
     try {
       const data = await api('/api/quality?' + query);
       if (request === sequence) result = data;
     } catch {
-      if (request === sequence) failed = true;
+      if (request === sequence) {
+        failed = true;
+        if (!samePublication) result = null;
+      }
     } finally {
       if (request === sequence) {
         loading = false;
         render();
+        follow();
       }
     }
   }
@@ -514,16 +618,18 @@
   refresh.addEventListener('click', load);
   preview.addEventListener('click', () => {
     if (preview.disabled || !result) return;
-    if (loadedCollection !== (collection?.value || '')) return load();
+    if (loadedQuery !== periodQuery()) return load();
     previewQualityHistory(result);
   });
   period.addEventListener('change', load);
   compare.addEventListener('change', load);
   networks.addEventListener('change', load);
   collection?.addEventListener('change', load);
+  live.addEventListener('change', follow);
   document.addEventListener('pwb:language', translate);
-  document.addEventListener('pwb:collection', () => {
-    if (loadedCollection !== (collection?.value || '')) load();
-  });
+  document.addEventListener('pwb:state', follow);
+  document.addEventListener('pwb:tab', follow);
+  document.addEventListener('pwb:collection', follow);
+  document.addEventListener('visibilitychange', follow);
   translate();
 })();
