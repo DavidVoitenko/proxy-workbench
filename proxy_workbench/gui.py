@@ -3312,16 +3312,10 @@ class App:
             provider_of = self.provider_resolver()
             if policy.exclude_hosting:
                 policy = dataclasses.replace(policy, hosting_of=lambda proxy: core.is_hosting(proxy, provider_of))
-            # Only recommendation scoring needs sources before the page is known.
-            # Keep full, unbounded operations on the profile query.
-            page_sources = (not current_file and limit is not None and 0 < limit <= PAGE_SIZE_MAX
-                            and plan['sort'] != 'recommended')
-            full_sources = plan['sort'] == 'recommended' or (not current_file and not page_sources)
+            ranked = plan['sort'] == 'recommended' and limit != 0
+            page_sources = not ranked and not current_file and limit is not None and 0 < limit <= PAGE_SIZE_MAX
+            full_sources = not ranked and not current_file and not page_sources
             source_keys = self.source_keys(conn, plan['profile']) if limit != 0 and full_sources else {}
-            recommended = None
-            if plan['sort'] == 'recommended' and limit != 0:
-                recommended = core.recommender((plan.get('status') or {}).get('source_quality'),
-                                               core.listed_counts(conn), source_keys, plan['min_success'])
             seen = 0
             stop = None if limit is None else offset + limit
             criterion = policy.country_criterion
@@ -3351,37 +3345,23 @@ class App:
                                                  failed=0, unknown=0, rejected=0)
                         regions[code]['total'] += 1
                         regions[code][bucket] += 1
-                    if recommended is not None:
-                        row['recommended'] = recommended(row)
-                    elif seen <= offset or (stop is not None and seen > stop):
-                        continue
-                    if current_file:
-                        # Project before sorting to avoid holding full payloads,
-                        # samples and user annotations across the entire scope.
-                        country = row['country'] if endpoint_checked else core.row_country(row, policy.country_of)
-                        row = dict(proxy=row['proxy'], country=self.region_code(country),
-                                   checked_at=verdict.checked_at, valid_until=verdict.valid_until,
-                                   latency_ms=row.get('latency_ms'),
-                                   min_target_reliability=row.get('min_target_reliability'),
-                                   recommended=row.get('recommended'))
-                        yield row, None, bucket
+                    if not ranked and (seen <= offset or (stop is not None and seen > stop)):
                         continue
                     if not include_samples:
                         row.pop('samples', None)
                     yield row, verdict, bucket
 
+            def file_row(row, verdict):
+                country = row['country'] if endpoint_checked else core.row_country(row, policy.country_of)
+                return dict(proxy=row['proxy'], country=self.region_code(country),
+                            checked_at=verdict.checked_at, valid_until=verdict.valid_until,
+                            latency_ms=row.get('latency_ms'), min_target_reliability=row.get('min_target_reliability'),
+                            recommended=row.get('recommended'))
+
             window = candidates()
-            if recommended is not None:
-                # This order depends on Python scores. Keep only the best rows
-                # through the end of the page and use proxy as the tie-breaker.
-                import heapq
-
-                def rank(item):
-                    return -(item[0]['recommended'] or 0.0), item[0].get('proxy') or ''
-
-                best = (sorted(window, key=rank) if stop is None
-                        else heapq.nsmallest(stop, window, key=rank))
-                window = best[offset:]
+            if ranked:
+                window = self._recommended_window(conn, plan, window, offset, stop,
+                                                  file_row if current_file else None)
             elif page_sources:
                 # Consume the full iterator for view totals. It yields only
                 # the requested window for these SQL-ordered pages.
@@ -3389,7 +3369,7 @@ class App:
                 source_keys = self.source_keys(conn, proxies=[item[0].get('proxy', '') for item in window])
 
             if current_file:
-                compact = [item[0] for item in window]
+                compact = [item[0] if ranked else file_row(item[0], item[1]) for item in window]
                 return compact, seen, len(compact), cfg
             entries = plan.get('annotation_entries')
             if entries is None:
@@ -3406,7 +3386,9 @@ class App:
                     summary['exit_country'] = self.region_code(resolved) or self.region_code(summary.get('exit_country'))
                 if not criterion.active:
                     summary.pop('country_match', None)
-                summary['source_keys'] = list(dict.fromkeys(source_keys.get(proxy, ())))
+                if not ranked:
+                    summary['source_keys'] = list(dict.fromkeys(source_keys.get(proxy, ())))
+                    summary.pop('recommendation', None)
                 summary['provider'] = provider_of(proxy) if provider_of else None
                 annotation = entries.get(proxy) or {}
                 summary['tags'] = list(annotation.get('tags') or [])
@@ -3416,6 +3398,65 @@ class App:
             return matched, seen, len(matched), cfg
         finally:
             conn.close()
+
+    def _recommended_window(self, conn, plan, candidates, offset, stop, file_row):
+        """Score only matches, retaining provenance only through the requested window."""
+        import heapq
+        from itertools import islice
+
+        quality = (plan.get('status') or {}).get('source_quality')
+        listed, sources = {}, {}
+        scorer = core.recommender(quality, listed, sources, plan['min_success'])
+
+        def scored():
+            revisions = None
+            while block := list(islice(candidates, 256)):
+                proxies = [row['proxy'] for row, _, _ in block]
+                if quality:
+                    if revisions is None:
+                        # The newer key starts with profile_id, not profile.
+                        # One count avoids a full results scan per source block.
+                        revisions = dict(conn.execute(
+                            'SELECT proxy, COUNT(*) FROM results WHERE profile=? '
+                            'GROUP BY proxy HAVING COUNT(*) > 1', (plan['profile'],)))
+                    keys, families = core.recommendation_sources(conn, proxies, revisions)
+                    sources.update(keys)
+                    listed.update(families)
+                    del keys, families
+                else:
+                    # The source factor is constant. Defer labels to the final page.
+                    listed.update(core.listed_counts(conn, proxies=proxies))
+                for row, verdict, bucket in block:
+                    proxy = row['proxy']
+                    row['recommended'] = scorer(row)
+                    if file_row:
+                        yield file_row(row, verdict), None, bucket
+                    else:
+                        yield row, verdict, bucket, sources.get(proxy, ()), listed.get(proxy, 0)
+                # Drop the old block before advancing the database cursor.
+                sources.clear()
+                listed.clear()
+                del block, proxies
+
+        def rank(item):
+            return -(item[0]['recommended'] or 0.0), item[0].get('proxy') or ''
+
+        best = (sorted(scored(), key=rank) if stop is None
+                else heapq.nsmallest(stop, scored(), key=rank))
+        del best[:offset]
+        if file_row:
+            return best
+        labels = {} if quality else self.source_keys(conn, proxies=[item[0]['proxy'] for item in best])
+        for i, (row, verdict, bucket, keys, families) in enumerate(best):
+            proxy = row['proxy']
+            # Reuse the exact scoring inputs of this winner, including primary
+            # source multiplicity. Visible source labels remain unique.
+            sources[proxy] = keys
+            listed[proxy] = families
+            row['recommendation'] = scorer.explain(row)
+            row['source_keys'] = list(dict.fromkeys(keys if quality else labels.get(proxy, ())))
+            best[i] = (row, verdict, bucket)
+        return best
 
     def _result_matches(self, conn, plan, policy, counts, filter_stats=None, *,
                         now=None, excluded=None, ordered=True):

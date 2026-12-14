@@ -8577,6 +8577,29 @@ td.empty {
   color: var(--ink-secondary);
 }
 
+#ranking-review { width: min(94vw, 780px); overflow-wrap: anywhere; }
+#ranking-review [hidden], #ranking-pinned:empty { display: none !important; }
+#ranking-review > * { flex-shrink: 0; }
+#ranking-review .button-row { margin: 10px 0; align-items: center; gap: 8px; flex-wrap: wrap; }
+#ranking-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#ranking-choices label, #ranking-choices select { width: 100%; min-width: 0; }
+#ranking-review .imp-table { table-layout: fixed; }
+#ranking-review .imp-table th, #ranking-review .imp-table td { white-space: normal; text-transform: none; }
+#ranking-review .imp-table td { font-variant-numeric: tabular-nums; }
+#ranking-review .imp-table small { display: block; color: var(--muted); line-height: 1.45; }
+#ranking-method summary { margin: 12px 0; cursor: pointer; }
+#ranking-review .button { white-space: normal; }
+#ranking-tools { gap: 8px; margin: 8px 0; align-items: center; flex-wrap: wrap; }
+#ranking-tools[hidden] { display: none !important; }
+#result-table .ranking-score {
+  display: block; padding: 3px 0; border: 0; background: transparent; color: inherit;
+  font-variant-numeric: tabular-nums; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+@media (max-width: 640px) {
+  #ranking-choices { grid-template-columns: minmax(0, 1fr); }
+  #ranking-review .imp-table td, #ranking-review .imp-table th { padding: 6px 3px; }
+}
+
 #country-rule-fields { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
 #country-rule-fields label, #country-rule-fields select { min-width: 0; width: 100%; }
 #country-rules .button-row { margin-top: 8px; }

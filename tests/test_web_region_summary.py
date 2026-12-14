@@ -121,7 +121,7 @@ class RegionSummaryTests(unittest.TestCase):
                     selected = self.get(view=view, country=region['country'], regions=1)
                     self.assertEqual(selected['regions'], [region])
 
-    def test_only_the_requested_page_loads_sources_except_for_recommendations(self):
+    def test_only_the_requested_page_loads_labels_without_source_statistics(self):
         from tests.workbench_support import mark_seen
         with closing(proxytool.open_db(self.home / 'proxies.sqlite3')) as conn, conn:
             for proxy, in conn.execute('SELECT proxy FROM results'):
@@ -132,8 +132,6 @@ class RegionSummaryTests(unittest.TestCase):
             with self.subTest(sort=sort), patch.object(self.app, 'source_keys', wraps=self.app.source_keys) as read:
                 page = self.app.results(query)
                 read.assert_called_once()
-                if sort == 'recommended':
-                    self.assertEqual(read.call_args.args[1], page['profile'])
-                else:
-                    self.assertEqual(read.call_args.kwargs['proxies'], [row['proxy'] for row in page['rows']])
+                self.assertEqual(read.call_args.kwargs['proxies'], [row['proxy'] for row in page['rows']])
+                self.assertEqual(len(read.call_args.args), 1)
                 self.assertEqual([r['source_keys'] for r in page['rows']], [['initial', 'another', 'second']] * 3)

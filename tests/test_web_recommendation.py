@@ -1,0 +1,277 @@
+"""Preserve the original recommended ranking across batches and result pages."""
+from collections import Counter
+from contextlib import closing
+import hashlib
+import json
+import math
+import shutil
+import sqlite3
+import unittest
+from unittest.mock import patch
+
+from proxy_workbench import db, gui, proxytool
+from tests import web_support as ws
+from tests import workbench_support as fixture
+
+
+NOW = 1_800_000_000
+A, B, C, D, E = ('PRIVATE-' + name for name in ('z-first', 'a-mirror', 'independent', 'unknown', 'old'))
+FAMILIES = {A: 'PRIVATE-publisher', B: 'PRIVATE-publisher', D: '', E: None}
+QUALITY = {
+    A: dict(passed=47, checked=73),
+    B: dict(passed=3, checked=61),
+    C: dict(passed=0, checked=19),
+    E: dict(passed=3, checked=9),
+    'PRIVATE-outside-page': dict(passed=98, checked=100),
+}
+# First-seen metadata can be absent, or be the only trace of a legacy source.
+PROVENANCE = (
+    (None, ()), (A, (B, A)), (B, (C, D, B)), (None, (D, A, C)),
+    (E, ()), (D, (D,)), (A, (B, C)), (None, (E, D, C, B, A)),
+)
+
+
+def reference(row, primary, seen, multiplicity, families, quality, threshold):
+    """Independent arithmetic and source ordering from the pre-optimization GUI."""
+    # The original profile JOIN repeats the primary source for each result
+    # revision, but adds each other source only once. The UI shows unique keys.
+    keys = [primary] * multiplicity if primary else []
+    keys.extend(key for key in sorted(seen) if key != primary)
+    publishers = {families.get(key) or key for key in seen}
+    rates = {k: (v['passed'] + 1) / (v['checked'] + 10) for k, v in quality.items()}
+    best = max(rates.values(), default=1)
+    known = [rates[key] for key in keys if key in rates]
+    relative = (sum(known) / len(known)) / best if known else 0.5
+    history = row.get('history')
+    if history:
+        checks, passes = history['checks'], history['passes']
+    else:
+        reliability = row['min_target_reliability']
+        checks = 1
+        passes = int(reliability > 0 and reliability + 1e-12 >= threshold
+                     and row.get('reputation', {}).get('status') not in ('listed', 'local_denied'))
+    value = row.get('score') or 0
+    uptime = 0.5 + 0.5 * (passes / checks if checks else 0)
+    rarity = 0.5 + 0.5 * (1 / math.sqrt(max(1, len(publishers))))
+    source = 0.5 + 0.5 * relative
+    score = round(value * uptime * rarity * source, 5)
+    explanation = dict(quality=value, checks=checks, passes=passes, history_estimated=not history,
+                       families=len(publishers), known_sources=len(known), source_relative=relative,
+                       uptime_factor=uptime, rarity_factor=rarity, source_factor=source, score=score)
+    return dict(proxy=row['proxy'], access_revision=row['access_revision'], recommended=score,
+                source_keys=list(dict.fromkeys(keys)), recommendation=explanation)
+
+
+class RecommendationTests(unittest.TestCase):
+    def start(self, size, *, quality=QUALITY, revisions=False):
+        self.quality, self.families = quality, dict(FAMILIES)
+        self.rows, self.sources, marks = [], {}, {}
+        # Reverse insertion order so equal scores must use the proxy tie-break.
+        for i in reversed(range(1, size + 1)):
+            proxy = f'http://item{i:04}.invalid:8080'
+            row = ws.measurement(proxy, now=NOW, age=3600 if i % 41 == 0 else 20,
+                                 reliability=0.75 if i % 43 == 0 else 1, latency=i,
+                                 country='FR' if i % 17 == 0 else 'DE')
+            row.update(score=0 if i % 11 == 0 else (i * 13) % 97 + 0.1234567,
+                       published=i % 31 != 0, speed={'mbps': i % 19})
+            if i % 47 == 0:
+                row.pop('score')
+            checks = 3 + i % 13
+            row['history'] = dict(checks=checks, passes=(i * 5) % (checks + 1))
+            if i % 7 == 0 or i % 43 == 0:
+                row.pop('history')
+            elif i % 13 == 0:
+                row['history'] = {}
+            elif i % 53 == 0:
+                row['history'] = dict(checks=0, passes=0)
+            if i in (8, 16):
+                # The higher raw value must not win when the public five-place
+                # scores tie. Both addresses have no source metadata.
+                row.update(score=80 + i / 8_000_000, history=dict(checks=3, passes=2))
+            marks[proxy] = dict(favorite=i % 23 != 0, note='PRIVATE-note', tags=['PRIVATE-tag'])
+            self.sources[proxy] = PROVENANCE[i % len(PROVENANCE)]
+            self.rows.append(row)
+        self.home = ws.build_data(self.rows, now=NOW, extra_status=dict(source_quality=quality))
+        self.addCleanup(shutil.rmtree, self.home)
+        self.path = self.home / 'proxies.sqlite3'
+        self.eligible = set()
+        with closing(proxytool.open_db(self.path)) as conn, conn:
+            group = db.create_collection(conn, 'PRIVATE-group')
+            conn.executemany('INSERT INTO source_identity(source_id, family_id) VALUES (?, ?)', self.families.items())
+            for row in self.rows:
+                i, address = row['latency_ms'], row['proxy']
+                primary, seen = self.sources[address]
+                if primary:
+                    conn.execute('INSERT INTO candidate_meta(proxy, source) VALUES (?, ?)', (address, primary))
+                conn.executemany(fixture.INSERT_SEEN, [(address, key, db.endpoint_id(address)) for key in seen])
+                if i % 29:
+                    db.add_member(conn, group, db.endpoint_id(address))
+                if i % 37 == 0:
+                    db.add_scope_exclusion(conn, address)
+                if all(i % factor for factor in (17, 19, 23, 29, 31, 37)):
+                    self.eligible.add(address)
+            if revisions:
+                original = self.rows[-1]
+                extra = dict(original, score=89.876543, access_revision=2)
+                fixture.store_result(conn, (ws.profile_id(), original['proxy'], extra), access_revision=2)
+                self.rows.append(extra)
+                # A row in another profile must not increase primary-source weight.
+                fixture.store_result(conn, ('different-profile', original['proxy'], original))
+            conn.commit()
+        self.multiplicity = Counter(row['proxy'] for row in self.rows)
+        self.query = dict(view='all', sort='recommended', collection=group, country='DE',
+                          quick='speed', mark='favorite', min_success=0.85)
+        server = ws.ServerFixture(self.home)
+        self.addCleanup(server.close)
+        self.client, self.app = server.client, server.app
+        self.app.annotations.write(dict(entries=marks))
+        clock = patch.object(gui.time, 'time', return_value=NOW)
+        clock.start()
+        self.addCleanup(clock.stop)
+
+    def expected(self, *, fresh=False, threshold=0.85):
+        result = []
+        for row in self.rows:
+            proxy = row['proxy']
+            if proxy not in self.eligible:
+                continue
+            if fresh and (row['access_revision'] != 1 or row['valid_until'] <= NOW
+                          or row['min_target_reliability'] < threshold):
+                continue
+            result.append(reference(row, *self.sources[proxy], self.multiplicity[proxy],
+                                    self.families, self.quality, threshold))
+        return sorted(result, key=lambda item: (-item['recommended'], item['proxy']))
+
+    def page(self, **options):
+        response = self.client.get('/api/results', params=dict(self.query, **options))
+        self.assertEqual(response.status_code, 200, response.text[:200])
+        return response.json()
+
+    def check_rows(self, rows, expected):
+        self.assertEqual([(r['proxy'], r['access_revision']) for r in rows],
+                         [(r['proxy'], r['access_revision']) for r in expected])
+        for item, wanted in zip(rows, expected):
+            self.assertEqual(item['source_keys'], wanted['source_keys'])
+            self.assertEqual(item['recommended'], wanted['recommended'])
+            self.assertEqual(item['recommendation'], wanted['recommendation'])
+            explanation = item['recommendation']
+            self.assertIs(type(explanation['history_estimated']), bool)
+            self.assertTrue(all(type(v) in (float, int) for k, v in explanation.items() if k != 'history_estimated'))
+            self.assertNotIn('PRIVATE-', json.dumps(explanation))
+            self.assertNotIn('proxy', explanation)
+
+    def files(self):
+        return {p.relative_to(self.home): (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
+                for p in self.home.rglob('*') if p.is_file() and not p.name.endswith('-shm')}
+
+    def test_exact_rank_and_explanation_across_batches_pages_ties_and_revisions(self):
+        self.start(830, revisions=True)
+        expected = self.expected()
+        self.assertGreater(len(expected), 500)
+        self.assertGreater(sum(item['recommended'] == 0 for item in expected), 25)
+        self.assertEqual(sum(r['access_revision'] == 2 for r in expected), 1)
+        tied = [item['proxy'] for item in expected if item['recommended'] == 50]
+        self.assertLess(tied.index('http://item0008.invalid:8080'), tied.index('http://item0016.invalid:8080'))
+        with closing(sqlite3.connect(self.path.as_uri() + '?mode=ro', uri=True)) as reader:
+            version = reader.execute('PRAGMA data_version').fetchone()[0]
+            before = self.files()
+            for offset in range(0, len(expected), 137):
+                with self.subTest(offset=offset):
+                    page = self.page(offset=offset, limit=137)
+                    self.assertEqual(page['total'], len(expected))
+                    self.check_rows(page['rows'], expected[offset:offset + 137])
+            self.assertEqual(self.page(offset=len(expected), limit=50)['rows'], [])
+            self.assertEqual(reader.execute('PRAGMA data_version').fetchone()[0], version)
+            self.assertEqual(self.files(), before)
+
+    def test_fresh_download_keeps_ranking_without_exposing_explanations_or_metadata(self):
+        self.start(830, revisions=True)
+        expected = self.expected(fresh=True)
+        self.assertGreater(len(expected), 500)
+        page = self.page(view='fresh', offset=490, limit=50, matrix=1)
+        self.check_rows(page['rows'], expected[490:540])
+        self.assertEqual([r['proxy'] for r in page['matrix']], [r['proxy'] for r in expected[490:540]])
+        body = dict(query=dict(self.query, view='fresh', offset=490, limit=50),
+                    scope_digest=page['scope_digest'], format='json')
+        response = self.client.post('/api/results/fresh-download', json=body)
+        self.assertEqual(response.status_code, 200, response.text[:200])
+        self.assertNotIn('PRIVATE-', response.text)
+        records = response.json()
+        self.assertEqual([r['proxy'] for r in records], [r['proxy'] for r in expected])
+        fields = {'proxy', 'country', 'checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'}
+        self.assertTrue(all(set(r) == fields for r in records))
+        for sort in gui.RESULT_ORDERS.keys() - {'recommended'}:
+            self.assertTrue(all('recommendation' not in row for row in self.page(sort=sort)['rows']))
+
+    def test_history_sources_and_publisher_mirrors_are_read_again_without_republication(self):
+        self.start(8)
+        initial = self.page()
+        self.check_rows(initial['rows'], self.expected())
+        row = self.rows[-1]
+        address = row['proxy']
+        recorded = next(item for item in initial['rows'] if item['proxy'] == address)
+        self.assertEqual(recorded['source_keys'], [A, B])
+        self.assertEqual(recorded['recommendation']['families'], 1)
+        self.assertEqual(recorded['recommendation']['known_sources'], 2)
+        row['history'] = dict(checks=100, passes=1)
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            conn.execute('UPDATE results SET payload=? WHERE proxy=?', (json.dumps(row), address))
+        changed = self.page()
+        self.check_rows(changed['rows'], self.expected())
+        self.assertEqual(changed['generation'], initial['generation'])
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            conn.execute(fixture.INSERT_SEEN, (address, C, db.endpoint_id(address)))
+            conn.execute('UPDATE source_identity SET family_id=? WHERE source_id=?', ('another', B))
+        self.families[B] = 'another'
+        self.sources[address] = (A, (B, A, C))
+        latest = self.page()
+        self.check_rows(latest['rows'], self.expected())
+        updated = next(item for item in latest['rows'] if item['proxy'] == address)
+        self.assertEqual(updated['recommendation']['families'], 3)
+        self.assertNotEqual(updated['recommended'], recorded['recommended'])
+
+    def test_missing_source_quality_and_estimated_history_follow_the_active_threshold(self):
+        self.start(60, quality={})
+        for minimum in (0.7, 0.85):
+            with self.subTest(minimum=minimum):
+                page = self.page(min_success=minimum, limit=100)
+                self.check_rows(page['rows'], self.expected(threshold=minimum))
+                for item in page['rows']:
+                    why = item['recommendation']
+                    self.assertEqual((why['source_relative'], why['known_sources'], why['source_factor']), (0.5, 0, 0.75))
+                legacy = next(r for r in page['rows'] if r['latency_ms'] == 43)['recommendation']
+                self.assertEqual((legacy['checks'], legacy['passes'], legacy['history_estimated']),
+                                 (1, int(minimum < 0.75), True))
+
+    def test_source_queries_are_batched_instead_of_one_per_result(self):
+        self.start(830)
+        statements = []
+        connect = self.app.read_connection
+
+        def traced():
+            conn = connect()
+            conn.set_trace_callback(statements.append)
+            return conn
+
+        with patch.object(self.app, 'read_connection', side_effect=traced):
+            for limit in (1, 200):
+                statements.clear()
+                page = self.page(limit=limit)
+                self.assertEqual(len(page['rows']), limit)
+                source_queries = [sql for sql in statements if any(name in sql.lower() for name in
+                                  ('candidate_meta', 'candidate_seen', 'source_identity'))]
+                self.assertTrue(source_queries)
+                self.assertLessEqual(len(source_queries), 12)
+                self.assertLess(len(statements), 30)
+            # A narrow search should not build the source map or count
+            # publisher families across all the unrelated collected addresses.
+            statements.clear()
+            filtered = self.page(q='item000', limit=4)
+            wanted = [r for r in self.expected() if 'item000' in r['proxy']]
+            self.check_rows(filtered['rows'], wanted[:4])
+            reads = [sql.lower() for sql in statements if 'candidate_seen' in sql.lower()
+                     or 'candidate_meta' in sql.lower()]
+            self.assertTrue(reads)
+            for sql in reads:
+                self.assertIn('where', sql)
+                self.assertNotIn('item0800.invalid', sql)

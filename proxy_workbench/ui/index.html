@@ -1068,6 +1068,10 @@
         <p class="hint" id="fresh-file-hint"></p>
       </div>
 
+      <div class="button-row" id="ranking-tools" hidden>
+        <button type="button" class="button light chip" id="ranking-open" data-i18n="ranking.title">Why this ranking?</button>
+        <span class="hint" id="ranking-hint"></span>
+      </div>
       <div id="result-filter-summary" class="button-row" hidden></div>
       <div id="result-filter-help" class="hint" role="status" hidden></div>
 
@@ -2870,6 +2874,36 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
            data-i18n-aria-label="finder.title" aria-label="Find a tool" data-i18n-placeholder="finder.placeholder" placeholder="Search tools and sections…">
     <div class="catalog-list" id="tool-finder-results"></div>
     <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
+  </dialog>
+
+  <dialog id="ranking-review" aria-labelledby="ranking-title">
+    <div class="dialog-heading">
+      <h2 id="ranking-title" data-i18n="ranking.title">Why this ranking?</h2>
+      <button type="button" class="button light" id="ranking-close" data-i18n="common.close">Close</button>
+    </div>
+    <p class="hint" data-i18n="ranking.help">Review this page or pin one result to compare across pages. Changing the filters clears the pin.</p>
+    <div class="field-grid" id="ranking-choices">
+      <label><span data-i18n="ranking.first">Result A</span>
+        <select id="ranking-first"></select>
+      </label>
+      <label><span data-i18n="ranking.second">Compare with B</span>
+        <select id="ranking-second"></select>
+      </label>
+    </div>
+    <div class="button-row">
+      <button type="button" class="button light chip" id="ranking-pin" data-i18n="ranking.pin">Pin A</button>
+      <button type="button" class="button light chip" id="ranking-clear" data-i18n="ranking.clear" hidden>Clear pin</button>
+    </div>
+    <p id="ranking-pinned" class="hint" role="status"></p>
+    <div id="ranking-report"></div>
+    <details id="ranking-method">
+      <summary data-i18n="ranking.method">How scoring works</summary>
+      <p class="hint" data-i18n="ranking.formula"></p>
+      <p class="hint" data-i18n="ranking.historyHelp"></p>
+      <p class="hint" data-i18n="ranking.rarityHelp"></p>
+      <p class="hint" data-i18n="ranking.sourceHelp"></p>
+      <p class="hint" data-i18n="ranking.admission"></p>
+    </details>
   </dialog>
 
   <dialog id="target-health-dialog" aria-labelledby="target-health-title">

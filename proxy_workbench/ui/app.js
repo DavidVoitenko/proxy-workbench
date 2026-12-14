@@ -871,6 +871,36 @@ const messages = {
     'view.failed': 'Failed',
     'view.unknown': 'Unknown time',
     'view.all': 'All rows',
+    'ranking.title': 'Why this ranking?',
+    'ranking.hint': 'Select a rating to see the factors behind it.',
+    'ranking.score': 'Rank {value}',
+    'ranking.help': 'Choose another result on this page or pin A to compare across pages. A pin keeps the values at the time you selected it. Changing filters clears it.',
+    'ranking.first': 'Result A',
+    'ranking.second': 'Compare with B',
+    'ranking.none': 'No comparison',
+    'ranking.pin': 'Pin A',
+    'ranking.clear': 'Clear pin',
+    'ranking.pinned': 'Pinned · {value}',
+    'ranking.factor': 'Factor',
+    'ranking.uptime': 'Past checks',
+    'ranking.rarity': 'Rarity',
+    'ranking.source': 'Source record',
+    'ranking.total': 'Recommended score',
+    'ranking.checks': 'Passed {passes} of {checks}',
+    'ranking.estimated': 'Estimated from the current check only',
+    'ranking.noHistory': 'No usable history',
+    'ranking.families': 'Independent publishers · {count}',
+    'ranking.noFamilies': 'No listing data. No reduction.',
+    'ranking.sources': '{count} source ratings · {ratio} of the best rate',
+    'ranking.noSources': 'No source statistics. Default rate 50%.',
+    'ranking.tie': 'Equal scores. The table breaks ties by address.',
+    'ranking.gap': '{side} leads by {gap} points.',
+    'ranking.method': 'How scoring works',
+    'ranking.formula': 'Quality is multiplied by three factors. Each factor equals 0.5 plus half of the corresponding ratio. Only the final score and displayed values are rounded.',
+    'ranking.historyHelp': 'Past checks use the fraction that passed.',
+    'ranking.rarityHelp': 'Rarity uses one divided by the square root of the number of independent publishers. Mirrors count once. Missing listing data uses one publisher.',
+    'ranking.sourceHelp': 'The rate for each known source is (passes + 1) / (checks + 10). Their average is divided by the best source rate in the published snapshot.',
+    'ranking.admission': 'The rating determines order. Check status and freshness are evaluated separately.',
     'countryRule.title': 'Country matching',
     'countryRule.endpoint': 'Endpoint address',
     'countryRule.exclude': 'Exclude unknowns',
@@ -2666,6 +2696,36 @@ const messages = {
     'view.failed': 'Ошибки',
     'view.unknown': 'Время неизвестно',
     'view.all': 'Все строки',
+    'ranking.title': 'Как рассчитан рейтинг?',
+    'ranking.hint': 'Нажмите на рейтинг, чтобы увидеть расчёт.',
+    'ranking.score': 'Рейтинг {value}',
+    'ranking.help': 'Выберите другую строку на этой странице или закрепите A для сравнения на соседних страницах. Сохраняются значения на момент закрепления. Смена фильтров сбрасывает закрепление.',
+    'ranking.first': 'Результат A',
+    'ranking.second': 'Сравнить с B',
+    'ranking.none': 'Без сравнения',
+    'ranking.pin': 'Закрепить A',
+    'ranking.clear': 'Открепить',
+    'ranking.pinned': 'Закреплено · {value}',
+    'ranking.factor': 'Фактор',
+    'ranking.uptime': 'История проверок',
+    'ranking.rarity': 'Редкость',
+    'ranking.source': 'Статистика источников',
+    'ranking.total': 'Итоговый рейтинг',
+    'ranking.checks': 'Успешно {passes} из {checks}',
+    'ranking.estimated': 'Оценка по одной текущей проверке',
+    'ranking.noHistory': 'Нет пригодной истории',
+    'ranking.families': 'Независимых издателей — {count}',
+    'ranking.noFamilies': 'Данных о списках нет. Балл не снижается.',
+    'ranking.sources': 'Учтено оценок источников — {count} · {ratio} от лучшего показателя',
+    'ranking.noSources': 'Нет статистики. Принято 50% от лучшего показателя.',
+    'ranking.tie': 'Рейтинг одинаковый. При равенстве таблица сортирует по адресу.',
+    'ranking.gap': 'Преимущество {side} в баллах — {gap}.',
+    'ranking.method': 'Как устроен расчёт',
+    'ranking.formula': 'Качество умножается на три коэффициента. Каждый равен 0,5 плюс половина соответствующей доли. Округление применяется только при выводе и для итогового рейтинга.',
+    'ranking.historyHelp': 'Для истории берётся доля успешных проверок.',
+    'ranking.rarityHelp': 'Для редкости единица делится на квадратный корень из числа независимых издателей. Зеркала считаются вместе. Если данных нет, принимается один издатель.',
+    'ranking.sourceHelp': 'Для каждого источника с данными доля равна (успешные проверки + 1) / (все проверки + 10). Среднее делится на лучший показатель среди источников снимка.',
+    'ranking.admission': 'Рейтинг определяет порядок строк. Статус проверки и срок действия оцениваются отдельно.',
     'countryRule.title': 'Как определять страну',
     'countryRule.endpoint': 'Адрес прокси',
     'countryRule.exclude': 'Исключать неизвестные',
@@ -6613,6 +6673,7 @@ function checkRatio(history) {
 }
 
 function renderResultsError(error) {
+  updateRankingTools(null);
   const rowsContainer = $('result-rows');
   if (!rowsContainer) return;
   rowsContainer.innerHTML = `<tr><td colspan="15" class="empty"><div class="empty-table-state">` +
@@ -6952,6 +7013,143 @@ function offerFullRecheck(quickButton, proxy, result) {
   return button;
 }
 
+// Pin only one numeric explanation, never the full result, samples or annotations.
+let rankingPin = null;
+
+function rankingEvidence(row) {
+  const part = row?.recommendation;
+  return part && part.score === row.recommended &&
+    ['quality','checks','passes','families','known_sources','source_relative',
+      'uptime_factor','rarity_factor','source_factor','score'].every(key => Number.isFinite(part[key]))
+    ? part : null;
+}
+
+function rankingScoreButton(row, index) {
+  const evidence = rankingEvidence(row);
+  if (!evidence) return '';
+  const label = t('ranking.score', {value:fmt(evidence.score)});
+  return `<button type="button" class="ranking-score" data-ranking="${index}"
+    title="${esc(t('ranking.title'))}" aria-label="${esc(label + ' · ' + t('ranking.title'))}">${esc(label)}</button>`;
+}
+
+function rankingReport(items) {
+  const number = new Intl.NumberFormat(lang,{maximumFractionDigits:5});
+  const percent = new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:2});
+  const factor = value => '× ' + number.format(value);
+  function values(item) {
+    const e = item.factors;
+    const history = e.history_estimated ? t('ranking.estimated') : e.checks
+      ? t('ranking.checks', {passes:fmt(e.passes), checks:fmt(e.checks)}) : t('ranking.noHistory');
+    const rarity = e.families ? t('ranking.families', {count:fmt(e.families)}) : t('ranking.noFamilies');
+    const sources = e.known_sources ? t('ranking.sources',
+      {count:fmt(e.known_sources), ratio:percent.format(e.source_relative)}) : t('ranking.noSources');
+    return [
+      [number.format(e.quality)],
+      [factor(e.uptime_factor),history],
+      [factor(e.rarity_factor),rarity],
+      [factor(e.source_factor),sources],
+      [number.format(e.score)]
+    ];
+  }
+  const columns = items.map(values);
+  const rows = ['col.quality','ranking.uptime','ranking.rarity','ranking.source','ranking.total']
+    .map((key,i) => `<tr><th scope="row">${esc(t(key))}</th>${columns.map(column => {
+      const [value,detail] = column[i];
+      return `<td><strong>${esc(value)}</strong>${detail ? `<small>${esc(detail)}</small>` : ''}</td>`;
+    }).join('')}</tr>`).join('');
+  const headers = items.map((item,index) => `<th scope="col">${index ? 'B' : 'A'} · №${fmt(item.position)}</th>`).join('');
+  let delta = '';
+  if (items.length === 2) {
+    const gap = items[0].factors.score - items[1].factors.score;
+    const text = gap === 0 ? t('ranking.tie') : t('ranking.gap',
+      {side:gap > 0 ? 'A' : 'B', gap:number.format(Math.abs(gap))});
+    delta = `<p class="hint">${esc(text)}</p>`;
+  }
+  return `<table class="imp-table"><thead><tr><th>${esc(t('ranking.factor'))}</th>${headers}</tr></thead>
+    <tbody>${rows}</tbody></table>${delta}`;
+}
+
+function updateRankingTools(data) {
+  const tools = $('ranking-tools');
+  if (!tools) return;
+  const panel = $('ranking-review');
+  const scope = data?.scope_digest;
+  if (!scope || rankingPin?.scope !== scope) rankingPin = null;
+  if (panel.open && panel._scope !== scope) panel.close();
+  tools.hidden = !data?.rows?.some(rankingEvidence);
+  $('ranking-hint').textContent = rankingPin ? t('ranking.pinned', {value:rankingPin.snapshot.label})
+    : t('ranking.hint');
+}
+
+function openRanking(data, index) {
+  const panel = $('ranking-review');
+  if (!panel || panel.open || resultState.loading || data !== resultData || !data?.scope_digest) return;
+  const scope = data.scope_digest;
+  const options = new Map();
+  data.rows.forEach((row,i) => {
+    const factors = rankingEvidence(row);
+    if (!factors) return;
+    const position = (data.offset || 0) + i + 1;
+    const label = '№' + fmt(position) + ' · ' + row.proxy;
+    options.set(String(i), {position, label, factors});
+  });
+  const first = $('ranking-first'), second = $('ranking-second'), clear = $('ranking-clear');
+  const pin = $('ranking-pin'), report = $('ranking-report');
+  const markup = Array.from(options, ([value, item]) =>
+    `<option value="${value}">${esc(item.label)}</option>`).join('');
+  first.innerHTML = markup;
+  first.value = index == null ? options.keys().next().value : String(index);
+  if (!options.has(first.value)) return;
+  function choices() {
+    const previous = second.value;
+    const saved = rankingPin?.scope === scope ? rankingPin.snapshot : null;
+    const label = saved ? t('ranking.pinned', {value:saved.label}) : '';
+    $('ranking-pinned').textContent = label;
+    clear.hidden = !saved;
+    second.innerHTML = `<option value="">${esc(t('ranking.none'))}</option>` +
+      (saved ? `<option value="pin">${esc(label)}</option>` : '') + markup;
+    second.value = saved && saved.label !== options.get(first.value).label ? 'pin'
+      : options.has(previous) && previous !== first.value ? previous : '';
+    draw();
+  }
+  function draw() {
+    const a = options.get(first.value);
+    const saved = rankingPin?.scope === scope ? rankingPin.snapshot : null;
+    for (const option of second.options) {
+      option.disabled = option.value === first.value || (option.value === 'pin' && saved?.label === a.label);
+    }
+    const b = second.value === 'pin' ? saved : options.get(second.value);
+    report.innerHTML = rankingReport(b && b !== a ? [a,b] : [a]);
+  }
+  first.onchange = choices;
+  second.onchange = draw;
+  pin.disabled = false;
+  pin.onclick = () => {
+    if (resultData?.scope_digest !== scope) return;
+    rankingPin = {scope, snapshot:options.get(first.value)};
+    choices();
+    updateRankingTools(resultData);
+  };
+  clear.onclick = () => {
+    rankingPin = null;
+    choices();
+    updateRankingTools(resultData);
+  };
+  $('ranking-close').onclick = () => panel.close();
+  panel.onclose = () => {
+    if (panel.open) return;
+    first.onchange = second.onchange = pin.onclick = clear.onclick = null;
+    first.innerHTML = second.innerHTML = report.innerHTML = $('ranking-pinned').textContent = '';
+    panel._scope = null;
+  };
+  panel._scope = scope;
+  $('ranking-method').open = false;
+  choices();
+  panel.showModal();
+  panel.scrollTop = 0;
+  first.focus();
+}
+
 function renderResults(data) {
   const page = data ? data.rows : [];
   const start = data ? data.offset : 0;
@@ -6975,6 +7173,7 @@ function renderResults(data) {
   if ($('page-number')) $('page-number').textContent = t('results.pageStatus', {page:fmt(curPage), pages:fmt(totalPages), total:fmt(total)});
   const copyTitle = esc(t('results.copyProxy') || 'Copy proxy address');
 
+  updateRankingTools(data);
   renderFreshFile(data, state.export);
   renderResultFilters(data);
   // Country distribution bar
@@ -7012,7 +7211,7 @@ function renderResults(data) {
       <td class="td-check" data-col="col-check"><input type="checkbox" class="proxy-select-box" data-proxy="${esc(row.proxy)}" aria-label="${esc(t('results.selectProxy', {proxy:row.proxy}))}" ${isChecked}></td>
       <td class="td-num" data-col="col-num">${fmt(start + index + 1)}</td>
       <td data-col="col-proxy">${proxyCell}${renderRowMarks(row)}</td>
-      <td data-col="col-score"><span class="score ${scoreClass}">${scoreVal.toFixed(1)}</span>${renderFreshnessBadge(row)}</td>
+      <td data-col="col-score"><span class="score ${scoreClass}">${Number.isFinite(scoreVal) ? scoreVal.toFixed(1) : '—'}</span>${rankingScoreButton(row,index)}${renderFreshnessBadge(row)}</td>
       <td data-col="col-latency">${latencyBadge(row.latency_ms)}</td>
       <td data-col="col-jitter">${latencyBadge(row.jitter_ms)}</td>
       <td data-col="col-speed">${row.speed && row.speed.mbps != null ? esc(Number(row.speed.mbps).toFixed(1)) : '—'}</td>
@@ -7034,6 +7233,9 @@ function renderResults(data) {
     </tr>`;
   }).join('') : `<tr><td colspan="15" class="empty"><div class="empty-table-state"><div class="empty-table-icon">🔍</div><div class="empty-table-title">${esc(t(data ? 'results.noneMatching' : 'results.noneYet'))}</div></div></td></tr>`;
 
+  $('result-rows').querySelectorAll('[data-ranking]').forEach(node => {
+    node.onclick = () => openRanking(data, node.dataset.ranking);
+  });
   $('result-rows').querySelectorAll('[data-details]').forEach(node => node.onclick = () => details(page[Number(node.dataset.details)]));
 
   $('result-rows').querySelectorAll('[data-edit-marks]').forEach(button => {
@@ -7169,7 +7371,7 @@ function setResultsLoading(loading) {
     table.setAttribute('aria-busy', String(loading));
   }
   for (const id of ['selection-action-bar', 'copy-page', 'country-distribution-card',
-                    'result-filter-summary', 'result-filter-help', 'fresh-file']) {
+                    'result-filter-summary', 'result-filter-help', 'fresh-file', 'ranking-tools']) {
     if ($(id)) $(id).inert = loading || !resultData;
   }
   if ($('refresh-results')) $('refresh-results').disabled = loading;
@@ -10467,6 +10669,7 @@ function setupResultList() {
   };
   const closeMatrix = $('matrix-close');
   if (closeMatrix) closeMatrix.onclick = () => $('matrix-panel').classList.add('hidden');
+  if ($('ranking-open')) $('ranking-open').onclick = () => openRanking(resultData);
   setupViewManager();
   const columnsToggle = $('columns-toggle');
   const columnsMenu = $('columns-menu');
