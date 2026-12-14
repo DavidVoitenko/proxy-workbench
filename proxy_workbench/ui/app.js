@@ -971,6 +971,28 @@ const messages = {
     'recovery.other': 'Other rules',
     'recovery.openRejected': 'Review rejections ({count})',
     'recovery.whyRejected': 'Saved measurements did not meet the current rules. First reason per row — {reasons}.',
+    'edit.title': 'Personal marks',
+    'edit.add': 'Add tag',
+    'edit.remove': 'Remove tag “{tag}”',
+    'edit.tags': 'Tags · {count}',
+    'edit.save': 'Save marks',
+    'edit.discard': 'Discard draft',
+    'edit.draft': 'Draft',
+    'edit.saving': 'Saving…',
+    'edit.saved': 'Saved. You can undo this in Recent actions.',
+    'edit.unsaved': 'Draft in this tab only. Reloading the page clears it.',
+    'edit.restored': 'Draft restored in this tab.',
+    'edit.conflict': 'The saved version has changed. Check the latest marks below.',
+    'edit.keep': 'Keep my edits',
+    'edit.use': 'Use saved version',
+    'edit.review': 'Your draft is still above. Review both versions before saving.',
+    'edit.reviewSave': 'Review the merged draft, then save it.',
+    'edit.missing': 'The address is no longer available for editing. Your draft is still in this tab.',
+    'edit.failed': 'Could not save. Your draft is still here. Try again.',
+    'edit.notFavorite': 'Outside favorites',
+    'edit.noNote': 'No note',
+    'edit.readonly': 'View only. Editing requires a published result and readable local marks.',
+    'edit.open': 'Edit marks for {proxy}',
     'personal.title': 'Favorites, tags and notes',
     'personal.mark': 'Personal marks',
     'personal.all': 'Any marks',
@@ -2451,6 +2473,28 @@ const messages = {
     'recovery.other': 'Другие правила',
     'recovery.openRejected': 'Разобрать отклонения ({count})',
     'recovery.whyRejected': 'Сохранённые замеры не прошли действующие правила. Первая причина для каждой строки — {reasons}.',
+    'edit.title': 'Мои пометки',
+    'edit.add': 'Добавить тег',
+    'edit.remove': 'Убрать тег «{tag}»',
+    'edit.tags': 'Теги · {count}',
+    'edit.save': 'Сохранить пометки',
+    'edit.discard': 'Сбросить черновик',
+    'edit.draft': 'Черновик',
+    'edit.saving': 'Сохраняем…',
+    'edit.saved': 'Сохранено. Отменить можно в «Последних действиях».',
+    'edit.unsaved': 'Черновик хранится в этой вкладке до перезагрузки страницы.',
+    'edit.restored': 'Черновик восстановлен в этой вкладке.',
+    'edit.conflict': 'Сохранённая версия изменилась. Ниже показаны актуальные пометки.',
+    'edit.keep': 'Оставить мои правки',
+    'edit.use': 'Загрузить сохранённое',
+    'edit.review': 'Ваш черновик остался выше. Сравните обе версии перед сохранением.',
+    'edit.reviewSave': 'Проверьте объединённый черновик и сохраните его.',
+    'edit.missing': 'Адрес больше недоступен для правки. Черновик остался в этой вкладке.',
+    'edit.failed': 'Не удалось сохранить. Черновик остался в карточке. Повторите попытку.',
+    'edit.notFavorite': 'Вне избранного',
+    'edit.noNote': 'Нет заметки',
+    'edit.readonly': 'Только просмотр. Для правки нужен опубликованный результат и доступный файл пометок.',
+    'edit.open': 'Изменить пометки для {proxy}',
     'personal.title': 'Избранное, теги и заметки',
     'personal.mark': 'Мои пометки',
     'personal.all': 'Любые пометки',
@@ -3057,7 +3101,12 @@ function repaintLanguage() {
   // so a language switch has to repaint the existing items here.
   try { renderLiveFeedItems(); } catch (e) { console.error(e); }
   if (resultData && !resultState.loading) { try { renderResults(resultData); } catch (e) { console.error(e); } }
-  if (detailRow) { try { renderDetails(detailRow); } catch (e) { console.error(e); } }
+  if (detailRow) {
+    try {
+      renderDetails(detailRow);
+      if (markEditor) { renderMarkTags(); markStatus(); }
+    } catch (e) { console.error(e); }
+  }
   if (resultData?.matrix && !resultBusy && !$('matrix-panel')?.classList.contains('hidden')) renderMatrix(resultData);
   document.dispatchEvent?.(new Event('pwb:language'));
 }
@@ -3491,7 +3540,11 @@ async function requestApi(path, body, opts) {
   if (wantsEtag && response.status === 304) return UNCHANGED;
   let value = null;
   try { value = await response.json(); } catch (error) { value = null; }
-  if (!response.ok) throw new Error(value && value.error ? serverText(value.error) : t('error.app'));
+  if (!response.ok) {
+    const error = new Error(value && value.error ? serverText(value.error) : t('error.app'));
+    error.status = response.status;
+    throw error;
+  }
   return wantsEtag ? {value, etag: response.headers.get('ETag') || ''} : value;
 }
 
@@ -6389,6 +6442,13 @@ function renderResults(data) {
 
   $('result-rows').querySelectorAll('[data-details]').forEach(node => node.onclick = () => details(page[Number(node.dataset.details)]));
 
+  $('result-rows').querySelectorAll('[data-edit-marks]').forEach(button => {
+    button.onclick = () => {
+      const index = button.closest('tr')?.querySelector('[data-details]')?.dataset.details;
+      if (index != null) details(page[Number(index)], true);
+    };
+  });
+
   // Selection checkboxes
   $('result-rows').querySelectorAll('.proxy-select-box').forEach(cb => {
     cb.onchange = e => {
@@ -6706,7 +6766,7 @@ function renderDetails(row) {
           <span class="badge attempt-verdict ${sample.ok ? 'pass' : 'fail'}">${sample.ok ? '✓ ' + esc(t('details.success')) : '✕ ' + esc(sample.error || 'Fail')}</span>
         </div>
         <div class="status-code-pill ${codeClass}">
-          <span class="status-code-num">${code ?? 'ERR'}</span>
+          <span class="status-code-num">${esc(code ?? 'ERR')}</span>
           <span class="status-code-label">${codeLabel}</span>
         </div>
         <div class="attempt-metrics">
@@ -6742,9 +6802,225 @@ function renderDetails(row) {
   if (bodyEl) bodyEl.innerHTML = html;
 }
 
+// Unsaved changes live only in this tab, keyed by the address whose dialog was closed.
+const markDrafts = new Map();
+let markEditor = null;
+
+function markValues(row) {
+  return {note: String(row.note || '').replace(/\r\n?/g, '\n'), favorite: !!row.favorite,
+    tags: [...new Set(row.tags || [])].sort()};
+}
+
+function markChanges(base, values) {
+  const changes = {};
+  for (const key of ['note', 'favorite', 'tags']) {
+    if (JSON.stringify(base[key]) !== JSON.stringify(values[key])) changes[key] = values[key];
+  }
+  return changes;
+}
+
+function readMarkFields() {
+  return {note: $('edit-note').value, favorite: $('edit-favorite').checked, tags:[...markEditor.tags].sort()};
+}
+
+function writeMarkFields(values, pending = '') {
+  $('edit-note').value = values.note;
+  $('edit-favorite').checked = values.favorite;
+  $('edit-tag').value = pending;
+  markEditor.tags = new Set(values.tags);
+  renderMarkTags();
+}
+
+function renderMarkTags() {
+  markEditor.tagsDirty = markEditor.tags.size !== markEditor.base.tags.length ||
+    markEditor.base.tags.some(tag => !markEditor.tags.has(tag));
+  const tags = $('edit-tags');
+  tags.innerHTML = Array.from(markEditor.tags, (tag, index) =>
+    `<button type="button" class="button light chip" data-remove-mark="${index}"
+      aria-label="${esc(t('edit.remove', {tag}))}">${esc(tag)} ×</button>`).join('');
+}
+
+function savedMarkText(row) {
+  const lines = [row.favorite ? t('personal.favorite') : t('edit.notFavorite')];
+  if (row.tags?.length) lines.push(row.tags.join(' · '));
+  lines.push(row.note || t('edit.noNote'));
+  return lines.join('\n');
+}
+
+function markStatus(key) {
+  if (!markEditor) return;
+  if (key !== undefined) markEditor.message = key;
+  const {base, latest, saving, message, tags} = markEditor;
+  const dirty = markEditor.tagsDirty || base.note !== $('edit-note').value ||
+    base.favorite !== $('edit-favorite').checked || !!$('edit-tag').value.trim();
+  const editable = !!markEditor.versions;
+  const count = $('edit-note').value.length;
+  $('edit-summary').textContent = [$('edit-favorite').checked ? '★' : '',
+    tags.size ? t('edit.tags', {count:fmt(tags.size)}) : '', count ? t('results.note') : '',
+    dirty ? t('edit.draft') : '' ].filter(Boolean).join(' · ');
+  $('edit-length').textContent = fmt(count) + ' / ' + fmt(2000);
+  $('edit-fields').disabled = !!saving || !editable;
+  $('edit-fields').hidden = !editable;
+  $('edit-actions').hidden = !editable || !!latest;
+  $('edit-save').disabled = !dirty || !!saving || !!latest || !editable;
+  $('edit-discard').disabled = !dirty || !!saving;
+  $('edit-add').disabled = !$('edit-tag').value.trim() || !!saving;
+  $('edit-conflict').hidden = !latest;
+  $('edit-latest').textContent = latest ? savedMarkText(latest) : '';
+  $('edit-status').textContent = saving ? t('edit.saving') : latest ? t('edit.review')
+    : message ? t(message) : dirty ? t('edit.unsaved') : '';
+}
+
+function closeMarkEditor() {
+  if (markEditor?.versions) {
+    const {proxy, base, versions} = markEditor;
+    const values = readMarkFields();
+    const pending = $('edit-tag').value;
+    if (Object.keys(markChanges(base, values)).length || pending.trim()) {
+      markDrafts.set(proxy, {base, versions, values, pending});
+    } else markDrafts.delete(proxy);
+  }
+  markEditor = null;
+  const panel = $('detail-editor');
+  if (panel) {
+    panel.hidden = true;
+    $('edit-note').value = $('edit-tag').value = '';
+    $('edit-tags').textContent = $('edit-latest').textContent = $('edit-readonly').textContent = '';
+  }
+}
+
+function openMarkEditor(row) {
+  const panel = $('detail-editor');
+  if (!panel) return;
+  const base = markValues(row);
+  const versions = row.annotation_versions;
+  const draft = versions && markDrafts.get(row.proxy);
+  markEditor = {proxy:row.proxy, base, versions, message:'', saving:false, latest:null};
+  panel.hidden = false;
+  panel.open = !!draft || !!base.note;
+  $('edit-readonly').hidden = !!versions;
+  $('edit-readonly').textContent = versions ? '' : t('edit.readonly') + '\n' + savedMarkText(base);
+  if (draft) {
+    const changes = markChanges(draft.base, draft.values);
+    if (Object.keys(changes).some(key => draft.versions[key] !== versions[key])) {
+      markEditor.latest = row;
+      markEditor.base = draft.base;
+      markEditor.versions = draft.versions;
+      writeMarkFields(draft.values, draft.pending);
+    } else {
+      writeMarkFields({...base, ...changes}, draft.pending);
+    }
+  } else writeMarkFields(base);
+  markStatus(draft ? 'edit.restored' : '');
+}
+
+function addMarkTag() {
+  const input = $('edit-tag');
+  const tag = input.value.trim();
+  if (!tag || !markEditor || markEditor.saving) return;
+  markEditor.tags.add(tag);
+  input.value = '';
+  renderMarkTags();
+  markStatus('');
+}
+
+function reconcileMarks(keep) {
+  const current = markEditor?.latest;
+  if (!current) return;
+  const saved = markValues(current);
+  const pending = $('edit-tag').value;
+  const changes = markChanges(markEditor.base, readMarkFields());
+  if (changes.tags) {
+    // Replay only the user's additions and removals on the newly read list.
+    const combined = new Set(saved.tags);
+    for (const tag of markEditor.base.tags) if (!markEditor.tags.has(tag)) combined.delete(tag);
+    for (const tag of changes.tags) if (!markEditor.base.tags.includes(tag)) combined.add(tag);
+    changes.tags = [...combined].sort();
+  }
+  detailRow = current;
+  markEditor.base = saved;
+  markEditor.versions = current.annotation_versions;
+  markEditor.latest = null;
+  markDrafts.delete(current.proxy);
+  writeMarkFields(keep ? {...saved, ...changes} : saved, keep ? pending : '');
+  markStatus(keep ? 'edit.reviewSave' : '');
+}
+
+async function saveMarks() {
+  const editor = markEditor;
+  if (!editor?.versions || editor.saving || editor.latest) return;
+  addMarkTag();
+  const changes = markChanges(editor.base, readMarkFields());
+  if (!Object.keys(changes).length) return;
+  editor.saving = true;
+  markStatus();
+  try {
+    const saved = await api('/api/annotations/edit', {
+      proxy:editor.proxy, changes, annotation_versions:editor.versions
+    });
+    if (markEditor !== editor || saved.proxy !== editor.proxy) return;
+    if (saved.history) pushHistory(saved.history);
+    markDrafts.delete(editor.proxy);
+    detailRow = {...detailRow, ...markValues(saved), annotation_versions:saved.annotation_versions};
+    editor.base = markValues(saved);
+    editor.versions = saved.annotation_versions;
+    writeMarkFields(editor.base);
+    editor.message = 'edit.saved';
+    if (saved.changed) loadResults();
+  } catch (error) {
+    if (markEditor !== editor) return;
+    editor.message = 'edit.failed';
+    if (error.status === 409) {
+      try {
+        const latest = await api('/api/result-detail?proxy=' + encodeURIComponent(editor.proxy));
+        if (latest.proxy === editor.proxy && latest.annotation_versions) editor.latest = latest;
+        else editor.message = 'edit.missing';
+      } catch { editor.message = 'edit.missing'; }
+    }
+  } finally {
+    editor.saving = false;
+    if (markEditor === editor) markStatus();
+  }
+}
+
+function setupMarkEditor() {
+  const panel = $('detail-editor');
+  if (!panel) return;
+  $('edit-favorite').onchange = $('edit-note').oninput = $('edit-tag').oninput = () => markStatus('');
+  $('edit-add').onclick = () => { addMarkTag(); $('edit-tag').focus(); };
+  $('edit-tag').onkeydown = event => {
+    if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); addMarkTag(); }
+  };
+  $('edit-tags').onclick = event => {
+    const button = event.target.closest('[data-remove-mark]');
+    if (!button || !markEditor || markEditor.saving) return;
+    markEditor.tags.delete([...markEditor.tags][Number(button.dataset.removeMark)]);
+    renderMarkTags();
+    markStatus('');
+    $('edit-tag').focus();
+  };
+  $('edit-save').onclick = saveMarks;
+  $('edit-discard').onclick = () => {
+    if (!markEditor || markEditor.saving) return;
+    markDrafts.delete(markEditor.proxy);
+    writeMarkFields(markEditor.base);
+    markStatus('');
+  };
+  $('edit-use').onclick = () => reconcileMarks(false);
+  $('edit-keep').onclick = () => reconcileMarks(true);
+  $('edit-note').onkeydown = event => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+      event.preventDefault();
+      saveMarks();
+    }
+  };
+}
+
 let detailsRequestSeq = 0;
-async function details(summary) {
-  if (!summary || !summary.proxy) return;
+async function details(summary, focusNote = false) {
+  if (!summary || !summary.proxy || markEditor?.saving) return;
+  closeMarkEditor();
+  detailRow = null;
   const seq = ++detailsRequestSeq;
   const dlg = $('details-dialog');
   if (dlg && typeof dlg.showModal === 'function' && !dlg.open) {
@@ -6758,10 +7034,20 @@ async function details(summary) {
   try {
     const row = await api('/api/result-detail?proxy=' + encodeURIComponent(summary.proxy));
     if (seq !== detailsRequestSeq || !dlg?.open) return;
+    if (row.proxy !== summary.proxy) throw new Error(t('error.app'));
     detailRow = row;
     renderDetails(row);
+    openMarkEditor(row);
+    if (focusNote && row.annotation_versions) {
+      $('detail-editor').open = true;
+      $('edit-note').focus();
+    }
   } catch (error) {
-    toast(error.message, true);
+    if (seq !== detailsRequestSeq || !dlg?.open) return;
+    $('details-title').textContent = summary.proxy;
+    $('details-body').innerHTML = `<p class="hint" role="alert">${esc(error.message)}</p>
+      <button type="button" class="button light" id="detail-retry">${esc(t('results.retry'))}</button>`;
+    $('detail-retry').onclick = () => details(summary, focusNote);
   }
 }
 
@@ -6777,10 +7063,14 @@ function closeDialogAnimated(dlg) {
     try { dlg.close(); } catch {}
   }, 170);
 }
+function requestDetailsClose() {
+  if (markEditor?.saving) return;
+  closeDialogAnimated(detailsDialog);
+}
 if (closeDetailsBtn) {
   closeDetailsBtn.onclick = (e) => {
     if (e) e.preventDefault();
-    closeDialogAnimated(detailsDialog);
+    requestDetailsClose();
   };
 }
 
@@ -6795,18 +7085,19 @@ if (detailsDialog) {
         event.clientX <= rect.right
       );
       if (!isInDialog && typeof detailsDialog.close === 'function') {
-        closeDialogAnimated(detailsDialog);
+        requestDetailsClose();
       }
     }
   });
 
-  window.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && detailsDialog.open && typeof detailsDialog.close === 'function') {
-      closeDialogAnimated(detailsDialog);
-    }
+  detailsDialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    requestDetailsClose();
   });
-
   detailsDialog.addEventListener('close', () => {
+    ++detailsRequestSeq;
+    closeMarkEditor();
+    detailRow = null;
     detailsDialog.removeAttribute('open');
   });
 }
@@ -8195,7 +8486,8 @@ function renderRowMarks(row) {
     bits.push(`<button type="button" class="button text chip row-mark mark-tags" data-result-tag="${esc(tag)}"
       aria-label="${esc(t('personal.byTag', {tag}))}">${esc(tag)}</button>`);
   }
-  if (row.note) bits.push(`<span class="row-mark mark-note" title="${esc(String(row.note))}">✎</span>`);
+  if (row.note) bits.push(`<button type="button" class="button text chip row-mark mark-note" data-edit-marks
+    aria-label="${esc(t('edit.open', {proxy:row.proxy}))}" title="${esc(String(row.note))}">✎</button>`);
   return bits.join('');
 }
 
@@ -8275,7 +8567,7 @@ function renderActionHistory(items) {
   last.onclick = latest ? () => undoAction(latest.id) : null;
   const describe = item => {
     const op = item.summary?.split(':', 1)[0];
-    const label = {favorite:'results.favorite', unfavorite:'results.unfavorite', note:'results.note',
+    const label = {edit:'edit.title', favorite:'results.favorite', unfavorite:'results.unfavorite', note:'results.note',
       tag:'results.tag', untag:'results.untag', exclude:'results.exclude', include:'results.include'}[op];
     return item.kind === 'annotations' && label ? t(label) + ' · ' + fmt(item.count) : item.summary || item.id;
   };
@@ -11849,6 +12141,7 @@ try { setupServiceCatalogListeners(); } catch (e) { console.error(e); }
 try { setupCountryComboboxes(); } catch (e) { console.error(e); }
 try { setupFieldPresetChips(); } catch (e) { console.error(e); }
 try { setupEnhancedListeners(); } catch (e) { console.error(e); }
+try { setupMarkEditor(); } catch (e) { console.error(e); }
 try { setupPersonalFilters(); } catch (e) { console.error(e); }
 try { setupResultList(); } catch (e) { console.error(e); }
 try { setupImportListeners(); } catch (e) { console.error(e); }

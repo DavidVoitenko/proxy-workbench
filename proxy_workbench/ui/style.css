@@ -5244,6 +5244,18 @@ tbody tr:hover td.td-num {
 #start-guide, #share-report, #quality-dashboard, #local-alerts { min-width: 0; }
 #share-report:not(:empty) { margin: 8px 0; }
 #share-report-dialog, #compare-dialog { max-width: min(94vw, 1060px); }
+#detail-editor { margin-bottom: 14px; }
+#detail-editor [hidden], #detail-editor[hidden] { display: none !important; }
+#detail-editor summary { cursor: pointer; overflow-wrap: anywhere; }
+#edit-fields { border: 0; min-width: 0; padding: 0; margin: 0; }
+#detail-editor .button-row { gap: 6px; flex-wrap: wrap; align-items: flex-end; margin: 8px 0; }
+#detail-editor .edit-tag-field { flex: 1 1 180px; }
+#edit-tags .button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+#edit-note { width: 100%; min-height: 72px; resize: vertical; }
+#edit-length { display: block; text-align: right; }
+#edit-latest, #edit-readonly { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 170px; overflow: auto; }
+#edit-conflict { padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+#edit-status:empty, #edit-tags:empty { display: none; }
 #details-title { min-width: 0; overflow-wrap: anywhere; }
 #close-details { flex-shrink: 0; }
 

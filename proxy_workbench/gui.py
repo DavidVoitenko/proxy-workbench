@@ -568,6 +568,10 @@ class CurrentResultsChanged(ValueError):
     """The requested file can no longer be produced from this result scope."""
 
 
+class AnnotationChanged(ValueError):
+    """The result or an edited field changed since the details were opened."""
+
+
 @dataclasses.dataclass(frozen=True)
 class _Publication:
     """A single-generation index. No row payloads or access details are needed."""
@@ -960,6 +964,7 @@ class App:
             raise OSError('GUI already running') from None
         self.token = secrets.token_urlsafe(32)
         self.settings_import_key = secrets.token_bytes(32)
+        self._annotation_key = secrets.token_bytes(32)
         # The gateway password is a separate secret: the GUI session token must
         # never travel into a QR code or a phone profile.
         self.gateway_token = secrets.token_urlsafe(24)
@@ -3537,6 +3542,22 @@ class App:
                 raise
         return checks
 
+    @staticmethod
+    def _detail_record(conn, profile, proxy):
+        """Use the endpoint index for current databases and the legacy key otherwise."""
+        sql = 'SELECT payload FROM results WHERE profile=? AND proxy=?'
+        params = [profile, proxy]
+        if 'endpoint_id' in schema.columns(conn, 'results'):
+            sql += ' AND endpoint_id=?'
+            params.append(schema.endpoint_id(proxy))
+        record = conn.execute(sql, params).fetchone()
+        if record is None:
+            return None
+        row = json.loads(record[0])
+        if not isinstance(row, dict) or row.get('proxy') != proxy:
+            raise ValueError('Сохранённый результат повреждён.')
+        return row
+
     def detail(self, proxy):
         """Full row with its samples.  Read-only, lock-free, and honest about age.
 
@@ -3555,13 +3576,10 @@ class App:
         if conn is None:
             raise ValueError('Результаты не найдены.')
         try:
-            record = conn.execute('SELECT payload FROM results WHERE profile=? AND proxy=?',
-                                  (plan['profile'], proxy)).fetchone()
-            if not record:
+            row = self._detail_record(conn, plan['profile'], proxy)
+            if row is None:
                 raise ValueError('Детали прокси не найдены.')
-            row = json.loads(record[0])
-            if not isinstance(row, dict) or row.get('proxy') != proxy:
-                raise ValueError('Сохранённый результат повреждён.')
+            editable = self._annotation_visible(conn, plan, proxy)
             recent = self.recent_checks(conn, row)
             cfg = self.profile_config(conn, plan['profile'])
         except (TypeError, json.JSONDecodeError):
@@ -3575,13 +3593,17 @@ class App:
         verdict = admission.admit(row, self.snapshot_scope(plan.get('status') or {}),
                                   self.snapshot_access(), policy, time.time(),
                                   published_at=(plan.get('status') or {}).get('generated_at'))
-        annotation = self._annotation_snapshot(strict=False)[0].get(proxy) or {}
+        try:
+            annotation = self._annotation_snapshot()[0].get(proxy) or {}
+        except ValueError:
+            # Keep diagnostics available when a damaged sidecar cannot be edited.
+            annotation, editable = {}, False
         payload = dict(row)
         payload.update(verdict.as_dict())
         payload['freshness'] = freshness_of(verdict, row)
-        payload['tags'] = list(annotation.get('tags') or [])
-        payload['favorite'] = bool(annotation.get('favorite'))
-        payload['note'] = annotation.get('note') or ''
+        fields = self._annotation_fields(annotation)
+        payload.update(fields)
+        payload['annotation_versions'] = self._annotation_versions(plan, proxy, fields) if editable else None
         payload['generation'] = plan['generation']
         payload['recent_checks'] = recent
         return payload
@@ -3775,6 +3797,174 @@ class App:
     def tags_in_use(self):
         return list(self._annotation_snapshot(strict=False)[1])
 
+    @staticmethod
+    def _annotation_visible(conn, plan, proxy):
+        """A visible published result may be annotated even after its TTL."""
+        if (not plan['published'] or not plan['profile'] or proxy not in plan['visible']
+                or core.normalize_custom(proxy) != proxy):
+            return False
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
+                            "AND name='candidate_scope_exclusion'").fetchone():
+            return True
+        return not conn.execute(
+            'SELECT 1 FROM candidate_scope_exclusion WHERE proxy=? AND scope_digest=?',
+            (proxy, schema.DEFAULT_SCOPE)).fetchone()
+
+    @staticmethod
+    def _annotation_fields(entry):
+        return dict(favorite=bool(entry.get('favorite')), tags=sorted(set(entry.get('tags', []))),
+                    note=entry.get('note', ''))
+
+    def _annotation_versions(self, plan, proxy, fields):
+        versions = {}
+        for field, value in fields.items():
+            state = json.dumps([proxy, plan['profile'], plan['generation'], field, value],
+                               separators=(',', ':')).encode()
+            versions[field] = hmac.digest(self._annotation_key, state, 'sha256').hex()
+        return versions
+
+    @staticmethod
+    def _annotation_request(payload):
+        if not isinstance(payload, dict):
+            raise ValueError('Ожидается JSON объект.')
+        proxy = payload.get('proxy')
+        if (not isinstance(proxy, str) or not proxy or len(proxy) > 512
+                or core.normalize_custom(proxy) != proxy):
+            raise ValueError('Некорректный адрес прокси.')
+        changes = payload.get('changes')
+        if not isinstance(changes, dict) or not changes or changes.keys() - {'favorite', 'tags', 'note'}:
+            raise ValueError('Укажите изменения избранного, тегов или заметки.')
+        versions = payload.get('annotation_versions')
+        if not isinstance(versions, dict) or any(
+                not isinstance(versions.get(key), str) or not versions[key].strip() for key in changes):
+            raise ValueError('Для каждого изменённого поля нужна версия из карточки результата.')
+        changes = dict(changes)
+        if 'favorite' in changes and not isinstance(changes['favorite'], bool):
+            raise ValueError('Для избранного укажите true или false.')
+        if 'note' in changes:
+            note = changes['note']
+            if not isinstance(note, str) or len(note) > 2000 or re.search(r'[\ud800-\udfff]', note):
+                raise ValueError('Заметка должна быть строкой длиной до 2000 символов.')
+        if 'tags' in changes:
+            tags = changes['tags']
+            if not isinstance(tags, list) or any(
+                    not isinstance(tag, str) or not 1 <= len(tag.strip()) <= 40
+                    or tag.splitlines() != [tag] or re.search(r'[\ud800-\udfff]', tag)
+                    for tag in tags):
+                raise ValueError('Теги должны быть непустыми строками до 40 символов без переносов.')
+            changes['tags'] = sorted({tag.strip() for tag in tags})
+        return proxy, changes, versions
+
+    def edit_annotation(self, payload):
+        """Merge only the submitted fields against the latest on-disk entry."""
+        proxy, changes, supplied = self._annotation_request(payload)
+        unavailable = 'Адрес больше недоступен. Обновите таблицу результатов.'
+        with self.history.lock, self.annotations.lock:
+            plan = self.result_plan({})
+            conn = self.read_connection()
+            if conn is None:
+                raise AnnotationChanged(unavailable)
+            with closing(conn):
+                if not self._annotation_visible(conn, plan, proxy):
+                    raise AnnotationChanged(unavailable)
+                try:
+                    row = self._detail_record(conn, plan['profile'], proxy)
+                except (TypeError, ValueError):
+                    raise AnnotationChanged(unavailable) from None
+                if row is None:
+                    raise AnnotationChanged(unavailable)
+            document = self._annotations_document()
+            entries = document['entries']
+            original = entries.get(proxy)
+            entry = dict(original or {})
+            current = self._annotation_fields(entry)
+            versions = self._annotation_versions(plan, proxy, current)
+            if any(not supplied[k].isascii() or not hmac.compare_digest(supplied[k], versions[k])
+                   for k in changes):
+                raise AnnotationChanged('Пометки или публикация изменились. Откройте карточку заново.')
+            changed = {k: v for k, v in changes.items() if current[k] != v}
+            history = None
+            if changed:
+                # Read both documents before writing either one. Sidecar.read()
+                # falls back to an empty document on malformed JSON.
+                try:
+                    log = json.loads(self.history.path.read_text(encoding='utf-8'))
+                    if (not isinstance(log, dict) or not isinstance(log.get('entries'), list)
+                            or not all(isinstance(item, dict) for item in log['entries'])):
+                        raise ValueError
+                except FileNotFoundError:
+                    log = {'entries': []}
+                except (ValueError, RecursionError, OSError):
+                    raise ValueError('Не удалось прочитать историю. Проверьте gui-history.json.') from None
+                before = {k: entry.get(k) for k in changed}
+                for key, value in changed.items():
+                    if key in ('note', 'tags') and not value:
+                        entry.pop(key, None)
+                    else:
+                        entry[key] = value
+                if entry:
+                    entries[proxy] = entry
+                else:
+                    entries.pop(proxy, None)
+                undo = dict(kind='annotations', op='edit', proxy=proxy, before=before, after=changed)
+                self.annotations.write(document)
+                try:
+                    history = self.record_history('annotations', 'edit: 1', undo, count=1, document=log)
+                except OSError:
+                    if original is None:
+                        entries.pop(proxy, None)
+                    else:
+                        entries[proxy] = original
+                    self.annotations.write(document)
+                    raise
+                current.update(changed)
+                versions = self._annotation_versions(plan, proxy, current)
+            return dict(proxy=proxy, **current, annotation_versions=versions,
+                        changed=bool(changed), history=history)
+
+    def _undo_annotation_edit(self, descriptor):
+        """Only tags added or removed by this save participate in its undo."""
+        proxy = descriptor.get('proxy')
+        before, after = descriptor.get('before'), descriptor.get('after')
+        damaged = 'Запись об отмене пометок повреждена.'
+        if (not isinstance(proxy, str) or not isinstance(before, dict) or not isinstance(after, dict)
+                or before.keys() != after.keys() or not after or after.keys() - {'favorite', 'note', 'tags'}):
+            raise ValueError(damaged)
+        with self.annotations.lock:
+            document = self._annotations_document()
+            state = document['entries']
+            entry = state.get(proxy, {})
+            current = self._annotation_fields(entry)
+            restored = dict(entry)
+            for key, target in after.items():
+                previous = before[key]
+                if key == 'tags':
+                    if (not isinstance(target, list) or (previous is not None and not isinstance(previous, list))
+                            or not all(isinstance(t, str) for t in target)
+                            or not all(isinstance(t, str) for t in previous or [])):
+                        raise ValueError(damaged)
+                    old, new, tags = set(previous or []), set(target), set(current[key])
+                    added, removed = new - old, old - new
+                    conflict = not added <= tags or bool(removed & tags)
+                    previous = sorted((tags - added) | removed) or None
+                else:
+                    expected = bool if key == 'favorite' else str
+                    if not isinstance(target, expected) or (previous is not None and not isinstance(previous, expected)):
+                        raise ValueError(damaged)
+                    conflict = current[key] != target
+                if conflict:
+                    raise ValueError('Пометка уже изменилась. Отмените более позднее изменение. Ничего не изменено.')
+                if previous is None:
+                    restored.pop(key, None)
+                else:
+                    restored[key] = previous
+            if restored:
+                state[proxy] = restored
+            else:
+                state.pop(proxy, None)
+            self.annotations.write(document)
+        return 1
+
     def set_annotation(self, proxies, op, value=None):
         """Record just the changed field, or membership of one individual tag."""
         field, target = self._annotation_target(op, value)
@@ -3827,6 +4017,8 @@ class App:
             entry[field] = value
 
     def annotation_undo(self, descriptor, *, summary=''):
+        if descriptor.get('op') == 'edit':
+            return self._undo_annotation_edit(descriptor)
         before = descriptor.get('before')
         if not isinstance(before, dict):
             raise ValueError('Запись об отмене пометок повреждена.')
@@ -3865,9 +4057,10 @@ class App:
                 self.annotations.write(document)
         return len(before)
 
-    def record_history(self, kind, summary, undo=None, **extra):
+    def record_history(self, kind, summary, undo=None, *, document=None, **extra):
         with self.history.lock:
-            document = self.history.read()
+            if document is None:
+                document = self.history.read()
             entries = [item for item in (document.get('entries') or []) if isinstance(item, dict)]
             entry = dict(id=secrets.token_hex(6), at=time.time(), kind=kind, summary=summary,
                          recoverable=bool(undo), undo=undo, **extra)
@@ -6228,6 +6421,11 @@ class Handler(BaseHTTPRequestHandler):
                                     attachment=f'fresh-results.{fmt}', result_count=count)
             if path == '/api/results/bulk':
                 return self.respond(200, self.app.bulk(payload))
+            if path == '/api/annotations/edit':
+                try:
+                    return self.respond(200, self.app.edit_annotation(payload))
+                except AnnotationChanged as exc:
+                    return self.respond(409, dict(error=str(exc)))
             if path == '/api/results/query':
                 if not isinstance(payload, dict) or not isinstance(payload.get('query'), dict):
                     raise ValueError('Некорректные условия выборки.')

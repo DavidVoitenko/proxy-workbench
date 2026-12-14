@@ -2779,11 +2779,45 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
   <dialog id="share-report-dialog"></dialog>
 
   <!-- Modal Dialog: Details -->
-  <dialog id="details-dialog">
+  <dialog id="details-dialog" aria-labelledby="details-title">
     <div class="dialog-heading">
       <h2 id="details-title">Attempt results</h2>
       <button class="button light" id="close-details" aria-label="Close" data-i18n-aria-label="common.close">✕</button>
     </div>
+    <details class="advanced-accordion" id="detail-editor" hidden>
+      <summary><span data-i18n="edit.title">Personal marks</span> <span id="edit-summary" class="hint"></span></summary>
+      <div class="accordion-content">
+        <p id="edit-readonly" class="hint" hidden></p>
+        <fieldset id="edit-fields">
+          <label class="check-label"><input type="checkbox" id="edit-favorite">
+            <span data-i18n="personal.favorite">Favorites</span></label>
+          <div class="button-row" id="edit-tags"></div>
+          <div class="button-row">
+            <label class="edit-tag-field"><span data-i18n="results.tagInput">Tag name</span>
+              <input id="edit-tag" type="text" list="result-tag-suggestions" maxlength="40" autocomplete="off" spellcheck="false">
+            </label>
+            <button type="button" class="button light chip" id="edit-add" data-i18n="edit.add">Add tag</button>
+          </div>
+          <label><span data-i18n="results.note">Note</span>
+            <textarea id="edit-note" rows="3" maxlength="2000" autocomplete="off"></textarea>
+          </label>
+          <small id="edit-length" class="hint"></small>
+        </fieldset>
+        <div id="edit-conflict" hidden>
+          <p data-i18n="edit.conflict">These marks changed in another window. Review the saved version before continuing.</p>
+          <div id="edit-latest"></div>
+          <div class="button-row">
+            <button type="button" class="button light chip" id="edit-keep" data-i18n="edit.keep">Keep my edits</button>
+            <button type="button" class="button light chip" id="edit-use" data-i18n="edit.use">Use saved version</button>
+          </div>
+        </div>
+        <div class="button-row" id="edit-actions">
+          <button type="button" class="button primary" id="edit-save" data-i18n="edit.save">Save marks</button>
+          <button type="button" class="button light" id="edit-discard" data-i18n="edit.discard">Discard draft</button>
+        </div>
+        <p id="edit-status" class="hint" role="status"></p>
+      </div>
+    </details>
     <div id="details-body"></div>
   </dialog>
 </body>
