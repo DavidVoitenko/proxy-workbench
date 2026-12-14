@@ -16,6 +16,7 @@ let refreshes=0;
 function pushHistory(item){history.push(item);}
 function loadResults(){refreshes++;}
 const first = {proxy:'http://192.0.2.1:8080',favorite:false,tags:['A','B'],note:'old',
+  detail_token:'selected-measurement',detailContext:{query:{min_success:1},targets:[]},
   annotation_versions:{favorite:'f1',tags:'t1',note:'n1'}};
 const other = {...first,proxy:'http://192.0.2.2:8080',tags:[],note:''};
 const newer = {...first,note:'their text',tags:['A','B','C'],favorite:true,
@@ -88,11 +89,13 @@ pending('D');
 edit('my text');
 api=async(path,body)=>{
   requests.push({path,body});
-  if(body) throw Object.assign(new Error('changed'),{status:409});
+  if(path==='/api/annotations/edit') throw Object.assign(new Error('changed'),{status:409});
   return newer;
 };
 await saveMarks();
 assert.equal(requests.length,2);
+assert.deepEqual(requests[1],{path:'/api/result-detail',body:{
+  proxy:first.proxy,detail_token:first.detail_token,query:first.detailContext.query}});
 assert.equal($('edit-note').value,'my text');
 assert.match($('edit-latest').textContent,/their text/);
 assert.ok(!$('edit-conflict').hidden && $('edit-save').disabled);

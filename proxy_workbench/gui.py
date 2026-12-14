@@ -82,6 +82,8 @@ class _Missing:
 
 
 _MISSING = _Missing()
+# A temporary page locator must never collide with a stored JSON field.
+_DETAIL_ROW = object()
 
 
 def _source_id(payload):
@@ -572,6 +574,10 @@ class CurrentResultsChanged(ValueError):
     """The requested file can no longer be produced from this result scope."""
 
 
+class MeasurementChanged(ValueError):
+    """The selected measurement no longer belongs to the current snapshot."""
+
+
 class ImportPreviewChanged(ValueError):
     """A compact confirmation must refer to the exact preview still in memory."""
 
@@ -1028,6 +1034,7 @@ class App:
         self._annotation_key = secrets.token_bytes(32)
         self._import_recovery_key = secrets.token_bytes(32)
         self._view_key = secrets.token_bytes(32)
+        self._detail_key = secrets.token_bytes(32)
         # The gateway password is a separate secret: the GUI session token must
         # never travel into a QR code or a phone profile.
         self.gateway_token = secrets.token_urlsafe(24)
@@ -3286,7 +3293,7 @@ class App:
         return {}
 
     def scoped_rows(self, plan, *, limit=None, offset=0, counts=None, include_samples=False,
-                    regions=None, filter_stats=None, current_file=False, file_info=None):
+                    regions=None, filter_stats=None, current_file=False, file_info=None, detail_tokens=False):
         """One ordered window and the full matching total, optionally counting every view.
 
         Bulk operations still request the complete scope by omitting the window.
@@ -3324,7 +3331,9 @@ class App:
 
             def candidates():
                 nonlocal seen
-                for row, verdict, bucket in self._result_matches(conn, plan, policy, counts, filter_stats):
+                matches = self._result_matches(conn, plan, policy, counts, filter_stats,
+                                               detail_tokens=detail_tokens and not current_file)
+                for row, verdict, bucket in matches:
                     if current_file or file_info is not None:
                         allowed = verdict.admitted and row.get('proxy') in plan['snapshot'].admitted
                         if current_file and not allowed:
@@ -3394,7 +3403,10 @@ class App:
                 summary['tags'] = list(annotation.get('tags') or [])
                 summary['favorite'] = bool(annotation.get('favorite'))
                 summary['note'] = annotation.get('note') or ''
+                summary.pop('detail_token', None)
                 matched.append(summary)
+            if detail_tokens and matched:
+                self._sign_detail_page(conn, plan, cfg, matched)
             return matched, seen, len(matched), cfg
         finally:
             conn.close()
@@ -3459,7 +3471,7 @@ class App:
         return best
 
     def _result_matches(self, conn, plan, policy, counts, filter_stats=None, *,
-                        now=None, excluded=None, ordered=True):
+                        now=None, excluded=None, ordered=True, detail_tokens=False):
         """Classify once, counting across tabs before applying the active view."""
         status = plan.get('status') or {}
         scope, access = self.snapshot_scope(status), self.snapshot_access()
@@ -3494,21 +3506,27 @@ class App:
         # Read membership in the same transaction as the measurements. Legacy
         # results have no endpoint key and still match by canonical address.
         members = None
+        by_rowid = detail_tokens and self._has_result_rowid(conn)
+        locator = ', results.rowid' if by_rowid else ''
         if collection and 'endpoint_id' in schema.columns(conn, 'results'):
-            sql = ('SELECT payload, ' + eligibility_sql + ', e.canonical FROM results '
+            sql = ('SELECT payload, ' + eligibility_sql + ', e.canonical' + locator + ' FROM results '
                    'JOIN membership m ON m.endpoint_id = results.endpoint_id '
                    'JOIN endpoints e ON e.id = m.endpoint_id AND e.canonical = results.proxy '
                    'WHERE profile=? AND m.collection_id=?')
             params.append(collection)
         else:
-            sql = 'SELECT payload, ' + eligibility_sql + ', NULL FROM results WHERE profile=?'
+            sql = 'SELECT payload, ' + eligibility_sql + ', NULL' + locator + ' FROM results WHERE profile=?'
             if collection:
                 members = frozenset(row[0] for row in conn.execute(
                     'SELECT e.canonical FROM membership m JOIN endpoints e ON e.id=m.endpoint_id '
                     'WHERE m.collection_id=?', (collection,)))
         if ordered and plan['sort'] != 'recommended':
             sql += ' ORDER BY ' + plan['order']
-        for payload, eligible, canonical in conn.execute(sql, params):
+        for record in conn.execute(sql, params):
+            if by_rowid:
+                payload, eligible, canonical, rowid = record
+            else:
+                payload, eligible, canonical = record
             if not eligible and counts is None:
                 continue
             try:
@@ -3554,6 +3572,10 @@ class App:
                 counts[bucket] = counts.get(bucket, 0) + 1
                 counts['all'] += 1
             if eligible and plan['view'] in ('all', bucket):
+                if detail_tokens:
+                    # Most databases need only an integer while ranking.
+                    # A legacy view or WITHOUT ROWID table has no such handle.
+                    row[_DETAIL_ROW] = rowid if by_rowid else self._detail_digest(payload)
                 yield row, verdict, bucket
 
     @staticmethod
@@ -3639,12 +3661,13 @@ class App:
         with_matrix = query.get('matrix') == ['1']
         window, total, _, cfg = self.scoped_rows(plan, offset=plan['offset'], limit=plan['limit'],
                                                   counts=counts, include_samples=with_matrix, regions=regions,
-                                                  filter_stats=scope.get('filter_stats'), file_info=scope.get('fresh_file'))
+                                                  filter_stats=scope.get('filter_stats'), file_info=scope.get('fresh_file'),
+                                                  detail_tokens=query.get('detail_tokens') == ['1'])
         if regions is not None:
             scope['regions'] = sorted(regions.values(),
                                       key=lambda r: (-r['total'], r['country'] is None, r['country']))
         if with_matrix:
-            scope['matrix'] = self._matrix_rows(window)
+            scope['matrix'] = self._matrix_rows(window, cfg)
         targets = [dict(name=item.get('name', ''), url=core.public_url(item['url']))
                    for item in cfg.get('targets', []) if isinstance(item, dict) and item.get('url')]
         return dict(rows=window, total=total, targets=targets, profile=plan['profile'],
@@ -3701,11 +3724,13 @@ class App:
         return (row.get('freshness') for row in rows)
 
     @staticmethod
-    def _matrix_rows(page):
+    def _matrix_rows(page, config=None):
         """Project just the attempts for the selected window, in its exact order."""
         rows = []
         for row in page:
-            samples = row.pop('samples', None)
+            samples = (target_health.valid_attempts(row, config) if config is not None
+                       else row.get('samples'))
+            row.pop('samples', None)
             cells = []
             for sample in samples if isinstance(samples, list) else ():
                 if not isinstance(sample, dict):
@@ -3721,7 +3746,7 @@ class App:
 
     def matrix(self, query):
         """Compatibility route using the same scope, window and sample projection as Results."""
-        data = self.results(dict(query, matrix=['1']))
+        data = self.results(dict(query, matrix=['1'], detail_tokens=['0']))
         return dict(rows=data.get('matrix', []), targets=data['targets'], generation=data['generation'],
                     scope_digest=data['scope_digest'], profile=data['profile'])
 
@@ -3787,7 +3812,94 @@ class App:
             raise ValueError('Сохранённый результат повреждён.')
         return row
 
-    def detail(self, proxy):
+    @staticmethod
+    def _has_result_rowid(conn):
+        source = conn.execute("SELECT type, sql FROM sqlite_master WHERE name='results'").fetchone()
+        return bool(source and source[0] == 'table' and not re.search(r'WITHOUT\s+ROWID', source[1], re.I))
+
+    @staticmethod
+    def _detail_digest(payload):
+        return hashlib.sha256(payload.encode('utf-8') if isinstance(payload, str) else payload).digest()
+
+    @staticmethod
+    def _detail_context(plan, cfg):
+        # A change in the filters, clock, or personal notes does not change
+        # which measurement the user selected. A single changed sample does.
+        # A named profile can change its settings without changing its id.
+        data = [plan['profile'], plan['generation'], plan['snapshot'].state,
+                (plan.get('status') or {}).get('generated_at'), cfg]
+        return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(',', ':')).encode()).digest()
+
+    @staticmethod
+    def _detail_identity_columns(columns):
+        # Use fixed schema names. Older three-column databases have none of
+        # the additional identity columns carried by current measurements.
+        return ''.join(', ' + key for key in schema.RESULTS_NEW_KEY if key in columns)
+
+    def _detail_token(self, context, proxy, rowid, digest, identity=()):
+        record = json.dumps([proxy, rowid, *identity], separators=(',', ':')).encode()
+        return hmac.digest(self._detail_key, context + record + digest, 'sha256').hex()
+
+    def _sign_detail_page(self, conn, plan, cfg, rows):
+        """One indexed batch in the same transaction, after filtering and paging."""
+        context = self._detail_context(plan, cfg)
+        pending = {}
+        for row in rows:
+            handle = row.pop(_DETAIL_ROW)
+            if isinstance(handle, bytes):
+                row['detail_token'] = self._detail_token(context, row['proxy'], None, handle)
+            else:
+                pending[handle] = row
+        if not pending:
+            return
+        marks = ','.join('?' * len(pending))
+        extra = self._detail_identity_columns(schema.columns(conn, 'results'))
+        sql = f'SELECT rowid, proxy, payload{extra} FROM results WHERE profile=? AND rowid IN ({marks})'
+        for rowid, proxy, raw, *identity in conn.execute(sql, (plan['profile'], *pending)):
+            row = pending.pop(rowid)
+            if row.get('proxy') != proxy:
+                raise ValueError('Сохранённый результат повреждён.')
+            row['detail_token'] = self._detail_token(context, proxy, rowid, self._detail_digest(raw), identity)
+        if pending:
+            raise ValueError('Не удалось прочитать выбранные результаты.')
+
+    def _verified_detail_record(self, conn, plan, cfg, proxy, token):
+        # The token is opaque. Check the indexed candidates for this one
+        # address, without accepting a different revision as a fallback.
+        if not re.fullmatch(r'[0-9a-f]{64}', token):
+            return None
+        context = self._detail_context(plan, cfg)
+        columns = schema.columns(conn, 'results')
+        by_rowid = self._has_result_rowid(conn)
+        locator = 'rowid' if by_rowid else 'NULL'
+        extra = self._detail_identity_columns(columns) if by_rowid else ''
+        sql = f'SELECT {locator}, payload{extra} FROM results WHERE profile=? AND proxy=?'
+        params = [plan['profile'], proxy]
+        if 'endpoint_id' in columns:
+            sql += ' AND endpoint_id=?'
+            params.append(schema.endpoint_id(proxy))
+        for rowid, raw, *identity in conn.execute(sql, params):
+            expected = self._detail_token(context, proxy, rowid, self._detail_digest(raw), identity)
+            if hmac.compare_digest(expected, token):
+                row = json.loads(raw)
+                return row if isinstance(row, dict) and row.get('proxy') == proxy else None
+        return None
+
+    def exact_detail(self, payload):
+        if not isinstance(payload, dict) or payload.keys() != {'proxy', 'detail_token', 'query'}:
+            raise ValueError('Некорректный запрос результата.')
+        proxy, token = payload['proxy'], payload['detail_token']
+        if (not isinstance(proxy, str) or not proxy.strip() or len(proxy) > 512
+                or not isinstance(token, str) or not token.strip()):
+            raise ValueError('Укажите адрес и идентификатор измерения.')
+        filters = self.parse_results_query(self._table_controls(payload['query']))
+        try:
+            return self.detail(proxy, detail_token=token, filters=filters)
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError, sqlite3.Error,
+                OSError, RecursionError, OverflowError):
+            raise MeasurementChanged('Измерение изменилось или недоступно. Обновите результаты.') from None
+
+    def detail(self, proxy, *, detail_token=None, filters=None):
         """Full row with its samples.  Read-only, lock-free, and honest about age.
 
         Defect 5: the details pane must open during a scan or a watch, so no
@@ -3797,6 +3909,10 @@ class App:
         if not isinstance(proxy, str) or not proxy or len(proxy) > 512:
             raise ValueError('Некорректный адрес прокси.')
         plan = self.result_plan({})
+        if filters is not None:
+            # Selection controls (collection, tags, free text) can change
+            # independently. Only the admission policy affects this verdict.
+            plan.update(filters)
         if plan['published'] and plan['visible'] is not None and proxy not in plan['visible']:
             raise ValueError('Детали прокси не найдены в текущем снимке.')
         if not plan['profile'] or not plan['available']:
@@ -3805,12 +3921,13 @@ class App:
         if conn is None:
             raise ValueError('Результаты не найдены.')
         try:
-            row = self._detail_record(conn, plan['profile'], proxy)
+            cfg = self.profile_config(conn, plan['profile'], required=detail_token is not None)
+            row = (self._detail_record(conn, plan['profile'], proxy) if detail_token is None
+                   else self._verified_detail_record(conn, plan, cfg, proxy, detail_token))
             if row is None:
                 raise ValueError('Детали прокси не найдены.')
             editable = self._annotation_visible(conn, plan, proxy)
             recent = self.recent_checks(conn, row)
-            cfg = self.profile_config(conn, plan['profile'])
         except (TypeError, json.JSONDecodeError):
             raise ValueError('Сохранённый результат повреждён.') from None
         except sqlite3.Error:
@@ -3835,6 +3952,9 @@ class App:
         payload['annotation_versions'] = self._annotation_versions(plan, proxy, fields) if editable else None
         payload['generation'] = plan['generation']
         payload['recent_checks'] = recent
+        if detail_token is not None:
+            payload['detail_token'] = detail_token
+            payload['attempt_outcomes'] = target_health.attempt_outcomes(row, cfg)
         return payload
 
     def test_proxy(self, payload):
@@ -4773,20 +4893,23 @@ class App:
 
         return cfg, matches
 
-    def results_target_health(self, payload):
-        """Summarize saved target samples, pinned to the tab the user opened."""
-        if (not isinstance(payload, dict) or payload.keys() != {'query', 'scope_digest', 'mode'}
-                or payload['mode'] not in ('all', 'view')
-                or not isinstance(payload['scope_digest'], str) or not payload['scope_digest'].strip()):
-            raise ValueError('Некорректные параметры диагностики.')
-        raw = payload['query']
+    def _table_controls(self, raw):
+        """Only table filters, never paging, auxiliary projections or UI state."""
         allowed = VIEW_FILTERS - {'filter_chip'} | {'note_q'}
         if (not isinstance(raw, dict) or raw.keys() - allowed
                 or any(not isinstance(value, str) and not
                        (key in ('min_success', 'max_latency') and type(value) in (float, int))
                        for key, value in raw.items())):
             raise ValueError('Некорректные условия выборки.')
-        query = self.query_of(raw)
+        return self.query_of(raw)
+
+    def results_target_health(self, payload):
+        """Summarize saved target samples, pinned to the tab the user opened."""
+        if (not isinstance(payload, dict) or payload.keys() != {'query', 'scope_digest', 'mode'}
+                or payload['mode'] not in ('all', 'view')
+                or not isinstance(payload['scope_digest'], str) or not payload['scope_digest'].strip()):
+            raise ValueError('Некорректные параметры диагностики.')
+        query = self._table_controls(payload['query'])
         self.parse_results_query(query)
         now = time.time()
         try:
@@ -7274,6 +7397,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(payload, dict) or not isinstance(payload.get('query'), dict):
                     raise ValueError('Некорректные условия выборки.')
                 return self.respond(200, self.app.results(self.app.query_of(payload['query'])))
+            if path == '/api/result-detail':
+                try:
+                    result = self.app.exact_detail(payload)
+                except MeasurementChanged as exc:
+                    return self.respond(409, dict(code='measurement_changed', error=str(exc)))
+                except (ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError):
+                    return self.respond(400, dict(error='Проверьте параметры выбранного измерения.'))
+                return self.respond(200, result)
             if path == '/api/results/target-health':
                 try:
                     result = self.app.results_target_health(payload)

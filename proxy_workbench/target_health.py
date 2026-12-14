@@ -79,6 +79,31 @@ def _attempts(samples, size):
             yield sample
 
 
+def valid_attempts(row, config):
+    """Return attempts in stored order, with invalid or duplicate slots left empty."""
+    samples = row.get('samples')
+    if not isinstance(samples, list):
+        return []
+    targets = config.get('targets')
+    if not isinstance(targets, list) or not targets or _transport_only(row):
+        return [None] * len(samples)
+    try:
+        if not checks_transfer(config):
+            return [None] * len(samples)
+    except (ValueError, TypeError):
+        return [None] * len(samples)
+    # _attempts yields the original dicts; use identity so differently numbered
+    # attempts with equal outcomes remain distinct and keep their input order.
+    valid = {id(sample) for sample in _attempts(samples, len(targets))}
+    return [sample if id(sample) in valid else None for sample in samples]
+
+
+def attempt_outcomes(row, config):
+    """A successful HTTP status alone does not establish a successful check."""
+    return [('passed' if sample['ok'] else _reason(sample)) if sample is not None else None
+            for sample in valid_attempts(row, config)]
+
+
 def summarize(matches, size, mode):
     """Classify each row once and combine two target bitsets per unique address."""
     targets = [dict(target=i, passed_rows=0, failed_rows=0, mixed_rows=0,

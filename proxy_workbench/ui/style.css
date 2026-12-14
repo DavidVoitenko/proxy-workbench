@@ -8577,6 +8577,20 @@ td.empty {
   color: var(--ink-secondary);
 }
 
+#details-dialog .measurement-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+#details-dialog .measurement-summary code, #attempt-groups .target-url { overflow-wrap: anywhere; }
+#details-dialog .attempt-filter { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+#details-dialog .attempt-filter label { flex: 1 1 200px; min-width: 0; }
+#attempt-view { width: 100%; }
+#attempt-invalid:empty { display: none; }
+#attempt-groups .target-detail-header, #attempt-groups .attempt-card-header { gap: 6px; flex-wrap: wrap; }
+#attempt-groups .target-title-group, #attempt-groups .target-title-texts { min-width: 0; }
+#attempt-groups .target-name, #attempt-groups .attempt-reason { overflow-wrap: anywhere; }
+#attempt-groups .attempt-reason { font-size: 12px; }
+#attempt-groups .status-code-pill { max-width: 100%; white-space: normal; }
+#attempt-groups .target-ratio-badge { white-space: normal; }
+#attempt-groups .attempt-grid:empty { display: none; }
+
 #ranking-review { width: min(94vw, 780px); overflow-wrap: anywhere; }
 #ranking-review [hidden], #ranking-pinned:empty { display: none !important; }
 #ranking-review > * { flex-shrink: 0; }

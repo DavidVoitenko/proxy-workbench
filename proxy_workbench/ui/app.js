@@ -871,6 +871,23 @@ const messages = {
     'view.failed': 'Failed',
     'view.unknown': 'Unknown time',
     'view.all': 'All rows',
+    'measure.threshold': 'Lowest service success rate · {actual}. Required · {required}.',
+    'measure.revisionMismatch': 'This check used a different access revision.',
+    'measure.revision': 'Access revision {number}',
+    'measure.failed': 'Failed',
+    'measure.content': 'Expected content is missing',
+    'measure.hash': 'Response checksum mismatch',
+    'measure.noStatus': 'No HTTP status',
+    'measure.unnumbered': 'Unnumbered attempt',
+    'measure.all': 'All attempts',
+    'measure.failures': 'Failed attempts',
+    'measure.successes': 'Successful attempts',
+    'measure.filter': 'Filter attempts',
+    'measure.invalid': 'Excluded {count} invalid, duplicate or transport-only records.',
+    'measure.shown': 'Showing {shown} of {total}',
+    'measure.empty': 'No attempts match this filter.',
+    'measure.changed': 'This measurement changed or is no longer available. Refresh the table and select a row again.',
+    'measure.unavailable': 'Could not load this measurement. Try again.',
     'ranking.title': 'Why this ranking?',
     'ranking.hint': 'Select a rating to see the factors behind it.',
     'ranking.score': 'Rank {value}',
@@ -2696,6 +2713,23 @@ const messages = {
     'view.failed': 'Ошибки',
     'view.unknown': 'Время неизвестно',
     'view.all': 'Все строки',
+    'measure.threshold': 'Минимальная успешность по сервисам — {actual}. Порог — {required}.',
+    'measure.revisionMismatch': 'Этот замер сделан с другой версией доступа.',
+    'measure.revision': 'Версия доступа {number}',
+    'measure.failed': 'Ошибка',
+    'measure.content': 'В ответе нет ожидаемого текста',
+    'measure.hash': 'Контрольная сумма ответа не совпала',
+    'measure.noStatus': 'Нет кода HTTP',
+    'measure.unnumbered': 'Попытка без номера',
+    'measure.all': 'Все попытки',
+    'measure.failures': 'Неудачные попытки',
+    'measure.successes': 'Успешные попытки',
+    'measure.filter': 'Показать попытки',
+    'measure.invalid': 'Исключено записей — {count}. Это дубли, повреждённые данные или проверки соединения без ответа сервиса.',
+    'measure.shown': 'Показано {shown} из {total}',
+    'measure.empty': 'Нет попыток по выбранному фильтру.',
+    'measure.changed': 'Замер изменился или больше недоступен. Обновите таблицу и выберите строку заново.',
+    'measure.unavailable': 'Не удалось открыть этот замер. Повторите попытку.',
     'ranking.title': 'Как рассчитан рейтинг?',
     'ranking.hint': 'Нажмите на рейтинг, чтобы увидеть расчёт.',
     'ranking.score': 'Рейтинг {value}',
@@ -7400,7 +7434,7 @@ async function loadResults() {
   pendingLoadResults = false;
   setResultsLoading(true);
   try {
-    const params = {...resultQuery(), regions: '1', explain: '1', fresh_file: '1'};
+    const params = {...resultQuery(), regions: '1', explain: '1', fresh_file: '1', detail_tokens:'1'};
     const matrix = $('matrix-panel');
     if (matrix && !matrix.classList.contains('hidden')) {
       params.matrix = '1';
@@ -7490,6 +7524,128 @@ function renderCheckHistory(row) {
   </section>`;
 }
 
+function measurementHeader(row) {
+  const number = row.access_revision;
+  const stamp = row.checked_at;
+  const checked = Number.isFinite(stamp) && stamp > 0 && stamp < 8640000000000
+    ? new Date(stamp * 1000).toLocaleString(lang) : '—';
+  const revision = Number.isSafeInteger(number) && number > 0
+    ? t('measure.revision', {number:fmt(number)}) : '';
+  const reason = /^E_[A-Z0-9_]{2,64}$/.test(row.admission_reason || '') ? row.admission_reason : '';
+  const percent = new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:2});
+  const required = Number(row.detailContext?.query.min_success ?? 2/3);
+  const actual = row.min_target_reliability;
+  const explanation = reason === 'E_CONFLICT_ACCESS_REVISION' ? t('measure.revisionMismatch')
+    : Number.isFinite(actual) && Number.isFinite(required) && required > 0
+      ? t('measure.threshold', {actual:percent.format(actual), required:percent.format(required)}) : '';
+  return `<div class="measurement-summary">
+    ${renderFreshnessBadge(row)}
+    <strong>${esc(checked)}</strong> ${esc(revision)}
+    ${reason ? `<code>${esc(reason)}</code>` : ''}
+  </div>${explanation ? `<p class="hint">${esc(explanation)}</p>` : ''}`;
+}
+
+function attemptDescription(sample, outcome) {
+  if (outcome === 'passed') return t('details.success');
+  const code = sample.error_code || sample.error;
+  if (outcome === 'assertion' && code === 'CONTENT_MISMATCH') return t('measure.content');
+  if (outcome === 'assertion' && code === 'HASH_MISMATCH') return t('measure.hash');
+  return t('targetHealth.' + outcome);
+}
+
+function attemptCard(sample, outcome) {
+  const ok = outcome === 'passed';
+  const code = sample.status;
+  const status = Number.isInteger(code) && code >= 100 && code <= 599 ? 'HTTP ' + code : t('measure.noStatus');
+  const elapsed = sample.ms ?? sample.elapsed_ms ?? sample.latency_ms;
+  const timing = Number.isFinite(elapsed) && elapsed >= 0;
+  const bytes = Number.isSafeInteger(sample.bytes) && sample.bytes >= 0 ? fmt(sample.bytes) + ' B' : '—';
+  const title = Number.isSafeInteger(sample.attempt) && sample.attempt > 0
+    ? t('details.attemptNum', {number:fmt(sample.attempt)}) : t('measure.unnumbered');
+  return `<div class="attempt-card ${ok ? 'attempt-ok' : 'attempt-fail'}">
+    <div class="attempt-card-header">
+      <span class="attempt-title">${esc(title)}</span>
+      <span class="badge attempt-verdict ${ok ? 'pass' : 'fail'}">${esc(t(ok ? 'details.success' : 'measure.failed'))}</span>
+    </div>
+    <div class="status-code-pill ${ok ? 'code-2xx' : 'code-err'}">${esc(status)}</div>
+    ${ok ? '' : `<div class="attempt-reason">${esc(attemptDescription(sample,outcome))}</div>`}
+    <div class="attempt-metrics">
+      <div class="attempt-metric">
+        <span class="metric-label">${esc(t('details.time'))}</span>
+        <span class="metric-value">${timing ? esc(ms(fmt(elapsed))) : '—'}</span>
+      </div>
+      <div class="attempt-metric">
+        <span class="metric-label">${esc(t('details.bytes'))}</span>
+        <span class="metric-value">${esc(bytes)}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderAttemptInspector(row) {
+  const mode = $('attempt-view'), container = $('attempt-groups');
+  const targets = row.detailContext.targets;
+  const groups = targets.map(() => []);
+  const samples = Array.isArray(row.samples) ? row.samples : [];
+  const counts = new Map();
+  let passed = 0, invalid = row.samples != null && !Array.isArray(row.samples) ? 1 : 0;
+  samples.forEach((sample, index) => {
+    const outcome = row.attempt_outcomes?.[index];
+    const target = sample?.target;
+    if (!Number.isInteger(target) || !groups[target] || typeof sample?.ok !== 'boolean'
+        || (sample.ok ? outcome !== 'passed' : !healthReasons.includes(outcome))) {
+      ++invalid;
+      return;
+    }
+    groups[target].push({sample, outcome});
+    counts.set(outcome,(counts.get(outcome) || 0) + 1);
+    if (sample.ok) ++passed;
+  });
+  const total = samples.length - Math.min(samples.length, invalid);
+  const filters = [['all', t('measure.all'), total], ['failed', t('measure.failures'), total-passed],
+    ['passed', t('measure.successes'), passed]];
+  for (const reason of healthReasons) {
+    if (counts.has(reason)) filters.push([reason,t('targetHealth.' + reason),counts.get(reason)]);
+  }
+  mode.innerHTML = filters.map(([key,label,n]) =>
+    `<option value="${key}">${esc(label)} · ${fmt(n)}</option>`).join('');
+  mode.value = row.detailContext.filter || 'all';
+  mode.disabled = !total;
+  $('attempt-invalid').textContent = invalid ? t('measure.invalid', {count:fmt(invalid)}) : '';
+  const draw = () => {
+    const selected = row.detailContext.filter = mode.value;
+    let shown = 0;
+    container.innerHTML = groups.map((group,index) => {
+      const target = targets[index];
+      const successful = group.filter(item => item.outcome === 'passed').length;
+      const visible = group.filter(({outcome}) => selected === 'all' ||
+        (selected === 'failed' ? outcome !== 'passed' : selected === outcome));
+      if (!visible.length && selected !== 'all') return '';
+      shown += visible.length;
+      const label = group.length ? t('details.passedRatio', {passed:fmt(successful), total:fmt(group.length)})
+        : t(row.aborted === true ? 'targetHealth.skipped_rows' : 'targetHealth.missing_rows');
+      const tone = !group.length ? 'subtle' : successful === group.length ? 'pass-all' : successful ? 'pass-part' : 'pass-none';
+      return `<section class="target-detail-section">
+        <div class="target-detail-header">
+          <div class="target-title-group">
+            <span class="target-num-badge">${index+1}</span>
+            <div class="target-title-texts">
+              <h3 class="target-name">${esc(target.name || t('details.targetService', {number:index+1}))}</h3>
+              <span class="target-url">${esc(target.url || '')}</span>
+            </div>
+          </div>
+          <span class="badge target-ratio-badge ${tone}">${esc(label)}</span>
+        </div>
+        <div class="attempt-grid">${visible.map(({sample,outcome}) => attemptCard(sample,outcome)).join('')}</div>
+      </section>`;
+    }).join('');
+    $('attempt-visible').textContent = t('measure.shown', {shown:fmt(shown), total:fmt(total)});
+    if (!container.innerHTML) container.innerHTML = `<p class="hint">${esc(t('measure.empty'))}</p>`;
+  };
+  mode.onchange = draw;
+  draw();
+}
+
 function renderDetails(row) {
   const titleEl = $('details-title');
   if (titleEl) titleEl.textContent = row.proxy;
@@ -7505,7 +7661,7 @@ function renderDetails(row) {
     return `<span class="${cls}"><span class="dnsbl-zone">${esc(item.zone)}</span> <span class="dnsbl-status">${esc(label)}</span></span>`;
   }).join(' ') : `<span class="detail-val-dim">${esc(t('dnsbl.notChecked'))}</span>`;
 
-  let html = `<div class="detail-reputation-card">
+  let html = measurementHeader(row) + `<div class="detail-reputation-card">
     <div class="reputation-card-grid">
       <div class="rep-stat-col">
         <span class="rep-stat-label">${esc(t('details.cleanliness'))}</span>
@@ -7525,83 +7681,34 @@ function renderDetails(row) {
   </div>`;
 
   html += renderCheckHistory(row);
-  const samples = row.samples || [];
-  html += resultTargets.map((target, index) => {
-    const targetSamples = samples.filter(sample => sample.target === index);
-    const passedCount = targetSamples.filter(s => s.ok).length;
-    const totalCount = targetSamples.length;
-    const targetPassedClass = totalCount > 0 && passedCount === totalCount ? 'pass-all' : passedCount > 0 ? 'pass-part' : 'pass-none';
-
-    const cardsHtml = targetSamples.map(sample => {
-      let codeClass = 'code-err';
-      let codeLabel = esc(sample.error || 'Error');
-      const code = sample.status;
-      if (code >= 200 && code < 300) {
-        codeClass = 'code-2xx';
-        codeLabel = 'OK';
-      } else if (code >= 300 && code < 400) {
-        codeClass = 'code-3xx';
-        codeLabel = 'Redirect';
-      } else if (code >= 400 && code < 500) {
-        codeClass = 'code-4xx';
-        codeLabel = 'Client Err';
-      } else if (code >= 500) {
-        codeClass = 'code-5xx';
-        codeLabel = 'Server Err';
-      } else if (!code) {
-        const isTimeout = String(sample.error || '').toLowerCase().includes('timeout');
-        codeClass = isTimeout ? 'code-timeout' : 'code-err';
-        codeLabel = isTimeout ? 'Timeout' : esc(sample.error || 'Error');
-      }
-
-      const elapsed = sample.ms ?? sample.elapsed_ms;
-      const latencyClass = !Number.isFinite(elapsed) ? '' : elapsed < 800 ? 'stat-fast' : elapsed < 2000 ? 'stat-med' : 'stat-slow';
-
-      return `<div class="attempt-card ${sample.ok ? 'attempt-ok' : 'attempt-fail'}">
-        <div class="attempt-card-header">
-          <span class="attempt-title">${esc(t('details.attemptNum', {number: sample.attempt}))}</span>
-          <span class="badge attempt-verdict ${sample.ok ? 'pass' : 'fail'}">${sample.ok ? '✓ ' + esc(t('details.success')) : '✕ ' + esc(sample.error || 'Fail')}</span>
-        </div>
-        <div class="status-code-pill ${codeClass}">
-          <span class="status-code-num">${esc(code ?? 'ERR')}</span>
-          <span class="status-code-label">${codeLabel}</span>
-        </div>
-        <div class="attempt-metrics">
-          <div class="attempt-metric">
-            <span class="metric-label">${esc(t('details.time'))}</span>
-            <span class="metric-value ${latencyClass}">${Number.isFinite(elapsed) ? esc(ms(fmt(elapsed))) : '—'}</span>
-          </div>
-          <div class="attempt-metric">
-            <span class="metric-label">${esc(t('details.bytes'))}</span>
-            <span class="metric-value">${Number.isFinite(sample.bytes) ? fmt(sample.bytes) + ' B' : '—'}</span>
-          </div>
-        </div>
-        ${!sample.ok && sample.error ? `<div class="attempt-error-detail" title="${esc(sample.error)}">${esc(sample.error)}</div>` : ''}
-      </div>`;
-    }).join('');
-
-    return `<div class="target-detail-section">
-      <div class="target-detail-header">
-        <div class="target-title-group">
-          <span class="target-num-badge">${index + 1}</span>
-          <div class="target-title-texts">
-            <h3 class="target-name">${esc(target.name || t('details.targetService', {number:index + 1}))}</h3>
-            <span class="target-url" title="${esc(target.url)}">${esc(target.url)}</span>
-          </div>
-        </div>
-        <span class="badge target-ratio-badge ${targetPassedClass}">${esc(t('details.passedRatio', {passed: fmt(passedCount), total: fmt(totalCount)}))}</span>
-      </div>
-      <div class="attempt-grid">${cardsHtml || `<div class="no-attempts-hint">${esc(t('report.empty'))}</div>`}</div>
-    </div>`;
-  }).join('');
-
-  const bodyEl = $('details-body');
-  if (bodyEl) bodyEl.innerHTML = html;
+  html += `<div class="attempt-filter">
+    <label><span>${esc(t('measure.filter'))}</span><select id="attempt-view"></select></label>
+    <span id="attempt-visible" class="hint" role="status"></span>
+  </div>
+  <p id="attempt-invalid" class="hint"></p>
+  <div id="attempt-groups"></div>`;
+  $('details-body').innerHTML = html;
+  renderAttemptInspector(row);
 }
 
 // Unsaved changes live only in this tab, keyed by the address whose dialog was closed.
 const markDrafts = new Map();
 let markEditor = null;
+
+function measurementChanged() {
+  const error = new Error(t('measure.changed'));
+  error.code = 'measurement_changed';
+  return error;
+}
+
+async function readMeasurement(summary, context) {
+  const {proxy, detail_token} = summary;
+  if (!detail_token || !context) throw measurementChanged();
+  const row = await api('/api/result-detail', {proxy, detail_token, query:context.query});
+  if (row?.proxy !== proxy || row.detail_token !== detail_token) throw measurementChanged();
+  return {...row, detailContext:context};
+}
+
 
 function markValues(row) {
   return {note: String(row.note || '').replace(/\r\n?/g, '\n'), favorite: !!row.favorite,
@@ -7692,7 +7799,8 @@ function openMarkEditor(row) {
   const base = markValues(row);
   const versions = row.annotation_versions;
   const draft = versions && markDrafts.get(row.proxy);
-  markEditor = {proxy:row.proxy, base, versions, message:'', saving:false, latest:null};
+  markEditor = {proxy:row.proxy, detail_token:row.detail_token, context:row.detailContext,
+    base, versions, message:'', saving:false, latest:null};
   panel.hidden = false;
   panel.open = !!draft || !!base.note;
   $('edit-readonly').hidden = !!versions;
@@ -7769,7 +7877,7 @@ async function saveMarks() {
     editor.message = 'edit.failed';
     if (error.status === 409) {
       try {
-        const latest = await api('/api/result-detail?proxy=' + encodeURIComponent(editor.proxy));
+        const latest = await readMeasurement(editor, editor.context);
         if (latest.proxy === editor.proxy && latest.annotation_versions) editor.latest = latest;
         else editor.message = 'edit.missing';
       } catch { editor.message = 'edit.missing'; }
@@ -7814,24 +7922,25 @@ function setupMarkEditor() {
 }
 
 let detailsRequestSeq = 0;
-async function details(summary, focusNote = false) {
-  if (!summary || !summary.proxy || markEditor?.saving) return;
+async function details(summary, focusNote = false, context = null) {
+  if (!summary?.proxy || markEditor?.saving) return;
+  const dlg = $('details-dialog');
+  if (!dlg) return;
+  if (!context) {
+    const {offset:_offset, ...query} = resultQuery();
+    context = {query, targets:resultTargets.slice(), filter:'all'};
+  }
   closeMarkEditor();
   detailRow = null;
   const seq = ++detailsRequestSeq;
-  const dlg = $('details-dialog');
-  if (dlg && typeof dlg.showModal === 'function' && !dlg.open) {
-    // Immediate feedback: open with a spinner while the row is loading.
-    const bodyEl = $('details-body');
-    if (bodyEl) bodyEl.innerHTML = '<div class="details-loading"><span class="spinner" aria-hidden="true"></span></div>';
-    const titleEl = $('details-title');
-    if (titleEl) titleEl.textContent = '…';
-    dlg.showModal();
-  }
+  const body = $('details-body');
+  body.innerHTML = '<div class="details-loading"><span class="spinner" aria-hidden="true"></span></div>';
+  $('details-title').textContent = summary.proxy;
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
   try {
-    const row = await api('/api/result-detail?proxy=' + encodeURIComponent(summary.proxy));
-    if (seq !== detailsRequestSeq || !dlg?.open) return;
-    if (row.proxy !== summary.proxy) throw new Error(t('error.app'));
+    const row = await readMeasurement(summary, context);
+    if (seq !== detailsRequestSeq || !dlg.open) return;
     detailRow = row;
     renderDetails(row);
     openMarkEditor(row);
@@ -7840,11 +7949,16 @@ async function details(summary, focusNote = false) {
       $('edit-note').focus();
     }
   } catch (error) {
-    if (seq !== detailsRequestSeq || !dlg?.open) return;
-    $('details-title').textContent = summary.proxy;
-    $('details-body').innerHTML = `<p class="hint" role="alert">${esc(error.message)}</p>
-      <button type="button" class="button light" id="detail-retry">${esc(t('results.retry'))}</button>`;
-    $('detail-retry').onclick = () => details(summary, focusNote);
+    if (seq !== detailsRequestSeq || !dlg.open) return;
+    const stale = error.code === 'measurement_changed' || error.status === 409;
+    body.innerHTML = `<p class="hint" role="alert">${esc(t(stale ? 'measure.changed' : 'measure.unavailable'))}</p>
+      <button type="button" class="button light" id="detail-retry">${esc(t(stale ? 'results.refresh' : 'results.retry'))}</button>`;
+    $('detail-retry').onclick = () => {
+      if (seq !== detailsRequestSeq || !dlg.open) return;
+      if (!stale) return details(summary, focusNote, context);
+      dlg.close();
+      return loadResults();
+    };
   }
 }
 
@@ -7895,6 +8009,7 @@ if (detailsDialog) {
     ++detailsRequestSeq;
     closeMarkEditor();
     detailRow = null;
+    $('details-body').textContent = '';
     detailsDialog.removeAttribute('open');
   });
 }
@@ -9441,7 +9556,7 @@ function renderViewTabs(data) {
 function renderFreshnessBadge(row) {
   const fresh = String(row.freshness || 'fresh');
   const rule = {
-    E_SCOPE_PROTOCOL:'recovery.protocol', E_SCOPE_HOSTING:'recovery.hosting',
+    E_SCOPE_PROTOCOL:'recovery.protocol', E_SCOPE_HOSTING:'recovery.hosting', E_SCOPE_COUNTRY:'col.country',
     E_STATE_ANONYMITY:'col.anonymity', E_STATE_LATENCY:'col.latency',
     E_STATE_MIN_SUCCESS:'col.success'
   };
