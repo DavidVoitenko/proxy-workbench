@@ -7,19 +7,29 @@ from tests import web_support as ws
 
 def run_compare(script):
     proxies = [f'http://192.0.2.{i}:8080' for i in range(1, 7)]
-    rows = [dict(ws.measurement(proxy, now=2000), age_seconds=60, generation='snapshot-1')
-            for proxy in proxies]
+    rows = [dict(ws.measurement(proxy, now=2000), age_seconds=60, generation='snapshot-1',
+                 detail_token=f'{i:064x}') for i, proxy in enumerate(proxies, 1)]
+    source = (ws.js_slice('const esc = value', 'const animatedNumbersMap')
+              + ws.js_slice('const SETTINGS_FORM_WRITES =', 'function showTab(')
+              + ws.js_slice('function measurementChanged()', 'function markValues(')
+              + ws.js_slice('const healthReasons =', 'const healthBuckets ='))
     ws.node_ok("""
 const assert = require('node:assert/strict');
 const rows = """ + json.dumps(rows) + """;
 const proxies = rows.map(r => r.proxy);
 const selectedProxies = new Set();
+const selectedMeasurements = new Map();
+const selectedMeasurement = proxy => selectedMeasurements.get(proxy) || null;
 const resultState = {digest:'scope-1', selectionScope:'scope-1'};
 const resultData = {rows, generation:rows[0].generation, profile:rows[0].profile_id};
 const resultTargets = [{name:'A <script>'}, {name:'B'}];
+const filters = {view:'all', tag:'private-tag', max_latency:170};
+let offset = 0;
+const resultQuery = () => ({...filters, offset});
 let lang = 'en';
 const fmt = String, ms = n => n + ' ms', t = key => key;
-""" + ws.js_slice('const esc = value', 'const animatedNumbersMap') + """
+const token = 'test', serverText = String;
+""" + source + """
 const node = id => ({id, events:{}, addEventListener(name, fn) { this.events[name] = fn; },
                      setAttribute(name, value) { this[name] = value; }});
 const document = node('document'), elements = new Map();
@@ -30,23 +40,37 @@ function $(id) {
 const button = $('compare-selected'), dialog = $('compare-dialog'), scroll = $('compare-scroll');
 dialog.showModal = () => { dialog.open = true; };
 dialog.close = () => { dialog.open = false; dialog.events.close(); };
-function select(list) {
-  selectedProxies.clear();
-  list.forEach(proxy => selectedProxies.add(proxy));
+function choose(row) {
+  selectedProxies.add(row.proxy);
+  selectedMeasurements.set(row.proxy, {...row});
   document.events['pwb:selection']();
 }
-const calls = [];
-let detail = i => rows[i];
-function api(path, body) {
-  assert.equal(body, undefined);
-  const i = proxies.findIndex(proxy => path === '/api/result-detail?proxy=' + encodeURIComponent(proxy));
-  assert.notEqual(i, -1);
+function select(list) {
+  selectedProxies.clear();
+  selectedMeasurements.clear();
+  list.forEach(proxy => choose(rows[proxies.indexOf(proxy)]));
+  document.events['pwb:selection']();
+}
+const calls = [], requests = [];
+let detail = i => rows[i], status = 200;
+async function fetch(path, options) {
+  const body = JSON.parse(options.body || 'null');
+  requests.push({path, method:options.method, body});
+  const i = proxies.indexOf(body?.proxy);
   calls.push(i);
-  return detail(i);
+  const value = await detail(i, body);
+  return {ok:status === 200, status, json:async () => value};
 }
 """ + ws.APP_JS.with_name('compare.js').read_text(encoding='utf-8') + """
 (async () => {
 """ + script + """
+for (const {path, method, body} of requests) {
+  assert.equal(path, '/api/result-detail');
+  assert.equal(method, 'POST');
+  assert.deepEqual(Object.keys(body).sort(), ['detail_token', 'proxy', 'query']);
+  assert.ok(body.detail_token && proxies.includes(body.proxy));
+  assert.ok(!Object.hasOwn(body.query, 'offset'));
+}
 })().catch(err => { console.error(err); process.exitCode = 1; });
 """)
 
@@ -157,7 +181,8 @@ for (const n of [0, 1, 6]) {
 assert.deepEqual(calls, []);
 select([proxies[4], proxies[2]]);
 resultData.rows = rows.slice(0, 2);
-select([proxies[4], proxies[2], proxies[1]]);
+offset = 50;
+choose(rows[1]);
 assert.ok(!button.hidden && !button.disabled);
 await button.onclick();
 assert.deepEqual(calls, [4,2,1]);
@@ -179,6 +204,79 @@ select(proxies.slice(0, 5));
 await button.onclick();
 assert.deepEqual(calls.slice(3), [0,1,2,3,4]);
 assert.equal((scroll.innerHTML.match(/<bdi>/g) || []).length, 5);
+""")
+
+    def test_page_change_cannot_substitute_another_revision_of_the_same_address(self):
+        run_compare("""
+const chosen = {...rows[0], detail_token:'a'.repeat(64), access_revision:2, latency_ms:37};
+rows[1].access_revision = 2;
+resultData.rows = [chosen];
+choose(chosen);
+offset = 50;
+resultData.rows = [rows[0], rows[1]];
+choose(rows[1]);
+detail = (i, body) => body.detail_token === chosen.detail_token ? chosen : rows[i];
+await button.onclick();
+assert.deepEqual(requests.map(r => r.body), [chosen, rows[1]].map(({proxy, detail_token}) =>
+  ({proxy, detail_token, query:filters})));
+assert.ok(scroll.innerHTML.includes('37 ms'));
+offset = 100;
+resultData.rows = rows.slice(2);
+document.events['pwb:selection']();
+assert.ok(scroll.innerHTML.includes('37 ms'));
+dialog.close();
+choose(rows[0]);
+await button.onclick();
+assert.equal(requests[2].body.detail_token, rows[0].detail_token);
+assert.match($('compare-status').textContent, /access configuration/);
+assert.ok(scroll.hidden && !scroll.innerHTML);
+""")
+
+    def test_missing_token_or_changed_measurement_never_falls_back_to_address(self):
+        run_compare("""
+const changed = () => {
+  assert.match($('compare-status').textContent, /changed/);
+  assert.doesNotMatch($('compare-status').textContent, /PRIVATE/);
+  assert.ok(scroll.hidden && !scroll.innerHTML && $('compare-controls').hidden);
+  dialog.close();
+};
+select(proxies.slice(0, 2));
+selectedMeasurements.delete(proxies[0]);
+await button.onclick();
+changed();
+choose({...rows[0], detail_token:''});
+await button.onclick();
+changed();
+assert.deepEqual(calls, []);
+choose(rows[0]);
+status = 409;
+detail = () => ({error:'PRIVATE'});
+await button.onclick();
+changed();
+assert.deepEqual(calls, [0,1]);
+status = 200;
+detail = i => i ? {...rows[i], detail_token:rows[0].detail_token} : rows[i];
+await button.onclick();
+changed();
+assert.deepEqual(calls, [0,1,0,1]);
+""")
+
+    def test_duplicate_and_invalid_attempts_do_not_affect_service_rates_or_medians(self):
+        run_compare("""
+Object.assign(rows[0], {aborted:true, samples:[
+  {target:0, attempt:1, ok:true, ms:8000}, {target:0, attempt:1, ok:false},
+  {target:0, attempt:2, ok:true, ms:30}, {target:0, attempt:3, ok:false},
+  {target:0, attempt:4, ok:false}, {target:1, attempt:0, ok:true, ms:9000}
+], attempt_outcomes:[null, null, 'passed', 'timeout', 'proxy_auth', null]});
+rows[1].samples = [{target:0, ok:true, ms:40}, {target:1, ok:false}];
+select(proxies.slice(0, 2));
+await button.onclick();
+const html = scroll.innerHTML;
+assert.ok(html.includes('1/3 · 33.3%<small>30 ms</small>'));
+assert.ok(html.includes('2. B</th><td>—</td><td>0/1 · 0%'));
+assert.ok(html.includes('Lowest service success rate</th><td>—</td>'));
+assert.ok(html.includes('<small>40 ms</small>'));
+assert.doesNotMatch(html, /8000|9000/);
 """)
 
     def test_observed_zero_missing_history_ties_and_per_service_stats(self):
@@ -231,6 +329,27 @@ await pending;
 assert.ok(scroll.hidden && !scroll.innerHTML);
 """)
 
+    def test_reorder_token_or_filter_change_invalidates_pending_comparison(self):
+        run_compare("""
+for (const change of [
+  () => { selectedProxies.delete(proxies[0]); selectedProxies.add(proxies[0]); },
+  () => choose({...rows[0], detail_token:'b'.repeat(64)}),
+  () => { filters.max_latency += 1; }
+]) {
+  select(proxies.slice(0, 2));
+  let resolve;
+  detail = i => i ? rows[i] : new Promise(done => resolve = done);
+  const pending = button.onclick();
+  change();
+  document.events['pwb:selection']();
+  resolve(rows[0]);
+  await pending;
+  assert.match($('compare-status').textContent, /changed/);
+  assert.ok(scroll.hidden && !scroll.innerHTML);
+  dialog.close();
+}
+""")
+
     def test_last_verdict_and_untried_service_after_early_stop(self):
         run_compare("""
 Object.assign(rows[0], {history:{passes:2,checks:2,last_ok:rows[0].checked_at}, min_target_reliability:0.75});
@@ -261,6 +380,7 @@ for (const change of [{proxy:proxies[0]}, {generation:'snapshot-2'}, {checked_at
 detail = i => i ? Promise.reject(new Error('private error')) : rows[i];
 await button.onclick();
 assert.ok(scroll.hidden && !scroll.innerHTML);
+assert.match($('compare-status').textContent, /Could not load/);
 assert.doesNotMatch($('compare-status').textContent, /private error/);
 dialog.close();
 detail = i => rows[i];

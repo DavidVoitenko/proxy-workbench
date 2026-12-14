@@ -21,7 +21,8 @@ class WorkspaceToolsTests(unittest.TestCase):
         self.assertTrue(scripts[0].startswith('/app.js?'))
         self.assertCountEqual(scripts[1:], ['/start-guide.js', '/compare.js', '/alerts.js', '/quality-report.js',
                                              '/quality.js', '/quality-changes.js', '/check-plan.js',
-                                             '/thresholds.js', '/share-report.js'])
+                                             '/thresholds.js', '/share-report.js', '/selection.js'])
+        self.assertLess(scripts.index('/selection.js'), scripts.index('/compare.js'))
         for prerequisite in ('/quality-report.js', '/quality-changes.js', '/share-report.js'):
             self.assertLess(scripts.index(prerequisite), scripts.index('/quality.js'))
         for name in ('start-guide', 'quality-dashboard', 'compare-selected', 'compare-dialog',

@@ -1014,6 +1014,26 @@ const messages = {
     'countryRule.match.both': 'Both match',
     'countryRule.match.unverified': 'Unverified',
     'countryRule.match.needs_measurement': 'Needs measurement',
+    'picked.copyScope': 'Copy scope',
+    'picked.exportScope': 'Download scope',
+    'picked.title': 'Selected addresses',
+    'picked.review': 'Review · {count} selected',
+    'picked.here': 'On this page · {here}. Other pages · {other}.',
+    'picked.help': 'Each address appears once. Position and latency refer to the measurement you selected. Uncheck addresses to leave them out.',
+    'picked.where': 'Page',
+    'picked.all': 'All selected',
+    'picked.other': 'Other pages',
+    'picked.order': 'Selection order',
+    'picked.position': 'Original position',
+    'picked.remove': 'Uncheck matches',
+    'picked.keep': 'Keep only matches',
+    'picked.revert': 'Restore checks',
+    'picked.save': 'Use selection',
+    'picked.saveCount': 'Use selection · {count}',
+    'picked.summary': 'Will keep {count} and uncheck {removed}.',
+    'picked.limit': 'Select up to 1,000 addresses. The previous selection was kept.',
+    'picked.changed': 'The scope or selection changed. Close this review and check the table.',
+    'picked.loading': 'The table is refreshing. Try again when it finishes.',
     'batchMarks.title': 'Review mark changes',
     'batchMarks.policy': 'Existing notes',
     'batchMarks.empty': 'Fill empty notes only',
@@ -2988,6 +3008,26 @@ const messages = {
     'countryRule.match.both': 'Оба совпадают',
     'countryRule.match.unverified': 'Не подтверждено',
     'countryRule.match.needs_measurement': 'Нужен замер',
+    'picked.copyScope': 'Скопировать выборку',
+    'picked.exportScope': 'Скачать выборку',
+    'picked.title': 'Выбранные адреса',
+    'picked.review': 'Выбрано — {count} · Проверить',
+    'picked.here': 'На странице — {here}. На других — {other}.',
+    'picked.help': 'Каждый адрес указан один раз. Позиция и задержка относятся к выбранному замеру. Снимите отметки с ненужных адресов.',
+    'picked.where': 'Страница',
+    'picked.all': 'Все выбранные',
+    'picked.other': 'Другие страницы',
+    'picked.order': 'Порядок выбора',
+    'picked.position': 'Позиция при выборе',
+    'picked.remove': 'Снять отметки с найденных',
+    'picked.keep': 'Оставить только найденные',
+    'picked.revert': 'Вернуть отметки',
+    'picked.save': 'Применить выбор',
+    'picked.saveCount': 'Применить выбор · {count}',
+    'picked.summary': 'Останется адресов — {count}. Снимем отметок — {removed}.',
+    'picked.limit': 'Можно выбрать до 1 000 адресов. Прежнее выделение сохранено.',
+    'picked.changed': 'Выборка или выделение изменились. Закройте окно и проверьте таблицу.',
+    'picked.loading': 'Таблица обновляется. Повторите после обновления.',
     'batchMarks.title': 'Проверка изменений пометок',
     'batchMarks.policy': 'Существующие заметки',
     'batchMarks.empty': 'Заполнить только пустые',
@@ -7112,33 +7152,192 @@ async function poll() {
 }
 
 const selectedProxies = new Set();
+const selectedMeasurements = new Map();
+
+function selectedMeasurement(proxy) {
+  return selectedMeasurements.get(proxy) || null;
+}
+
+function useExplicitSelection() {
+  resultState.scope = 'selected';
+  if ($('results-scope-select')) $('results-scope-select').value = 'selected';
+}
+
+function selectMeasurements(data, checked, index = null) {
+  if (resultState.loading || data !== resultData || !data?.scope_digest ||
+      resultState.digest !== data.scope_digest || !data.rows.length) {
+    updateSelectionUI();
+    return;
+  }
+  const rows = index === null ? data.rows : [data.rows[index]];
+  if (!rows[0]) return;
+  if (window.PWBSelection.select(selectedProxies, selectedMeasurements,
+      rows, (data.offset || 0) + (index ?? 0), checked)) {
+    // Removing the final check must not expand the next action to the full page.
+    useExplicitSelection();
+  } else toast(t('picked.limit'),true);
+  updateSelectionUI();
+}
 
 function updateSelectionUI() {
   const bar = $('selection-action-bar');
   const countBadge = $('selection-count');
   const selectAll = $('select-all-proxies');
   const count = selectedProxies.size;
-  document.dispatchEvent?.(new Event('pwb:selection'));
-
+  if (!count) selectedMeasurements.clear();
+  const checkboxes = document.querySelectorAll('.proxy-select-box');
+  let checked = 0;
+  const here = new Set();
+  for (const box of checkboxes) {
+    const proxy = box.dataset.proxy;
+    box.checked = selectedProxies.has(proxy);
+    if (box.checked) {
+      ++checked;
+      here.add(proxy);
+    }
+  }
+  if (selectAll) {
+    selectAll.checked = checked > 0 && checked === checkboxes.length;
+    selectAll.indeterminate = checked > 0 && checked < checkboxes.length;
+  }
   if (bar) {
-    const hasRows = document.querySelectorAll('.proxy-select-box').length > 0;
-    // The bar is also the only home of the bulk-scope selector. With no rows
-    // selected, CSS keeps it in the page flow instead of covering table rows.
-    const isVisible = count > 0 || (currentTab === 'results' && hasRows);
+    const isVisible = count > 0 || (currentTab === 'results' && checkboxes.length > 0);
     bar.classList.toggle('hidden', !isVisible);
     bar.classList.toggle('active', isVisible);
     bar.classList.toggle('no-selection', count === 0);
     bar.setAttribute('aria-hidden', String(!isVisible));
+    bar.setAttribute('data-bulk-scope',resultState.scope);
   }
-  if (countBadge) countBadge.textContent = t('results.selectedCount', {count: fmt(count)});
+  if (countBadge) {
+    countBadge.textContent = t('picked.review', {count:fmt(count)});
+    countBadge.disabled = !count;
+    countBadge.title = t('picked.here', {here:fmt(here.size), other:fmt(count - here.size)});
+  }
+  document.dispatchEvent?.(new Event('pwb:selection'));
+}
 
-  const checkboxes = document.querySelectorAll('.proxy-select-box');
-  if (checkboxes.length && selectAll) {
-    const allChecked = Array.from(checkboxes).every(cb => cb.checked);
-    const someChecked = Array.from(checkboxes).some(cb => cb.checked);
-    selectAll.checked = allChecked;
-    selectAll.indeterminate = someChecked && !allChecked;
+function setupSelectionReview() {
+  const panel = $('selection-review'), opener = $('selection-count');
+  if (!panel || !opener) return;
+  const search = $('selection-search'), where = $('selection-location'), order = $('selection-order');
+  const entries = $('selection-entries'), range = $('selection-range'), status = $('selection-status');
+  const save = $('selection-save'), remove = $('selection-remove-matching'), keep = $('selection-keep-matching');
+  const revert = $('selection-revert');
+  let current = null, page = null;
+  const size = 15;
+
+  function valid() {
+    return current && current.digest === resultState.digest && current.digest === resultState.selectionScope &&
+      current.original.size === selectedMeasurements.size &&
+      [...current.original].every(([proxy,row]) => selectedMeasurement(proxy) === row);
   }
+  function invalidate() {
+    current = page = null;
+    entries.innerHTML = '';
+    save.disabled = remove.disabled = keep.disabled = revert.disabled = true;
+    search.disabled = where.disabled = order.disabled = true;
+    displayPageRange('picked-',range,null);
+    range.textContent = '';
+    status.textContent = t('picked.changed');
+  }
+  function summarize() {
+    const removed = current.removed;
+    const left = current.original.size - removed.size;
+    status.textContent = t('picked.summary',{count:fmt(left),removed:fmt(removed.size)});
+    save.textContent = t(left ? 'picked.saveCount' : 'results.clearSelection',{count:fmt(left)});
+    revert.disabled = !removed.size;
+    remove.disabled = !current.matches.some(item => !removed.has(item.proxy));
+    keep.disabled = !current.matches.length || current.matches.length === current.original.size;
+  }
+  function draw(offset = 0) {
+    if (!current) return;
+    const rows = current.matches.slice(offset,offset+size);
+    page = {rows, offset, matched:current.matches.length, limit:size};
+    displayPageRange('picked-',range,page);
+    entries.innerHTML = rows.map((row,index) => {
+      const shown = current.visible.has(row.proxy);
+      const info = [t(shown ? 'scope.page' : 'picked.other')];
+      if (row.country) info.push(row.country);
+      if (Number.isFinite(row.latency_ms) && row.latency_ms >= 0) info.push(ms(fmt(row.latency_ms)));
+      if (Number.isSafeInteger(row.access_revision)) info.push(t('measure.revision',{number:fmt(row.access_revision)}));
+      return `<label class="maint-row"><input type="checkbox" data-picked="${index}" ${current.removed.has(row.proxy) ? '' : 'checked'}>
+        <span class="picked-label"><code>№${fmt(row.position)} · ${esc(row.proxy)}</code>
+          <small>${esc(info.join(' · '))}</small></span></label>`;
+    }).join('');
+    entries.scrollTop = 0;
+    entries.querySelectorAll('[data-picked]').forEach(box => {
+      box.onchange = () => {
+        if (!current || page?.rows !== rows) return;
+        const proxy = rows[Number(box.dataset.picked)].proxy;
+        if (box.checked) current.removed.delete(proxy);
+        else current.removed.add(proxy);
+        summarize();
+      };
+    });
+    summarize();
+  }
+  function filter() {
+    if (!current) return;
+    current.matches = window.PWBSelection.filter(current.original,current.visible,
+      {q:search.value.trim(),where:where.value,order:order.value});
+    draw();
+  }
+  opener.onclick = () => {
+    if (panel.open || resultState.loading || !resultState.digest || !selectedProxies.size) return;
+    if (selectedProxies.size !== selectedMeasurements.size || resultState.digest !== resultState.selectionScope) {
+      toast(t('picked.changed'),true);
+      return;
+    }
+    current = {digest:resultState.digest,original:new Map(selectedMeasurements),removed:new Set(),
+      visible:new Set(resultData.rows.map(row => row.proxy))};
+    search.disabled = where.disabled = order.disabled = save.disabled = false;
+    search.value = '';
+    where.value = 'all';
+    order.value = 'selected';
+    filter();
+    panel.showModal();
+    panel.scrollTop = 0;
+    search.focus();
+  };
+  search.oninput = where.onchange = order.onchange = filter;
+  bindPageControls('picked-', () => page, draw);
+  remove.onclick = () => {
+    if (!current || remove.disabled) return;
+    for (const item of current.matches) current.removed.add(item.proxy);
+    draw(page.offset);
+  };
+  keep.onclick = () => {
+    if (!current || keep.disabled) return;
+    current.removed = new Set(current.original.keys());
+    for (const item of current.matches) current.removed.delete(item.proxy);
+    draw(page.offset);
+  };
+  revert.onclick = () => {
+    if (!current) return;
+    current.removed.clear();
+    draw(page.offset);
+  };
+  save.onclick = () => {
+    if (!panel.open || save.disabled) return;
+    if (!valid()) { invalidate(); return; }
+    if (resultState.loading) { status.textContent = t('picked.loading'); return; }
+    for (const proxy of current.removed) {
+      selectedProxies.delete(proxy);
+      selectedMeasurements.delete(proxy);
+    }
+    useExplicitSelection();
+    panel.close();
+    updateSelectionUI();
+  };
+  $('selection-close').onclick = $('selection-cancel').onclick = () => panel.close();
+  panel.addEventListener('close', () => {
+    if (panel.open) return;
+    current = page = null;
+    entries.innerHTML = search.value = status.textContent = '';
+  });
+  document.addEventListener('pwb:selection', () => {
+    if (panel.open && current && !valid()) invalidate();
+  });
 }
 
 function telegramResultLink(proxy) {
@@ -7729,12 +7928,8 @@ function renderResults(data) {
   });
 
   // Selection checkboxes
-  $('result-rows').querySelectorAll('.proxy-select-box').forEach(cb => {
-    cb.onchange = e => {
-      const p = e.target.dataset.proxy;
-      if (e.target.checked) selectedProxies.add(p); else selectedProxies.delete(p);
-      updateSelectionUI();
-    };
+  $('result-rows').querySelectorAll('.proxy-select-box').forEach((cb,index) => {
+    cb.onchange = () => selectMeasurements(data,cb.checked,index);
   });
 
   // Favourite toggle: a marker on the row, never a way to skip freshness.
@@ -11752,7 +11947,7 @@ function setupResultList() {
   });
   const scope = $('results-scope-select');
   if (scope) {
-    scope.onchange = () => { resultState.scope = scope.value; };
+    scope.onchange = () => { resultState.scope = scope.value; updateSelectionUI(); };
   }
   if ($('bulk-tag-input')) $('bulk-tag-input').onkeydown = event => {
     if (event.key === 'Enter') { event.preventDefault(); bulkAction('tag'); }
@@ -11772,6 +11967,7 @@ function setupResultList() {
     resultState.scope = 'all_matching';
     const scopeSelect = $('results-scope-select');
     if (scopeSelect) scopeSelect.value = 'all_matching';
+    updateSelectionUI();
     toast(t('results.selectAllMatching') + ': ' + fmt((resultData && resultData.total) || 0));
   };
   const matrix = $('open-matrix');
@@ -11952,17 +12148,7 @@ function resetScenarioFields() {
 function setupEnhancedListeners() {
   // Select All Proxies
   const selectAll = $('select-all-proxies');
-  if (selectAll) {
-    selectAll.onchange = e => {
-      const isChecked = e.target.checked;
-      document.querySelectorAll('.proxy-select-box').forEach(cb => {
-        cb.checked = isChecked;
-        const p = cb.dataset.proxy;
-        if (isChecked) selectedProxies.add(p); else selectedProxies.delete(p);
-      });
-      updateSelectionUI();
-    };
-  }
+  if (selectAll) selectAll.onchange = () => selectMeasurements(resultData,selectAll.checked);
 
   // Floating Selection Bar Actions
   const btnCopySel = $('action-copy-selected');
@@ -12019,8 +12205,6 @@ function setupEnhancedListeners() {
   if (btnClearSel) {
     btnClearSel.onclick = () => {
       selectedProxies.clear();
-      document.querySelectorAll('.proxy-select-box').forEach(cb => cb.checked = false);
-      if ($('select-all-proxies')) $('select-all-proxies').checked = false;
       updateSelectionUI();
     };
   }
@@ -15586,6 +15770,7 @@ try { setupCollectionListeners(); } catch (e) { console.error(e); }
 try { setupServiceCatalogListeners(); } catch (e) { console.error(e); }
 try { setupCountryComboboxes(); } catch (e) { console.error(e); }
 try { setupFieldPresetChips(); } catch (e) { console.error(e); }
+try { setupSelectionReview(); } catch (e) { console.error(e); }
 try { setupEnhancedListeners(); } catch (e) { console.error(e); }
 try { setupActionLog(); } catch (e) { console.error(e); }
 try { setupMarkEditor(); } catch (e) { console.error(e); }

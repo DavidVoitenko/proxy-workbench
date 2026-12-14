@@ -15,6 +15,7 @@
   <script src="/share-report.js" defer></script>
   <script src="/quality-changes.js" defer></script>
   <script src="/quality.js" defer></script>
+  <script src="/selection.js" defer></script>
   <script src="/compare.js" defer></script>
   <script src="/alerts.js" defer></script>
 
@@ -1222,7 +1223,7 @@
 
       <!-- Floating Selection Action Bar -->
       <div class="floating-selection-bar hidden" id="selection-action-bar" role="region" data-i18n-aria-label="results.selectedRegion" aria-label="Actions for selected proxies">
-        <div class="selection-pill" id="selection-count">Selected: 0</div>
+        <button type="button" class="selection-pill button light chip" id="selection-count" aria-haspopup="dialog" aria-controls="selection-review" disabled>Review selection</button>
         <label class="scope-select">
           <span data-i18n="results.scope">Bulk scope</span>
           <select id="results-scope-select" class="compact-select">
@@ -1234,10 +1235,10 @@
         <button type="button" class="button light chip" id="select-all-matching" data-i18n="results.selectAllMatching">Use all matching</button>
         <div class="selection-actions">
           <button type="button" class="button light chip selection-only" id="action-copy-selected" data-i18n="results.copySelected">Copy Selected</button>
-          <button type="button" class="button light chip" id="bulk-copy" data-i18n="results.copySelected">Copy scope</button>
+          <button type="button" class="button light chip" id="bulk-copy" data-i18n="picked.copyScope">Copy scope</button>
           <button type="button" class="button light chip selection-only" id="action-export-selected" data-i18n="results.exportSelected">Download Selected</button>
           <button type="button" class="button light chip" id="compare-selected" hidden></button>
-          <button type="button" class="button light chip" id="bulk-export" data-i18n="results.exportSelected">Download scope</button>
+          <button type="button" class="button light chip" id="bulk-export" data-i18n="picked.exportScope">Download scope</button>
           <button type="button" class="button light chip" id="bulk-recheck" data-i18n="results.bulkRecheck" title="Full re-check">Re-check</button>
           <input type="text" id="bulk-tag-input" list="result-tag-suggestions" class="compact-input" data-i18n-placeholder="results.tagInput" data-i18n-aria-label="results.tag" aria-label="Tag" placeholder="Tag" maxlength="40">
           <button type="button" class="button light chip" id="bulk-tag" data-i18n="results.tag">Tag</button>
@@ -2879,6 +2880,52 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
            data-i18n-aria-label="finder.title" aria-label="Find a tool" data-i18n-placeholder="finder.placeholder" placeholder="Search tools and sections…">
     <div class="catalog-list" id="tool-finder-results"></div>
     <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
+  </dialog>
+
+  <dialog id="selection-review" aria-labelledby="selection-title">
+    <div class="dialog-heading">
+      <h2 id="selection-title" data-i18n="picked.title">Selected addresses</h2>
+      <button type="button" class="button light" id="selection-close" data-i18n="common.close">Close</button>
+    </div>
+    <p class="hint" data-i18n="picked.help">Each address is listed once. Its position and timing are from the measurement you selected. Uncheck addresses to leave them out.</p>
+    <div class="field-grid" id="selection-filters">
+      <label><span data-i18n="movement.search">Address or port</span>
+        <input type="search" id="selection-search" spellcheck="false" autocomplete="off" maxlength="128">
+      </label>
+      <label><span data-i18n="picked.where">Page</span>
+        <select id="selection-location">
+          <option value="all" data-i18n="picked.all">All selected</option>
+          <option value="here" data-i18n="scope.page">This page</option>
+          <option value="elsewhere" data-i18n="picked.other">Other pages</option>
+        </select>
+      </label>
+      <label><span data-i18n="movement.order">Order</span>
+        <select id="selection-order">
+          <option value="selected" data-i18n="picked.order">Selection order</option>
+          <option value="position" data-i18n="picked.position">Original position</option>
+          <option value="address" data-i18n="col.proxy">Address</option>
+          <option value="latency" data-i18n="col.latency">Latency</option>
+        </select>
+      </label>
+    </div>
+    <div class="button-row" id="selection-tools">
+      <button type="button" class="button light chip" id="selection-remove-matching" data-i18n="picked.remove">Uncheck matches</button>
+      <button type="button" class="button light chip" id="selection-keep-matching" data-i18n="picked.keep">Keep only matches</button>
+      <button type="button" class="button light chip" id="selection-revert" data-i18n="picked.revert">Restore checks</button>
+    </div>
+    <div class="button-row" id="selection-pager">
+      <button type="button" class="button chip" id="picked-first" data-i18n="col.first">First</button>
+      <button type="button" class="button chip" id="picked-prev" data-i18n="col.prev">Previous</button>
+      <span id="selection-range" class="hint" role="status"></span>
+      <button type="button" class="button chip" id="picked-next" data-i18n="col.next">Next</button>
+      <button type="button" class="button chip" id="picked-last" data-i18n="col.last">Last</button>
+    </div>
+    <div id="selection-entries" class="maint-list"></div>
+    <p id="selection-status" role="status"></p>
+    <div class="button-row">
+      <button type="button" class="button primary" id="selection-save" data-i18n="picked.save">Use selection</button>
+      <button type="button" class="button light" id="selection-cancel" data-i18n="common.cancel">Cancel</button>
+    </div>
   </dialog>
 
   <dialog id="mark-batch" aria-labelledby="mark-batch-title">

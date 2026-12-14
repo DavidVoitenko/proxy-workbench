@@ -7002,7 +7002,7 @@ if not DEMO_DIR.is_dir() and (ROOT.parent / 'pyproject.toml').is_file():
 UI_ASSETS = {
     **{f'/{name}.js': (ROOT / 'ui' / f'{name}.js', 'text/javascript')
        for name in ('start-guide', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
-                    'share-report', 'alerts', 'thresholds')},
+                    'share-report', 'alerts', 'thresholds', 'selection')},
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
     '/demo.js': (DEMO_DIR / 'demo.js', 'text/javascript'),
     '/demo.css': (DEMO_DIR / 'demo.css', 'text/css'),

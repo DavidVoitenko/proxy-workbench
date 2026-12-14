@@ -111,8 +111,14 @@
   }
 
   function service(row, index) {
-    const samples = Array.isArray(row.samples)
-      ? row.samples.filter(s => s?.target === index && typeof s.ok === 'boolean') : [];
+    if (!Array.isArray(row.samples)) return null;
+    const samples = row.samples.filter((sample, i) => {
+      if (sample?.target !== index || typeof sample.ok !== 'boolean') return false;
+      if (!Object.hasOwn(row, 'attempt_outcomes')) return true; // Legacy measurement.
+      // The server leaves invalid attempts and both copies of a duplicate empty.
+      const outcome = row.attempt_outcomes?.[i];
+      return sample.ok ? outcome === 'passed' : healthReasons.includes(outcome);
+    });
     const successes = samples.filter(s => s.ok);
     const result = ratio(successes.length, samples.length);
     if (result) {
@@ -252,17 +258,22 @@
     else if (base >= 0) status.textContent = w.hint + ' ' + w.direction;
   }
 
-  // Retain just the selected measurement identities across page changes.
-  const stamps = new Map();
+  // Only the selection owns these identities. Another page may show a different
+  // access revision for the very same proxy.
   const fields = ['profile_id', 'profile_revision', 'collection_id', 'network_id', 'access_id', 'access_revision'];
-  const stamp = row => JSON.stringify([row.checked_at, ...fields.map(key => row[key])]);
-  const scope = () => JSON.stringify([resultState.digest, resultState.selectionScope,
-    resultData?.generation, resultData?.profile, resultTargets]);
+  const stamp = row => row && JSON.stringify([row.proxy, row.detail_token, row.checked_at, ...fields.map(key => row[key])]);
+  function detailQuery() {
+    const {offset: _offset, ...query} = resultQuery();
+    return query;
+  }
+  const scope = query => JSON.stringify([resultState.digest, resultState.selectionScope,
+    resultData?.generation, resultData?.profile, resultTargets, query]);
   const validCount = () => selectedProxies.size >= 2 && selectedProxies.size <= 5;
 
   function unchanged(request) {
-    return scope() === request.scope && selectedProxies.size === request.proxies.length &&
-      request.proxies.every((proxy, i) => selectedProxies.has(proxy) && stamps.get(proxy) === request.stamps[i]);
+    return scope(detailQuery()) === request.scope && selectedProxies.size === request.proxies.length &&
+      [...selectedProxies].every((proxy, i) => proxy === request.proxies[i] &&
+        stamp(selectedMeasurement(proxy)) === request.stamps[i]);
   }
 
   function selection() {
@@ -271,10 +282,6 @@
     button.disabled = !validCount();
     button.textContent = button.disabled ? w.compare + ' (2–5)' : w.compare;
     button.title = button.disabled ? w.range : w.title;
-    for (const proxy of stamps.keys()) if (!selectedProxies.has(proxy)) stamps.delete(proxy);
-    for (const row of resultData?.rows || []) {
-      if (selectedProxies.has(row.proxy)) stamps.set(row.proxy, stamp(row));
-    }
     if (dialog.open && active && !unchanged(active)) {
       active.status = 'changed';
       active.rows = null;
@@ -285,25 +292,29 @@
   button.onclick = async () => {
     if (!validCount() || dialog.open) return;
     const proxies = [...selectedProxies];
-    const request = active = {proxies, stamps: proxies.map(p => stamps.get(p)), scope: scope(),
+    const selected = proxies.map(selectedMeasurement);
+    const query = detailQuery();
+    const request = active = {proxies, stamps: selected.map(stamp), scope: scope(query),
       targets: resultTargets.slice(), status: 'loading'};
     render();
     dialog.showModal();
-    if (!resultState.digest || resultState.digest !== resultState.selectionScope || request.stamps.includes(undefined)) {
+    if (!resultData || !resultState.digest || resultState.digest !== resultState.selectionScope ||
+        selected.some((row, i) => row?.proxy !== proxies[i] ||
+          typeof row.detail_token !== 'string' || !row.detail_token.trim())) {
       request.status = 'changed';
       render();
       return;
     }
-    let rows;
+    let rows, changed = false;
     try {
-      rows = await Promise.all(proxies.map(proxy => api('/api/result-detail?proxy=' + encodeURIComponent(proxy))));
-    } catch {
-      // No partial table and no raw server errors in the dialog.
+      rows = await Promise.all(selected.map(row => readMeasurement(row, {query})));
+    } catch (error) {
+      changed = error?.status === 409 || error?.code === 'measurement_changed';
     }
     if (active !== request || !dialog.open || request.status !== 'loading') return;
-    if (!unchanged(request)) request.status = 'changed';
+    if (changed || !unchanged(request)) request.status = 'changed';
     else if (!rows) request.status = 'failed';
-    else if (rows.some((row, i) => row?.proxy !== proxies[i] || row.generation !== resultData.generation ||
+    else if (rows.some((row, i) => row.generation !== resultData.generation ||
       stamp(row) !== request.stamps[i])) request.status = 'changed';
     else if (rows.some(row => row.profile_id !== resultData.profile ||
       fields.some(key => !row[key] || row[key] !== rows[0][key]))) request.status = 'scope';
