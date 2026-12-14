@@ -51,7 +51,7 @@ await open();
 assert.ok(panel.open && !summary.hidden && !save.disabled);
 assert.equal(status.textContent,'');
 assert.deepEqual(calls,[{url:'/api/results/target-health',body:{query:{tag:'PRIVATE-tag',view:'fresh'},
-  scope_digest:'scope1',mode:'all'}}]);
+  scope_digest:'scope1',mode:'all',thresholds:true}}]);
 assert.equal(note.textContent,'targetHealth.signals 1');
 assert.match(services.innerHTML,/data-service-index="1" open/);
 assert.match(services.innerHTML,/&lt;target>/);
@@ -131,4 +131,72 @@ for(const [code,key] of [['no_transfer','targetHealth.noTransfer'],['snapshot_un
   assert.equal(status.textContent,key);
   assert.ok(summary.hidden && save.disabled);
 }
+""")
+
+
+@unittest.skipUnless(shutil.which('node'), 'node is required')
+class ThresholdExplorerTests(unittest.TestCase):
+    def run_js(self, checks):
+        source=((ws.APP_JS.parent/'thresholds.js').read_text(encoding='utf-8')
+                + ws.js_slice('const healthReasons =', 'async function loadMatrix()'))
+        ws.node_ok(HARNESS + r"""
+const window={};
+const slider=$('threshold-range'),result=$('threshold-result'), controls=$('threshold-controls'),
+      download=$('threshold-save'), links=$('threshold-levels'), explorer=$('threshold-explorer');
+const cells=[0,1,2].map(n=>({textContent:String(n+1),button:{dataset:{threshold:String(n+1)}},
+  querySelector(){return this.button;}}));
+links.querySelectorAll=selector=>selector==='tbody th'?cells:cells.map(cell=>cell.button);
+slider.setAttribute=(key,val)=>{slider[key]=val;};
+const level=(required,passed,failed,unknown,gained=0,lost=0)=>({required,passed,failed,unknown,gained,lost,
+  targets:[{target:0,passed,failed,unknown},{target:1,passed:6,failed:0,unknown:0}]});
+const thresholds={attempts:3,required:2,complete:4,partial:2,empty:0,invalid:2,unnumbered:1,
+  levels:[level(1,4,0,2,1),level(2,2,2,2),level(3,1,4,1,0,1)]};
+""" + source + '\n(async()=>{setupTargetHealth();\n' + checks +
+                   '\n})().catch(err=>{console.error(err);process.exitCode=1;});')
+
+    def test_move_threshold_and_download_all_levels_without_reading_again_or_changing_scope(self):
+        self.run_js(r"""
+reply({...data,thresholds});
+await open();
+assert.equal(calls.length,1);
+assert.ok(calls[0].body.thresholds);
+assert.equal(slider.value,'2');
+assert.equal(slider['aria-valuetext'],'limits.value 2 3');
+assert.match(result.innerHTML,/limits.current/);
+assert.match($('threshold-missing').textContent,/2 1/);
+assert.doesNotMatch($('threshold-targets').innerHTML,/<target>|PRIVATE/);
+$('threshold-up').click();
+assert.match(result.innerHTML,/limits.lost 1 2 3/);
+assert.ok($('threshold-up').disabled);
+slider.value='1';
+slider.oninput();
+assert.match(result.innerHTML,/limits.gained 1 2 3/);
+cells[2].button.onclick();
+assert.equal(slider.value,'3');
+$('threshold-reset').click();
+assert.equal(slider.value,'2');
+await download.click();
+assert.equal(saved[0].name,'threshold-summary.csv');
+assert.equal(saved[0].text.trim().split('\r\n').length,4);
+assert.match(saved[0].text,/3,2,1,4,0,2,1,0/);
+assert.doesNotMatch(saved[0].text,/PRIVATE|target>|scope1|Easy/);
+assert.equal(calls.length,1);
+assert.equal(resultState.digest,'scope1');
+assert.deepEqual([...selection],['kept']);
+""")
+
+    def test_unknown_profile_and_changing_selection_drop_old_csv(self):
+        self.run_js("""
+reply({...data,thresholds});
+await open();
+panel.onresultschange();
+assert.ok(explorer.hidden && download.disabled);
+await download.click();
+assert.equal(saved.length,0);
+reply({...data,thresholds:null});
+await refresh.click();
+assert.ok(!explorer.hidden && controls.hidden && !$('threshold-unavailable').hidden);
+assert.ok(!summary.hidden && !save.disabled);
+panel.close();
+assert.ok(explorer.hidden && download.disabled);
 """)

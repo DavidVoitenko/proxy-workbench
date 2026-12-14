@@ -8,6 +8,7 @@
   <script>try{document.documentElement.dataset.theme=localStorage.getItem("proxy-workbench-theme")||"dark"}catch{}</script>
   <link rel="stylesheet" href="/style.css?v=__STYLE_V__">
   <script src="/app.js?v=__JS_V__" defer></script>
+  <script src="/thresholds.js" defer></script>
   <script src="/check-plan.js" defer></script>
   <script src="/start-guide.js" defer></script>
   <script src="/quality-report.js" defer></script>
@@ -3047,6 +3048,33 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <span class="hint" id="target-health-scope"></span>
       <span class="hint" id="target-health-coverage"></span>
     </div>
+    <details id="threshold-explorer" hidden>
+      <summary data-i18n="limits.title">What if the success threshold changed?</summary>
+      <p class="hint" data-i18n="limits.help">The selection stays fixed. This example tests only the success rule for each service. Nothing is saved or rechecked.</p>
+      <p id="threshold-unavailable" class="hint" hidden data-i18n="limits.unavailable">The profile does not specify a usable number of attempts.</p>
+      <div id="threshold-controls">
+        <p id="threshold-evidence" class="hint"></p>
+        <p id="threshold-missing" class="hint"></p>
+        <label for="threshold-range" id="threshold-value"></label>
+        <div id="threshold-adjust">
+          <button type="button" class="button light chip" id="threshold-down" data-i18n-aria-label="limits.less" aria-label="Require one fewer success">−</button>
+          <input type="range" min="1" step="1" id="threshold-range">
+          <button type="button" class="button light chip" id="threshold-up" data-i18n-aria-label="limits.more" aria-label="Require one more success">+</button>
+        </div>
+        <div id="threshold-result" class="imp-summary" role="status"></div>
+        <div class="button-row" id="threshold-actions">
+          <button type="button" class="button light chip" id="threshold-reset" data-i18n="limits.reset">Current threshold</button>
+          <button type="button" class="button light chip" id="threshold-save" data-i18n="limits.save">All thresholds as CSV</button>
+        </div>
+        <p class="hint" data-i18n="limits.why">Missing attempts stay unknown. A result is certain only if the missing outcomes cannot reverse it.</p>
+        <div id="threshold-targets"></div>
+        <details id="threshold-comparison">
+          <summary data-i18n="limits.compare">Thresholds where the result changes</summary>
+          <div id="threshold-levels"></div>
+        </details>
+      </div>
+    </details>
+
     <div id="target-health-services"></div>
     <details id="target-health-method">
       <summary data-i18n="targetHealth.method">How to interpret these numbers</summary>

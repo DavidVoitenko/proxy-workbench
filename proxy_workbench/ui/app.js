@@ -1014,6 +1014,27 @@ const messages = {
     'countryRule.match.both': 'Both match',
     'countryRule.match.unverified': 'Unverified',
     'countryRule.match.needs_measurement': 'Needs measurement',
+    'limits.title': 'What if the success threshold changed?',
+    'limits.help': 'This fixed selection keeps the same measurements. Only the success rule per service is evaluated. No other filters, settings or checks are changed.',
+    'limits.unavailable': 'The number of attempts is missing or unsupported for this profile.',
+    'limits.evidence': 'Full records · {complete}. Partial · {partial}. No usable attempts · {empty}.',
+    'limits.omitted': 'Excluded attempts · {invalid} invalid or duplicate, {unnumbered} unnumbered.',
+    'limits.value': 'Successes required per service · {k} of {n}',
+    'limits.less': 'Require one fewer success',
+    'limits.more': 'Require one more success',
+    'limits.current': 'Current table threshold',
+    'limits.reset': 'Current threshold',
+    'limits.save': 'All thresholds as CSV',
+    'limits.why': 'Only numbered attempts count. A pass or failure is certain if missing results cannot reverse it. Changes count only definite transitions.',
+    'limits.gained': 'Definite failures that become passes compared with {base} of {n} · {count}.',
+    'limits.lost': 'Definite passes that become failures compared with {base} of {n} · {count}.',
+    'limits.compare': 'Thresholds where the outcome changes',
+    'limits.short': '{k} of {n}',
+    'limits.required': 'Threshold',
+    'limits.passed': 'Passed',
+    'limits.failed': 'Failed',
+    'limits.unknown': 'Uncertain',
+    'limits.service': 'Service',
     'targetHealth.title': 'Service diagnostics',
     'targetHealth.help': 'Review attempts from all pages without sending new requests to services.',
     'targetHealth.mode': 'Measurements to include',
@@ -2941,6 +2962,27 @@ const messages = {
     'countryRule.match.both': 'Оба совпадают',
     'countryRule.match.unverified': 'Не подтверждено',
     'countryRule.match.needs_measurement': 'Нужен замер',
+    'limits.title': 'Что изменит другой порог успешности?',
+    'limits.help': 'Используем одну выборку замеров и проверяем только число успехов на каждый сервис. Настройки и фильтры не меняются. Новых запросов к сервисам нет.',
+    'limits.unavailable': 'В профиле не указано число попыток или оно вне поддерживаемого диапазона.',
+    'limits.evidence': 'Полные замеры — {complete}. Частичные — {partial}. Без пригодных попыток — {empty}.',
+    'limits.omitted': 'Не учтены попытки без номера — {unnumbered}, а также дубли и некорректные записи — {invalid}.',
+    'limits.value': 'Нужно успехов на каждом сервисе — {k} из {n}',
+    'limits.less': 'Уменьшить требование на один успех',
+    'limits.more': 'Увеличить требование на один успех',
+    'limits.current': 'Текущий порог таблицы',
+    'limits.reset': 'Вернуть текущий порог',
+    'limits.save': 'Все пороги в CSV',
+    'limits.why': 'Учитываются только пронумерованные попытки. Успех или отказ подтверждён, если пропущенные ответы уже не могут изменить итог. В разницу входят только однозначные переходы.',
+    'limits.gained': 'Из отказа в успех по сравнению с порогом {base} из {n} — {count}.',
+    'limits.lost': 'Из успеха в отказ по сравнению с порогом {base} из {n} — {count}.',
+    'limits.compare': 'Пороги, при которых меняется итог',
+    'limits.short': '{k} из {n}',
+    'limits.required': 'Порог',
+    'limits.passed': 'Успех',
+    'limits.failed': 'Отказ',
+    'limits.unknown': 'Неясно',
+    'limits.service': 'Сервис',
     'targetHealth.title': 'Диагностика сервисов',
     'targetHealth.help': 'Анализ попыток со всех страниц без новых обращений к сервисам.',
     'targetHealth.mode': 'Какие замеры учитывать',
@@ -10613,16 +10655,103 @@ function targetHealthDetails(row, targets, expanded) {
     </details>`;
 }
 
+function setupThresholdExplorer() {
+  const panel = $('threshold-explorer'), slider = $('threshold-range'), save = $('threshold-save');
+  const down = $('threshold-down'), up = $('threshold-up'), reset = $('threshold-reset');
+  const levels = $('threshold-levels'), table = $('threshold-targets');
+  let sample = null, services = [];
+
+  function clear() {
+    sample = null;
+    services = [];
+    panel.hidden = save.disabled = true;
+    levels.innerHTML = table.innerHTML = $('threshold-result').innerHTML = '';
+  }
+
+  function tableOf(rows, label, caption) {
+    const headers = [caption,'limits.passed','limits.failed','limits.unknown'];
+    return `<table class="imp-table"><thead><tr>${headers.map(key =>
+      `<th scope="col">${esc(t(key))}</th>`).join('')}</tr></thead><tbody>${rows.map(item =>
+      `<tr><th scope="row">${esc(label(item))}</th><td>${fmt(item.passed)}</td>
+        <td>${fmt(item.failed)}</td><td>${fmt(item.unknown)}</td></tr>`).join('')}</tbody></table>`;
+  }
+
+  function select(value) {
+    if (!sample) return;
+    const k = Math.max(1,Math.min(sample.attempts,value));
+    const level = sample.levels[k-1];
+    slider.value = String(k);
+    slider.disabled = sample.attempts === 1;
+    down.disabled = k === 1;
+    up.disabled = k === sample.attempts;
+    reset.disabled = k === sample.required;
+    const threshold = t('limits.value',{k:fmt(k),n:fmt(sample.attempts)});
+    $('threshold-value').textContent = threshold;
+    slider.setAttribute('aria-valuetext',threshold);
+    const counts = ['passed','failed','unknown'].map(key =>
+      `<span class="imp-counter"><b>${fmt(level[key])}</b><span>${esc(t('limits.'+key))}</span></span>`).join('');
+    const change = k === sample.required ? t('limits.current')
+      : t(k < sample.required ? 'limits.gained' : 'limits.lost',
+        {count:fmt(k < sample.required ? level.gained : level.lost),base:fmt(sample.required),n:fmt(sample.attempts)});
+    $('threshold-result').innerHTML = `<div class="imp-counters">${counts}</div><strong>${esc(change)}</strong>`;
+    table.innerHTML = tableOf(window.PWBThresholds.bottlenecks(level), item => {
+      const label = services[item.target]?.name;
+      return t('targetHealth.service',{number:item.target+1}) + (label ? ' · ' + label : '');
+    },'limits.service');
+    levels.querySelectorAll('[data-threshold]').forEach(button => {
+      button.disabled = Number(button.dataset.threshold) === k;
+    });
+  }
+
+  function render(data, targets) {
+    const review = data.thresholds;
+    panel.hidden = false;
+    $('threshold-unavailable').hidden = !!review;
+    $('threshold-controls').hidden = !review;
+    if (!review) return;
+    const relevant = window.PWBThresholds.transitions(review);
+    sample = review;
+    services = targets;
+    slider.max = String(review.attempts);
+    $('threshold-evidence').textContent = t('limits.evidence',{complete:fmt(review.complete),
+      partial:fmt(review.partial),empty:fmt(review.empty)});
+    $('threshold-missing').textContent = review.invalid || review.unnumbered
+      ? t('limits.omitted',{invalid:fmt(review.invalid),unnumbered:fmt(review.unnumbered)}) : '';
+    levels.innerHTML = tableOf(relevant, item => t('limits.short',{k:item.required,n:review.attempts}),'limits.required');
+    const cells = levels.querySelectorAll('tbody th');
+    cells.forEach((cell,index) => {
+      const value = relevant[index].required;
+      cell.innerHTML = `<button type="button" class="button light chip" data-threshold="${value}">${esc(cell.textContent)}</button>`;
+      cell.querySelector('button').onclick = () => select(value);
+    });
+    levels.scrollTop = 0;
+    save.disabled = false;
+    select(review.required);
+  }
+
+  slider.oninput = () => select(Number(slider.value));
+  down.onclick = () => select(Number(slider.value) - 1);
+  up.onclick = () => select(Number(slider.value) + 1);
+  reset.onclick = () => { if (sample) select(sample.required); };
+  save.onclick = () => {
+    if (!sample || save.disabled) return;
+    return saveAsFallback(window.PWBThresholds.csv(sample),'threshold-summary.csv');
+  };
+  return {clear,render};
+}
+
 function setupTargetHealth() {
   const panel = $('target-health-dialog');
   if (!panel) return;
   const mode = $('target-health-mode'), status = $('target-health-status'), save = $('target-health-save');
   const summary = $('target-health-summary'), services = $('target-health-services'), refresh = $('target-health-refresh');
+  const explorer = setupThresholdExplorer();
   let seq = 0, report = null, outdated = false;
 
   function clear() {
     ++seq;
     report = null;
+    explorer.clear();
     save.disabled = true;
     summary.hidden = true;
     services.innerHTML = '';
@@ -10651,6 +10780,7 @@ function setupTargetHealth() {
     const sorted = data.targets.slice().sort((a,b) => Number(b.signal) - Number(a.signal) ||
       b.isolated - a.isolated || (b.attempts-b.successes) - (a.attempts-a.successes) || a.target - b.target);
     services.innerHTML = sorted.map((row,index) => targetHealthDetails(row, targets, index === 0)).join('');
+    explorer.render(data,targets);
     summary.hidden = save.disabled = false;
     report = data;
   }
@@ -10668,7 +10798,7 @@ function setupTargetHealth() {
     status.textContent = t('activity.loading');
     refresh.disabled = true;
     try {
-      const data = await api('/api/results/target-health', {mode:choice, scope_digest:digest, query});
+      const data = await api('/api/results/target-health', {mode:choice, scope_digest:digest, query, thresholds:true});
       if (request !== seq || !panel.open) return;
       if (revision !== resultRevision || digest !== resultState.digest) return invalidate();
       if (choice !== data.mode || data.targets.length !== targets.length) throw new Error();
@@ -10685,6 +10815,7 @@ function setupTargetHealth() {
     if (panel.open) return;
     mode.value = 'all';
     outdated = false;
+    $('threshold-explorer').open = $('threshold-comparison').open = false;
     $('target-health-method').open = false;
     panel.showModal();
     panel.scrollTop = 0;

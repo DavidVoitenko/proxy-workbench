@@ -4905,7 +4905,8 @@ class App:
 
     def results_target_health(self, payload):
         """Summarize saved target samples, pinned to the tab the user opened."""
-        if (not isinstance(payload, dict) or payload.keys() != {'query', 'scope_digest', 'mode'}
+        if (not isinstance(payload, dict) or payload.keys() - {'thresholds'} != {'query', 'scope_digest', 'mode'}
+                or type(payload.get('thresholds', False)) is not bool
                 or payload['mode'] not in ('all', 'view')
                 or not isinstance(payload['scope_digest'], str) or not payload['scope_digest'].strip()):
             raise ValueError('Некорректные параметры диагностики.')
@@ -4932,7 +4933,9 @@ class App:
                         or any(not isinstance(t, dict) or not isinstance(t.get('url'), str)
                                or not t['url'].strip() for t in targets)):
                     raise ViewManagementError('snapshot_unavailable')
-                return target_health.summarize(matches(plan), len(targets), payload['mode'])
+                return target_health.summarize(
+                    matches(plan), len(targets), payload['mode'], attempts=cfg.get('attempts'),
+                    minimum=plan['min_success'] if payload.get('thresholds') else None)
         except ViewManagementError:
             raise
         except (ValueError, KeyError, TypeError, AttributeError, IndexError, sqlite3.Error,
@@ -6955,7 +6958,7 @@ if not DEMO_DIR.is_dir() and (ROOT.parent / 'pyproject.toml').is_file():
 UI_ASSETS = {
     **{f'/{name}.js': (ROOT / 'ui' / f'{name}.js', 'text/javascript')
        for name in ('start-guide', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
-                    'share-report', 'alerts')},
+                    'share-report', 'alerts', 'thresholds')},
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
     '/demo.js': (DEMO_DIR / 'demo.js', 'text/javascript'),
     '/demo.css': (DEMO_DIR / 'demo.css', 'text/css'),

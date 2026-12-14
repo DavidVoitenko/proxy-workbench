@@ -8688,6 +8688,23 @@ td.empty {
 #result-table .country-match { display: block; font-size: 11px; line-height: 1.4; color: var(--muted); }
 #result-table .country-match.unverified { color: var(--warning, var(--ink)); }
 
+#threshold-explorer { margin-top: 10px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+#threshold-explorer > summary { font-weight: 600; }
+#threshold-explorer #threshold-value { display: block; font-size: 13px; font-weight: 600; }
+#threshold-adjust { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 12px; margin: 8px 0; }
+#threshold-adjust #threshold-range { width: 100%; padding: 0; cursor: pointer; min-width: 0; }
+#threshold-adjust button { min-width: 36px; }
+#threshold-result .hint, #threshold-explorer .hint:empty { margin: 0; }
+#threshold-explorer .imp-table { font-variant-numeric: tabular-nums; table-layout: fixed; }
+#threshold-explorer .imp-table td, #threshold-explorer .imp-table th { white-space: normal; text-transform: none; }
+#threshold-explorer .imp-table tr > :not(:first-child) { text-align: right; }
+#threshold-explorer .imp-table th:first-child { width: 35%; }
+#threshold-levels { max-height: 34vh; overflow-y: auto; }
+@media (max-width: 640px) {
+  #threshold-explorer .imp-table td, #threshold-explorer .imp-table th { padding: 6px 3px; }
+  #threshold-explorer #threshold-actions { grid-template-columns: minmax(0,1fr); }
+}
+
 #target-health-dialog { width: min(94vw, 760px); overflow-wrap: anywhere; }
 #target-health-dialog > * { flex-shrink: 0; }
 #target-health-dialog [hidden], #target-health-status:empty { display: none !important; }

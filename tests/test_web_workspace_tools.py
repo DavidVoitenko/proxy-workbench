@@ -20,7 +20,8 @@ class WorkspaceToolsTests(unittest.TestCase):
         scripts = re.findall(r'<script src="(/[^"]+)" defer>', page)
         self.assertTrue(scripts[0].startswith('/app.js?'))
         self.assertCountEqual(scripts[1:], ['/start-guide.js', '/compare.js', '/alerts.js', '/quality-report.js',
-                                             '/quality.js', '/quality-changes.js', '/check-plan.js', '/share-report.js'])
+                                             '/quality.js', '/quality-changes.js', '/check-plan.js',
+                                             '/thresholds.js', '/share-report.js'])
         for prerequisite in ('/quality-report.js', '/quality-changes.js', '/share-report.js'):
             self.assertLess(scripts.index(prerequisite), scripts.index('/quality.js'))
         for name in ('start-guide', 'quality-dashboard', 'compare-selected', 'compare-dialog',

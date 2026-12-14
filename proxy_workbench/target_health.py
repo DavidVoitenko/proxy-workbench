@@ -104,8 +104,16 @@ def attempt_outcomes(row, config):
             for sample in valid_attempts(row, config)]
 
 
-def summarize(matches, size, mode):
-    """Classify each row once and combine two target bitsets per unique address."""
+def summarize(matches, size, mode, *, attempts=None, minimum=None):
+    """Classify each row once and combine two target bitsets per unique address.
+
+    A supplied minimum (including zero) requests the threshold breakdown.
+    Profiles without a known attempt budget return null for this field.
+    """
+    thresholds = None
+    if minimum is not None and type(attempts) is int and 1 <= attempts <= 100 and 1 <= size <= 20:
+        from .thresholds import Thresholds
+        thresholds = Thresholds(size, attempts, minimum)
     targets = [dict(target=i, passed_rows=0, failed_rows=0, mixed_rows=0,
                     missing_rows=0, skipped_rows=0, attempts=0, successes=0,
                     comparable=0, isolated=0, signal=False, reasons={}) for i in range(size)]
@@ -117,12 +125,28 @@ def summarize(matches, size, mode):
         aborted_rows += aborted
         samples = row.get('samples')
         passed = failed = 0
+        row_invalid = 0
+        if thresholds is not None:
+            passes, failures = [0] * size, [0] * size
+            unnumbered = excess = 0
         if isinstance(samples, list):
-            invalid += len(samples)
+            row_invalid = len(samples)
             if samples and not _transport_only(row):
                 for sample in _attempts(samples, size):
-                    invalid -= 1
+                    row_invalid -= 1
                     index = sample['target']
+                    # The original diagnostics include legacy and out-of-range
+                    # attempts. Only numbered slots in the saved plan count here.
+                    if thresholds is not None:
+                        attempt = sample.get('attempt')
+                        if attempt is None:
+                            unnumbered += 1
+                        elif attempt > attempts:
+                            excess += 1
+                        elif sample['ok']:
+                            passes[index] += 1
+                        else:
+                            failures[index] += 1
                     item = targets[index]
                     item['attempts'] += 1
                     if sample['ok']:
@@ -134,7 +158,10 @@ def summarize(matches, size, mode):
                         reasons = item['reasons']
                         reasons[reason] = reasons.get(reason, 0) + 1
         elif samples is not None:
-            invalid += 1
+            row_invalid = 1
+        invalid += row_invalid
+        if thresholds is not None:
+            thresholds.observe(passes, failures, invalid=row_invalid + excess, unnumbered=unnumbered)
 
         measured = passed | failed
         for index, item in enumerate(targets):
@@ -165,5 +192,8 @@ def summarize(matches, size, mode):
             comparable ^= bit
     for item in targets:
         item['signal'] = item['comparable'] >= 5 and 5 * item['isolated'] >= 4 * item['comparable']
-    return dict(mode=mode, rows=rows, addresses=len(addresses), aborted_rows=aborted_rows,
-                invalid_samples=invalid, targets=targets)
+    result = dict(mode=mode, rows=rows, addresses=len(addresses), aborted_rows=aborted_rows,
+                  invalid_samples=invalid, targets=targets)
+    if minimum is not None:
+        result['thresholds'] = thresholds.result() if thresholds is not None else None
+    return result
