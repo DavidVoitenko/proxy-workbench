@@ -7718,6 +7718,29 @@ details[open] .target-accordion-chevron {
   transition: width 0.3s ease;
 }
 
+.country-bar-wrap.thin-bar .country-bar-stats {
+  flex-wrap: wrap;
+}
+#region-details summary {
+  cursor: pointer;
+  font-size: 12px;
+}
+#region-details .button-row {
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+#region-table {
+  overflow: auto;
+  max-height: 340px;
+}
+#region-table tbody th {
+  position: static;
+}
+#region-table .matrix-table {
+  min-width: max-content;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Main Table Enhancements */
 .results-card.table-focus-card {
   padding: 0;

@@ -1031,13 +1031,31 @@
         </div>
       </details>
 
-      <!-- 6px Slim Country Distribution Progress Bar directly below toolbar -->
       <div class="country-bar-wrap thin-bar hidden" id="country-distribution-card">
         <div class="country-bar-header">
-          <span class="country-bar-title" data-i18n="results.geoBarTitle">Country Distribution</span>
+          <span class="country-bar-title" data-i18n="results.geoBarTitle">Country distribution</span>
           <span class="country-bar-stats" id="country-bar-stats"></span>
         </div>
-        <div class="country-bar" id="country-distribution-bar"></div>
+        <div class="country-bar" id="country-distribution-bar" aria-hidden="true"></div>
+        <details id="region-details">
+          <summary data-i18n="regions.details">See all countries and statuses</summary>
+          <p class="hint" id="region-scope"></p>
+          <div class="button-row">
+            <label>
+              <span data-i18n="regions.order">Sort countries by</span>
+              <select id="region-order" class="compact-select">
+                <option value="total" data-i18n="regions.count">Addresses</option>
+                <option value="fresh" data-i18n="view.fresh">Fresh</option>
+                <option value="stale" data-i18n="view.stale">Expired</option>
+                <option value="failed" data-i18n="view.failed">Failed</option>
+                <option value="rejected" data-i18n="col.rejected">Rejected</option>
+              </select>
+            </label>
+            <button type="button" class="button light chip" id="region-clear" data-i18n="regions.clear">Clear country filter</button>
+            <button type="button" class="button light chip" id="region-save" data-i18n="regions.save">Save summary as CSV</button>
+          </div>
+          <div class="table-wrap" id="region-table"></div>
+        </details>
       </div>
 
       <!-- Matrix proxy x target -->

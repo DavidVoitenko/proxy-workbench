@@ -965,6 +965,16 @@ const messages = {
     'results.copyCurl': 'cURL command',
     'results.copyPython': 'Python snippet',
     'results.copyJson': 'JSON object',
+    'regions.details': 'All countries and statuses',
+    'regions.count': 'Addresses',
+    'regions.share': 'Share',
+    'regions.order': 'Sort countries by',
+    'regions.clear': 'Clear country filter',
+    'regions.save': 'Save summary as CSV',
+    'regions.scope': 'Across all pages, {total} addresses match the current view and filters. Choose a country to filter the table. The CSV contains only country codes and counts.',
+    'regions.unlocated': 'Country unknown',
+    'regions.other': 'Other countries',
+    'regions.show': 'Show only {country}',
     'results.geoBarTitle': 'Country Distribution',
     'gateway.heading': 'Local Rotating Proxy Gateway',
     'gateway.lead': 'A local endpoint that rotates TCP connections through your pool of verified proxies. Use authenticated LAN mode to share it with a phone on the same network.',
@@ -2388,6 +2398,16 @@ const messages = {
     'results.copyCurl': 'Команда cURL',
     'results.copyPython': 'Код Python',
     'results.copyJson': 'JSON объект',
+    'regions.details': 'Все страны и статусы',
+    'regions.count': 'Адреса',
+    'regions.share': 'Доля',
+    'regions.order': 'Сортировать страны по',
+    'regions.clear': 'Сбросить фильтр страны',
+    'regions.save': 'Скачать сводку в CSV',
+    'regions.scope': 'По текущим фильтрам на всех страницах найдено адресов — {total}. Выберите страну, чтобы отфильтровать таблицу. В CSV попадут только коды стран и счётчики.',
+    'regions.unlocated': 'Страна неизвестна',
+    'regions.other': 'Другие страны',
+    'regions.show': 'Показать только {country}',
     'results.geoBarTitle': 'Распределение по странам',
     'gateway.heading': 'Локальный ротирующий шлюз',
     'gateway.lead': 'Локальная точка, которая распределяет TCP-соединения по пулу проверенных прокси. Для телефона включите защищённый режим LAN.',
@@ -2941,7 +2961,7 @@ function repaintLanguage() {
   // The ticker paints its lines once and skips repaints on unchanged polls,
   // so a language switch has to repaint the existing items here.
   try { renderLiveFeedItems(); } catch (e) { console.error(e); }
-  if (resultData) { try { renderResults(resultData); } catch (e) { console.error(e); } }
+  if (resultData && !resultState.loading) { try { renderResults(resultData); } catch (e) { console.error(e); } }
   if (detailRow) { try { renderDetails(detailRow); } catch (e) { console.error(e); } }
   if (resultData?.matrix && !resultBusy && !$('matrix-panel')?.classList.contains('hidden')) renderMatrix(resultData);
   document.dispatchEvent?.(new Event('pwb:language'));
@@ -5758,49 +5778,87 @@ function renderResultsError(error) {
   if (retry) retry.onclick = () => loadResults();
 }
 
-function renderCountryDistribution(rows, breakdown) {
-  const bar = $('country-distribution-bar');
-  const stats = $('country-bar-stats');
-  if (!bar || !stats) return;
+const regionBuckets = ['fresh', 'stale', 'failed', 'unknown', 'rejected'];
 
-  const counts = {};
-  let total = 0;
-  if (breakdown && breakdown.countries && Object.keys(breakdown.countries).length) {
-    for (const [c, cnt] of Object.entries(breakdown.countries)) {
-      counts[c] = cnt;
-      total += cnt;
-    }
-  } else if (rows && rows.length) {
-    for (const r of rows) {
-      const c = r.country || '??';
-      counts[c] = (counts[c] || 0) + 1;
-      total++;
-    }
-  }
-
+function renderCountryDistribution(data) {
   const card = $('country-distribution-card');
-  if (total === 0) {
-    if (card) card.classList.add('hidden');
-    bar.innerHTML = '<div class="country-bar-seg empty" style="width:100%"></div>';
-    stats.textContent = '';
+  if (!card) return;
+  const rows = data?.regions || [];
+  const total = data?.total || 0;
+  card.classList.toggle('hidden', !rows.length || !total);
+  if (!rows.length || !total) {
+    $('region-table').innerHTML = $('country-distribution-bar').innerHTML = $('country-bar-stats').innerHTML = '';
+    $('region-details').ontoggle = $('region-order').onchange = null;
+    $('region-clear').onclick = $('region-table').onclick = $('region-save').onclick = null;
     return;
   }
-  if (card) card.classList.remove('hidden');
-
-  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const percent = new Intl.NumberFormat(lang, {style: 'percent', maximumFractionDigits: 1});
+  const share = count => percent.format(count / total);
+  const title = code => code ? getCountryName(code) : t('regions.unlocated');
+  const label = code => code ? getCountryFlag(code) + ' ' + code : t('regions.unlocated');
   const colors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#64748b'];
-
-  bar.innerHTML = sorted.slice(0, 10).map(([c, cnt], i) => {
-    const pct = Math.max(2, (cnt / total * 100)).toFixed(1);
-    const color = colors[i % colors.length];
-    return `<div class="country-bar-seg" style="width:${pct}%;background:${color}" title="${esc(c)}: ${fmt(cnt)} (${(cnt/total*100).toFixed(1)}%)"></div>`;
+  const segments = rows.slice(0, 10);
+  if (rows.length > segments.length) {
+    segments.push({other: true, total: total - segments.reduce((sum, row) => sum + row.total, 0)});
+  }
+  $('country-distribution-bar').innerHTML = segments.map((item, index) => {
+    const name = item.other ? t('regions.other') : title(item.country);
+    const color = colors[index % colors.length];
+    return `<div class="country-bar-seg" style="flex:${item.total};background:${color}" title="${esc(name)} · ${fmt(item.total)} (${share(item.total)})"></div>`;
   }).join('');
+  $('country-bar-stats').innerHTML = rows.slice(0, 5).map(row =>
+    `<span class="country-stat-item" title="${esc(title(row.country))}"><b>${esc(label(row.country))}</b> <em>${share(row.total)}</em></span>`
+  ).join(' ');
+  $('region-scope').textContent = t('regions.scope', {total:fmt(total)});
+  const picker = $('result-country');
+  const clear = $('region-clear');
+  clear.disabled = !picker.value.trim();
+  const selectCountry = code => {
+    picker.value = code;
+    resultCountryComboboxInstance?.syncFromInput();
+    offset = 0;
+    loadResults();
+  };
+  clear.onclick = () => selectCountry('');
+  const order = $('region-order');
+  const details = $('region-details');
+  const table = $('region-table');
+  const sorted = () => [...rows].sort((a, b) => b[order.value] - a[order.value] || b.total - a.total);
+  const render = () => {
+    if (!details.open) return;
+    const columns = ['col.country', 'regions.count', 'regions.share', 'view.fresh', 'view.stale',
+                     'view.failed', 'view.unknown', 'col.rejected'];
+    const headers = columns.map(key => `<th scope="col">${esc(t(key))}</th>`).join('');
+    const lines = sorted().map(row => {
+      const code = row.country;
+      const name = code ? `${label(code)} · ${title(code)}` : title(code);
+      const button = code ? `<button type="button" class="button text chip" data-region="${esc(code)}"
+        aria-label="${esc(t('regions.show', {country:name}))}">${esc(name)}</button>` : esc(name);
+      const cells = regionBuckets.map(key => `<td>${fmt(row[key])}</td>`).join('');
+      return `<tr><th scope="row">${button}</th><td>${fmt(row.total)}</td><td>${share(row.total)}</td>${cells}</tr>`;
+    }).join('');
+    table.innerHTML = `<table class="matrix-table" aria-label="${esc(t('results.geoBarTitle'))}">
+      <thead><tr>${headers}</tr></thead><tbody>${lines}</tbody></table>`;
+  };
+  table.onclick = event => {
+    const code = event.target.closest('[data-region]')?.dataset.region;
+    if (code && /^[A-Z]{2}$/.test(code)) selectCountry(code);
+  };
+  order.onchange = render;
+  details.ontoggle = render;
+  render();
+  $('region-save').onclick = () => saveAsFallback(regionCsv(sorted()), 'country-summary.csv');
+}
 
-  stats.innerHTML = sorted.slice(0, 5).map(([c, cnt]) => {
-    const flag = getCountryFlag(c);
-    const pct = (cnt / total * 100).toFixed(0);
-    return `<span class="country-stat-item">${flag} <b>${esc(c)}</b> <em>${pct}%</em></span>`;
-  }).join(' ');
+function regionCsv(rows) {
+  // The download contains aggregate numbers and ISO codes only.
+  const values = rows.map(row => {
+    const code = /^[A-Z]{2}$/.test(row.country) ? row.country : '';
+    const counts = ['total', ...regionBuckets].map(key => Number.isSafeInteger(row[key]) ? row[key] : 0);
+    return [code, ...counts].join(',');
+  });
+  const lines = [['country', 'total', ...regionBuckets].join(','), ...values];
+  return new Blob([lines.join('\r\n') + '\r\n'], {type:'text/csv;charset=utf-8'});
 }
 
 // Defect 23 / R18.  The quick test is a diagnostic probe: it states its volume
@@ -5849,7 +5907,7 @@ function renderResults(data) {
   const copyTitle = esc(t('results.copyProxy') || 'Copy proxy address');
 
   // Country distribution bar
-  renderCountryDistribution(page, (state.export || {}).breakdown);
+  renderCountryDistribution(data);
 
   const rowsContainer = $('result-rows');
   if (!rowsContainer) return;
@@ -6015,54 +6073,85 @@ function renderResults(data) {
 }
 
 let pendingLoadResults = false;
+let resultRevision = 0;
+
+function setResultsLoading(loading) {
+  resultState.loading = loading;
+  const table = $('result-table');
+  if (table) {
+    table.inert = loading;
+    table.setAttribute('aria-busy', String(loading));
+  }
+  for (const id of ['selection-action-bar', 'copy-page', 'country-distribution-card']) {
+    if ($(id)) $(id).inert = loading || !resultData;
+  }
+  if ($('refresh-results')) $('refresh-results').disabled = loading;
+  if ($('prev')) $('prev').disabled = loading || !resultData || offset === 0;
+  if ($('next')) $('next').disabled = loading || offset + 50 >= (resultData?.total || 0);
+}
+
+function scheduleResults() {
+  // A response for the old input can arrive during the debounce interval.
+  ++resultRevision;
+  pendingLoadResults = false;
+  setResultsLoading(true);
+  offset = 0;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadResults, 150);
+}
 
 async function loadResults() {
+  clearTimeout(searchTimer);
+  const revision = ++resultRevision;
   if (resultBusy) {
     pendingLoadResults = true;
     return;
   }
   resultBusy = true;
   pendingLoadResults = false;
-  const refreshBtn = $('refresh-results');
-  if (refreshBtn) refreshBtn.disabled = true;
+  setResultsLoading(true);
   try {
-    const params = resultQuery();
+    const params = {...resultQuery(), regions: '1'};
     const matrix = $('matrix-panel');
     if (matrix && !matrix.classList.contains('hidden')) {
       params.matrix = '1';
       $('matrix-body').textContent = '…';
       $('matrix-note').textContent = '';
     }
-    params.offset = offset;
     let data = await api('/api/results?' + new URLSearchParams(params));
-    if (offset > 0 && offset >= (data.total || 0)) {
-      // The table shrank (new export, filters): fall back to the last page instead of an empty view.
-      offset = Math.max(0, Math.floor(Math.max(0, (data.total || 0) - 1) / 50) * 50);
-      params.offset = offset;
-      data = await api('/api/results?' + new URLSearchParams(params));
+    if (revision !== resultRevision) return;
+    if (params.offset && params.offset >= data.total) {
+      // Only a current response may correct the page. A zero total needs no retry.
+      params.offset = Math.max(0, Math.floor((data.total - 1) / 50) * 50);
+      if (data.total > 0) {
+        data = await api('/api/results?' + new URLSearchParams(params));
+        if (revision !== resultRevision) return;
+      }
     }
+    offset = data.total ? params.offset : 0;
     resultTargets = data.targets || [];
     resultData = {...data, offset};
     resultState.digest = data.scope_digest || '';
     syncSelectionScope(resultState.digest);
     renderViewTabs(data);
-    applyColumns(resultState.columns);
     renderResults(resultData);
-    if (params.matrix && !matrix.classList.contains('hidden') && !pendingLoadResults) renderMatrix(resultData);
-    if ($('prev')) $('prev').disabled = offset === 0;
-    if ($('next')) $('next').disabled = offset + 50 >= (data.total || 0);
+    if (params.matrix && !matrix.classList.contains('hidden')) renderMatrix(resultData);
   } catch (error) {
+    if (revision !== resultRevision) return;
+    resultData = null;
+    resultTargets = [];
+    resultState.digest = '';
+    renderCountryDistribution(null);
+    for (const id of ['result-total', 'page-number', 'result-context', 'matrix-note']) {
+      if ($(id)) $(id).textContent = '';
+    }
     toast(error.message, true);
     renderResultsError(error);
     if ($('matrix-body')) $('matrix-body').textContent = error.message;
-    if (resultData) delete resultData.matrix;
   } finally {
     resultBusy = false;
-    if (refreshBtn) refreshBtn.disabled = false;
-    if (pendingLoadResults) {
-      pendingLoadResults = false;
-      loadResults();
-    }
+    if (pendingLoadResults) loadResults();
+    else if (revision === resultRevision) setResultsLoading(false);
   }
 }
 
@@ -6774,26 +6863,13 @@ if ($('exclude_hosting')) {
 if ($('countries')) {
   $('countries').oninput = () => {
     syncScanToResults('countries');
-    if (currentTab === 'results') {
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => { offset = 0; loadResults(); }, 150);
-    }
+    if (currentTab === 'results') scheduleResults();
   };
 }
 
 let searchTimer;
-if ($('result-search')) {
-  $('result-search').oninput = () => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => { offset = 0; loadResults(); }, 150);
-  };
-}
-if ($('result-country')) {
-  $('result-country').oninput = () => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => { offset = 0; loadResults(); }, 150);
-  };
-}
+if ($('result-search')) $('result-search').oninput = scheduleResults;
+if ($('result-country')) $('result-country').oninput = scheduleResults;
 
 const presets = {
   quick: {attempts:1, timeout:5, connect_timeout:2, workers:256, prefilter:1024, fail_fast:true},
@@ -6941,6 +7017,7 @@ if ($('geo-update')) {
 loadGeo();
 if ($('copy-page')) {
   $('copy-page').onclick = async () => {
+    if (resultState.loading) return;
     const proxies = ((resultData && resultData.rows) || []).map(row => row.proxy);
     if (!proxies.length) { toast(t('toast.copyEmpty'), true); return; }
     try {
@@ -7647,7 +7724,7 @@ function renderViewTabs(data) {
 
 function renderFreshnessBadge(row) {
   const fresh = String(row.freshness || 'fresh');
-  const label = t('view.' + (fresh === 'rejected' ? 'failed' : fresh)) || fresh;
+  const label = t(fresh === 'rejected' ? 'col.rejected' : 'view.' + fresh) || fresh;
   return `<span class="freshness-badge freshness-${esc(fresh)}" title="${esc(t('code.title') + ': ' + (row.admission_reason || 'OK'))}">${esc(label)}</span>`;
 }
 
@@ -7661,6 +7738,7 @@ function renderRowMarks(row) {
 }
 
 async function bulkAction(op, extra={}) {
+  if (resultState.loading || !resultState.digest) return;
   const query = resultQuery();
   const scope = extra.scope || resultState.scope;
   const body = {op, scope, query};

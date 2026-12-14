@@ -5138,7 +5138,7 @@ def listed_counts(db):
         return {}
 
 
-def source_map(db, profile=None):
+def source_map(db, profile=None, *, proxies=None):
     """Return every source key associated with a candidate.
 
     ``candidate_meta.source`` is retained as a first-seen compatibility
@@ -5147,8 +5147,8 @@ def source_map(db, profile=None):
     on collection order.
 
     With ``profile`` only addresses that have a result in that profile are
-    mapped.  A GUI read for one profile does not need the sources of every
-    collected candidate.
+    mapped.  Pass ``proxies`` alone for a page already scoped to a profile:
+    both source tables are indexed by proxy, so no results join is needed.
     """
     result = {}
     if profile is None:
@@ -5161,21 +5161,39 @@ def source_map(db, profile=None):
         seen_sql = ('SELECT s.proxy, s.source FROM results r JOIN candidate_seen s ON s.proxy = r.proxy '
                     'WHERE r.profile = ?')
         params = (profile,)
-    try:
-        for proxy, source in db.execute(meta_sql, params):
-            if source:
-                result.setdefault(proxy, []).append(source)
-    except sqlite3.Error:
-        pass
-    try:
-        for proxy, source in db.execute(seen_sql, params):
-            if not source:
-                continue
-            values = result.setdefault(proxy, [])
-            if source not in values:
-                values.append(source)
-    except sqlite3.Error:
-        pass
+
+    def collect(meta, seen, bindings):
+        try:
+            for proxy, source in db.execute(meta, bindings):
+                if source:
+                    result.setdefault(proxy, []).append(source)
+        except sqlite3.Error:
+            pass
+        try:
+            for proxy, source in db.execute(seen, bindings):
+                if not source:
+                    continue
+                values = result.setdefault(proxy, [])
+                if source not in values:
+                    values.append(source)
+        except sqlite3.Error:
+            pass
+
+    if proxies is None:
+        collect(meta_sql, seen_sql, params)
+    else:
+        addresses = tuple(dict.fromkeys(proxies))
+        if not addresses:
+            return {}
+        # Keep each query below SQLite's historical limit of 999 parameters.
+        for start in range(0, len(addresses), 500):
+            page = addresses[start:start + 500]
+            marks = ','.join('?' * len(page))
+            if profile is None:
+                collect(meta_sql + f' AND proxy IN ({marks})', seen_sql + f' WHERE proxy IN ({marks})', page)
+            else:
+                clause = f' AND r.proxy IN ({marks})'
+                collect(meta_sql + clause, seen_sql + clause, params + page)
     return {proxy: tuple(values) for proxy, values in result.items()}
 
 

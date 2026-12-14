@@ -3037,7 +3037,7 @@ class App:
             return {}
         return cfg if isinstance(cfg, dict) else {}
 
-    def scoped_rows(self, plan, *, limit=None, offset=0, counts=None, include_samples=False):
+    def scoped_rows(self, plan, *, limit=None, offset=0, counts=None, include_samples=False, regions=None):
         """One ordered window and the full matching total, optionally counting every view.
 
         Bulk operations still request the complete scope by omitting the window.
@@ -3047,6 +3047,8 @@ class App:
         if counts is not None:
             counts.clear()
             counts.update(dict.fromkeys(RESULT_VIEWS, 0))
+        if regions is not None:
+            regions.clear()
         if not plan.get('profile') or not plan.get('available'):
             return [], 0, 0, {}
         conn = self.read_connection()
@@ -3061,7 +3063,10 @@ class App:
             provider_of = self.provider_resolver()
             if policy.exclude_hosting:
                 policy = dataclasses.replace(policy, hosting_of=lambda proxy: core.is_hosting(proxy, provider_of))
-            source_keys = self.source_keys(conn, plan['profile']) if limit != 0 else {}
+            # Only recommendation scoring needs sources before the page is known.
+            # Keep full, unbounded operations on the profile query.
+            page_sources = limit is not None and 0 < limit <= PAGE_SIZE_MAX and plan['sort'] != 'recommended'
+            source_keys = self.source_keys(conn, plan['profile']) if limit != 0 and not page_sources else {}
             recommended = None
             if plan['sort'] == 'recommended' and limit != 0:
                 recommended = core.recommender((plan.get('status') or {}).get('source_quality'),
@@ -3073,6 +3078,16 @@ class App:
                 nonlocal seen
                 for row, verdict, bucket in self._result_matches(conn, plan, policy, counts):
                     seen += 1
+                    if regions is not None:
+                        # The active view is already applied, the page is not.
+                        # Keep the original country value for the table itself.
+                        country = row['country'] = core.row_country(row, policy.country_of)
+                        code = self.region_code(country)
+                        if code not in regions:
+                            regions[code] = dict(country=code, total=0, fresh=0, stale=0,
+                                                 failed=0, unknown=0, rejected=0)
+                        regions[code]['total'] += 1
+                        regions[code][bucket] += 1
                     if recommended is not None:
                         row['recommended'] = recommended(row)
                     elif seen <= offset or (stop is not None and seen > stop):
@@ -3093,6 +3108,11 @@ class App:
                 best = (sorted(window, key=rank) if stop is None
                         else heapq.nsmallest(stop, window, key=rank))
                 window = best[offset:]
+            elif page_sources:
+                # Consume the full iterator for view totals. It yields only
+                # the requested window for these SQL-ordered pages.
+                window = list(window)
+                source_keys = self.source_keys(conn, proxies=[item[0].get('proxy', '') for item in window])
 
             entries = (self.annotations.read().get('entries') or {}) if limit != 0 else {}
             matched = []
@@ -3100,9 +3120,10 @@ class App:
                 proxy = summary.get('proxy', '')
                 summary.update(verdict.as_dict())
                 summary['freshness'] = bucket
-                summary['country'] = core.row_country(summary, policy.country_of)
+                if regions is None:
+                    summary['country'] = core.row_country(summary, policy.country_of)
                 summary['exit_country'] = core.exit_country(summary, policy.country_of)
-                summary['source_keys'] = list(source_keys.get(proxy, ()))
+                summary['source_keys'] = list(dict.fromkeys(source_keys.get(proxy, ())))
                 summary['provider'] = provider_of(proxy) if provider_of else None
                 annotation = entries.get(proxy) or {}
                 summary['tags'] = list(annotation.get('tags') or [])
@@ -3154,6 +3175,11 @@ class App:
             if eligible and plan['view'] in ('all', bucket):
                 yield row, verdict, bucket
 
+    @staticmethod
+    def region_code(country):
+        code = country.strip().upper() if isinstance(country, str) and country.isascii() else ''
+        return code if geoip.COUNTRY_CODE.fullmatch(code) else None
+
     def matches_filters(self, plan, row, policy):
         """Filters shared by every freshness view."""
         proxy = row.get('proxy', '')
@@ -3169,14 +3195,15 @@ class App:
         if plan['quick'] == 'http' and core.proxy_protocol(proxy) not in ('http', 'https'):
             return False
         if plan['countries']:
-            country = core.row_country(row, policy.country_of)
-            if country is None or country not in plan['countries']:
+            country = self.region_code(core.row_country(row, policy.country_of))
+            if country not in plan['countries']:
                 return False
+            row['country'] = country
         return True
 
-    def source_keys(self, conn, profile=None):
+    def source_keys(self, conn, profile=None, *, proxies=None):
         try:
-            return core.source_map(conn, profile)
+            return core.source_map(conn, profile, proxies=proxies)
         except sqlite3.Error:
             return {}
 
@@ -3184,7 +3211,10 @@ class App:
         """One page of the current scope, with a digest the client must reuse."""
         plan = self.result_plan(query)
         scope = dict(collection=plan['collection'], measured_collection=plan.get('measured_collection') or '')
+        regions = {} if query.get('regions') == ['1'] else None
         if not plan['profile'] or not plan['available']:
+            if regions is not None:
+                scope['regions'] = []
             return dict(rows=[], total=0, targets=[], profile=plan['profile'], offset=plan['offset'],
                         limit=plan['limit'], view=plan['view'], scope_digest=plan['digest'],
                         generation=plan['generation'], published=plan['published'], **scope,
@@ -3195,7 +3225,10 @@ class App:
         counts = {}
         with_matrix = query.get('matrix') == ['1']
         window, total, _, cfg = self.scoped_rows(plan, offset=plan['offset'], limit=plan['limit'],
-                                                  counts=counts, include_samples=with_matrix)
+                                                  counts=counts, include_samples=with_matrix, regions=regions)
+        if regions is not None:
+            scope['regions'] = sorted(regions.values(),
+                                      key=lambda r: (-r['total'], r['country'] is None, r['country']))
         if with_matrix:
             scope['matrix'] = self._matrix_rows(window)
         targets = [dict(name=item.get('name', ''), url=core.public_url(item['url']))
