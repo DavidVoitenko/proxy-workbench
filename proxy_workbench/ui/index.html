@@ -1722,6 +1722,49 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
 
         <div class="catalog-list" id="collection-list"></div>
 
+        <details class="advanced-accordion" id="collection-comparison">
+          <summary data-tool-destination data-i18n="pair.title">Compare two collections</summary>
+          <div class="accordion-content">
+            <p class="hint" data-i18n="pair.hint">Matches use the saved protocol, address and port. Comparing lists does not change the scan scope.</p>
+            <div class="field-grid" id="pair-lists">
+              <label>
+                <span data-i18n="pair.leftList">Collection A</span>
+                <select id="pair-left"><option value="" data-i18n="col.chooseList">Select a collection</option></select>
+              </label>
+              <button type="button" class="button light chip" id="pair-swap" data-i18n="pair.swap">Swap A and B</button>
+              <label>
+                <span data-i18n="pair.rightList">Collection B</span>
+                <select id="pair-right"><option value="" data-i18n="col.chooseList">Select a collection</option></select>
+              </label>
+            </div>
+            <div class="button-row">
+              <label class="pair-query">
+                <span data-i18n="col.search">Find an address or port</span>
+                <input type="search" id="pair-search" maxlength="128" autocomplete="off" spellcheck="false">
+              </label>
+              <button type="button" class="button light chip" id="pair-reset" data-i18n="col.reset">Clear filters</button>
+              <button type="button" class="button light chip" id="pair-refresh" data-i18n="common.refresh">Refresh</button>
+              <button type="button" class="button light chip" id="pair-save" data-i18n="pair.save" disabled>Save counts as CSV</button>
+            </div>
+            <p id="pair-summary" class="hint"></p>
+            <div class="button-row" id="pair-groups" role="group" aria-label="Membership" data-i18n-aria-label="col.overlap">
+              <button type="button" class="button chip" data-pair-group="all" disabled>All</button>
+              <button type="button" class="button chip" data-pair-group="left" disabled>A only</button>
+              <button type="button" class="button chip" data-pair-group="shared" disabled>Both</button>
+              <button type="button" class="button chip" data-pair-group="right" disabled>B only</button>
+              <button type="button" class="button chip" data-pair-group="different" disabled>Differences</button>
+            </div>
+            <div class="button-row">
+              <button type="button" class="button chip" id="pair-first" data-i18n="col.first" disabled>First</button>
+              <button type="button" class="button chip" id="pair-prev" data-i18n="col.prev" disabled>Previous</button>
+              <span id="pair-page" class="hint" role="status"></span>
+              <button type="button" class="button chip" id="pair-next" data-i18n="col.next" disabled>Next</button>
+              <button type="button" class="button chip" id="pair-last" data-i18n="col.last" disabled>Last</button>
+            </div>
+            <div id="pair-table" class="table-wrap" hidden></div>
+          </div>
+        </details>
+
         <details class="advanced-accordion" id="collection-members-box">
           <summary data-i18n="col.membersTitle">Addresses of the selected collection</summary>
           <label>

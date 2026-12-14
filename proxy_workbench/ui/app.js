@@ -577,6 +577,28 @@ const messages = {
     'svc.ruleLabel': 'Rule: {rule}, minimum {min}',
     'svc.loadFailed': 'The service catalog could not be read',
     // Collections: the scope of a check and of the results view
+    'pair.title': 'Compare two collections',
+    'pair.hint': 'A match requires the same protocol, address and port. Dates use local time. Comparing lists leaves your scan scope unchanged.',
+    'pair.leftList': 'Collection A',
+    'pair.rightList': 'Collection B',
+    'pair.swap': 'Swap A and B',
+    'pair.save': 'Save counts as CSV',
+    'pair.all': 'All',
+    'pair.left': 'A only',
+    'pair.shared': 'Both',
+    'pair.right': 'B only',
+    'pair.different': 'Differences',
+    'pair.summary': 'Full lists · A {a} · B {b} · Shared {shared} of {total} distinct addresses ({ratio})',
+    'pair.empty': 'Both collections are empty.',
+    'pair.emptyGroup': 'No matching addresses in this group.',
+    'pair.range': '{start}–{end} of {matched} in this group · {total} across groups',
+    'pair.open': 'Find {proxy} in {side}',
+    'pair.addedA': 'Added to A',
+    'pair.addedB': 'Added to B',
+    'pair.openIn': 'Find in list',
+    'pair.same': 'Choose a different collection for B.',
+    'pair.choose': 'Choose two collections to see their overlap.',
+    'pair.failed': 'Could not compare these lists. Refresh the collection list and try again.',
     'col.title': 'Collections and the scope of the check',
     'col.lead': 'The public base, the migrated list and your own lists are separate lists. The scope decides which of them a check measures and which rows the results table shows; nothing is ever copied from one list into another.',
     'col.scope': 'Scope of the check',
@@ -2162,6 +2184,28 @@ const messages = {
     'svc.ruleLabel': 'Правило: {rule}, минимум {min}',
     'svc.loadFailed': 'Каталог сервисов не прочитан',
     // Коллекции: область проверки и таблицы результатов
+    'pair.title': 'Сравнить две коллекции',
+    'pair.hint': 'Совпадают протокол, адрес и порт. Даты добавления указаны по местному времени. Сравнение не меняет область проверки.',
+    'pair.leftList': 'Коллекция A',
+    'pair.rightList': 'Коллекция B',
+    'pair.swap': 'Поменять A и B',
+    'pair.save': 'Скачать счётчики в CSV',
+    'pair.all': 'Все',
+    'pair.left': 'Только A',
+    'pair.shared': 'В обеих',
+    'pair.right': 'Только B',
+    'pair.different': 'Различия',
+    'pair.summary': 'Полные списки · A — {a} · B — {b} · Общих адресов {shared} из {total} уникальных ({ratio})',
+    'pair.empty': 'Обе коллекции пусты.',
+    'pair.emptyGroup': 'В этой группе нет подходящих адресов.',
+    'pair.range': '{start}–{end} из {matched} в группе · во всех группах {total}',
+    'pair.open': 'Найти {proxy} в {side}',
+    'pair.addedA': 'Добавлен в A',
+    'pair.addedB': 'Добавлен в B',
+    'pair.openIn': 'Найти в списке',
+    'pair.same': 'Выберите другую коллекцию для B.',
+    'pair.choose': 'Выберите две коллекции, чтобы увидеть совпадения.',
+    'pair.failed': 'Не удалось сравнить списки. Обновите коллекции и повторите попытку.',
     'col.title': 'Коллекции и область проверки',
     'col.lead': 'Публичная база, перенесённый список и ваши собственные списки — это разные списки. Область решает, какой из них измеряет проверка и какие строки показывает таблица результатов; ничего не копируется из одного списка в другой.',
     'col.scope': 'Область проверки',
@@ -10431,6 +10475,192 @@ function setupCatalogListeners() {
 const collectionsState = {items: [], selected: '', detailId: null, memberLimit: 50,
   request: 0, listRequest: 0, timer: null, offset: 0, matched: 0, drafts: new Map()};
 
+const comparisonState = {seq:0, timer:null, group:'all', offset:0, data:null, full:null};
+const pairPages = ['first', 'prev', 'next', 'last'];
+
+function pairCounts(counts) {
+  const {left, shared, right} = counts;
+  return {all:left+shared+right, left, shared, right, different:left+right, a:left+shared, b:right+shared};
+}
+
+function savePairCounts() {
+  const data = comparisonState.data;
+  if (!data) return;
+  const total = pairCounts(data.counts);
+  const filtered = pairCounts(data.filtered);
+  // Only fixed column names and integers. Never write names, searches or addresses.
+  const metrics = {a:'total_a', b:'total_b', left:'only_a', shared:'both', right:'only_b',
+                   different:'differences', all:'unique_total'};
+  const lines = Object.entries(metrics).map(([key, name]) =>
+    [name, Number(total[key]), Number(filtered[key])].join(','));
+  const csv = ['membership,all_addresses,search_matches', ...lines].join('\r\n') + '\r\n';
+  return saveAsFallback(new Blob([csv], {type:'text/csv;charset=utf-8'}), 'collection-comparison.csv');
+}
+
+function renderPair(data, message = '') {
+  comparisonState.data = data;
+  const table = $('pair-table');
+  const page = $('pair-page');
+  const groups = $('pair-groups');
+  const filtered = data && pairCounts(data.filtered);
+  const total = data && pairCounts(data.counts);
+  const left = $('pair-left').value, right = $('pair-right').value;
+  $('pair-swap').disabled = !left || !right || left === right;
+  $('pair-save').disabled = !data;
+  for (const id of pairPages) {
+    $('pair-' + id).disabled = !data || (['first', 'prev'].includes(id)
+      ? data.offset === 0 : data.offset + data.limit >= data.matched);
+  }
+  groups.querySelectorAll('[data-pair-group]').forEach(button => {
+    const group = button.dataset.pairGroup;
+    const active = group === comparisonState.group;
+    button.setAttribute('aria-pressed', String(active));
+    button.disabled = !data;
+    button.textContent = t('pair.' + group) + (data ? ' · ' + fmt(filtered[group]) : '');
+  });
+  const ratio = total?.all ? new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:1})
+    .format(total.shared / total.all) : '—';
+  $('pair-summary').textContent = data ? t('pair.summary', {
+    a:fmt(total.a), b:fmt(total.b), shared:fmt(total.shared), total:fmt(total.all), ratio
+  }) : '';
+  table.hidden = !data?.rows.length;
+  table.innerHTML = '';
+  if (!data || !data.rows.length) {
+    page.textContent = message || t(!total.all ? 'pair.empty' : !filtered.all ? 'col.noMatches' : 'pair.emptyGroup');
+    return;
+  }
+  page.textContent = t('pair.range', {start:fmt(data.offset + 1), end:fmt(data.offset + data.rows.length),
+    matched:fmt(data.matched), total:fmt(filtered.all)});
+  const time = new Intl.DateTimeFormat(lang, {dateStyle:'medium',timeStyle:'short'});
+  const date = stamp => Number.isFinite(stamp) && stamp > 0 && stamp < 8640000000000
+    ? time.format(stamp * 1000) : '—';
+  const lines = data.rows.map((row,index) => {
+    const open = side => row.proxy.length <= 128 ? `<button class="button text chip" type="button"
+      data-open-side="${side}" data-open-index="${index}" aria-label="${esc(t('pair.open', {side, proxy:row.proxy}))}">${side}</button>` : '';
+    return `<tr><td><code>${esc(row.proxy)}</code></td><td>${esc(t('pair.' + row.group))}</td>
+      <td>${esc(date(row.left_added_at))}</td><td>${esc(date(row.right_added_at))}</td>
+      <td>${row.group === 'right' ? '' : open('A')}${row.group === 'left' ? '' : open('B')}</td></tr>`;
+  }).join('');
+  const headers = ['col.proxy', 'col.overlap', 'pair.addedA', 'pair.addedB', 'pair.openIn'];
+  table.innerHTML = `<table class="matrix-table" aria-label="${esc(t('pair.title'))}"><thead><tr>${
+    headers.map(key => `<th scope="col">${esc(t(key))}</th>`).join('')
+  }</tr></thead><tbody>${lines}</tbody></table>`;
+  table.scrollTop = 0;
+  table.querySelectorAll('[data-open-side]').forEach(button => {
+    button.onclick = () => {
+      if (data !== comparisonState.data) return;
+      const row = data.rows[Number(button.dataset.openIndex)];
+      const target = button.dataset.openSide === 'A' ? data.left : data.right;
+      $('collection-members-box').open = true;
+      loadCollectionMembers(target, 0, row.proxy);
+      $('collection-search').focus();
+    };
+  });
+}
+
+async function loadPair(offset = 0, reuse = false) {
+  const state = comparisonState;
+  const seq = ++state.seq;
+  clearTimeout(state.timer);
+  const panel = $('collection-comparison');
+  const left = $('pair-left').value, right = $('pair-right').value;
+  const q = $('pair-search').value.trim();
+  const limit = collectionsState.memberLimit;
+  const group = state.group;
+  if (!reuse) state.full = null;
+  if (!panel.open) return;
+  if (!left || !right || left === right) {
+    renderPair(null, t(left && left === right ? 'pair.same' : 'pair.choose'));
+    return;
+  }
+  const key = JSON.stringify([left, right, q]);
+  // Once the complete comparison fits in one page, changing groups is local.
+  if (state.full?.key === key) {
+    const full = state.full.data;
+    const rows = full.rows.filter(item => group === 'all' || (group === 'different'
+      ? item.group !== 'shared' : item.group === group));
+    state.offset = 0;
+    renderPair({...full, group, rows, matched:rows.length, offset:0});
+    return;
+  }
+  renderPair(null, '…');
+  try {
+    const params = new URLSearchParams({left, right, q, group, offset, limit});
+    const data = await api('/api/collections/compare?' + params);
+    if (seq !== state.seq || !panel.open) return;
+    if (data.left !== left || data.right !== right || data.group !== group) throw new Error();
+    state.offset = data.offset;
+    if (group === 'all' && data.offset === 0 && data.rows.length === data.matched) state.full = {key, data};
+    renderPair(data);
+  } catch {
+    if (seq === state.seq && panel.open) renderPair(null, t('pair.failed'));
+  }
+}
+
+function updatePairLists(active, preferred) {
+  const panel = $('collection-comparison');
+  if (!panel) return;
+  for (const id of ['pair-left', 'pair-right']) {
+    const current = $(id).value || (id === 'pair-left' && !panel.open ? preferred : '');
+    fillCollectionSelect(id, active, active.some(item => item.id === current) ? current : '');
+  }
+  if (panel.open) loadPair(comparisonState.offset);
+}
+
+function setupCollectionComparison() {
+  const panel = $('collection-comparison');
+  if (!panel) return;
+  const left = $('pair-left'), right = $('pair-right'), search = $('pair-search');
+  const state = comparisonState;
+  const reset = () => {
+    state.offset = 0;
+    state.group = 'all';
+    search.value = '';
+    return loadPair();
+  };
+  panel.ontoggle = () => {
+    if (!panel.open) {
+      ++state.seq;
+      clearTimeout(state.timer);
+      state.full = state.data = null;
+      $('pair-table').innerHTML = '';
+      return;
+    }
+    return loadPair(state.offset);
+  };
+  left.onchange = right.onchange = reset;
+  $('pair-reset').onclick = reset;
+  $('pair-refresh').onclick = () => loadPair(state.offset);
+  $('pair-save').onclick = savePairCounts;
+  $('pair-swap').onclick = () => {
+    [left.value, right.value] = [right.value, left.value];
+    return loadPair();
+  };
+  search.oninput = () => {
+    clearTimeout(state.timer);
+    ++state.seq;
+    state.full = null;
+    renderPair(null, '…');
+    state.timer = setTimeout(() => loadPair(), 200);
+  };
+  $('pair-groups').querySelectorAll('[data-pair-group]').forEach(button => {
+    button.onclick = () => {
+      if (button.disabled || state.group === button.dataset.pairGroup) return;
+      state.group = button.dataset.pairGroup;
+      return loadPair(0, true);
+    };
+  });
+  for (const id of pairPages) {
+    const button = $('pair-' + id);
+    button.onclick = () => {
+      const data = state.data;
+      if (!data || button.disabled) return;
+      const last = Math.floor(Math.max(0, data.matched-1) / data.limit) * data.limit;
+      return loadPair({first:0, prev:data.offset-data.limit, next:data.offset+data.limit, last}[id]);
+    };
+  }
+}
+
 function collectionSize(count) {
   const forms = {ru: {one: 'адрес', few: 'адреса'}, uk: {one: 'адреса', few: 'адреси'}, en: {one: 'address'}};
   const noun = forms[lang]?.[new Intl.PluralRules(lang).select(count)] || t('col.members');
@@ -10532,6 +10762,7 @@ function renderCollections(view, memberId = collectionsState.detailId) {
   const target = memberId || $('collection-scope')?.value || '';
   const shown = active.some(item => item.id === target) ? target : '';
   fillCollectionSelect('collection-browse', active, shown);
+  updatePairLists(active, shown);
   if (memberId || collectionsState.detailId || $('collection-members-box')?.open) loadCollectionMembers(shown);
 }
 
@@ -10580,7 +10811,7 @@ function setCollectionBusy(busy) {
   }
 }
 
-async function loadCollectionMembers(collectionId, at = collectionsState.offset) {
+async function loadCollectionMembers(collectionId, at = collectionsState.offset, address = '') {
   const box = $('collection-members');
   if (!box) return;
   const page = $('collection-page');
@@ -10601,6 +10832,10 @@ async function loadCollectionMembers(collectionId, at = collectionsState.offset)
     if ($('collection-add-result')) $('collection-add-result').textContent = '';
     collectionsState.detailId = collectionId;
     at = 0;
+  }
+  if (address) {
+    if (search) search.value = address;
+    if (overlap) overlap.value = 'all';
   }
   if (browse) browse.value = collectionId || '';
   if ($('collection-input')) $('collection-input').disabled = !collectionId;
@@ -10665,6 +10900,7 @@ async function removeCollectionMember(collectionId, proxy) {
 }
 
 function setupCollectionListeners() {
+  setupCollectionComparison();
   const refresh = $('col-refresh');
   if (refresh) refresh.onclick = () => loadCollections();
 

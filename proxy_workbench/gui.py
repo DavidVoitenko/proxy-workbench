@@ -2495,6 +2495,79 @@ class App:
             raise ValueError(f'Коллекция не найдена: {wanted}')
         return wanted
 
+    def compare_collections(self, query):
+        """Compare two explicit memberships in one read-only SQLite snapshot."""
+        allowed = {'left', 'right', 'group', 'q', 'limit', 'offset'}
+        if query.keys() - allowed or any(len(values) != 1 for values in query.values()):
+            raise ValueError('Укажите только допустимые параметры сравнения, каждый один раз.')
+        params = {key: values[0] for key, values in query.items()}
+        left, right = params.get('left', '').strip(), params.get('right', '').strip()
+        if not left or not right or left == right:
+            raise ValueError('Выберите две разные коллекции.')
+        group = params.get('group', 'all')
+        buckets = ('left', 'shared', 'right')
+        if group not in (*buckets, 'all', 'different'):
+            raise ValueError('Неизвестная группа сравнения.')
+        search = params.get('q', '').strip()
+        if len(search) > 128:
+            raise ValueError('Поиск по адресам ограничен 128 символами.')
+        limit, offset = params.get('limit', str(PAGE_SIZE)), params.get('offset', '0')
+        if not re.fullmatch(r'[0-9]+', limit) or not re.fullmatch(r'[0-9]+', offset):
+            raise ValueError('Укажите целые неотрицательные размер страницы и смещение.')
+        limit, offset = int(limit), int(offset)
+        if not 1 <= limit <= PAGE_SIZE_MAX:
+            raise ValueError(f'Размер страницы должен быть от 1 до {PAGE_SIZE_MAX}.')
+
+        # Two indexed membership ranges. Test the opposite endpoint id rather
+        # than added_at, which can be NULL even for a present member.
+        pair = """
+            WITH pair(endpoint_id, bucket, left_added_at, right_added_at) AS (
+                SELECT a.endpoint_id, CASE WHEN b.endpoint_id IS NULL THEN 'left' ELSE 'shared' END,
+                       a.added_at, b.added_at
+                FROM membership a LEFT JOIN membership b
+                  ON b.collection_id=:right AND b.endpoint_id=a.endpoint_id
+                WHERE a.collection_id=:left
+                UNION ALL
+                SELECT b.endpoint_id, 'right', NULL, b.added_at
+                FROM membership b
+                WHERE b.collection_id=:right AND NOT EXISTS (
+                    SELECT 1 FROM membership a
+                    WHERE a.collection_id=:left AND a.endpoint_id=b.endpoint_id
+                )
+            )
+        """
+        source = ' FROM pair p JOIN endpoints e ON e.id=p.endpoint_id '
+        match = 'instr(lower(e.canonical), lower(:q)) > 0' if search else '1'
+        args = dict(left=left, right=right, group=group, q=search)
+        missing = 'Выбранная коллекция отсутствует или архивирована.'
+        conn = self.read_connection()
+        if conn is None:
+            raise ValueError(missing)
+        with closing(conn):
+            active = conn.execute('SELECT COUNT(*) FROM collections WHERE archived_at IS NULL '
+                                  'AND id IN (:left, :right)', args).fetchone()[0]
+            if active != 2:
+                raise ValueError(missing)
+            counts, filtered = dict.fromkeys(buckets, 0), dict.fromkeys(buckets, 0)
+            totals = pair + 'SELECT bucket, COUNT(*), SUM(' + match + ')' + source + 'GROUP BY bucket'
+            for bucket, total, found in conn.execute(totals, args):
+                counts[bucket], filtered[bucket] = total, found
+            if group == 'all':
+                matched = sum(filtered.values())
+            elif group == 'different':
+                matched = filtered['left'] + filtered['right']
+            else:
+                matched = filtered[group]
+            if offset >= matched:
+                offset = max(0, matched - 1) // limit * limit
+            page = pair + 'SELECT e.canonical, bucket, left_added_at, right_added_at' + source + """
+                WHERE (:group='all' OR bucket=:group OR (:group='different' AND bucket<>'shared'))
+                AND """ + match + ' ORDER BY e.canonical LIMIT :limit OFFSET :offset'
+            rows = [dict(proxy=canonical, group=bucket, left_added_at=a, right_added_at=b)
+                    for canonical, bucket, a, b in conn.execute(page, dict(args, limit=limit, offset=offset))]
+        return dict(left=left, right=right, group=group, counts=counts, filtered=filtered,
+                    matched=matched, offset=offset, limit=limit, rows=rows)
+
     def collection_members(self, payload):
         """Page the addresses first, then attach every collection of each address.
 
@@ -6384,6 +6457,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.source_view(query))
             if path.path == '/api/collections':
                 return self.respond(200, self.app.collections(query))
+            if path.path == '/api/collections/compare':
+                options = parse_qs(path.query, keep_blank_values=True)
+                return self.respond(200, self.app.compare_collections(options))
             if path.path == '/api/collections/members':
                 options = parse_qs(path.query, keep_blank_values=True)
                 if any(len(options.get(key, ())) > 1 for key in ('limit', 'offset', 'q', 'overlap')):

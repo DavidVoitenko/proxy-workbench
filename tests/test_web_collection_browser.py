@@ -321,3 +321,21 @@ await request('other').answer(2);
 assert.equal(input.value, '192.0.2.20:1080');
 assert.equal(scope.value, 'saved-scope');
 """)
+
+    def test_open_compared_member_preserves_other_list_draft_and_scope(self):
+        self.run_js("""
+loadCollectionMembers('first');
+await request('first').answer(2);
+input.value = '192.0.2.10:1080';
+overlap.value = 'unique';
+const address='http://[2001:db8::1]:8000';
+loadCollectionMembers('second',0,address);
+await request('second',0,address).answer(54,1);
+assert.equal(search.value,address);
+assert.equal(overlap.value,'all');
+assert.equal(input.value,'');
+assert.equal(scope.value,'saved-scope');
+loadCollectionMembers('first');
+await request('first').answer(2);
+assert.equal(input.value,'192.0.2.10:1080');
+""")
