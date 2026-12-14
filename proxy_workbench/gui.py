@@ -3427,7 +3427,7 @@ class App:
                 nonlocal seen
                 matches = self._result_matches(conn, plan, policy, counts, filter_stats,
                                                detail_tokens=detail_tokens and not current_file, keep_rowids=defer_rows,
-                                               diagnostics=diagnostics)
+                                               diagnostics=diagnostics, summary_only=not include_samples)
                 for row, verdict, bucket in matches:
                     if current_file or file_info is not None:
                         allowed = verdict.admitted and row.get('proxy') in plan['snapshot'].admitted
@@ -3615,7 +3615,7 @@ class App:
 
     def _result_matches(self, conn, plan, policy, counts, filter_stats=None, *,
                         now=None, excluded=None, ordered=True, detail_tokens=False, keep_rowids=False,
-                        diagnostics=None):
+                        diagnostics=None, summary_only=False):
         """Classify once, counting across tabs before applying the active view."""
         status = plan.get('status') or {}
         scope, access = self.snapshot_scope(status), self.snapshot_access()
@@ -3658,7 +3658,10 @@ class App:
         # sees a row. Leave an invalid payload as NULL so its key can still
         # be checked against the publication, collection and exclusions.
         value = 'results.payload'
-        if search or sql_order or plan['view'] == FRESHNESS_FRESH:
+        # Page tokens for legacy views hash the full payload in this loop.
+        # A modern table signs the winners later, against their original bytes.
+        omit_samples = summary_only and not search and (by_rowid or not detail_tokens)
+        if omit_samples or search or sql_order or plan['view'] == FRESHNESS_FRESH:
             value = 'CASE WHEN json_valid(results.payload) THEN results.payload END'
         source = f'SELECT results.proxy, {locator} AS locator, {value} AS payload FROM results '
         if collection and 'endpoint_id' in schema.columns(conn, 'results'):
@@ -3677,11 +3680,18 @@ class App:
         # Keep SQLite from flattening the subquery and repeating json_valid
         # for each sort key and filter. Decode the bytes per row so invalid
         # UTF-8 inside a stored JSON string cannot abort the SQLite iterator.
-        sql = (f'SELECT CAST(payload AS BLOB), {eligibility_sql}, proxy, locator, {identity} '
+        # Skip constructing the complete attempt tree for every candidate.
+        # For short records a second SQLite projection costs more than it saves.
+        # Retain the raw bytes to detect invalid UTF-8 even in omitted samples.
+        summary = 'NULL'
+        if omit_samples:
+            summary = ("CASE WHEN length(CAST(payload AS BLOB)) >= 1024 "
+                       "THEN CAST(json_remove(payload,'$.samples') AS BLOB) END")
+        sql = (f'SELECT CAST(payload AS BLOB), {summary}, {eligibility_sql}, proxy, locator, {identity} '
                f'FROM ({source} LIMIT -1 OFFSET 0)')
         if sql_order:
             sql += ' ORDER BY ' + plan['order']
-        for raw, eligible, proxy, rowid, same_proxy in conn.execute(sql, params):
+        for raw, short, eligible, proxy, rowid, same_proxy in conn.execute(sql, params):
             if not eligible and counts is None:
                 continue
             if plan['visible'] is not None and proxy not in plan['visible']:
@@ -3697,7 +3707,8 @@ class App:
                         and payload.count('"proxy"') == 1 and '\\u' not in payload and '\0' not in payload):
                     row = {'proxy': proxy}
                 else:
-                    row = _decode_measurement(payload) if payload is not None else None
+                    content = short if short and '\0' not in payload else payload
+                    row = _decode_measurement(content) if content is not None else None
             except (TypeError, ValueError, RecursionError):
                 row = None
             if (not isinstance(row, dict) or not isinstance(proxy, str) or not proxy.strip()

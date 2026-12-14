@@ -205,6 +205,79 @@ class RecommendationTests(unittest.TestCase):
         for sort in gui.RESULT_ORDERS.keys() - {'recommended'}:
             self.assertTrue(all('recommendation' not in row for row in self.page(sort=sort)['rows']))
 
+    def test_plain_and_matrix_pages_sign_the_same_complete_measurement(self):
+        self.start(8, revisions=True)
+        saved = self.rows[-2]
+        samples = [dict(target=i % 2, attempt=i // 2 + 1, ok=True, status=200, elapsed_ms=i + 1,
+                        bytes=1200, detail='PRIVATE-attempt }], "samples": [' + 'тест' * 40)
+                   for i in range(200)]
+        saved.update(samples=samples, requests=len(samples), successes=len(samples))
+
+        def store():
+            with closing(sqlite3.connect(self.path)) as conn, conn:
+                conn.execute('UPDATE results SET payload=? WHERE profile=? AND proxy=? AND access_revision=?',
+                             (json.dumps(saved, ensure_ascii=False), ws.profile_id(),
+                              saved['proxy'], saved['access_revision']))
+
+        def detail(token, status=200):
+            response = self.client.post('/api/result-detail', json=dict(
+                proxy=saved['proxy'], detail_token=token, query=self.query))
+            self.assertEqual(response.status_code, status)
+            return response.json()
+
+        def pages(sort, view):
+            options = dict(sort=sort, view=view, detail_tokens=1, explain=1, regions=1)
+            plain = self.page(**options)
+            expanded = self.page(**options, matrix=1)
+            matrix = expanded.pop('matrix')
+            self.assertEqual(plain, expanded)
+            self.assertTrue(all('samples' not in row for row in plain['rows']))
+            index = next(i for i, row in enumerate(plain['rows'])
+                         if row['proxy'] == saved['proxy'] and row['access_revision'] == saved['access_revision'])
+            self.assertEqual(len(matrix[index]['cells']), len(samples))
+            return plain['rows'][index].pop('detail_token'), plain
+
+        store()
+        token, before = pages('recommended', 'all')
+        self.assertEqual(pages('speed', 'fresh')[0], token)
+        self.assertEqual(detail(token)['samples'], samples)
+
+        # A change invisible in both the table and matrix still invalidates the signed row.
+        samples[-1]['bytes'] += 1
+        store()
+        self.assertEqual(detail(token, 409)['code'], 'measurement_changed')
+        new_token, after = pages('recommended', 'all')
+        self.assertNotEqual(token, new_token)
+        self.assertEqual(before, after)
+        self.assertEqual(detail(new_token)['samples'], samples)
+
+    def test_large_attempts_are_not_decoded_for_summary_but_bad_bytes_still_count(self):
+        self.start(8)
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            for i, row in enumerate(self.rows):
+                samples = [dict(target=0, attempt=1, ok=True, status=200, detail='sample-' + 'x' * 4096)]
+                payload = json.dumps(dict(row, samples=samples)).encode()
+                if i == 0:
+                    payload = payload.replace(b'sample-', b'sample-\xff')
+                conn.execute('UPDATE results SET payload=CAST(? AS TEXT) WHERE profile=? AND proxy=?',
+                             (payload, ws.profile_id(), row['proxy']))
+        loads = gui._decode_measurement
+        decoded = []
+
+        def watch(raw):
+            row = loads(raw)
+            decoded.append('samples' in row)
+            return row
+
+        with patch.object(gui, '_decode_measurement', side_effect=watch):
+            summary = self.page(sort='recommended', view='all', detail_tokens=1)
+            self.assertTrue(decoded)
+            self.assertFalse(any(decoded))
+        expanded = self.page(sort='recommended', view='all', detail_tokens=1, matrix=1)
+        self.assertEqual(len(expanded.pop('matrix')), 7)
+        self.assertEqual(summary, expanded)
+        self.assertEqual(summary['skipped_invalid'], 1)
+
     def test_deep_browser_pages_match_full_ranking_and_open_the_exact_measurements(self):
         self.start(3100, revisions=True)
         # Put both revisions of the same address at the start of the zero-score
