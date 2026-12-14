@@ -83,8 +83,44 @@ async function preview(snapshot) {
 @unittest.skipUnless(shutil.which('node'), 'node is required for the UI tests')
 class ShareReportTests(unittest.TestCase):
     def run_js(self, checks):
-        node_ok(DOM + SCRIPT.read_text(encoding='utf-8') + CONTROLS +
+        history_script = SCRIPT.with_name('quality-report.js').read_text(encoding='utf-8')
+        node_ok(DOM + history_script + '\n' + SCRIPT.read_text(encoding='utf-8') + CONTROLS +
                 '\n(async () => {\n' + checks + '\n})().catch(err => {console.error(err); process.exitCode = 1;});')
+
+    def test_history_preview_freezes_aggregates_and_keeps_snapshot_report_separate(self):
+        self.run_js(r"""
+            const data = {days: 7, start: 1700000000, end: 1700604800, interval: 86400,
+              totals: {checks: 8, passed: 6, failed: 2, unique: 4, latency_count: 6,
+                       median_ms: 99, p95_ms: 500}, failures: {timeout: 2}, buckets: [],
+              profile: 'CANARY', targets: current.targets, network_id: 'CANARY'};
+            previewQualityHistory(data);
+            assert.equal(dialog.open, true);
+            assert.match(el('title').textContent, /Quality over time/);
+            const html = frame.srcdoc;
+            assert.match(html, /75%/);
+            assert.doesNotMatch(html, /CANARY|<script|https?:/);
+            frame.emit('load');
+            el('print').click();
+            assert.equal(printed, 1);
+            publish({...current, generation:'.generation-next0000'});
+            assert.doesNotMatch(el('status').textContent, /publication changed/);
+            el('save').click();
+            assert.equal(download, 'quality-history.html');
+            assert.equal(blob.html, html);
+            assert.deepEqual(calls, []);
+            lang = 'ru';
+            document.emit('pwb:language');
+            assert.match(el('title').textContent, /Отчёт о динамике качества/);
+            assert.match(frame.srcdoc, /Динамика качества проверок/);
+            el('close').click();
+            assert.equal(frame.srcdoc, undefined);
+            lang = 'en';
+            await preview();
+            assert.equal(el('title').textContent, 'Check report');
+            el('save').click();
+            assert.equal(download, 'check-report.html');
+            assert.notEqual(blob.html, html);
+        """)
 
     def test_only_published_snapshots_can_be_previewed(self):
         self.run_js("""

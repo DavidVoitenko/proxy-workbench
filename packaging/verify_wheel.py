@@ -21,7 +21,7 @@ def verify(path):
         for name in ('demo.html', 'demo.js', 'demo.css'):
             if not wheel.read(f'proxy_workbench/demo/{name}'):
                 raise ValueError(f'demo/{name} is empty')
-        for filename in ('index.html', 'app.js', 'style.css', 'start-guide.js', 'quality.js',
+        for filename in ('index.html', 'app.js', 'style.css', 'start-guide.js', 'quality-report.js', 'quality.js',
                          'compare.js', 'share-report.js', 'alerts.js'):
             if not wheel.read(f'proxy_workbench/ui/{filename}'):
                 raise ValueError(f'ui/{filename} is empty')

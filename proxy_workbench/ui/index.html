@@ -9,9 +9,10 @@
   <link rel="stylesheet" href="/style.css?v=__STYLE_V__">
   <script src="/app.js?v=__JS_V__" defer></script>
   <script src="/start-guide.js" defer></script>
+  <script src="/quality-report.js" defer></script>
+  <script src="/share-report.js" defer></script>
   <script src="/quality.js" defer></script>
   <script src="/compare.js" defer></script>
-  <script src="/share-report.js" defer></script>
   <script src="/alerts.js" defer></script>
 
 
@@ -1044,7 +1045,9 @@
         <div class="matrix-head">
           <strong data-i18n="results.matrix">Targets matrix</strong>
           <span class="matrix-note" id="matrix-note"></span>
-          <small data-i18n="results.matrixHint">One row per proxy, one column per checked service.</small>
+          <label class="check-label"><input id="matrix-issues" type="checkbox">
+            <span data-i18n="results.matrixIssues">Only failures or missing checks</span></label>
+          <small data-i18n="results.matrixHint">Current page. Successful attempts / total attempts and median successful latency.</small>
           <button type="button" class="button text chip" id="matrix-close" data-i18n="results.matrixClose">Close matrix</button>
         </div>
         <div class="table-wrap matrix-wrap" id="matrix-body"></div>

@@ -5278,6 +5278,10 @@ tbody tr:hover td.td-num {
   margin-bottom: 10px;
   padding-bottom: 10px;
 }
+#compare-controls[hidden], #compare-scroll[hidden] { display: none !important; }
+#compare-controls { align-items: center; gap: 12px; }
+#compare-controls label[for="compare-baseline"] { flex: 1 1 260px; min-width: 0; }
+#compare-baseline { max-width: 100%; }
 #compare-status { margin: 0; }
 #compare-scroll {
   overflow: auto;
@@ -8538,6 +8542,12 @@ td.empty {
 .matrix-cell {
   text-align: center;
 }
+
+#matrix-body .matrix-cell.mixed { color: var(--amber); }
+#matrix-body th[scope="row"] { position: static; font-weight: normal; }
+#matrix-body .matrix-cell { font-variant-numeric: tabular-nums; }
+#matrix-body { max-height: 55vh; overflow: auto; }
+#matrix-panel .matrix-head { flex-wrap: wrap; }
 
 .matrix-cell.ok {
   color: var(--teal);

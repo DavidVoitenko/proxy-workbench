@@ -860,7 +860,9 @@ const messages = {
     'results.columns': 'Columns',
     'results.columnsSaved': 'Columns saved',
     'results.matrix': 'Targets matrix',
-    'results.matrixHint': 'One row per proxy, one column per checked service.',
+    'results.matrixHint': 'Current page. Each cell shows successful attempts / total attempts and median latency for successful attempts.',
+    'results.matrixIssues': 'Only failures or missing checks',
+    'results.matrixClear': 'Every service passed every recorded attempt on this page.',
     'results.matrixClose': 'Close matrix',
     'results.tag': 'Tag',
     'results.untag': 'Remove tag',
@@ -2266,7 +2268,9 @@ const messages = {
     'results.columns': 'Колонки',
     'results.columnsSaved': 'Колонки сохранены',
     'results.matrix': 'Матрица целей',
-    'results.matrixHint': 'Строка — прокси, столбец — проверенный сервис.',
+    'results.matrixHint': 'Текущая страница. В ячейке показаны успешные попытки из общего числа и медиана задержки успешных ответов.',
+    'results.matrixIssues': 'Только со сбоями или без замеров',
+    'results.matrixClear': 'На этой странице все записанные попытки по каждому сервису успешны.',
     'results.matrixClose': 'Закрыть матрицу',
     'results.tag': 'Тег',
     'results.untag': 'Снять тег',
@@ -2909,6 +2913,7 @@ function repaintLanguage() {
   try { renderLiveFeedItems(); } catch (e) { console.error(e); }
   if (resultData) { try { renderResults(resultData); } catch (e) { console.error(e); } }
   if (detailRow) { try { renderDetails(detailRow); } catch (e) { console.error(e); } }
+  if (resultData?.matrix && !resultBusy && !$('matrix-panel')?.classList.contains('hidden')) renderMatrix(resultData);
   document.dispatchEvent?.(new Event('pwb:language'));
 }
 
@@ -5992,6 +5997,12 @@ async function loadResults() {
   if (refreshBtn) refreshBtn.disabled = true;
   try {
     const params = resultQuery();
+    const matrix = $('matrix-panel');
+    if (matrix && !matrix.classList.contains('hidden')) {
+      params.matrix = '1';
+      $('matrix-body').textContent = '…';
+      $('matrix-note').textContent = '';
+    }
     params.offset = offset;
     let data = await api('/api/results?' + new URLSearchParams(params));
     if (offset > 0 && offset >= (data.total || 0)) {
@@ -6007,11 +6018,14 @@ async function loadResults() {
     renderViewTabs(data);
     applyColumns(resultState.columns);
     renderResults(resultData);
+    if (params.matrix && !matrix.classList.contains('hidden') && !pendingLoadResults) renderMatrix(resultData);
     if ($('prev')) $('prev').disabled = offset === 0;
     if ($('next')) $('next').disabled = offset + 50 >= (data.total || 0);
   } catch (error) {
     toast(error.message, true);
     renderResultsError(error);
+    if ($('matrix-body')) $('matrix-body').textContent = error.message;
+    if (resultData) delete resultData.matrix;
   } finally {
     resultBusy = false;
     if (refreshBtn) refreshBtn.disabled = false;
@@ -7703,41 +7717,57 @@ function pushHistory(entry) {
 async function loadMatrix() {
   const panel = $('matrix-panel');
   if (!panel) return;
-  try {
-    const data = await api('/api/results/matrix?' + new URLSearchParams(resultQuery()));
-    renderMatrix(data);
-    panel.classList.remove('hidden');
-  } catch (error) {
-    toast(error.message, true);
-  }
+  panel.classList.remove('hidden');
+  await loadResults();
+  if (!panel.classList.contains('hidden')) panel.scrollIntoView({block: 'nearest'});
 }
 
 function renderMatrix(data) {
   const body = $('matrix-body');
   if (!body) return;
-  const targets = (data && data.targets) || [];
-  const rows = (data && data.rows) || [];
-  if (!targets.length || !rows.length) {
-    body.innerHTML = `<div class="matrix-empty">${esc(t('results.noneMatching'))}</div>`;
+  const targets = data?.targets || [];
+  const page = data?.matrix || [];
+  const issuesOnly = $('matrix-issues')?.checked;
+  const totals = targets.map(() => ({passed: 0, count: 0}));
+  const lines = [];
+  for (const row of page) {
+    const groups = targets.map(() => []);
+    for (const cell of row.cells) {
+      if (Number.isInteger(cell.target) && groups[cell.target]) groups[cell.target].push(cell);
+    }
+    if (issuesOnly && groups.every(list => list.length && list.every(c => c.ok))) continue;
+    const cells = groups.map((list, i) => {
+      if (!list.length) return '<td class="matrix-cell unknown">—</td>';
+      const success = list.filter(c => c.ok);
+      totals[i].passed += success.length;
+      totals[i].count += list.length;
+      const times = success.map(c => c.ms).filter(n => Number.isFinite(n) && n >= 0).sort((a,b) => a-b);
+      const mid = Math.floor(times.length / 2);
+      const median = times.length % 2 ? times[mid] : times.length ? (times[mid-1] + times[mid]) / 2 : null;
+      const tone = success.length === list.length ? 'ok' : !success.length ? 'fail' : 'mixed';
+      const ratio = fmt(success.length) + '/' + fmt(list.length);
+      const label = t('details.passedRatio', {passed: fmt(success.length), total: fmt(list.length)});
+      const delay = median == null ? '' : ' · ' + ms(fmt(median));
+      return `<td class="matrix-cell ${tone}" title="${esc(label + delay)}">${ratio}${esc(delay)}</td>`;
+    }).join('');
+    const reliability = Number.isFinite(row.reliability) ? Math.round(row.reliability * 100) + '%' : '—';
+    lines.push(`<tr><th scope="row" class="matrix-proxy">${esc(row.proxy)}</th>${cells}<td>${esc(reliability)}</td></tr>`);
+  }
+  const note = $('matrix-note');
+  if (note) note.textContent = fmt(lines.length) + ' / ' + fmt(page.length);
+  if (!targets.length || !lines.length) {
+    const key = issuesOnly && page.length && targets.length ? 'results.matrixClear' : 'results.noneMatching';
+    body.innerHTML = `<div class="matrix-empty">${esc(t(key))}</div>`;
     return;
   }
-  const head = `<tr><th>${esc(t('col.proxy'))}</th>${targets.map(target => `<th title="${esc(target.url)}">${esc(target.name || target.url)}</th>`).join('')}<th>${esc(t('col.success'))}</th></tr>`;
-  const bodyRows = rows.map(row => {
-    const byTarget = {};
-    (row.cells || []).forEach(cell => { byTarget[cell.target] = cell; });
-    const cells = targets.map((_, index) => {
-      const cell = byTarget[index];
-      if (!cell) return '<td class="matrix-cell unknown">—</td>';
-      const tone = cell.ok ? 'ok' : (cell.error ? 'fail' : 'pending');
-      const title = cell.error ? String(cell.error) : (cell.ms !== undefined && cell.ms !== null ? `${cell.ms} ms` : '');
-      return `<td class="matrix-cell ${tone}" title="${esc(title)}">${cell.ok ? '✓' : (cell.error ? '✕' : '·')}</td>`;
-    }).join('');
-    const reliability = typeof row.reliability === 'number' ? Math.round(row.reliability * 100) + '%' : '—';
-    return `<tr><td class="matrix-proxy">${esc(row.proxy)}</td>${cells}<td>${esc(reliability)}</td></tr>`;
+  const head = targets.map((target, i) => {
+    const {passed, count} = totals[i];
+    const label = count ? t('details.passedRatio', {passed: fmt(passed), total: fmt(count)}) : '—';
+    return `<th scope="col" title="${esc(target.url)}">${esc(target.name || target.url)}<br>${esc(label)}</th>`;
   }).join('');
-  body.innerHTML = `<table class="matrix-table"><thead>${head}</thead><tbody>${bodyRows}</tbody></table>`;
-  const note = $('matrix-note');
-  if (note) note.textContent = `${t('results.matrix')} · ${data.generation || '—'}`;
+  body.innerHTML = `<table class="matrix-table" aria-label="${esc(t('results.matrix'))}"><thead>
+    <tr><th scope="col">${esc(t('col.proxy'))}</th>${head}<th scope="col">${esc(t('col.success'))}</th></tr>
+    </thead><tbody>${lines.join('')}</tbody></table>`;
 }
 
 function syncSelectionScope(digest) {
@@ -7788,6 +7818,7 @@ function applySavedView(view) {
     const node = $(id);
     if (node) node.value = saved;
   }
+  document.dispatchEvent?.(new Event('pwb:collection'));
   resultCountryComboboxInstance?.syncFromInput();
   const visualChip = value('filter_chip');
   const chip = value('quick') || (['fast', 'elite', 'socks5'].includes(visualChip) ? visualChip : 'all');
@@ -8013,6 +8044,9 @@ function setupResultList() {
   };
   const matrix = $('open-matrix');
   if (matrix) matrix.onclick = loadMatrix;
+  if ($('matrix-issues')) $('matrix-issues').onchange = () => {
+    if (!resultBusy && resultData?.matrix) renderMatrix(resultData);
+  };
   const closeMatrix = $('matrix-close');
   if (closeMatrix) closeMatrix.onclick = () => $('matrix-panel').classList.add('hidden');
   const saveView = $('save-view');

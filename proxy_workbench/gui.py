@@ -2987,8 +2987,16 @@ class App:
             return {}
         return cfg if isinstance(cfg, dict) else {}
 
-    def scoped_rows(self, plan, *, limit=None):
-        """Every row of the plan scope with its admission decision, in table order."""
+    def scoped_rows(self, plan, *, limit=None, offset=0, counts=None, include_samples=False):
+        """One ordered window and the full matching total, optionally counting every view.
+
+        Bulk operations still request the complete scope by omitting the window.
+        Matching and counting share a read transaction, policy and clock. Only
+        the matrix needs individual samples in the returned rows.
+        """
+        if counts is not None:
+            counts.clear()
+            counts.update(dict.fromkeys(RESULT_VIEWS, 0))
         if not plan.get('profile') or not plan.get('available'):
             return [], 0, 0, {}
         conn = self.read_connection()
@@ -2999,94 +3007,119 @@ class App:
             denylist = Denylist.from_file(self.data/'denylist.txt', normalizer=core.normalize)
             if denylist.error:
                 raise ValueError('Не удалось прочитать локальный denylist; обновите список.')
-            policy = self.result_policy(plan, cfg, denylist=denylist)
-            source_keys = self.source_keys(conn, plan['profile'])
+            policy = self.result_policy(plan, cfg, denylist=denylist if denylist.rules else None)
             provider_of = self.provider_resolver()
-            now = time.time()
-            entries = self.annotations.read().get('entries') or {}
-            matched = []
-            seen = 0
-            condition = "profile=? AND json_extract(payload,'$.min_target_reliability')>0"
-            if plan['view'] == FRESHNESS_FRESH:
-                condition += " AND json_extract(payload,'$.min_target_reliability')+1e-12>=?"
-                params = (plan['profile'], plan['min_success'])
-            else:
-                # Failed, expired, unknown and "all" must not be pre-filtered by
-                # reliability: a failed measurement is exactly the row the user
-                # asked to see.
-                condition = "profile=?"
-                params = (plan['profile'],)
+            if policy.exclude_hosting:
+                policy = dataclasses.replace(policy, hosting_of=lambda proxy: core.is_hosting(proxy, provider_of))
+            source_keys = self.source_keys(conn, plan['profile']) if limit != 0 else {}
             recommended = None
-            if plan['sort'] == 'recommended':
+            if plan['sort'] == 'recommended' and limit != 0:
                 recommended = core.recommender((plan.get('status') or {}).get('source_quality'),
                                                core.listed_counts(conn), source_keys, plan['min_success'])
-            if plan['quick'] == 'clean':
-                pass
-            members = self.collection_scope(plan)
-            # A scope exclusion removes an address from the user's own scope
-            # (source-system-design §12.3).  It is applied here, in the one
-            # place every read of the results table and of the export passes
-            # through, so it is a real exclusion and not a flag in a list.
-            excluded = frozenset(str(item.get('proxy')) for item in self.scope_exclusion_rows())
-            for (payload,) in conn.execute('SELECT payload FROM results WHERE '+condition+' ORDER BY '+plan['order'], params):
-                try:
-                    row = json.loads(payload)
-                except (TypeError, ValueError):
-                    continue
-                proxy = row.get('proxy', '')
-                if plan['visible'] is not None and proxy not in plan['visible']:
-                    continue
-                if members is not None and proxy not in members:
-                    # F02: another collection's rows are not this table's rows.
-                    continue
-                if proxy in excluded:
-                    continue
-                verdict = admission.admit(row, self.snapshot_scope(plan.get('status') or {}),
-                                          self.snapshot_access(), policy, now,
-                                          published_at=(plan.get('status') or {}).get('generated_at'))
-                bucket = freshness_of(verdict, row)
-                if plan['view'] != 'all' and bucket != plan['view']:
-                    continue
-                if plan['quick'] == 'clean' and core.reputation_status(row) != 'clean':
-                    continue
-                speed = row.get('speed') if isinstance(row.get('speed'), dict) else {}
-                speed_mbps = speed.get('mbps', row.get('mbps'))
-                if plan['quick'] == 'speed' and not (speed_mbps is not None and speed_mbps > 0):
-                    continue
-                if plan['quick'] == 'http' and core.proxy_protocol(proxy) not in ('http', 'https'):
-                    continue
-                if not self.matches_filters(plan, row, verdict):
-                    continue
-                if plan['search'] and plan['search'] not in proxy.lower():
-                    continue
-                seen += 1
-                summary = dict(row)
-                summary.pop('samples', None)
+            seen = 0
+            stop = None if limit is None else offset + limit
+
+            def candidates():
+                nonlocal seen
+                for row, verdict, bucket in self._result_matches(conn, plan, policy, counts):
+                    seen += 1
+                    if recommended is not None:
+                        row['recommended'] = recommended(row)
+                    elif seen <= offset or (stop is not None and seen > stop):
+                        continue
+                    if not include_samples:
+                        row.pop('samples', None)
+                    yield row, verdict, bucket
+
+            window = candidates()
+            if recommended is not None:
+                # This order depends on Python scores. Keep only the best rows
+                # through the end of the page and use proxy as the tie-breaker.
+                import heapq
+
+                def rank(item):
+                    return -(item[0]['recommended'] or 0.0), item[0].get('proxy') or ''
+
+                best = (sorted(window, key=rank) if stop is None
+                        else heapq.nsmallest(stop, window, key=rank))
+                window = best[offset:]
+
+            entries = (self.annotations.read().get('entries') or {}) if limit != 0 else {}
+            matched = []
+            for summary, verdict, bucket in window:
+                proxy = summary.get('proxy', '')
                 summary.update(verdict.as_dict())
                 summary['freshness'] = bucket
-                summary['country'] = core.row_country(row, self.geo().country_of if self.geo() else None)
-                summary['exit_country'] = core.exit_country(row, self.geo().country_of if self.geo() else None)
+                summary['country'] = core.row_country(summary, policy.country_of)
+                summary['exit_country'] = core.exit_country(summary, policy.country_of)
                 summary['source_keys'] = list(source_keys.get(proxy, ()))
                 summary['provider'] = provider_of(proxy) if provider_of else None
-                if recommended is not None:
-                    summary['recommended'] = recommended(row)
                 annotation = entries.get(proxy) or {}
                 summary['tags'] = list(annotation.get('tags') or [])
                 summary['favorite'] = bool(annotation.get('favorite'))
                 summary['note'] = annotation.get('note') or ''
-                matched.append((summary, verdict))
-            if plan['sort'] == 'recommended':
-                matched.sort(key=lambda item: (-(item[0].get('recommended') or 0.0), item[0].get('proxy') or ''))
-            if limit is not None:
-                matched = matched[:limit]
-            return [item[0] for item in matched], seen, len(matched), cfg
+                matched.append(summary)
+            return matched, seen, len(matched), cfg
         finally:
             conn.close()
 
-    def matches_filters(self, plan, row, verdict):
-        """Country and free-text filters that admission cannot decide alone."""
+    def _result_matches(self, conn, plan, policy, counts):
+        """Classify once, counting across tabs before applying the active view."""
+        status = plan.get('status') or {}
+        scope, access = self.snapshot_scope(status), self.snapshot_access()
+        members = self.collection_scope(plan)
+        excluded = frozenset(str(item.get('proxy')) for item in self.scope_exclusion_rows())
+        now = time.time()
+        # Preserve the fresh view's SQL predicate (including legacy rows
+        # without min_target_reliability) without discarding other tabs' rows.
+        eligibility_sql = '1'
+        params = [plan['profile']]
+        if plan['view'] == FRESHNESS_FRESH:
+            eligibility_sql = ("json_extract(payload,'$.min_target_reliability')>0 AND "
+                               "json_extract(payload,'$.min_target_reliability')+1e-12>=?")
+            params.insert(0, plan['min_success'])
+        sql = 'SELECT payload, ' + eligibility_sql + ' FROM results WHERE profile=?'
+        if plan['sort'] != 'recommended':
+            sql += ' ORDER BY ' + plan['order']
+        for payload, eligible in conn.execute(sql, params):
+            if not eligible and counts is None:
+                continue
+            try:
+                row = json.loads(payload)
+            except (TypeError, ValueError):
+                continue
+            proxy = row.get('proxy', '')
+            if plan['visible'] is not None and proxy not in plan['visible']:
+                continue
+            if (members is not None and proxy not in members) or proxy in excluded:
+                continue
+            if not self.matches_filters(plan, row, policy):
+                continue
+            verdict = admission.admit(row, scope, access, policy, now, published_at=status.get('generated_at'))
+            bucket = freshness_of(verdict, row)
+            if counts is not None:
+                counts[bucket] = counts.get(bucket, 0) + 1
+                # Policy rejections have no separate tab but are visible in All.
+                counts['all'] += 1
+            if eligible and plan['view'] in ('all', bucket):
+                yield row, verdict, bucket
+
+    def matches_filters(self, plan, row, policy):
+        """Filters shared by every freshness view."""
+        proxy = row.get('proxy', '')
+        if plan['search'] and plan['search'] not in proxy.lower():
+            return False
+        if plan['quick'] == 'clean' and core.reputation_status(row) != 'clean':
+            return False
+        if plan['quick'] == 'speed':
+            speed = row.get('speed') if isinstance(row.get('speed'), dict) else {}
+            speed_mbps = speed.get('mbps', row.get('mbps'))
+            if not (speed_mbps is not None and speed_mbps > 0):
+                return False
+        if plan['quick'] == 'http' and core.proxy_protocol(proxy) not in ('http', 'https'):
+            return False
         if plan['countries']:
-            country = core.row_country(row, self.geo().country_of if self.geo() else None)
+            country = core.row_country(row, policy.country_of)
             if country is None or country not in plan['countries']:
                 return False
         return True
@@ -3109,9 +3142,12 @@ class App:
                         state_detail=(plan.get('status') or {}).get('state_detail'),
                         state_detail_label=state_detail_text((plan.get('status') or {}).get('state_detail')),
                         counts={}, columns=list(COMPACT_COLUMNS), snapshot_state=plan['snapshot'].state)
-        rows, total, _, cfg = self.scoped_rows(plan)
-        window = rows[plan['offset']:plan['offset'] + plan['limit']]
-        counts = self.view_counts(plan)
+        counts = {}
+        with_matrix = query.get('matrix') == ['1']
+        window, total, _, cfg = self.scoped_rows(plan, offset=plan['offset'], limit=plan['limit'],
+                                                  counts=counts, include_samples=with_matrix)
+        if with_matrix:
+            scope['matrix'] = self._matrix_rows(window)
         targets = [dict(name=item.get('name', ''), url=core.public_url(item['url']))
                    for item in cfg.get('targets', []) if isinstance(item, dict) and item.get('url')]
         return dict(rows=window, total=total, targets=targets, profile=plan['profile'],
@@ -3128,10 +3164,8 @@ class App:
 
     def view_counts(self, plan):
         """How many rows each freshness view holds; drives the view tabs."""
-        counts = {name: 0 for name in RESULT_VIEWS}
-        for bucket in self.iter_buckets(plan):
-            counts[bucket] = counts.get(bucket, 0) + 1
-        counts['all'] = sum(counts[name] for name in RESULT_VIEWS if name != 'all')
+        counts = {}
+        self.scoped_rows(plan, limit=0, counts=counts)
         return counts
 
     def iter_buckets(self, plan):
@@ -3140,44 +3174,30 @@ class App:
         rows, _, _, _ = self.scoped_rows(probe, limit=None)
         return (row.get('freshness') for row in rows)
 
-    def matrix(self, query):
-        """proxy x target for the visible page: which target answered, and how."""
-        plan = self.result_plan(query)
-        conn = self.read_connection()
+    @staticmethod
+    def _matrix_rows(page):
+        """Project just the attempts for the selected window, in its exact order."""
         rows = []
-        targets = []
-        if conn is not None and plan.get('profile'):
-            try:
-                cfg = self.profile_config(conn, plan['profile'])
-                targets = [dict(name=item.get('name', ''), url=core.public_url(item['url']))
-                           for item in cfg.get('targets', []) if isinstance(item, dict) and item.get('url')]
-                page, _, _, _ = self.scoped_rows(plan)
-                names = {row.get('proxy') for row in page}
-                if names:
-                    marks = ','.join('?' * len(names))
-                    for proxy, payload in conn.execute(
-                            f'SELECT proxy, payload FROM results WHERE profile=? AND proxy IN ({marks})',
-                            (plan['profile'], *sorted(names))):
-                        try:
-                            body = json.loads(payload)
-                        except (TypeError, ValueError):
-                            continue
-                        cells = []
-                        for sample in (body.get('samples') or []):
-                            if not isinstance(sample, dict):
-                                continue
-                            cells.append(dict(target=sample.get('target'), attempt=sample.get('attempt'),
-                                              ok=bool(sample.get('ok')), status=sample.get('status'),
-                                              ms=sample.get('elapsed_ms', sample.get('latency_ms')),
-                                              error=sample.get('error')))
-                        rows.append(dict(proxy=proxy, cells=cells,
-                                         error=body.get('error'), reliability=body.get('min_target_reliability')))
-            except sqlite3.Error:
-                rows = []
-            finally:
-                conn.close()
-        return dict(rows=rows, targets=targets, generation=plan['generation'],
-                    scope_digest=plan['digest'], profile=plan['profile'])
+        for row in page:
+            samples = row.pop('samples', None)
+            cells = []
+            for sample in samples if isinstance(samples, list) else ():
+                if not isinstance(sample, dict):
+                    continue
+                ms = next((sample[k] for k in ('ms', 'elapsed_ms', 'latency_ms')
+                           if sample.get(k) is not None), None)
+                cells.append(dict(target=sample.get('target'), attempt=sample.get('attempt'),
+                                  ok=bool(sample.get('ok')), status=sample.get('status'),
+                                  ms=ms, error=sample.get('error')))
+            rows.append(dict(proxy=row.get('proxy'), cells=cells, error=row.get('error'),
+                             reliability=row.get('min_target_reliability')))
+        return rows
+
+    def matrix(self, query):
+        """Compatibility route using the same scope, window and sample projection as Results."""
+        data = self.results(dict(query, matrix=['1']))
+        return dict(rows=data.get('matrix', []), targets=data['targets'], generation=data['generation'],
+                    scope_digest=data['scope_digest'], profile=data['profile'])
 
     @staticmethod
     def recent_checks(conn, row):
@@ -3683,10 +3703,10 @@ class App:
             # F19: a selection or an "all matching" action must not silently
             # move to another scope after filters or generation changed.
             raise ValueError('Область изменилась: обновите таблицу и повторите действие.')
-        rows, total, _, _ = self.scoped_rows(plan, limit=None)
+        page = scope == 'page'
+        rows, _, _, _ = self.scoped_rows(plan, offset=plan['offset'] if page else 0,
+                                         limit=plan['limit'] if page else None)
         proxies = [row['proxy'] for row in rows if row.get('proxy')]
-        if scope == 'page':
-            proxies = proxies[plan['offset']:plan['offset'] + plan['limit']]
         if len(proxies) > MAX_BULK_SELECTION:
             raise ValueError(f'Слишком много строк ({len(proxies)}). Сузите фильтры.')
         return proxies
@@ -5423,7 +5443,7 @@ if not DEMO_DIR.is_dir() and (ROOT.parent / 'pyproject.toml').is_file():
     DEMO_DIR = ROOT.parent / 'docs'
 UI_ASSETS = {
     **{f'/{name}.js': (ROOT / 'ui' / f'{name}.js', 'text/javascript')
-       for name in ('start-guide', 'quality', 'compare', 'share-report', 'alerts')},
+       for name in ('start-guide', 'quality-report', 'quality', 'compare', 'share-report', 'alerts')},
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
     '/demo.js': (DEMO_DIR / 'demo.js', 'text/javascript'),
     '/demo.css': (DEMO_DIR / 'demo.css', 'text/css'),

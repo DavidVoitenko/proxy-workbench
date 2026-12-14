@@ -6,6 +6,7 @@
 
   const labels = {
     en: {
+      report: 'Preview quality report',
       auth: 'Authentication', failures: 'Failure analysis', checks: 'Checks', mismatch: 'Unexpected response', content: 'Response size',
       failureHint: 'One recorded reason per failed check. Percentages use all checks in each period. Expand a reason to see when it occurred.',
       networks: 'Compare networks (ASN)',
@@ -23,6 +24,7 @@
       timeout: 'Timeout', connection: 'Connection', other: 'Other'
     },
     ru: {
+      report: 'Открыть отчёт о качестве',
       auth: 'Аутентификация', failures: 'Разбор сбоев', checks: 'Проверки', mismatch: 'Ответ не совпал', content: 'Размер ответа',
       failureHint: 'Каждый сбой учтён один раз. Доля рассчитана от всех проверок за период. Раскройте причину, чтобы увидеть интервалы со сбоями.',
       networks: 'Сравнить сети (ASN)',
@@ -40,6 +42,7 @@
       timeout: 'Таймаут', connection: 'Соединение', other: 'Прочее'
     },
     uk: {
+      report: 'Відкрити звіт про якість',
       auth: 'Автентифікація', failures: 'Аналіз збоїв', checks: 'Перевірки', mismatch: 'Невідповідність відповіді', content: 'Розмір відповіді',
       failureHint: 'Кожен збій враховано один раз. Частку обчислено від усіх перевірок за період. Розгорніть причину, щоб побачити час збоїв.',
       networks: 'Порівняти мережі (ASN)',
@@ -57,6 +60,7 @@
       timeout: 'Тайм-аут', connection: 'З’єднання', other: 'Інше'
     },
     de: {
+      report: 'Qualitätsbericht öffnen',
       auth: 'Authentifizierung', failures: 'Fehleranalyse', checks: 'Prüfungen', mismatch: 'Unerwartete Antwort', content: 'Antwortgröße',
       failureHint: 'Ein Grund pro fehlgeschlagener Prüfung. Die Anteile beziehen sich auf alle Prüfungen des Zeitraums. Grund für Zeitangaben aufklappen.',
       networks: 'Netzwerke vergleichen (ASN)',
@@ -74,6 +78,7 @@
       timeout: 'Zeitüberschreitung', connection: 'Verbindung', other: 'Sonstige'
     },
     es: {
+      report: 'Ver informe de calidad',
       auth: 'Autenticación', failures: 'Análisis de fallos', checks: 'Pruebas', mismatch: 'Respuesta inesperada', content: 'Tamaño de respuesta',
       failureHint: 'Un motivo por fallo. Porcentajes sobre todas las pruebas del periodo. Despliega un motivo para ver los intervalos afectados.',
       networks: 'Comparar redes (ASN)',
@@ -91,6 +96,7 @@
       timeout: 'Tiempo agotado', connection: 'Conexión', other: 'Otros'
     },
     fr: {
+      report: 'Aperçu du rapport qualité',
       auth: 'Authentification', failures: 'Analyse des échecs', checks: 'Tests', mismatch: 'Réponse inattendue', content: 'Taille de la réponse',
       failureHint: 'Une cause par échec. Les taux portent sur tous les tests de la période. Dépliez une cause pour voir les intervalles concernés.',
       networks: 'Comparer les réseaux (ASN)',
@@ -108,6 +114,7 @@
       timeout: 'Délai dépassé', connection: 'Connexion', other: 'Autres'
     },
     pt: {
+      report: 'Ver relatório de qualidade',
       auth: 'Autenticação', failures: 'Análise de falhas', checks: 'Verificações', mismatch: 'Resposta inesperada', content: 'Tamanho da resposta',
       failureHint: 'Uma causa por falha. Percentagens sobre todas as verificações do período. Expanda uma causa para ver os intervalos afetados.',
       networks: 'Comparar redes (ASN)',
@@ -125,6 +132,7 @@
       timeout: 'Tempo esgotado', connection: 'Conexão', other: 'Outros'
     },
     it: {
+      report: 'Apri rapporto sulla qualità',
       auth: 'Autenticazione', failures: 'Analisi degli errori', checks: 'Verifiche', mismatch: 'Risposta inattesa', content: 'Dimensione della risposta',
       failureHint: 'Una causa per errore. Percentuali su tutte le verifiche del periodo. Espandi una causa per vedere gli intervalli interessati.',
       networks: 'Confronta reti (ASN)',
@@ -142,6 +150,7 @@
       timeout: 'Timeout', connection: 'Connessione', other: 'Altro'
     },
     pl: {
+      report: 'Podgląd raportu jakości',
       auth: 'Uwierzytelnianie', failures: 'Analiza błędów', checks: 'Testy', mismatch: 'Nieoczekiwana odpowiedź', content: 'Rozmiar odpowiedzi',
       failureHint: 'Jedna przyczyna na nieudany test. Procenty dotyczą wszystkich testów w okresie. Rozwiń przyczynę, aby zobaczyć przedziały czasowe.',
       networks: 'Porównaj sieci (ASN)',
@@ -159,6 +168,7 @@
       timeout: 'Limit czasu', connection: 'Połączenie', other: 'Inne'
     },
     tr: {
+      report: 'Kalite raporunu aç',
       auth: 'Kimlik doğrulama', failures: 'Hata analizi', checks: 'Kontroller', mismatch: 'Beklenmeyen yanıt', content: 'Yanıt boyutu',
       failureHint: 'Her başarısız kontrol için bir neden. Oranlar dönemin tüm kontrollerine göredir. Zaman aralıkları için nedeni genişletin.',
       networks: 'Ağları karşılaştır (ASN)',
@@ -176,6 +186,7 @@
       timeout: 'Zaman aşımı', connection: 'Bağlantı', other: 'Diğer'
     },
     zh: {
+      report: '预览质量报告',
       auth: '身份验证', failures: '故障分析', checks: '检查次数', mismatch: '响应内容不符', content: '响应大小',
       failureHint: '每次失败仅统计一个原因。百分比以各时段内的所有检查为基数。展开原因即可查看发生故障的时间段。',
       networks: '比较网络 (ASN)',
@@ -193,6 +204,7 @@
       timeout: '超时', connection: '连接', other: '其他'
     },
     ja: {
+      report: '品質レポートを表示',
       auth: '認証', failures: '失敗の分析', checks: 'チェック数', mismatch: '応答の不一致', content: '応答サイズ',
       failureHint: '失敗ごとに原因を1つ集計。割合は期間内の全チェック数が基準です。原因を開くと発生時間帯を確認できます。',
       networks: 'ネットワーク比較 (ASN)',
@@ -217,6 +229,8 @@
       <div class="button-row">
         <label class="tb-mini-field"><span></span><select></select></label>
         <button type="button" class="button light chip"></button>
+        <button type="button" id="quality-report-preview" class="button light chip" disabled
+                aria-haspopup="dialog" aria-controls="share-report-dialog"></button>
         <label class="check-label"><input type="checkbox" id="quality-compare"><span></span></label>
         <label class="check-label"><input type="checkbox" id="quality-networks"><span id="quality-networks-label"></span></label>
       </div>
@@ -227,12 +241,13 @@
   const panel = root.querySelector('details');
   const period = root.querySelector('select');
   const refresh = root.querySelector('button');
+  const preview = root.querySelector('#quality-report-preview');
   const compare = root.querySelector('#quality-compare');
   const networks = root.querySelector('#quality-networks');
   const status = root.querySelector('[role="status"]');
   const output = root.querySelector('.quality-content');
   const collection = $('result-collection');
-  let result = null, loading = false, failed = false, sequence = 0;
+  let result = null, loading = false, failed = false, sequence = 0, loadedCollection = '';
 
   const advice = {
     en: {
@@ -402,6 +417,9 @@
 
   function render() {
     const l = labels[lang] || labels.en;
+    preview.textContent = l.report;
+    preview.disabled = loading || failed || typeof previewQualityHistory !== 'function'
+      || !(result?.totals.checks || result?.comparison?.previous_checks);
     refresh.disabled = loading;
     refresh.textContent = t(failed ? 'results.retry' : 'common.refresh');
     status.textContent = failed ? l.error : loading ? '…' : l.scope;
@@ -471,7 +489,8 @@
     if (!panel.open) return;
     const request = ++sequence;
     const query = new URLSearchParams({days: period.value});
-    if (collection?.value) query.set('collection', collection.value);
+    loadedCollection = collection?.value || '';
+    if (loadedCollection) query.set('collection', loadedCollection);
     if (compare.checked) query.set('compare', 'previous');
     if (networks.checked) query.set('networks', '1');
     result = null;
@@ -493,10 +512,18 @@
 
   panel.addEventListener('toggle', load);
   refresh.addEventListener('click', load);
+  preview.addEventListener('click', () => {
+    if (preview.disabled || !result) return;
+    if (loadedCollection !== (collection?.value || '')) return load();
+    previewQualityHistory(result);
+  });
   period.addEventListener('change', load);
   compare.addEventListener('change', load);
   networks.addEventListener('change', load);
   collection?.addEventListener('change', load);
   document.addEventListener('pwb:language', translate);
+  document.addEventListener('pwb:collection', () => {
+    if (loadedCollection !== (collection?.value || '')) load();
+  });
   translate();
 })();

@@ -324,7 +324,8 @@ function element(key) {
 }
 const $ = element, document = element('document'), fmt = String, esc = String, ms = String, t = String;
 let lang = 'en';
-const requests = [];
+const requests = [], previews = [];
+const previewQualityHistory = data => previews.push(data);
 const api = url => new Promise((resolve, reject) => requests.push({url, resolve, reject}));
 """ + script + r"""
 (async () => {
@@ -333,6 +334,8 @@ const api = url => new Promise((resolve, reject) => requests.push({url, resolve,
   assert.equal(requests.length, 0);
   panel.open = true;
   const first = panel.toggle();
+  const report = $('#quality-report-preview');
+  assert.equal(report.disabled, true);
   assert.equal(requests[0].url, '/api/quality?days=7');
   $('select').value = '1';
   const next = $('select').change();
@@ -341,6 +344,7 @@ const api = url => new Promise((resolve, reject) => requests.push({url, resolve,
   await next;
   requests[0].reject(new Error('stale'));
   await first;
+  assert.equal(report.disabled, true);
   assert.match(status.textContent, /Partial history/);
   lang = 'ru';
   document['pwb:language']();
@@ -376,6 +380,10 @@ const api = url => new Promise((resolve, reject) => requests.push({url, resolve,
   requests[4].resolve(result);
   await previous;
   const content = $('.quality-content');
+  assert.equal(report.disabled,false);
+  report.click();
+  assert.equal(previews.length,1);
+  assert.equal(previews[0],result);
   assert.match(content.innerHTML, /Восстановились/);
   assert.match(content.innerHTML, /\+50 п\. п\./);
   assert.match(content.innerHTML, /-10/);
@@ -417,5 +425,14 @@ const api = url => new Promise((resolve, reject) => requests.push({url, resolve,
   assert.match(status.textContent, /Partial history/);
   assert.match(content.innerHTML, /Failure analysis/);
   assert.doesNotMatch(content.innerHTML, /Recovered|NaN|undefined|private|0 \/ 0/);
+  $('result-collection').value = 'another collection';
+  document['pwb:collection']();
+  assert.equal(report.disabled,true);
+  report.click();
+  assert.equal(previews.length,1);
+  assert.equal(requests[6].url,'/api/quality?days=1&collection=another+collection&compare=previous&networks=1');
+  requests[6].resolve({totals:{checks:0}});
+  await Promise.resolve();
+  assert.equal(report.disabled,true);
 })().catch(err => {console.error(err); process.exitCode = 1;});
 """)

@@ -52,6 +52,100 @@ function api(path, body) {
 
 
 class CompareProxiesTests(unittest.TestCase):
+    def test_reference_switch_changes_signs_without_fetching_again(self):
+        run_compare("""
+Object.assign(rows[0], {successes:1,requests:3,latency_ms:0,jitter_ms:4.15,age_seconds:70,
+  history:{passes:2,checks:4}, samples:[{target:0,ok:true,ms:28}]});
+Object.assign(rows[1], {successes:2,requests:3,latency_ms:20.25,jitter_ms:1.05,age_seconds:60,
+  history:{passes:4,checks:8}, samples:[{target:0,ok:true,ms:22}, {target:0,ok:false}]});
+select([proxies[1], proxies[0]]);
+await button.onclick();
+const base = $('compare-baseline'), diff = $('compare-differences');
+const original = scroll.innerHTML;
+assert.equal(base.value, '');
+assert.ok(!diff.checked);
+assert.ok(base.innerHTML.includes(proxies[0]) && base.innerHTML.includes(proxies[1]));
+assert.ok(!base.innerHTML.includes(proxies[2]));
+base.value = proxies[0];
+base.onchange();
+const html = scroll.innerHTML;
+assert.ok(html.includes(proxies[0] + '</bdi><small>Reference proxy</small>'));
+assert.ok(html.includes('+20.25 ms') && html.includes('−3.1 ms'));
+assert.ok(html.includes('−10 unit.sec'));
+assert.ok(html.includes('+33.3 pp') && html.includes('−50 pp'));
+assert.ok(html.includes('Passed +2 · Total +4') && html.includes('22 ms (−6 ms)'));
+assert.doesNotMatch(html, /NaN|undefined|3[.]09999|−0 ms/);
+base.value = proxies[1];
+base.onchange();
+assert.ok(scroll.innerHTML.includes('−20.25 ms') && scroll.innerHTML.includes('+3.1 ms'));
+assert.ok(scroll.innerHTML.includes('−33.3 pp') && scroll.innerHTML.includes('+50 pp'));
+assert.ok(scroll.innerHTML.includes('28 ms (+6 ms)'));
+base.value = '';
+base.onchange();
+assert.equal(scroll.innerHTML, original);
+assert.deepEqual(calls, [1,0]);
+""")
+
+    def test_differences_include_missing_data_and_service_medians_but_never_fake_deltas(self):
+        run_compare("""
+Object.assign(rows[0], {latency_ms:null, history:null, age_seconds:null,
+  samples:[{target:0,ok:true,ms:0}, {target:1,ok:false}]});
+Object.assign(rows[1], {latency_ms:0, history:{passes:0,checks:3}, age_seconds:0,
+  samples:[{target:0,ok:true,ms:20}, {target:1,ok:false}]});
+select(proxies.slice(0, 2));
+await button.onclick();
+const base = $('compare-baseline'), diff = $('compare-differences');
+base.value = proxies[0];
+base.onchange();
+diff.checked = true;
+diff.onchange();
+const html = scroll.innerHTML;
+assert.ok(html.includes('col.latency</th><td>—</td><td>0 ms</td>'));
+assert.ok(html.includes('col.age</th><td>—</td><td>0 unit.sec</td>'));
+assert.ok(html.includes('0/3 · 0%</td>'));
+assert.ok(html.includes('20 ms (+20 ms)'));
+assert.doesNotMatch(html, /col.jitter|2[.] B|Last check|NaN|undefined/);
+lang = 'ru';
+document.events['pwb:language']();
+assert.equal(base.value, proxies[0]);
+assert.ok(diff.checked && !scroll.innerHTML.includes('col.jitter'));
+assert.match(scroll.innerHTML, /Опорный прокси|Успешные проверки/);
+assert.match($('compare-status').textContent, /процентных пунктах/);
+assert.equal($('compare-differences-label').textContent, 'Только различия');
+assert.deepEqual(calls, [0,1]);
+""")
+
+    def test_no_differences_reversible_and_controls_bound_to_active_selection(self):
+        run_compare("""
+select(proxies.slice(0, 2));
+await button.onclick();
+const base = $('compare-baseline'), diff = $('compare-differences');
+assert.ok(!document.hidden && !$('compare-controls').hidden);
+base.value = proxies[0];
+base.onchange();
+diff.checked = true;
+diff.onchange();
+assert.ok(scroll.hidden && !scroll.innerHTML);
+assert.match($('compare-status').textContent, /No differences/);
+assert.ok(!$('compare-controls').hidden);
+diff.checked = false;
+diff.onchange();
+assert.ok(!scroll.hidden && scroll.innerHTML.includes('col.latency'));
+diff.checked = true;
+diff.onchange();
+resultState.digest = 'scope-2';
+base.onchange();
+assert.ok($('compare-controls').hidden && !base.innerHTML && !scroll.innerHTML);
+assert.match($('compare-status').textContent, /changed/);
+dialog.close();
+resultState.selectionScope = 'scope-2';
+select(proxies.slice(2,4));
+await button.onclick();
+assert.equal(base.value, '');
+assert.ok(!diff.checked && !scroll.hidden && !base.innerHTML.includes(proxies[0]));
+assert.deepEqual(calls, [0,1,2,3]);
+""")
+
     def test_only_selected_rows_in_order_and_no_new_checks(self):
         run_compare("""
 assert.ok(button.hidden);

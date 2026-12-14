@@ -8,6 +8,10 @@
   const labels = {
     en: {
       compare: 'Compare', title: 'Compare proxies', range: 'Select 2–5 proxies to compare.',
+      baseline: 'Reference proxy', none: 'No reference', differences: 'Differences only',
+      direction: 'Differences are each value minus the reference. Rates use percentage points (pp).',
+      equal: 'No differences in the saved measurements.', points: 'pp',
+      passed: 'Passed', total: 'Total',
       loading: 'Reading saved results…',
       failed: 'Could not load all saved results. Refresh the table and try again.',
       changed: 'The selection or measurements changed. Refresh the table and select the proxies again.',
@@ -20,6 +24,10 @@
     },
     ru: {
       compare: 'Сравнить', title: 'Сравнение прокси', range: 'Выберите от 2 до 5 прокси для сравнения.',
+      baseline: 'Опорный прокси', none: 'Без опорного прокси', differences: 'Только различия',
+      direction: 'Из каждого значения вычитается опорное. Разница долей указана в процентных пунктах (п. п.).',
+      equal: 'В сохранённых измерениях нет различий.', points: 'п. п.',
+      passed: 'Успешных', total: 'Всего',
       loading: 'Читаем сохранённые результаты…',
       failed: 'Не удалось загрузить все результаты. Обновите таблицу и повторите попытку.',
       changed: 'Выбор или измерения изменились. Обновите таблицу и выберите прокси заново.',
@@ -32,6 +40,10 @@
     },
     uk: {
       compare: 'Порівняти', title: 'Порівняння проксі', range: 'Виберіть від 2 до 5 проксі для порівняння.',
+      baseline: 'Опорний проксі', none: 'Без опорного проксі', differences: 'Лише відмінності',
+      direction: 'Від кожного значення віднімається опорне. Різницю часток подано у відсоткових пунктах (в. п.).',
+      equal: 'У збережених вимірюваннях немає відмінностей.', points: 'в. п.',
+      passed: 'Успішних', total: 'Усього',
       loading: 'Читаємо збережені результати…',
       failed: 'Не вдалося завантажити всі результати. Оновіть таблицю та повторіть спробу.',
       changed: 'Вибір або вимірювання змінилися. Оновіть таблицю та виберіть проксі знову.',
@@ -48,7 +60,7 @@
   const missing = '—';
 
   function elapsed(n) {
-    return measured(n) ? {text: ms(fmt(n)), value: n} : null;
+    return measured(n) ? {text: ms(fmt(n)), value: n, unit: 'ms'} : null;
   }
 
   function median(times) {
@@ -61,7 +73,7 @@
   function percentage(rate) {
     if (!measured(rate) || rate > 1) return null;
     const value = Math.round(rate * 1000) / 10;
-    return {text: fmt(value) + '%', value};
+    return {text: fmt(value) + '%', value, rate, unit: 'points'};
   }
 
   function ratio(passed, total) {
@@ -69,6 +81,8 @@
         !Number.isSafeInteger(passed) || passed < 0 || passed > total) return null;
     const result = percentage(passed / total);
     result.text = `${fmt(passed)}/${fmt(total)} · ${result.text}`;
+    result.passed = passed;
+    result.total = total;
     return result;
   }
 
@@ -84,11 +98,16 @@
     return passed == null ? null : {text: t(passed ? 'details.success' : 'view.failed')};
   }
 
-  function age(seconds) {
-    if (!measured(seconds)) return null;
-    if (seconds < 60) return {text: `${fmt(Math.floor(seconds))} ${t('unit.sec')}`};
-    if (seconds < 3600) return {text: t('duration.minutes', {count: fmt(Math.floor(seconds / 60))})};
-    return {text: t('duration.hours', {count: fmt(Math.round(seconds / 360) / 10)})};
+  function age(row, exact) {
+    const value = measured(row.age_seconds) ? Math.floor(row.age_seconds) : null;
+    const cell = {value, text: missing, unit: 'seconds'};
+    if (value !== null) {
+      if (exact || value < 60) cell.text = `${fmt(value)} ${t('unit.sec')}`;
+      else if (value < 3600) cell.text = t('duration.minutes', {count: fmt(Math.floor(value / 60))});
+      else cell.text = t('duration.hours', {count: fmt(Math.round(value / 360) / 10)});
+    }
+    if (row.time_state === 'time_expired') cell.extra = {text: t('view.stale')};
+    return cell;
   }
 
   function service(row, index) {
@@ -97,28 +116,60 @@
     const successes = samples.filter(s => s.ok);
     const result = ratio(successes.length, samples.length);
     if (result) {
-      result.extra = median(successes.map(s => s.ms ?? s.elapsed_ms ?? s.latency_ms))?.text || missing;
+      result.extra = median(successes.map(s => s.ms ?? s.elapsed_ms ?? s.latency_ms)) || {text: missing};
     }
     return result;
   }
 
-  function metric(label, cells, best) {
+  function signed(n) {
+    const rounded = Math.round(Math.abs(n) * 1000) / 1000;
+    return rounded ? (n < 0 ? '−' : '+') + fmt(rounded) : fmt(0);
+  }
+
+  function delta(cell, reference) {
+    if (!measured(cell?.value) || !measured(reference?.value)) return '';
+    const change = signed(cell.value - reference.value);
+    if (cell.unit === 'ms') return ms(change);
+    if (cell.unit === 'seconds') return change + ' ' + t('unit.sec');
+    // Subtract rates before rounding to a tenth of a percentage point.
+    const points = Math.round(Math.abs(cell.rate - reference.rate) * 1000) / 10;
+    return signed(cell.rate < reference.rate ? -points : points) + ' ' + words().points;
+  }
+
+  function countDelta(cell, reference) {
+    if (!measured(cell?.total) || !measured(reference?.total)) return '';
+    const counts = [];
+    if (cell.passed !== reference.passed) counts.push(words().passed + ' ' + signed(cell.passed - reference.passed));
+    if (cell.total !== reference.total) counts.push(words().total + ' ' + signed(cell.total - reference.total));
+    return counts.length ? `<small>${esc(counts.join(' · '))}</small>` : '';
+  }
+
+  function metricRow(label, cells, best, base, onlyDifferences) {
+    const first = cells[0];
+    if (onlyDifferences && cells.every(c => c?.text === first?.text && c?.value === first?.value &&
+        c?.extra?.text === first?.extra?.text)) return '';
     const values = cells.map(cell => cell?.value).filter(measured);
     const winner = best && new Set(values).size > 1 ? best(...values) : null;
-    const html = cells.map(cell => {
+    const html = cells.map((cell, i) => {
       const text = esc(cell?.text ?? missing);
       const main = winner !== null && cell?.value === winner
         ? `<strong title="${esc(words().best)}">${text}</strong>` : text;
-      return `<td>${main}${cell?.extra ? `<small>${esc(cell.extra)}</small>` : ''}</td>`;
+      const reference = base >= 0 && i !== base ? cells[base] : null;
+      const diff = delta(cell, reference);
+      const extraDiff = delta(cell?.extra, reference?.extra);
+      const extra = cell?.extra ? `<small>${esc(cell.extra.text)}${extraDiff ? ' (' + esc(extraDiff) + ')' : ''}</small>` : '';
+      return `<td>${main}${diff ? `<small>${esc(diff)}</small>` : ''}${countDelta(cell, reference)}${extra}</td>`;
     }).join('');
     return `<tr><th scope="row">${esc(label)}</th>${html}</tr>`;
   }
 
-  function table(rows, targets) {
+  function table(rows, targets, base, onlyDifferences) {
     const w = words();
+    const metric = (label, cells, best) => metricRow(label, cells, best, base, onlyDifferences);
     const recent = rows.map(row => Array.isArray(row.recent_checks)
       ? row.recent_checks.slice(0, 20).filter(check => typeof check?.passed === 'boolean') : []);
-    const headers = rows.map(row => `<th scope="col"><bdi>${esc(row.proxy)}</bdi>${
+    const headers = rows.map((row, i) => `<th scope="col"><bdi>${esc(row.proxy)}</bdi>${
+      i === base ? `<small>${esc(w.baseline)}</small>` : ''}${
       row.aborted ? `<small>${esc(w.stopped)}</small>` : ''}</th>`).join('');
     const lines = [
       metric(w.latest, rows.map((row, i) => latest(row, recent[i]))),
@@ -131,22 +182,17 @@
       }), Math.max),
       metric(t('col.latency'), rows.map(row => elapsed(row.latency_ms)), Math.min),
       metric(t('col.jitter'), rows.map(row => elapsed(row.jitter_ms)), Math.min),
-      metric(t('col.age'), rows.map(row => {
-        const cell = age(row.age_seconds);
-        if (row.time_state === 'time_expired') return {text: cell?.text || missing, extra: t('view.stale')};
-        return cell;
-      })),
+      metric(t('col.age'), rows.map(row => age(row, onlyDifferences || base >= 0))),
       metric(w.history, rows.map(row => ratio(row.history?.passes, row.history?.checks)), Math.max),
       metric(t('details.recent'), recent.map(list => ratio(list.filter(c => c.passed).length, list.length)), Math.max),
       metric(w.median, recent.map(list => median(list.filter(c => c.passed).map(c => c.latency_ms))), Math.min)
     ];
-    if (targets.length) {
-      lines.push(`<tr><th colspan="${rows.length + 1}" scope="colgroup">${esc(w.services)}</th></tr>`);
-      targets.forEach((target, i) => {
-        const name = target.name || target.url || t('details.targetService', {number: i + 1});
-        lines.push(metric(`${i + 1}. ${name}`, rows.map(row => service(row, i)), Math.max));
-      });
-    }
+    const services = targets.map((target, i) => {
+      const name = target.name || target.url || t('details.targetService', {number: i + 1});
+      return metric(`${i + 1}. ${name}`, rows.map(row => service(row, i)), Math.max);
+    }).join('');
+    if (services) lines.push(`<tr><th colspan="${rows.length + 1}" scope="colgroup">${esc(w.services)}</th></tr>`, services);
+    if (!lines.some(Boolean)) return '';
     return `<table aria-labelledby="compare-title"><thead><tr>
       <th scope="col">${esc(t('results.compareMetric'))}</th>${headers}</tr></thead>
       <tbody>${lines.join('')}</tbody></table>`;
@@ -156,17 +202,29 @@
   dialog.setAttribute('aria-describedby', 'compare-status');
   dialog.innerHTML = `<div class="dialog-heading"><h2 id="compare-title"></h2>
     <button type="button" class="button light chip" id="compare-close" autofocus></button></div>
+    <div class="dialog-tools" id="compare-controls" hidden>
+      <label for="compare-baseline"><span id="compare-baseline-label"></span>
+        <select id="compare-baseline" class="compact-select" aria-controls="compare-scroll"></select>
+      </label>
+      <label class="check-label" for="compare-differences">
+        <input id="compare-differences" type="checkbox" aria-controls="compare-scroll">
+        <span id="compare-differences-label"></span>
+      </label>
+    </div>
     <p class="hint" id="compare-status" role="status"></p>
     <div id="compare-scroll" role="region" aria-labelledby="compare-title" tabindex="0" hidden></div>`;
   button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-controls', dialog.id);
   $('compare-close').onclick = () => dialog.close();
   const scroll = $('compare-scroll');
+  const baseline = $('compare-baseline');
+  const differences = $('compare-differences');
   let active = null;
   dialog.addEventListener('close', () => {
     // A previous close event can be queued when the dialog is reopened.
     if (dialog.open) return;
     active = null;
+    baseline.innerHTML = '';
     scroll.innerHTML = '';
   });
 
@@ -174,9 +232,24 @@
     const w = words();
     $('compare-title').textContent = w.title;
     $('compare-close').textContent = t('common.close');
-    $('compare-status').textContent = w[active.status];
-    scroll.hidden = !active.rows;
-    scroll.innerHTML = active.rows ? table(active.rows, active.targets) : '';
+    $('compare-controls').hidden = !active.rows;
+    const status = $('compare-status');
+    status.textContent = w[active.status];
+    scroll.hidden = true;
+    if (!active.rows) {
+      scroll.innerHTML = '';
+      baseline.innerHTML = '';
+      return;
+    }
+    $('compare-baseline-label').textContent = w.baseline;
+    $('compare-differences-label').textContent = w.differences;
+    $('compare-no-baseline').textContent = w.none;
+    const base = active.proxies.indexOf(baseline.value);
+    const html = table(active.rows, active.targets, base, differences.checked);
+    scroll.innerHTML = html;
+    scroll.hidden = !html;
+    if (!html) status.textContent = w.equal;
+    else if (base >= 0) status.textContent = w.hint + ' ' + w.direction;
   }
 
   // Retain just the selected measurement identities across page changes.
@@ -237,14 +310,21 @@
     else {
       request.rows = rows;
       request.status = 'hint';
+      baseline.innerHTML = '<option id="compare-no-baseline" value=""></option>' +
+        proxies.map(proxy => `<option value="${esc(proxy)}">${esc(proxy)}</option>`).join('');
+      baseline.value = '';
+      differences.checked = false;
     }
     render();
   };
 
   document.addEventListener('pwb:selection', selection);
-  document.addEventListener('pwb:language', () => {
+  function refreshView() {
     selection();
     if (dialog.open && active) render();
-  });
+  }
+  baseline.onchange = refreshView;
+  differences.onchange = refreshView;
+  document.addEventListener('pwb:language', refreshView);
   selection();
 })();

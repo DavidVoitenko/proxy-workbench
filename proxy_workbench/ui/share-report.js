@@ -1,12 +1,13 @@
 'use strict';
 
-(() => {
+const previewQualityHistory = (() => {
   const root = $('share-report');
   const dialog = $('share-report-dialog');
   if (!root || !dialog) return;
 
   const copy = {
     en: {
+      qualityTitle: 'Quality over time',
       preview: 'Preview anonymous report', title: 'Check report', close: 'Close',
       hint: 'Latest published export · Totals only, without addresses or settings. HTML or PDF.',
       empty: 'A report will be available after the first published check.',
@@ -35,6 +36,7 @@
       basis: 'These counts cover all saved checks for the profile, including entries outside the export. An unknown result is inconclusive.'
     },
     ru: {
+      qualityTitle: 'Отчёт о динамике качества',
       preview: 'Открыть обезличенный отчёт', title: 'Отчёт о проверке', close: 'Закрыть',
       hint: 'Последняя публикация · Только итоги, без адресов и настроек. HTML или PDF.',
       empty: 'Отчёт появится после первой публикации результатов проверки.',
@@ -63,6 +65,7 @@
       basis: 'Учтены все сохранённые проверки профиля, включая записи за пределами экспорта. Неизвестный статус не позволяет судить о репутации.'
     },
     uk: {
+      qualityTitle: 'Звіт про динаміку якості',
       preview: 'Відкрити знеособлений звіт', title: 'Звіт про перевірку', close: 'Закрити',
       hint: 'Остання публікація · Лише підсумки без адрес і налаштувань. HTML або PDF.',
       empty: 'Звіт з’явиться після першої публікації результатів перевірки.',
@@ -264,7 +267,7 @@ ${group(c.reputation, data.reputation, c.basis)}
     preview.disabled = !source;
     $('share-report-hint').textContent = !source ? c.empty : state.running ? c.busy : c.hint;
     if (session) {
-      const changed = !source || source.generation !== session.id;
+      const changed = !session.history && (!source || source.generation !== session.id);
       const notice = session.failed ? c.failed : changed ? c.changed : session.ready ? c.printing : c.loading;
       if (status.textContent !== notice) status.textContent = notice;
     }
@@ -273,14 +276,15 @@ ${group(c.reputation, data.reputation, c.basis)}
   function render() {
     const c = copy[locale()];
     preview.textContent = c.preview;
-    $('share-report-title').textContent = c.title;
+    const title = session?.history ? c.qualityTitle : c.title;
+    $('share-report-title').textContent = title;
     $('share-report-close').textContent = c.close;
     save.textContent = c.save;
     print.textContent = c.print;
-    frame.title = c.title;
+    frame.title = title;
     if (session?.ready) {
       print.disabled = true;
-      session.html = buildDocument(session.data);
+      session.html = session.history ? buildQualityReport(session.data, locale()) : buildDocument(session.data);
       frame.srcdoc = session.html;
       frame.hidden = false;
       save.disabled = false;
@@ -303,6 +307,7 @@ ${group(c.reputation, data.reputation, c.basis)}
 
   $('share-report-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
+    if (dialog.open) return;
     session = null;
     frame.hidden = save.disabled = print.disabled = true;
     frame.removeAttribute('srcdoc');
@@ -313,7 +318,7 @@ ${group(c.reputation, data.reputation, c.basis)}
     try {
       const url = URL.createObjectURL(new Blob([session.html], {type: 'text/html;charset=utf-8'}));
       const link = document.createElement('a');
-      link.download = 'check-report.html';
+      link.download = session.history ? 'quality-history.html' : 'check-report.html';
       link.href = url;
       try {
         document.body.appendChild(link);
@@ -344,4 +349,13 @@ ${group(c.reputation, data.reputation, c.basis)}
   document.addEventListener('pwb:state', update);
   document.addEventListener('pwb:language', render);
   render();
+
+  // Capture exactly the displayed dataset, even if a different publication
+  // becomes active while the user is reviewing the document.
+  return data => {
+    if (!data || dialog.open || typeof buildQualityReport !== 'function') return;
+    session = {history: true, ready: true, data};
+    render();
+    dialog.showModal();
+  };
 })();
