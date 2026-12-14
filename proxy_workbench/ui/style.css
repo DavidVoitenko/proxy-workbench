@@ -5236,7 +5236,11 @@ tbody tr:hover td.td-num {
   margin-bottom: 20px;
 }
 
-#compare-selected[hidden], #share-report-frame[hidden] { display: none !important; }
+#jobs-review-paused { margin-bottom: 12px; }
+#jobs-card { scroll-margin-top: 85px; }
+#jobs-card .button-row { flex-wrap: wrap; align-items: center; }
+#jobs-card .button-row > * { flex: 0 1 auto; }
+#jobs-review-paused[hidden], #compare-selected[hidden], #share-report-frame[hidden] { display: none !important; }
 #start-guide, #share-report, #quality-dashboard, #local-alerts { min-width: 0; }
 #share-report:not(:empty) { margin: 8px 0; }
 #share-report-dialog, #compare-dialog { max-width: min(94vw, 1060px); }
@@ -5333,6 +5337,7 @@ tbody tr:hover td.td-num {
 #quality-dashboard progress { width: 68px; height: 8px; accent-color: var(--teal); vertical-align: middle; }
 
 /* The mobile Pools form's full-width input rule also matches checkboxes. */
+#page-pools #jobs-paused-only,
 #page-pools #local-alerts input[type="checkbox"] {
   width: 16px !important;
   min-height: 16px !important;

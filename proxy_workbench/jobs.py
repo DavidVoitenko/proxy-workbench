@@ -841,7 +841,8 @@ class JobStore:
             return job
 
     def resume(self, job_id: str, *, scope: Scope | None = None, member_ids: Iterable[str] | None = None,
-               membership_epoch: int | None = None, idempotency_key: str | None = None) -> Job:
+               membership_epoch: int | None = None, idempotency_key: str | None = None,
+               expected_seq: int | None = None) -> Job:
         """``paused`` -> ``queued`` on exactly the items the job was created with.
 
         ``scope`` is accepted only to be checked: a different scope is
@@ -853,6 +854,11 @@ class JobStore:
             job = self._job(conn, job_id)
             if idempotency_key is not None and self._control_replayed(conn, job_id, 'resume', idempotency_key):
                 return job
+            # The operator may have left the confirmation open through a
+            # resume and another pause in a different window.
+            if expected_seq is not None and (type(expected_seq) is not int
+                                             or expected_seq != self.last_seq(job_id)):
+                raise Conflict('job changed since preview')
             if scope is not None:
                 if not isinstance(scope, Scope):
                     raise Validation('scope must be a Scope')
@@ -1124,18 +1130,20 @@ class JobStore:
                      ' WHERE job_id=? AND item_id=?', (new_state, error_code, item.job_id, item.item_id))
         return self._item(conn, item.job_id, item.item_id)
 
-    def items(self, job_id: str, *, state: str | None = None) -> list[JobItem]:
+    def items(self, job_id: str, *, state: str | None = None, limit: int | None = None) -> list[JobItem]:
         if state is not None and state not in ITEM_STATES:
             raise Validation(f'unknown item state {state}')
         self.job(job_id)
-        if state is None:
-            rows = self._conn.execute(
-                f'SELECT {", ".join(_ITEM_COLUMNS)} FROM job_item WHERE job_id=? ORDER BY rowid',
-                (job_id,)).fetchall()
-        else:
-            rows = self._conn.execute(
-                f'SELECT {", ".join(_ITEM_COLUMNS)} FROM job_item WHERE job_id=? AND state=? ORDER BY rowid',
-                (job_id, state)).fetchall()
+        sql = f'SELECT {", ".join(_ITEM_COLUMNS)} FROM job_item WHERE job_id=?'
+        params = [job_id]
+        if state is not None:
+            sql += ' AND state=?'
+            params.append(state)
+        sql += ' ORDER BY rowid'
+        if limit is not None:
+            sql += ' LIMIT ?'
+            params.append(max(0, int(limit)))
+        rows = self._conn.execute(sql, params).fetchall()
         return [self._item_from_row(row) for row in rows]
 
     def item(self, job_id: str, item_id: str) -> JobItem:
@@ -1297,7 +1305,7 @@ class JobStore:
 
     def jobs(self, *, kind: str | None = None, state: str | None = None,
              collection_ids: Sequence[str] | None = None,
-             limit: int | None = None, offset: int = 0) -> list[Job]:
+             limit: int | None = None, offset: int = 0, newest_first: bool = False) -> list[Job]:
         clauses, params = [], []
         if collection_ids is not None:
             if not collection_ids:
@@ -1315,7 +1323,7 @@ class JobStore:
         sql = f'SELECT {", ".join(_JOB_COLUMNS)} FROM job'
         if clauses:
             sql += ' WHERE ' + ' AND '.join(clauses)
-        sql += ' ORDER BY created_at, id'
+        sql += ' ORDER BY created_at DESC, id DESC' if newest_first else ' ORDER BY created_at, id'
         if limit is not None:
             sql += ' LIMIT ?'
             params.append(int(limit))

@@ -192,6 +192,7 @@
 
     <!-- Page: Scan Dashboard (Dense 1-Screen Dashboard) -->
     <section class="page active" id="page-scan">
+      <button type="button" class="button light" id="jobs-review-paused" aria-controls="jobs-card" hidden></button>
       <div class="page-heading">
         <div class="page-heading-info">
           <div class="eyebrow" data-i18n="scan.eyebrow">FIND. CHECK. SAVE.</div>
@@ -1905,7 +1906,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </section>
 
       <!-- Jobs: structured progress and a gapless event stream -->
-      <section class="card catalog-card" id="jobs-card">
+      <section class="card catalog-card" id="jobs-card" tabindex="-1">
         <div class="card-title">
           <div class="geo-title-wrap">
             <span class="code-editor-badge">JOBS</span>
@@ -1918,6 +1919,12 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </div>
         </div>
         <p class="hint" data-i18n="jobs.lead">A job is the durable record of one run: its queue, its state and its events survive a restart. The counters below are read from that record, not cut out of the log text, and a button is only enabled when the job is in a state the action is legal from.</p>
+        <div class="button-row">
+          <label class="check-label"><input type="checkbox" id="jobs-paused-only"><span data-i18n="jobs.pausedOnly">Paused only</span></label>
+          <button type="button" class="button light chip" id="jobs-previous" data-i18n="jobs.newer" disabled>Newer</button>
+          <button type="button" class="button light chip" id="jobs-next" data-i18n="jobs.older" disabled>Older</button>
+          <span id="jobs-list-status" class="hint" role="status"></span>
+        </div>
         <div class="catalog-list" id="jobs-list" aria-live="polite"></div>
 
         <details class="advanced-accordion" id="jobs-detail-box">

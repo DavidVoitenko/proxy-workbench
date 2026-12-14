@@ -5126,37 +5126,60 @@ class App:
         return workbench.jobs()
 
     def jobs_view(self, query=None):
-        """Every job with its structured progress, and one job's events."""
+        """Page through recent or paused jobs without creating a database on launch."""
+        from . import jobs as jobs_module
         query = query or {}
+        summary = query.get('summary') == ['paused']
+        state = (query.get('state') or [''])[0] or None
+        if state not in (None, 'paused'):
+            raise ValueError('Неизвестный фильтр заданий.')
+        offset = int((query.get('offset') or ['0'])[0])
+        if not 0 <= offset <= 2**31 - 1:
+            raise ValueError('Некорректная страница заданий.')
         wanted = str((query.get('id') or [''])[0] or '')
         after = str((query.get('after') or ['0'])[0] or '0')
         try:
             after_seq = max(0, int(after))
         except (TypeError, ValueError):
             after_seq = 0
-        with core.Workbench(self.data) as workbench:
-            store = self.job_store(workbench)
-            rows = []
-            for job in store.jobs(limit=50):
+        body = dict(paused=0, running=False)
+        if not summary:
+            body.update(jobs=[], selected=wanted or None, events=[], cursor=after_seq,
+                        states=jobs_state_names(), offset=0, total=0, page_size=50)
+        conn = self.read_connection()
+        if conn is None:
+            return body
+        with closing(conn):
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='job'").fetchone():
+                return body
+            counts = dict(conn.execute('SELECT state, count(*) FROM job GROUP BY state'))
+            body.update(paused=counts.get('paused', 0), running=bool(counts.get('running')))
+            if summary:
+                return body
+            store = jobs_module.JobStore(conn)
+            total = counts.get(state, 0) if state else sum(counts.values())
+            limit = body['page_size']
+            offset = min(offset, max(0, total - 1) // limit * limit)
+            body.update(offset=offset, total=total)
+            for job in store.jobs(state=state, limit=limit, offset=offset, newest_first=True):
                 progress = None
                 try:
                     progress = store.progress(job.id).to_json()
                 except (sqlite3.Error, ValueError, KeyError):
                     progress = None
-                rows.append(dict(id=job.id, kind=job.kind, state=job.state,
-                                 created_at=job.created_at, started_at=job.started_at,
-                                 finished_at=job.finished_at, idempotency_key=job.idempotency_key,
-                                 scope=job.scope.to_json() if hasattr(job.scope, 'to_json') else {},
-                                 progress=progress))
-            body = dict(jobs=rows, selected=wanted or None, events=[],
-                        cursor=after_seq, states=jobs_state_names())
+                body['jobs'].append(dict(id=job.id, kind=job.kind, state=job.state,
+                                         collection_id=job.collection_id, profile_id=job.profile_id,
+                                         profile_revision=job.profile_revision,
+                                         created_at=job.created_at, started_at=job.started_at,
+                                         finished_at=job.finished_at, idempotency_key=job.idempotency_key,
+                                         scope=job.scope.to_json(), progress=progress))
             if wanted:
                 try:
                     body['detail'] = store.progress(wanted).to_json()
                 except Exception:  # noqa: BLE001 - an unknown id is a message, not a crash
                     body['detail'] = None
                 try:
-                    body['items'] = [item.to_json() for item in store.items(wanted)[:200]]
+                    body['items'] = [item.to_json() for item in store.items(wanted, limit=200)]
                 except Exception:  # noqa: BLE001
                     body['items'] = []
                 body['events'] = [event.to_json() for event in store.events(wanted, after_seq=after_seq)]
@@ -5170,7 +5193,19 @@ class App:
         payload = payload or {}
         job_id = str(payload.get('id') or '').strip()
         action = str(payload.get('action') or '').strip()
-        if action != 'recover' and not job_id:
+        if action == 'recover':
+            # A CLI worker can be alive even when its heartbeat is old. Use
+            # the same exclusive writer lock as the background recovery path.
+            try:
+                with exclusive_lock(self.data/'workbench.lock'), core.Workbench(self.data) as workbench:
+                    store = self.job_store(workbench)
+                    report = store.recover()
+                    return dict(action=action, recovery=report.to_json(),
+                                jobs=[dict(id=item.id, kind=item.kind, state=item.state)
+                                      for item in store.jobs(limit=50, newest_first=True)])
+            except (RuntimeError, jobs_module.JobError) as exc:
+                raise ValueError(str(exc)) from None
+        if not job_id:
             raise ValueError('Укажите задание.')
         with core.Workbench(self.data) as workbench:
             store = self.job_store(workbench)
@@ -5178,22 +5213,17 @@ class App:
                 if action == 'pause':
                     job = store.pause(job_id, reason_code=str(payload.get('reason') or '') or None)
                 elif action == 'resume':
-                    job = store.resume(job_id)
+                    job = store.resume(job_id, expected_seq=payload.get('expected_seq'))
                 elif action == 'cancel':
                     job = store.cancel(job_id, reason_code=str(payload.get('reason') or '') or None)
                 elif action == 'retry':
                     job = store.retry(job_id)
-                elif action == 'recover':
-                    report = store.recover()
-                    return dict(action=action, recovery=report.to_json(),
-                                jobs=[dict(id=item.id, kind=item.kind, state=item.state)
-                                      for item in store.jobs(limit=50)])
                 else:
                     raise ValueError('Неизвестное действие с заданием: ' + (action or '—'))
                 progress = store.progress(job.id).to_json()
             except jobs_module.JobError as exc:
                 raise ValueError(str(exc) or 'Задание отклонило действие.') from None
-        return dict(action=action, id=job_id, state=job.state, progress=progress,
+        return dict(action=action, id=job.id, state=job.state, progress=progress,
                     job=dict(id=job.id, kind=job.kind, state=job.state,
                              started_at=job.started_at, finished_at=job.finished_at))
 

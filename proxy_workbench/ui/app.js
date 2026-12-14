@@ -1319,7 +1319,17 @@ const messages = {
     'jobs.action.retry': 'Retry',
     'jobs.actionBlocked': 'Not available while the job is {state}.',
     'jobs.confirmCancel': 'Cancel job {id}? Finished measurements are kept.',
-    'jobs.recovered': 'Requeued {jobs} job(s); {kept} finished measurements were kept.',
+    'jobs.reviewPaused': 'Review paused jobs ({count})',
+    'jobs.pausedOnly': 'Paused only',
+    'jobs.newer': 'Newer',
+    'jobs.older': 'Older',
+    'jobs.noPaused': 'No jobs are paused.',
+    'jobs.crashed': 'Interrupted',
+    'jobs.resumeProgress': 'Finished {finished} of {total}. Remaining {left}.',
+    'jobs.confirmResume': 'Resume job {id}? {counts} This queues the saved job and may send network requests.',
+    'jobs.changed': 'The job changed. Review the refreshed counters before resuming.',
+    'jobs.readFailed': 'Could not read jobs. Try refreshing.',
+    'jobs.recovered': 'Recovered and paused {jobs} job(s). Kept {kept} measurements.',
     'jobs.recover': 'Find interrupted jobs',
     'jobs.state': 'State',
     'jobs.total': 'In the queue',
@@ -2707,7 +2717,17 @@ const messages = {
     'jobs.action.retry': 'Повторить',
     'jobs.actionBlocked': 'Недоступно, пока задание в состоянии {state}.',
     'jobs.confirmCancel': 'Отменить задание {id}? Уже измеренное сохранится.',
-    'jobs.recovered': 'В очередь возвращено заданий: {jobs}; сохранено завершённых измерений: {kept}.',
+    'jobs.reviewPaused': 'Посмотреть задания на паузе ({count})',
+    'jobs.pausedOnly': 'Только на паузе',
+    'jobs.newer': 'Новее',
+    'jobs.older': 'Старее',
+    'jobs.noPaused': 'Заданий на паузе нет.',
+    'jobs.crashed': 'Прервано',
+    'jobs.resumeProgress': 'Завершено {finished} из {total}. Осталось {left}.',
+    'jobs.confirmResume': 'Продолжить задание {id}? {counts} Оно вернётся в очередь и может начать отправлять сетевые запросы.',
+    'jobs.changed': 'Задание изменилось. Сверьте обновлённые счётчики перед продолжением.',
+    'jobs.readFailed': 'Не удалось прочитать задания. Обновите список.',
+    'jobs.recovered': 'Восстановлено и оставлено на паузе заданий — {jobs}. Сохранено измерений — {kept}.',
     'jobs.recover': 'Найти прерванные задания',
     'jobs.state': 'Состояние',
     'jobs.total': 'В очереди',
@@ -10268,12 +10288,13 @@ function setupScheduleListeners() {
 
 const JOB_ACTIONS = {
   pause:   {from: ['created', 'queued', 'running'], to: 'paused'},
-  resume:  {from: ['paused', 'failed', 'timed_out', 'partial'], to: 'queued'},
+  resume:  {from: ['paused'], to: 'queued'},
   cancel:  {from: ['created', 'queued', 'running', 'paused'], to: 'cancelled'},
   retry:   {from: ['partial', 'failed', 'cancelled', 'timed_out'], to: 'queued'}
 };
 
-let jobsState = {view: null, selected: '', cursor: 0};
+const jobsState = {view: null, selected: '', cursor: 0, offset: 0, onlyPaused: false,
+  request: 0, summaryRequest: 0, paused: 0, timer: null};
 
 function jobStateBadge(state) {
   const cls = ['succeeded'].includes(state) ? 'pass'
@@ -10296,7 +10317,9 @@ function jobProgressBar(progress) {
 
 function jobActionButtons(row) {
   return Object.entries(JOB_ACTIONS).map(([action, rule]) => {
-    const legal = rule.from.includes(row.state);
+    const legal = rule.from.includes(row.state) &&
+      (action !== 'resume' || Number.isInteger(row.progress?.last_seq)) &&
+      (action !== 'retry' || (row.progress && row.progress.total > (row.progress.by_state?.done || 0)));
     const title = legal ? t(`jobs.action.${action}`) : t('jobs.actionBlocked', {state: row.state});
     return `<button class="button chip" data-job-action="${action}" data-job-id="${esc(row.id)}"${
       legal ? '' : ' disabled'} title="${esc(title)}">${esc(t(`jobs.action.${action}`))}</button>`;
@@ -10317,9 +10340,12 @@ function renderJobs(view) {
           <strong>${esc(row.kind)}</strong>
           <div class="catalog-id">${esc(row.id)}</div>
           <div class="catalog-id">${esc(humanWhen(row.created_at))}</div>
+          ${row.state === 'paused' ? `<div class="catalog-id">${esc(t('col.scope'))} · ${esc(row.collection_id)}</div>
+            <div class="catalog-id">${esc(t('gwb.profile'))} · ${esc(row.profile_id)} (v${esc(row.profile_revision)})</div>` : ''}
         </div>
         <div class="catalog-cell catalog-cell-state">
           ${jobStateBadge(row.state)}
+          ${row.state === 'paused' && progress.state_detail === 'crashed' ? `<span class="badge warn">${esc(t('jobs.crashed'))}</span>` : ''}
           <div class="text-muted">${esc(fmt(progress.finished || 0))} / ${esc(fmt(progress.total || 0))}</div>
           ${jobProgressBar(progress)}
           <div>${byState}</div>
@@ -10331,7 +10357,7 @@ function renderJobs(view) {
           </div>
         </div>
       </div>`;
-    }).join('') : `<p class="hint">${esc(t('jobs.empty'))}</p>`;
+    }).join('') : `<p class="hint">${esc(t(jobsState.onlyPaused ? 'jobs.noPaused' : 'jobs.empty'))}</p>`;
     list.querySelectorAll('[data-job-select]').forEach(button => {
       button.onclick = () => selectJob(button.dataset.jobSelect);
     });
@@ -10340,7 +10366,12 @@ function renderJobs(view) {
     });
   }
   const count = $('jobs-count');
-  if (count) count.textContent = fmt(rows.length);
+  if (count) count.textContent = fmt(view.total);
+  if ($('jobs-paused-only')) $('jobs-paused-only').checked = jobsState.onlyPaused;
+  if ($('jobs-previous')) $('jobs-previous').disabled = !view.offset;
+  if ($('jobs-next')) $('jobs-next').disabled = view.offset + rows.length >= view.total;
+  if ($('jobs-list-status')) $('jobs-list-status').textContent = rows.length
+    ? `${fmt(view.offset + 1)}–${fmt(view.offset + rows.length)} / ${fmt(view.total)}` : '';
   if (jobsState.selected) renderJobDetail(jobsState.view);
 }
 
@@ -10391,44 +10422,141 @@ async function selectJob(jobId) {
   await loadJobs();
 }
 
-async function loadJobs() {
+function renderPausedNotice() {
+  const button = $('jobs-review-paused');
+  if (!button) return;
+  button.hidden = !jobsState.paused;
+  button.textContent = t('jobs.reviewPaused', {count: fmt(jobsState.paused)});
+}
+
+function updatePausedNotice(summary) {
+  jobsState.paused = summary.paused || 0;
+  renderPausedNotice();
+  clearTimeout(jobsState.timer);
+  // A stale heartbeat is recognised by the existing worker after its timeout.
+  // Never recover, enqueue or start any work merely because the page opened.
+  if (summary.running && !document.hidden) {
+    jobsState.timer = setTimeout(refreshPausedNotice, 30000);
+  }
+}
+
+async function refreshPausedNotice() {
+  if (!$('jobs-review-paused') || document.hidden) return;
+  const request = ++jobsState.summaryRequest;
   try {
-    const query = jobsState.selected ? '?id=' + encodeURIComponent(jobsState.selected) : '';
-    const view = await api('/api/jobs' + query);
-    if (jobsState.selected && view.jobs.length) {
-      jobsState.cursor = view.cursor || 0;
+    const summary = await api('/api/jobs?summary=paused');
+    if (request === jobsState.summaryRequest) updatePausedNotice(summary);
+  } catch {
+    // A transient read failure must not imply that previously paused work is gone.
+    if (request === jobsState.summaryRequest) {
+      clearTimeout(jobsState.timer);
+      jobsState.timer = setTimeout(refreshPausedNotice, 30000);
     }
+  }
+}
+
+function changeJobPage(paused, offset=0) {
+  jobsState.onlyPaused = paused;
+  jobsState.offset = offset;
+  jobsState.selected = '';
+  jobsState.cursor = 0;
+  jobsState.view = null;
+  if ($('jobs-detail-box')) $('jobs-detail-box').open = false;
+  if ($('jobs-progress')) $('jobs-progress').replaceChildren();
+  if ($('jobs-events')) $('jobs-events').replaceChildren();
+}
+
+async function loadJobs() {
+  const request = ++jobsState.request;
+  const params = new URLSearchParams();
+  if (jobsState.selected) params.set('id', jobsState.selected);
+  if (jobsState.onlyPaused) params.set('state', 'paused');
+  if (jobsState.offset) params.set('offset', jobsState.offset);
+  const title = $('jobs-list-status');
+  if (title) title.textContent = '…';
+  try {
+    const view = await api('/api/jobs' + (params.toString() ? '?' + params : ''));
+    if (request !== jobsState.request) return;
+    jobsState.summaryRequest++;
+    jobsState.offset = view.offset || 0;
+    jobsState.cursor = view.cursor || 0;
+    updatePausedNotice(view);
     renderJobs(view);
   } catch (error) {
+    if (request !== jobsState.request) return;
+    if (title) title.textContent = t('jobs.readFailed');
+    if ($('jobs-list')) $('jobs-list').replaceChildren();
+    jobsState.view = null;
     console.error(error);
   }
 }
 
 async function runJobAction(jobId, action, button) {
+  const row = jobsState.view?.jobs.find(job => job.id === jobId);
+  if (!row || !JOB_ACTIONS[action]?.from.includes(row.state)) return;
   if (action === 'cancel' && !confirm(t('jobs.confirmCancel', {id: jobId}))) return;
+  const command = {id: jobId, action};
+  if (action === 'resume') {
+    const p = row.progress;
+    if (!p || !Number.isInteger(p.last_seq)) return;
+    const counts = p.total ? t('jobs.resumeProgress', {finished: fmt(p.finished),
+      total: fmt(p.total), left: fmt(p.unfinished)}) : '';
+    if (!confirm(t('jobs.confirmResume', {id: jobId, counts}))) return;
+    command.expected_seq = p.last_seq;
+  }
   if (button) button.disabled = true;
   try {
-    const result = await api('/api/jobs/action', {id: jobId, action});
-    toast(t(`jobs.done.${action}`, {id: jobId, state: result.state || '—'}));
-    await loadJobs();
+    const result = await api('/api/jobs/action', command);
+    toast(t(`jobs.done.${action}`, {id: result.id, state: result.state || '—'}));
+    if (action === 'retry' || action === 'resume') {
+      changeJobPage(false);
+      jobsState.selected = result.id;
+    }
   } catch (error) {
-    toast(error.message, true);
+    toast(error.message === 'job changed since preview' ? t('jobs.changed') : error.message, true);
   } finally {
+    await loadJobs();
     if (button) button.disabled = false;
   }
 }
 
 function setupJobsListeners() {
   if ($('jobs-refresh')) $('jobs-refresh').onclick = loadJobs;
+  const review = $('jobs-review-paused');
+  if (review) {
+    review.onclick = () => {
+      changeJobPage(true);
+      showTab('pools');
+      const card = $('jobs-card');
+      card.focus({preventScroll: true});
+      card.scrollIntoView({block: 'start'});
+    };
+    document.addEventListener('visibilitychange', refreshPausedNotice);
+    document.addEventListener('pwb:language', () => {
+      renderPausedNotice();
+      if (jobsState.view) renderJobs(jobsState.view);
+    });
+    refreshPausedNotice();
+  }
+  if ($('jobs-paused-only')) $('jobs-paused-only').onchange = e => {
+    changeJobPage(e.target.checked);
+    loadJobs();
+  };
+  for (const [id, step] of [['jobs-previous', -1], ['jobs-next', 1]]) {
+    if ($(id)) $(id).onclick = () => {
+      if (!jobsState.view) return;
+      changeJobPage(jobsState.onlyPaused, Math.max(0, jobsState.offset + step * jobsState.view.page_size));
+      loadJobs();
+    };
+  }
   const recover = $('jobs-recover');
   if (recover) recover.onclick = async () => {
     recover.disabled = true;
     try {
       const result = await api('/api/jobs/action', {action: 'recover'});
-      toast(t('jobs.recovered', {
-        jobs: fmt((result.recovery && result.recovery.jobs || []).length),
-        kept: fmt((result.recovery && result.recovery.observations_kept) || 0)
-      }));
+      const found = result.recovery?.jobs?.length || 0;
+      toast(t('jobs.recovered', {jobs: fmt(found), kept: fmt(result.recovery?.observations_kept || 0)}));
+      if (found) changeJobPage(true);
       await loadJobs();
     } catch (error) {
       toast(error.message, true);
