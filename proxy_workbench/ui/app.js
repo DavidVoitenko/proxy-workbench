@@ -1005,6 +1005,54 @@ const messages = {
     'marksFile.notes_added': 'Notes to add',
     'marksFile.notes_kept': 'Local notes kept on conflict',
     'marksFile.notes_replaced': 'Local notes to replace',
+    'activity.title': 'Action history',
+    'activity.open': 'Full history',
+    'activity.latest': 'Review last undo',
+    'activity.hint': 'The last 50 actions are kept locally. Search by action, local date or count.',
+    'activity.search': 'Search history',
+    'activity.category': 'Action',
+    'activity.state': 'Status',
+    'activity.period': 'Time range',
+    'activity.any': 'All',
+    'activity.anyTime': 'All dates',
+    'activity.day': 'Last 24 hours',
+    'activity.week': 'Last 7 days',
+    'activity.month': 'Last 30 days',
+    'activity.edit': 'Card edits',
+    'activity.import': 'Mark import',
+    'activity.exclusion': 'Exclusions',
+    'activity.job': 'Jobs',
+    'activity.other': 'Other action',
+    'activity.review': 'Undo available for review',
+    'activity.undone': 'Already undone',
+    'activity.record': 'Record only',
+    'activity.newest': 'Newest first',
+    'activity.oldest': 'Oldest first',
+    'activity.preview': 'Review undo',
+    'activity.previewTitle': 'Review before undoing',
+    'activity.back': 'Back to history',
+    'activity.confirm': 'Confirm undo',
+    'activity.loading': 'Checking…',
+    'activity.saving': 'Undoing the action…',
+    'activity.empty': 'No recent actions.',
+    'activity.filtered': 'No actions match these filters.',
+    'activity.range': '{start}–{end} of {count} matches · {total} saved',
+    'activity.ready': 'These counts show the effect of undoing this action. Nothing has changed yet.',
+    'activity.changed': 'The data changed after the preview. Preview again before confirming.',
+    'activity.conflict': 'A later edit conflicts with this undo. Review newer actions first. Nothing has changed.',
+    'activity.legacy': 'This older record lacks the information required for a safe undo.',
+    'activity.unavailable': 'This action is unavailable for undo. Refresh the history.',
+    'activity.failed': 'Could not complete the request. Refresh and check the history.',
+    'activity.addresses': 'Addresses affected',
+    'activity.favorites_added': 'Added to favorites',
+    'activity.favorites_removed': 'Removed from favorites',
+    'activity.tags_added': 'Tags restored',
+    'activity.tags_removed': 'Tags removed',
+    'activity.notes_restored': 'Notes restored',
+    'activity.notes_cleared': 'Notes cleared',
+    'activity.exclusions_added': 'Exclusions restored',
+    'activity.exclusions_removed': 'Exclusions removed',
+    'activity.denylist_removed': 'Local denylist rules removed',
     'edit.title': 'Personal marks',
     'edit.add': 'Add tag',
     'edit.remove': 'Remove tag “{tag}”',
@@ -2541,6 +2589,54 @@ const messages = {
     'marksFile.notes_added': 'Добавится заметок',
     'marksFile.notes_kept': 'Местные заметки, которые сохранятся при конфликте',
     'marksFile.notes_replaced': 'Будут заменены местные заметки',
+    'activity.title': 'Журнал действий',
+    'activity.open': 'Весь журнал',
+    'activity.latest': 'Отменить последнее…',
+    'activity.hint': 'Сохраняются последние 50 действий. Ищите по названию, местной дате или количеству.',
+    'activity.search': 'Поиск по журналу',
+    'activity.category': 'Действие',
+    'activity.state': 'Статус',
+    'activity.period': 'Период',
+    'activity.any': 'Все',
+    'activity.anyTime': 'За всё время',
+    'activity.day': 'За сутки',
+    'activity.week': 'За 7 дней',
+    'activity.month': 'За 30 дней',
+    'activity.edit': 'Правки в карточке',
+    'activity.import': 'Импорт пометок',
+    'activity.exclusion': 'Исключения',
+    'activity.job': 'Задания',
+    'activity.other': 'Другое действие',
+    'activity.review': 'Можно проверить отмену',
+    'activity.undone': 'Уже отменено',
+    'activity.record': 'Без отмены',
+    'activity.newest': 'Сначала новые',
+    'activity.oldest': 'Сначала старые',
+    'activity.preview': 'Проверить отмену',
+    'activity.previewTitle': 'Что изменится при отмене',
+    'activity.back': 'К журналу',
+    'activity.confirm': 'Подтвердить отмену',
+    'activity.loading': 'Проверяем…',
+    'activity.saving': 'Отменяем действие…',
+    'activity.empty': 'Записей пока нет.',
+    'activity.filtered': 'Нет действий с такими условиями.',
+    'activity.range': '{start}–{end} из {count} найденных · всего {total}',
+    'activity.ready': 'Вы видите последствия отмены. Пока ничего не изменено.',
+    'activity.changed': 'Данные изменились после предпросмотра. Проверьте отмену ещё раз.',
+    'activity.conflict': 'Отмене мешают более поздние изменения. Проверьте новые действия в журнале. Данные не изменены.',
+    'activity.legacy': 'В старой записи недостаточно данных для безопасной отмены.',
+    'activity.unavailable': 'Действие недоступно для отмены. Обновите журнал.',
+    'activity.failed': 'Не удалось завершить запрос. Обновите и проверьте журнал.',
+    'activity.addresses': 'Затронуто адресов',
+    'activity.favorites_added': 'Вернутся в избранное',
+    'activity.favorites_removed': 'Будут убраны из избранного',
+    'activity.tags_added': 'Восстановится тегов',
+    'activity.tags_removed': 'Будет снято тегов',
+    'activity.notes_restored': 'Восстановится заметок',
+    'activity.notes_cleared': 'Будет очищено заметок',
+    'activity.exclusions_added': 'Восстановится исключений',
+    'activity.exclusions_removed': 'Будет снято исключений',
+    'activity.denylist_removed': 'Будет удалено правил из локального списка запретов',
     'edit.title': 'Мои пометки',
     'edit.add': 'Добавить тег',
     'edit.remove': 'Убрать тег «{tag}»',
@@ -8762,57 +8858,237 @@ async function currentSettingsPayload() {
 
 let historyBusy = false;
 let recentActions = [];
+const activity = {rows:[], page:0, reverse:false, seq:0, loading:false, review:null};
+const activityFilters = ['activity-search','activity-category','activity-state','activity-period'];
+
+function actionInfo(item) {
+  const operation = String(item.summary || '').split(':', 1)[0];
+  const options = {
+    import:['activity.import','import'], edit:['activity.edit','edit'],
+    favorite:['results.favorite','star'], unfavorite:['results.unfavorite','star'],
+    note:['results.note','note'], tag:['results.tag','tag'], untag:['results.untag','tag'],
+    exclude:['results.exclude','exclusion'], include:['results.include','exclusion'],
+    denylist:['identity.denylist','exclusion'], recheck:['action.recheck','job'], export:['action.export','job']
+  };
+  const [label, category] = Object.hasOwn(options, operation) ? options[operation] : ['activity.other','other'];
+  const count = Number.isSafeInteger(item.count) ? ' · ' + fmt(item.count) : '';
+  const status = item.undone ? 'undone' : item.recoverable ? 'review' : 'record';
+  const date = Number.isFinite(item.at) && item.at > 0 && item.at < 8640000000000
+    ? new Date(item.at * 1000).toLocaleString(lang) : '—';
+  return {title:t(label) + count, category, status, date};
+}
 
 function renderActionHistory(items) {
   const list = $('history-list');
   const last = $('history-undo-last');
   if (!list || !last) return;
   recentActions = (items || []).filter(item => item && item.id).slice(0, 10);
-  const canUndo = item => item.recoverable && !item.undone;
-  const latest = recentActions.find(canUndo);
+  const signature = JSON.stringify([lang, historyBusy, recentActions]);
+  if (list._historySignature === signature) return;
+  list._historySignature = signature;
+  const latest = recentActions.find(item => item.recoverable && !item.undone);
   last.disabled = historyBusy || !latest;
-  last.onclick = latest ? () => undoAction(latest.id) : null;
-  const describe = item => {
-    const op = item.summary?.split(':', 1)[0];
-    const label = {import:'marksFile.apply', edit:'edit.title', favorite:'results.favorite', unfavorite:'results.unfavorite', note:'results.note',
-      tag:'results.tag', untag:'results.untag', exclude:'results.exclude', include:'results.include'}[op];
-    return item.kind === 'annotations' && label ? t(label) + ' · ' + fmt(item.count) : item.summary || item.id;
-  };
+  last.onclick = latest ? () => reviewUndo(latest) : null;
   const markup = recentActions.map(item => {
-    const summary = describe(item);
-    const text = item.undone ? t('results.undone', {summary}) : summary;
-    const undo = canUndo(item) ? `<button type="button" class="button text chip history-undo"
-      data-undo="${esc(item.id)}" ${historyBusy ? 'disabled' : ''}>${esc(t('results.undo'))}</button>` : '';
-    return `<div class="history-item" data-history-id="${esc(item.id)}"><span>${esc(text)}</span>${undo}</div>`;
+    const {title, status, date} = actionInfo(item);
+    const text = item.undone ? t('results.undone', {summary:title}) : title;
+    const undo = status === 'review' ? `<button type="button" class="button text chip history-undo"
+      data-undo="${esc(item.id)}" ${historyBusy ? 'disabled' : ''}>${esc(t('activity.preview'))}</button>` : '';
+    return `<div class="history-item" data-history-id="${esc(item.id)}" title="${esc(date)}"><span>${esc(text)}</span>${undo}</div>`;
   }).join('');
-  if (list._historyMarkup === markup) return;
-  list._historyMarkup = markup;
   list.innerHTML = markup;
   list.querySelectorAll('[data-undo]').forEach(button => {
-    button.onclick = () => undoAction(button.dataset.undo);
+    button.onclick = () => reviewUndo(recentActions.find(item => item.id === button.dataset.undo));
   });
 }
 
 function pushHistory(entry) {
-  if (!entry) return;
-  renderActionHistory([entry, ...recentActions.filter(item => item.id !== entry.id)]);
+  if (entry) renderActionHistory([entry, ...recentActions.filter(item => item.id !== entry.id)]);
 }
 
-async function undoAction(id) {
-  if (historyBusy) return;
+function renderActivityPage() {
+  const list = $('activity-entries');
+  const words = $('activity-search').value.trim().toLocaleLowerCase().split(/\s+/);
+  const category = $('activity-category').value, status = $('activity-state').value;
+  const days = Number($('activity-period').value);
+  const now = Date.now() / 1000;
+  const rows = activity.rows.filter(row => {
+    const info = row.info;
+    if (category && info.category !== category || status && info.status !== status) return false;
+    if (days && !(row.item.at <= now && row.item.at >= now - days * 86400)) return false;
+    const haystack = [info.title, info.date, t('activity.' + info.status)].join(' ').toLocaleLowerCase();
+    return words.every(word => haystack.includes(word));
+  });
+  if (activity.reverse) rows.reverse();
+  const size = 8;
+  activity.page = Math.min(Math.max(0, activity.page), Math.max(0, Math.ceil(rows.length / size) - 1));
+  const start = activity.page * size;
+  const page = rows.slice(start, start + size);
+  $('activity-prev').disabled = start === 0;
+  $('activity-next').disabled = start + size >= rows.length;
+  $('activity-order').textContent = t(activity.reverse ? 'activity.oldest' : 'activity.newest');
+  $('activity-count').textContent = activity.loading ? t('activity.loading')
+    : activity.error ? t('activity.failed')
+    : !rows.length ? t(activity.rows.length ? 'activity.filtered' : 'activity.empty')
+    : t('activity.range', {start:fmt(start + 1), end:fmt(start + page.length),
+        count:fmt(rows.length), total:fmt(activity.rows.length)});
+  list.innerHTML = page.map(({info}, index) =>
+    `<div class="maint-row"><div class="activity-description"><strong>${esc(info.title)}</strong>
+      <time>${esc(info.date)}</time></div><span class="hint">${esc(t('activity.' + info.status))}</span>
+      ${info.status === 'review' ? `<button type="button" class="button light chip" data-review="${index}">${esc(t('activity.preview'))}</button>` : ''}
+    </div>`).join('');
+  list.scrollTop = 0;
+  list.querySelectorAll('[data-review]').forEach(button => {
+    button.onclick = () => reviewUndo(page[Number(button.dataset.review)].item, true);
+  });
+}
+
+async function loadActivityPage() {
+  const seq = ++activity.seq;
+  activity.review = null;
+  activity.loading = true;
+  activity.rows = [];
+  $('activity-feedback').hidden = true;
+  $('activity-preview').hidden = true;
+  $('activity-browse').hidden = false;
+  $('activity-refresh').disabled = true;
+  $('activity-title').textContent = t('activity.title');
+  renderActivityPage();
+  try {
+    const data = await api('/api/history?limit=50');
+    if (seq !== activity.seq) return;
+    activity.rows = data.entries.map(item => ({item, info:actionInfo(item)}));
+    activity.error = false;
+  } catch {
+    if (seq === activity.seq) activity.error = true;
+  } finally {
+    if (seq === activity.seq) {
+      activity.loading = false;
+      $('activity-refresh').disabled = false;
+      renderActivityPage();
+    }
+  }
+}
+
+function showUndoPhase(key, effects = null) {
+  const ready = key === 'ready';
+  $('activity-confirm').disabled = !ready;
+  $('activity-confirm').hidden = !ready;
+  $('activity-close').disabled = $('activity-back').disabled = historyBusy;
+  $('activity-retry').hidden = !['conflict','changed','failed'].includes(key);
+  $('activity-status').textContent = t('activity.' + key);
+  $('activity-effects').innerHTML = !effects ? '' : [
+    'addresses','favorites_added','favorites_removed','tags_added','tags_removed',
+    'notes_restored','notes_cleared','exclusions_added','exclusions_removed','denylist_removed'
+  ].filter(k => Number.isSafeInteger(effects[k]) && effects[k] > 0).map(k =>
+    `<div class="maint-row"><span>${esc(t('activity.' + k))}</span><strong>${fmt(effects[k])}</strong></div>`
+  ).join('');
+}
+
+async function reviewUndo(item, fromList = false) {
+  if (!item || historyBusy || !item.recoverable || item.undone || activity.review?.busy) return;
+  const dialog = $('activity-dialog');
+  const current = activity.review = {item, fromList, busy:true, token:null};
+  const seq = ++activity.seq;
+  const info = actionInfo(item);
+  $('activity-title').textContent = t('activity.previewTitle');
+  $('activity-browse').hidden = true;
+  $('activity-preview').hidden = false;
+  $('activity-target').textContent = info.title + ' · ' + info.date;
+  $('activity-back').textContent = t(fromList ? 'activity.back' : 'common.cancel');
+  showUndoPhase('loading');
+  if (!dialog.open) dialog.showModal();
+  $('activity-back').focus();
+  try {
+    const response = await api('/api/history/undo-preview', {id:item.id});
+    if (seq !== activity.seq || !dialog.open) return;
+    if (response.id === item.id && response.allowed && response.reason === 'ready' && response.preview_token) {
+      current.token = response.preview_token;
+      showUndoPhase('ready', response.counts);
+    } else {
+      showUndoPhase(['conflict','legacy','unavailable','undone'].includes(response.reason) ? response.reason : 'failed');
+    }
+  } catch {
+    if (seq === activity.seq) showUndoPhase('failed');
+  } finally { current.busy = false; }
+}
+
+async function confirmHistoryUndo() {
+  const current = activity.review;
+  if (!current?.token || current.busy || historyBusy || !$('activity-dialog').open) return;
+  const {item, token, fromList} = current;
+  current.token = null;
   historyBusy = true;
+  showUndoPhase('saving');
   renderActionHistory(recentActions);
   try {
-    const result = await api('/api/history/undo', {id});
-    recentActions = recentActions.map(item => item.id === result.undone ? {...item, undone:true} : item);
-    toast(t('results.undone', {summary:result.summary || ''}));
+    const result = await api('/api/history/undo', {id:item.id, preview_token:token});
+    if (result.undone !== item.id) throw new Error();
+    recentActions = recentActions.map(entry => entry.id === item.id ? {...entry, undone:true} : entry);
+    const message = t('results.undone', {summary:actionInfo(item).title});
     loadResults();
+    if (fromList) {
+      await loadActivityPage();
+      $('activity-feedback').textContent = message;
+      $('activity-feedback').hidden = false;
+      $('activity-search').focus();
+    } else {
+      $('activity-dialog').close();
+      toast(message);
+    }
   } catch (error) {
-    toast(error.message || t('results.nothingUndo'), true);
+    showUndoPhase(error.status === 409 ? 'changed' : 'failed');
   } finally {
     historyBusy = false;
+    $('activity-close').disabled = $('activity-back').disabled = false;
     renderActionHistory(recentActions);
   }
+}
+
+function setupActionLog() {
+  const dialog = $('activity-dialog');
+  if (!dialog) return;
+  const reset = () => {
+    for (const id of activityFilters) $(id).value = '';
+    activity.page = 0;
+    activity.reverse = false;
+  };
+  $('activity-open').onclick = () => {
+    if (dialog.open) return;
+    reset();
+    const pending = loadActivityPage();
+    dialog.showModal();
+    $('activity-search').focus();
+    return pending;
+  };
+  $('activity-refresh').onclick = loadActivityPage;
+  $('activity-close').onclick = () => { if (!historyBusy) dialog.close(); };
+  $('activity-back').onclick = () => {
+    if (historyBusy) return;
+    if (!activity.review?.fromList) { dialog.close(); return; }
+    ++activity.seq;
+    activity.review = null;
+    $('activity-preview').hidden = true;
+    $('activity-browse').hidden = false;
+    $('activity-search').focus();
+  };
+  $('activity-retry').onclick = () => reviewUndo(activity.review?.item, activity.review?.fromList);
+  $('activity-confirm').onclick = confirmHistoryUndo;
+  $('activity-clear').onclick = () => { reset(); renderActivityPage(); };
+  $('activity-order').onclick = () => { activity.reverse = !activity.reverse; activity.page = 0; renderActivityPage(); };
+  $('activity-prev').onclick = () => { activity.page--; renderActivityPage(); };
+  $('activity-next').onclick = () => { activity.page++; renderActivityPage(); };
+  for (const id of activityFilters) {
+    $(id)[id === 'activity-search' ? 'oninput' : 'onchange'] = () => { activity.page = 0; renderActivityPage(); };
+  }
+  dialog.addEventListener('cancel', event => { if (historyBusy) event.preventDefault(); });
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    ++activity.seq;
+    activity.review = null;
+    activity.rows = [];
+    $('activity-effects').innerHTML = $('activity-entries').innerHTML = '';
+  });
 }
 
 async function loadMatrix() {
@@ -12348,6 +12624,7 @@ try { setupServiceCatalogListeners(); } catch (e) { console.error(e); }
 try { setupCountryComboboxes(); } catch (e) { console.error(e); }
 try { setupFieldPresetChips(); } catch (e) { console.error(e); }
 try { setupEnhancedListeners(); } catch (e) { console.error(e); }
+try { setupActionLog(); } catch (e) { console.error(e); }
 try { setupMarkEditor(); } catch (e) { console.error(e); }
 try { setupPersonalFilters(); } catch (e) { console.error(e); }
 try { setupResultList(); } catch (e) { console.error(e); }

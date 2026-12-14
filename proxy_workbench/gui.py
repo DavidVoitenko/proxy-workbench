@@ -573,6 +573,14 @@ class AnnotationChanged(ValueError):
     """The result or an edited field changed since the details were opened."""
 
 
+class UndoBlocked(ValueError):
+    """Only the fixed reason code is public during an undo preview."""
+
+    def __init__(self, reason, message):
+        super().__init__(message)
+        self.reason = reason
+
+
 @dataclasses.dataclass(frozen=True)
 class _Publication:
     """A single-generation index. No row payloads or access details are needed."""
@@ -3917,7 +3925,7 @@ class App:
                 if self._history_cache is None or self._history_cache[0] != stamp:
                     entries = self._history_document()['entries']
                     public = [{k: v for k, v in entry.items() if k != 'undo'}
-                              for entry in reversed(entries[-20:])]
+                              for entry in reversed(entries[-HISTORY_LIMIT:])]
                     self._history_cache = stamp, public
                 return copy.deepcopy(self._history_cache[1][:limit])
             except (OSError, ValueError):
@@ -4012,7 +4020,8 @@ class App:
                     raise ValueError(damaged)
                 conflict = current[key] != target
             if conflict:
-                raise ValueError('Пометка уже изменилась. Отмените более позднее изменение. Ничего не изменено.')
+                raise UndoBlocked('conflict', 'Пометка уже изменилась. Отмените более позднее изменение. '
+                                              'Ничего не изменено.')
             if previous is None:
                 restored.pop(key, None)
             else:
@@ -4021,22 +4030,6 @@ class App:
             state[proxy] = restored
         else:
             state.pop(proxy, None)
-
-    def _undo_annotation_edit(self, descriptor, *, log=None):
-        edits = [descriptor] if descriptor.get('op') == 'edit' else descriptor.get('edits')
-        if not isinstance(edits, list) or not edits or not all(isinstance(edit, dict) for edit in edits):
-            raise ValueError('Запись об отмене пометок повреждена.')
-        with self.annotations.lock:
-            original = self._annotations_document()
-            entries = dict(original['entries'])
-            for edit in edits:
-                self._restore_mark_fields(entries, edit)
-            # A conflict in any row prevents changes to every other row.
-            if log is None:
-                self.annotations.write(dict(original, entries=entries))
-            else:
-                self._write_annotation_edit(original, entries, log, None, len(edits))
-        return len(edits)
 
     def set_annotation(self, proxies, op, value=None):
         """Record just the changed field, or membership of one individual tag."""
@@ -4049,7 +4042,8 @@ class App:
             for proxy in proxies:
                 entry = state.get(proxy, {})
                 previous = self._annotation_value(entry, field, tag)
-                if previous == target:
+                # Missing favorite/note fields already mean false/empty.
+                if previous == target or (not previous and not target):
                     continue
                 before[proxy] = previous
                 self._put_annotation(entry, field, tag, target)
@@ -4089,21 +4083,28 @@ class App:
         else:
             entry[field] = value
 
-    def annotation_undo(self, descriptor, *, summary=''):
-        if descriptor.get('op') in ('edit', 'import'):
-            return self._undo_annotation_edit(descriptor)
+    def _restored_annotations(self, original, descriptor, summary):
+        """Return a write candidate and affected addresses, never mutate the original."""
+        state = dict(original['entries'])
+        op = descriptor.get('op')
+        if op in ('edit', 'import'):
+            edits = [descriptor] if op == 'edit' else descriptor.get('edits')
+            if not isinstance(edits, list) or not edits or not all(isinstance(edit, dict) for edit in edits):
+                raise ValueError('Запись об отмене пометок повреждена.')
+            for edit in edits:
+                self._restore_mark_fields(state, edit)
+            return state, {edit['proxy'] for edit in edits}
         before = descriptor.get('before')
         if not isinstance(before, dict):
             raise ValueError('Запись об отмене пометок повреждена.')
-        op = descriptor.get('op')
         if op is None:
             # Older history saved the entire previous entry, but not the new
             # note or tag. Only flag operations have an unambiguous target.
             op = str(summary).partition(':')[0]
             if op not in ('favorite', 'unfavorite', 'exclude', 'include') or not all(
                     isinstance(item, dict) for item in before.values()):
-                raise ValueError('В старой записи недостаточно данных для безопасной отмены. '
-                                 'Измените пометку вручную.')
+                raise UndoBlocked('legacy', 'В старой записи недостаточно данных для безопасной отмены. '
+                                            'Измените пометку вручную.')
             field, _ = self._annotation_target(op, None)
             before = {proxy: item.get(field) for proxy, item in before.items()}
         value = descriptor.get('value')
@@ -4113,22 +4114,25 @@ class App:
         if ((field in ('tags', 'note') and not isinstance(value, str))
                 or any(old is not None and not isinstance(old, previous_type) for old in before.values())):
             raise ValueError('Запись об отмене пометок повреждена.')
+        for proxy, previous in before.items():
+            entry = dict(state.get(proxy, {}))
+            if self._annotation_value(entry, field, tag) != target:
+                raise UndoBlocked('conflict', 'Пометка уже изменилась. Отмените более позднее изменение '
+                                              'или исправьте пометку вручную. Ничего не изменено.')
+            self._put_annotation(entry, field, tag, previous)
+            if entry:
+                state[proxy] = entry
+            else:
+                state.pop(proxy, None)
+        return state, before.keys()
+
+    def annotation_undo(self, descriptor, *, summary=''):
         with self.annotations.lock:
-            document = self._annotations_document()
-            state = document['entries']
-            # Check every target before changing even one row of a bulk edit.
-            for proxy in before:
-                if self._annotation_value(state.get(proxy, {}), field, tag) != target:
-                    raise ValueError('Пометка уже изменилась. Отмените более позднее изменение '
-                                     'или исправьте пометку вручную. Ничего не изменено.')
-            for proxy, previous in before.items():
-                entry = state.setdefault(proxy, {})
-                self._put_annotation(entry, field, tag, previous)
-                if not entry:
-                    del state[proxy]
-            if before:
-                self.annotations.write(document)
-        return len(before)
+            original = self._annotations_document()
+            state, affected = self._restored_annotations(original, descriptor, summary)
+            if affected:
+                self.annotations.write(dict(original, entries=state))
+        return len(affected)
 
     def record_history(self, kind, summary, undo=None, *, document=None, **extra):
         with self.history.lock:
@@ -4143,46 +4147,136 @@ class App:
             return {key: item for key, item in entry.items() if key != 'undo'}
         return entry
 
-    def undo_history(self, payload):
-        target = (payload or {}).get('id')
-        # state() takes mutex before reading history. Keep that order even
-        # when denylist_undo needs to re-enter mutex to save settings.
-        with self.mutex, self.history.lock:
-            document = self.history.read()
-            entries = [item for item in (document.get('entries') or []) if isinstance(item, dict)]
-            found = next((entry for entry in reversed(entries)
-                          if (not target or entry.get('id') == target)
-                          and entry.get('recoverable') and not entry.get('undone')), None)
-            if found is None:
-                raise ValueError('Нет операции, которую можно отменить.')
-            descriptor = found.get('undo') or {}
-            if not isinstance(descriptor, dict):
-                raise ValueError('Запись об отмене повреждена.')
-            if descriptor.get('kind') == 'annotations' and descriptor.get('op') in ('edit', 'import'):
-                found.update(undone=True, undone_at=time.time())
-                self._undo_annotation_edit(descriptor, log=document)
-                return dict(undone=found['id'], summary=found.get('summary'), kind=found.get('kind'))
-            if descriptor.get('kind') == 'annotations':
-                self.annotation_undo(descriptor, summary=found.get('summary'))
-            elif descriptor.get('kind') == 'denylist':
-                self.denylist_undo(descriptor)
-            else:
-                raise ValueError('Эту операцию нельзя отменить автоматически.')
-            found.update(undone=True, undone_at=time.time())
-            self.history.write(dict(document, entries=entries))
-        return dict(undone=found['id'], summary=found.get('summary'), kind=found.get('kind'))
+    @staticmethod
+    def _undo_counts():
+        return dict(addresses=0, favorites_added=0, favorites_removed=0,
+                    tags_added=0, tags_removed=0, notes_restored=0, notes_cleared=0,
+                    exclusions_added=0, exclusions_removed=0, denylist_removed=0)
 
-    def denylist_undo(self, descriptor):
-        removed = set(descriptor.get('removed') or [])
-        if not removed:
-            return 0
-        with self.mutex:
-            settings = self.settings()
-            kept = [line for line in settings.get('denylist', '').splitlines()
-                    if line.strip() and line.strip() not in removed]
-            settings['denylist'] = '\n'.join(kept)
-            self.save(settings)
-        return len(removed)
+    def _annotation_undo_counts(self, original, restored, affected):
+        counts = self._undo_counts()
+        for proxy in affected:
+            old, new = original.get(proxy, {}), restored.get(proxy, {})
+            changed = False
+            for key, prefix in (('favorite', 'favorites'), ('excluded', 'exclusions')):
+                if bool(old.get(key)) != bool(new.get(key)):
+                    counts[prefix + ('_added' if new.get(key) else '_removed')] += 1
+                    changed = True
+            old_tags, new_tags = set(old.get('tags', [])), set(new.get('tags', []))
+            if old_tags != new_tags:
+                counts['tags_added'] += len(new_tags - old_tags)
+                counts['tags_removed'] += len(old_tags - new_tags)
+                changed = True
+            if old.get('note', '') != new.get('note', ''):
+                counts['notes_restored' if new.get('note') else 'notes_cleared'] += 1
+                changed = True
+            if changed:
+                counts['addresses'] += 1
+        return counts
+
+    def _restored_denylist(self, descriptor):
+        # settings() can migrate a legacy document. A preview must only read.
+        current, side = self._settings_import_state()
+        removed = descriptor.get('removed')
+        if not isinstance(removed, list) or not all(isinstance(item, str) for item in removed):
+            raise ValueError('Запись об отмене повреждена.')
+        lines = current.get('denylist', '').splitlines()
+        rules = [line.strip() for line in lines if line.strip()]
+        # A separate edit to the file used by the worker must not be
+        # overwritten by the copy in the GUI settings, even for old clients.
+        if rules != [line.strip() for line in (side or '').splitlines() if line.strip()]:
+            raise UndoBlocked('conflict', 'Содержимое списков исключений не совпадает.')
+        present = set(removed).intersection(rules)
+        kept = [line for line in lines if line.strip() and line.strip() not in present]
+        return (current, side), dict(current, denylist='\n'.join(kept)), len(present)
+
+    def undo_history(self, payload, *, preview=False):
+        """Preview and confirmation recompute the same edit under the same locks."""
+        if not isinstance(payload, dict):
+            raise ValueError('Ожидается JSON объект.')
+        target = payload.get('id')
+        confirmed = 'preview_token' in payload
+        valid_id = isinstance(target, str) and bool(target.strip())
+        changed = 'Запись или данные изменились. Повторите предпросмотр отмены.'
+        if preview and (not valid_id or set(payload) != {'id'}):
+            raise ValueError('Укажите идентификатор операции.')
+        if confirmed and not valid_id:
+            raise AnnotationChanged(changed)
+
+        # state() takes mutex before reading history. Keep the same order here.
+        with self.mutex, self.history.lock, self.annotations.lock:
+            try:
+                log = self._history_document()
+                entries = reversed(log['entries'])
+                if target:
+                    found = next((item for item in entries if item.get('id') == target), None)
+                else:
+                    found = next((item for item in entries if item.get('recoverable') and not item.get('undone')), None)
+                if found and found.get('undone'):
+                    raise UndoBlocked('undone', 'Эта операция уже отменена.')
+                if not found or not found.get('recoverable'):
+                    raise ValueError('Нет операции, которую можно отменить.')
+                descriptor = found.get('undo')
+                if not isinstance(descriptor, dict):
+                    raise ValueError('Запись об отмене повреждена.')
+                kind = descriptor.get('kind')
+                if kind == 'annotations':
+                    source = self._annotations_document()
+                    restored, affected = self._restored_annotations(source, descriptor, found.get('summary'))
+                    if preview or confirmed:
+                        counts = self._annotation_undo_counts(source['entries'], restored, affected)
+                elif kind == 'denylist':
+                    source, restored, removed = self._restored_denylist(descriptor)
+                    counts = self._undo_counts()
+                    counts['addresses'] = counts['denylist_removed'] = removed
+                else:
+                    raise ValueError('Эту операцию нельзя отменить автоматически.')
+
+                if preview or confirmed:
+                    if not counts['addresses']:
+                        raise UndoBlocked('conflict', 'Нет изменений для отмены.')
+                    # The history entry includes its id and private descriptor.
+                    # Bind the original document, not only the aggregate counts.
+                    raw = json.dumps(['history-undo-v1', found, source], sort_keys=True,
+                                     ensure_ascii=False, separators=(',', ':')).encode()
+                    token = hmac.digest(self._annotation_key, raw, 'sha256').hex()
+                    if preview:
+                        return dict(id=target, allowed=True, reason='ready', counts=counts, preview_token=token)
+                    supplied = payload['preview_token']
+                    if (not isinstance(supplied, str) or not supplied.isascii()
+                            or not hmac.compare_digest(token, supplied)):
+                        raise AnnotationChanged(changed)
+            except (ValueError, TypeError, KeyError, AttributeError, OSError, RecursionError, OverflowError) as exc:
+                if preview:
+                    reason = exc.reason if isinstance(exc, UndoBlocked) else 'unavailable'
+                    return dict(id=target, allowed=False, reason=reason,
+                                counts=self._undo_counts(), preview_token=None)
+                if confirmed:
+                    raise AnnotationChanged(changed) from None
+                raise
+
+            previous = found.copy()
+            found.update(undone=True, undone_at=time.time())
+            if kind == 'annotations':
+                self._write_annotation_edit(source, restored, log, None, len(affected))
+            elif removed:
+                candidate = self._prepare_settings(restored)
+                with _settings_lock(self.data):
+                    if self._settings_import_state() != source:
+                        raise AnnotationChanged(changed)
+                    # Do not change the live rules if the history cannot be
+                    # saved. A failed settings commit restores its side file.
+                    self.history.write(log)
+                    try:
+                        _write_imported_settings(self.data, candidate, True, source[1])
+                    except (OSError, ValueError):
+                        found.clear()
+                        found.update(previous)
+                        self.history.write(log)
+                        raise
+            else:
+                self.history.write(log)
+            return dict(undone=found['id'], summary=found.get('summary'), kind=found.get('kind'))
 
     def saved_views(self):
         document = self.views.read()
@@ -6275,6 +6369,13 @@ class Handler(BaseHTTPRequestHandler):
             if path.path == '/api/history':
                 # The undo descriptor is internal: the page needs to know that
                 # an action can be reversed, not how.
+                limits = parse_qs(path.query, keep_blank_values=True).get('limit')
+                if limits is not None:
+                    if (len(limits) != 1 or not re.fullmatch(r'[0-9]+', limits[0])
+                            or not 1 <= int(limits[0]) <= HISTORY_LIMIT):
+                        raise ValueError(f'Размер журнала должен быть от 1 до {HISTORY_LIMIT}.')
+                    limit = int(limits[0])
+                    return self.respond(200, dict(entries=self.app.public_history(limit), limit=limit))
                 return self.respond(200, dict(entries=self.app.public_history(20)))
             if path.path == '/api/result-detail':
                 proxy = query.get('proxy', [''])[0]
@@ -6529,8 +6630,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, result)
             if path == '/api/views/delete':
                 return self.respond(200, self.app.delete_view(payload))
-            if path == '/api/history/undo':
-                return self.respond(200, self.app.undo_history(payload))
+            if path in ('/api/history/undo-preview', '/api/history/undo'):
+                try:
+                    result = self.app.undo_history(payload, preview=path == '/api/history/undo-preview')
+                except AnnotationChanged as exc:
+                    return self.respond(409, dict(error=str(exc)))
+                return self.respond(200, result)
             if path == '/api/gateway/start':
                 return self.respond(200, self.app.start_gateway())
             if path == '/api/gateway/stop':

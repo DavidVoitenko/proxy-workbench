@@ -8577,6 +8577,18 @@ td.empty {
   color: var(--ink-secondary);
 }
 
+#activity-dialog { width: min(94vw, 820px); }
+#activity-dialog [hidden] { display: none !important; }
+#activity-dialog .button-row { margin: 10px 0; gap: 8px; align-items: center; flex-wrap: wrap; }
+#activity-controls { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 10px; }
+#activity-entries { max-height: 46vh; overflow-y: auto; }
+#activity-entries .maint-row { flex-wrap: wrap; align-items: center; gap: 8px; }
+#activity-entries .activity-description { flex: 1 1 220px; overflow-wrap: anywhere; }
+#activity-entries time { display: block; font-size: 11px; color: var(--muted); }
+#activity-count, #activity-effects { font-variant-numeric: tabular-nums; }
+#activity-target { font-size: 14px; }
+#history-card .history-head strong { margin-right: auto; }
+
 #marks-preview { width: min(94vw, 580px); }
 #marks-preview [hidden], #marks-message:empty { display: none !important; }
 #marks-preview .button-row { flex-wrap: wrap; }

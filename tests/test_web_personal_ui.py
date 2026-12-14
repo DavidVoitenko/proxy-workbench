@@ -91,10 +91,14 @@ assert.doesNotMatch(renderRowMarks({tags:['<evil>'],note:'<bad>'}),/<evil>|<bad>
     def test_history_after_reload_undo_last_once_and_no_duplicate_entry(self):
         ws.node_ok("""
 const assert=require('node:assert/strict');
-const nodes={'history-list':{querySelectorAll(){return [];}},'history-undo-last':{}}, $=id=>nodes[id];
-const t=(key,params)=>key+JSON.stringify(params||{}),fmt=String,esc=String;
+const nodes={}, $=id=>nodes[id]??={querySelectorAll(){return [];},focus(){},showModal(){this.open=true;},close(){this.open=false;}};
+const lang='en',t=(key,params)=>key+JSON.stringify(params||{}),fmt=String,esc=String;
 let reloads=0;
-const calls=[],api=async (path,body)=>{calls.push(body.id);return {undone:body.id};};
+const calls=[],api=async (path,body)=>{
+  calls.push([path,body.id,body.preview_token]);
+  if(path==='/api/history/undo-preview') return {id:body.id,allowed:true,reason:'ready',counts:{addresses:1},preview_token:'abc'};
+  return {undone:body.id};
+};
 const toast=()=>{},loadResults=()=>reloads++;
 """ + ws.js_slice('let historyBusy =', 'async function loadMatrix()') + """
 (async()=>{
@@ -105,7 +109,11 @@ const toast=()=>{},loadResults=()=>reloads++;
   assert.equal(($('history-list').innerHTML.match(/data-history-id="a"/g)||[]).length,1);
   const once=latest.onclick;
   await Promise.all([once(),once()]);
-  assert.deepEqual(calls,['a']);
+  assert.deepEqual(calls,[['/api/history/undo-preview','a',undefined]]);
+  assert.equal(reloads,0);
+  await Promise.all([confirmHistoryUndo(),confirmHistoryUndo()]);
+  assert.deepEqual(calls[1],['/api/history/undo','a','abc']);
+  assert.equal(calls.length,2);
   assert.equal(reloads,1);
   assert.ok(latest.disabled);
   assert.ok(!$('history-list').innerHTML.includes('data-undo='));

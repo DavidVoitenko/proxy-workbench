@@ -1127,7 +1127,8 @@
       <section class="card history-card" id="history-card">
         <div class="history-head">
           <strong data-tool-destination data-i18n="results.history">Recent actions</strong>
-          <button type="button" class="button text chip" id="history-undo-last" disabled data-i18n="results.undo">Undo</button>
+          <button type="button" class="button light chip" id="activity-open" data-tool-destination data-tool-aliases="activity.title activity.previewTitle" data-i18n="activity.open">Full history</button>
+          <button type="button" class="button text chip" id="history-undo-last" disabled data-i18n="activity.latest">Review last undo</button>
         </div>
         <div class="history-list" id="history-list"></div>
       </section>
@@ -2753,6 +2754,71 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
            data-i18n-aria-label="finder.title" aria-label="Find a tool" data-i18n-placeholder="finder.placeholder" placeholder="Search tools and sections…">
     <div class="catalog-list" id="tool-finder-results"></div>
     <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
+  </dialog>
+
+  <dialog id="activity-dialog" aria-labelledby="activity-title">
+    <div class="dialog-heading">
+      <h2 id="activity-title" data-i18n="activity.title">Action history</h2>
+      <button type="button" class="button light" id="activity-close" data-i18n="common.close">Close</button>
+    </div>
+    <div id="activity-browse">
+      <p class="hint" data-i18n="activity.hint">The last 50 actions are kept locally. Times are local. Search by action, date or count.</p>
+      <div class="field-grid" id="activity-controls">
+        <label><span data-i18n="activity.search">Search history</span>
+          <input type="search" id="activity-search" autocomplete="off" maxlength="100">
+        </label>
+        <label><span data-i18n="activity.category">Action</span>
+          <select id="activity-category">
+            <option value="" data-i18n="activity.any">All</option>
+            <option value="star" data-i18n="personal.favorite">Favorites</option>
+            <option value="tag" data-i18n="marksFile.tags">Tags</option>
+            <option value="note" data-i18n="results.note">Note</option>
+            <option value="edit" data-i18n="activity.edit">Card edits</option>
+            <option value="import" data-i18n="activity.import">Imports</option>
+            <option value="exclusion" data-i18n="activity.exclusion">Exclusions</option>
+            <option value="job" data-i18n="activity.job">Jobs</option>
+          </select>
+        </label>
+        <label><span data-i18n="activity.state">Status</span>
+          <select id="activity-state">
+            <option value="" data-i18n="activity.any">All</option>
+            <option value="review" data-i18n="activity.review">Reviewable</option>
+            <option value="undone" data-i18n="activity.undone">Undone</option>
+            <option value="record" data-i18n="activity.record">Record only</option>
+          </select>
+        </label>
+        <label><span data-i18n="activity.period">Time range</span>
+          <select id="activity-period">
+            <option value="" data-i18n="activity.anyTime">All dates</option>
+            <option value="1" data-i18n="activity.day">Last 24 hours</option>
+            <option value="7" data-i18n="activity.week">Last 7 days</option>
+            <option value="30" data-i18n="activity.month">Last 30 days</option>
+          </select>
+        </label>
+      </div>
+      <div class="button-row">
+        <button type="button" class="button light chip" id="activity-refresh" data-i18n="common.refresh">Refresh</button>
+        <button type="button" class="button light chip" id="activity-clear" data-i18n="col.reset">Clear filters</button>
+        <button type="button" class="button light chip" id="activity-order" data-i18n="activity.newest">Newest first</button>
+      </div>
+      <p class="hint" id="activity-feedback" role="status" hidden></p>
+      <div id="activity-entries"></div>
+      <div class="button-row">
+        <button type="button" class="button light chip" id="activity-prev" data-i18n="col.prev">Previous</button>
+        <span class="hint" role="status" id="activity-count"></span>
+        <button type="button" class="button light chip" id="activity-next" data-i18n="col.next">Next</button>
+      </div>
+    </div>
+    <div id="activity-preview" hidden>
+      <h3 id="activity-target"></h3>
+      <div id="activity-effects" class="maint-list"></div>
+      <p class="hint" role="status" id="activity-status" tabindex="-1"></p>
+      <div class="button-row">
+        <button type="button" class="button light" id="activity-back" data-i18n="common.cancel">Cancel</button>
+        <button type="button" class="button light" id="activity-retry" data-i18n="settings.importPreviewRecheck" hidden>Preview again</button>
+        <button type="button" class="button primary" id="activity-confirm" data-i18n="activity.confirm" disabled>Confirm undo</button>
+      </div>
+    </div>
   </dialog>
 
   <dialog id="marks-preview" aria-labelledby="marks-title">
