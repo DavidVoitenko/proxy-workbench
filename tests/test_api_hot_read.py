@@ -146,8 +146,32 @@ class HotReadTests(unittest.TestCase):
             self.assertEqual(ordering.call_count, 1)
             self.now += 10
             self.v1([C, B], sort='speed', limit=2)
-            self.assertGreater(timing.call_count, 0)
-            self.assertEqual(ordering.call_count, 2)
+            self.v1([C, B, D], sort='speed')
+            self.assertEqual(timing.call_count, 1)
+            self.assertEqual(ordering.call_count, 1)
+
+    def test_age_is_computed_at_read_time_even_without_a_freshness_change(self):
+        first = self.legacy(ORDER)
+        reader = self.server.exports
+        generation = reader.revision
+        self.now += 4.5
+        batch = self.v1(ORDER, max_age_seconds=15)
+        self.assertEqual([r['age_seconds'] for r in batch['items']], [14.5] * 4)
+        self.assertEqual(self.legacy([A], limit=1)['proxies'][0]['age_seconds'], 14.5)
+        self.assertEqual(reader.load()[0][0]['age_seconds'], 14.5)
+        self.assertEqual(self.server.workbench_service._find_row(A)['age_seconds'], 14.5)
+        self.assertEqual(reader.revision, generation)
+        self.assertEqual(first['proxies'][0]['age_seconds'], 10)
+        self.now += 0.5
+        self.v1(ORDER, max_age_seconds=15)
+        self.now += 0.001
+        self.v1([], max_age_seconds=15)
+        self.assertEqual(reader.revision, generation)
+        self.now = NOW + 10
+        mixed = self.v1(ORDER, include_stale=1)
+        self.assertEqual(mixed['items'][0]['age_seconds'], 20)
+        self.assertEqual(mixed['items'][0]['time_state'], 'E_TIME_TTL_EXPIRED')
+        self.assertEqual(self.server.workbench_service._find_row(A)['freshness'], 'expired')
 
     def test_generation_switch_does_not_reuse_the_name_or_country_indexes(self):
         service = self.server.workbench_service
