@@ -15,6 +15,7 @@ import math
 import os
 import threading
 import time
+from bisect import bisect_right
 from contextlib import closing, contextmanager, suppress
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
@@ -565,6 +566,33 @@ class Snapshot:
         return self.state in (SNAPSHOT_OK, SNAPSHOT_LEGACY) and bool(self.status)
 
 
+@dataclasses.dataclass(frozen=True)
+class _Publication:
+    """A single-generation index. No row payloads or access details are needed."""
+
+    state: str
+    generation: str | None
+    status: dict
+    evaluated_at: float
+    visible: frozenset[str] = frozenset()
+    deadlines: tuple[float, ...] = ()
+    next_change: float = math.inf
+
+    def report(self, now):
+        report = copy.deepcopy(self.status)
+        if report.get('published'):
+            times = self.deadlines
+            # At the deadline the measurement has already expired.
+            report['freshness'] = dict(
+                current=len(times),
+                after_5m=len(times) - bisect_right(times, now + 300),
+                after_15m=len(times) - bisect_right(times, now + 900),
+                after_60m=len(times) - bisect_right(times, now + 3600),
+                next_expiry=times[0] if times else None,
+                last_expiry=times[-1] if times else None)
+        return report
+
+
 def read_snapshot(data, *, now=None):
     """Read the current generation once; never take the exclusive data lock."""
     exports = Path(data)/'exports'
@@ -574,20 +602,24 @@ def read_snapshot(data, *, now=None):
         status_path = core.export_file(exports, 'status.json', generation=generation)
         try:
             rows = json.loads(rows_path.read_text(encoding='utf-8'))
-            status = json.loads(status_path.read_text(encoding='utf-8')) if status_path.is_file() else {}
+            status = json.loads(status_path.read_text(encoding='utf-8'))
         except (OSError, UnicodeError, ValueError):
             # A published generation never changes; a generation that cannot be
             # read is a broken publication, not a licence to serve database
             # rows the reader itself would reject.
             return Snapshot(SNAPSHOT_BROKEN, generation=generation, directory=exports,
                             detail='generation_unreadable')
-        if not isinstance(rows, list) or not isinstance(status, dict):
+        if (not isinstance(rows, list) or not isinstance(status, dict) or not status
+                or not isinstance(status.get('profile'), str) or not status['profile'].strip()):
             return Snapshot(SNAPSHOT_BROKEN, generation=generation, directory=exports,
                             detail='generation_malformed')
         if status.get('generation') not in (None, generation):
             return Snapshot(SNAPSHOT_BROKEN, generation=generation, directory=exports,
                             detail='generation_mismatch')
         return Snapshot(SNAPSHOT_OK, generation=generation, rows=rows, status=status, directory=exports)
+    if (exports/'current.json').exists():
+        # A broken pointer must not expose legacy files or unrelated DB rows.
+        return Snapshot(SNAPSHOT_BROKEN, directory=exports, detail='pointer_unreadable')
     if not (exports/'generations').is_dir() and (exports/'ranked.json').is_file():
         # Pre-generation installation: the mutable root files are the snapshot.
         try:
@@ -956,7 +988,8 @@ class App:
         self.event_mark = 0.0
         self.events_loaded = False
         self.event_backfilled = False
-        self._status_cache = (None, None, None)
+        self._publication_lock = threading.Lock()
+        self._publication_cache = (None, None)
         self._catalog_cache = None
         self._service_catalog = None
         self.catalog_job = {'running': False, 'stage': 'idle', 'added': 0, 'changed': 0, 'retired': 0}
@@ -1783,31 +1816,64 @@ class App:
         """The pinned current generation, read without the writer lock."""
         return read_snapshot(self.data, now=now)
 
-    def export_status(self, snapshot=None, now=None):
-        """Coherent status for the published generation, per-row.
+    def _publication_stamp(self):
+        """Read the pointer each time. Cache only a bounded named generation."""
+        exports = self.data/'exports'
+        generation = core.current_generation_name(exports)
+        if not generation:
+            return None
+        base = exports/'generations'/generation
+        marks = []
+        for name, limit in (('ranked.json', 64 * 1024 * 1024), ('status.json', 2 * 1024 * 1024)):
+            try:
+                # A permission change must also make a cached export unavailable.
+                with (base/name).open('rb') as handle:
+                    info = os.fstat(handle.fileno())
+            except (OSError, ValueError):
+                return None
+            if info.st_size > limit:
+                return None
+            marks.append((info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
+        return generation, tuple(marks)
 
-        The published ``status.json`` carries one set-wide ``valid_until``.  Using
-        it as "the snapshot expired" is exactly the defect that empties a
-        mixed-age pool, so freshness is decided per row here and the set state
-        is derived from the rows that survived.
+    def _publication(self, now=None):
+        """One coherent read for the table, status and download routes.
+
+        Never retain the rows or their samples. A publication's membership is
+        immutable, but the effective status changes at individual deadlines.
+        The lock coordinates readers only and never waits on the worker.
         """
-        snapshot = self.snapshot(now=now) if snapshot is None else snapshot
+        with self._publication_lock:
+            stamp = self._publication_stamp()
+            moment = time.time() if now is None else now
+            saved_stamp, saved = self._publication_cache
+            if (stamp is not None and stamp == saved_stamp and saved is not None
+                    and saved.evaluated_at <= moment < saved.next_change):
+                return saved, saved.report(moment)
+            self._publication_cache = (None, None)
+            snapshot = self.snapshot(now=moment)
+            moment = time.time() if now is None else now
+            current = self._summarize_publication(snapshot, moment)
+            if (stamp is not None and snapshot.state == SNAPSHOT_OK and stamp[0] == snapshot.generation
+                    and len(snapshot.rows) <= 100_000 and self._publication_stamp() == stamp):
+                self._publication_cache = (stamp, current)
+            return current, current.report(moment)
+
+    def export_status(self, snapshot=None, now=None):
+        """A caller with a pinned snapshot always gets that snapshot's verdict."""
+        if snapshot is None:
+            return self._publication(now)[1]
+        moment = time.time() if now is None else now
+        return self._summarize_publication(snapshot, moment).report(moment)
+
+    def _summarize_publication(self, snapshot, now):
         status = dict(snapshot.status)
-        now = time.time() if now is None else now
         if not status:
             if snapshot.state in (SNAPSHOT_BROKEN, SNAPSHOT_MISSING):
-                # An unreadable publication is named as such.  Silently serving
-                # database rows the reader itself rejects is defect 9.
-                return dict(state='error', state_detail=snapshot.detail or 'no_snapshot',
-                            published=False, reader_state=snapshot.state, available=0,
-                            expired_count=0, stale=False, empty_export=False)
-            return status
-        # A published generation is immutable, so its per-row admission only has
-        # to be recomputed when the generation or the clock moved far enough.
-        stamp = self.status_stamp(snapshot)
-        cached_stamp, cached_at, cached = self._status_cache
-        if cached_stamp == stamp and cached is not None and abs(now - cached_at) < 5.0:
-            return dict(cached)
+                status = dict(state='error', state_detail=snapshot.detail or 'no_snapshot',
+                              published=False, reader_state=snapshot.state, available=0,
+                              expired_count=0, stale=False, empty_export=False)
+            return _Publication(snapshot.state, snapshot.generation, status, now)
         policy = self.snapshot_policy(status)
         selection = admission.select(snapshot.rows, self.snapshot_scope(status), self.snapshot_access(),
                                      policy, now, published_at=status.get('generated_at'),
@@ -1820,35 +1886,29 @@ class App:
         status['expired_count'] = sum(1 for item in selection.rejected
                                       if item.reason_code in admission.TIME_REASONS)
         status['rows_total'] = len(snapshot.rows)
-        status['stale'] = selection.state == admission.SELECTION_EMPTY and bool(selection.rejected) and (
-            selection.state_detail in (admission.DETAIL_ALL_EXPIRED, admission.DETAIL_ALL_FAILED))
+        status['stale'] = selection.state == admission.SELECTION_STALE or (
+            selection.state == admission.SELECTION_EMPTY and selection.state_detail == admission.DETAIL_ALL_FAILED)
         status['empty_export'] = selection.state == admission.SELECTION_EMPTY
         status['reader_state'] = snapshot.state
         status['published'] = snapshot.state in (SNAPSHOT_OK, SNAPSHOT_LEGACY)
         if not status['published']:
-            # A broken pointer is reported as broken; it never falls back to rows.
             status['state'] = 'error'
             status['state_detail'] = snapshot.detail or 'pointer_unreadable'
             status['stale'] = False
-        self._status_cache = (stamp, now, dict(status))
-        return status
-
-    @staticmethod
-    def status_stamp(snapshot):
-        paths = []
-        if snapshot.directory and snapshot.generation:
-            base = snapshot.directory/'generations'/snapshot.generation
-            paths = [base/'ranked.json', base/'status.json']
-        else:
-            paths = [snapshot.directory/'ranked.json', snapshot.directory/'status.json'] if snapshot.directory else []
-        marks = []
-        for path in paths:
-            try:
-                info = path.stat()
-                marks.append((info.st_mtime_ns, info.st_size))
-            except OSError:
-                marks.append(None)
-        return (snapshot.state, snapshot.generation, tuple(marks), snapshot.detail)
+        deadlines = []
+        next_change = math.inf
+        for item in selection.admissions:
+            if item.admitted:
+                deadlines.append(item.valid_until)
+            # Even a rejected row can change its reason when its time runs out.
+            if item.valid_until is not None and item.valid_until > now:
+                next_change = min(next_change, item.valid_until)
+            if item.time_state == admission.TIME_FUTURE:
+                next_change = min(next_change, item.checked_at - policy.future_tolerance_seconds)
+        visible = frozenset(row['proxy'] for row in snapshot.rows
+                            if isinstance(row, dict) and isinstance(row.get('proxy'), str) and row['proxy'])
+        return _Publication(snapshot.state, snapshot.generation, status, now,
+                            visible, tuple(sorted(deadlines)), next_change)
 
     def snapshot_scope(self, status):
         profile = status.get('profile') if isinstance(status, dict) else None
@@ -1887,9 +1947,8 @@ class App:
         status = self.export_status() if status is None else status
         if not status or not status.get('published') or status.get('state') == 'error' or status.get('stale'):
             return []
-        snapshot = self.snapshot()
         return [name for name in DOWNLOADS
-                if core.export_file(self.data/'exports', name, generation=snapshot.generation).is_file()]
+                if core.export_file(self.data/'exports', name, generation=status.get('generation')).is_file()]
 
 
     def gateway_lan_mode(self):
@@ -1905,7 +1964,7 @@ class App:
             lan = not api.is_loopback(host)
         return bool(lan), getattr(self, 'gateway_interface', None)
 
-    def gateway_state(self):
+    def gateway_state(self, published=None):
         """Everything the connect page needs, and nothing it must not publish.
 
         The QR and the copy address carry the gateway password only.  The GUI
@@ -1933,7 +1992,7 @@ class App:
         copy_address = address
         if token:
             copy_address = f'http://workbench:{quote(token, safe="")}@{address}'
-        published = self.export_status()
+        published = self.export_status() if published is None else published
         binding = dict(generation=published.get('generation'),
                        published_at=published.get('published_at') or published.get('generated_at'),
                        expires_at=published.get('expires_at'),
@@ -2296,6 +2355,8 @@ class App:
             # The measurement event log is machine runtime data and follows the
             # clear.  Tags, favourites, notes and saved views are user documents
             # and stay, exactly like the settings and the denylist.
+            with self._publication_lock:
+                self._publication_cache = (None, None)
             self.events_path.unlink(missing_ok=True)
             self.event_seq, self.event_seen, self.events_loaded = {}, set(), False
             return dict(removed=removed)
@@ -2314,7 +2375,7 @@ class App:
                          diagnostic=read_json(core.export_file(self.data/'exports', 'status.json',
                                                                 pointer='diagnostic.json'), {}),
                          api=getattr(self, 'api_url', None),
-                         gateway=self.gateway_state(),
+                         gateway=self.gateway_state(published=export),
                          downloads=self.export_downloads(export),
                          tags=self.tags_in_use(),
                          views=self.saved_views(),
@@ -2921,13 +2982,10 @@ class App:
                         raise ValueError(f"Коллекция не найдена: {parsed['collection']}")
                 finally:
                     conn.close()
-        snapshot = self.snapshot()
-        status = self.export_status(snapshot)
+        snapshot, status = self._publication()
         published = bool(status.get('published')) and status.get('state') != 'error'
         profile = status.get('profile') if published else None
-        visible = None
-        if published:
-            visible = {row['proxy']: row for row in snapshot.rows if isinstance(row, dict) and row.get('proxy')}
+        visible = snapshot.visible if published else None
         if not profile:
             # A legacy database stays readable until the first coherent export
             # exists; a broken publication must never reach arbitrary rows.
@@ -5538,6 +5596,8 @@ class App:
                 self._key_manager.conn.close()
             self._key_manager = None
         self._import_plans = []
+        with self._publication_lock:
+            self._publication_cache = (None, None)
         process = self.process
         if process and hasattr(process, 'wait'):
             try:
@@ -5792,8 +5852,7 @@ class Handler(BaseHTTPRequestHandler):
                 # Defect 5: no writer lock here.  The generation is resolved once
                 # and the file is immutable, so a concurrent publication cannot
                 # mix two snapshots and a running scan cannot block the download.
-                snapshot = self.app.snapshot()
-                status = self.app.export_status(snapshot)
+                snapshot, status = self.app._publication()
                 if not status or not status.get('published'):
                     return self.respond(409, dict(error='Нет опубликованного снимка экспорта.'))
                 if status.get('state') == 'error':

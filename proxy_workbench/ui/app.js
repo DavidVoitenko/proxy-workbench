@@ -13,7 +13,8 @@ let detailRow = null;
 let offset = 0;
 let currentTab = 'scan';
 let lastFinished = null;
-let lastExportAt = null;
+let lastResultPublication = null;
+let resultsWhenVisible = false;
 let lastLiveReload = 0;
 let toastTimer;
 let polling = false;
@@ -240,6 +241,7 @@ const messages = {
     'results.compareMembers': 'Exported addresses: {added} added · {removed} removed · {retained} retained.',
     'results.snapshot': 'Snapshot #{generation}.',
     'results.snapshotFresh': 'Snapshot #{generation} · valid until {time}.',
+    'results.noCurrentMeasurements': 'This snapshot has no current measurements.',
     'results.snapshotStale': 'Snapshot #{generation} expired at {time}. Re-check before using or downloading it.',
     'results.snapshotPartial': 'Partial snapshot: {reason} · checked {checked} of {candidates}.',
     'results.snapshotError': 'Snapshot error: {reason}. The previous published results were kept.',
@@ -1696,6 +1698,7 @@ const messages = {
     'results.compareMembers': 'Адреса в экспорте: добавлено {added} · убрано {removed} · осталось {retained}.',
     'results.snapshot': 'Снимок #{generation}.',
     'results.snapshotFresh': 'Снимок #{generation} · действует до {time}.',
+    'results.noCurrentMeasurements': 'В снимке нет актуальных замеров.',
     'results.snapshotStale': 'Снимок #{generation} истёк в {time}. Перепроверьте его перед использованием и загрузкой.',
     'results.snapshotPartial': 'Частичный снимок: {reason} · проверено {checked} из {candidates}.',
     'results.snapshotError': 'Ошибка снимка: {reason}. Предыдущий опубликованный результат сохранён.',
@@ -5349,12 +5352,13 @@ function renderLiveFeed(value) {
 function snapshotView(report) {
   const rawGeneration = String(report.generation || '').replace(/^\.generation-/, '');
   const generation = rawGeneration ? rawGeneration.slice(0, 16) : '—';
-  const validUntil = Number(report.valid_until);
+  const validUntil = Number(report.freshness ? report.freshness.last_expiry : report.valid_until);
   const expiredAt = Number.isFinite(validUntil) && validUntil > 0
     ? (validUntil > 1e12 ? validUntil : validUntil * 1000)
     : null;
-  const stale = report.stale === true || Boolean(expiredAt && expiredAt <= Date.now());
-  const stateName = ['complete', 'partial', 'error'].includes(report.state) ? report.state
+  const stale = report.stale === true || report.state === 'stale'
+    || (!report.freshness && Boolean(expiredAt && expiredAt <= Date.now()));
+  const stateName = ['complete', 'partial', 'stale', 'error'].includes(report.state) ? report.state
     : report.complete === false ? 'partial' : 'complete';
   const reasonKey = 'results.reason.' + String(report.stop_reason || (stateName === 'partial' ? 'stopped' : stateName));
   const reason = messages.en[reasonKey] ? t(reasonKey) : String(report.stop_reason || '—');
@@ -5372,7 +5376,9 @@ function snapshotNotes(report) {
     notes.push(t('results.snapshotPartial', {reason:snapshot.reason, checked:fmt(report.published_checked ?? report.checked), candidates:fmt(report.scope_candidates ?? report.candidates)}));
   }
   if (snapshot.stale) {
-    notes.push(t('results.snapshotStale', {generation:snapshot.generation, time:snapshotTime(snapshot.validUntil)}));
+    notes.push(snapshot.validUntil
+      ? t('results.snapshotStale', {generation:snapshot.generation, time:snapshotTime(snapshot.validUntil)})
+      : t('results.noCurrentMeasurements'));
   } else if (snapshot.generation !== '—') {
     notes.push(snapshot.validUntil
       ? t('results.snapshotFresh', {generation:snapshot.generation, time:snapshotTime(snapshot.validUntil)})
@@ -5498,7 +5504,9 @@ function renderState(value) {
     const diagnosticText = diagnosticNote(value.diagnostic, progress);
     $('export-note').textContent = reportText + (snapshotText ? ' ' + snapshotText : '') + (diagnosticText ? ' ' + diagnosticText : '');
   }
-  renderBreakdown((value.export || {}).breakdown);
+  else if ($('export-note')) $('export-note').textContent = '';
+  renderPublicationExpiry(exportReport);
+  renderBreakdown(exportReport.breakdown);
   renderConnectPath(value);
   if (Array.isArray(value.views)) renderSavedViews(value.views);
   if ($('api-line')) $('api-line').classList.toggle('hidden', !value.api);
@@ -5603,7 +5611,8 @@ function renderState(value) {
     if ($('gateway-stats')) $('gateway-stats').textContent = t('gateway.offline');
   }
   if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/random?protocol=socks5&format=txt` : '';
-  const snapshotUnavailable = Boolean(exportReport.profile && (snapshot.stale || snapshot.state === 'error'));
+  const snapshotUnavailable = exportReport.reader_state === 'broken' ||
+    Boolean(exportReport.profile && (snapshot.stale || snapshot.state === 'error'));
   document.querySelectorAll('[data-download]').forEach(node => { node.disabled = snapshotUnavailable || !(value.downloads || []).includes(node.dataset.download) || (value.running && progress.phase === 'exporting'); });
   ['singbox.json', 'clash.yaml'].forEach(name => {
     const button = $(name === 'singbox.json' ? 'btn-copy-singbox' : 'btn-copy-clash');
@@ -5623,25 +5632,108 @@ function renderState(value) {
   if ($('action-export-selected')) $('action-export-selected').disabled = snapshotUnavailable || value.running;
   const report = progress.sources ? progress : value.sources || {};
   renderSources(report, value.source_urls || [], value.source_keys || [], (value.export || {}).source_quality || {});
-  const finished = job.id && !value.running ? job.id : null;
-  // While a check runs, the open results table follows it every few seconds.
-  if (value.running && progress.phase === 'scanning' && currentTab === 'results' && Date.now() - lastLiveReload > 5000) {
-    lastLiveReload = Date.now();
-    loadResults();
-  }
-  // In keep-fresh mode the job never finishes; reload the table whenever a new export lands.
-  const exportedAt = exportReport.generated_at || null;
-  if (exportedAt && lastExportAt && exportedAt !== lastExportAt && !finished) loadResults();
-  lastExportAt = exportedAt;
-  if (finished && finished !== lastFinished) {
-    lastFinished = finished;
-    if (job.action !== 'collect') loadResults();
-  }
+  followPublishedResults(value);
 }
+
+function followPublishedResults(value) {
+  const report = value.export || {};
+  const finished = value.job?.id && !value.running ? value.job.id : null;
+  const completed = finished && finished !== lastFinished && value.job.action !== 'collect';
+  if (finished) lastFinished = finished;
+  // A forecast horizon may change without any rows expiring. Only refresh
+  // the table for changes that actually affect its contents or status.
+  const key = JSON.stringify([report.generation, report.generated_at, report.profile,
+    report.reader_state, report.state, report.available, report.expired_count, report.rows_total]);
+  const changed = lastResultPublication !== null && lastResultPublication !== key;
+  lastResultPublication = key;
+  if (currentTab !== 'results') return;
+  const scanning = value.running && value.progress?.phase === 'scanning' && Date.now() - lastLiveReload > 5000;
+  if (!changed && !completed && !scanning) return;
+  if (document.hidden) {
+    resultsWhenVisible = true;
+    return;
+  }
+  lastLiveReload = Date.now();
+  loadResults();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !resultsWhenVisible) return;
+  resultsWhenVisible = false;
+  if (currentTab === 'results') loadResults();
+});
 
 const providerCell = row => row.provider ? `${esc(row.provider.org.length > 28 ? row.provider.org.slice(0, 27) + '…' : row.provider.org)}${row.provider.hosting ? ` <span class="badge subtle">${esc(t('provider.hosting'))}</span>` : ''}` : '—';
 // "DE → NL" when the proxy sends traffic out from another country than its own address.
 const countryLabel = row => row.exit_country && row.exit_country !== row.country ? `${row.country || '?'} → ${row.exit_country}` : (row.country || '—');
+
+function renderPublicationExpiry(report) {
+  const root = $('publication-expiry');
+  if (!root) return;
+
+  const f = report?.freshness;
+  const total = report?.rows_total;
+  const states = ['complete', 'partial', 'empty', 'stale'];
+  const counts = [total, f?.current, f?.after_5m, f?.after_15m, f?.after_60m];
+  const timestamp = n => Number.isFinite(n) && n > 0 && n < 253402300800;
+  const valid = report?.published === true && states.includes(report.state) &&
+    counts.every((n, i) => Number.isSafeInteger(n) && n >= 0 && (!i || n <= counts[i - 1])) &&
+    total > 0 && report.available === f.current && (f.current === 0
+      ? f.next_expiry === null && f.last_expiry === null
+      : report.state !== 'stale' && report.state !== 'empty' &&
+        timestamp(f.next_expiry) && timestamp(f.last_expiry) && f.next_expiry <= f.last_expiry);
+  if (!valid) {
+    if (!root.hidden) root.hidden = true;
+    return;
+  }
+  if (root.hidden) root.hidden = false;
+  const locale = lang === 'ru' || lang === 'uk' ? lang : 'en';
+  const expired = !f.current && (report.state_detail === 'all_expired' ||
+    (report.state === 'stale' && !report.state_detail));
+  const signature = [locale, expired, ...counts, f.next_expiry, f.last_expiry].join('|');
+  if (root.dataset.expiryView === signature) return;
+
+  // Preserve the native disclosure's open state and keyboard focus across polls.
+  if (!root.querySelector('details')) {
+    root.innerHTML = `<details class="advanced-accordion">
+      <summary></summary>
+      <div class="accordion-content">
+        <p class="expiry-forecast"></p>
+        <p class="expiry-dates hint"></p>
+        <p class="expiry-scope hint"></p>
+      </div>
+    </details>`;
+  }
+  const text = (en, ru, uk) => locale === 'ru' ? ru : locale === 'uk' ? uk : en;
+  const heading = expired
+    ? text('Snapshot expired', 'Срок действия снимка истёк', 'Строк дії знімка минув')
+    : f.current
+      ? text('Current measurements in the full snapshot', 'Актуальные замеры во всём снимке', 'Актуальні вимірювання в усьому знімку')
+      : text('No current measurements in the snapshot', 'В снимке нет актуальных замеров', 'У знімку немає актуальних вимірювань');
+  const of = text('of', 'из', 'із');
+  root.querySelector('summary').textContent = `${heading} · ${fmt(f.current)} ${of} ${fmt(total)}`;
+  const forecast = [[5, f.after_5m], [15, f.after_15m], [60, f.after_60m]].map(([minutes, n]) =>
+    text(`In ${minutes} min`, `Через ${minutes} мин`, `Через ${minutes} хв`) + ' — ' + fmt(n));
+  root.querySelector('.expiry-forecast').textContent =
+    text('Still current', 'Останутся актуальными', 'Залишаться актуальними') + ' · ' + forecast.join(' · ');
+
+  const dates = root.querySelector('.expiry-dates');
+  dates.hidden = f.current === 0;
+  if (f.current) {
+    const time = new Intl.DateTimeFormat(locale, {dateStyle: 'medium', timeStyle: 'medium'});
+    const next = text('Next expiry', 'Первый замер устареет', 'Перше вимірювання застаріє');
+    const last = text('Last expiry', 'Последний', 'Останнє');
+    dates.textContent = `${next} — ${time.format(f.next_expiry * 1000)} · ${last} — ${time.format(f.last_expiry * 1000)}`;
+  } else {
+    dates.textContent = '';
+  }
+  root.querySelector('.expiry-scope').textContent = text(
+    'Local time. The forecast covers the entire published snapshot, regardless of table filters. It assumes no new checks and cannot guarantee network availability.',
+    'Время местное. Прогноз охватывает весь опубликованный снимок независимо от фильтров таблицы. Он рассчитан без новых проверок и не гарантирует доступность сети.',
+    'Час місцевий. Прогноз охоплює весь опублікований знімок незалежно від фільтрів таблиці. Він розрахований без нових перевірок і не гарантує доступності мережі.'
+  );
+  root.dataset.expiryView = signature;
+}
 
 function renderBreakdown(breakdown) {
   const node = $('breakdown');

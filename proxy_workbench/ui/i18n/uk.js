@@ -213,6 +213,7 @@
     'results.compareMembers': 'Адреси в експорті: додано {added} · вилучено {removed} · залишилося {retained}.',
     'results.snapshot': 'Знімок #{generation}.',
     'results.snapshotFresh': 'Знімок #{generation} · діє до {time}.',
+    'results.noCurrentMeasurements': 'У знімку немає актуальних вимірювань.',
     'results.snapshotStale': 'Знімок #{generation} застарів о {time}. Переперевірте його перед використанням або завантаженням.',
     'results.snapshotPartial': 'Частковий знімок: {reason} · перевірено {checked} з {candidates}.',
     'results.snapshotError': 'Помилка знімка: {reason}. Попередні опубліковані результати збережено.',
