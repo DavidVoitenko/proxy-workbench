@@ -1,0 +1,144 @@
+"""Aggregate saved service attempts without exposing targets or error text."""
+from __future__ import annotations
+
+from . import diagnostics, probes
+
+
+_TRANSPORT_ONLY = (probes.TCP, probes.HANDSHAKE, probes.COLLECT_ONLY, 'tcp_open', 'handshake_ok')
+
+
+def checks_transfer(config):
+    """Older stored HTTP profiles have no explicit mode."""
+    if config.get('kind') in _TRANSPORT_ONLY:
+        return False
+    mode = probes.resolve_mode(config.get('mode') or probes.SERVICES, base=config.get('base_mode'))
+    return mode.checks_transfer
+
+
+def _transport_only(item):
+    return (item.get('kind') in _TRANSPORT_ONLY or item.get('mode') in _TRANSPORT_ONLY
+            or item.get('evidence') in ('tcp_open', 'handshake_ok', 'collected'))
+
+
+def _http_reason(status):
+    if status == 429:
+        return 'rate_limit'
+    if status == 407:
+        return 'proxy_auth'
+    return {3: 'http_3xx', 4: 'http_4xx', 5: 'http_5xx'}.get(status // 100)
+
+
+def _reason(sample):
+    # A configured target can accept a non-2xx response. A subsequent body
+    # check can still fail, independently of that accepted status.
+    error = sample.get('error_code') or sample.get('error')
+    if error in ('CONTENT_MISMATCH', 'HASH_MISMATCH'):
+        return 'assertion'
+    if error == 'BODY_TOO_LARGE':
+        return 'response_limit'
+    status = sample.get('status')
+    if type(status) is int:
+        reason = _http_reason(status)
+        if reason:
+            return reason
+    if not isinstance(error, str):
+        return 'other'
+    # HTTP_401 is a target response, not evidence of proxy authentication.
+    if len(error) == 8 and error.startswith('HTTP_') and error[5:].isascii() and error[5:].isdigit():
+        return _http_reason(int(error[5:])) or 'other'
+    stage, code = diagnostics.classification(error)
+    if code in ('TIMEOUT', 'TCP_TIMEOUT', 'DNS_TIMEOUT'):
+        return 'timeout'
+    if code == 'AUTH_FAILED':
+        return 'proxy_auth'
+    if code in ('HTTP_3XX', 'HTTP_4XX', 'HTTP_5XX'):
+        return code.lower()
+    return {'rate_limit': 'rate_limit', 'dns': 'dns', 'tls': 'tls', 'tcp': 'connect',
+            'handshake': 'connect', 'assertion': 'assertion'}.get(stage, 'other')
+
+
+def _attempts(samples, size):
+    """Legacy unnumbered attempts stand alone. A repeated pair has no winner."""
+    numbered = {}
+    for sample in samples:
+        if not isinstance(sample, dict):
+            continue
+        target = sample.get('target')
+        if type(target) is not int or not 0 <= target < size:
+            continue
+        if 'attempt' not in sample:
+            if type(sample.get('ok')) is bool and not _transport_only(sample):
+                yield sample
+            continue
+        attempt = sample['attempt']
+        if type(attempt) is int and attempt > 0:
+            key = target, attempt
+            numbered[key] = None if key in numbered else sample
+    for sample in numbered.values():
+        if sample is not None and type(sample.get('ok')) is bool and not _transport_only(sample):
+            yield sample
+
+
+def summarize(matches, size, mode):
+    """Classify each row once and combine two target bitsets per unique address."""
+    targets = [dict(target=i, passed_rows=0, failed_rows=0, mixed_rows=0,
+                    missing_rows=0, skipped_rows=0, attempts=0, successes=0,
+                    comparable=0, isolated=0, signal=False, reasons={}) for i in range(size)]
+    addresses = {}
+    rows = aborted_rows = invalid = 0
+    for row, _, _ in matches:
+        rows += 1
+        aborted = row.get('aborted') is True
+        aborted_rows += aborted
+        samples = row.get('samples')
+        passed = failed = 0
+        if isinstance(samples, list):
+            invalid += len(samples)
+            if samples and not _transport_only(row):
+                for sample in _attempts(samples, size):
+                    invalid -= 1
+                    index = sample['target']
+                    item = targets[index]
+                    item['attempts'] += 1
+                    if sample['ok']:
+                        item['successes'] += 1
+                        passed |= 1 << index
+                    else:
+                        failed |= 1 << index
+                        reason = _reason(sample)
+                        reasons = item['reasons']
+                        reasons[reason] = reasons.get(reason, 0) + 1
+        elif samples is not None:
+            invalid += 1
+
+        measured = passed | failed
+        for index, item in enumerate(targets):
+            bit = 1 << index
+            if passed & bit:
+                item['mixed_rows' if failed & bit else 'passed_rows'] += 1
+            elif failed & bit:
+                item['failed_rows'] += 1
+            else:
+                item['skipped_rows' if aborted else 'missing_rows'] += 1
+
+        # A sole successful target cannot serve as its own comparison. A
+        # success from a different measurement cannot serve as a peer either.
+        peers = 0
+        if passed:
+            peers = measured if passed & (passed - 1) else measured & ~passed
+        proxy = row['proxy']
+        addresses[proxy] = addresses.get(proxy, 0) | passed | (peers << size)
+
+    for flags in addresses.values():
+        comparable = flags >> size
+        while comparable:
+            bit = comparable & -comparable
+            item = targets[bit.bit_length() - 1]
+            item['comparable'] += 1
+            if not flags & bit:
+                item['isolated'] += 1
+            comparable ^= bit
+    for item in targets:
+        item['signal'] = item['comparable'] >= 5 and 5 * item['isolated'] >= 4 * item['comparable']
+    return dict(mode=mode, rows=rows, addresses=len(addresses), aborted_rows=aborted_rows,
+                invalid_samples=invalid, targets=targets)

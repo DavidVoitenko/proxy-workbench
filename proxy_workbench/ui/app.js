@@ -871,6 +871,63 @@ const messages = {
     'view.failed': 'Failed',
     'view.unknown': 'Unknown time',
     'view.all': 'All rows',
+    'targetHealth.title': 'Service diagnostics',
+    'targetHealth.help': 'Review attempts from all pages without sending new requests to services.',
+    'targetHealth.mode': 'Measurements to include',
+    'targetHealth.all': 'All result states',
+    'targetHealth.view': 'Current results tab',
+    'targetHealth.service': 'Service {number}',
+    'targetHealth.method': 'How to interpret these numbers',
+    'targetHealth.compare': 'An address is comparable when this service was tested and another service responded successfully in the same measurement. Each address counts once.',
+    'targetHealth.threshold': 'A warning requires at least five comparable addresses and no successful response from this service on at least 80% of them. This pattern alone cannot prove an outage.',
+    'targetHealth.skips': 'A missing result after an early stop is counted as skipped. Invalid and duplicate attempt records are excluded. Mixed means both successes and failures within a single measurement.',
+    'targetHealth.private': 'The CSV uses service numbers and totals. Names, URLs, addresses, filters and original errors are omitted.',
+    'targetHealth.ratio': '{count} of {total}',
+    'targetHealth.requests': 'Successful attempts · {ratio} ({percent})',
+    'targetHealth.unmeasured': 'No valid attempts',
+    'targetHealth.signal': 'Repeated failures',
+    'targetHealth.notTested': 'No data',
+    'targetHealth.success': 'All attempts passed',
+    'targetHealth.notEnough': 'Limited comparison',
+    'targetHealth.review': 'Some attempts failed',
+    'targetHealth.isolated': 'This service never succeeded on {ratio} comparable addresses where another service succeeded.',
+    'targetHealth.noPeers': 'No address had both a test of this service and a successful response from another service in the same measurement.',
+    'targetHealth.passed_rows': 'All attempts passed',
+    'targetHealth.failed_rows': 'All attempts failed',
+    'targetHealth.mixed_rows': 'Mixed',
+    'targetHealth.missing_rows': 'No record',
+    'targetHealth.skipped_rows': 'Skipped after early stop',
+    'targetHealth.reasons': 'Failed attempts by reason',
+    'targetHealth.rate_limit': 'HTTP 429 · rate limit',
+    'targetHealth.proxy_auth': 'HTTP 407 · proxy authentication',
+    'targetHealth.http_5xx': 'HTTP 5xx · server error',
+    'targetHealth.http_4xx': 'Other HTTP 4xx',
+    'targetHealth.http_3xx': 'HTTP 3xx · redirect',
+    'targetHealth.timeout': 'Timeout',
+    'targetHealth.dns': 'DNS error',
+    'targetHealth.tls': 'TLS error',
+    'targetHealth.connect': 'Connection failed',
+    'targetHealth.assertion': 'Unexpected response',
+    'targetHealth.response_limit': 'Response too large',
+    'targetHealth.tip.response_limit': 'Check the expected response size against the configured limit.',
+    'targetHealth.other': 'Other or unknown',
+    'targetHealth.tip.rate_limit': 'Check the service request limits and reduce the load.',
+    'targetHealth.tip.proxy_auth': 'Check the proxy access settings.',
+    'targetHealth.tip.http_5xx': 'Check the service status before drawing conclusions about the addresses.',
+    'targetHealth.tip.assertion': 'Compare the expected content with a known good response.',
+    'targetHealth.tip.tls': 'Check certificate validity and the system clock.',
+    'targetHealth.tip.dns': 'Check the service hostname and DNS settings.',
+    'targetHealth.tip.status': 'Check the target path and expected HTTP status codes.',
+    'targetHealth.tip.transport': 'Compare the error patterns across services before assigning a cause.',
+    'targetHealth.signals': 'Repeated failures on {count} services. Check these services and their response rules first.',
+    'targetHealth.quiet': 'No service met the warning threshold.',
+    'targetHealth.limited': 'Too few comparable addresses to identify a pattern.',
+    'targetHealth.totals': '{services} services · {addresses} distinct addresses · {rows} measurements',
+    'targetHealth.coverage': 'Early stops · {aborted}. Excluded attempt records · {invalid}.',
+    'targetHealth.changed': 'Results changed. Refresh the diagnostics.',
+    'targetHealth.empty': 'No measurements match this selection.',
+    'targetHealth.failed': 'Could not read the recorded attempts. Refresh and try again.',
+    'targetHealth.noTransfer': 'This profile does not check service responses.',
     'viewPair.title': 'Compare saved views',
     'viewPair.run': 'Compare',
     'viewPair.open': 'Compare views',
@@ -2598,6 +2655,63 @@ const messages = {
     'view.failed': 'Ошибки',
     'view.unknown': 'Время неизвестно',
     'view.all': 'Все строки',
+    'targetHealth.title': 'Диагностика сервисов',
+    'targetHealth.help': 'Анализ попыток со всех страниц без новых обращений к сервисам.',
+    'targetHealth.mode': 'Какие замеры учитывать',
+    'targetHealth.all': 'Все статусы результатов',
+    'targetHealth.view': 'Текущая вкладка результатов',
+    'targetHealth.service': 'Сервис {number}',
+    'targetHealth.method': 'Как читать эти показатели',
+    'targetHealth.compare': 'Адрес попадает в сравнение, если в одном замере проверили этот сервис и получили успешный ответ от другого. Каждый адрес учитывается один раз.',
+    'targetHealth.threshold': 'Предупреждение появляется, если есть хотя бы пять сопоставимых адресов и минимум на 80% из них этот сервис ни разу не ответил успешно. Само по себе это не доказывает сбой сервиса.',
+    'targetHealth.skips': 'Отсутствие результата после досрочной остановки считается пропуском. Некорректные и повторяющиеся записи попыток исключены. Смешанный итог означает и успехи, и ошибки в одном замере.',
+    'targetHealth.private': 'В CSV попадают номера сервисов и счётчики. Названия, URL, адреса, фильтры и исходные тексты ошибок не включаются.',
+    'targetHealth.ratio': '{count} из {total}',
+    'targetHealth.requests': 'Успешные попытки · {ratio} ({percent})',
+    'targetHealth.unmeasured': 'Нет достоверных попыток',
+    'targetHealth.signal': 'Повторяющийся сбой',
+    'targetHealth.notTested': 'Нет данных',
+    'targetHealth.success': 'Все попытки успешны',
+    'targetHealth.notEnough': 'Мало данных для сравнения',
+    'targetHealth.review': 'Есть ошибки',
+    'targetHealth.isolated': 'Этот сервис ни разу не ответил успешно на {ratio} сопоставимых адресов, где другие сервисы отвечали.',
+    'targetHealth.noPeers': 'Нет замеров, в которых проверяли этот сервис и успешно обращались к другому.',
+    'targetHealth.passed_rows': 'Только успехи',
+    'targetHealth.failed_rows': 'Только ошибки',
+    'targetHealth.mixed_rows': 'Смешанный итог',
+    'targetHealth.missing_rows': 'Нет записи',
+    'targetHealth.skipped_rows': 'Пропуск после остановки',
+    'targetHealth.reasons': 'Неудачные попытки по причинам',
+    'targetHealth.rate_limit': 'HTTP 429 · ограничение частоты',
+    'targetHealth.proxy_auth': 'HTTP 407 · авторизация прокси',
+    'targetHealth.http_5xx': 'HTTP 5xx · ошибка сервера',
+    'targetHealth.http_4xx': 'Прочие HTTP 4xx',
+    'targetHealth.http_3xx': 'HTTP 3xx · перенаправление',
+    'targetHealth.timeout': 'Истекло время ожидания',
+    'targetHealth.dns': 'Ошибка DNS',
+    'targetHealth.tls': 'Ошибка TLS',
+    'targetHealth.connect': 'Ошибка соединения',
+    'targetHealth.assertion': 'Ответ не соответствует условиям',
+    'targetHealth.response_limit': 'Ответ больше лимита',
+    'targetHealth.tip.response_limit': 'Сверьте размер ожидаемого ответа с установленным лимитом.',
+    'targetHealth.other': 'Прочее или неизвестно',
+    'targetHealth.tip.rate_limit': 'Проверьте ограничения сервиса на частоту запросов и снизьте нагрузку.',
+    'targetHealth.tip.proxy_auth': 'Проверьте настройки доступа к прокси.',
+    'targetHealth.tip.http_5xx': 'Проверьте состояние сервиса, прежде чем оценивать адреса.',
+    'targetHealth.tip.assertion': 'Сверьте требования к содержимому с образцом корректного ответа.',
+    'targetHealth.tip.tls': 'Проверьте срок действия сертификата и системное время.',
+    'targetHealth.tip.dns': 'Проверьте имя сервиса и настройки DNS.',
+    'targetHealth.tip.status': 'Проверьте путь к сервису и ожидаемые коды HTTP.',
+    'targetHealth.tip.transport': 'Сравните ошибки по разным сервисам, прежде чем делать вывод о причине.',
+    'targetHealth.signals': 'Сервисов с повторяющимися сбоями — {count}. Сначала проверьте эти сервисы и требования к ответам.',
+    'targetHealth.quiet': 'Ни один сервис не достиг порога предупреждения.',
+    'targetHealth.limited': 'Недостаточно сопоставимых адресов для вывода о повторяющемся сбое.',
+    'targetHealth.totals': 'Сервисы — {services} · уникальные адреса — {addresses} · замеры — {rows}',
+    'targetHealth.coverage': 'Досрочных остановок — {aborted}. Исключено записей попыток — {invalid}.',
+    'targetHealth.changed': 'Результаты изменились. Обновите диагностику.',
+    'targetHealth.empty': 'В этой выборке нет замеров.',
+    'targetHealth.failed': 'Не удалось прочитать записанные попытки. Обновите данные и повторите.',
+    'targetHealth.noTransfer': 'Этот профиль не проверяет ответы сервисов.',
     'viewPair.title': 'Сравнение представлений',
     'viewPair.run': 'Сравнить',
     'viewPair.open': 'Сравнить представления',
@@ -7022,6 +7136,7 @@ let resultRevision = 0;
 
 function setResultsLoading(loading) {
   resultState.loading = loading;
+  if (loading && $('target-health-dialog')?.open) $('target-health-dialog').dispatchEvent(new Event('resultschange'));
   const table = $('result-table');
   if (table) {
     table.inert = loading;
@@ -9387,6 +9502,151 @@ function setupActionLog() {
     activity.rows = [];
     $('activity-effects').innerHTML = $('activity-entries').innerHTML = '';
   });
+}
+
+const healthReasons = ['rate_limit','proxy_auth','http_5xx','http_4xx','http_3xx','timeout','dns','tls','connect','assertion','response_limit','other'];
+const healthBuckets = ['passed_rows','mixed_rows','failed_rows','skipped_rows','missing_rows'];
+
+function targetHealthCsv(data) {
+  // Stable service numbers are enough to correlate with the local report.
+  // Never include names, URLs, query text or individual error messages.
+  const metrics = ['attempts','successes',...healthBuckets,'comparable','isolated'];
+  const header = ['service','mode','rows','addresses','aborted_rows','invalid_samples',...metrics,'signal',...healthReasons];
+  const count = value => Number.isSafeInteger(value) && value >= 0 ? value : '';
+  const lines = data.targets.map(row => [
+    count(row.target + 1), data.mode === 'all' ? 'all' : 'view', count(data.rows), count(data.addresses),
+    count(data.aborted_rows), count(data.invalid_samples), ...metrics.map(key => count(row[key])),
+    row.signal ? 1 : 0, ...healthReasons.map(key => count(row.reasons[key] ?? 0))
+  ].join(','));
+  return new Blob([[header.join(','),...lines,''].join('\r\n')], {type:'text/csv;charset=utf-8'});
+}
+
+function targetHealthDetails(row, targets, expanded) {
+  const name = targets[row.target]?.name;
+  const label = t('targetHealth.service', {number:fmt(row.target + 1)}) + (name ? ' · ' + name : '');
+  const ratio = (count, total) => t('targetHealth.ratio', {count:fmt(count), total:fmt(total)});
+  const success = row.attempts ? t('targetHealth.requests', {ratio:ratio(row.successes, row.attempts),
+    percent:new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:1}).format(row.successes / row.attempts)})
+    : t('targetHealth.unmeasured');
+  const message = row.signal ? 'signal' : !row.attempts ? 'notTested'
+    : row.successes === row.attempts ? 'success' : row.comparable < 5 ? 'notEnough' : 'review';
+  const descriptor = row.comparable ? t('targetHealth.isolated', {ratio:ratio(row.isolated, row.comparable)})
+    : t('targetHealth.noPeers');
+  const line = (key,n) => `<div class="maint-row"><span>${esc(t('targetHealth.' + key))}</span><strong>${fmt(n)}</strong></div>`;
+  const reasons = healthReasons.filter(k => row.reasons[k] > 0).sort((a,b) => row.reasons[b] - row.reasons[a]);
+  const top = reasons[0];
+  const advice = top && (['rate_limit','proxy_auth','http_5xx','assertion','response_limit','tls','dns'].includes(top) ? top
+    : ['http_4xx','http_3xx'].includes(top) ? 'status' : 'transport');
+  return `<details data-service-index="${row.target}" ${expanded ? 'open' : ''}>
+    <summary><strong>${esc(label)}</strong>
+      <span class="badge ${row.signal ? 'warn' : 'subtle'}">${esc(t('targetHealth.' + message))}</span>
+      <span class="hint">${esc(success)}</span></summary>
+    <p>${esc(descriptor)}</p>
+    <div class="imp-counters">${healthBuckets.map(key =>
+      `<span class="imp-counter"><b>${fmt(row[key])}</b><span>${esc(t('targetHealth.' + key))}</span></span>`).join('')}</div>
+    ${top ? `<p class="hint">${esc(t('targetHealth.reasons'))}</p>
+      <div class="maint-list">${reasons.map(key => line(key,row.reasons[key])).join('')}</div>
+      <p class="hint">${esc(t('targetHealth.tip.' + advice))}</p>` : ''}
+    </details>`;
+}
+
+function setupTargetHealth() {
+  const panel = $('target-health-dialog');
+  if (!panel) return;
+  const mode = $('target-health-mode'), status = $('target-health-status'), save = $('target-health-save');
+  const summary = $('target-health-summary'), services = $('target-health-services'), refresh = $('target-health-refresh');
+  let seq = 0, report = null, outdated = false;
+
+  function clear() {
+    ++seq;
+    report = null;
+    save.disabled = true;
+    summary.hidden = true;
+    services.innerHTML = '';
+    status.textContent = '';
+  }
+  function invalidate() {
+    clear();
+    outdated = true;
+    refresh.disabled = false;
+    status.textContent = t('targetHealth.changed');
+  }
+  function render(data, targets) {
+    if (!data.rows) {
+      status.textContent = t('targetHealth.empty');
+      return;
+    }
+    status.textContent = '';
+    const signals = data.targets.filter(item => item.signal).length;
+    const comparable = data.targets.some(item => item.comparable >= 5);
+    $('target-health-note').textContent = t('targetHealth.' + (signals ? 'signals' : comparable ? 'quiet' : 'limited'),
+      {count:fmt(signals)});
+    $('target-health-scope').textContent = t('targetHealth.totals', {rows:fmt(data.rows), addresses:fmt(data.addresses),
+      services:fmt(data.targets.length)});
+    $('target-health-coverage').textContent = t('targetHealth.coverage', {aborted:fmt(data.aborted_rows),
+      invalid:fmt(data.invalid_samples)});
+    const sorted = data.targets.slice().sort((a,b) => Number(b.signal) - Number(a.signal) ||
+      b.isolated - a.isolated || (b.attempts-b.successes) - (a.attempts-a.successes) || a.target - b.target);
+    services.innerHTML = sorted.map((row,index) => targetHealthDetails(row, targets, index === 0)).join('');
+    summary.hidden = save.disabled = false;
+    report = data;
+  }
+  async function load() {
+    clear();
+    if (resultState.loading || !resultState.digest || !resultData?.profile) {
+      status.textContent = t(resultState.loading ? 'targetHealth.changed' : 'viewPair.noSnapshot');
+      refresh.disabled = false;
+      return;
+    }
+    const request = seq, digest = resultState.digest, revision = resultRevision;
+    const {offset: _offset, ...query} = resultQuery();
+    const targets = resultTargets;
+    const choice = mode.value;
+    status.textContent = t('activity.loading');
+    refresh.disabled = true;
+    try {
+      const data = await api('/api/results/target-health', {mode:choice, scope_digest:digest, query});
+      if (request !== seq || !panel.open) return;
+      if (revision !== resultRevision || digest !== resultState.digest) return invalidate();
+      if (choice !== data.mode || data.targets.length !== targets.length) throw new Error();
+      render(data, targets);
+    } catch (error) {
+      if (request !== seq || !panel.open) return;
+      if (error.code === 'scope_changed') return invalidate();
+      status.textContent = t(error.code === 'snapshot_unavailable' ? 'viewPair.noSnapshot' : error.code === 'no_transfer' ? 'targetHealth.noTransfer' : 'targetHealth.failed');
+    } finally {
+      if (request === seq) refresh.disabled = false;
+    }
+  }
+  function open() {
+    if (panel.open) return;
+    mode.value = 'all';
+    outdated = false;
+    $('target-health-method').open = false;
+    panel.showModal();
+    panel.scrollTop = 0;
+    mode.focus();
+    return load();
+  }
+  $('open-target-health').onclick = $('matrix-health').onclick = open;
+  $('target-health-close').onclick = () => panel.close();
+  panel.addEventListener('close', () => { if (!panel.open) clear(); });
+  panel.addEventListener('resultschange', () => { if (panel.open) invalidate(); });
+  mode.onchange = () => { if (!outdated) return load(); };
+  refresh.onclick = async () => {
+    if (refresh.disabled || !panel.open) return;
+    if (outdated) {
+      if (resultState.loading) return;
+      refresh.disabled = true;
+      await loadResults();
+      if (!panel.open) return;
+      outdated = false;
+    }
+    return load();
+  };
+  save.onclick = () => {
+    if (report && panel.open && !save.disabled) return saveAsFallback(targetHealthCsv(report), 'service-diagnostics.csv');
+  };
 }
 
 async function loadMatrix() {
@@ -13960,6 +14220,7 @@ try { setupEnhancedListeners(); } catch (e) { console.error(e); }
 try { setupActionLog(); } catch (e) { console.error(e); }
 try { setupMarkEditor(); } catch (e) { console.error(e); }
 try { setupPersonalFilters(); } catch (e) { console.error(e); }
+try { setupTargetHealth(); } catch (e) { console.error(e); }
 try { setupResultList(); } catch (e) { console.error(e); }
 try { setupImportHistory(); } catch (e) { console.error(e); }
 try { setupImportListeners(); } catch (e) { console.error(e); }

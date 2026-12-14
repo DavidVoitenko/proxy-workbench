@@ -818,6 +818,7 @@
               <button type="button" class="button light chip" id="columns-toggle" data-tool-destination aria-controls="columns-menu" aria-expanded="false" data-i18n="results.columns">Columns</button>
               <div class="columns-menu hidden" id="columns-menu" role="group" data-i18n-aria-label="results.columns" aria-label="Columns"></div>
             </div>
+            <button type="button" class="button light chip" id="open-target-health" data-tool-destination data-i18n="targetHealth.title">Service diagnostics</button>
             <button type="button" class="button light chip" id="open-matrix" data-tool-destination data-i18n="results.matrix">Targets matrix</button>
             <button class="button light compact" id="refresh-results">
               <span>↻</span> <span data-i18n="results.refresh">Refresh</span>
@@ -1118,6 +1119,7 @@
           <label class="check-label"><input id="matrix-issues" type="checkbox">
             <span data-i18n="results.matrixIssues">Only failures or missing checks</span></label>
           <small data-i18n="results.matrixHint">Current page. Successful attempts / total attempts and median successful latency.</small>
+          <button type="button" class="button light chip" id="matrix-health" data-i18n="targetHealth.title">Service diagnostics</button>
           <button type="button" class="button text chip" id="matrix-close" data-i18n="results.matrixClose">Close matrix</button>
         </div>
         <div class="table-wrap matrix-wrap" id="matrix-body"></div>
@@ -2839,6 +2841,39 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
            data-i18n-aria-label="finder.title" aria-label="Find a tool" data-i18n-placeholder="finder.placeholder" placeholder="Search tools and sections…">
     <div class="catalog-list" id="tool-finder-results"></div>
     <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
+  </dialog>
+
+  <dialog id="target-health-dialog" aria-labelledby="target-health-title">
+    <div class="dialog-heading">
+      <h2 id="target-health-title" data-i18n="targetHealth.title">Service diagnostics</h2>
+      <button type="button" class="button light" id="target-health-close" data-i18n="common.close">Close</button>
+    </div>
+    <p class="hint" data-i18n="targetHealth.help">Review attempts from all pages without sending new requests to services.</p>
+    <div class="button-row">
+      <label>
+        <span data-i18n="targetHealth.mode">Measurements to include</span>
+        <select id="target-health-mode">
+          <option value="all" data-i18n="targetHealth.all">All result states</option>
+          <option value="view" data-i18n="targetHealth.view">Current results tab</option>
+        </select>
+      </label>
+      <button class="button light" type="button" id="target-health-refresh" data-i18n="common.refresh">Refresh</button>
+      <button class="button light" type="button" id="target-health-save" data-i18n="viewPair.download" disabled>Summary CSV</button>
+    </div>
+    <p id="target-health-status" role="status"></p>
+    <div id="target-health-summary" class="imp-summary" hidden>
+      <strong id="target-health-note" role="status"></strong>
+      <span class="hint" id="target-health-scope"></span>
+      <span class="hint" id="target-health-coverage"></span>
+    </div>
+    <div id="target-health-services"></div>
+    <details id="target-health-method">
+      <summary data-i18n="targetHealth.method">How to interpret these numbers</summary>
+      <p class="hint" data-i18n="targetHealth.compare"></p>
+      <p class="hint" data-i18n="targetHealth.threshold"></p>
+      <p class="hint" data-i18n="targetHealth.skips"></p>
+      <p class="hint" data-i18n="targetHealth.private"></p>
+    </details>
   </dialog>
 
   <dialog id="view-comparison" aria-labelledby="view-pair-title">

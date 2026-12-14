@@ -8577,6 +8577,25 @@ td.empty {
   color: var(--ink-secondary);
 }
 
+#target-health-dialog { width: min(94vw, 760px); overflow-wrap: anywhere; }
+#target-health-dialog > * { flex-shrink: 0; }
+#target-health-dialog [hidden], #target-health-status:empty { display: none !important; }
+#target-health-dialog .button-row { gap: 8px; flex-wrap: wrap; align-items: end; margin: 8px 0; }
+#target-health-dialog label { min-width: 0; flex: 1 1 230px; }
+#target-health-mode { width: 100%; }
+#target-health-dialog summary { cursor: pointer; padding: 10px 0; }
+#target-health-services details { border-bottom: 1px solid var(--line); }
+#target-health-services summary span { margin-inline-start: 8px; }
+#target-health-services .hint { margin: 6px 0; }
+#target-health-services .maint-row { font-variant-numeric: tabular-nums; align-items: baseline; }
+#target-health-services .maint-row strong { flex-shrink: 0; }
+@media (max-width: 640px) {
+  #target-health-dialog .button-row { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #target-health-dialog label { grid-column: 1 / -1; }
+  #target-health-dialog .button { white-space: normal; min-width: 0; }
+  #target-health-services summary span { display: block; margin: 4px 0; }
+}
+
 #view-comparison { width: min(94vw, 780px); overflow-wrap: anywhere; }
 #view-comparison [hidden], #view-pair-status:empty { display: none !important; }
 #view-comparison > * { flex-shrink: 0; }

@@ -47,6 +47,7 @@ from . import paths
 from . import geoip
 from . import importer
 from . import import_history
+from . import target_health
 from . import source_catalog
 from . import source_management
 from . import db as schema
@@ -893,6 +894,8 @@ class ViewManagementError(ValueError):
             'unsafe_view': 'Проверьте название и фильтры. Учётные данные и поиск по заметкам сохранять нельзя.',
             'snapshot_unavailable': 'Нет доступного снимка результатов для сравнения.',
             'collection_missing': 'Не найдена коллекция из сохранённого представления.',
+            'scope_changed': 'Условия выборки изменились. Обновите результаты.',
+            'no_transfer': 'В этом режиме доступность сервисов не проверялась.',
         }[code])
 
 
@@ -3112,19 +3115,24 @@ class App:
                     country_basis=country_basis, country_unknown=country_unknown,
                     mark=personal['mark'], tag=personal['tag'].casefold(), note_q=personal['note_q'].casefold())
 
-    def result_plan(self, query, *, now=None):
+    def result_plan(self, query, *, now=None, conn=None):
         """One validated description of "which rows the table is about"."""
         parsed = self.parse_results_query(query)
         # A collection that does not exist is refused, not answered with an
         # empty table: an empty table would read as "nothing passed here".
         if parsed['collection']:
-            conn = self.read_connection()
+            own_connection = conn is None
+            if own_connection:
+                conn = self.read_connection()
             if conn is not None:
                 try:
                     if self.collection_row(conn, parsed['collection']) is None:
+                        if not own_connection:
+                            raise ViewManagementError('scope_changed')
                         raise ValueError(f"Коллекция не найдена: {parsed['collection']}")
                 finally:
-                    conn.close()
+                    if own_connection:
+                        conn.close()
         snapshot, status = self._publication(now=now)
         published = bool(status.get('published')) and status.get('state') != 'error'
         profile = status.get('profile') if published else None
@@ -4639,6 +4647,67 @@ class App:
             p95 = values[(95 * n - 1) // 100]
         return dict(stats, latency_samples=n, median_ms=median, p95_ms=p95)
 
+    def _analysis_reader(self, conn, profile, now, *, hosting):
+        """Pin the table's local inputs and stream matches without sorting or enrichment."""
+        cfg = self.profile_config(conn, profile, required=True)
+        excluded = self._comparison_exclusions(conn)
+        denylist = Denylist.from_file(self.data/'denylist.txt', normalizer=core.normalize)
+        if denylist.error:
+            raise ViewManagementError('snapshot_unavailable')
+        geo = self.geo()
+        provider = self.provider_resolver() if hosting else None
+
+        def matches(plan):
+            policy = self.result_policy(plan, cfg, denylist=denylist if denylist.rules else None, geo=geo)
+            if policy.exclude_hosting:
+                policy = dataclasses.replace(policy, hosting_of=lambda proxy: core.is_hosting(proxy, provider))
+            return self._result_matches(conn, plan, policy, None, now=now, excluded=excluded, ordered=False)
+
+        return cfg, matches
+
+    def results_target_health(self, payload):
+        """Summarize saved target samples, pinned to the tab the user opened."""
+        if (not isinstance(payload, dict) or payload.keys() != {'query', 'scope_digest', 'mode'}
+                or payload['mode'] not in ('all', 'view')
+                or not isinstance(payload['scope_digest'], str) or not payload['scope_digest'].strip()):
+            raise ValueError('Некорректные параметры диагностики.')
+        raw = payload['query']
+        allowed = VIEW_FILTERS - {'filter_chip'} | {'note_q'}
+        if (not isinstance(raw, dict) or raw.keys() - allowed
+                or any(not isinstance(value, str) and not
+                       (key in ('min_success', 'max_latency') and type(value) in (float, int))
+                       for key, value in raw.items())):
+            raise ValueError('Некорректные условия выборки.')
+        query = self.query_of(raw)
+        self.parse_results_query(query)
+        now = time.time()
+        try:
+            conn = self.read_connection()
+            if conn is None:
+                raise ViewManagementError('snapshot_unavailable')
+            with closing(conn):
+                plan = self.result_plan(query, now=now, conn=conn)
+                if not plan['profile'] or not plan['available']:
+                    raise ViewManagementError('snapshot_unavailable')
+                if payload['scope_digest'] != plan['digest']:
+                    raise ViewManagementError('scope_changed')
+                if payload['mode'] == 'all':
+                    plan['view'] = 'all'
+                cfg, matches = self._analysis_reader(conn, plan['profile'], now, hosting=plan['hide_hosting'])
+                if not target_health.checks_transfer(cfg):
+                    raise ViewManagementError('no_transfer')
+                targets = cfg.get('targets')
+                if (not isinstance(targets, list) or not targets
+                        or any(not isinstance(t, dict) or not isinstance(t.get('url'), str)
+                               or not t['url'].strip() for t in targets)):
+                    raise ViewManagementError('snapshot_unavailable')
+                return target_health.summarize(matches(plan), len(targets), payload['mode'])
+        except ViewManagementError:
+            raise
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError, sqlite3.Error,
+                OSError, RecursionError, OverflowError):
+            raise ViewManagementError('snapshot_unavailable') from None
+
     def compare_views(self, payload):
         left, right = self._comparison_filters(payload)
         now = time.time()
@@ -4650,30 +4719,21 @@ class App:
             if conn is None:
                 raise ViewManagementError('snapshot_unavailable')
             with closing(conn):
-                cfg = self.profile_config(conn, base['profile'], required=True)
+                _, matches = self._analysis_reader(conn, base['profile'], now,
+                                                   hosting=left['hide_hosting'] or right['hide_hosting'])
                 for collection in {left['collection'], right['collection']} - {''}:
                     if self.collection_row(conn, collection) is None:
                         raise ViewManagementError('collection_missing')
-                excluded = self._comparison_exclusions(conn)
                 entries = None
                 if any(p['mark'] or p['tag'] or p['note_q'] for p in (left, right)):
                     entries = self._annotation_snapshot()[0]
-                denylist = Denylist.from_file(self.data/'denylist.txt', normalizer=core.normalize)
-                if denylist.error:
-                    raise ViewManagementError('snapshot_unavailable')
-                geo = self.geo()
-                provider = self.provider_resolver() if left['hide_hosting'] or right['hide_hosting'] else None
                 addresses = {}
 
                 def measure(filters, side):
                     plan = dict(filters, profile=base['profile'], visible=base['visible'], status=base['status'])
                     if filters['mark'] or filters['tag'] or filters['note_q']:
                         plan['annotation_entries'] = entries
-                    policy = self.result_policy(plan, cfg, denylist=denylist if denylist.rules else None, geo=geo)
-                    if policy.exclude_hosting:
-                        policy = dataclasses.replace(policy, hosting_of=lambda proxy: core.is_hosting(proxy, provider))
-                    matches = self._result_matches(conn, plan, policy, None, now=now, excluded=excluded, ordered=False)
-                    return self._view_metrics(matches, addresses, side)
+                    return self._view_metrics(matches(plan), addresses, side)
 
                 a = measure(left, 1)
                 b = a if left == right else measure(right, 2)
@@ -7101,6 +7161,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(payload, dict) or not isinstance(payload.get('query'), dict):
                     raise ValueError('Некорректные условия выборки.')
                 return self.respond(200, self.app.results(self.app.query_of(payload['query'])))
+            if path == '/api/results/target-health':
+                try:
+                    result = self.app.results_target_health(payload)
+                except ViewManagementError as exc:
+                    return self.respond(409, dict(code=exc.code, error=str(exc)))
+                except (ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError):
+                    return self.respond(400, dict(error='Проверьте параметры диагностики сервисов.'))
+                return self.respond(200, result)
             if path == '/api/views':
                 return self.respond(200, self.app.store_view(payload))
             if path == '/api/views/manage':
