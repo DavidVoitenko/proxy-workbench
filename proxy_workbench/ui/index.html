@@ -2876,6 +2876,42 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
   </dialog>
 
+  <dialog id="check-log" aria-labelledby="check-log-title">
+    <div class="dialog-heading">
+      <h2 id="check-log-title" data-i18n="trend.title">Measurement history</h2>
+      <button type="button" class="button light" id="check-log-close" data-i18n="common.close">Close</button>
+    </div>
+    <p id="check-log-address"></p>
+    <p class="hint" data-i18n="trend.scope">Only comparable checks up to the selected measurement are included.</p>
+    <p id="check-log-status" role="status"></p>
+    <button type="button" class="button light" id="check-log-retry" data-i18n="results.retry" hidden>Retry</button>
+    <div id="check-log-body" hidden>
+      <section id="check-log-summary" class="imp-summary"></section>
+      <label id="check-log-size">
+        <span data-i18n="trend.window">Checks in each period</span>
+        <select id="check-log-window" class="compact-select">
+          <option value="5">5</option><option value="10">10</option><option value="20">20</option>
+          <option value="50">50</option><option value="100">100</option>
+        </select>
+      </label>
+      <div id="check-log-compare"></div>
+      <p class="hint" data-i18n="trend.method">The periods contain equal numbers of checks. Latency uses successful checks with a valid timing.</p>
+      <div class="button-row" id="check-log-actions">
+        <label><span data-i18n="trend.filter">History filter</span>
+          <select id="check-log-filter"></select>
+        </label>
+        <button type="button" class="button light" id="check-log-download">CSV</button>
+      </div>
+      <p class="hint" data-i18n="trend.private">The filter only affects the list and CSV. CSV omits addresses, names and original errors.</p>
+      <div class="button-row" id="check-log-pages">
+        <button type="button" class="button light chip" id="check-log-prev" data-i18n="col.prev">Previous</button>
+        <span class="hint" id="check-log-range" role="status"></span>
+        <button type="button" class="button light chip" id="check-log-next" data-i18n="col.next">Next</button>
+      </div>
+      <div id="check-log-entries"></div>
+    </div>
+  </dialog>
+
   <dialog id="ranking-review" aria-labelledby="ranking-title">
     <div class="dialog-heading">
       <h2 id="ranking-title" data-i18n="ranking.title">Why this ranking?</h2>

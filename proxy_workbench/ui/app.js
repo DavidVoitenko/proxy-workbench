@@ -871,6 +871,31 @@ const messages = {
     'view.failed': 'Failed',
     'view.unknown': 'Unknown time',
     'view.all': 'All rows',
+    'trend.title': 'Measurement history',
+    'trend.open': 'Analyze history',
+    'trend.scope': 'Up to 200 saved checks through the selected measurement with the same profile, network, collection and access revision. Dates use local time.',
+    'trend.window': 'Checks per period',
+    'trend.before': 'Previous',
+    'trend.recent': 'Latest',
+    'trend.change': 'Change',
+    'trend.passRate': 'Success rate',
+    'trend.passCount': 'Passed',
+    'trend.measured': 'With timing',
+    'trend.delta': '{value} pp',
+    'trend.content': 'Response size',
+    'trend.longest': 'Longest failure streak',
+    'trend.successRun': 'Latest streak · {count} successful',
+    'trend.failureRun': 'Latest streak · {count} failed',
+    'trend.causes': 'First recorded reason per failed check',
+    'trend.method': 'The most recent group of checks is compared with the same number immediately before it. Latency uses timed successes only. No timing is shown as a dash.',
+    'trend.short': 'At least 10 comparable checks are needed to compare two periods.',
+    'trend.filter': 'History filter',
+    'trend.download': 'Download CSV · {count} rows',
+    'trend.private': 'Filtering affects only the list and CSV. CSV includes UTC time, outcome, latency and reason category. It omits addresses, names and original errors.',
+    'trend.empty': 'No comparable measurements have been saved.',
+    'trend.more': 'Showing the latest 200 comparable checks.',
+    'trend.limited': 'The history read limit was reached. Statistics cover only the displayed records.',
+    'trend.failed': 'Could not load measurement history. Try again.',
     'measure.threshold': 'Lowest service success rate · {actual}. Required · {required}.',
     'measure.revisionMismatch': 'This check used a different access revision.',
     'measure.revision': 'Access revision {number}',
@@ -2713,6 +2738,31 @@ const messages = {
     'view.failed': 'Ошибки',
     'view.unknown': 'Время неизвестно',
     'view.all': 'Все строки',
+    'trend.title': 'История замеров',
+    'trend.open': 'Разобрать историю',
+    'trend.scope': 'До 200 проверок по выбранный замер включительно. Учитываются одинаковые профиль, сеть, коллекция и версия доступа. Время местное.',
+    'trend.window': 'Проверок в каждом периоде',
+    'trend.before': 'Раньше',
+    'trend.recent': 'Сейчас',
+    'trend.change': 'Разница',
+    'trend.passRate': 'Доля успехов',
+    'trend.passCount': 'Успешные',
+    'trend.measured': 'С задержкой',
+    'trend.delta': '{value} п. п.',
+    'trend.content': 'Размер ответа',
+    'trend.longest': 'Самая длинная серия отказов',
+    'trend.successRun': 'Подряд успешных в конце периода — {count}',
+    'trend.failureRun': 'Подряд неудачных в конце периода — {count}',
+    'trend.causes': 'Первая известная причина каждого отказа',
+    'trend.method': 'Последние проверки сравниваются с таким же количеством предыдущих. Задержка считается по успешным проверкам с известным временем ответа. Прочерк означает отсутствие данных.',
+    'trend.short': 'Для сравнения двух периодов нужно хотя бы 10 сопоставимых проверок.',
+    'trend.filter': 'Фильтр журнала',
+    'trend.download': 'Скачать CSV · строк {count}',
+    'trend.private': 'Фильтр влияет только на журнал и CSV. В файле указаны время UTC, результат, задержка и категория ошибки. Адресов, имён и текстов ошибок в файле нет.',
+    'trend.empty': 'Сопоставимых замеров в истории пока нет.',
+    'trend.more': 'Показаны 200 последних сопоставимых проверок.',
+    'trend.limited': 'Достигнут лимит чтения истории. Статистика охватывает только показанные записи.',
+    'trend.failed': 'Не удалось загрузить историю замеров. Повторите попытку.',
     'measure.threshold': 'Минимальная успешность по сервисам — {actual}. Порог — {required}.',
     'measure.revisionMismatch': 'Этот замер сделан с другой версией доступа.',
     'measure.revision': 'Версия доступа {number}',
@@ -7393,6 +7443,195 @@ function renderResults(data) {
   applyColumns(resultState.columns);
 }
 
+const checkFailureLabels = {
+  timeout:'targetHealth.timeout', tcp:'targetHealth.connect', dns:'targetHealth.dns', tls:'targetHealth.tls',
+  handshake:'diag.stage.handshake', auth:'diag.stage.auth', rate_limit:'targetHealth.rate_limit',
+  http3:'targetHealth.http_3xx', http4:'targetHealth.http_4xx', http5:'targetHealth.http_5xx',
+  assertion:'targetHealth.assertion', scope:'diag.stage.scope', device_network:'diag.stage.device_network',
+  budget:'diag.stage.budget', content:'trend.content', other:'targetHealth.other'
+};
+
+function checkPeriod(checks) {
+  const values = [], failures = {};
+  let passed = 0, streak = 0, longest = 0;
+  const change = checks.findIndex(check => check.passed !== checks[0].passed);
+  const latest = change < 0 ? checks.length : change;
+  for (const check of checks) {
+    if (check.passed) {
+      ++passed;
+      streak = 0;
+      if (Number.isFinite(check.latency_ms) && check.latency_ms >= 0) values.push(check.latency_ms);
+    } else {
+      failures[check.reason] = (failures[check.reason] || 0) + 1;
+      longest = Math.max(longest, ++streak);
+    }
+  }
+  values.sort((a,b) => a - b);
+  const mid = Math.floor(values.length / 2);
+  const median = !values.length ? null : values.length % 2 ? values[mid]
+    : values[mid-1] + (values[mid]-values[mid-1])/2;
+  return {passed, latest, longest, failures, samples:values.length, median,
+    p95:values.length ? values[Math.ceil(values.length * 0.95)-1] : null};
+}
+
+function checkLogCsv(checks) {
+  const lines = checks.map(row => {
+    const reason = row.passed ? '' : Object.hasOwn(checkFailureLabels,row.reason) ? row.reason : 'other';
+    const timing = row.passed && Number.isFinite(row.latency_ms) && row.latency_ms >= 0 ? row.latency_ms : '';
+    return [new Date(row.checked_at * 1000).toISOString(), row.passed ? 1 : 0, timing, reason].join(',');
+  });
+  return new Blob([['checked_at_utc,passed,latency_ms,reason', ...lines, ''].join('\r\n')], {type:'text/csv;charset=utf-8'});
+}
+
+function checkLogComparison(checks, size) {
+  if (!size || checks.length < 2 * size) return `<p class="hint">${esc(t('trend.short'))}</p>`;
+  const period = (key, end) => {
+    const date = i => new Date(checks[i].checked_at * 1000).toLocaleString(lang);
+    return `<th scope="col">${esc(t(key))}<small>${esc(date(end-1))} – ${esc(date(end-size))}</small></th>`;
+  };
+  const previous = checkPeriod(checks.slice(size, 2 * size));
+  const recent = checkPeriod(checks.slice(0, size));
+  const percent = n => new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:1}).format(n / size);
+  const pointDelta = (recent.passed - previous.passed) * 100 / size;
+  const signed = n => (n > 0 ? '+' : '') + fmt(n);
+  const number = n => Number.isFinite(n) ? fmt(n) : '—';
+  const line = (key, a, b, text = number, delta = signed) => {
+    const diff = Number.isFinite(a) && Number.isFinite(b) ? delta(b-a) : '—';
+    return `<tr><th scope="row">${esc(t(key))}</th><td>${esc(text(a))}</td><td>${esc(text(b))}</td><td>${esc(diff)}</td></tr>`;
+  };
+  const causes = Object.keys(checkFailureLabels).filter(key => previous.failures[key] || recent.failures[key]);
+  const changes = causes.map(key => line(checkFailureLabels[key],previous.failures[key] || 0,recent.failures[key] || 0)).join('');
+  return `<table class="imp-table"><thead><tr>
+    <th>${esc(t('viewPair.metric'))}</th>${period('trend.before',size*2)}
+    ${period('trend.recent',size)}<th>${esc(t('trend.change'))}</th>
+    </tr></thead><tbody>
+    ${line('trend.passRate',previous.passed,recent.passed,percent,() => t('trend.delta',{value:signed(pointDelta)}))}
+    ${line('trend.passCount',previous.passed,recent.passed)}
+    ${line('trend.measured',previous.samples,recent.samples)}
+    ${line('viewPair.median',previous.median,recent.median)}
+    ${line('viewPair.p95',previous.p95,recent.p95)}
+    ${line('trend.longest',previous.longest,recent.longest)}
+    ${changes ? `<tr><th colspan="4">${esc(t('trend.causes'))}</th></tr>${changes}` : ''}
+    </tbody></table>`;
+}
+
+function setupCheckLog() {
+  const panel = $('check-log');
+  if (!panel) return;
+  const status = $('check-log-status'), body = $('check-log-body'), retry = $('check-log-retry');
+  const filter = $('check-log-filter'), size = $('check-log-window'), save = $('check-log-download');
+  const table = $('check-log-entries'), prev = $('check-log-prev'), next = $('check-log-next');
+  const pageSize = 10;
+  let seq = 0, checks = [], page = 0, selected = null, matches = [];
+
+  function drawPage() {
+    const start = page * pageSize;
+    const visible = matches.slice(start,start + pageSize);
+    prev.disabled = page === 0;
+    next.disabled = start + pageSize >= matches.length;
+    $('check-log-range').textContent = visible.length ? t('fix.range',
+      {start:fmt(start + 1),end:fmt(start + visible.length),count:fmt(matches.length)}) : t('fix.none');
+    table.innerHTML = visible.length ? `<table class="imp-table"><thead><tr>
+      <th>${esc(t('col.time'))}</th><th>${esc(t('col.result'))}</th><th>${esc(t('col.latency'))}</th>
+      </tr></thead><tbody>${visible.map(row => `<tr>
+      <td>${esc(new Date(row.checked_at * 1000).toLocaleString(lang))}</td>
+      <td>${esc(t(row.passed ? 'details.success' : 'measure.failed'))}
+        ${row.passed ? '' : `<small>${esc(t(checkFailureLabels[row.reason]))}</small>`}</td>
+      <td>${row.latency_ms == null ? '—' : esc(ms(fmt(row.latency_ms)))}</td>
+      </tr>`).join('')}</tbody></table>` : '';
+    table.scrollTop = 0;
+  }
+
+  function applyFilter() {
+    const value = filter.value;
+    matches = value === 'all' ? checks : checks.filter(row =>
+      value === 'passed' ? row.passed : value === 'failed' ? !row.passed : row.reason === value);
+    page = 0;
+    save.disabled = !matches.length;
+    save.textContent = t('trend.download', {count:fmt(matches.length)});
+    drawPage();
+  }
+
+  function compare() {
+    $('check-log-compare').innerHTML = checkLogComparison(checks,Number(size.value));
+  }
+
+  function display(data) {
+    checks = data.checks;
+    const messages = [];
+    if (!checks.length) messages.push(t('trend.empty'));
+    if (data.has_more) messages.push(t('trend.more'));
+    if (data.limited) messages.push(t('trend.limited'));
+    status.textContent = messages.join(' ');
+    if (!checks.length) return;
+    const stats = checkPeriod(checks);
+    const date = row => new Date(row.checked_at * 1000).toLocaleString(lang);
+    const range = date(checks[checks.length-1]) + ' – ' + date(checks[0]);
+    const total = t('details.passedRatio',{passed:fmt(stats.passed),total:fmt(checks.length)});
+    const streak = t(checks[0].passed ? 'trend.successRun' : 'trend.failureRun', {count:fmt(stats.latest)});
+    $('check-log-summary').innerHTML = `<strong>${esc(total)} · ${esc(streak)}</strong>
+      <span class="hint">${esc(range)}</span>`;
+    for (const option of size.options) option.disabled = Number(option.value) * 2 > checks.length;
+    $('check-log-size').hidden = checks.length < 10;
+    size.value = checks.length >= 20 ? '10' : '5';
+    compare();
+    const options = [['all',t('activity.any'),checks.length],['passed',t('details.success'),stats.passed],
+      ['failed',t('measure.failed'),checks.length - stats.passed]];
+    for (const [key,label] of Object.entries(checkFailureLabels)) {
+      if (stats.failures[key]) options.push([key,t(label),stats.failures[key]]);
+    }
+    filter.innerHTML = options.map(([key,label,n]) =>
+      `<option value="${key}">${esc(label)} · ${fmt(n)}</option>`).join('');
+    filter.value = 'all';
+    applyFilter();
+    body.hidden = false;
+  }
+
+  async function load() {
+    if (!selected || !panel.open) return;
+    const request = ++seq;
+    body.hidden = retry.hidden = save.disabled = true;
+    checks = matches = [];
+    status.textContent = t('activity.loading');
+    try {
+      const data = await api('/api/result-history',selected);
+      if (request === seq && panel.open) display(data);
+    } catch (error) {
+      if (request !== seq || !panel.open) return;
+      const stale = error.code === 'measurement_changed' || error.status === 409;
+      status.textContent = t(stale ? 'measure.changed' : 'trend.failed');
+      retry.hidden = stale;
+    }
+  }
+
+  $('check-log-close').onclick = () => panel.close();
+  retry.onclick = load;
+  size.onchange = compare;
+  filter.onchange = applyFilter;
+  prev.onclick = () => { if (!prev.disabled) { --page; drawPage(); } };
+  next.onclick = () => { if (!next.disabled) { ++page; drawPage(); } };
+  save.onclick = () => {
+    if (panel.open && !save.disabled && matches.length) return saveAsFallback(checkLogCsv(matches),'measurement-history.csv');
+  };
+  panel.addEventListener('close', () => {
+    if (panel.open) return;
+    ++seq;
+    selected = null;
+    checks = matches = [];
+    body.hidden = true;
+    $('check-log-address').textContent = status.textContent = table.innerHTML = filter.innerHTML = '';
+    $('check-log-summary').innerHTML = $('check-log-compare').innerHTML = '';
+  });
+  return row => {
+    if (panel.open || !row?.detail_token) return;
+    selected = {proxy:row.proxy,detail_token:row.detail_token};
+    $('check-log-address').textContent = row.proxy;
+    panel.showModal();
+    panel.scrollTop = 0;
+    return load();
+  };
+}
+
 let pendingLoadResults = false;
 let resultRevision = 0;
 
@@ -7509,6 +7748,7 @@ function renderCheckHistory(row) {
       ${stat('col.uptime', checkRatio(row.history))}
       ${stat('details.lastPass', time(last))}
     </div>
+    ${row.detail_token ? `<button type="button" class="button light chip" id="check-log-open">${esc(t('trend.open'))}</button>` : ''}
     ${recent.length ? `<details>
       <summary>${esc(t('details.recent'))} · ${esc(ratio)}
         <span class="check-history-strip" aria-hidden="true">${timeline}</span>
@@ -7688,6 +7928,7 @@ function renderDetails(row) {
   <p id="attempt-invalid" class="hint"></p>
   <div id="attempt-groups"></div>`;
   $('details-body').innerHTML = html;
+  if ($('check-log-open')) $('check-log-open').onclick = () => openCheckLog(row);
   renderAttemptInspector(row);
 }
 
@@ -14594,6 +14835,8 @@ try { setupActionLog(); } catch (e) { console.error(e); }
 try { setupMarkEditor(); } catch (e) { console.error(e); }
 try { setupPersonalFilters(); } catch (e) { console.error(e); }
 try { setupCountryRules(); } catch (e) { console.error(e); }
+let openCheckLog;
+try { openCheckLog = setupCheckLog(); } catch (e) { console.error(e); }
 try { setupTargetHealth(); } catch (e) { console.error(e); }
 try { setupResultList(); } catch (e) { console.error(e); }
 try { setupImportHistory(); } catch (e) { console.error(e); }

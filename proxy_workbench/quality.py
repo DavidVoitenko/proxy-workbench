@@ -1,4 +1,4 @@
-"""Aggregate comparable saved observations for the local Results view."""
+"""Read comparable saved observations for the local Results view."""
 from __future__ import annotations
 
 from collections import Counter, defaultdict
@@ -19,6 +19,7 @@ DAY = 86400
 ROW_LIMIT = 25000
 BYTE_LIMIT = 48 * 1024 * 1024
 VERDICT_LIMIT = 512 * 1024
+HISTORY_CANDIDATES = 4096
 NETWORK_LIMIT = 50
 
 
@@ -138,6 +139,99 @@ def _failure(row):
     return 'other', 'other'
 
 
+def _observation(raw, scope, endpoint, at):
+    """Validate the saved consumer identity and the outcome at this instant."""
+    try:
+        row = json.loads(raw)
+    except (ValueError, RecursionError):
+        return None
+    # observations.access_id refers to the vault, not the consumer.
+    if not isinstance(row, dict) or any(row.get(k) != v or type(row.get(k)) is not type(v)
+                                        for k, v in scope.items()):
+        return None
+    proxy = row.get('proxy')
+    history = row.get('history')
+    if (not isinstance(proxy, str) or not proxy or len(proxy) > 512 or not proxy.isascii()
+            or db.endpoint_id(proxy) != endpoint or row.get('endpoint_id', endpoint) != endpoint
+            or type(row.get('checked_at')) not in (int, float) or row['checked_at'] != at
+            or not isinstance(history, dict) or 'last_ok' not in history):
+        return None
+    last_ok = history['last_ok']
+    if last_ok is not None and (type(last_ok) not in (int, float) or not 0 < last_ok <= at):
+        return None
+    return row, last_ok == at
+
+
+def check_history(conn, row, *, recent=False):
+    """Read one bounded, newest-first timeline. The card stops at 20 valid checks."""
+    checks = []
+    result = dict(checks=checks, has_more=False, limited=False)
+    identifiers = ('proxy', 'profile_id', 'collection_id', 'network_id', 'access_id')
+    revisions = ('profile_revision', 'access_revision')
+    at = row.get('checked_at')
+    if (type(at) not in (int, float) or not 0 < at < 8640000000000
+            or any(not isinstance(row.get(k), str) or not row[k].strip() for k in identifiers)
+            or any(type(row.get(k)) is not int or row[k] <= 0 for k in revisions)):
+        return result
+    scope = {k: row[k] for k in identifiers + revisions}
+    endpoint = db.endpoint_id(scope['proxy'])
+    if row.get('endpoint_id', endpoint) != endpoint:
+        return result
+
+    # Resolve timestamp ties on the covering endpoint/time index before
+    # reading large verdicts. The extra candidate detects a truncated search.
+    sql = """
+        WITH candidates AS (
+            SELECT rowid AS seq, started_at FROM observations
+            WHERE endpoint_id=? AND started_at>0 AND started_at<=?
+            ORDER BY started_at DESC, rowid DESC LIMIT ?
+        )
+        SELECT c.started_at, CASE
+            WHEN o.profile_id IS NOT ? OR o.profile_revision IS NOT ? THEN X''
+            WHEN length(CAST(o.verdict AS BLOB)) <= ? THEN CAST(o.verdict AS BLOB)
+        END
+        FROM candidates c CROSS JOIN observations o ON o.rowid=c.seq
+        ORDER BY c.started_at DESC, c.seq DESC
+    """
+    params = (endpoint, at, HISTORY_CANDIDATES + 1, scope['profile_id'], scope['profile_revision'], VERDICT_LIMIT)
+    try:
+        rows = conn.execute(sql, params)
+    except sqlite3.OperationalError as exc:
+        if 'no such table: observations' in str(exc):
+            return result
+        raise
+    remaining = BYTE_LIMIT
+    for index, (started, raw) in enumerate(rows):
+        if index == HISTORY_CANDIDATES:
+            result['limited'] = True
+            break
+        if raw is None:
+            result['limited'] = True
+            continue
+        if not raw:
+            continue
+        remaining -= len(raw)
+        if remaining < 0:
+            result['limited'] = True
+            break
+        observed = _observation(raw, scope, endpoint, started)
+        if observed is None:
+            continue
+        if len(checks) == 200:
+            result['has_more'] = True
+            break
+        saved, passed = observed
+        latency = saved.get('latency_ms')
+        check = dict(checked_at=started, passed=passed,
+                     latency_ms=latency if passed and _measured(latency) else None)
+        if not recent:
+            check['reason'] = None if passed else _failure(saved)[1]
+        checks.append(check)
+        if recent and len(checks) == 20:
+            break
+    return result
+
+
 def _read(conn, scope, collection, start, end, consume):
     tables = {name for name, in conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
@@ -175,24 +269,10 @@ def _read(conn, scope, collection, start, end, consume):
         remaining -= len(raw)
         if remaining < 0:
             return True
-        try:
-            row = json.loads(raw)
-        except (ValueError, RecursionError):
-            continue
-        # observations.access_id refers to the vault, not the consumer.
-        if not isinstance(row, dict) or any(row.get(k) != v or type(row.get(k)) is not type(v)
-                                            for k, v in scope.items()):
-            continue
-        proxy = row.get('proxy')
-        history = row.get('history')
-        if (not isinstance(proxy, str) or not proxy or len(proxy) > 512 or not proxy.isascii()
-                or db.endpoint_id(proxy) != endpoint or row.get('checked_at') != at
-                or not isinstance(history, dict) or 'last_ok' not in history):
-            continue
-        last_ok = history['last_ok']
-        if last_ok is not None and (type(last_ok) not in (int, float) or not 0 < last_ok <= at):
-            continue
-        consume(endpoint, at, last_ok == at, row)
+        observed = _observation(raw, scope, endpoint, at)
+        if observed is not None:
+            row, passed = observed
+            consume(endpoint, at, passed, row)
     return limited
 
 

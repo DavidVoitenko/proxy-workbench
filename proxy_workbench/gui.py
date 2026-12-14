@@ -47,6 +47,7 @@ from . import paths
 from . import geoip
 from . import importer
 from . import import_history
+from . import quality
 from . import target_health
 from . import source_catalog
 from . import source_management
@@ -3753,48 +3754,7 @@ class App:
     @staticmethod
     def recent_checks(conn, row):
         """Return only the timing and recorded outcome of comparable checks."""
-        scope = ('profile_id', 'profile_revision', 'collection_id', 'network_id',
-                 'access_id', 'access_revision')
-        if not all(row.get(key) for key in scope) or not row.get('proxy'):
-            return []
-        at = row.get('checked_at')
-        if type(at) not in (int, float) or not 0 < at < 8640000000000:
-            return []
-        # The observations table references the vault identity. The verdict
-        # carries the consumer identity used by the results table.
-        query = """
-            SELECT started_at, verdict FROM observations
-            WHERE endpoint_id=? AND profile_id=? AND profile_revision=?
-              AND started_at>0 AND started_at<=?
-              AND CASE WHEN json_valid(verdict) THEN
-                    json_extract(verdict,'$.collection_id')=?
-                AND json_extract(verdict,'$.network_id')=?
-                AND json_extract(verdict,'$.access_id')=?
-                AND json_extract(verdict,'$.access_revision')=?
-              END
-            ORDER BY started_at DESC, rowid DESC LIMIT 20
-        """
-        params = (schema.endpoint_id(row['proxy']), row['profile_id'], row['profile_revision'],
-                  at, row['collection_id'], row['network_id'], row['access_id'], row['access_revision'])
-        checks = []
-        try:
-            for started, raw in conn.execute(query, params):
-                saved = json.loads(raw)
-                history = saved.get('history')
-                if (saved.get('proxy') != row['proxy'] or saved.get('checked_at') != started
-                        or not isinstance(history, dict) or 'last_ok' not in history):
-                    continue
-                # history_of stamps last_ok only when this measurement passed.
-                # Changing today's filter must not rewrite earlier outcomes.
-                passed = history['last_ok'] == started
-                latency = saved.get('latency_ms')
-                if not passed or type(latency) not in (int, float) or not 0 <= latency < math.inf:
-                    latency = None
-                checks.append(dict(checked_at=started, passed=passed, latency_ms=latency))
-        except sqlite3.OperationalError as error:
-            if 'no such table: observations' not in str(error):
-                raise
-        return checks
+        return quality.check_history(conn, row, recent=True)['checks']
 
     @staticmethod
     def _detail_record(conn, profile, proxy):
@@ -3885,21 +3845,22 @@ class App:
                 return row if isinstance(row, dict) and row.get('proxy') == proxy else None
         return None
 
-    def exact_detail(self, payload):
-        if not isinstance(payload, dict) or payload.keys() != {'proxy', 'detail_token', 'query'}:
+    def exact_detail(self, payload, *, history_only=False):
+        fields = {'proxy', 'detail_token'} if history_only else {'proxy', 'detail_token', 'query'}
+        if not isinstance(payload, dict) or payload.keys() != fields:
             raise ValueError('Некорректный запрос результата.')
         proxy, token = payload['proxy'], payload['detail_token']
         if (not isinstance(proxy, str) or not proxy.strip() or len(proxy) > 512
                 or not isinstance(token, str) or not token.strip()):
             raise ValueError('Укажите адрес и идентификатор измерения.')
-        filters = self.parse_results_query(self._table_controls(payload['query']))
+        filters = None if history_only else self.parse_results_query(self._table_controls(payload['query']))
         try:
-            return self.detail(proxy, detail_token=token, filters=filters)
+            return self.detail(proxy, detail_token=token, filters=filters, history_only=history_only)
         except (ValueError, KeyError, TypeError, AttributeError, IndexError, sqlite3.Error,
                 OSError, RecursionError, OverflowError):
             raise MeasurementChanged('Измерение изменилось или недоступно. Обновите результаты.') from None
 
-    def detail(self, proxy, *, detail_token=None, filters=None):
+    def detail(self, proxy, *, detail_token=None, filters=None, history_only=False):
         """Full row with its samples.  Read-only, lock-free, and honest about age.
 
         Defect 5: the details pane must open during a scan or a watch, so no
@@ -3926,6 +3887,9 @@ class App:
                    else self._verified_detail_record(conn, plan, cfg, proxy, detail_token))
             if row is None:
                 raise ValueError('Детали прокси не найдены.')
+            if history_only:
+                # The signed measurement and its observations share this read transaction.
+                return quality.check_history(conn, row)
             editable = self._annotation_visible(conn, plan, proxy)
             recent = self.recent_checks(conn, row)
         except (TypeError, json.JSONDecodeError):
@@ -7109,7 +7073,6 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, payload, etag=etag)
             query = parse_qs(path.query)
             if path.path == '/api/quality':
-                from . import quality
                 return self.respond(200, quality.dashboard(self.app, query))
             if path.path == '/api/results':
                 return self.respond(200, self.app.results(query))
@@ -7397,9 +7360,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(payload, dict) or not isinstance(payload.get('query'), dict):
                     raise ValueError('Некорректные условия выборки.')
                 return self.respond(200, self.app.results(self.app.query_of(payload['query'])))
-            if path == '/api/result-detail':
+            if path in ('/api/result-detail', '/api/result-history'):
                 try:
-                    result = self.app.exact_detail(payload)
+                    result = self.app.exact_detail(payload, history_only=path == '/api/result-history')
                 except MeasurementChanged as exc:
                     return self.respond(409, dict(code='measurement_changed', error=str(exc)))
                 except (ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError):
