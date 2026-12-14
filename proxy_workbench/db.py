@@ -1534,6 +1534,22 @@ def assert_current(conn):
     return user_version
 
 
+def ensure_observation_lookup(conn):
+    """Prepare an optional query index on the first tracked measurement write.
+
+    Resolving the access for each address otherwise scans every access ever
+    recorded. The index carries no uniqueness constraint or new data fields.
+    Build it inside the writer's transaction, including on existing v20 files,
+    without changing which versions can open the database.
+    """
+    # Embedders can supply a connection with the tables already installed
+    # but no version header. Leave its schema entirely to the caller.
+    if conn.execute("PRAGMA user_version").fetchone()[0] == 0:
+        return
+    assert_current(conn)
+    conn.execute("CREATE INDEX IF NOT EXISTS accesses_by_endpoint ON accesses(endpoint_id)")
+
+
 def _is_legacy_file(conn):
     """True when the file holds pre-versioning tables that a migration will change."""
     return any(_table_exists(conn, name) for name in
