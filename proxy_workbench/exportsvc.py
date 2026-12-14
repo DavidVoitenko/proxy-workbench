@@ -41,15 +41,16 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Iterable, Sequence
 from urllib.parse import urlsplit
 
 from . import core, formats
 from .i18n import tr
 from .proxytool import (PROTOCOL_ALIASES, PROTOCOL_EXPORTS, PROTOCOLS, PROXYCHAINS_TYPES,
-                        normalize_custom, proxy_protocol, reputation_status, retry_file_access)
+                        _FAST_IPV4_PROXY, normalize_custom, proxy_protocol, reputation_status, retry_file_access)
 
 __all__ = [
     'ARTIFACT_KINDS', 'CLIENT_BINARY_ENV', 'CLIENT_SIDECAR_NAME', 'CLIENT_TARGET_ENV', 'DIAGNOSTIC_POINTER_NAME',
@@ -472,6 +473,13 @@ def _endpoint(proxy: str) -> tuple[str, str, int] | None:
     raw = str(proxy or '').strip()
     if not raw:
         return None
+    # The shared IPv4 grammar excludes userinfo. All other spellings,
+    # including credentials, still use the full URL parser below.
+    match = _FAST_IPV4_PROXY.fullmatch(raw)
+    if match:
+        scheme, host, port = match.groups()
+        number = int(port)
+        return (scheme or 'http', host, number) if 1 <= number <= 65535 else None
     try:
         parsed = urlsplit(raw if '://' in raw else 'http://' + raw)
         port = parsed.port
@@ -533,31 +541,49 @@ def compat_report(rows: Sequence[Mapping[str, Any]], fmt: str, *, options: Expor
     (``E_EXPORT_TLS_UNSUPPORTED`` rather than a generic "wrong protocol"), or it
     is reported as a warning when the format carries it with different semantics.
     """
-    options = options or ExportOptions()
+    facts = _compat_rows(rows, check_ip=not _capabilities(fmt)['hostname'])
+    return _format_report(facts, fmt, options or ExportOptions(), target=target, target_state=target_state,
+                          client_check_result=client_check_result, client_detail=client_detail)
+
+
+def _compat_rows(rows, *, check_ip=True):
+    """Extract the format-independent facts once per row in this snapshot."""
+    previous_host, is_ip = None, False
+    for row in rows:
+        proxy = str(row.get('proxy') or '')
+        parsed = _endpoint(proxy)
+        scheme, host, _ = parsed or (None, '', None)
+        if check_ip and host != previous_host:
+            previous_host, is_ip = host, _is_ip(host)
+        yield (proxy, scheme, host, proxy_protocol(proxy), is_ip,
+               bool(row.get('access_id') or row.get('access_ref')))
+
+
+def _format_report(facts, fmt, options, *, target=None, target_state='unconfigured',
+                   client_check_result='not_run', client_detail=''):
     caps = _capabilities(fmt)
+    protocols = {PROTOCOL_ALIASES.get(item, item) for item in caps['protocols']}
     limit = options.limit(fmt)
     supported: list[str] = []
     unsupported: list[Unsupported] = []
     warnings: list[str] = []
-    for row in rows:
-        proxy = str(row.get('proxy') or '')
-        parsed = _endpoint(proxy)
-        if parsed is None:
+    seen_warnings = set()
+    total = 0
+    for proxy, scheme, host, protocol, is_ip, has_access in facts:
+        total += 1
+        if scheme is None:
             unsupported.append(Unsupported(proxy, fmt, ('E_VALIDATION_FIELD',),
                                            _reason_text('E_VALIDATION_FIELD')))
             continue
-        scheme, host, _ = parsed
-        protocol = proxy_protocol(proxy)
         reasons: list[str] = []
         if scheme == 'https' and not caps['tls']:
             reasons.append('E_EXPORT_TLS_UNSUPPORTED')
-        elif protocol not in {PROTOCOL_ALIASES.get(item, item) for item in caps['protocols']}:
+        elif protocol not in protocols:
             reasons.append('E_EXPORT_PROTOCOL_UNSUPPORTED')
-        if not caps['hostname'] and not _is_ip(host):
+        if not caps['hostname'] and not is_ip:
             reasons.append('E_EXPORT_HOSTNAME_UNSUPPORTED')
         if not caps['ipv6'] and _is_ipv6(host):
             reasons.append('E_EXPORT_IPV6_UNSUPPORTED')
-        has_access = bool(row.get('access_id') or row.get('access_ref'))
         if has_access and caps['credentials'] == CREDENTIALS_REDACT:
             reasons.append('E_EXPORT_AUTH_UNSUPPORTED')
         if reasons:
@@ -568,7 +594,8 @@ def compat_report(rows: Sequence[Mapping[str, Any]], fmt: str, *, options: Expor
             # Remote DNS is a different behaviour, not a different address: the
             # row is kept, but the difference is stated instead of being dropped.
             note = _reason_text('E_EXPORT_DNS_LOCAL', proxy=proxy, target=target or fmt)
-            if note not in warnings:
+            if note not in seen_warnings:
+                seen_warnings.add(note)
                 warnings.append(note)
         supported.append(proxy)
     dropped = 0
@@ -576,7 +603,7 @@ def compat_report(rows: Sequence[Mapping[str, Any]], fmt: str, *, options: Expor
         dropped = len(supported) - limit
         supported = supported[:limit]
         warnings.append(_reason_text('E_EXPORT_LIMIT_TRUNCATED', format=fmt, limit=limit, dropped=dropped))
-    return CompatReport(fmt=fmt, total=len(rows), supported=tuple(supported),
+    return CompatReport(fmt=fmt, total=total, supported=tuple(supported),
                         unsupported=tuple(unsupported), warnings=tuple(warnings),
                         dropped_by_limit=dropped, limit=limit, target=target,
                         target_state=target_state, client_check=client_check_result,
@@ -760,8 +787,12 @@ def render_singbox(rows: Sequence[Mapping[str, Any]], *, options: ExportOptions 
         raise ExportError(resolved.reason or 'E_EXPORT_TARGET_UNVERIFIED', target=resolved.version,
                           verified=_version_text(SINGBOX_MAX_VERIFIED),
                           minimum=_version_text(SINGBOX_MIN_VERIFIED))
-    cap = options.limit('singbox') or formats.CLASH_LIMIT
     report = compat_report(rows, 'singbox', options=options, target=resolved.version)
+    return _render_singbox(rows, options, resolved, report)
+
+
+def _render_singbox(rows, options, resolved, report):
+    cap = options.limit('singbox') or formats.CLASH_LIMIT
     usable = _limit_rows(rows, report.supported, cap)
     if not usable and not resolved.version_dependent_reject_available:
         # The reject is the only construct here whose form depends on the
@@ -900,6 +931,7 @@ def _row_key(row: Mapping[str, Any]) -> str:
 # leak that secret into a file the user then shares.
 REDACTED_KEYS = ('password', 'passwd', 'pass', 'username', 'user', 'login', 'token',
                  'secret', 'api_key', 'apikey', 'credential', 'credentials', 'auth', 'secret_ref')
+_REDACTED_KEYS = frozenset(REDACTED_KEYS)
 
 
 def redact_row(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -909,7 +941,7 @@ def redact_row(row: Mapping[str, Any]) -> dict[str, Any]:
     access itself, and ``proxy`` keeps only ``scheme://host:port`` even if a
     caller passed userinfo in it (F28, §4.4).
     """
-    item = {name: value for name, value in row.items() if name.lower() not in REDACTED_KEYS}
+    item = {name: value for name, value in row.items() if name.lower() not in _REDACTED_KEYS}
     proxy = item.get('proxy')
     parsed = _endpoint(str(proxy)) if proxy else None
     if parsed is not None:
@@ -927,12 +959,30 @@ def attach_admission(rows: Sequence[Mapping[str, Any]], selection: core.Selectio
     Every row is redacted on the way through.
     """
     decisions = {}
+    measurements = {}
     if selection is not None:
-        decisions = {item.endpoint_id: item for item in selection.admissions}
+        for decision in selection.admissions:
+            key = decision.endpoint_id
+            previous = decisions.get(key)
+            if previous is not None:
+                # Sorting, top-N and stripping public access references can
+                # leave only the original measurement times to distinguish
+                # two revisions. Prefer the admitted revision on an exact tie.
+                for candidate in (previous, decision):
+                    stamp = (key, candidate.checked_at, candidate.valid_until)
+                    if candidate.admitted or stamp not in measurements:
+                        measurements[stamp] = candidate
+            if previous is None or decision.admitted or not previous.admitted:
+                decisions[key] = decision
     result = []
     for row in rows:
         item = redact_row(row)
-        decision = decisions.get(_row_key(row))
+        key = _row_key(row)
+        decision = decisions.get(key)
+        if measurements:
+            checked, until = row.get('checked_at'), row.get('valid_until')
+            if isinstance(checked, (int, float)) and isinstance(until, (int, float)):
+                decision = measurements.get((key, checked, until), decision)
         if decision is not None:
             item.update(decision.as_dict())
             item['admission_reason'] = decision.reason_code or 'OK'
@@ -983,17 +1033,29 @@ def render_snapshot_txt(rows: Sequence[Mapping[str, Any]], *, status: Mapping[st
 
 
 def render_csv(rows: Sequence[Mapping[str, Any]], fields: Sequence[str] = ROW_FIELDS) -> str:
+    return _redacted_csv(map(redact_row, rows), fields)
+
+
+def _redacted_csv(rows, fields=ROW_FIELDS):
     buffer = io.StringIO(newline='')
-    writer = csv.DictWriter(buffer, fieldnames=list(fields), extrasaction='ignore')
-    writer.writeheader()
+    writer = csv.writer(buffer)
+    fields = list(fields)
+    writer.writerow(fields)
+    # Preserve the public column whitelist for callers requesting a subset
+    # or unknown fields. The CSV writer emits None as an empty cell.
+    columns = [name if name in ROW_FIELDS else None for name in fields]
     for row in rows:
-        writer.writerow(_flat(redact_row(row)))
+        writer.writerow(_flat(row, columns))
     return buffer.getvalue()
 
 
 def render_json(rows: Sequence[Mapping[str, Any]]) -> str:
-    redacted = [redact_row(row) for row in rows]
-    return '[\n' + ',\n'.join(json.dumps(row, ensure_ascii=False, default=str) for row in redacted) + '\n]\n'
+    return _redacted_json(map(redact_row, rows))
+
+
+def _redacted_json(rows):
+    encode = json.JSONEncoder(ensure_ascii=False, default=str).encode
+    return '[\n' + ',\n'.join(map(encode, rows)) + '\n]\n'
 
 
 def render_current_results(rows: Sequence[Mapping[str, Any]], fmt: str) -> str:
@@ -1063,6 +1125,10 @@ def render_pac(rows: Sequence[Mapping[str, Any]], options: ExportOptions | None 
     """Browser PAC from the usable rows; never a DIRECT fallback."""
     options = options or ExportOptions()
     report = compat_report(rows, 'pac', options=options)
+    return _render_pac(rows, options, report)
+
+
+def _render_pac(rows, options, report):
     usable = _limit_rows(rows, report.supported, options.limit('pac'))
     return formats.pac([str(row.get('proxy')) for row in usable])
 
@@ -1071,6 +1137,10 @@ def render_clash(rows: Sequence[Mapping[str, Any]], options: ExportOptions | Non
     """A Clash/Mihomo config; empty stays ``MATCH,REJECT`` (formats.clash)."""
     options = options or ExportOptions()
     report = compat_report(rows, 'clash', options=options)
+    return _render_clash(rows, options, report)
+
+
+def _render_clash(rows, options, report):
     return formats.clash(_limit_rows(rows, report.supported, options.limit('clash')))
 
 
@@ -1078,7 +1148,7 @@ def _address(proxy: Any) -> str:
     return str(proxy).partition('://')[2] or str(proxy)
 
 
-def _flat(row: Mapping[str, Any]) -> dict[str, Any]:
+def _flat(row: Mapping[str, Any], columns: Sequence[str | None]) -> list[Any]:
     """CSV view: nested verdict objects become columns, credentials never appear.
 
     ``reputation_status`` is derived with the engine's own function when the row
@@ -1088,9 +1158,6 @@ def _flat(row: Mapping[str, Any]) -> dict[str, Any]:
     speed = data.get('speed') if isinstance(data.get('speed'), Mapping) else {}
     anonymity = data.get('anonymity') if isinstance(data.get('anonymity'), Mapping) else {}
     history = data.get('history') if isinstance(data.get('history'), Mapping) else {}
-    data['speed_bytes'] = speed.get('bytes', '')
-    data['speed_ms'] = speed.get('ms', '')
-    data['speed_state'] = speed.get('state', '')
     data['anonymity'] = anonymity.get('level', '')
     data['anonymity_signals'] = ','.join(str(item) for item in (anonymity.get('signals') or []))
     data['checks'] = history.get('checks', data.get('checks', ''))
@@ -1103,8 +1170,7 @@ def _flat(row: Mapping[str, Any]) -> dict[str, Any]:
     tags = data.get('tags')
     if isinstance(tags, (list, tuple, set, frozenset)):
         data['tags'] = ','.join(str(item) for item in tags)
-    data.pop('samples', None)
-    return {name: ('' if data.get(name) is None else data.get(name)) for name in ROW_FIELDS}
+    return [data.get(name) if name is not None else None for name in columns]
 
 
 # --------------------------------------------------------------------------
@@ -1568,22 +1634,27 @@ def write_snapshot(directory: Any, rows: Sequence[Mapping[str, Any]], *, scope: 
     usable = list(rows)
     if options.top:
         usable = usable[:options.top]
-    granted_rows = list(attach_admission(usable, selection))
+    granted_rows = attach_admission(usable, selection)
     if options.wants_credentials:
         granted_rows = [_with_access_reference(row) for row in granted_rows]
 
+    # attach_admission redacted each row. Reuse those rows and their parsed
+    # addresses for all files and their matching compatibility summaries.
+    facts = list(_compat_rows(granted_rows))
+    reports = {fmt: _format_report(facts, fmt, options) for fmt in ('pac', 'clash', 'txt')}
     files: dict[str, str] = {'proxies.txt': render_txt(granted_rows),
                              'hostport.txt': render_hostport(granted_rows),
-                             'ranked.json': render_json(granted_rows),
-                             'ranked.csv': render_csv(granted_rows),
+                             'ranked.json': _redacted_json(granted_rows),
+                             'ranked.csv': _redacted_csv(granted_rows),
                              'proxychains.txt': render_proxychains(granted_rows),
-                             'proxy.pac': render_pac(granted_rows, options),
-                             'clash.yaml': render_clash(granted_rows, options)}
+                             'proxy.pac': _render_pac(granted_rows, options, reports['pac']),
+                             'clash.yaml': _render_clash(granted_rows, options, reports['clash'])}
     files.update(render_protocol_files(granted_rows))
-    singbox, singbox_report = _singbox_with_report(granted_rows, options, resolved_client.target)
+    singbox, reports['singbox'] = _singbox_with_report(granted_rows, options, resolved_client.target, facts)
     if singbox is not None:
         files['singbox.json'] = singbox
-    compat = _compatibility(granted_rows, options, singbox_report, resolved_client, written=tuple(files))
+    compat = _compatibility(facts, options, reports, resolved_client, written=tuple(files))
+    del facts, reports
     extra = dict(extra or {})
     if kind == 'published':
         extra['comparison_key'] = _report_comparison_key(scope, policy, options, extra, compat,
@@ -1679,7 +1750,7 @@ def _with_access_reference(row: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _singbox_with_report(rows: Sequence[Mapping[str, Any]], options: ExportOptions,
-                         target: SingBoxTarget) -> tuple[str | None, CompatReport]:
+                         target: SingBoxTarget, facts) -> tuple[str | None, CompatReport]:
     """Render the file and say, in the report, how far it was checked.
 
     Returns ``(None, report)`` when the only thing left to write is the
@@ -1693,14 +1764,13 @@ def _singbox_with_report(rows: Sequence[Mapping[str, Any]], options: ExportOptio
         raise ExportError(target.reason or 'E_EXPORT_TARGET_UNVERIFIED', target=target.version,
                           verified=_version_text(SINGBOX_MAX_VERIFIED),
                           minimum=_version_text(SINGBOX_MIN_VERIFIED))
-    report = compat_report(rows, 'singbox', options=options, target=target.version,
-                           target_state=target.state)
+    report = _format_report(facts, 'singbox', options, target=target.version, target_state=target.state)
     if not report.supported and not target.version_dependent_reject_available:
         return None, replace(report,
                              reasons=('E_EXPORT_TARGET_UNPINNED',),
                              warnings=tuple(report.warnings) + (_reason_text('E_EXPORT_TARGET_UNPINNED'),),
                              state_detail=core.DETAIL_NO_MATCH)
-    text = render_singbox(rows, options=options, target=target)
+    text = _render_singbox(rows, options, target, report)
     if options.client_binary:
         result, detail = client_check(text, target, binary=options.client_binary)
         report = replace(report, client_check=result, client_detail=detail)
@@ -1713,8 +1783,8 @@ def _singbox_with_report(rows: Sequence[Mapping[str, Any]], options: ExportOptio
     return text, report
 
 
-def _compatibility(rows: Sequence[Mapping[str, Any]], options: ExportOptions,
-                   singbox_report: CompatReport, client: ResolvedClientTarget,
+def _compatibility(facts, options: ExportOptions,
+                   reports: Mapping[str, CompatReport], client: ResolvedClientTarget,
                    written: Sequence[str] = ()) -> dict[str, Any]:
     """Per-file preview plus the rows no file could carry, with reasons."""
     files: dict[str, Any] = {}
@@ -1727,8 +1797,8 @@ def _compatibility(rows: Sequence[Mapping[str, Any]], options: ExportOptions,
                                            ('proxychains.txt', 'proxychains'), ('proxy.pac', 'pac'),
                                            ('clash.yaml', 'clash'), ('singbox.json', 'singbox'))
     for name, fmt in per_file:
-        report = singbox_report if fmt == 'singbox' else compat_report(rows, fmt, options=options)
-        fail_closed = not report.supported and bool(rows)
+        report = reports.get(fmt) or _format_report(facts, fmt, options)
+        fail_closed = not report.supported and bool(facts)
         summary = report.as_dict(unsupported_limit=options.unsupported_limit)
         summary['fail_closed'] = fail_closed or summary['fail_closed']
         summary['written'] = bool(written) is False or name in written
@@ -1750,7 +1820,7 @@ def _compatibility(rows: Sequence[Mapping[str, Any]], options: ExportOptions,
             'client_target_state': client.target.state,
             'client_target_source': client.source,
             'client_binary': client.binary,
-            'client_check': singbox_report.client_check,
+            'client_check': reports['singbox'].client_check,
             'client_target_required': options.client_target is None and client.source == 'unconfigured'}
 
 

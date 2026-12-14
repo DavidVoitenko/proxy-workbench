@@ -10,6 +10,7 @@ import csv
 import errno
 from functools import lru_cache
 import hashlib
+import heapq
 import ipaddress
 import json
 import math
@@ -4133,6 +4134,26 @@ def _recency(row):
     return (_number(row.get('checked_at')), _number(row.get('valid_until')))
 
 
+# Both continuation and bounded exports decide on measurement-level fields.
+# Keep the original payload available: SQLite JSON and Python JSON differ
+# on embedded NUL suffixes and the maximum length of integer literals.
+_MEASUREMENT_SUMMARY = """CASE WHEN length(CAST(r.payload AS BLOB)) >= 1024 AND json_valid(r.payload)
+                               THEN CAST(json_remove(r.payload, '$.samples') AS BLOB) END"""
+
+
+def _long_integer_pattern():
+    limit = sys.get_int_max_str_digits()
+    return re.compile(r'[0-9]{%d}' % (limit + 1)) if limit else None
+
+
+def _decode_measurement(raw, short, long_digits):
+    payload = raw.decode('utf-8')
+    if short is not None and '\0' not in payload and not (long_digits and long_digits.search(payload)):
+        return json.loads(short.decode('utf-8')), payload
+    row = json.loads(payload)
+    return row, row
+
+
 def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, compact=False):
     """Stream one matching result per endpoint, including its job references.
 
@@ -4142,10 +4163,7 @@ def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, c
     """
     # Continuation uses row-level verdicts. For large measurements leave the
     # attempts serialized until a replacement actually needs the prior row.
-    summary = 'NULL'
-    if compact:
-        summary = """CASE WHEN length(CAST(r.payload AS BLOB)) >= 1024 AND json_valid(r.payload)
-                          THEN CAST(json_remove(r.payload, '$.samples') AS BLOB) END"""
+    summary = _MEASUREMENT_SUMMARY if compact else 'NULL'
     sql = f"""SELECT r.proxy, CAST(r.payload AS BLOB), r.endpoint_id, r.observation_id, {summary}
              FROM results r JOIN endpoints e ON e.id=r.endpoint_id AND e.canonical=r.proxy
              WHERE r.profile=? AND r.profile_id=? AND r.profile_revision=?
@@ -4155,21 +4173,13 @@ def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, c
              ORDER BY r.endpoint_id"""
     params = (profile, scope.profile_id, scope.profile_revision, access.access_id,
               access.access_revision, scope.collection_id)
-    digit_limit = sys.get_int_max_str_digits()
-    long_digits = re.compile(r'[0-9]{%d}' % (digit_limit + 1)) if digit_limit else None
+    long_digits = _long_integer_pattern()
     latest = None
     for proxy, raw, endpoint, observation, short in conn.execute(sql, params):
         if raw is None or (frozen is not None and proxy not in frozen):
             continue
         try:
-            payload = raw.decode('utf-8')
-            # SQLite accepts embedded NUL suffixes and integers beyond
-            # Python's digit limit. Don't hide either in omitted attempts.
-            if short is not None and '\0' not in payload and not (long_digits and long_digits.search(payload)):
-                row = json.loads(short.decode('utf-8'))
-                previous = payload
-            else:
-                row = previous = json.loads(payload)
+            row, previous = _decode_measurement(raw, short, long_digits)
         except (TypeError, ValueError, RecursionError):
             continue
         if (not isinstance(row, dict) or row.get('proxy') != proxy
@@ -5725,6 +5735,78 @@ def geo_country_verdict(criterion, row, country_of=None, now=None):
     return geo.evaluate(criterion, endpoint=endpoint, exit=exit_fact, now=moment)
 
 
+# Private to the selection pass. JSON data can never supply this key.
+_EXPORT_ROWID = object()
+
+
+def _export_measurements(db, profile, compact):
+    """Read summary rows for a slice, or full rows for a complete export."""
+    if compact:
+        table = db.execute("SELECT type, sql FROM sqlite_master WHERE name='results'").fetchone()
+        compact = table and table[0] == 'table' and not re.search(r'WITHOUT\s+ROWID', table[1], re.I)
+    fields = f'r.rowid, {_MEASUREMENT_SUMMARY}' if compact else 'NULL, NULL'
+    long_digits = _long_integer_pattern()
+    for proxy, endpoint, raw, rowid, short in db.execute(
+            f'SELECT r.proxy, r.endpoint_id, CAST(r.payload AS BLOB), {fields} '
+            'FROM results r WHERE r.profile=?', (profile,)):
+        if raw is None:
+            continue
+        try:
+            row, previous = _decode_measurement(raw, short, long_digits)
+        except (TypeError, ValueError, RecursionError):
+            continue
+        if not isinstance(row, dict) or not proxy or row.get('proxy') != proxy:
+            continue
+        # The column is authoritative, including for rows predating the
+        # endpoint_id field in the payload.
+        if endpoint:
+            row['endpoint_id'] = endpoint
+        if isinstance(previous, str):
+            row[_EXPORT_ROWID] = rowid
+        yield row
+
+
+def _restore_export_details(db, profile, rows):
+    """Re-read only the winners within the same SQLite snapshot.
+
+    Read the complete object to preserve field order (including 'samples')
+    and use rowid, since several revisions can share one endpoint.
+    """
+    pending = {row[_EXPORT_ROWID]: row for row in rows if _EXPORT_ROWID in row}
+    ids = list(pending)
+    for start in range(0, len(ids), 500):
+        page = ids[start:start + 500]
+        marks = ','.join('?' * len(page))
+        for rowid, payload, endpoint in db.execute(
+                f'SELECT rowid, payload, endpoint_id FROM results WHERE profile=? AND rowid IN ({marks})',
+                (profile, *page)):
+            row = pending.pop(rowid)
+            row.clear()
+            row.update(json.loads(payload))
+            if endpoint:
+                row['endpoint_id'] = endpoint
+    if pending:
+        raise ValueError('Не удалось восстановить результаты проверки.')
+
+
+def _top_export_rows(rows, top, order, min_success, recommended=None):
+    """Rank without resolving providers or constructing output for losing rows."""
+    key = _row_order(order)
+
+    def rank(row):
+        if order == 'recommended':
+            return key(dict(row, recommended=recommended(row)))
+        if order == 'uptime':
+            history = row_history(row, min_success)
+            return key(dict(row, checks=history['checks'], passes=history['passes']))
+        if order == 'bandwidth':
+            speed = row.get('speed')
+            return key(dict(row, mbps=speed.get('mbps') if isinstance(speed, dict) else None))
+        return key(row)
+
+    return heapq.nsmallest(top, rows, key=rank)
+
+
 def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, denylist=None, local_override=None, min_anonymity='any',
            protocol='all', max_latency=None, countries=(), country_exclude=(),
            country_basis='endpoint', country_unknown='exclude',
@@ -5749,7 +5831,8 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
     """
     from . import exportsvc
 
-    if not db.execute('SELECT 1 FROM profiles WHERE id=?', (profile,)).fetchone():
+    config = db.execute('SELECT config FROM profiles WHERE id=?', (profile,)).fetchone()
+    if not config:
         raise ValueError('Профиль проверки не найден')
     denylist = denylist or Denylist.empty()
     selection_requested = None
@@ -5770,7 +5853,7 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
     quick = quick.strip().lower() if isinstance(quick, str) else quick
     if quick not in ('', 'clean', 'speed', 'http'):
         raise ValueError('Неизвестный быстрый фильтр экспорта.')
-    cfg = json.loads(db.execute('SELECT config FROM profiles WHERE id=?', (profile,)).fetchone()[0])
+    cfg = json.loads(config[0])
     reputation_policy = cfg.get('reputation', {})
     strict = bool(reputation_policy.get('strict', False))
     # A minimum anonymity level only applies to profiles that asked a judge.
@@ -5825,64 +5908,95 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
                                          top=int(top or 0))
     kind = 'diagnostic' if diagnostic else ('selection' if selection_requested is not None else 'published')
 
-    stored_checked = passed = local_filtered = 0
-    sources = source_map(db)
-    listed = listed_counts(db)
+    local_filtered = 0
+    source_checks = []
     source_quality = {}
     status_counts = {'clean': 0, 'listed': 0, 'unknown': 0, 'local_denied': 0}
     anonymity_counts = {}
     breakdown = {'protocols': {}, 'countries': {}}
-    scope_candidates = len(collection_candidates(db, collection_id))
-    rows = []
-    # The endpoint id comes from the column, not from the payload: it is the
-    # identity of the address, and a row written before the column existed has
-    # none in its JSON.  Without it a published row cannot be addressed at all --
-    # `GET /v1/results/{id}` had nothing stable to compare the path segment with.
-    for payload, endpoint_id in db.execute(
-            'SELECT payload, endpoint_id FROM results WHERE profile=?', (profile,)):
-        try:
-            row = json.loads(payload)
-        except (TypeError, ValueError):
-            continue
-        if endpoint_id:
-            row['endpoint_id'] = endpoint_id
-        proxy = row.get('proxy', '')
-        # Source health is an independent measurement.  Count only rows that
-        # would be handed to a client on their own, never the current export's
-        # search, latency, country, hosting or selected-proxy filters.
-        source_passed = int(result_allowed(row, min_success, denylist=None, strict=False, min_anonymity='any'))
-        for source in (_source_values(sources.get(proxy)) or ('unknown',)):
-            quality = source_quality.setdefault(source, {'checked': 0, 'passed': 0})
-            quality['checked'] += 1
-            quality['passed'] += source_passed
-        stored_checked += 1
-        status = reputation_status(row)
-        status_counts[status] = status_counts.get(status, 0) + 1
-        level = (row.get('anonymity') or {}).get('level')
-        if level:
-            anonymity_counts[level] = anonymity_counts.get(level, 0) + 1
-        rows.append(row)
+    if sort not in EXPORT_ORDERS:
+        raise ValueError('Неизвестный порядок сортировки экспорта.')
+    top = top or 0
 
-    selection = core.select(rows, scope, access, policy, published_at, published_at=published_at)
-    recommended = recommender(source_quality, listed, sources, min_success)
+    def measurements():
+        for row in _export_measurements(db, profile, compact):
+            # Source health includes every valid measurement, independently
+            # of the active filters. Keep only the address and this verdict.
+            source_checks.append((row['proxy'], int(result_allowed(row, min_success))))
+            status = reputation_status(row)
+            status_counts[status] = status_counts.get(status, 0) + 1
+            level = (row.get('anonymity') or {}).get('level')
+            if level:
+                anonymity_counts[level] = anonymity_counts.get(level, 0) + 1
+            yield row
+
+    # Pin row IDs between ranking and restoring attempts. Release the read
+    # snapshot before rendering or publishing, preserving a caller transaction.
+    db.execute('SAVEPOINT export_selection')
+    try:
+        scope_candidates = db.execute(
+            'SELECT COUNT(*) FROM membership m JOIN endpoints e ON e.id=m.endpoint_id '
+            'WHERE m.collection_id=?', (collection_id,)).fetchone()[0]
+        compact = bool(query or quick or selection_requested is not None
+                       or (top > 0 and (not scope_candidates or top < scope_candidates)))
+        candidate_count = db.execute('SELECT COUNT(*) FROM candidates').fetchone()[0]
+        selection = core.select(measurements(), scope, access, policy, published_at, published_at=published_at)
+        stored_checked = len(source_checks)
+        # A small profile may be backed by a much larger shared catalogue.
+        # For dense reads one sequential scan costs less than many lookups.
+        addresses = (p for p, _ in source_checks) if stored_checked * 2 < candidate_count else None
+        sources = source_map(db, proxies=addresses)
+        for proxy, source_passed in source_checks:
+            for source in (_source_values(sources.get(proxy)) or ('unknown',)):
+                quality = source_quality.setdefault(source, {'checked': 0, 'passed': 0})
+                quality['checked'] += 1
+                quality['passed'] += source_passed
+        source_checks.clear()
+        passed = len(selection.admitted)
+        eligible = []
+        selection_eligible = set()
+        for row in selection.admitted:
+            proxy = row.get('proxy', '')
+            if quick == 'clean' and reputation_status(row) != 'clean':
+                continue
+            if quick == 'speed':
+                speed = row.get('speed')
+                mbps = speed.get('mbps', row.get('mbps')) if isinstance(speed, dict) else row.get('mbps')
+                if mbps is None or not mbps > 0:
+                    continue
+            if quick == 'http' and proxy_protocol(proxy) not in ('http', 'https'):
+                continue
+            if query and query not in proxy.lower():
+                continue
+            if selection_requested is not None and proxy not in selection_requested:
+                continue
+            if active_denylist is not None and active_denylist.match(proxy):
+                local_filtered += 1
+                continue
+            if selection_requested is not None:
+                selection_eligible.add(proxy)
+            eligible.append(row)
+
+        # Only the recommended order needs family counts before taking a slice.
+        limited = 0 < top < len(eligible)
+        winners = eligible
+        if limited and sort != 'recommended':
+            winners = _top_export_rows(eligible, top, sort, min_success)
+        proxies = (r['proxy'] for r in winners) if len(winners) * 2 < max(candidate_count, stored_checked) else None
+        listed = listed_counts(db, proxies=proxies)
+        recommended = recommender(source_quality, listed, sources, min_success)
+        if limited and sort == 'recommended':
+            winners = _top_export_rows(eligible, top, sort, min_success, recommended)
+        if compact:
+            _restore_export_details(db, profile, winners)
+    finally:
+        db.execute('RELEASE export_selection')
+
+    # The breakdown describes every match before the cap. Only exported
+    # rows need the remaining derived fields and offline provider lookup.
     selected = []
-    selection_eligible = set()
-    for row in selection.admitted:
-        proxy = row.get('proxy', '')
-        if quick == 'clean' and reputation_status(row) != 'clean':
-            continue
-        speed_mbps = (row.get('speed') or {}).get('mbps', row.get('mbps')) if isinstance(row.get('speed'), dict) else row.get('mbps')
-        if quick == 'speed' and not (speed_mbps is not None and speed_mbps > 0):
-            continue
-        if quick == 'http' and proxy_protocol(proxy) not in ('http', 'https'):
-            continue
-        if query and query not in proxy.lower():
-            continue
-        if selection_requested is not None and proxy not in selection_requested:
-            continue
-        if active_denylist is not None and active_denylist.match(proxy):
-            local_filtered += 1
-            continue
+    for row in winners:
+        proxy = row['proxy']
         published_row = dict(row)
         verdict = row.get('reputation') if isinstance(row.get('reputation'), dict) else {}
         dnsbl = verdict.get('dnsbl') if isinstance(verdict.get('dnsbl'), list) else []
@@ -5913,16 +6027,21 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
             published_row.pop('access_id', None)
             published_row.pop('access_revision', None)
         selected.append(published_row)
-        selection_eligible.add(proxy)
-    passed = len(selection.admitted)
-    if sort not in EXPORT_ORDERS:
-        raise ValueError('Неизвестный порядок сортировки экспорта.')
-    selected = sort_rows(selected, sort)
-    for row in selected:
-        for group, value in (('protocols', proxy_protocol(row['proxy'])),
-                             ('countries', row.get('country') or '??')):
+    if not limited:
+        selected = sort_rows(selected, sort)
+
+    def count_match(proxy, country):
+        for group, value in (('protocols', proxy_protocol(proxy)), ('countries', country or '??')):
             breakdown[group][value] = breakdown[group].get(value, 0) + 1
-    if top:
+
+    for row in selected:
+        count_match(row['proxy'], row['country'])
+    if limited:
+        returned = {id(row) for row in winners}
+        for row in eligible:
+            if id(row) not in returned:
+                count_match(row['proxy'], row_country(row, country_of))
+    elif top:
         selected = selected[:top]
 
     run_state = dict(run_state or {})
@@ -5941,7 +6060,7 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
     run_state.setdefault('checked', stored_checked)
     run_state.setdefault('scope_candidates', scope_candidates)
     run_state.setdefault('passed', passed)
-    run_state['candidates'] = int(db.execute('SELECT count(*) FROM candidates').fetchone()[0])
+    run_state['candidates'] = candidate_count
     run_state['local_filtered'] = local_filtered
 
     options = exportsvc.ExportOptions(sort=sort, top=int(top or 0), credentials=credentials,
@@ -6029,6 +6148,10 @@ def sort_rows(rows, order):
     first, quality next), so it is applied here in one place instead of being
     left to a temporary SQLite table.
     """
+    return sorted(rows, key=_row_order(order))
+
+
+def _row_order(order):
     keys = {
         'quality': lambda row: (-(row.get('score') or 0), row.get('latency_ms') if row.get('latency_ms') is not None else math.inf, row.get('proxy') or ''),
         'speed': lambda row: (row.get('latency_ms') if row.get('latency_ms') is not None else math.inf, -(row.get('reliability') or 0), row.get('proxy') or ''),
@@ -6039,7 +6162,7 @@ def sort_rows(rows, order):
         'bandwidth': lambda row: (1 if row.get('mbps') is None else 0, -(row.get('mbps') or 0), -(row.get('score') or 0), row.get('proxy') or ''),
         'recommended': lambda row: (-(row.get('recommended') or 0), -(row.get('score') or 0), row.get('proxy') or ''),
     }
-    return sorted(rows, key=keys.get(order, keys['quality']))
+    return keys.get(order, keys['quality'])
 
 
 def uptime_of(row):
