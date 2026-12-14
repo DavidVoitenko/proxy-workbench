@@ -1016,6 +1016,14 @@ const messages = {
     'countryRule.match.needs_measurement': 'Needs measurement',
     'picked.copyScope': 'Copy scope',
     'picked.exportScope': 'Download scope',
+    'pickedList.view': 'Open new collection',
+    'pickedList.title': 'Save to a private collection',
+    'pickedList.open': 'New collection',
+    'pickedList.count': 'Addresses to save · {count}',
+    'pickedList.help': 'All checked addresses in this review are included, even those hidden by search. The main selection and check settings stay unchanged.',
+    'pickedList.review': 'Preview the name and check the selected measurements before saving.',
+    'pickedList.stale': 'The selection or a measurement changed. Close this window and select the addresses again.',
+    'pickedList.failed': 'Could not verify the selection. Check the name and try again.',
     'picked.title': 'Selected addresses',
     'picked.review': 'Review · {count} selected',
     'picked.here': 'On this page · {here}. Other pages · {other}.',
@@ -3010,6 +3018,14 @@ const messages = {
     'countryRule.match.needs_measurement': 'Нужен замер',
     'picked.copyScope': 'Скопировать выборку',
     'picked.exportScope': 'Скачать выборку',
+    'pickedList.view': 'Открыть коллекцию',
+    'pickedList.title': 'Сохранить в личную коллекцию',
+    'pickedList.open': 'В новую коллекцию',
+    'pickedList.count': 'Адресов для сохранения — {count}',
+    'pickedList.help': 'Включены все отмеченные в этом окне адреса, даже скрытые поиском. Выделение основной таблицы и настройки проверок не изменятся.',
+    'pickedList.review': 'Нажмите «Предпросмотр», чтобы проверить название и выбранные замеры.',
+    'pickedList.stale': 'Выделение или один из замеров изменились. Закройте окно и выберите адреса заново.',
+    'pickedList.failed': 'Не удалось проверить выбор. Проверьте название и повторите попытку.',
     'picked.title': 'Выбранные адреса',
     'picked.review': 'Выбрано — {count} · Проверить',
     'picked.here': 'На странице — {here}. На других — {other}.',
@@ -7216,15 +7232,158 @@ function updateSelectionUI() {
   document.dispatchEvent?.(new Event('pwb:selection'));
 }
 
+function setupSelectionCollection(parent, draft) {
+  const panel = $('picked-collection');
+  if (!panel) return;
+  const launch = $('selection-to-collection'), close = $('picked-collection-close');
+  const input = $('picked-collection-name'), status = $('picked-collection-status');
+  const members = $('picked-collection-members'), check = $('picked-collection-check');
+  const submit = $('picked-collection-create'), view = $('picked-collection-view');
+  let session = null, seq = 0, writing = false;
+
+  function reset() {
+    ++seq;
+    session.review = null;
+    submit.disabled = true;
+    check.disabled = !input.value.trim();
+    status.textContent = t(check.disabled ? 'col.newName' : 'pickedList.review');
+  }
+
+  function unchanged() {
+    const current = draft();
+    return current && current.length === session.items.length &&
+      current.every((item,i) => item.detail_token === session.items[i].detail_token && item.proxy === session.items[i].proxy);
+  }
+
+  function showError(error, saving) {
+    reset();
+    if (error.code === 'selection_changed') {
+      session.stale = true;
+      input.disabled = check.disabled = true;
+      status.textContent = t('pickedList.stale');
+    } else if (error.code === 'name_conflict') {
+      status.textContent = t('restoreList.nameConflict');
+      input.focus();
+    } else {
+      status.textContent = t(saving ? 'restoreList.uncertain' : 'pickedList.failed');
+    }
+  }
+
+  async function preview() {
+    if (!session || session.created || session.stale || writing || !panel.open) return;
+    reset();
+    if (check.disabled) return;
+    if (!unchanged()) { showError({code:'selection_changed'}); return; }
+    const request = seq;
+    const payload = {name:input.value.trim(),items:session.items};
+    check.disabled = true;
+    status.textContent = t('activity.loading');
+    try {
+      const data = await api('/api/collections/from-selection-preview',payload);
+      if (request !== seq || !panel.open) return;
+      if (!unchanged()) { showError({code:'selection_changed'}); return; }
+      if (!data.preview_token || data.members !== payload.items.length || data.name !== payload.name) throw new Error();
+      session.review = {...payload,confirm_count:data.members,preview_token:data.preview_token};
+      status.textContent = t('restoreList.ready',{name:data.name,count:fmt(data.members)});
+      submit.disabled = check.disabled = false;
+      submit.focus();
+    } catch (error) {
+      if (request === seq && panel.open) showError(error,false);
+    }
+  }
+
+  launch.onclick = () => {
+    if (panel.open || writing || launch.disabled) return;
+    const items = draft();
+    if (!items?.length || items.some(item => !item.detail_token)) {
+      toast(t('pickedList.stale'),true);
+      return;
+    }
+    session = {items};
+    input.value = '';
+    input.disabled = false;
+    view.hidden = true;
+    $('picked-collection-field').hidden = submit.hidden = check.hidden = false;
+    $('picked-collection-size').textContent = t('pickedList.count',{count:fmt(items.length)});
+    members.innerHTML = items.map(item => `<code class="maint-row">${esc(item.proxy)}</code>`).join('');
+    reset();
+    panel.showModal();
+    panel.scrollTop = members.scrollTop = 0;
+    input.focus();
+  };
+  input.oninput = () => { if (session && !writing && !session.stale) reset(); };
+  input.onkeydown = event => {
+    if (event.key === 'Enter' && !event.isComposing && !check.disabled) {
+      event.preventDefault();
+      return preview();
+    }
+  };
+  check.onclick = preview;
+  submit.onclick = async () => {
+    if (!session?.review || !panel.open || writing || submit.disabled) return;
+    if (!unchanged()) { showError({code:'selection_changed'}); return; }
+    const body = session.review;
+    if (body.name !== input.value.trim()) { reset(); return; }
+    const request = ++seq;
+    session.review = null;
+    writing = close.disabled = input.disabled = check.disabled = submit.disabled = true;
+    status.textContent = t('restoreList.saving');
+    try {
+      const data = await api('/api/collections/from-selection',body);
+      if (data.kind !== 'private' || !data.collection || data.name !== body.name ||
+          data.members !== body.confirm_count) throw new Error();
+      await loadCollections();
+      if (request !== seq || !panel.open) return;
+      session.created = data.collection;
+      status.textContent = t('restoreList.done',{name:data.name,count:fmt(data.members)});
+      $('picked-collection-field').hidden = submit.hidden = check.hidden = true;
+      view.hidden = false;
+      view.focus();
+    } catch (error) {
+      if (request === seq && panel.open) showError(error,true);
+    } finally {
+      writing = close.disabled = false;
+      input.disabled = !!session?.stale;
+    }
+  };
+  view.onclick = async () => {
+    const id = session?.created;
+    if (!id || writing) return;
+    panel.close();
+    parent.close();
+    showTab('sources');
+    await loadCollections(id);
+    const box = $('collection-members-box');
+    if (currentTab === 'sources' && box?.open && collectionsState.detailId === id) {
+      $('collection-browse').focus({preventScroll:true});
+      box.scrollIntoView({block:'start'});
+    }
+  };
+  close.onclick = () => { if (!writing) panel.close(); };
+  panel.addEventListener('cancel', event => { if (writing) event.preventDefault(); });
+  panel.addEventListener('close', () => {
+    if (panel.open) return;
+    ++seq;
+    session = null;
+    input.value = status.textContent = members.innerHTML = '';
+  });
+}
+
 function setupSelectionReview() {
   const panel = $('selection-review'), opener = $('selection-count');
   if (!panel || !opener) return;
   const search = $('selection-search'), where = $('selection-location'), order = $('selection-order');
   const entries = $('selection-entries'), range = $('selection-range'), status = $('selection-status');
   const save = $('selection-save'), remove = $('selection-remove-matching'), keep = $('selection-keep-matching');
-  const revert = $('selection-revert');
+  const revert = $('selection-revert'), create = $('selection-to-collection');
   let current = null, page = null;
   const size = 15;
+
+  setupSelectionCollection(panel, () => {
+    if (!panel.open || !valid()) return null;
+    return [...current.original.values()].filter(item => !current.removed.has(item.proxy))
+      .map(({proxy,detail_token}) => ({proxy,detail_token}));
+  });
 
   function valid() {
     return current && current.digest === resultState.digest && current.digest === resultState.selectionScope &&
@@ -7234,7 +7393,7 @@ function setupSelectionReview() {
   function invalidate() {
     current = page = null;
     entries.innerHTML = '';
-    save.disabled = remove.disabled = keep.disabled = revert.disabled = true;
+    create.disabled = save.disabled = remove.disabled = keep.disabled = revert.disabled = true;
     search.disabled = where.disabled = order.disabled = true;
     displayPageRange('picked-',range,null);
     range.textContent = '';
@@ -7243,6 +7402,7 @@ function setupSelectionReview() {
   function summarize() {
     const removed = current.removed;
     const left = current.original.size - removed.size;
+    create.disabled = !left;
     status.textContent = t('picked.summary',{count:fmt(left),removed:fmt(removed.size)});
     save.textContent = t(left ? 'picked.saveCount' : 'results.clearSelection',{count:fmt(left)});
     revert.disabled = !removed.size;

@@ -51,6 +51,7 @@ from . import geoip
 from . import importer
 from . import import_history
 from . import quality
+from . import selection_collection
 from . import target_health
 from . import source_catalog
 from . import source_management
@@ -1076,6 +1077,7 @@ class App:
         self._import_recovery_key = secrets.token_bytes(32)
         self._view_key = secrets.token_bytes(32)
         self._detail_key = secrets.token_bytes(32)
+        self._selection_collection_key = secrets.token_bytes(32)
         # The gateway password is a separate secret: the GUI session token must
         # never travel into a QR code or a phone profile.
         self.gateway_token = secrets.token_urlsafe(24)
@@ -2758,6 +2760,24 @@ class App:
                 raise ValueError(f'Не удалось создать коллекцию: {exc}') from None
         return dict(collection=identifier, name=name.strip(), kind=kind, members=0,
                     collections=self.collections().get('collections', []))
+
+    def collection_from_selection(self, payload, *, apply=False):
+        name, pairs = selection_collection.request(payload, apply=apply, maximum=MAX_SELECTION)
+        token = selection_collection.preview_token(self._selection_collection_key, name, pairs,
+                                                   payload.get('preview_token'))
+        if not apply:
+            conn = self.read_connection()
+            if conn is None:
+                raise selection_collection.Conflict()
+            with closing(conn):
+                selection_collection.verify(self, conn, name, pairs)
+            return dict(name=name, members=len(pairs), preview_token=token)
+        if not (self.data/'proxies.sqlite3').is_file():
+            raise selection_collection.Conflict()
+        with self.collection_write() as conn, conn:
+            conn.execute('BEGIN IMMEDIATE')
+            ids = selection_collection.verify(self, conn, name, pairs)
+            return selection_collection.create(conn, name, ids, len(pairs), token)
 
     def add_collection_members(self, payload):
         """Add addresses to one collection only, skipping repeats and bad lines."""
@@ -7010,6 +7030,8 @@ UI_ASSETS = {
 
 
 _MARK_ROUTES = {'/api/results/marks-preview': False, '/api/results/marks-apply': True}
+_SELECTION_ROUTES = {'/api/collections/from-selection-preview': False, '/api/collections/from-selection': True}
+_INVALID_SELECTION = 'Проверьте название коллекции, выбранные измерения и число адресов.'
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -7398,9 +7420,26 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(400, _invalid_plan())
             if path in _MARK_ROUTES:
                 return self.respond(400, dict(error=_INVALID_MARKS))
+            if path in _SELECTION_ROUTES:
+                return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
         if path == '/api/check-plan':
             return self._check_plan(payload)
+        if path in _SELECTION_ROUTES:
+            try:
+                result = self.app.collection_from_selection(payload, apply=_SELECTION_ROUTES[path])
+            except selection_collection.InvalidSelection:
+                return self.respond(400, dict(error=_INVALID_SELECTION))
+            except selection_collection.Conflict as exc:
+                return self.respond(409, dict(code=exc.code, error=str(exc)))
+            except (ViewManagementError, json.JSONDecodeError, UnicodeError, KeyError, TypeError,
+                    AttributeError, IndexError, OverflowError, RecursionError):
+                error = selection_collection.Conflict()
+                return self.respond(409, dict(code=error.code, error=str(error)))
+            except (ValueError, RuntimeError, sqlite3.Error, schema.DbError, OSError):
+                return self.respond(500, dict(error='Не удалось прочитать базу или сохранить коллекцию. '
+                                                    'Проверьте доступ к базе и повторите попытку.'))
+            return self.respond(200, result)
         if path in _MARK_ROUTES:
             try:
                 result = self.app.results_marks(payload, apply=_MARK_ROUTES[path])
@@ -7427,7 +7466,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             path = urlsplit(self.path).path
-            if path in ('/api/quality/changes', '/api/check-plan') or path in _MARK_ROUTES:
+            if (path in ('/api/quality/changes', '/api/check-plan') or path in _MARK_ROUTES
+                    or path in _SELECTION_ROUTES):
                 return self._strict_post(path)
             length = int(self.headers.get('Content-Length', '0'))
             if not 0 < length <= MAX_BODY:

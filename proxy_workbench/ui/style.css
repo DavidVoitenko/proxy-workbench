@@ -8688,6 +8688,16 @@ td.empty {
 #result-table .country-match { display: block; font-size: 11px; line-height: 1.4; color: var(--muted); }
 #result-table .country-match.unverified { color: var(--warning, var(--ink)); }
 
+#picked-collection { width: min(94vw, 600px); overflow-wrap: anywhere; }
+#picked-collection [hidden] { display: none !important; }
+#picked-collection > * { flex-shrink: 0; }
+#picked-collection .button-row { gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+#picked-collection-members { max-height: 28vh; overflow-y: auto; }
+#picked-collection-members code { white-space: normal; }
+#picked-collection-name { width: 100%; }
+#picked-collection .button { white-space: normal; }
+#picked-collection-size { margin: 0; font-weight: 600; }
+
 #selection-review { width: min(94vw, 780px); overflow-wrap: anywhere; }
 #selection-review > * { flex-shrink: 0; }
 #selection-review .button-row { gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }

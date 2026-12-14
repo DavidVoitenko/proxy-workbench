@@ -2882,6 +2882,26 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
   </dialog>
 
+  <dialog id="picked-collection" aria-labelledby="picked-collection-title">
+    <div class="dialog-heading">
+      <h2 id="picked-collection-title" data-i18n="pickedList.title">Save to a private collection</h2>
+      <button type="button" class="button light" id="picked-collection-close" data-i18n="common.close">Close</button>
+    </div>
+    <p id="picked-collection-size"></p>
+    <p class="hint" data-i18n="pickedList.help">Includes every checked address across the review, even those hidden by search. This does not change the main selection or start a check.</p>
+    <div id="picked-collection-members" class="maint-list"></div>
+    <label id="picked-collection-field">
+      <span data-i18n="col.newName">Name of a new collection</span>
+      <input id="picked-collection-name" type="text" maxlength="160" spellcheck="false" autocomplete="off">
+    </label>
+    <p class="hint" role="status" id="picked-collection-status"></p>
+    <div class="button-row">
+      <button type="button" class="button light" id="picked-collection-check" data-i18n="imp.preview">Preview</button>
+      <button type="button" class="button primary" id="picked-collection-create" data-i18n="restoreList.create" disabled>Create private list</button>
+      <button type="button" class="button primary" id="picked-collection-view" data-i18n="pickedList.view" hidden>Open new collection</button>
+    </div>
+  </dialog>
+
   <dialog id="selection-review" aria-labelledby="selection-title">
     <div class="dialog-heading">
       <h2 id="selection-title" data-i18n="picked.title">Selected addresses</h2>
@@ -2924,6 +2944,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     <p id="selection-status" role="status"></p>
     <div class="button-row">
       <button type="button" class="button primary" id="selection-save" data-i18n="picked.save">Use selection</button>
+      <button type="button" class="button light" id="selection-to-collection" data-i18n="pickedList.open" aria-haspopup="dialog" aria-controls="picked-collection">New collection</button>
       <button type="button" class="button light" id="selection-cancel" data-i18n="common.cancel">Cancel</button>
     </div>
   </dialog>
