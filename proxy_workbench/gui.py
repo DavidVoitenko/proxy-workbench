@@ -882,6 +882,18 @@ class ViewsImportChanged(ValueError):
         super().__init__('Представления изменились. Повторите предпросмотр.')
 
 
+class ViewManagementError(ValueError):
+    """Fixed public messages never include a stored name or search term."""
+
+    def __init__(self, code):
+        self.code = code
+        super().__init__({
+            'name_conflict': 'Представление с таким названием уже существует.',
+            'view_changed': 'Представление изменено или удалено. Обновите список.',
+            'unsafe_view': 'Проверьте название и фильтры. Учётные данные и поиск по заметкам сохранять нельзя.',
+        }[code])
+
+
 def _view_plan(existing, requested, names):
     """Reserve all original names and recognize old copies even after a deletion."""
     by_name = {item['name']: item for item in existing}
@@ -984,6 +996,7 @@ class App:
         self.settings_import_key = secrets.token_bytes(32)
         self._annotation_key = secrets.token_bytes(32)
         self._import_recovery_key = secrets.token_bytes(32)
+        self._view_key = secrets.token_bytes(32)
         # The gateway password is a separate secret: the GUI session token must
         # never travel into a QR code or a phone profile.
         self.gateway_token = secrets.token_urlsafe(24)
@@ -4366,10 +4379,26 @@ class App:
         views = [item for item in (document.get('views') or []) if isinstance(item, dict)]
         return [dict(item, id=str(item.get('id') or '')) for item in views if item.get('id')]
 
-    def _views_document(self):
+    def _views_document(self, *, strict=False):
         # A read error must never turn a merge into a replacement of the whole file.
+        def unique_object(pairs):
+            obj = dict(pairs)
+            if len(obj) != len(pairs):
+                raise ValueError(INVALID_VIEWS_FILE)
+            return obj
+
+        def finite_number(text):
+            number = float(text)
+            if not math.isfinite(number):
+                raise ValueError(INVALID_VIEWS_FILE)
+            return number
+
         try:
-            document = json.loads(self.views.path.read_text(encoding='utf-8'))
+            # The manager cannot safely edit an id if the decoder silently
+            # discards one of two identically named fields.
+            options = (dict(object_pairs_hook=unique_object, parse_constant=finite_number,
+                            parse_float=finite_number) if strict else {})
+            document = json.loads(self.views.path.read_text(encoding='utf-8'), **options)
         except FileNotFoundError:
             return {'views': []}
         except (ValueError, RecursionError):
@@ -4428,6 +4457,108 @@ class App:
                         or ('@' in value and ':' in value.partition('@')[0])
                         or self.token in value or self.gateway_token in value):
                     raise ValueError('Проверьте названия и фильтры представлений на наличие учётных данных.')
+
+    def _checked_view_id(self, identifier):
+        # An unavailable view still exposes its id as the handle for deletion.
+        if not isinstance(identifier, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', identifier):
+            raise ValueError(INVALID_VIEWS_FILE)
+        self._check_view_credentials([dict(name=identifier, query={})])
+        return identifier
+
+    def _managed_view_data(self, item, *, stored=False):
+        """Validate a new view strictly, or safely project a legacy entry."""
+        name, raw = item.get('name'), item.get('query', {})
+        if not isinstance(name, str) or not name.isprintable() or not isinstance(raw, dict):
+            raise ValueError(INVALID_VIEWS_FILE)
+        if raw.get('note_q') or (not stored and 'note_q' in raw):
+            raise ViewManagementError('unsafe_view')
+        view = self._portable_view(item, stored=True) if stored else item
+        try:
+            self._check_view_credentials([view])
+        except ValueError:
+            raise ViewManagementError('unsafe_view') from None
+        if not stored:
+            view = self._portable_view(item)
+        query = view['query']
+        if (len(query.get('q', '')) > 100 or
+                any(isinstance(v, str) and not v.isprintable() for v in query.values())):
+            raise ValueError(INVALID_VIEWS_FILE)
+        return view
+
+    def _managed_view(self, item):
+        # Include every stored field, even those omitted from the safe projection.
+        data = json.dumps(item, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+        revision = hmac.digest(self._view_key, data, 'sha256').hex()
+        try:
+            view = self._managed_view_data(item, stored=True)
+        except (ValueError, TypeError, OverflowError):
+            return dict(id=item['id'], revision=revision, unavailable=True)
+        return dict(view, id=item['id'], revision=revision)
+
+    def manage_views(self, payload=_MISSING):
+        """Serialize read/check/write, but scope each revision to one entry."""
+        with self.views.lock:
+            document = self._views_document(strict=True)
+            views = document['views']
+            positions = {self._checked_view_id(item['id']): i for i, item in enumerate(views)}
+            if len(positions) != len(views):
+                raise ValueError(INVALID_VIEWS_FILE)
+            if payload is _MISSING:
+                return dict(views=[self._managed_view(item) for item in views])
+
+            fields = {
+                'create': {'op', 'name', 'query', 'columns'},
+                'rename': {'op', 'id', 'revision', 'name'},
+                'duplicate': {'op', 'id', 'revision', 'name'},
+                'update': {'op', 'id', 'revision', 'query', 'columns'},
+                'delete': {'op', 'id', 'revision'},
+            }
+            op = payload.get('op') if isinstance(payload, dict) else None
+            if not isinstance(op, str) or payload.keys() != fields.get(op):
+                raise ValueError(INVALID_VIEWS_FILE)
+            if op != 'create':
+                identifier = self._checked_view_id(payload['id'])
+                supplied = payload['revision']
+                if not isinstance(supplied, str) or not supplied.strip():
+                    raise ValueError(INVALID_VIEWS_FILE)
+                index = positions.get(identifier)
+                if index is None:
+                    raise ViewManagementError('view_changed')
+                original = views[index]
+                projected = self._managed_view(original)
+                if not supplied.isascii() or not hmac.compare_digest(supplied, projected['revision']):
+                    raise ViewManagementError('view_changed')
+                if op == 'delete':
+                    views.pop(index)
+                    self.views.write(document)
+                    return dict(removed=identifier)
+                if projected.get('unavailable'):
+                    raise ViewManagementError('unsafe_view')
+
+            source = projected if op in ('duplicate', 'rename') else payload
+            name = projected['name'] if op == 'update' else payload['name']
+            checked = self._managed_view_data(dict(name=name, query=source['query'], columns=source['columns']))
+            if op != 'update':
+                folded = checked['name'].casefold()
+                for item in views:
+                    if op == 'rename' and item is original:
+                        continue
+                    existing = item.get('name')
+                    if isinstance(existing, str) and existing.strip().casefold() == folded:
+                        raise ViewManagementError('name_conflict')
+            if op in ('create', 'duplicate'):
+                identifier = secrets.token_hex(8)
+                while identifier in positions:
+                    identifier = secrets.token_hex(8)
+                saved = dict(checked, id=identifier, created_at=time.time())
+                views.append(saved)
+            elif op == 'rename':
+                saved = views[index] = dict(original, name=checked['name'])
+            else:
+                saved = views[index] = dict(original, query=checked['query'], columns=checked['columns'])
+            result = self._managed_view(saved)
+            self.views.write(document)
+            return dict(view=result)
 
     def export_views(self):
         views = [self._portable_view(item, stored=True) for item in self._views_document()['views']]
@@ -6473,6 +6604,17 @@ class Handler(BaseHTTPRequestHandler):
         etag = hashlib.sha1(content).hexdigest()[:24]
         return self.respond(200, content, mime, etag=etag, cache='no-cache')
 
+    def _manage_views(self, payload=_MISSING):
+        try:
+            result = self.app.manage_views(payload)
+        except ViewManagementError as exc:
+            return self.respond(400 if exc.code == 'unsafe_view' else 409, dict(code=exc.code, error=str(exc)))
+        except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
+            return self.respond(400, dict(error='Проверьте параметры и сохранённый список представлений.'))
+        except OSError:
+            return self.respond(500, dict(error='Не удалось прочитать или сохранить представления.'))
+        return self.respond(200, result)
+
     def allowed(self, auth=True):
         host = self.headers.get('Host', '')
         expected = f'127.0.0.1:{self.server.server_port}'
@@ -6566,6 +6708,10 @@ class Handler(BaseHTTPRequestHandler):
                                               tags=self.app.tags_in_use()))
             if path.path == '/api/views':
                 return self.respond(200, dict(views=self.app.saved_views()))
+            if path.path == '/api/views/manage':
+                if path.query:
+                    return self.respond(400, dict(error='Для списка представлений параметры не нужны.'))
+                return self._manage_views()
             if path.path == '/api/history':
                 # The undo descriptor is internal: the page needs to know that
                 # an action can be reversed, not how.
@@ -6829,6 +6975,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.results(self.app.query_of(payload['query'])))
             if path == '/api/views':
                 return self.respond(200, self.app.store_view(payload))
+            if path == '/api/views/manage':
+                return self._manage_views(payload)
             if path == '/api/views/export':
                 return self.respond(200, self.app.export_views())
             if path in ('/api/views/import-preview', '/api/views/import'):

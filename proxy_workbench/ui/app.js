@@ -871,6 +871,39 @@ const messages = {
     'view.failed': 'Failed',
     'view.unknown': 'Unknown time',
     'view.all': 'All rows',
+    'viewEdit.manage': 'Manage views',
+    'viewEdit.search': 'Search names, countries, tags or collections',
+    'viewEdit.open': 'Review',
+    'viewEdit.empty': 'No saved views. Choose Save view in Results to keep your filters and columns.',
+    'viewEdit.back': 'All views',
+    'viewEdit.apply': 'Apply',
+    'viewEdit.rename': 'Rename',
+    'viewEdit.duplicate': 'Duplicate',
+    'viewEdit.copyName': 'Copy of {name}',
+    'viewEdit.update': 'Use current filters',
+    'viewEdit.field': 'Setting',
+    'viewEdit.saved': 'Saved',
+    'viewEdit.current': 'In the table',
+    'viewEdit.createHint': 'Save the current filters and columns under a new name.',
+    'viewEdit.updateHint': 'Only changes are shown. Confirm to replace the saved settings with those in the table.',
+    'viewEdit.replace': 'Save changes',
+    'viewEdit.same': 'The table already uses these filters and columns.',
+    'viewEdit.deleteHint': 'Delete this view? This cannot be undone. Results and collections will stay in place.',
+    'viewEdit.changed': 'This view changed in another window. Load its latest version before editing.',
+    'viewEdit.gone': 'This view has been deleted.',
+    'viewEdit.taken': 'That name is taken. Enter a different one or update the saved view from Manage views.',
+    'viewEdit.unavailable': 'Hidden view',
+    'viewEdit.hidden': 'This record may contain sensitive or unsupported data. Only deletion is available.',
+    'viewEdit.invalid': 'Check the name, filters and selected columns.',
+    'viewEdit.reload': 'Load latest version',
+    'viewEdit.saving': 'Saving…',
+    'viewEdit.savedChanges': 'Changes saved.',
+    'viewEdit.basis': 'Country based on',
+    'viewEdit.exit': 'Exit address',
+    'viewEdit.either': 'Endpoint or exit',
+    'viewEdit.unknown': 'Unknown country',
+    'viewEdit.include_unverified': 'Include unverified',
+    'viewEdit.require_measurement': 'Require measurement',
     'results.views': 'Saved views',
     'views.export': 'Export saved views',
     'views.importPreviewTitle': 'Review saved views import',
@@ -2540,6 +2573,39 @@ const messages = {
     'view.failed': 'Ошибки',
     'view.unknown': 'Время неизвестно',
     'view.all': 'Все строки',
+    'viewEdit.manage': 'Мои представления',
+    'viewEdit.search': 'Поиск по названию, стране, тегу или коллекции',
+    'viewEdit.open': 'Подробнее',
+    'viewEdit.empty': 'Представлений пока нет. В разделе «Результаты» нажмите «Сохранить представление», чтобы запомнить фильтры и столбцы.',
+    'viewEdit.back': 'К списку',
+    'viewEdit.apply': 'Применить',
+    'viewEdit.rename': 'Переименовать',
+    'viewEdit.duplicate': 'Создать копию',
+    'viewEdit.copyName': 'Копия · {name}',
+    'viewEdit.update': 'Обновить из таблицы',
+    'viewEdit.field': 'Параметр',
+    'viewEdit.saved': 'Сохранено',
+    'viewEdit.current': 'В таблице',
+    'viewEdit.createHint': 'Сохраните фильтры и столбцы таблицы под новым названием.',
+    'viewEdit.updateHint': 'Здесь показаны только отличия. После подтверждения сохранятся настройки из таблицы.',
+    'viewEdit.replace': 'Сохранить изменения',
+    'viewEdit.same': 'В таблице уже выбраны эти фильтры и столбцы.',
+    'viewEdit.deleteHint': 'Удалить представление без возможности отмены? Результаты и коллекции останутся на месте.',
+    'viewEdit.changed': 'Представление изменилось в другом окне. Загрузите последнюю версию перед правкой.',
+    'viewEdit.gone': 'Представление уже удалено.',
+    'viewEdit.taken': 'Название занято. Введите другое или откройте «Мои представления» для обновления сохранённого.',
+    'viewEdit.unavailable': 'Скрытое представление',
+    'viewEdit.hidden': 'Запись может содержать личные данные или неподдерживаемые параметры. Доступно только удаление.',
+    'viewEdit.invalid': 'Проверьте название, фильтры и выбранные столбцы.',
+    'viewEdit.reload': 'Загрузить последнюю версию',
+    'viewEdit.saving': 'Сохраняем…',
+    'viewEdit.savedChanges': 'Изменения сохранены.',
+    'viewEdit.basis': 'Источник страны',
+    'viewEdit.exit': 'Выходной адрес',
+    'viewEdit.either': 'Адрес или выход',
+    'viewEdit.unknown': 'Неизвестная страна',
+    'viewEdit.include_unverified': 'Включать неподтверждённые',
+    'viewEdit.require_measurement': 'Требовать замер',
     'results.views': 'Сохранённые представления',
     'views.export': 'Экспорт представлений',
     'views.importPreviewTitle': 'Проверка представлений перед импортом',
@@ -6460,7 +6526,7 @@ function renderFreshFile(data, report) {
 
 const resultFilterDefaults = {
   mark: '', tag: '', note_q: '',
-  q: '', country: '', quick: '', protocol: 'all', min_anonymity: 'any',
+  q: '', country: '', country_basis: '', country_unknown: '', quick: '', protocol: 'all', min_anonymity: 'any',
   max_latency: 0, hosting: '', min_success: '0'
 };
 const resultFilterFields = {
@@ -6510,6 +6576,7 @@ function changeResultFilter(action) {
       button.classList.toggle('active', button.dataset.filter === nextChip);
     });
   }
+  resultState.countryRules = savedCountryRules(next.country_basis, next.country_unknown);
   resultState.view = next.view;
   offset = next.offset;
   if (action !== 'undo') previousResultFilters = {query:before, chip, context:filterContext(resultData)};
@@ -6528,12 +6595,14 @@ function renderResultFilters(data) {
   const selected = id => $(id)?.selectedOptions?.[0]?.textContent || $(id)?.value || '';
   const caption = {
     mark: t('personal.mark'), tag: t('personal.tag'), note_q: t('personal.note'),
+    country_basis:t('viewEdit.basis'), country_unknown:t('viewEdit.unknown'),
     q: t('recovery.search'), country: t('col.country'), protocol: t('recovery.protocol'),
     quick: t('recovery.quick'), max_latency: t('col.latency'), min_anonymity: t('col.anonymity'),
     hosting: t('recovery.hosting'), min_success: t('col.success')
   };
   const labels = {
     mark: selected('result-mark'), tag: query.tag || '', note_q: t('personal.active'),
+    country_basis:t('viewEdit.' + query.country_basis), country_unknown:t('viewEdit.' + query.country_unknown),
     q: query.q.slice(0, 100), country: query.country, protocol: query.protocol.toUpperCase(),
     quick: query.quick && t('filter.' + (query.quick === 'speed' ? 'withSpeed' : query.quick)),
     max_latency: query.max_latency > 0 ? t('recovery.latency', {value:fmt(query.max_latency)}) : '',
@@ -8825,6 +8894,13 @@ const COLUMN_LABELS = {
 const COLUMNS_KEY = 'proxy-workbench-columns';
 const resultState = {view: 'fresh', scope: 'page', digest: '', columns: null, views: [], selectionScope: ''};
 
+function savedCountryRules(basis, unknown) {
+  const rules = {};
+  if (['exit','either'].includes(basis)) rules.country_basis = basis;
+  if (['include_unverified','require_measurement'].includes(unknown)) rules.country_unknown = unknown;
+  return rules;
+}
+
 function personalResultFilters() {
   const personal = {};
   const mark = $('result-mark')?.value || '';
@@ -8838,6 +8914,7 @@ function personalResultFilters() {
 
 function resultQuery() {
   return {
+    ...resultState.countryRules,
     ...personalResultFilters(),
     sort: $('result-sort') ? $('result-sort').value : 'recommended',
     min_success: $('result-min') ? $('result-min').value : '1',
@@ -9375,6 +9452,7 @@ function applySavedView(view) {
   document.querySelectorAll('#results-filter-chips .filter-chip').forEach(button => {
     button.classList.toggle('active', button.dataset.filter === chip);
   });
+  resultState.countryRules = savedCountryRules(value('country_basis'), value('country_unknown'));
   resultState.view = value('view', 'fresh');
   if (Array.isArray(view.columns) && view.columns.length) applyColumns(view.columns);
   clearTimeout(searchTimer);
@@ -9387,14 +9465,293 @@ function renderSavedViews(views, selectedId) {
   const select = $('saved-views');
   if (!select) return;
   const current = selectedId ?? select.value;
-  resultState.views = Array.isArray(views) ? views : [];
-  // Language changes also render the most recent state between polls.
-  if (state) state.views = resultState.views;
-  select.innerHTML = `<option value="">${esc(t('results.views'))}</option>` +
-    resultState.views.map(view => `<option value="${esc(view.id)}">${esc(view.name)}</option>`).join('');
-  select.value = resultState.views.some(view => view.id === current) ? current : '';
-  const remove = $('delete-view');
-  if (remove) remove.disabled = !select.value;
+  const incoming = Array.isArray(views) ? views : [];
+  const previous = resultState.views;
+  const label = t('results.views');
+  // A state poll can change a query without changing any option labels.
+  // Keep the new filters, but leave the native selector open and untouched.
+  if (select._viewLabel !== label || previous.length !== incoming.length ||
+      incoming.some((v, i) => previous[i].id !== v.id || previous[i].name !== v.name)) {
+    select.innerHTML = `<option value="">${esc(label)}</option>` +
+      incoming.map(view => `<option value="${esc(view.id)}">${esc(view.name)}</option>`).join('');
+    select._viewLabel = label;
+  }
+  resultState.views = incoming;
+  if (state) state.views = incoming;
+  const chosen = incoming.some(view => view.id === current) ? current : '';
+  if (select.value !== chosen) select.value = chosen;
+}
+
+function savedViewRows(view) {
+  const q = view.query;
+  const option = (id, value) => Array.from($(id)?.options || [])
+    .find(item => item.value === String(value))?.textContent || String(value);
+  const minimum = q.min_success ?? 2 / 3;
+  const collection = q.collection && option('result-collection', q.collection);
+  const mark = q.mark && option('result-mark', q.mark);
+  const chip = q.quick || q.filter_chip;
+  const columns = view.columns.map(key => t(COLUMN_LABELS[key])).join(', ');
+  return [
+    ['view.label', t(q.view === 'rejected' ? 'recovery.rejected' : 'view.' + (q.view || 'fresh'))],
+    ['output.ranking', option('result-sort', q.sort || 'quality')],
+    ['col.success', option('result-min', minimum) === String(minimum)
+      ? fmt(Number(minimum) * 100) + '%' : option('result-min', minimum)],
+    ['recovery.quick', chip && chip !== 'all' ? t('filter.' + (chip === 'speed' ? 'withSpeed' : chip)) : ''],
+    ['col.country', q.country],
+    ['viewEdit.basis', q.country_basis && q.country_basis !== 'endpoint' ? t('viewEdit.' + q.country_basis) : ''],
+    ['viewEdit.unknown', q.country_unknown && q.country_unknown !== 'exclude' ? t('viewEdit.' + q.country_unknown) : ''],
+    ['filter.protocol', q.protocol && q.protocol !== 'all' ? q.protocol.toUpperCase() : ''],
+    ['filter.maxLatency', Number(q.max_latency) > 0 ? fmt(q.max_latency) : ''],
+    ['col.anonymity', q.min_anonymity && q.min_anonymity !== 'any' ? option('result-anon', q.min_anonymity) : ''],
+    ['recovery.hosting', ['hide','exclude'].includes(q.hosting) ? t('filter.excludeHostingAction') : ''],
+    ['imp.historyCollection', collection && collection !== q.collection ? collection + ' · ' + q.collection : q.collection],
+    ['personal.mark', mark], ['personal.tag', q.tag], ['recovery.search', q.q],
+    ['results.columns', columns]
+  ];
+}
+
+function savedViewPreview(view, replacement) {
+  const before = savedViewRows(view);
+  const after = replacement && savedViewRows(replacement);
+  const rows = before.map(([label, old], index) => {
+    const next = after?.[index][1];
+    if (after ? (old || '') === (next || '') : !old) return '';
+    return `<tr><th scope="row">${esc(t(label))}</th><td>${esc(old || '—')}</td>${
+      after ? `<td>${esc(next || '—')}</td>` : ''}</tr>`;
+  }).join('');
+  if (!rows) return '';
+  const headers = after ? `<thead><tr><th>${esc(t('viewEdit.field'))}</th>
+    <th>${esc(t('viewEdit.saved'))}</th><th>${esc(t('viewEdit.current'))}</th></tr></thead>` : '';
+  return `<table class="imp-table">${headers}<tbody>${rows}</tbody></table>`;
+}
+
+function setupViewManager() {
+  const dialog = $('view-manager'), select = $('saved-views');
+  if (!dialog || !select) return;
+  const search = $('view-search'), list = $('view-entries'), range = $('view-range');
+  const message = $('view-message'), input = $('view-new-name'), submit = $('view-submit');
+  const pageSize = 10;
+  let rows = [], page = 0, request = 0, busy = false, current = null, operation = '', snapshot = null;
+  const title = view => view.unavailable ? t('viewEdit.unavailable') + ' · ' + view.id : view.name;
+  const showError = key => { message.textContent = t(key); };
+  const editorKeys = {create:'results.viewSave', rename:'viewEdit.rename', duplicate:'viewEdit.duplicate',
+    update:'viewEdit.update', delete:'common.delete'};
+
+  function renderList(restore) {
+    const words = search.value.trim().toLowerCase().split(/\s+/);
+    const matches = rows.filter(row => words.every(word => row.search.includes(word)));
+    page = Math.max(0, Math.min(page, Math.ceil(matches.length / pageSize) - 1));
+    const start = page * pageSize, visible = matches.slice(start, start + pageSize);
+    $('view-prev').disabled = page === 0;
+    $('view-next').disabled = start + pageSize >= matches.length;
+    range.textContent = !rows.length ? t('viewEdit.empty') : !visible.length ? t('fix.none')
+      : t('fix.range', {start:fmt(start + 1), end:fmt(start + visible.length), count:fmt(matches.length)});
+    list.innerHTML = visible.map(({view, description}, index) => `<div class="maint-row">
+      <div class="view-description"><strong>${esc(title(view))}</strong>
+        <p class="hint">${esc(description)}</p></div>
+      <button type="button" class="button light chip" data-open-view="${index}">${esc(t('viewEdit.open'))}</button>
+    </div>`).join('');
+    list.scrollTop = 0;
+    list.querySelectorAll('[data-open-view]').forEach(button => {
+      const row = visible[Number(button.dataset.openView)];
+      button.onclick = () => showDetails(row.view);
+      if (row.view.id === restore) button.focus();
+    });
+  }
+
+  function indexView(view, names) {
+    const q = view.query || {};
+    const collection = q.collection && names.get(q.collection);
+    const description = view.unavailable ? '' : [
+      t(q.view === 'rejected' ? 'recovery.rejected' : 'view.' + (q.view || 'fresh')), q.country,
+      q.protocol && q.protocol !== 'all' ? q.protocol.toUpperCase() : '',
+      collection || q.collection, q.tag && '#' + q.tag
+    ].filter(Boolean).join(' · ');
+    return {view, description, search:[title(view), description, q.collection, q.q].join(' ').toLowerCase()};
+  }
+
+  function browse() {
+    const restore = current?.id;
+    current = snapshot = null;
+    operation = '';
+    message.textContent = '';
+    $('view-reload').hidden = $('view-details').hidden = true;
+    $('view-list').hidden = false;
+    $('view-title').textContent = t('results.views');
+    search.focus();
+    renderList(restore);
+  }
+
+  async function refresh(restore = '') {
+    if (busy) return;
+    const seq = ++request;
+    rows = [];
+    browse();
+    range.textContent = t('activity.loading');
+    search.disabled = $('view-refresh').disabled = true;
+    try {
+      const data = await api('/api/views/manage');
+      if (!dialog.open || request !== seq) return;
+      const names = new Map(Array.from($('result-collection')?.options || [], option => [option.value, option.textContent]));
+      rows = data.views.map(view => indexView(view, names));
+      const target = rows.find(row => row.view.id === restore);
+      if (target) showDetails(target.view);
+      else {
+        renderList();
+        if (restore) showError('viewEdit.gone');
+      }
+    } catch {
+      if (request === seq && dialog.open) {
+        range.textContent = '';
+        showError('views.fileUnavailable');
+      }
+    } finally {
+      if (request === seq) {
+        search.disabled = $('view-refresh').disabled = false;
+        if (dialog.open && !current) search.focus();
+      }
+    }
+  }
+
+  function showDetails(view, op = '') {
+    if (busy) return;
+    const writeFilters = op === 'create' || op === 'update';
+    if (writeFilters && $('result-note-search')?.value.trim()) {
+      if (dialog.open) showError('personal.private');
+      else toast(t('personal.private'), true);
+      return;
+    }
+    operation = op;
+    current = view;
+    snapshot = null;
+    if (writeFilters) {
+      const {offset: _offset, ...query} = resultQuery();
+      query.filter_chip = activeResultChip();
+      snapshot = {query, columns:[...(resultState.columns || compactColumns(Object.keys(COLUMN_LABELS)))]};
+    }
+    $('view-list').hidden = $('view-reload').hidden = true;
+    $('view-details').hidden = false;
+    $('view-title').textContent = t(editorKeys[op] || 'results.views');
+    $('view-name').textContent = view ? title(view) : '';
+    $('view-back').hidden = !!op;
+    $('view-actions').hidden = !!op;
+    for (const id of ['view-apply','view-update','view-rename','view-duplicate']) $(id).hidden = !!view?.unavailable;
+    const named = ['create','duplicate','rename'].includes(op);
+    $('view-name-field').hidden = !named;
+    input.value = op === 'rename' ? view.name : op === 'duplicate' ? t('viewEdit.copyName', {name:view.name}).slice(0,80) : '';
+    const preview = $('view-preview');
+    preview.innerHTML = view?.unavailable ? '' : savedViewPreview(view || snapshot, op === 'update' ? snapshot : null);
+    preview.scrollTop = 0;
+    const same = op === 'update' && !preview.innerHTML;
+    const hint = op === 'delete' ? 'deleteHint' : view?.unavailable ? 'hidden' :
+      same ? 'same' : op === 'update' ? 'updateHint' : op === 'create' ? 'createHint' : '';
+    $('view-guidance').textContent = hint ? t('viewEdit.' + hint) : '';
+    $('view-confirm').hidden = !op;
+    submit.textContent = op === 'update' ? t('viewEdit.replace') : t(editorKeys[op]);
+    submit.hidden = same;
+    submit.disabled = same || (named && !input.value.trim());
+    message.textContent = '';
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+    (named ? input : op ? $('view-cancel') : $('view-back')).focus();
+  }
+
+  function setBusy(value) {
+    busy = value;
+    for (const id of ['view-close','view-submit','view-cancel','view-new-name']) $(id).disabled = value;
+  }
+
+  async function save() {
+    if (busy || !operation || submit.disabled || submit.hidden || !dialog.open) return;
+    const body = {op:operation};
+    if (current) Object.assign(body, {id:current.id, revision:current.revision});
+    if (snapshot) Object.assign(body, snapshot);
+    if (!$('view-name-field').hidden) {
+      body.name = input.value.trim();
+      if (!body.name) return;
+    }
+    setBusy(true);
+    message.textContent = t('viewEdit.saving');
+    let result;
+    try {
+      result = await api('/api/views/manage', body);
+    } catch (error) {
+      setBusy(false);
+      if (!dialog.open) return;
+      if (error.code === 'name_conflict') {
+        showError('viewEdit.taken');
+        input.focus();
+      } else if (error.code === 'view_changed') {
+        showError('viewEdit.changed');
+        $('view-reload').hidden = false;
+        submit.disabled = true;
+      } else showError(error.code === 'unsafe_view' ? 'views.checkCredentials'
+        : error.status === 400 ? 'viewEdit.invalid' : 'views.fileUnavailable');
+      return;
+    }
+    setBusy(false);
+    const saved = result.view;
+    const views = resultState.views.slice();
+    const at = views.findIndex(item => item.id === (result.removed || saved.id));
+    if (result.removed) {
+      if (at >= 0) views.splice(at, 1);
+    } else if (at < 0) views.push(saved);
+    else views[at] = saved;
+    const updatesTable = body.op === 'create' || body.op === 'update';
+    renderSavedViews(views, updatesTable ? saved.id : undefined);
+    toast(result.removed ? t('results.viewDeleted') : t('results.viewSaved', {name:saved.name}));
+    if (!dialog.open) return;
+    if (body.op === 'create') { dialog.close(); return; }
+    await refresh(result.removed || body.op === 'update' ? '' : saved.id);
+    if (dialog.open && !message.textContent) message.textContent = t('viewEdit.savedChanges');
+  }
+
+  submit.onclick = save;
+  select.onchange = () => applySavedView(resultState.views.find(item => item.id === select.value));
+  $('save-view').onclick = () => showDetails(null, 'create');
+  $('manage-views').onclick = () => {
+    if (busy || dialog.open) return;
+    search.value = '';
+    page = 0;
+    dialog.showModal();
+    return refresh();
+  };
+  $('view-apply').onclick = () => {
+    if (!current || current.unavailable) return;
+    const view = current;
+    const updated = resultState.views.slice();
+    const at = updated.findIndex(item => item.id === view.id);
+    if (at < 0) updated.push(view);
+    else updated[at] = view;
+    renderSavedViews(updated, view.id);
+    dialog.close();
+    applySavedView(view);
+  };
+  $('view-back').onclick = browse;
+  for (const op of ['rename','duplicate','update','delete']) {
+    $(op === 'delete' ? 'delete-view' : 'view-' + op).onclick = () => showDetails(current, op);
+  }
+  input.oninput = () => { if (!busy) submit.disabled = !$('view-reload').hidden || !input.value.trim(); };
+  $('view-cancel').onclick = () => {
+    if (current) showDetails(current);
+    else dialog.close();
+  };
+  $('view-refresh').onclick = () => refresh();
+  $('view-reload').onclick = () => refresh(current?.id);
+  $('view-prev').onclick = () => { page--; renderList(); };
+  $('view-next').onclick = () => { page++; renderList(); };
+  search.oninput = () => { page = 0; renderList(); };
+  $('view-close').onclick = () => { if (!busy) dialog.close(); };
+  dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    ++request;
+    rows = [];
+    snapshot = current = null;
+    search.value = input.value = list.innerHTML = $('view-preview').innerHTML = '';
+    $('view-name').textContent = message.textContent = '';
+    search.disabled = $('view-refresh').disabled = false;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -9599,51 +9956,7 @@ function setupResultList() {
   };
   const closeMatrix = $('matrix-close');
   if (closeMatrix) closeMatrix.onclick = () => $('matrix-panel').classList.add('hidden');
-  const saveView = $('save-view');
-  if (saveView) {
-    saveView.onclick = async () => {
-      if ($('result-note-search')?.value.trim()) { toast(t('personal.private'), true); return; }
-      const name = prompt(t('results.viewName'));
-      if (!name?.trim()) return;
-      saveView.disabled = true;
-      try {
-        const {offset: _offset, ...query} = resultQuery();
-        query.filter_chip = activeResultChip();
-        const view = await api('/api/views', {name, query, columns: resultState.columns});
-        const others = resultState.views.filter(item => item.name !== view.name);
-        renderSavedViews([...others, view], view.id);
-        toast(t('results.viewSaved', {name: view.name}));
-      } catch (error) {
-        toast(error.message, true);
-      } finally {
-        saveView.disabled = false;
-      }
-    };
-  }
-  const views = $('saved-views');
-  const deleteView = $('delete-view');
-  if (views) {
-    views.onchange = () => {
-      const view = resultState.views.find(item => item.id === views.value);
-      if (deleteView) deleteView.disabled = !view;
-      if (view) applySavedView(view);
-    };
-  }
-  if (deleteView) {
-    deleteView.onclick = async () => {
-      const id = views ? views.value : '';
-      if (!id) return;
-      deleteView.disabled = true;
-      try {
-        await api('/api/views/delete', {id});
-        renderSavedViews(resultState.views.filter(item => item.id !== id));
-        toast(t('results.viewDeleted'));
-      } catch (error) {
-        deleteView.disabled = !views.value;
-        toast(error.message, true);
-      }
-    };
-  }
+  setupViewManager();
   const columnsToggle = $('columns-toggle');
   const columnsMenu = $('columns-menu');
   if (columnsToggle && columnsMenu) {

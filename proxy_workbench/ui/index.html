@@ -813,7 +813,7 @@
           <div class="view-tools">
             <select id="saved-views" data-tool-destination class="compact-select" data-i18n-aria-label="results.views" aria-label="Saved views"></select>
             <button type="button" class="button light chip" id="save-view" data-i18n="results.viewSave">Save view</button>
-            <button type="button" class="button light chip" id="delete-view" data-i18n="common.delete">Delete</button>
+            <button type="button" class="button light chip" id="manage-views" data-i18n="viewEdit.manage">Manage views</button>
             <div class="columns-wrap">
               <button type="button" class="button light chip" id="columns-toggle" data-tool-destination aria-controls="columns-menu" aria-expanded="false" data-i18n="results.columns">Columns</button>
               <div class="columns-menu hidden" id="columns-menu" role="group" data-i18n-aria-label="results.columns" aria-label="Columns"></div>
@@ -2839,6 +2839,51 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
            data-i18n-aria-label="finder.title" aria-label="Find a tool" data-i18n-placeholder="finder.placeholder" placeholder="Search tools and sections…">
     <div class="catalog-list" id="tool-finder-results"></div>
     <p class="hint" id="tool-finder-empty" role="status" data-i18n="finder.empty" hidden>No matching tools or sections</p>
+  </dialog>
+
+  <dialog id="view-manager" aria-labelledby="view-title">
+    <div class="dialog-heading">
+      <h2 id="view-title" data-i18n="results.views">Saved views</h2>
+      <button type="button" class="button light" id="view-close" data-i18n="common.close">Close</button>
+    </div>
+    <div id="view-list">
+      <label>
+        <span data-i18n="viewEdit.search">Search names, countries, tags or collections</span>
+        <input type="search" id="view-search" spellcheck="false" maxlength="100" autocomplete="off">
+      </label>
+      <div class="button-row">
+        <button type="button" class="button light chip" id="view-refresh" data-i18n="common.refresh">Refresh</button>
+        <button type="button" class="button light chip" id="view-prev" data-i18n="col.prev">Previous</button>
+        <span class="hint" id="view-range" role="status"></span>
+        <button type="button" class="button light chip" id="view-next" data-i18n="col.next">Next</button>
+      </div>
+      <div id="view-entries" class="maint-list"></div>
+    </div>
+    <div id="view-details" hidden>
+      <div class="button-row">
+        <button type="button" class="button light chip" id="view-back" data-i18n="viewEdit.back">All views</button>
+        <strong id="view-name"></strong>
+      </div>
+      <div class="button-row" id="view-actions">
+        <button type="button" class="button primary" id="view-apply" data-i18n="viewEdit.apply">Apply</button>
+        <button type="button" class="button light" id="view-rename" data-i18n="viewEdit.rename">Rename</button>
+        <button type="button" class="button light" id="view-duplicate" data-i18n="viewEdit.duplicate">Duplicate</button>
+        <button type="button" class="button light" id="view-update" data-i18n="viewEdit.update">Use current filters</button>
+        <button type="button" class="button light" id="delete-view" data-i18n="common.delete">Delete</button>
+      </div>
+      <label id="view-name-field" hidden>
+        <span data-i18n="results.viewName">View name</span>
+        <input type="text" id="view-new-name" maxlength="80" spellcheck="false" autocomplete="off">
+      </label>
+      <p class="hint" id="view-guidance"></p>
+      <div id="view-preview"></div>
+      <div class="button-row" id="view-confirm" hidden>
+        <button type="button" class="button primary" id="view-submit"></button>
+        <button type="button" class="button light" id="view-cancel" data-i18n="common.cancel">Cancel</button>
+      </div>
+    </div>
+    <p class="hint" id="view-message" role="status"></p>
+    <button type="button" class="button light" id="view-reload" data-i18n="viewEdit.reload" hidden>Load latest version</button>
   </dialog>
 
   <dialog id="restore-list" aria-labelledby="restore-list-title">

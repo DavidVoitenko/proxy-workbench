@@ -726,34 +726,188 @@ function loadResults() { globalThis.__loads = (globalThis.__loads || 0) + 1; }
 function updateSelectionUI() {}
 """
 
-    def test_result_controls_load_columns_and_replace_the_selected_view(self):
+    def run_manager(self, checks):
         source = self.source() + ws.js_slice('function setupResultList()', 'function renderTheme()')
         run(source, r"""
 const assert = require('node:assert/strict');
 const select = {value: ''};
-const save = {}, remove = {};
 const button = {closest: () => ({addEventListener() {}})};
-const controls = {'saved-views': select, 'save-view': save, 'delete-view': remove,
-  'columns-menu': menu, 'columns-toggle': button};
-globalThis.__lookup = id => controls[id];
+const controls = {'saved-views': select, 'columns-menu': menu, 'columns-toggle': button};
+const baseLookup = globalThis.__lookup;
+const nodes=id=>controls[id]??={disabled:false,hidden:false,value:'',innerHTML:'',textContent:'',open:false,
+  focus(){this.focused=true;},click(){return this.onclick();},showModal(){this.open=true;},
+  close(){this.open=false;this.onclose?.();},addEventListener(key,fn){this['on'+key]=fn;}};
+globalThis.__lookup=id=>id.startsWith('view-') || ['save-view','manage-views','delete-view'].includes(id)
+  ? nodes(id) : controls[id] || baseLookup(id);
 document.addEventListener = () => {};
 globalThis.activeResultChip = () => 'all';
-globalThis.prompt = () => 'Weekly';
-globalThis.__api = async (path, body) => ({name: body.name, id: 'latest'});
+globalThis.searchTimer=undefined;
+controls['result-min']={value:'0.5',options:[{value:String(2/3),textContent:'⅔'}]};
+globalThis.resultCountryComboboxInstance=null;
+const calls=[], replies=[];
+globalThis.__api=async(path,body)=>{
+  assert.equal(path,'/api/views/manage');
+  calls.push(body);
+  return replies.shift()(body);
+};
+const reply=value=>replies.push(()=>value);
+const conflict=code=>replies.push(()=>{throw Object.assign(new Error('PRIVATE'),{code,status:409});});
+const first={name:'Weekly',id:'previous',revision:'rev1',query:{view:'stale',country:'DE',tag:'TEAM'},columns:['proxy']};
+const panel=nodes('view-manager'), entry={dataset:{openView:'0'},focus(){}};
+nodes('view-entries').querySelectorAll=()=>nodes('view-entries').innerHTML?[entry]:[];
+const field=nodes('view-new-name'), submit=nodes('view-submit'), message=nodes('view-message');
+const click=id=>nodes(id).click();
+const start=async(list=[first])=>{reply({views:list});await click('manage-views');};
+const name=value=>{field.value=value;field.oninput();};
 localStorage.setItem(COLUMNS_KEY, JSON.stringify(['proxy', 'jitter']));
 setupResultList();
+""" + checks, self.harness())
+
+    def test_result_controls_load_columns_and_explicitly_update_then_delete_the_selected_view(self):
+        self.run_manager(r"""
 assert.equal(menu.innerHTML.match(/data-column=/g).length, state.all_columns.length);
 assert.match(menu.innerHTML, /data-column="jitter" checked/);
 assert.doesNotMatch(menu.innerHTML, /data-column="age" checked/);
-renderSavedViews([{name: 'Weekly', id: 'previous'}], 'previous');
-await save.onclick();
-assert.deepEqual(resultState.views.map(v => v.id), ['latest']);
-assert.equal(select.value, 'latest');
-assert.equal(remove.disabled, false);
-await remove.onclick();
-assert.equal(select.value, '');
-assert.equal(remove.disabled, true);
-""", self.harness())
+renderSavedViews([first],first.id);
+await start();
+entry.onclick();
+click('view-update');
+assert.equal(calls.length,1);
+assert.match(nodes('view-preview').innerHTML,/DE/);
+assert.match(nodes('view-preview').innerHTML,/NL/);
+const updated={...first,revision:'rev2',columns:['proxy','jitter'],query:{country:'NL'}};
+reply({view:updated});
+reply({views:[updated]});
+await submit.click();
+assert.equal(calls[1].op,'update');
+assert.equal(calls[1].revision,'rev1');
+assert.deepEqual(calls[1].columns,['proxy','jitter']);
+assert.equal(calls[1].query.country,'NL');
+assert.equal(resultState.views[0].revision,'rev2');
+assert.equal(select.value,'previous');
+entry.onclick();
+click('delete-view');
+assert.equal(calls.length,3);
+assert.match(nodes('view-guidance').textContent,/deleteHint/);
+click('view-cancel');
+assert.equal(calls.length,3);
+click('delete-view');
+reply({removed:'previous'});
+reply({views:[]});
+await submit.click();
+assert.deepEqual(calls[3],{op:'delete',id:'previous',revision:'rev2'});
+assert.equal(select.value,'');
+assert.equal(resultState.views.length,0);
+""")
+
+    def test_create_never_overwrites_or_saves_note_search_and_avoids_double_click(self):
+        self.run_manager(r"""
+controls['result-note-search']={value:'private phrase'};
+await click('save-view');
+assert.ok(!panel.open);
+assert.equal(calls.length,0);
+controls['result-note-search'].value='';
+await click('save-view');
+assert.ok(panel.open && submit.disabled);
+name(' Weekly ');
+conflict('name_conflict');
+await submit.click();
+assert.equal(calls[0].op,'create');
+assert.equal(calls[0].name,'Weekly');
+assert.ok(!('note_q' in calls[0].query || 'offset' in calls[0].query));
+assert.equal(message.textContent,'viewEdit.taken');
+assert.ok(panel.open && !submit.disabled);
+name('New');
+let finish;
+replies.push(()=>new Promise(resolve=>finish=resolve));
+const saving=submit.click();
+await submit.click();
+click('view-close');
+assert.ok(panel.open && submit.disabled);
+assert.equal(calls.length,2);
+finish({view:{...first,id:'new',name:'New'}});
+await saving;
+assert.equal(select.value,'new');
+assert.ok(!panel.open);
+""")
+
+    def test_search_across_pages_rename_conflict_reload_duplicate_and_apply(self):
+        self.run_manager(r"""
+const rows=Array.from({length:25},(_,i)=>({...first,id:'a'+i,name:'Saved '+i,query:{country:'PL'}}));
+await start([...rows,first]);
+assert.equal((nodes('view-entries').innerHTML.match(/data-open-view/g)||[]).length,10);
+click('view-next');
+click('view-next');
+assert.ok(nodes('view-next').disabled);
+const search=nodes('view-search');
+search.value='de team';
+search.oninput();
+assert.equal((nodes('view-entries').innerHTML.match(/data-open-view/g)||[]).length,1);
+assert.equal(calls.length,1);
+entry.onclick();
+click('view-rename');
+name('Edited');
+conflict('view_changed');
+await submit.click();
+assert.deepEqual(calls[1],{op:'rename',name:'Edited',id:'previous',revision:'rev1'});
+assert.equal(message.textContent,'viewEdit.changed');
+assert.ok(submit.disabled && !nodes('view-reload').hidden);
+name('New attempt');
+assert.ok(submit.disabled);
+const changed={...first,name:'Second tab',revision:'newer'};
+reply({views:[changed]});
+await click('view-reload');
+assert.equal(nodes('view-name').textContent,'Second tab');
+click('view-duplicate');
+name('Twin');
+const twin={...changed,name:'Twin',id:'twin'};
+reply({view:twin});
+reply({views:[changed,twin]});
+await submit.click();
+assert.deepEqual(calls[3],{op:'duplicate',id:'previous',revision:'newer',name:'Twin'});
+assert.equal(nodes('view-name').textContent,'Twin');
+assert.equal(globalThis.__loads,undefined);
+click('view-apply');
+assert.equal(globalThis.__loads,1);
+assert.equal(resultState.view,'stale');
+assert.equal(select.value,'twin');
+""")
+
+    def test_refresh_keeps_select_options_and_uses_updated_filters_off_dom(self):
+        self.run_manager("""
+let paints=0;
+Object.defineProperty(select,'innerHTML',{set(){paints++;}});
+renderSavedViews([first],first.id);
+renderSavedViews([{...first,query:{view:'all',country_basis:'either',country_unknown:'include_unverified'}}]);
+assert.equal(paints,1);
+select.onchange();
+assert.equal(resultQuery().country_basis,'either');
+assert.equal(resultQuery().country_unknown,'include_unverified');
+assert.equal(resultState.view,'all');
+renderSavedViews([{...first,name:'Changed'}]);
+assert.equal(paints,2);
+select.onchange();
+assert.equal(resultQuery().country_basis,undefined);
+assert.equal(resultQuery().country_unknown,undefined);
+""")
+
+    def test_unavailable_view_has_no_filters_and_delayed_list_cannot_reopen_after_close(self):
+        self.run_manager("""
+await start([{id:'hidden',revision:'rev',unavailable:true}]);
+entry.onclick();
+for(const id of ['view-apply','view-update','view-rename','view-duplicate']) assert.ok(nodes(id).hidden);
+assert.equal(nodes('view-preview').innerHTML,'');
+click('view-back');
+let late;
+replies.push(()=>new Promise(resolve=>late=resolve));
+const pending=click('view-refresh');
+click('view-close');
+late({views:[first]});
+await pending;
+assert.ok(!panel.open);
+assert.equal(nodes('view-entries').innerHTML,'');
+""")
+
 
     def test_the_default_column_set_is_compact(self):
         out = run(self.source(), """
