@@ -41,7 +41,8 @@ const $=id=>fields[id]??={disabled:false,hidden:false,innerHTML:'',textContent:'
 const t=(key,data={})=>[key,...Object.values(data)].join(' ');
 const esc=value=>String(value).replaceAll('<','&lt;').replaceAll('"','&quot;');
 const renderFreshnessBadge=row=>row.freshness;
-const markEditor=null, calls=[], replies=[];
+const markEditor=null, calls=[], replies=[], resultState={loading:false};
+let resultData;
 const closeMarkEditor=()=>{}, openMarkEditor=row=>{assert.equal(row,detailRow);};
 let detailRow, loads=0, resultTargets=[{name:'One',url:'example.invalid'},{name:'<test>'},{name:'Three'}];
 const loadResults=()=>loads++;
@@ -65,6 +66,7 @@ class MeasurementBrowserTests(unittest.TestCase):
         source = (ws.js_slice('const healthReasons =', 'const healthBuckets =')
                   + ws.js_slice('function measurementHeader(', 'function renderDetails(')
                   + ws.js_slice('function measurementChanged()', 'function markValues(')
+                  + ws.js_slice('function renderMatrix(data)', 'function syncSelectionScope(')
                   + ws.js_slice('let detailsRequestSeq =', 'const detailsDialog ='))
         ws.node_ok(HARNESS + source + '\n(async()=>{\n' + checks +
                    '\n})().catch(err=>{console.error(err);process.exitCode=1;});')
@@ -129,4 +131,70 @@ late({...data,detail_token:'old'});
 await old;
 assert.equal(detailRow.detail_token,'selected');
 assert.equal(calls.length,2);
+""")
+
+    def test_matrix_click_opens_exact_service_even_after_hiding_a_duplicate_proxy(self):
+        self.run_js(r"""
+const complete={proxy:item.proxy,cells:[0,1,2].map(target=>({target,ok:true,ms:1}))};
+const failed={proxy:item.proxy,cells:[{target:0,ok:true},{target:1,ok:false}]};
+resultData={targets:resultTargets,rows:[{...item,detail_token:'other-private'},item],matrix:[complete,failed],offset:50};
+const matrix=$('matrix-body'), service=$('attempt-service');
+let moved=0;
+service.scrollIntoView=()=>moved++;
+$('matrix-issues').checked=true;
+renderMatrix(resultData);
+assert.match(matrix.innerHTML,/data-matrix-row="1" data-matrix-service="1"/);
+assert.match(matrix.innerHTML,/data-matrix-row="1" data-matrix-service="2"/);
+assert.doesNotMatch(matrix.innerHTML,/other-private|selected|data-matrix-row="0"|<test>/);
+assert.equal($('matrix-note').textContent,'1 / 2');
+matrix.contains=()=>true;
+const open=target=>matrix.onclick({target:{closest:()=>({dataset:{matrixRow:'1',matrixService:target}})}});
+replies.push(()=>data);
+await open('1');
+assert.equal(calls.length,1);
+assert.equal(calls[0].body.detail_token,'selected');
+assert.equal(calls[0].url,'/api/result-detail');
+assert.ok(service.focused && moved===1);
+assert.equal(service.value,'1');
+assert.equal($('attempt-visible').textContent,'measure.shown 2 2');
+assert.match(groups.innerHTML,/&lt;test>/);
+assert.doesNotMatch(groups.innerHTML,/HTTP 404|PRIVATE-text|One|Three/);
+selector.value='assertion';selector.onchange();
+assert.equal($('attempt-visible').textContent,'measure.shown 1 2');
+service.value='0';service.onchange();
+assert.equal(selector.value,'all');
+assert.match(groups.innerHTML,/HTTP 404/);
+assert.match(groups.innerHTML,/One/);
+assert.doesNotMatch(groups.innerHTML,/&lt;test>/);
+service.value='';service.onchange();
+assert.equal($('attempt-visible').textContent,'measure.shown 4 4');
+assert.equal(calls.length,1);
+replies.push(()=>data);
+await open('2');
+assert.equal(service.value,'2');
+assert.match(groups.innerHTML,/Three/);
+assert.match(groups.innerHTML,/targetHealth.skipped_rows/);
+assert.equal($('attempt-visible').textContent,'measure.shown 0 0');
+assert.ok(selector.disabled && !service.disabled);
+""")
+
+    def test_matrix_cannot_open_an_obsolete_result_or_expose_a_token(self):
+        self.run_js("""
+resultState.loading=true;
+resultData={targets:[{name:'One'}],matrix:[{proxy:item.proxy,cells:[]}],rows:[item]};
+const matrix=$('matrix-body');
+matrix.contains=()=>true;
+const click=()=>matrix.onclick({target:{closest:()=>({dataset:{matrixRow:'0',matrixService:'0'}})}});
+renderMatrix(resultData);
+assert.match(matrix.innerHTML,/data-matrix-row="0"/);
+await click();
+resultState.loading=false;
+resultData={...resultData};
+await click();
+resultData.rows=[{...item,proxy:'different'}];
+renderMatrix(resultData);
+assert.doesNotMatch(matrix.innerHTML,/data-matrix-row|selected/);
+await click();
+assert.equal(calls.length,0);
+assert.ok(!panel.open);
 """)

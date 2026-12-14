@@ -8582,6 +8582,28 @@ td.empty {
 #details-dialog .attempt-filter { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
 #details-dialog .attempt-filter label { flex: 1 1 200px; min-width: 0; }
 #attempt-view { width: 100%; }
+#attempt-service { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+#matrix-body .matrix-inspect {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 4px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+#matrix-body .matrix-inspect:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#matrix-body .matrix-inspect:hover { text-decoration-style: solid; }
+@media (max-width: 680px) {
+  #matrix-body .matrix-inspect { min-height: 44px; }
+}
+
+
 #attempt-invalid:empty { display: none; }
 #attempt-groups .target-detail-header, #attempt-groups .attempt-card-header { gap: 6px; flex-wrap: wrap; }
 #attempt-groups .target-title-group, #attempt-groups .target-title-texts { min-width: 0; }

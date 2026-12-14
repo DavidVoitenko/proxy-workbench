@@ -527,12 +527,21 @@ def _measurement_float(text):
     return number if math.isfinite(number) else None
 
 
+def _measurement_int(text):
+    # A browser cannot represent a number beyond the finite double range.
+    # Limit the conversion even when Python's decimal digit limit is disabled.
+    if len(text) > 308 and (len(text.lstrip('-')) > 309 or not math.isfinite(float(text))):
+        return None
+    return int(text)
+
+
 def _invalid_constant(text):
     # NaN and Infinity are not JSON. Match SQLite even on Python-only reads.
     raise ValueError('Invalid numeric constant in measurement')
 
 
-_MEASUREMENT_JSON = json.JSONDecoder(parse_float=_measurement_float, parse_constant=_invalid_constant)
+_MEASUREMENT_JSON = json.JSONDecoder(parse_float=_measurement_float, parse_int=_measurement_int,
+                                    parse_constant=_invalid_constant)
 
 
 def _decode_measurement(raw):
@@ -3410,11 +3419,13 @@ class App:
             if policy.exclude_hosting:
                 policy = dataclasses.replace(policy, hosting_of=lambda proxy: core.is_hosting(proxy, provider_of))
             ranked = plan['sort'] == 'recommended' and limit != 0
-            # A shallow heap is already bounded. For deep offsets keep
-            # measurements in SQLite until the page's exact rowids are known.
-            defer_rows = (ranked and not current_file and offset >= PAGE_SIZE_MAX
-                          and limit is not None and 0 < limit <= PAGE_SIZE_MAX and self._has_result_rowid(conn))
-            page_sources = not ranked and not current_file and limit is not None and 0 < limit <= PAGE_SIZE_MAX
+            page = not current_file and limit is not None and 0 < limit <= PAGE_SIZE_MAX
+            deep = ranked and offset >= PAGE_SIZE_MAX
+            # Only a bounded page can fetch its exact rows in one indexed batch.
+            keep_rowids = page and (deep or include_samples) and self._has_result_rowid(conn)
+            defer_rows = deep and keep_rowids
+            defer_samples = include_samples and keep_rowids
+            page_sources = not ranked and page
             full_sources = not ranked and not current_file and not page_sources
             source_keys = self.source_keys(conn, plan['profile']) if limit != 0 and full_sources else {}
             seen = 0
@@ -3426,8 +3437,9 @@ class App:
             def candidates():
                 nonlocal seen
                 matches = self._result_matches(conn, plan, policy, counts, filter_stats,
-                                               detail_tokens=detail_tokens and not current_file, keep_rowids=defer_rows,
-                                               diagnostics=diagnostics, summary_only=not include_samples)
+                                               detail_tokens=detail_tokens and not current_file, keep_rowids=keep_rowids,
+                                               diagnostics=diagnostics, summary_only=not include_samples,
+                                               defer_samples=defer_samples)
                 for row, verdict, bucket in matches:
                     if current_file or file_info is not None:
                         allowed = verdict.admitted and row.get('proxy') in plan['snapshot'].admitted
@@ -3501,8 +3513,9 @@ class App:
                 summary['note'] = annotation.get('note') or ''
                 summary.pop('detail_token', None)
                 matched.append(summary)
-            if detail_tokens and matched:
-                self._sign_detail_page(conn, plan, cfg, matched)
+            load_samples = defer_samples and not defer_rows
+            if matched and (detail_tokens or load_samples):
+                self._finish_detail_page(conn, plan, cfg, matched, tokens=detail_tokens, samples=load_samples)
             return matched, seen, len(matched), cfg
         finally:
             conn.close()
@@ -3571,8 +3584,7 @@ class App:
             best[i] = (row, verdict, bucket)
         return best
 
-    @staticmethod
-    def _recommended_page(conn, profile, scored, offset, stop, *, include_samples, detail_tokens):
+    def _recommended_page(self, conn, profile, scored, offset, stop, *, include_samples, detail_tokens):
         """Retain admission and country decisions while deferring payloads to the final page."""
         import heapq
 
@@ -3597,25 +3609,27 @@ class App:
             page = heapq.nsmallest(stop, compact())[offset:]
         if not page:
             return []
-        marks = ','.join('?' * len(page))
-        sql = f'SELECT rowid, payload FROM results WHERE profile=? AND rowid IN ({marks})'
-        payloads = dict(conn.execute(sql, (profile, *(item[3] for item in page))))
+        rowids = [item[3] for item in page]
+        payloads = {rid: (raw, identity) for rid, _, raw, *identity
+                    in self._page_measurements(conn, profile, rowids, detail_tokens)}
         best = []
         for score, proxy, _, rowid, verdict, bucket, country, observed, match, keys, families in page:
-            row = _decode_measurement(payloads.pop(rowid))
+            raw, identity = payloads.pop(rowid)
+            row = _decode_measurement(raw)
             if (row.get('proxy') or '') != proxy:
                 raise ValueError('Сохранённый результат повреждён.')
             if not include_samples:
                 row.pop('samples', None)
             if detail_tokens:
-                row[_DETAIL_ROW] = rowid
+                # Sign from this batch instead of reading the same row again.
+                row[_DETAIL_ROW] = (rowid, self._detail_digest(raw), identity)
             row.update(recommended=-score, country=country, exit_country=observed, country_match=match)
             best.append((row, verdict, bucket, keys, families))
         return best
 
     def _result_matches(self, conn, plan, policy, counts, filter_stats=None, *,
                         now=None, excluded=None, ordered=True, detail_tokens=False, keep_rowids=False,
-                        diagnostics=None, summary_only=False):
+                        diagnostics=None, summary_only=False, defer_samples=False):
         """Classify once, counting across tabs before applying the active view."""
         status = plan.get('status') or {}
         scope, access = self.snapshot_scope(status), self.snapshot_access()
@@ -3661,7 +3675,7 @@ class App:
         # Page tokens for legacy views hash the full payload in this loop.
         # A modern table signs the winners later, against their original bytes.
         omit_samples = summary_only and not search and (by_rowid or not detail_tokens)
-        if omit_samples or search or sql_order or plan['view'] == FRESHNESS_FRESH:
+        if omit_samples or defer_samples or search or sql_order or plan['view'] == FRESHNESS_FRESH:
             value = 'CASE WHEN json_valid(results.payload) THEN results.payload END'
         source = f'SELECT results.proxy, {locator} AS locator, {value} AS payload FROM results '
         if collection and 'endpoint_id' in schema.columns(conn, 'results'):
@@ -3684,7 +3698,14 @@ class App:
         # For short records a second SQLite projection costs more than it saves.
         # Retain the raw bytes to detect invalid UTF-8 even in omitted samples.
         summary = 'NULL'
-        if omit_samples:
+        if defer_samples:
+            summary = "CAST(json_remove(payload,'$.samples') AS BLOB)"
+            if search:
+                # A nonmatching address only needs its key, not another JSON
+                # projection. Python remains the authority for Unicode search.
+                summary = f'CASE WHEN instr(lower(proxy), ?) THEN {summary} END'
+                params.insert(0, search)
+        elif omit_samples:
             summary = ("CASE WHEN length(CAST(payload AS BLOB)) >= 1024 "
                        "THEN CAST(json_remove(payload,'$.samples') AS BLOB) END")
         sql = (f'SELECT CAST(payload AS BLOB), {summary}, {eligibility_sql}, proxy, locator, {identity} '
@@ -3975,26 +3996,37 @@ class App:
         record = json.dumps([proxy, rowid, *identity], separators=(',', ':')).encode()
         return hmac.digest(self._detail_key, context + record + digest, 'sha256').hex()
 
-    def _sign_detail_page(self, conn, plan, cfg, rows):
+    def _page_measurements(self, conn, profile, rowids, tokens):
         """One indexed batch in the same transaction, after filtering and paging."""
-        context = self._detail_context(plan, cfg)
+        marks = ','.join('?' * len(rowids))
+        extra = self._detail_identity_columns(schema.columns(conn, 'results')) if tokens else ''
+        sql = f'SELECT rowid, proxy, payload{extra} FROM results WHERE profile=? AND rowid IN ({marks})'
+        return conn.execute(sql, (profile, *rowids))
+
+    def _finish_detail_page(self, conn, plan, cfg, rows, *, tokens, samples):
+        """Use the same original measurement for matrix attempts and the signed detail token."""
+        context = self._detail_context(plan, cfg) if tokens else None
         pending = {}
         for row in rows:
             handle = row.pop(_DETAIL_ROW)
             if isinstance(handle, bytes):
                 row['detail_token'] = self._detail_token(context, row['proxy'], None, handle)
+            elif isinstance(handle, tuple):
+                row['detail_token'] = self._detail_token(context, row['proxy'], *handle)
             else:
                 pending[handle] = row
         if not pending:
             return
-        marks = ','.join('?' * len(pending))
-        extra = self._detail_identity_columns(schema.columns(conn, 'results'))
-        sql = f'SELECT rowid, proxy, payload{extra} FROM results WHERE profile=? AND rowid IN ({marks})'
-        for rowid, proxy, raw, *identity in conn.execute(sql, (plan['profile'], *pending)):
+        for rowid, proxy, raw, *identity in self._page_measurements(conn, plan['profile'], pending, tokens):
             row = pending.pop(rowid)
             if row.get('proxy') != proxy:
                 raise ValueError('Сохранённый результат повреждён.')
-            row['detail_token'] = self._detail_token(context, proxy, rowid, self._detail_digest(raw), identity)
+            if samples:
+                record = _decode_measurement(raw)
+                if 'samples' in record:
+                    row['samples'] = record['samples']
+            if tokens:
+                row['detail_token'] = self._detail_token(context, proxy, rowid, self._detail_digest(raw), identity)
         if pending:
             raise ValueError('Не удалось прочитать выбранные результаты.')
 

@@ -972,6 +972,9 @@ const messages = {
     'measure.all': 'All attempts',
     'measure.failures': 'Failed attempts',
     'measure.successes': 'Successful attempts',
+    'measure.service': 'Service',
+    'measure.allServices': 'All services',
+    'measure.inspectService': 'View saved attempts for {name}',
     'measure.filter': 'Filter attempts',
     'measure.invalid': 'Excluded {count} invalid, duplicate or transport-only records.',
     'measure.shown': 'Showing {shown} of {total}',
@@ -1248,7 +1251,7 @@ const messages = {
     'results.columns': 'Columns',
     'results.columnsSaved': 'Columns saved',
     'results.matrix': 'Targets matrix',
-    'results.matrixHint': 'Current page. Each cell shows successful attempts / total attempts and median latency for successful attempts.',
+    'results.matrixHint': 'Choose a cell to inspect saved attempts. Each cell shows successes / attempts and median latency for successful attempts on this page.',
     'results.matrixIssues': 'Only failures or missing checks',
     'results.matrixClear': 'Every service passed every recorded attempt on this page.',
     'results.matrixClose': 'Close matrix',
@@ -2990,6 +2993,9 @@ const messages = {
     'measure.all': 'Все попытки',
     'measure.failures': 'Неудачные попытки',
     'measure.successes': 'Успешные попытки',
+    'measure.service': 'Сервис',
+    'measure.allServices': 'Все сервисы',
+    'measure.inspectService': 'Показать сохранённые попытки для сервиса «{name}»',
     'measure.filter': 'Показать попытки',
     'measure.invalid': 'Исключено записей — {count}. Это дубли, повреждённые данные или проверки соединения без ответа сервиса.',
     'measure.shown': 'Показано {shown} из {total}',
@@ -3266,7 +3272,7 @@ const messages = {
     'results.columns': 'Колонки',
     'results.columnsSaved': 'Колонки сохранены',
     'results.matrix': 'Матрица целей',
-    'results.matrixHint': 'Текущая страница. В ячейке показаны успешные попытки из общего числа и медиана задержки успешных ответов.',
+    'results.matrixHint': 'Нажмите на ячейку, чтобы увидеть сохранённые попытки. В ячейке показаны доля успешных попыток и медиана их задержки на текущей странице.',
     'results.matrixIssues': 'Только со сбоями или без замеров',
     'results.matrixClear': 'На этой странице все записанные попытки по каждому сервису успешны.',
     'results.matrixClose': 'Закрыть матрицу',
@@ -8748,7 +8754,7 @@ function setResultsLoading(loading) {
     table.inert = loading;
     table.setAttribute('aria-busy', String(loading));
   }
-  for (const id of ['selection-action-bar', 'copy-page', 'country-distribution-card',
+  for (const id of ['selection-action-bar', 'copy-page', 'matrix-body', 'country-distribution-card',
                     'result-filter-summary', 'result-filter-help', 'result-read-warning', 'fresh-file', 'ranking-tools']) {
     if ($(id)) $(id).inert = loading || !resultData;
   }
@@ -8933,6 +8939,8 @@ function renderAttemptInspector(row) {
   const mode = $('attempt-view'), container = $('attempt-groups');
   const targets = row.detailContext.targets;
   const groups = targets.map(() => []);
+  const context = row.detailContext, service = $('attempt-service');
+  const chosen = Number.isInteger(context.service) && groups[context.service] ? context.service : null;
   const samples = Array.isArray(row.samples) ? row.samples : [];
   const counts = new Map();
   let passed = 0, invalid = row.samples != null && !Array.isArray(row.samples) ? 1 : 0;
@@ -8944,11 +8952,23 @@ function renderAttemptInspector(row) {
       ++invalid;
       return;
     }
+    if (chosen !== null && target !== chosen) return;
     groups[target].push({sample, outcome});
     counts.set(outcome,(counts.get(outcome) || 0) + 1);
     if (sample.ok) ++passed;
   });
-  const total = samples.length - Math.min(samples.length, invalid);
+  service.innerHTML = `<option value="">${esc(t('measure.allServices'))}</option>` + targets.map((target,index) => {
+    const name = target.name || target.url || t('details.targetService',{number:index+1});
+    return `<option value="${index}">${fmt(index+1)} · ${esc(name)}</option>`;
+  }).join('');
+  service.value = chosen === null ? '' : String(chosen);
+  service.disabled = targets.length < 2;
+  service.onchange = () => {
+    context.service = service.value === '' ? null : Number(service.value);
+    context.filter = 'all';
+    renderAttemptInspector(row);
+  };
+  const total = chosen === null ? samples.length - Math.min(samples.length, invalid) : groups[chosen].length;
   const filters = [['all', t('measure.all'), total], ['failed', t('measure.failures'), total-passed],
     ['passed', t('measure.successes'), passed]];
   for (const reason of healthReasons) {
@@ -8963,6 +8983,7 @@ function renderAttemptInspector(row) {
     const selected = row.detailContext.filter = mode.value;
     let shown = 0;
     container.innerHTML = groups.map((group,index) => {
+      if (chosen !== null && index !== chosen) return '';
       const target = targets[index];
       const successful = group.filter(item => item.outcome === 'passed').length;
       const visible = group.filter(({outcome}) => selected === 'all' ||
@@ -9029,6 +9050,7 @@ function renderDetails(row) {
 
   html += renderCheckHistory(row);
   html += `<div class="attempt-filter">
+    <label><span>${esc(t('measure.service'))}</span><select id="attempt-service"></select></label>
     <label><span>${esc(t('measure.filter'))}</span><select id="attempt-view"></select></label>
     <span id="attempt-visible" class="hint" role="status"></span>
   </div>
@@ -9292,6 +9314,11 @@ async function details(summary, focusNote = false, context = null) {
     detailRow = row;
     renderDetails(row);
     openMarkEditor(row);
+    if (Number.isInteger(context.service)) {
+      const field = $('attempt-service');
+      (field.disabled ? $('attempt-view') : field).focus({preventScroll:true});
+      field.scrollIntoView({block:'center'});
+    }
     if (focusNote && row.annotation_versions) {
       $('detail-editor').open = true;
       $('edit-note').focus();
@@ -11596,14 +11623,33 @@ function renderMatrix(data) {
   const issuesOnly = $('matrix-issues')?.checked;
   const totals = targets.map(() => ({passed: 0, count: 0}));
   const lines = [];
-  for (const row of page) {
+  body.onclick = event => {
+    const button = event.target.closest('[data-matrix-row]');
+    if (!button || !body.contains(button) || data !== resultData || resultState.loading) return;
+    const index = Number(button.dataset.matrixRow), service = Number(button.dataset.matrixService);
+    const summary = data.rows?.[index];
+    if (!summary?.detail_token || summary.proxy !== page[index]?.proxy || !targets[service]) return;
+    const {offset:_offset, ...query} = resultQuery();
+    return details(summary,false,{query, targets:targets.slice(), filter:'all', service});
+  };
+  for (const [index,row] of page.entries()) {
+    const summary = data.rows?.[index];
+    const inspect = (service,label,text) => {
+      if (!summary?.detail_token || summary.proxy !== row.proxy) return text;
+      const target = targets[service];
+      const name = target.name || target.url || t('details.targetService',{number:service+1});
+      const title = t('measure.inspectService',{name});
+      const aria = `№${fmt((data.offset || 0)+index+1)} · ${row.proxy} · ${title} · ${label}`;
+      return `<button type="button" class="matrix-inspect" data-matrix-row="${index}" data-matrix-service="${service}"
+        aria-haspopup="dialog" aria-controls="details-dialog" title="${esc(title)}" aria-label="${esc(aria)}">${text}</button>`;
+    };
     const groups = targets.map(() => []);
     for (const cell of row.cells) {
       if (Number.isInteger(cell.target) && groups[cell.target]) groups[cell.target].push(cell);
     }
     if (issuesOnly && groups.every(list => list.length && list.every(c => c.ok))) continue;
     const cells = groups.map((list, i) => {
-      if (!list.length) return '<td class="matrix-cell unknown">—</td>';
+      if (!list.length) return `<td class="matrix-cell unknown">${inspect(i,t(summary?.aborted ? 'targetHealth.skipped_rows' : 'targetHealth.missing_rows'),'—')}</td>`;
       const success = list.filter(c => c.ok);
       totals[i].passed += success.length;
       totals[i].count += list.length;
@@ -11614,7 +11660,7 @@ function renderMatrix(data) {
       const ratio = fmt(success.length) + '/' + fmt(list.length);
       const label = t('details.passedRatio', {passed: fmt(success.length), total: fmt(list.length)});
       const delay = median == null ? '' : ' · ' + ms(fmt(median));
-      return `<td class="matrix-cell ${tone}" title="${esc(label + delay)}">${ratio}${esc(delay)}</td>`;
+      return `<td class="matrix-cell ${tone}" title="${esc(label + delay)}">${inspect(i,label+delay,ratio+esc(delay))}</td>`;
     }).join('');
     const reliability = Number.isFinite(row.reliability) ? Math.round(row.reliability * 100) + '%' : '—';
     lines.push(`<tr><th scope="row" class="matrix-proxy">${esc(row.proxy)}</th>${cells}<td>${esc(reliability)}</td></tr>`);
@@ -12343,7 +12389,11 @@ function setupResultList() {
     if (!resultBusy && resultData?.matrix) renderMatrix(resultData);
   };
   const closeMatrix = $('matrix-close');
-  if (closeMatrix) closeMatrix.onclick = () => $('matrix-panel').classList.add('hidden');
+  if (closeMatrix) closeMatrix.onclick = () => {
+    $('matrix-panel').classList.add('hidden');
+    $('matrix-body').onclick = null;
+    $('matrix-body').textContent = '';
+  };
   if ($('ranking-open')) $('ranking-open').onclick = () => openRanking(resultData);
   setupViewManager();
   const columnsToggle = $('columns-toggle');
