@@ -81,6 +81,8 @@ MAX_SOURCE_REDIRECTS = 20
 MAX_SOURCE_PAGES = 5_000
 #: Addresses ``collect`` buffers before one set-based write and commit.
 COLLECT_WRITE_BATCH = 10_000
+#: Local rows retained while resolving an item limit. Independent of commits.
+LOCAL_ITEM_WINDOW = 256
 SOURCE_REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 SOURCE_METADATA_HOSTS = frozenset({
     'metadata', 'metadata.google.internal', 'metadata.goog', 'metadata.azure.internal',
@@ -1897,49 +1899,85 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                              candidates=db.execute("SELECT count(*) FROM candidates").fetchone()[0]))
 
     local = {}
+    window = []
+    local_active = False
+
+    def close_local(*, rollback=False):
+        nonlocal local_active
+        if local_active:
+            if db.in_transaction:
+                if rollback:
+                    db.execute('ROLLBACK TO collect_local')
+                db.execute('RELEASE collect_local')
+            local_active = False
 
     def flush_local():
-        if not local:
+        nonlocal local_active, count, invalid, blocked
+        if not window and not local:
             return
-        # Do not leave an endpoint without its membership or provenance on
-        # failure, even if an enclosing transaction belongs to the caller.
-        db.execute('SAVEPOINT collect_local')
-        try:
+        # A small memory window is independent of the commit boundary. Keep
+        # the same savepoint through all windows of this local write batch.
+        if not local_active:
+            db.execute('SAVEPOINT collect_local')
+            local_active = True
+        overflow = False
+        if window:
+            remaining = max_items - collection_budget['items']
+            # No lookup is needed when every buffered address could be new.
+            addresses = dict.fromkeys(entry[0] for entry in window)
+            endpoints = {address: schema.endpoint_id(address) for address in addresses}
+            known = set()
+            if len(endpoints) > remaining:
+                ids = list(endpoints.values())
+                size = max(1, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 1)
+                for start in range(0, len(ids), size):
+                    chunk = ids[start:start + size]
+                    marks = ','.join('?' * len(chunk))
+                    known.update(row[0] for row in db.execute(
+                        f'SELECT endpoint_id FROM membership WHERE collection_id=? AND endpoint_id IN ({marks})',
+                        (collection_id, *chunk)))
+            for proxy, line_number, bad, denied, position in window:
+                prior = local.get(proxy)
+                if prior is None:
+                    endpoint = endpoints[proxy]
+                    if endpoint not in known:
+                        if not remaining:
+                            # The report includes the first excess address's
+                            # line, never any lookahead or its timestamps.
+                            count, invalid, blocked = line_number, bad, denied
+                            collection_budget['bytes'] = position
+                            overflow = True
+                            break
+                        remaining -= 1
+                    first = clock()
+                    local[proxy] = endpoint, first, first
+                else:
+                    local[proxy] = prior[0], prior[1], clock()
+            window.clear()
+        if local:
             stamp = clock() if max_items is None else None
-            added = _write_local_candidates(db, local, collection_id, origin, stamp, meta_has_source)
-            if max_items is not None and added > max_items - collection_budget['items']:
-                _collection_budget_error(collection_budget, 'SOURCE_ITEM_BUDGET')
-            db.execute('RELEASE collect_local')
-        except BaseException:
-            if db.in_transaction:
-                db.execute('ROLLBACK TO collect_local')
-                db.execute('RELEASE collect_local')
+            collection_budget['items'] += _write_local_candidates(
+                db, local, collection_id, origin, stamp, meta_has_source)
             local.clear()
-            raise
-        collection_budget['items'] += added
-        local.clear()
+        if overflow:
+            _collection_budget_error(collection_budget, 'SOURCE_ITEM_BUDGET')
 
     def queue_local(proxy):
         nonlocal pending_writes
-        prior = local.get(proxy)
-        remaining = max_items - collection_budget['items'] if max_items is not None else None
-        if prior is None:
-            endpoint = schema.endpoint_id(proxy)
-            # At most 'remaining' distinct addresses can be new. A large
-            # run of existing members near the cap still gets one bulk write.
-            if remaining is not None and len(local) >= remaining and not db.execute(
-                    'SELECT 1 FROM membership WHERE collection_id=? AND endpoint_id=?',
-                    (collection_id, endpoint)).fetchone():
-                flush_local()
-                if collection_budget['items'] >= max_items:
-                    _collection_budget_error(collection_budget, 'SOURCE_ITEM_BUDGET')
-            stamp = clock() if max_items is not None else None
-            local[proxy] = endpoint, stamp, stamp
-        elif max_items is not None:
-            local[proxy] = prior[0], prior[1], clock()
+        if max_items is not None and max_items - collection_budget['items'] < LOCAL_ITEM_WINDOW:
+            window.append((proxy, count, invalid, blocked, collection_budget['bytes']))
+        else:
+            prior = local.get(proxy)
+            if prior is None:
+                stamp = clock() if max_items is not None else None
+                local[proxy] = schema.endpoint_id(proxy), stamp, stamp
+            elif max_items is not None:
+                local[proxy] = prior[0], prior[1], clock()
         pending_writes += 1
         if pending_writes >= COLLECT_WRITE_BATCH:
             commit()
+        elif max_items is not None and (len(local) >= LOCAL_ITEM_WINDOW or len(window) >= LOCAL_ITEM_WINDOW):
+            flush_local()
         return 'accepted'
 
     def queue_candidate(proxy, country=None, source=None, seen=None):
@@ -2081,6 +2119,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
     def commit():
         nonlocal pending_writes
         flush_local()
+        close_local()
         flush()
         db.commit()
         pending_writes = 0
@@ -2100,26 +2139,45 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         count = invalid = blocked = 0
         input_error = None
         try:
-            with Path(path).open(encoding='utf-8', newline='') as handle:
-                for line in handle:
-                    size = len(line.encode('utf-8'))
+            # Validate UTF-8 per line. A broken byte beyond a budget boundary
+            # must not fail the accepted prefix when the text reader buffers ahead.
+            with Path(path).open(encoding='utf-8', errors='surrogateescape', newline='') as handle:
+                for position, line in enumerate(handle):
+                    if window and position % LOCAL_ITEM_WINDOW == 0:
+                        flush_local()
+                    raw = None if line.isascii() else line.encode('utf-8', errors='surrogateescape')
+                    size = len(line) if raw is None else len(raw)
+                    if window and max_bytes is not None and size > max_bytes - collection_budget['bytes']:
+                        flush_local()
                     _collection_body_budget(collection_budget, size)
+                    if raw is not None:
+                        try:
+                            raw.decode('utf-8')
+                        except UnicodeDecodeError:
+                            if window:
+                                flush_local()
+                            raise
                     if not line.strip() or line.lstrip().startswith('#'):
                         continue
-                    if size > line_limit:
-                        raise SourceFetchError('SOURCE_LINE_TOO_LARGE')
-                    if count >= max_source_candidates:
-                        raise SourceFetchError('SOURCE_CANDIDATE_LIMIT')
+                    if size > line_limit or count >= max_source_candidates:
+                        if window:
+                            flush_local()
+                        raise SourceFetchError('SOURCE_LINE_TOO_LARGE' if size > line_limit else 'SOURCE_CANDIDATE_LIMIT')
                     count += 1
                     outcome = (add_detected(line, source='local', public_only=not allow_private_endpoints)
                                if detect_protocols else add(line, source='local',
                                                             public_only=not allow_private_endpoints))
                     invalid += outcome == 'invalid'
                     blocked += outcome == 'blocked'
+            flush_local()
         except SourceFetchError as exc:
             if exc.code not in COLLECT_BUDGET_ERRORS:
+                close_local(rollback=True)
                 raise
             input_error = exc.code
+        except BaseException:
+            close_local(rollback=True)
+            raise
         reports.append(dict(input=f'local-input-{input_index}', rows=count, invalid=invalid,
                             blocked=blocked, complete=input_error is None, error=input_error))
         total_rows += count

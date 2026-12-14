@@ -48,6 +48,10 @@ class LocalBatchTests(unittest.IsolatedAsyncioTestCase):
     def members(self, collection=None):
         return [r[0] for r in p.collection_candidates(self.conn, collection or self.group)]
 
+    def snapshot(self):
+        tables = ('endpoints', 'candidates', 'membership', 'candidate_seen', 'membership_source', 'candidate_meta')
+        return [sorted(tuple(row) for row in self.conn.execute(f'SELECT * FROM {name}')) for name in tables]
+
     async def test_normalized_duplicates_preserve_first_source_and_membership_on_repeat(self):
         fixture.mark_seen(self.conn, (A, 'previous'))
         fixture.add_candidate(self.conn, D)
@@ -155,26 +159,77 @@ class LocalBatchTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.members(), [A, 'http://192.0.2.2:8080'])
 
     async def test_batch_is_atomic_across_tables_and_preserves_surrounding_writes(self):
-        tables = ('endpoints','candidates','membership','candidate_seen','membership_source','candidate_meta')
-
-        def snapshot():
-            return [sorted(tuple(row) for row in self.conn.execute(f'SELECT * FROM {name}')) for name in tables]
-
         await self.collect(A)
         self.conn.execute("""CREATE TRIGGER reject_source BEFORE INSERT ON membership_source
                              WHEN NEW.source_id='local'
                              BEGIN SELECT RAISE(ABORT,'local source write failed'); END""")
         self.conn.execute('BEGIN')
         other = db.create_collection(self.conn, 'Unrelated')
-        before = snapshot()
+        before = self.snapshot()
         with self.assertRaisesRegex(sqlite3.IntegrityError, 'local source write failed'):
             await self.collect(f'{B}\n{C}\n')
         self.assertTrue(self.conn.in_transaction)
-        self.assertEqual(snapshot(), before)
+        self.assertEqual(self.snapshot(), before)
         self.assertTrue(db.get_collection(self.conn, other))
         self.conn.execute('DROP TRIGGER reject_source')
         self.conn.commit()
         self.assertEqual((await self.collect(f'{B}\n{C}\n'))['budget']['items'], 2)
+
+    async def test_one_slot_refill_reads_membership_in_batches_and_stops_before_later_duplicates(self):
+        known = [f'http://192.0.2.1:{10000 + i}' for i in range(1000)]
+        await self.collect('\n'.join(known + [B]))
+        prefix = '\r\n'.join(known + [A, '192.0.2.1:08080', 'bad', BLOCKED, D]) + '\r\n'
+        tail = f'{B}\r\n{known[0]}\r\nnot counted\r\n'
+        reads = []
+
+        def trace(sql):
+            if sql.lstrip().upper().startswith(('SELECT', 'WITH')) and 'membership' in sql.lower():
+                reads.append(sql[:80])
+
+        self.conn.set_trace_callback(trace)
+        try:
+            data = await self.collect(prefix + tail, max_items=1, max_bytes=len((prefix + tail).encode()) - 1,
+                                      now=count(200).__next__)
+        finally:
+            self.conn.set_trace_callback(None)
+        self.assertEqual(data['sources'], [report(1, 1005, invalid=1, blocked=1, error='SOURCE_ITEM_BUDGET')])
+        self.assertEqual(data['budget']['items'], 1)
+        self.assertEqual(data['budget']['bytes'], len(prefix.encode()))
+        self.assertEqual(data['budget']['exhausted'], ['SOURCE_ITEM_BUDGET'])
+        self.assertEqual(self.members(), sorted(known + [A, B]))
+        seen = dict(self.conn.execute("SELECT endpoint_id,last_seen_at FROM membership_source WHERE source_id='local'"))
+        self.assertEqual(seen[db.endpoint_id(B)], 100)
+        self.assertLess(seen[db.endpoint_id(known[0])], seen[db.endpoint_id(known[-1])])
+        self.assertLess(len(reads), 32)
+
+    async def test_byte_limit_precedes_expansion_of_the_line_that_would_exceed_the_item_cap(self):
+        await self.collect(B)
+        prefix = f'{B}\r\n192.0.2.1:8080\r\n'
+        size = len(prefix.encode())
+        too_short = await self.collect(prefix, detect_protocols=True, max_items=1, max_bytes=size - 1)
+        self.assertEqual(too_short['sources'], [report(1, 1, error='SOURCE_BYTE_BUDGET')])
+        self.assertEqual(too_short['budget']['exhausted'], ['SOURCE_BYTE_BUDGET'])
+        self.assertEqual(self.members(), [B])
+        fits = await self.collect(prefix + 'bad\r\n', detect_protocols=True, max_items=1, max_bytes=size)
+        self.assertEqual(fits['sources'], [report(1, 2, error='SOURCE_ITEM_BUDGET')])
+        self.assertEqual(fits['budget']['exhausted'], ['SOURCE_ITEM_BUDGET'])
+        self.assertEqual(fits['budget']['bytes'], size)
+        self.assertEqual(self.members(), [A, B])
+
+    async def test_late_sql_failure_rolls_back_earlier_windows_in_the_same_local_batch(self):
+        known = [f'http://192.0.2.1:{10000 + i}' for i in range(700)]
+        await self.collect('\n'.join(known))
+        before = self.snapshot()
+        self.now = 200
+        self.conn.execute("""
+            CREATE TEMP TRIGGER reject_late BEFORE INSERT ON membership_source
+            WHEN (SELECT count(*) FROM membership_source WHERE last_seen_at=200) >= 600
+            BEGIN SELECT RAISE(ABORT, 'late local write failed'); END
+        """)
+        with self.assertRaisesRegex(sqlite3.IntegrityError, 'late local write failed'):
+            await self.collect('\n'.join([A] + known), max_items=1)
+        self.assertFalse(self.conn.in_transaction)
+        self.assertEqual(self.snapshot(), before)
 
     async def test_sql_writes_are_batched_and_a_local_file_needs_no_client(self):
         rows = [f'192.0.2.1:{2000+i}' for i in range(600)]
@@ -202,3 +257,30 @@ class LocalBatchTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(exact.match(B))
         self.assertEqual(p.Denylist.from_text('192.0.2.1').match(A), 'ip')
         self.assertEqual(p.Denylist.from_text('2001:db8::/32').match(C), 'cidr')
+
+    async def test_unreadable_tail_cannot_override_an_earlier_item_limit(self):
+        path = self.home / 'tail.txt'
+        prefix = b'192.0.2.1:8080\n192.0.2.2:8080\n'
+        for padding in (b'', b'# comment\n' * 2000):
+            path.write_bytes(prefix + padding + b'\xff')
+            cap = 0 if self.members() else 1
+            result = await p.collect(self.conn, [], [path], max_items=cap, collection_id=self.group,
+                                     allow_private_endpoints=True, quiet=True)
+            self.assertEqual(result['sources'], [report(1, 2, error='SOURCE_ITEM_BUDGET')])
+            self.assertEqual(result['budget']['bytes'], len(prefix))
+            self.assertEqual(self.members(), [A])
+        path.write_bytes(b'\xff\n' + prefix)
+        with self.assertRaises(UnicodeDecodeError):
+            await p.collect(self.conn, [], [path], max_items=1, collection_id=self.group,
+                            allow_private_endpoints=True, quiet=True)
+        self.assertEqual(self.members(), [A])
+
+    async def test_byte_budget_stops_before_an_unreadable_line(self):
+        body = b'192.0.2.1:8080\r\n'
+        path = self.home / 'bad-tail.txt'
+        path.write_bytes(body + b'\xff\r\n')
+        data = await p.collect(self.conn, [], [path], max_bytes=len(body), max_items=2,
+                               collection_id=self.group, allow_private_endpoints=True, quiet=True)
+        self.assertEqual(data['sources'], [report(1, 1, error='SOURCE_BYTE_BUDGET')])
+        self.assertEqual(data['budget']['bytes'], len(body))
+        self.assertEqual(self.members(), [A])
