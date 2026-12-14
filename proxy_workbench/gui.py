@@ -2351,10 +2351,12 @@ class App:
         schema uses: this is not a second definition of a collection.
         """
         items = []
-        for identifier, name, kind, archived_at in conn.execute(
-                'SELECT id, name, kind, archived_at FROM collections ORDER BY kind, name'):
+        for identifier, name, kind, archived_at, members in conn.execute(
+                'SELECT c.id, c.name, c.kind, c.archived_at, COUNT(m.endpoint_id) '
+                'FROM collections c LEFT JOIN membership m ON m.collection_id = c.id '
+                'GROUP BY c.id ORDER BY c.kind, c.name'):
             items.append(dict(id=identifier, name=name, kind=kind, archived=bool(archived_at),
-                              members=len(self.collection_member_rows(conn, identifier))))
+                              members=members))
         items.sort(key=lambda item: (item['archived'], item['kind'], item['name']))
         return items
 
@@ -2398,21 +2400,65 @@ class App:
         return wanted
 
     def collection_members(self, payload):
-        """Members of one collection, with the collections each address is in."""
+        """Page the addresses first, then attach every collection of each address.
+
+        A caller without page options still gets the complete legacy response.
+        Counts and the requested page use the same read-only SQLite snapshot.
+        """
         payload = payload or {}
+        paged = any(key in payload for key in ('limit', 'offset', 'q', 'overlap'))
+        query = payload.get('q', '')
+        if not isinstance(query, str) or len(query.strip()) > 128:
+            raise ValueError('Поиск по адресам ограничен 128 символами.')
+        query = query.strip()
+        overlap = payload.get('overlap', 'all')
+        if overlap not in ('all', 'shared', 'unique'):
+            raise ValueError('Допустимые значения overlap — all, shared, unique.')
+        limit, offset = payload.get('limit', PAGE_SIZE), payload.get('offset', 0)
+        if not all(re.fullmatch(r'[0-9]+', str(value)) for value in (limit, offset)):
+            raise ValueError('Размер страницы и смещение должны быть целыми неотрицательными числами.')
+        limit, offset = int(limit), int(offset)
+        if not 1 <= limit <= PAGE_SIZE_MAX:
+            raise ValueError(f'Размер страницы должен быть от 1 до {PAGE_SIZE_MAX}.')
         conn = self.read_connection()
         if conn is None:
             raise ValueError('Локальная база ещё не создана. Сначала соберите адреса.')
         try:
             wanted = self.require_collection(conn, payload.get('collection'))
-            rows = [{'proxy': canonical, 'origin': origin, 'added_at': added_at,
-                     'collections': [row[0] for row in conn.execute(
-                         'SELECT collection_id FROM membership WHERE endpoint_id = ? '
-                         'ORDER BY collection_id', (endpoint,))]}
-                    for endpoint, canonical, origin, added_at
-                    in self.collection_member_rows(conn, wanted)]
+            scope = (' FROM membership m JOIN endpoints e ON e.id = m.endpoint_id '
+                     'WHERE m.collection_id = ?')
+            params = [wanted]
+            if query:
+                # Canonical addresses are ASCII. instr treats '%' and '_' literally.
+                scope += ' AND instr(lower(e.canonical), lower(?)) > 0'
+                params.append(query)
+            if overlap != 'all':
+                scope += ' AND ' if overlap == 'shared' else ' AND NOT '
+                scope += ('EXISTS (SELECT 1 FROM membership x WHERE x.endpoint_id = m.endpoint_id '
+                          'AND x.collection_id <> m.collection_id)')
+            if paged:
+                total = conn.execute('SELECT COUNT(*) FROM membership WHERE collection_id = ?',
+                                     (wanted,)).fetchone()[0]
+                matched = total
+                if query or overlap != 'all':
+                    matched = conn.execute('SELECT COUNT(*)' + scope, params).fetchone()[0]
+                if offset >= matched:
+                    offset = max(0, matched - 1) // limit * limit
+            sql = ('WITH page AS (SELECT e.id, e.canonical, m.origin, m.added_at' + scope +
+                   ' ORDER BY e.canonical LIMIT ? OFFSET ?) '
+                   'SELECT p.canonical, p.origin, p.added_at, x.collection_id FROM page p '
+                   'JOIN membership x ON x.endpoint_id = p.id ORDER BY p.canonical, x.collection_id')
+            rows = []
+            for canonical, origin, added_at, collection in conn.execute(
+                    sql, (*params, limit if paged else -1, offset)):
+                if not rows or rows[-1]['proxy'] != canonical:
+                    rows.append(dict(proxy=canonical, origin=origin, added_at=added_at, collections=[]))
+                rows[-1]['collections'].append(collection)
         finally:
             conn.close()
+        if paged:
+            return dict(collection=wanted, members=rows, total=total, matched=matched,
+                        offset=offset, limit=limit)
         return dict(collection=wanted, members=rows, total=len(rows))
 
     def create_collection(self, payload):
@@ -2471,9 +2517,11 @@ class App:
                 conn.commit()
             except (schema.DbError, sqlite3.Error) as exc:
                 raise ValueError(f'Не удалось изменить коллекцию: {exc}') from None
-        return dict(collection=wanted, added=added, already=known, rejected=rejected[:20],
-                    rejected_total=len(rejected), dropped=dropped,
-                    members=self.collection_members({'collection': wanted}))
+        body = dict(collection=wanted, added=added, already=known, rejected=rejected[:20],
+                    rejected_total=len(rejected), dropped=dropped)
+        if payload.get('include_members') is not False:
+            body['members'] = self.collection_members({'collection': wanted})
+        return body
 
     def remove_collection_member(self, payload):
         """Drop one address from one collection; every other list keeps it."""
@@ -2493,8 +2541,10 @@ class App:
                 raise ValueError(f'Не удалось изменить коллекцию: {exc}') from None
         if not removed:
             raise ValueError(f'Адреса {canonical} нет в коллекции {wanted}.')
-        return dict(collection=wanted, removed=1, proxy=canonical,
-                    members=self.collection_members({'collection': wanted}))
+        body = dict(collection=wanted, removed=1, proxy=canonical)
+        if payload.get('include_members') is not False:
+            body['members'] = self.collection_members({'collection': wanted})
+        return body
 
     def writable_connection(self):
         """A writing connection under the data lock; never used by a read path.
@@ -4284,7 +4334,8 @@ class App:
             except importer.ImportProblem as exc:
                 raise ValueError(str(exc)) from None
         body = report.to_dict()
-        body['members'] = self.collection_members({'collection': plan.collection_id})
+        if payload.get('include_members') is not False:
+            body['members'] = self.collection_members({'collection': plan.collection_id})
         return body
 
     def busy_collection(self, collection_id):
@@ -5620,8 +5671,11 @@ class Handler(BaseHTTPRequestHandler):
             if path.path == '/api/collections':
                 return self.respond(200, self.app.collections(query))
             if path.path == '/api/collections/members':
+                options = parse_qs(path.query, keep_blank_values=True)
+                if any(len(options.get(key, ())) > 1 for key in ('limit', 'offset', 'q', 'overlap')):
+                    raise ValueError('Укажите каждый параметр страницы только один раз.')
                 return self.respond(200, self.app.collection_members(
-                    {'collection': query.get('collection', [''])[0]}))
+                    {key: values[0] for key, values in options.items()}))
             if path.path == '/api/service-catalog':
                 return self.respond(200, self.app.catalog(query))
             if path.path == '/api/service-catalog/set':

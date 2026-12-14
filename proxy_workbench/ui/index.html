@@ -1649,12 +1649,42 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
 
         <details class="advanced-accordion" id="collection-members-box">
           <summary data-i18n="col.membersTitle">Addresses of the selected collection</summary>
+          <label>
+            <span data-i18n="col.browse">Collection to view and edit</span>
+            <select id="collection-browse">
+              <option value="" data-i18n="col.chooseList">Select a collection</option>
+            </select>
+          </label>
           <p class="hint" data-i18n="col.membersHint">One address per line: host:port or protocol://host:port. Addresses are added to this collection only; removing one keeps it in every other list it belongs to.</p>
-          <textarea id="collection-input" rows="4" spellcheck="false" placeholder="198.51.100.7:8080&#10;socks5://198.51.100.8:1080" class="mono-textarea"></textarea>
+          <textarea id="collection-input" disabled data-i18n-aria-label="col.add" aria-label="Add addresses" rows="4" spellcheck="false" placeholder="198.51.100.7:8080&#10;socks5://198.51.100.8:1080" class="mono-textarea"></textarea>
           <div class="button-row">
             <button type="button" class="button light" id="collection-add" data-i18n="col.add">Add addresses</button>
           </div>
           <div class="catalog-preview" id="collection-add-result"></div>
+          <div class="field-grid">
+            <label>
+              <span data-i18n="col.search">Find an address or port</span>
+              <input type="search" id="collection-search" autocomplete="off" maxlength="128" spellcheck="false">
+            </label>
+            <label>
+              <span data-i18n="col.overlap">List membership</span>
+              <select id="collection-overlap">
+                <option value="all" data-i18n="col.any">All addresses</option>
+                <option value="shared" data-i18n="col.shared">Also in other collections</option>
+                <option value="unique" data-i18n="col.unique">Only in this collection</option>
+              </select>
+            </label>
+            <div class="align-end">
+              <button type="button" class="button light" id="collection-reset" data-i18n="col.reset">Clear filters</button>
+            </div>
+          </div>
+          <div class="button-row">
+            <button type="button" class="button chip" id="collection-first" data-i18n="col.first" disabled>First</button>
+            <button type="button" class="button chip" id="collection-prev" data-i18n="col.prev" disabled>Previous</button>
+            <span class="hint" id="collection-page" role="status"></span>
+            <button type="button" class="button chip" id="collection-next" data-i18n="col.next" disabled>Next</button>
+            <button type="button" class="button chip" id="collection-last" data-i18n="col.last" disabled>Last</button>
+          </div>
           <div class="collection-members" id="collection-members"></div>
         </details>
       </section>

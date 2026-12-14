@@ -600,6 +600,21 @@ const messages = {
     'col.removed': 'Removed from {name}. It stays in every other list it belongs to.',
     'col.removeFailed': 'The address was not removed',
     'col.membersEmpty': 'This collection has no addresses yet.',
+    'col.browse': 'Collection to view and edit',
+    'col.chooseList': 'Select a collection',
+    'col.search': 'Find an address or port',
+    'col.overlap': 'List membership',
+    'col.any': 'All addresses',
+    'col.shared': 'Also in other collections',
+    'col.unique': 'Only in this collection',
+    'col.reset': 'Clear filters',
+    'col.first': 'First',
+    'col.prev': 'Previous',
+    'col.next': 'Next',
+    'col.last': 'Last',
+    'col.range': '{start}–{end} of {matched} matches · {total} in the collection',
+    'col.noMatches': 'No addresses match these filters.',
+    'col.alsoIn': 'Also in {names}',
     'col.membersShown': 'Showing {shown} of {total} addresses.',
     'col.loadFailed': 'The collections could not be read',
     'col.noDatabase': 'The local database does not exist yet: run a collection first.',
@@ -2009,6 +2024,21 @@ const messages = {
     'col.removed': 'Убрано из «{name}». В других списках адрес остался.',
     'col.removeFailed': 'Адрес не убран',
     'col.membersEmpty': 'В этой коллекции пока нет адресов.',
+    'col.browse': 'Коллекция для просмотра и редактирования',
+    'col.chooseList': 'Выберите коллекцию',
+    'col.search': 'Поиск по адресу или порту',
+    'col.overlap': 'Вхождение в списки',
+    'col.any': 'Все адреса',
+    'col.shared': 'Есть в других коллекциях',
+    'col.unique': 'Только в этой коллекции',
+    'col.reset': 'Сбросить фильтры',
+    'col.first': 'В начало',
+    'col.prev': 'Назад',
+    'col.next': 'Далее',
+    'col.last': 'В конец',
+    'col.range': '{start}–{end} из {matched} найденных · всего в коллекции {total}',
+    'col.noMatches': 'Нет адресов, подходящих под эти фильтры.',
+    'col.alsoIn': 'Также в списках «{names}»',
     'col.membersShown': 'Показано {shown} из {total} адресов.',
     'col.loadFailed': 'Коллекции не прочитаны',
     'col.noDatabase': 'Локальной базы ещё нет: сначала выполните сбор адресов.',
@@ -9048,11 +9078,18 @@ function setupCatalogListeners() {
 // one never shows another and nothing is copied between them.  The scope of the
 // check is a saved setting; the results view filter is a view control, like the
 // other filters of the table.
-const collectionsState = {items: [], selected: '', detailId: null, memberLimit: 50};
+const collectionsState = {items: [], selected: '', detailId: null, memberLimit: 50,
+  request: 0, listRequest: 0, timer: null, offset: 0, matched: 0, drafts: new Map()};
+
+function collectionSize(count) {
+  const forms = {ru: {one: 'адрес', few: 'адреса'}, uk: {one: 'адреса', few: 'адреси'}, en: {one: 'address'}};
+  const noun = forms[lang]?.[new Intl.PluralRules(lang).select(count)] || t('col.members');
+  return fmt(count) + ' ' + noun;
+}
 
 function collectionLabel(item) {
   const kind = item.kind === 'public' ? t('col.public') : t('col.private');
-  return `${item.name} · ${kind} · ${fmt(item.members || 0)} ${t('col.members')}`;
+  return `${item.name} · ${kind} · ${collectionSize(item.members || 0)}`;
 }
 
 function fillCollectionSelect(selectId, items, selection) {
@@ -9098,7 +9135,7 @@ function renderCollectionScope(selection) {
   updateCollectionNote();
 }
 
-function renderCollections(view) {
+function renderCollections(view, memberId = collectionsState.detailId) {
   collectionsState.items = view.collections || [];
   collectionsState.selected = view.selected || '';
   renderCollectionScope();
@@ -9120,11 +9157,11 @@ function renderCollections(view) {
             ${item.archived ? `<span class="badge warn">${esc(t('col.archived'))}</span>` : ''}
           </div>
           <div class="catalog-cell catalog-cell-data">
-            <span class="badge ${item.members ? 'pass' : 'subtle'}">${fmt(item.members || 0)} ${esc(t('col.members'))}</span>
+            <span class="badge ${item.members ? 'pass' : 'subtle'}">${esc(collectionSize(item.members || 0))}</span>
           </div>
           <div class="catalog-cell catalog-cell-choice">
             <div class="catalog-actions">
-              <button class="button chip" data-collection-members="${esc(item.id)}">${esc(t('col.membersTitle'))}</button>
+              <button class="button chip" data-collection-members="${esc(item.id)}" ${item.archived ? 'disabled' : ''}>${esc(t('col.membersTitle'))}</button>
               <button class="button chip" data-collection-use="${esc(item.id)}" ${item.archived ? 'disabled' : ''}>${esc(t('col.use'))}</button>
             </div>
           </div>
@@ -9141,13 +9178,22 @@ function renderCollections(view) {
       };
     });
   }
-  if (collectionsState.detailId) loadCollectionMembers(collectionsState.detailId);
+  const active = collectionsState.items.filter(item => !item.archived);
+  const target = memberId || $('collection-scope')?.value || '';
+  const shown = active.some(item => item.id === target) ? target : '';
+  fillCollectionSelect('collection-browse', active, shown);
+  if (memberId || collectionsState.detailId || $('collection-members-box')?.open) loadCollectionMembers(shown);
 }
 
-async function loadCollections() {
+async function loadCollections(memberId) {
+  const request = ++collectionsState.listRequest;
+  const opened = collectionsState.detailId;
   try {
     const view = await api('/api/collections');
-    renderCollections(view);
+    if (request !== collectionsState.listRequest) return;
+    const show = opened === collectionsState.detailId ? memberId : undefined;
+    renderCollections(view, show);
+    if (show && $('collection-members-box')) $('collection-members-box').open = true;
     // The import card offers the same lists, so a file can be aimed at the
     // user's own list without leaving the page.
     if (typeof fillSelect === 'function') {
@@ -9158,6 +9204,7 @@ async function loadCollections() {
       });
     }
   } catch (error) {
+    if (request !== collectionsState.listRequest) return;
     const list = $('collection-list');
     if (list) list.innerHTML = `<p class="hint">${esc(error.message)}</p>`;
   }
@@ -9167,47 +9214,101 @@ function useCollection(id) {
   const select = $('collection-scope');
   if (!select) return;
   select.value = id;
-  renderCollections({collections: collectionsState.items, selected: id});
-  loadCollectionMembers(id);
+  collectionsState.selected = id;
+  updateCollectionNote();
   const item = collectionsState.items.find(entry => entry.id === id);
   toast(t('col.scopeSet', {name: item ? item.name : id}));
 }
 
-async function loadCollectionMembers(collectionId) {
+function setCollectionBusy(busy) {
+  const box = $('collection-members');
+  if (box) box.setAttribute?.('aria-busy', String(busy));
+  for (const id of ['first', 'prev', 'next', 'last']) {
+    const button = $('collection-' + id);
+    if (button) button.disabled = busy || (['first', 'prev'].includes(id)
+      ? !collectionsState.offset : collectionsState.offset + collectionsState.memberLimit >= collectionsState.matched);
+  }
+}
+
+async function loadCollectionMembers(collectionId, at = collectionsState.offset) {
   const box = $('collection-members');
   if (!box) return;
-  collectionsState.detailId = collectionId;
+  const page = $('collection-page');
+  const search = $('collection-search');
+  const overlap = $('collection-overlap');
+  const browse = $('collection-browse');
+  const request = ++collectionsState.request;
+  clearTimeout(collectionsState.timer);
+  if (collectionsState.detailId !== collectionId) {
+    // An unsent paste belongs to its own list, even if a different list is opened.
+    const input = $('collection-input');
+    const {detailId, drafts} = collectionsState;
+    if (input && detailId && input.value) drafts.set(detailId, input.value);
+    if (input && detailId) input.value = drafts.get(collectionId) || '';
+    drafts.delete(collectionId);
+    if (search) search.value = '';
+    if (overlap) overlap.value = 'all';
+    if ($('collection-add-result')) $('collection-add-result').textContent = '';
+    collectionsState.detailId = collectionId;
+    at = 0;
+  }
+  if (browse) browse.value = collectionId || '';
+  if ($('collection-input')) $('collection-input').disabled = !collectionId;
+  if (page) page.textContent = collectionId ? '…' : t('col.chooseList');
+  box.innerHTML = '';
+  collectionsState.matched = 0;
+  collectionsState.offset = 0;
+  setCollectionBusy(Boolean(collectionId));
+  if (!collectionId) return;
+  const params = new URLSearchParams({
+    collection: collectionId, offset: Math.max(0, at), limit: collectionsState.memberLimit,
+    q: search?.value.trim() || '', overlap: overlap?.value || 'all'
+  });
   try {
-    const view = await api('/api/collections/members?collection=' + encodeURIComponent(collectionId));
-    const shown = (view.members || []).slice(0, collectionsState.memberLimit);
-    box.innerHTML = shown.length ? `
-      <div class="collection-members-head">
-        <span class="hint">${esc(t('col.membersShown', {shown: fmt(shown.length), total: fmt(view.total || 0)}))}</span>
-      </div>
-      ${shown.map(item => `<div class="collection-member">
+    const view = await api('/api/collections/members?' + params);
+    if (request !== collectionsState.request) return;
+    const shown = view.members || [];
+    collectionsState.offset = view.offset;
+    collectionsState.matched = view.matched;
+    if (page) page.textContent = t('col.range', {
+      start: fmt(shown.length ? view.offset + 1 : 0), end: fmt(view.offset + shown.length),
+      matched: fmt(view.matched), total: fmt(view.total)
+    });
+    const names = new Map(collectionsState.items.map(item => [item.id, item.name]));
+    box.innerHTML = shown.length ? shown.map((item, index) => {
+      const others = (item.collections || []).filter(id => id !== collectionId)
+        .map(id => names.get(id) || id).join(', ');
+      return `<div class="collection-member">
         <code>${esc(item.proxy)}</code>
         <span class="badge subtle">${esc(item.origin)}</span>
-        <span class="text-muted">${esc((item.collections || []).join(', '))}</span>
-        <button class="button text chip" data-collection-remove="${esc(collectionId)}|${esc(item.proxy)}">${esc(t('col.remove'))}</button>
-      </div>`).join('')}` : `<p class="hint">${esc(t('col.membersEmpty'))}</p>`;
+        <span class="text-muted">${esc(others ? t('col.alsoIn', {names: others}) : t('col.unique'))}</span>
+        <button type="button" class="button text chip" data-collection-remove="${index}">${esc(t('col.remove'))}</button>
+      </div>`;
+    }).join('') : `<p class="hint">${esc(t(view.total ? 'col.noMatches' : 'col.membersEmpty'))}</p>`;
+    box.scrollTop = 0;
     box.querySelectorAll('[data-collection-remove]').forEach(button => {
-      button.onclick = () => {
-        const [id, proxy] = button.dataset.collectionRemove.split('|');
-        removeCollectionMember(id, proxy);
+      button.onclick = async () => {
+        if (request !== collectionsState.request) return;
+        button.disabled = true;
+        await removeCollectionMember(collectionId, shown[button.dataset.collectionRemove].proxy);
+        button.disabled = false;
       };
     });
   } catch (error) {
+    if (request !== collectionsState.request) return;
+    if (page) page.textContent = t('col.loadFailed');
     box.innerHTML = `<p class="catalog-err">${esc(error.message)}</p>`;
+  } finally {
+    if (request === collectionsState.request) setCollectionBusy(false);
   }
 }
 
 async function removeCollectionMember(collectionId, proxy) {
   try {
-    const view = await api('/api/collections/member-remove', {collection: collectionId, proxy});
+    await api('/api/collections/member-remove', {collection: collectionId, proxy, include_members: false});
     const item = collectionsState.items.find(entry => entry.id === collectionId);
     toast(t('col.removed', {name: item ? item.name : collectionId}));
     await loadCollections();
-    await loadCollectionMembers(collectionId);
   } catch (error) {
     toast(t('col.removeFailed') + ': ' + error.message, true);
   }
@@ -9218,10 +9319,40 @@ function setupCollectionListeners() {
   if (refresh) refresh.onclick = () => loadCollections();
 
   const scope = $('collection-scope');
-  if (scope) {
-    scope.onchange = () => {
-      updateCollectionNote();
-      loadCollectionMembers(scope.value);
+  if (scope) scope.onchange = updateCollectionNote;
+  const browse = $('collection-browse');
+  if (browse) browse.onchange = () => loadCollectionMembers(browse.value);
+  const panel = $('collection-members-box');
+  if (panel) panel.ontoggle = () => {
+    if (panel.open && collectionsState.detailId === null) {
+      return loadCollectionMembers(browse?.value || scope?.value || '');
+    }
+  };
+  const search = $('collection-search');
+  const overlap = $('collection-overlap');
+  const reset = $('collection-reset');
+  const restart = () => loadCollectionMembers(collectionsState.detailId, 0);
+  if (search) search.oninput = () => {
+    clearTimeout(collectionsState.timer);
+    ++collectionsState.request;
+    setCollectionBusy(true);
+    collectionsState.timer = setTimeout(restart, 200);
+  };
+  if (overlap) overlap.onchange = restart;
+  if (reset) reset.onclick = () => {
+    if (search) search.value = '';
+    if (overlap) overlap.value = 'all';
+    return restart();
+  };
+  for (const id of ['first', 'prev', 'next', 'last']) {
+    const button = $('collection-' + id);
+    if (!button) continue;
+    button.onclick = () => {
+      const {detailId, memberLimit, offset, matched} = collectionsState;
+      if (button.disabled || !detailId) return;
+      const last = Math.floor(Math.max(0, matched - 1) / memberLimit) * memberLimit;
+      const at = {first: 0, prev: offset - memberLimit, next: offset + memberLimit, last};
+      return loadCollectionMembers(detailId, at[id]);
     };
   }
 
@@ -9231,14 +9362,17 @@ function setupCollectionListeners() {
       const input = $('collection-name');
       const name = input ? input.value.trim() : '';
       if (!name) { toast(t('col.createFailed') + ': ' + t('col.newName'), true); return; }
+      const previous = collectionsState.detailId;
+      create.disabled = true;
       try {
         const view = await api('/api/collections', {name});
-        if (input) input.value = '';
+        if (input && input.value.trim() === name) input.value = '';
         toast(t('col.created', {name: view.name || name}));
-        await loadCollections();
-        useCollection(view.collection);
+        await loadCollections(previous === collectionsState.detailId ? view.collection : undefined);
       } catch (error) {
         toast(t('col.createFailed') + ': ' + error.message, true);
+      } finally {
+        create.disabled = false;
       }
     };
   }
@@ -9246,22 +9380,24 @@ function setupCollectionListeners() {
   const add = $('collection-add');
   if (add) {
     add.onclick = async () => {
-      const scopeNode = $('collection-scope');
+      const target = $('collection-browse')?.value;
       const input = $('collection-input');
       const result = $('collection-add-result');
-      if (!scopeNode || !scopeNode.value) { toast(t('col.scopeUnknown'), true); return; }
+      if (!target || target !== collectionsState.detailId) { toast(t('col.chooseList'), true); return; }
+      const text = input?.value || '';
       add.disabled = true;
       try {
         const view = await api('/api/collections/members',
-          {collection: scopeNode.value, proxies: input ? input.value : ''});
-        if (input) input.value = '';
-        if (result) result.innerHTML = `<p class="hint">${esc(t('col.added', {
+          {collection: target, proxies: text, include_members: false});
+        const current = target === collectionsState.detailId;
+        if (current && input && input.value === text) input.value = '';
+        if (!current && collectionsState.drafts.get(target) === text) collectionsState.drafts.delete(target);
+        if (current && result) result.innerHTML = `<p class="hint">${esc(t('col.added', {
           added: fmt(view.added || 0), known: fmt(view.already || 0), rejected: fmt(view.rejected_total || 0)}))}${
           view.dropped ? ` ${esc(t('col.dropped', {count: fmt(view.dropped)}))}` : ''}</p>`;
         await loadCollections();
-        await loadCollectionMembers(scopeNode.value);
       } catch (error) {
-        if (result) result.innerHTML = `<p class="catalog-err">${esc(error.message)}</p>`;
+        if (result && target === collectionsState.detailId) result.innerHTML = `<p class="catalog-err">${esc(error.message)}</p>`;
         toast(t('col.addFailed') + ': ' + error.message, true);
       } finally {
         add.disabled = false;
@@ -9881,7 +10017,7 @@ async function runImportCommit() {
   setImportBusy(true);
   try {
     const report = await api('/api/import/commit', {
-      batch_id: plan.batch_id, allow_partial: true
+      batch_id: plan.batch_id, allow_partial: true, include_members: false
     });
     const reportBox = $('import-report');
     if (reportBox) {
