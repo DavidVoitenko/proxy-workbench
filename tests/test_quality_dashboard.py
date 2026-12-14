@@ -91,6 +91,67 @@ class QualityDashboardTests(unittest.TestCase):
         self.assertEqual(self.conn.execute(
             "SELECT count(*) FROM observations WHERE access_id='default'").fetchone()[0], 0)
 
+    def test_adjacent_windows_use_latest_check_per_address_and_matching_latencies(self):
+        day = quality.DAY
+        # Late arrival of an older measurement must not overwrite the latest.
+        self.save(age=day + 1, passed=False)
+        self.save(age=day + 10, latency_ms=300)
+        self.save(age=day, latency_ms=120)
+        self.save(age=2 * day, index=1, latency_ms=100)
+        self.save(age=1, index=1, latency_ms=300)
+        self.save(age=0, index=1, latency_ms=0)
+        for host in (8, 9, 10):
+            db.upsert_endpoint(self.conn, f'http://203.0.113.{host}:8080')
+        self.save(age=day + 5, proxy='http://203.0.113.8:8080', latency_ms=200)
+        self.save(age=0, proxy='http://203.0.113.8:8080', passed=False)
+        self.save(age=day + 10, proxy='http://203.0.113.9:8080')
+        self.save(age=0, proxy='http://203.0.113.10:8080')
+        self.save(age=2 * day + 1, proxy='http://203.0.113.10:8080')
+        result = self.read(days=1, compare='previous')
+        previous = result.pop('comparison')
+        self.assertEqual(result, self.read(days=1))
+        self.assertEqual(previous['start'], self.now - 2 * day)
+        self.assertEqual(previous['matched'], 3)
+        self.assertEqual((previous['previous_unique'], previous['current_unique']), (4, 4))
+        self.assertEqual((previous['recovered'], previous['regressed']), (1, 1))
+        for key, latency in [('before', 100), ('after', 0)]:
+            data = previous[key]
+            self.assertEqual((data['passed'], data['checks'], data['latency_count']), (2, 3, 1))
+            self.assertEqual((data['median_ms'], data['p95_ms']), (latency, latency))
+        body = json.dumps(previous, allow_nan=False)
+        for marker in ('private', '192.0.2', '2001:db8', '203.0.113', db.endpoint_id(self.rows[0]['proxy'])):
+            self.assertNotIn(marker, body)
+
+    def test_comparison_respects_scope_and_does_not_infer_missing_results(self):
+        for days in (1, 7, 30):
+            self.assertEqual(self.read(days=days, compare='previous')['comparison']['matched'], 0)
+        self.save(age=8 * quality.DAY, network_id='unrelated')
+        self.save(age=8 * quality.DAY, access_revision=2)
+        self.save(age=8 * quality.DAY, index=1)
+        self.save(age=1)
+        self.save(index=1, passed=False)
+        summary = self.read(compare='previous')['comparison']
+        self.assertEqual((summary['matched'], summary['regressed'], summary['recovered']), (1, 1, 0))
+        group = db.create_collection(self.conn, 'One address')
+        db.add_member(self.conn, group, db.endpoint_id(self.rows[0]['proxy']))
+        selected = self.read(compare='previous', collection=group)['comparison']
+        self.assertEqual((selected['matched'], selected['current_unique'], selected['previous_unique']), (0, 1, 0))
+        db.add_scope_exclusion(self.conn, self.rows[1]['proxy'])
+        self.assertEqual(self.read(compare='previous')['comparison']['matched'], 0)
+        for invalid in (['1'], ['previous', 'previous']):
+            with self.assertRaises(ValueError):
+                quality.dashboard(self.app, {'compare': invalid})
+
+    def test_prior_cap_cannot_consume_the_current_window_budget(self):
+        self.save(age=0)
+        self.save(age=8 * quality.DAY, note='x' * 8192)
+        with patch.object(quality, 'BYTE_LIMIT', 4096):
+            data = self.read(compare='previous')
+        self.assertFalse(data['limited'])
+        self.assertEqual(data['totals']['checks'], 1)
+        self.assertTrue(data['comparison']['limited'])
+        self.assertEqual(data['comparison']['matched'], 0)
+
     def test_selected_membership_exclusions_and_missing_collection(self):
         self.save()
         self.save(index=1)
@@ -173,7 +234,7 @@ const $ = element, document = element('document'), fmt = String, esc = String, m
 let lang = 'en';
 const requests = [];
 const api = url => new Promise((resolve, reject) => requests.push({url, resolve, reject}));
-""" + script + """
+""" + script + r"""
 (async () => {
   const panel = $('details'), button = $('button'), status = $('[role="status"]');
   await $('result-collection').change();
@@ -208,5 +269,29 @@ const api = url => new Promise((resolve, reject) => requests.push({url, resolve,
   assert.match($('.quality-content').innerHTML, /Таймаут 1/);
   assert.match($('.quality-content').innerHTML, /<progress/);
   assert.doesNotMatch($('.quality-content').innerHTML, /NaN|undefined|private/);
+  const compare = $('#quality-compare');
+  compare.checked = true;
+  const previous = compare.change();
+  assert.equal(requests[4].url, '/api/quality?days=1&collection=one+%26+two&compare=previous');
+  const result = {start: 86400, end: 172800, totals, failures: {}, buckets: [],
+    comparison: {start: 0, matched: 2, recovered: 1, regressed: 0, current_unique: 3, previous_unique: 2,
+      before: totals, after: {...totals, passed: 2, median_ms: 0, p95_ms: 0}}};
+  requests[4].resolve(result);
+  await previous;
+  const content = $('.quality-content');
+  assert.match(content.innerHTML, /Восстановились/);
+  assert.match(content.innerHTML, /\+50 п\. п\./);
+  assert.match(content.innerHTML, /-10/);
+  lang = 'en';
+  document['pwb:language']();
+  assert.equal(requests.length, 5);
+  assert.match(content.innerHTML, /Recovered/);
+  result.comparison.matched = 0;
+  result.comparison.limited = true;
+  result.totals = {checks: 0};
+  document['pwb:language']();
+  assert.match(content.innerHTML, /No addresses/);
+  assert.match(status.textContent, /Partial history/);
+  assert.doesNotMatch(content.innerHTML, /Recovered|NaN|undefined|private/);
 })().catch(err => {console.error(err); process.exitCode = 1;});
 """)

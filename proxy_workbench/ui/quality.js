@@ -6,6 +6,9 @@
 
   const labels = {
     en: {
+      compare: 'Compare with previous period', lastCheck: 'Last check per address in each period',
+      matched: 'Addresses in both periods', recovered: 'Recovered', regressed: 'New failures',
+      unmatched: 'No addresses were checked in both periods.', paired: 'Latency uses matching successful measurements only.', points: 'pp',
       title: 'Check quality over time', period: 'Period', unique: 'Unique addresses',
       scope: 'Saved checks for the current export profile and network. Latency uses successful checks only.',
       empty: 'No comparable checks in this period.', error: 'Could not load check history.',
@@ -13,6 +16,9 @@
       timeout: 'Timeout', connection: 'Connection', other: 'Other'
     },
     ru: {
+      compare: 'Сравнить с предыдущим периодом', lastCheck: 'Последняя проверка каждого адреса за период',
+      matched: 'Адреса в обоих периодах', recovered: 'Восстановились', regressed: 'Перестали работать',
+      unmatched: 'Нет адресов, проверенных в обоих периодах.', paired: 'Задержка рассчитана по адресам с успешными замерами в обоих периодах.', points: 'п. п.',
       title: 'Динамика качества проверок', period: 'Период', unique: 'Уникальные адреса',
       scope: 'Сохранённые проверки для профиля и сети текущего экспорта. Задержка учитывается только для успешных проверок.',
       empty: 'За этот период нет сопоставимых проверок.', error: 'Не удалось прочитать историю проверок.',
@@ -20,6 +26,9 @@
       timeout: 'Таймаут', connection: 'Соединение', other: 'Прочее'
     },
     uk: {
+      compare: 'Порівняти з попереднім періодом', lastCheck: 'Остання перевірка кожної адреси за період',
+      matched: 'Адреси в обох періодах', recovered: 'Відновилися', regressed: 'Перестали працювати',
+      unmatched: 'Немає адрес, перевірених в обох періодах.', paired: 'Затримка лише для адрес з успішними вимірюваннями в обох періодах.', points: 'в. п.',
       title: 'Динаміка якості перевірок', period: 'Період', unique: 'Унікальні адреси',
       scope: 'Збережені перевірки для профілю й мережі поточного експорту. Затримка лише для успішних перевірок.',
       empty: 'За цей період немає зіставних перевірок.', error: 'Не вдалося завантажити історію перевірок.',
@@ -27,6 +36,9 @@
       timeout: 'Тайм-аут', connection: 'З’єднання', other: 'Інше'
     },
     de: {
+      compare: 'Mit vorherigem Zeitraum vergleichen', lastCheck: 'Letzte Prüfung je Adresse und Zeitraum',
+      matched: 'Adressen in beiden Zeiträumen', recovered: 'Wieder erreichbar', regressed: 'Neue Ausfälle',
+      unmatched: 'Keine Adresse wurde in beiden Zeiträumen geprüft.', paired: 'Latenz nur für beidseitig erfolgreiche Messungen.', points: 'Prozentpunkte',
       title: 'Prüfqualität im Zeitverlauf', period: 'Zeitraum', unique: 'Eindeutige Adressen',
       scope: 'Gespeicherte Prüfungen für Profil und Netzwerk des aktuellen Exports. Latenz nur für erfolgreiche Prüfungen.',
       empty: 'Keine vergleichbaren Prüfungen in diesem Zeitraum.', error: 'Prüfverlauf konnte nicht geladen werden.',
@@ -34,6 +46,9 @@
       timeout: 'Zeitüberschreitung', connection: 'Verbindung', other: 'Sonstige'
     },
     es: {
+      compare: 'Comparar con el periodo anterior', lastCheck: 'Última prueba por dirección y periodo',
+      matched: 'Direcciones en ambos periodos', recovered: 'Recuperadas', regressed: 'Nuevos fallos',
+      unmatched: 'No se comprobó ninguna dirección en ambos periodos.', paired: 'Latencia de los pares con éxito en ambos periodos.', points: 'p. p.',
       title: 'Evolución de la calidad de las pruebas', period: 'Periodo', unique: 'Direcciones únicas',
       scope: 'Pruebas guardadas para el perfil y la red de la exportación actual. Solo se mide la latencia de las pruebas exitosas.',
       empty: 'No hay pruebas comparables en este periodo.', error: 'No se pudo cargar el historial.',
@@ -41,6 +56,9 @@
       timeout: 'Tiempo agotado', connection: 'Conexión', other: 'Otros'
     },
     fr: {
+      compare: 'Comparer avec la période précédente', lastCheck: 'Dernier test par adresse et par période',
+      matched: 'Adresses dans les deux périodes', recovered: 'Rétablies', regressed: 'Nouveaux échecs',
+      unmatched: 'Aucune adresse testée sur les deux périodes.', paired: 'Latence des mesures réussies sur les deux périodes uniquement.', points: 'points',
       title: 'Évolution de la qualité des tests', period: 'Période', unique: 'Adresses uniques',
       scope: 'Tests enregistrés pour le profil et le réseau de l’export actuel. Latence des tests réussis uniquement.',
       empty: 'Aucun test comparable sur cette période.', error: 'Impossible de charger l’historique des tests.',
@@ -48,6 +66,9 @@
       timeout: 'Délai dépassé', connection: 'Connexion', other: 'Autres'
     },
     pt: {
+      compare: 'Comparar com o período anterior', lastCheck: 'Última verificação por endereço em cada período',
+      matched: 'Endereços em ambos os períodos', recovered: 'Recuperados', regressed: 'Novas falhas',
+      unmatched: 'Nenhum endereço verificado nos dois períodos.', paired: 'Latência apenas das medições bem-sucedidas nos dois períodos.', points: 'p.p.',
       title: 'Evolução da qualidade dos testes', period: 'Período', unique: 'Endereços únicos',
       scope: 'Testes salvos para o perfil e a rede da exportação atual. Latência apenas dos testes bem-sucedidos.',
       empty: 'Nenhum teste comparável neste período.', error: 'Não foi possível carregar o histórico.',
@@ -55,6 +76,9 @@
       timeout: 'Tempo esgotado', connection: 'Conexão', other: 'Outros'
     },
     it: {
+      compare: 'Confronta con il periodo precedente', lastCheck: 'Ultimo test per indirizzo in ciascun periodo',
+      matched: 'Indirizzi in entrambi i periodi', recovered: 'Ripristinati', regressed: 'Nuovi errori',
+      unmatched: 'Nessun indirizzo verificato in entrambi i periodi.', paired: 'Latenza calcolata sui test riusciti in entrambi i periodi.', points: 'p.p.',
       title: 'Andamento della qualità dei test', period: 'Periodo', unique: 'Indirizzi univoci',
       scope: 'Test salvati per il profilo e la rete dell’esportazione corrente. Latenza solo per i test riusciti.',
       empty: 'Nessun test comparabile in questo periodo.', error: 'Impossibile caricare la cronologia.',
@@ -62,6 +86,9 @@
       timeout: 'Timeout', connection: 'Connessione', other: 'Altro'
     },
     pl: {
+      compare: 'Porównaj z poprzednim okresem', lastCheck: 'Ostatni test każdego adresu w danym okresie',
+      matched: 'Adresy w obu okresach', recovered: 'Odzyskały sprawność', regressed: 'Nowe awarie',
+      unmatched: 'Brak adresów sprawdzonych w obu okresach.', paired: 'Opóźnienie tylko dla udanych pomiarów w obu okresach.', points: 'p.p.',
       title: 'Jakość testów w czasie', period: 'Okres', unique: 'Unikalne adresy',
       scope: 'Zapisane testy dla profilu i sieci bieżącego eksportu. Opóźnienie tylko dla udanych testów.',
       empty: 'Brak porównywalnych testów w tym okresie.', error: 'Nie udało się wczytać historii testów.',
@@ -69,6 +96,9 @@
       timeout: 'Limit czasu', connection: 'Połączenie', other: 'Inne'
     },
     tr: {
+      compare: 'Önceki dönemle karşılaştır', lastCheck: 'Her dönemde adres başına son kontrol',
+      matched: 'İki dönemde de olan adresler', recovered: 'Düzelenler', regressed: 'Yeni hatalar',
+      unmatched: 'Her iki dönemde de kontrol edilen adres yok.', paired: 'Gecikme yalnızca iki dönemde de başarılı olan ölçümleri kapsar.', points: 'yüzde puan',
       title: 'Zaman içinde test kalitesi', period: 'Dönem', unique: 'Benzersiz adresler',
       scope: 'Geçerli dışa aktarma profili ve ağı için kayıtlı testler. Gecikme yalnızca başarılı testler içindir.',
       empty: 'Bu dönemde karşılaştırılabilir test yok.', error: 'Test geçmişi yüklenemedi.',
@@ -76,6 +106,9 @@
       timeout: 'Zaman aşımı', connection: 'Bağlantı', other: 'Diğer'
     },
     zh: {
+      compare: '与上一时段比较', lastCheck: '每个时段每个地址的最后一次检查',
+      matched: '两个时段共有的地址', recovered: '已恢复', regressed: '新增失败',
+      unmatched: '两个时段没有共同检查的地址。', paired: '仅计算两个时段均成功测得的延迟。', points: '个百分点',
       title: '检查质量趋势', period: '时间范围', unique: '唯一地址数',
       scope: '当前导出配置和网络下保存的检查。仅统计成功检查的延迟。',
       empty: '此期间没有可比较的检查。', error: '无法加载检查历史。',
@@ -83,6 +116,9 @@
       timeout: '超时', connection: '连接', other: '其他'
     },
     ja: {
+      compare: '前の期間と比較', lastCheck: '各期間でのアドレスごとの最終チェック',
+      matched: '両期間で確認したアドレス', recovered: '復旧', regressed: '新たな失敗',
+      unmatched: '両期間で確認されたアドレスはありません。', paired: '遅延は両期間で測定に成功したアドレスのみを集計します。', points: 'ポイント',
       title: 'チェック品質の推移', period: '期間', unique: '一意のアドレス数',
       scope: '現在のエクスポートのプロファイルとネットワークで保存されたチェック。遅延は成功したチェックのみを集計します。',
       empty: 'この期間に比較できるチェックはありません。', error: 'チェック履歴を読み込めませんでした。',
@@ -97,6 +133,7 @@
       <div class="button-row">
         <label class="tb-mini-field"><span></span><select></select></label>
         <button type="button" class="button light chip"></button>
+        <label class="check-label"><input type="checkbox" id="quality-compare"><span></span></label>
       </div>
       <p class="hint" role="status"></p>
       <div class="quality-content"></div>
@@ -105,10 +142,47 @@
   const panel = root.querySelector('details');
   const period = root.querySelector('select');
   const refresh = root.querySelector('button');
+  const compare = root.querySelector('#quality-compare');
   const status = root.querySelector('[role="status"]');
   const output = root.querySelector('.quality-content');
   const collection = $('result-collection');
   let result = null, loading = false, failed = false, sequence = 0;
+
+  function renderComparison(l, time, ratio, latency, stat) {
+    const c = result.comparison;
+    if (!c) return '';
+    const {before, after, matched} = c;
+    const dates = [c.start, result.start, result.end].map(time);
+    const headings = [t('results.compareMetric'), dates[0] + ' – ' + dates[1],
+                      dates[1] + ' – ' + dates[2], t('results.compareDelta')];
+    const signed = new Intl.NumberFormat(lang, {maximumFractionDigits: 1, signDisplay: 'exceptZero'});
+    const metric = (name, old, current, delta) =>
+      `<tr><th scope="row">${esc(name)}</th><td>${esc(old)}</td><td>${esc(current)}</td><td>${esc(delta)}</td></tr>`;
+    const rows = [metric(l.unique, fmt(c.previous_unique), fmt(c.current_unique),
+                         c.previous_unique && c.current_unique ? signed.format(c.current_unique - c.previous_unique) : '—')];
+    if (matched) {
+      const diff = after.passed - before.passed;
+      rows.push(metric(t('details.success'), fmt(before.passed), fmt(after.passed), signed.format(diff)));
+      rows.push(metric(t('col.success'), ratio(before), ratio(after),
+                       signed.format(100 * diff / matched) + ' ' + l.points));
+      for (const [key, name] of [['median_ms', 'P50'], ['p95_ms', 'P95']]) {
+        const change = before.latency_count ? ms(signed.format(after[key] - before[key])) : '—';
+        rows.push(metric(t('col.latency') + ' ' + name, latency(before[key]), latency(after[key]), change));
+      }
+    }
+    return `<section aria-label="${esc(l.compare)}">
+      <div class="reputation-card-grid">
+        ${stat(l.matched, fmt(matched))}
+        ${matched ? stat(l.recovered, fmt(c.recovered)) + stat(l.regressed, fmt(c.regressed)) : ''}
+      </div>
+      <p class="hint">${esc(matched ? l.lastCheck : l.unmatched)}</p>
+      <div class="table-wrap" tabindex="0"><table class="matrix-table" aria-label="${esc(l.compare)}">
+        <thead><tr>${headings.map(label => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>
+        <tbody>${rows.join('')}</tbody>
+      </table></div>
+      ${matched ? `<p class="hint">${esc(l.paired)} (n=${fmt(before.latency_count)})</p>` : ''}
+    </section>`;
+  }
 
   function render() {
     const l = labels[lang] || labels.en;
@@ -119,11 +193,7 @@
     if (!result) return;
 
     const {totals, failures, buckets, limited, interval} = result;
-    if (limited) status.textContent += ' ' + l.limited;
-    if (!totals.checks) {
-      status.textContent += ' ' + l.empty;
-      return;
-    }
+    if (limited || result.comparison?.limited) status.textContent += ' ' + l.limited;
     const percent = new Intl.NumberFormat(lang, {style: 'percent', maximumFractionDigits: 1});
     const stamp = new Intl.DateTimeFormat(lang, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
     const time = at => stamp.format(at * 1000);
@@ -131,6 +201,12 @@
     const ratio = row => row.checks ? percent.format(row.passed / row.checks) : '—';
     const stat = (name, value) => `<div class="rep-stat-col">
       <span class="rep-stat-label">${esc(name)}</span><strong>${esc(value)}</strong></div>`;
+    const comparison = renderComparison(l, time, ratio, latency, stat);
+    if (!totals.checks) {
+      status.textContent += ' ' + l.empty;
+      output.innerHTML = comparison;
+      return;
+    }
     const errors = ['timeout', 'connection', 'http', 'other'].filter(key => failures[key])
       .map(key => esc(l[key] || 'HTTP') + ' ' + esc(fmt(failures[key]))).join(' · ');
     const rows = buckets.slice().reverse().map(row => `<tr>
@@ -148,6 +224,7 @@
             latency(totals.median_ms) + ' / ' + latency(totals.p95_ms))}
     </div>
     ${errors ? `<p class="hint">${errors}</p>` : ''}
+    ${comparison}
     <div class="table-wrap" tabindex="0"><table class="matrix-table" aria-label="${esc(l.title)}">
       <thead><tr>${[t('col.time'), t('col.success'), t('col.result'),
         t('view.failed'), l.unique, 'P50', 'P95'].map(title => `<th scope="col">${esc(title)}</th>`).join('')}</tr></thead>
@@ -159,6 +236,7 @@
     const l = labels[lang] || labels.en;
     root.querySelector('summary').textContent = l.title;
     root.querySelector('label span').textContent = l.period;
+    root.querySelector('.check-label span').textContent = l.compare;
     const days = period.value || '7';
     period.innerHTML = [1, 7, 30].map(n => {
       const unit = n === 1 ? 'hour' : 'day';
@@ -174,6 +252,7 @@
     const request = ++sequence;
     const query = new URLSearchParams({days: period.value});
     if (collection?.value) query.set('collection', collection.value);
+    if (compare.checked) query.set('compare', 'previous');
     result = null;
     failed = false;
     loading = true;
@@ -194,6 +273,7 @@
   panel.addEventListener('toggle', load);
   refresh.addEventListener('click', load);
   period.addEventListener('change', load);
+  compare.addEventListener('change', load);
   collection?.addEventListener('change', load);
   document.addEventListener('pwb:language', translate);
   translate();

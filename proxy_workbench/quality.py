@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import closing
 import json
+import math
 import sqlite3
 import sys
 import time
@@ -18,6 +19,10 @@ BYTE_LIMIT = 48 * 1024 * 1024
 VERDICT_LIMIT = 512 * 1024
 
 
+def _measured(value):
+    return type(value) in (float, int) and 0 <= value <= sys.float_info.max
+
+
 class _Counts:
     def __init__(self):
         self.checks = self.passed = 0
@@ -29,7 +34,7 @@ class _Counts:
         self.endpoints.add(endpoint)
         if passed:
             self.passed += 1
-            if type(latency) in (float, int) and 0 <= latency <= sys.float_info.max:
+            if _measured(latency):
                 self.latencies.append(latency)
 
     def summary(self):
@@ -42,6 +47,33 @@ class _Counts:
             p95 = values[(95 * n - 1) // 100]  # Nearest rank.
         return dict(checks=self.checks, passed=self.passed, failed=self.checks - self.passed,
                     unique=len(self.endpoints), latency_count=n, median_ms=median, p95_ms=p95)
+
+
+def _latest(window, endpoint, at, passed, row):
+    # Insertion order can differ from check time. At equal times _read visits
+    # the most recently written row first.
+    if endpoint not in window or at > window[endpoint][0]:
+        window[endpoint] = (at, passed, row.get('latency_ms'))
+
+
+def _compare(previous, current, start, limited):
+    """Keep the population fixed even when retry counts or membership change."""
+    common = previous.keys() & current.keys()
+    before, after = _Counts(), _Counts()
+    recovered = regressed = 0
+    for endpoint in common:
+        _, was_ok, old_ms = previous[endpoint]
+        _, is_ok, new_ms = current[endpoint]
+        recovered += is_ok and not was_ok
+        regressed += was_ok and not is_ok
+        # A previously slow endpoint going offline must not lower the median.
+        pair = was_ok and is_ok and _measured(old_ms) and _measured(new_ms)
+        before.add(endpoint, was_ok, old_ms if pair else None)
+        after.add(endpoint, is_ok, new_ms if pair else None)
+    return dict(start=start, limited=limited, matched=len(common),
+                previous_unique=len(previous), current_unique=len(current),
+                recovered=recovered, regressed=regressed,
+                before=before.summary(), after=after.summary())
 
 
 def _failure(row):
@@ -131,22 +163,29 @@ def dashboard(app, query):
     if len(selected) != 1 or len(selected[0]) > 128:
         raise ValueError('Некорректная коллекция.')
     collection = selected[0].strip()
+    comparison = query.get('compare', [])
+    if comparison and comparison != ['previous']:
+        raise ValueError('Можно сравнить только с предыдущим периодом.')
+    previous, current = {}, {}
     days = int(period[0])
     end = time.time()
     start = end - days * DAY
+    previous_start = start - days * DAY
     interval = 3600 if days == 1 else DAY
     buckets = [_Counts() for _ in range(days * DAY // interval)]
     totals = _Counts()
     failures = dict(timeout=0, connection=0, http=0, other=0)
 
     def consume(endpoint, at, passed, row):
+        if comparison:
+            _latest(current, endpoint, at, passed, row)
         index = min(int((at - start) // interval), len(buckets) - 1)
         for counts in (totals, buckets[index]):
             counts.add(endpoint, passed, row.get('latency_ms'))
         if not passed:
             failures[_failure(row)] += 1
 
-    limited = False
+    limited = prior_limited = False
     plan = app.result_plan({})
     status = plan.get('status') or {}
     # Do not infer the network or collection from an arbitrary latest row
@@ -169,9 +208,18 @@ def dashboard(app, query):
                     if collection and not app.collection_row(conn, collection):
                         raise ValueError('Коллекция не найдена.')
                     limited = _read(conn, scope, collection, start, end, consume)
+                    if comparison:
+                        # Same read transaction and scope, separate byte caps.
+                        # [previous_start, start) and [start, end] never overlap.
+                        prior_limited = _read(
+                            conn, scope, collection, previous_start, math.nextafter(start, -math.inf),
+                            lambda *args: _latest(previous, *args))
         except sqlite3.Error:
             raise ValueError('Не удалось прочитать историю проверок.') from None
-    return dict(days=days, start=start, end=end, interval=interval, limited=limited,
+    data = dict(days=days, start=start, end=end, interval=interval, limited=limited,
                 totals=totals.summary(), failures=failures,
                 buckets=[dict(start=start + i * interval, **counts.summary())
                          for i, counts in enumerate(buckets)])
+    if comparison:
+        data['comparison'] = _compare(previous, current, previous_start, limited or prior_limited)
+    return data
