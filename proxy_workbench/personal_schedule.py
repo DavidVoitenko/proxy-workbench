@@ -53,9 +53,12 @@ def _fingerprint(spec):
 
 
 class Schedule:
-    def __init__(self, desk, *, clock=time.time, background=True):
+    def __init__(self, desk, *, clock=time.time, background=True, monotonic=None):
         self.desk = desk
         self.clock = clock
+        self.monotonic = monotonic
+        self._gap_until = None
+        self._power_retry = None
         self.background = background
         self.plans = {}
         self.inflight = None
@@ -174,7 +177,7 @@ class Schedule:
             run, self.inflight = self.inflight, None
             if self.desk.running and run['worker'] is getattr(self.desk, 'worker', None):
                 self.desk.handle('stop', {})
-            self.last_finish = max(run['last_seen'], self.clock())
+            self._record_finish(max(run['last_seen'], self.clock()))
 
     def _file_ref(self):
         """Identity of the unlocked file vault. A relock yields a new object."""
@@ -194,6 +197,8 @@ class Schedule:
     def _listing(self):
         """Counts and opaque IDs only. No names, no addresses, no targets."""
         plans = []
+        now = self.clock()
+        earliest = self._earliest_start(now)
         for plan in self.plans.values():
             if plan['storage'] == 'file' and plan['state'] == 'active':
                 vault = plan['vault']()
@@ -205,11 +210,34 @@ class Schedule:
                        failures=plan['failures'], last=dict(plan['last']) if plan['last'] else None,
                        running=bool(self.inflight and self.inflight['plan'] == plan['id']))
             if plan['state'] == 'active':
+                # Translate short elapsed-time holds for the desktop without
+                # overwriting either the original deadline or service backoff.
+                retry = max(earliest, self._ready(plan, now))
+                if retry > now and retry > plan['next_at']:
+                    row['backoff_until'] = retry
                 row.update(profile_id=plan['profile_id'], ids=list(plan['ids']))
             plans.append(row)
         return dict(plans=plans, thread=self.thread is not None and self.thread.is_alive())
 
     # Runs ------------------------------------------------------------
+
+    def _elapsed(self):
+        # The desk also allows an injected clock after construction. In
+        # single-clock simulations the same clock advances both timelines.
+        if self.monotonic is not None:
+            return self.monotonic()
+        return time.monotonic() if self.clock is time.time else self.clock()
+
+    def _record_finish(self, now):
+        self.last_finish = now
+        self._gap_until = self._elapsed() + MIN_GAP
+
+    def _earliest_start(self, now):
+        if self.last_finish is None:
+            return now
+        # A forward clock correction cannot consume a real inter-run gap.
+        # The wall-clock bound also keeps the existing rollback protection.
+        return max(self.last_finish + MIN_GAP, now + max(0, self._gap_until - self._elapsed()))
 
     def _tick(self):
         """Finish the run in flight, otherwise start at most one due plan."""
@@ -223,9 +251,9 @@ class Schedule:
             result['finished'] = self._finish()
             return result
         now = self.clock()
-        if self.last_finish is not None and now < self.last_finish + MIN_GAP:
+        if self._earliest_start(now) > now:
             return result
-        due = [p for p in self.plans.values() if p['state'] == 'active' and self._ready(p) <= now]
+        due = [p for p in self.plans.values() if p['state'] == 'active' and self._ready(p, now) <= now]
         if not due:
             return result
         # A manual worker owns the entire desk. Avoid one expensive listing
@@ -234,16 +262,30 @@ class Schedule:
             for pending in due:
                 self._refused(pending, 'busy', now)
             return result
-        if self.eco and self._defer_for_power():
-            for pending in due:
-                pending['backoff_until'] = now + MAX_SLEEP
-            return result
-        plan = min(due, key=self._ready)
+        if self.eco:
+            # One reading covers plans falling due at slightly different
+            # times. Only a deferral is shared, never an old mains reading.
+            elapsed = self._elapsed()
+            wait = self._power_retry - elapsed if self._power_retry is not None else 0
+            if not 0 < wait <= MAX_SLEEP:
+                wait = MAX_SLEEP if self._defer_for_power() else 0
+                self._power_retry = elapsed + wait if wait else None
+            if wait:
+                for pending in due:
+                    pending['power_until'] = self._power_retry
+                return result
+        # A common battery or busy retry time erases priority if used to
+        # order the backlog. Keep the oldest original deadline first.
+        plan = min(due, key=lambda p: p['next_at'])
         try:
             if self._start(plan, now):
                 result['started'] = plan['id']
         except PersonalError as exc:
-            self._refused(plan, exc.code, now)
+            # A provider sync can own the whole desk even when no check
+            # worker was running at the initial busy test.
+            affected = due if exc.code == 'busy' else (plan,)
+            for pending in affected:
+                self._refused(pending, exc.code, now)
         except Exception:
             # Unknown failures stay visible and need a new explicit plan.
             log.warning('scheduled private check failed to start')
@@ -261,9 +303,13 @@ class Schedule:
             log.warning('private schedule power probe failed')
             return True
 
-    @staticmethod
-    def _ready(plan):
-        return max(plan['next_at'], plan['backoff_until'] or 0)
+    def _ready(self, plan, now):
+        ready = max(plan['next_at'], plan['backoff_until'] or 0)
+        if 'power_until' in plan:
+            wait = plan['power_until'] - self._elapsed()
+            if 0 < wait <= MAX_SLEEP:
+                return max(ready, now + wait)
+        return ready
 
     def _verify(self, plan, listing, profile):
         """Return a pause reason if the saved selection no longer holds."""
@@ -310,6 +356,7 @@ class Schedule:
         elif code in ('interval_active', 'disconnect_first'):
             # Nothing to check now. Try again one interval later, no burst.
             plan['next_at'] = now + plan['interval_min'] * 60
+            plan['backoff_until'] = None
             plan['last'] = dict(at=now, outcome=code)
         else:
             self._pause(plan, PAUSE_CODES.get(code, 'refused'))
@@ -318,7 +365,7 @@ class Schedule:
     def _finish(self):
         run, self.inflight = self.inflight, None
         now = run['last_seen']
-        self.last_finish = now
+        self._record_finish(now)
         plan = self.plans.get(run['plan'])
         if plan is None:
             return None
@@ -363,10 +410,9 @@ class Schedule:
         if self.inflight is not None:
             return POLL_RUNNING
         now = self.clock()
-        ready = [self._ready(p) for p in self.plans.values() if p['state'] == 'active']
-        if self.last_finish is not None:
-            ready = [max(at, self.last_finish + MIN_GAP) for at in ready]
-        return max(1.0, min(MAX_SLEEP, min(ready) - now))
+        ready = [self._ready(p, now) for p in self.plans.values() if p['state'] == 'active']
+        next_wake = max(self._earliest_start(now), min(ready))
+        return max(1.0, min(MAX_SLEEP, next_wake - now))
 
     def _loop(self):
         while True:

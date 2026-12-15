@@ -8,9 +8,9 @@ The schedule never contacts a proxy or a site itself. Each run calls the desk's 
 
 Open **Sources → My proxies**. Save a profile under **Checks and profiles**, select up to 200 rows from its storage, then open **Schedules**. Choose an interval in minutes and **Create a schedule** next to the correct profile. Check the target and count before confirming. To stop a plan, use **Remove**. Closing a tab leaves the process running. Quit the app to discard all plans.
 
-In [Eco mode](eco.md), a due private plan waits on confirmed battery power. It checks power again in one minute. Switching Eco mode on leaves a running check alone. Switching it off preserves any wait already in progress. A normal “unknown” power reading allows the check. If the power probe itself raises an exception, the scheduler retries the probe in one minute without sending a check.
+In [Eco mode](eco.md), a due private plan waits on confirmed battery power. Plans that become due during the same minute share one wait and one power recheck. Switching Eco mode on leaves a running check alone. Switching it off preserves any wait already in progress. A normal “unknown” power reading allows the check. If the power probe itself raises an exception, the scheduler retries the probe in one minute without sending a check.
 
-Manual checks remain available. While a manual check is running, all due plans wait five minutes before trying again. The scheduler skips reading power and loading the access list during that wait. A completed scheduled run retains its own counters even if a manual check begins before the result is collected.
+Manual checks remain available. While a manual check is running, all due plans wait five minutes before trying again. A busy response from the shared queue during provider synchronization also defers all due plans together. The scheduler skips reading power and loading the access list during that wait. A completed scheduled run retains its own counters even if a manual check begins before the result is collected.
 
 ## Contract
 
@@ -20,7 +20,7 @@ schedule.action({...})                       # one request, returns a status dic
 schedule.close()                             # drop all plans, stop the thread
 ```
 
-`desk` provides a reentrant lock, per-job counters, worker identity and the ordinary list, check and stop actions. The keyword `background=False` disables the thread. The caller then drives runs with `run-due`, which is how the tests work.
+`desk` provides a reentrant lock, per-job counters, worker identity and the ordinary list, check and stop actions. The keyword `background=False` disables the thread. The caller then drives runs with `run-due`, which is how the tests work. To simulate a clock correction, pass `clock` for calendar time and `monotonic` for elapsed seconds. With just one custom clock it drives both timelines.
 
 | `action` | Fields | Effect |
 | --- | --- | --- |
@@ -73,9 +73,11 @@ Reopen **Schedules** to refresh the next due time, previous run counters and the
 
 Quarantined accesses are skipped by the desk; the schedule never asks for `retry_quarantined`.
 
-Runs missed while the computer slept are not replayed. After waking, each due plan runs once. Only one plan runs at a time, with at least 60 seconds between runs.
+Runs missed while the computer slept are not replayed. Each overdue plan gets one opportunity to run. The oldest eligible original deadline goes first, including after several plans shared a battery or busy wait. This lets a different overdue plan run when mains power returns only briefly. Every start still requires the current vault, profile and access revisions to match. Restarting the app discards plans and resets Eco mode.
 
-The scheduler uses the system clock. If the clock moves back during a check, the finish or cancellation time cannot precede the last time the scheduler observed that check running. The gap, interval and service backoff use this same time. If the clock stays behind, the wait can be longer.
+The scheduler keeps the original due time in `next_at`. When a delay applies, the desktop takes the later of `next_at` and `backoff_until` as the earliest next attempt. One scheduled run must finish or be cancelled before the next can start. The 60-second gap and the one-minute power wait use elapsed time, so moving the clock forward cannot consume them. On platforms that stop the elapsed-time clock during sleep, part of that minute may remain after waking.
+
+If the system clock moves back during a check, the finish or cancellation time cannot precede the last time the scheduler observed that check running. The calendar deadline, service backoff and gap keep this lower bound. If the clock stays behind, the wait can be longer.
 
 ## Thread
 

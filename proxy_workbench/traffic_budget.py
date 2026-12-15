@@ -29,7 +29,10 @@ def usage_after_edit(used_bytes, period, period_start, new_period, now):
         used_bytes = 0
         start, _ = _window(now, new_period)
     elif period != new_period:
-        start, _ = _window(now, new_period)
+        # A clock rollback must not move this charge into an earlier
+        # calendar window that will expire as soon as the clock recovers.
+        anchor = now if start is None else max(start, now)
+        start, _ = _window(anchor, new_period)
     return used_bytes, start
 
 
@@ -60,12 +63,43 @@ class TrafficBudget:
         # status must not reserve an unused window on disk.
         self._reserve_period = reserve_period
         self._reserved_start = self._start
+        self._last_spent_end = None
+
+    def _calendar_time(self):
+        now = self._clock()
+        if type(now) not in (int, float) or not math.isfinite(now):
+            raise TrafficLimit
+        return now
+
+    def _window_usage(self, *, writing=False):
+        # A status poll can observe midnight just before a clock correction.
+        # Only a successful write replaces the previous accounting window.
+        if self._reset is not None:
+            now = self._calendar_time()
+            # A correction into an already spent window cannot borrow the
+            # newer balance. Skipped windows never held a charge.
+            if writing and self._last_spent_end is not None and now < self._last_spent_end:
+                raise TrafficLimit
+            if now >= self._reset:
+                start, reset = _window(now, self._period)
+                return start, reset, 0
+        return self._start, self._reset, self._used
 
     def _remaining(self):
-        if self._reset is not None and (now := self._clock()) >= self._reset:
-            self._start, self._reset = _window(now, self._period)
-            self._used = 0
-        return max(0, self._limit - self._used)
+        return max(0, self._limit - self._window_usage()[2])
+
+    def _reserve_for_write(self, start, reset):
+        if self._reserve_period is None or self._reserved_start == start:
+            return
+        # A failed write may have left a newer hold on disk. Never replace
+        # it with an older one after a clock correction.
+        if start < self._reserved_start or self._reserve_period(start) is False:
+            raise TrafficLimit
+        self._reserved_start = start
+        # Saving can block across a UTC boundary. Never send against a
+        # reservation for a different window. The next write can retry.
+        if not start <= self._calendar_time() < reset:
+            raise TrafficLimit
 
     @property
     def remaining_bytes(self):
@@ -78,10 +112,11 @@ class TrafficBudget:
 
     def snapshot(self):
         with self._lock:
-            remaining = self._remaining()
-            return dict(limit_bytes=self._limit, used_bytes=self._used, remaining_bytes=remaining,
-                        exhausted=not remaining, period=self._period, period_start=self._start,
-                        reset_at=self._reset)
+            start, reset, used = self._window_usage()
+            remaining = max(0, self._limit - used)
+            return dict(limit_bytes=self._limit, used_bytes=used, remaining_bytes=remaining,
+                        exhausted=not remaining, period=self._period, period_start=start,
+                        reset_at=reset)
 
     def attach(self):
         """Register a handshake or relay until its finally block detaches it."""
@@ -120,16 +155,19 @@ class _Transfer:
                 raise TrafficLimit
             # StreamWriter.write is synchronous. Keep admission, the write
             # and its charge atomic, without holding the lock across drain().
-            size = min(len(data), budget._remaining())
+            # A memoryview's length can count multi-byte elements or rows.
+            # Slice the same byte view we measured, including after a save.
+            if type(data) is not bytes:
+                data = memoryview(data).cast('B')
+            start, reset, used = budget._window_usage(writing=True)
+            size = min(len(data), max(0, budget._limit - used))
             if size:
-                if budget._reserve_period is not None and budget._reserved_start != budget._start:
-                    # Only the first nonempty write in a new window does I/O.
-                    # If this raises, no bytes leave and the next write retries.
-                    budget._reserve_period(budget._start)
-                    budget._reserved_start = budget._start
+                budget._reserve_for_write(start, reset)
                 writer.write(data if size == len(data) else data[:size])
-                budget._used += size
-            if budget._used < budget._limit:
+                if start != budget._start and budget._used:
+                    budget._last_spent_end = budget._reset
+                budget._start, budget._reset, budget._used = start, reset, used + size
+            if used + size < budget._limit:
                 return size
             stopped, budget._active = budget._active, set()
             for transfer in stopped:
