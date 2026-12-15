@@ -16,6 +16,23 @@ from proxy_workbench import jobs  # noqa: E402
 
 
 class CheckpointTests(JobFixture):
+    def test_execution_record_and_terminal_event_roll_back_together_on_invalid_counters(self):
+        job = self.submit('ep-1')
+        self.store.start(job.id)
+        seq = self.store.last_seq(job.id)
+        with self.assertRaises(jobs.Validation):
+            self.store.record_execution(job.id, {'state': 'complete', 'token': 'not-for-a-checkpoint'})
+        self.assertEqual(self.store.job(job.id).state, 'running')
+        self.assertEqual(self.store.last_seq(job.id), seq)
+        self.assertIsNone(self.store.checkpoint(job.id, 'execution'))
+        self.conn.execute('BEGIN')
+        self.assertEqual(self.store.record_execution(job.id, {'state': 'partial', 'requests': 1}).state,
+                         'partial')
+        self.assertTrue(self.conn.in_transaction)
+        self.conn.rollback()
+        self.assertEqual(self.store.job(job.id).state, 'running')
+        self.assertIsNone(self.store.checkpoint(job.id, 'execution'))
+
     def test_a_named_checkpoint_survives_a_restart(self):
         job = self.submit('ep-1', 'ep-2')
         self.store.start(job.id)

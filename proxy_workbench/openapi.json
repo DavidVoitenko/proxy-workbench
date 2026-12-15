@@ -539,7 +539,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -643,7 +643,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -1753,7 +1753,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -2112,7 +2112,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -2738,7 +2738,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -3692,7 +3692,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -3833,7 +3833,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -5574,7 +5574,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -7213,7 +7213,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -7320,6 +7320,23 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "progress": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "description": "unknown parameters are rejected"
           }
         ],
         "responses": {
@@ -7879,7 +7896,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -7974,7 +7991,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -8073,7 +8090,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -8254,7 +8271,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -8379,7 +8396,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -8503,7 +8520,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -8724,7 +8741,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -8828,7 +8845,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -9943,7 +9960,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -10443,7 +10460,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -10790,7 +10807,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",
@@ -12236,7 +12253,7 @@
             "name": "filter",
             "in": "query",
             "required": false,
-            "style": "deepObject",
+            "style": "form",
             "explode": true,
             "schema": {
               "type": "object",

@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import httpx
 
-from proxy_workbench import api, apiv1, db, jobrunner, proxytool as p
+from proxy_workbench import api, apiv1, db, jobrunner, jobs, proxytool as p
 from tests.test_apiv1_service import ADMIN, FakeKeys, get
 from tests.workbench_support import add_candidate, store_profile
 
@@ -176,6 +176,42 @@ class ApiFindUnits(unittest.TestCase):
         detail = self.details(job_id)
         self.assertEqual((detail['workers'], detail['rate'], detail['peak_requests']), (1, 100, 1))
         self.assertEqual((detail['checked'], detail['passed'], detail['requests']), (1, 1, 1))
+
+    def test_terminal_state_is_never_visible_before_its_execution_counters(self):
+        self.starts, self.ends = [], []
+        job_id = self.submit('check', 'atomic', want=1).json()['job_id']
+        original = jobs.JobStore.save_checkpoint
+        seen = []
+
+        def observe(store, ident, name, state, **kwargs):
+            if name == 'execution':
+                seen.append(self.details(ident))
+            return original(store, ident, name, state, **kwargs)
+
+        with patch.object(jobs.JobStore, 'save_checkpoint', observe):
+            self.worker.run_pending()
+        self.assertEqual([row['state'] for row in seen], ['running'])
+        self.assertNotIn('goal_met', seen[0])
+        final = self.details(job_id)
+        self.assertEqual((final['state'], final['goal_met'], final['checked'], final['requests']),
+                         ('partial', True, 1, 1))
+
+    def test_invalid_worker_metadata_does_not_leave_a_running_job_or_expose_the_payload(self):
+        job_id = self.submit('check', 'rejected-metadata').json()['job_id']
+
+        async def invalid(conn, config, **options):
+            options['run_state'].update(state='partial', requests=1, bytes=7, token='private-marker')
+
+        with patch.object(p, 'export', return_value={}):
+            report, = jobrunner.JobRunner(self.home, scan=invalid).run_pending()
+        self.assertEqual((report['state'], self.store.job(job_id).state), ('failed', 'failed'))
+        checkpoint = self.store.checkpoint(job_id, 'execution')['state']
+        self.assertEqual((checkpoint['error'], checkpoint['requests'], checkpoint['bytes']),
+                         ('E_VALIDATION_FIELD', 1, 7))
+        events = [event.to_json() for event in self.store.events(job_id)]
+        self.assertNotIn('private-marker', json.dumps([events, report, checkpoint]))
+        terminal = [event['data']['to'] for event in events if event['type'] == 'job.state']
+        self.assertEqual(terminal[-2:], ['running', 'failed'])
 
     def test_pacing_bounds_and_routes_are_validated_before_queue_creation(self):
         for index, (operation, options) in enumerate((

@@ -30,6 +30,7 @@ import secrets as random_source
 import sqlite3
 import threading
 import time
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler
 from itertools import compress
 from operator import itemgetter
@@ -802,7 +803,7 @@ class WorkbenchService(apiv1.Service):
         if not self.db_path.is_file():
             return None
         try:
-            conn = sqlite3.connect(self.db_path.as_uri()+'?mode=ro', uri=True, timeout=2)
+            conn = sqlite3.connect(self.db_path.absolute().as_uri()+'?mode=ro', uri=True, timeout=2)
             conn.row_factory = sqlite3.Row
             return conn
         except sqlite3.Error:
@@ -1730,11 +1731,38 @@ class WorkbenchService(apiv1.Service):
             _close(conn)
             return None, None
 
+    @contextmanager
+    def _job_reader(self):
+        """One committed snapshot per poll, without a write lock or migration."""
+        from . import jobs as jobs_module
+        conn = self.connection()
+        try:
+            if conn is None:
+                yield None
+                return
+            conn.execute('BEGIN')
+            exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='job'").fetchone()
+            yield jobs_module.JobStore(conn) if exists else None
+        except sqlite3.Error as exc:
+            raise apiv1.ApiError('E_STATE_SNAPSHOT_STATIC', status=503, message=type(exc).__name__) from None
+        finally:
+            _close(conn)
+
+    def _read_job(self, store, call, job_id):
+        from . import jobs as jobs_module
+        try:
+            job = store.job(job_id) if store is not None else None
+        except (jobs_module.JobNotFound, jobs_module.Validation):
+            job = None
+        allowed = _scope_values(call.principal, 'collections')
+        if job is None or (allowed is not None and job.collection_id not in allowed):
+            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': job_id})
+        return job
+
     def _op_jobs_list(self, call):
-        store, conn = self._job_store()
         limit = min(int(call.query.get('limit') or 50), 500)
         offset = self._offset(call)
-        try:
+        with self._job_reader() as store:
             allowed = _scope_values(call.principal, 'collections')
             scoped = sorted(allowed) if allowed is not None else None
             if store is None:
@@ -1743,23 +1771,20 @@ class WorkbenchService(apiv1.Service):
                 jobs = store.jobs(collection_ids=scoped, limit=limit, offset=offset)
                 items = [_job_dict(job) for job in jobs]
                 total = store.count_jobs(collection_ids=scoped)
-        finally:
-            _close(conn)
         items = self._guard_objects(items, call, 'id', 'jobs')
         return {'items': items, 'stream_id': 'jobs', 'total': total,
                 'cursor_seq': offset + len(items) if items else None,
                 'next_seq': offset + len(items) + 1 if offset + len(items) < total else None}
 
     def _op_jobs_get(self, call):
-        store, conn = self._job_store()
-        try:
-            try:
-                job = store.job(call.params.get('id')) if store is not None else None
-            except Exception:
-                job = None
-            guarded = self._guard_objects([_job_dict(job)], call, 'id', 'jobs') if job is not None else []
-            if not guarded:
-                raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': call.params.get('id')})
+        with self._job_reader() as store:
+            job = self._read_job(store, call, call.params.get('id'))
+            answer = _job_dict(job)
+            if call.query.get('progress'):
+                progress = store.progress(job.id)
+                answer['progress'] = dict(total=progress.total, finished=progress.finished,
+                                          unfinished=progress.unfinished, by_state=dict(progress.by_state),
+                                          last_seq=progress.last_seq)
             check = job.kind in ('check', 'recheck', 'quick_test')
             target = job.scope.filters.get('want') if check else None
             searching = type(target) is int and target > 0
@@ -1771,47 +1796,28 @@ class WorkbenchService(apiv1.Service):
                     for field in ('checked', 'pending', 'passed', 'unique_ips', 'requests', 'bytes',
                                   'local_denied', 'workers', 'rate', 'peak_inflight', 'peak_requests'):
                         if type(execution.get(field)) is int:
-                            guarded[0][field] = execution[field]
+                            answer[field] = execution[field]
                     minimum = execution.get('min_success')
                     if type(minimum) in (int, float) and 0 <= minimum <= 1:
-                        guarded[0]['min_success'] = minimum
+                        answer['min_success'] = minimum
                 if searching and type(execution.get('found')) is int:
-                    guarded[0].update(requested=target, count_what=job.scope.filters.get('count_what', 'endpoint'),
-                                      found=execution['found'], goal_met=execution['found'] >= target,
-                                      stop_reason=execution.get('stop_reason'))
+                    answer.update(requested=target, count_what=job.scope.filters.get('count_what', 'endpoint'),
+                                  found=execution['found'], goal_met=execution['found'] >= target,
+                                  stop_reason=execution.get('stop_reason'))
                 if execution.get('stop_reason') in ('RATE_LIMITED', 'TARGET_UNAVAILABLE'):
-                    guarded[0].update({name: execution.get(name) for name in
-                                       ('stop_reason', 'target_status', 'target_index', 'next_attempt_at')})
-            return guarded[0]
-        finally:
-            _close(conn)
+                    answer.update({name: execution.get(name) for name in
+                                   ('stop_reason', 'target_status', 'target_index', 'next_attempt_at')})
+            return answer
 
     def _op_jobs_events(self, call):
         job_id = str(call.params.get('id') or '')
-        store, conn = self._job_store()
-        try:
-            job = store.job(job_id) if store is not None else None
-        except Exception:
-            job = None
-        finally:
-            _close(conn)
-        if job is None:
-            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': job_id})
-        # A stream is a read: the object check happens before the first frame,
-        # not after it.  An empty stream for someone else's job would still be
-        # a job they could poll and time.
-        if not self._guard_objects([_job_dict(job)], call, 'collection_id', 'collections'):
-            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': job_id})
-        store, conn = self._job_store()
-        try:
-            events = store.events(job_id, after_seq=int(call.query.get('cursor_seq') or 0),
-                                  limit=min(int(call.query.get('limit') or 200), 1000)) \
-                if store is not None else []
-        finally:
-            _close(conn)
+        after = int(call.query.get('cursor_seq') or 0)
+        with self._job_reader() as store:
+            self._read_job(store, call, job_id)
+            events = store.events(job_id, after_seq=after, limit=min(int(call.query.get('limit') or 200), 1000))
         items = [_event_dict(event) for event in events]
         return {'items': items, 'stream_id': apiv1_stream(job_id), 'next_seq': None,
-                'last_seq': items[-1]['seq'] if items else 0}
+                'last_seq': items[-1]['seq'] if items else after}
 
     # -- pools --------------------------------------------------------------
 

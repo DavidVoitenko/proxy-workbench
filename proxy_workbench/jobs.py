@@ -1091,6 +1091,25 @@ class JobStore:
             return self._set_state(conn, job, 'failed', at=now, reason_code=reason_code,
                                    event_data={'detail': detail} if detail else None)
 
+    def record_execution(self, job_id: str, checkpoint: Mapping[str, Any], *,
+                         failure_detail: str | None = None) -> Job:
+        """Publish the outcome and counters in one transaction.
+
+        A pause or cancel committed while the worker was finishing takes
+        precedence. Its completed measurements and cost are still retained.
+        """
+        with self._write() as conn:
+            job = self._job(conn, job_id)
+            if failure_detail is not None:
+                if not job.terminal and job.state != 'paused':
+                    job = self.fail(job_id, reason_code=checkpoint.get('error') or CODE_INTERRUPTED,
+                                    detail=failure_detail)
+            elif job.state == 'running':
+                job = self.finish(job_id, state='partial' if checkpoint.get('state') == 'partial' else 'succeeded',
+                                  reason_code=checkpoint.get('stop_reason') or CODE_OK)
+            self.save_checkpoint(job_id, 'execution', checkpoint)
+            return job
+
     def enforce_deadline(self, job_id: str, *, now: float | None = None) -> Job:
         """``timed_out`` when the whole-job budget is spent (§6.2, §5.5).
 

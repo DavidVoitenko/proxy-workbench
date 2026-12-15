@@ -311,6 +311,7 @@ class JobRunner:
             if limits.get(key) is not None:
                 limits[key] = max(0, limits[key] - previous_cost.get(field, 0))
         state, started = {}, time.monotonic()
+        failure_detail = None
         try:
             if job.kind not in ('check', 'scan', 'quick_test', 'recheck', 'pool_recheck',
                                 'collect', 'source', 'pool_refill', 'export'):
@@ -475,19 +476,12 @@ class JobRunner:
                                      _sample_spans=self._sample_spans,
                                      run_state=state, diagnostic=state.get('state') != 'complete',
                                      active_profile_path=self.data / 'last-profile.txt')
-            current = store.job(job.id)
-            if current.state == 'running':
-                store.finish(job.id, state='partial' if state.get('state') == 'partial' else 'succeeded',
-                             reason_code=state.get('stop_reason') or jobs.CODE_OK)
         except jobs.Busy:
             raise
         except Exception as exc:
             workbench.conn.rollback()
-            code = getattr(exc, 'code', None) or jobs.CODE_INTERRUPTED
-            current = store.job(job.id)
-            if not current.terminal and current.state != 'paused':
-                store.fail(job.id, reason_code=code, detail=type(exc).__name__)
-            state['error'] = code
+            failure_detail = type(exc).__name__
+            state['error'] = getattr(exc, 'code', None) or jobs.CODE_INTERRUPTED
         state['seconds'] = time.monotonic() - started
         # A resumed job measures only its unfinished items. Persist cumulative
         # job cost so schedule accounting can add precisely the new work even
@@ -499,7 +493,6 @@ class JobRunner:
         for field in ('workers', 'peak_inflight', 'peak_requests'):
             if type(previous_cost.get(field)) is int:
                 state[field] = max(state.get(field, 0), previous_cost[field])
-        current = store.job(job.id)
         checkpoint = state
         if job.kind == 'export':
             # The full report includes nested credential policies, target
@@ -508,7 +501,14 @@ class JobRunner:
                 'state', 'stop_reason', 'error', 'generation', 'kind', 'checked',
                 'scope_candidates', 'passed', 'exported', 'requests', 'bytes', 'seconds'
             ) if key in state}
-        store.save_checkpoint(job.id, 'execution', checkpoint)
+        try:
+            current = store.record_execution(job.id, checkpoint, failure_detail=failure_detail)
+        except jobs.Validation:
+            # The terminal event was rolled back with the rejected metadata.
+            # Keep only numeric costs and a public error, never the payload.
+            state = {key: state[key] for key in ('requests', 'bytes', 'seconds')}
+            state['error'] = jobs.Validation.code
+            current = store.record_execution(job.id, state, failure_detail='Validation')
         self._record_schedule(workbench, current, state)
         return {'job_id': job.id, 'state': current.state, 'result': state}
 

@@ -1104,8 +1104,10 @@ class Route:
                       for part in self.path[len(API_PREFIX):].strip('/').split('/')
                       if part.startswith('{')]
         if self.query:
+            # parse_query_fields accepts flat keys such as ?progress=true
+            # and ?limit=20, not the bracket syntax of deepObject.
             parameters.append({'name': 'filter', 'in': 'query', 'required': False,
-                               'style': 'deepObject', 'explode': True,
+                               'style': 'form', 'explode': True,
                                'schema': {'type': 'object', 'additionalProperties': False,
                                           'properties': {f.name: f.spec() for f in self.query}},
                                'description': 'unknown parameters are rejected'})
@@ -1484,7 +1486,7 @@ ROUTES = (
     Route('GET', '/v1/jobs', 'jobs.list', 'jobs.read', 'jobs inside the scope of the key',
           paginated=True, query=PAGE_QUERY, tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
-          tags=('jobs',)),
+          query=(Field('progress', 'bool'),), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/pause', 'jobs.pause', 'jobs.control', 'pause a job',
           mutating=True, body=(), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/resume', 'jobs.resume', 'jobs.control',
