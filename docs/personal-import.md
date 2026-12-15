@@ -57,7 +57,8 @@ Headings are matched without regard to case, `ё`, underscores, hyphens, extra s
 | Login | Логин, Пользователь, Имя пользователя | Логін, Користувач, Ім'я користувача | Benutzer, Benutzername | Usuario, Nombre de usuario |
 | Password | Пароль, Пароль прокси | Пароль, Пароль проксі | Passwort, Kennwort | Contraseña |
 
-The same field names work in labeled messages when the name contains only letters, digits and spaces.
+The same proxy field names work in labeled messages, including hyphens,
+underscores and apostrophes in labels such as `IP-адрес` and `Ім’я користувача`.
 
 A few descriptive columns are ignored: country, region, city, comment or note, label or name, number or ID, expiry date, provider and status, in the same languages. Their values are not imported. Every other heading rejects the table. This applies to a token or key column, a second login or password column, a combined `login:password` column and an empty heading between columns. Two headings for one field, for example `IP` and `Host`, are also rejected. The preview reports the header line as a table error and does not guess the rows below it. A heading named only `Имя` or `Nombre` is not accepted because it can mean either a label or a login.
 
@@ -80,9 +81,24 @@ Without a header, an address and port separated into two cells are accepted for 
 
 ## Labeled provider messages
 
-Copy complete records. Start each block with its proxy address or host, then include the login and password together. Separate records with a blank line. English, Russian, Ukrainian, German and Spanish field names are accepted. Use a colon or equals sign after a label. A two-column block can use a tab or vertical bar between each label and its value.
+Copy complete records. Start each block with its proxy address or host, then
+include its port if needed. Supply both the login and password or omit both.
+Each new host starts another record, even without a blank line. Place the
+protocol inside its own record. English, Russian, Ukrainian, German and
+Spanish field names are accepted. Use a colon or equals sign after a label.
+A two-column block can use a tab or vertical bar between each label and
+its value.
 
 ```text
+Host: first.invalid
+Port: 8123
+Username: demo-user
+Password: a,b;|%40#@!
+IP-адрес: second.invalid
+Порт: 8124
+Имя пользователя: пример
+Пароль: букв@:%25|;,
+
 Proxy: https://edge.example:8443
 Login: demo
 Password: example-password
@@ -99,7 +115,18 @@ Proxy:secure.example:8443
 Хост=relay.example | Порт=1080 | Протокол=socks5h | Логин=demo | Пароль=example-password
 ```
 
-The importer never searches a sentence for a password or proxy. Use separate CSV columns for credentials containing spaces or delimiters. Keep action URLs and account tokens out of the selected text. Recognized service labels and ordinary message text interrupt a block. Credentials above the address do not attach to it.
+On a dedicated login or password line introduced with `:` or `=`, punctuation
+such as commas, semicolons, vertical bars and percent signs is literal.
+For example, `%40` stays three characters. A second field, service token or
+endpoint after a delimiter makes that line ambiguous. The importer rejects
+the block instead of splitting the credential. Use separate quoted CSV cells
+for spaces, padding or ambiguous delimiters.
+
+The importer never searches a sentence for a password or proxy. Keep action
+URLs and account tokens out of the selected text. Blank lines, comments,
+recognized service labels and ordinary message text interrupt a block.
+A port, login or password above an address cannot attach to it. An empty
+credential field or a repeated login or password invalidates the block.
 
 An HTTP(S) URL with a port and no path beyond `/` looks exactly like a proxy. Remove such website links before pasting. Links with action paths, queries or fragments cannot serve as endpoints. The preview skips recognized message text and flags malformed or ambiguous records by their original line number. For a block of labeled fields, the number identifies its first line.
 
@@ -108,3 +135,8 @@ An HTTP(S) URL with a port and no path beyond `/` looks exactly like a proxy. Re
 Review valid entries, duplicates, password-protected entries and rejections. Up to 50 issues are listed. The preview lasts two minutes. The limits are 1,000 physical lines, 4,096 characters per line and 2 MiB per import. Different logins on the same endpoint remain separate. If the same login and endpoint have conflicting passwords, the first value stays in the preview and the conflict is reported.
 
 Choose storage and import the valid entries. To update a password already stored, use **My proxies → Change password**. See [storage and checking](personal.md) for the available storage modes and connection precautions.
+
+A fresh paste or file selection replaces the previous preview. Import uses
+the entries from that preview once. If saving the batch fails, review the
+list again before retrying. Reimporting an existing endpoint and login skips
+that pair and keeps its stored password.

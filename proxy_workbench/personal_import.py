@@ -67,9 +67,11 @@ def _index(groups):
 
 _ROLES = _index(_NAMES.items())
 _COLUMNS = _index([*_NAMES.items(), ('skip', _SAFE)])
-_LABEL = re.compile(r'([\w ]{1,24})\s*(?:=\s*|:\s+)(.*)')
-_COMPACT = re.compile(r'([\w ]{1,24}):([^\s]+)')
-_PAIR = re.compile(r'([\w ]{1,24}):? *(?:\t|\|) *([^\t|]+)')
+_FIELD_NAME = r"([\w '’ʼ`´-]{1,32})"
+_LABEL = re.compile(_FIELD_NAME + r'\s*(?:=\s*|:\s+)(.*)')
+_COMPACT = re.compile(_FIELD_NAME + r':([^\s]+)')
+_PAIR = re.compile(_FIELD_NAME + r':? *(?:\t|\|) *([^\t|]+)')
+_BLOCK_VALUE = re.compile(_FIELD_NAME + r' *([:=|\t]) *(.*)')
 _SERVICE = re.compile(r'(?:api[ _-]?(?:key|token)|(?:access[ _-]?|refresh[ _-]?)?token|authorization|'
                       r'bearer|key|otp|url|link|action|(?:change|rotate)[ _-]?ip|токен|ключ|смена ip) *[:=]',
                       re.IGNORECASE)
@@ -129,6 +131,29 @@ def _message_text(raw):
 
 
 def _block_field(raw, *, table, in_block):
+    if in_block and (field := _BLOCK_VALUE.fullmatch(raw)):
+        role = _role(field[1])
+        if role in ('user', 'password'):
+            # A credential occupies the rest of its own line. Never send
+            # any part of it back through the endpoint or CSV parser.
+            separator, value = field[2], field[3]
+            if (role == 'user' and {'user', 'password'} <= in_block.keys()
+                    and _CREDENTIAL_LINE.match(raw) and re.search(r'@[^\s]+:[0-9]{1,5}/?$', value)):
+                # The preceding pair is complete. Preserve an adjacent
+                # standalone user:password@host:port record.
+                return None
+            if separator in (':', '=') and value.startswith('\t'):
+                value = value[1:].lstrip(' ')
+            elif separator == ':' and value.startswith('| '):
+                # A vertical table can have a colon after the label.
+                value = value[1:].lstrip(' ')
+            if (separator in ('|', '\t') and re.search(r'[|\t]', value)
+                    or role == 'user' and re.search(r'@[^\s]+:[0-9]{1,5}/?$', value)
+                    or _SECOND_ENDPOINT.search(value)
+                    or any(_named(part) or _SERVICE.match(part.strip())
+                           for part in re.split(r'[;,|\t]', value)[1:])):
+                raise FormatError('invalid_credentials')
+            return role, value
     if not any(sep in raw for sep in _DELIMITERS):
         return _named(raw)
     # A two-column vertical table is explicitly labeled on every line.
@@ -270,9 +295,22 @@ class MixedRows:
                 self.quoted = original.count('"') % 2 == 0
                 continue
             raw = _BULLET.sub('', original.strip(' '))
-            named = _block_field(raw, table=self.header, in_block=block) if len(original) <= 4096 else None
+            if block and len(original) > 4096:
+                # Do not silently downgrade an overlong credential to an
+                # unauthenticated host/port pair.
+                field = _BLOCK_VALUE.match(raw[:64])
+                if field and _role(field[1]) in ('user', 'password'):
+                    block = {}
+                    yield line, None, 'too_long'
+                    continue
+            try:
+                named = _block_field(raw, table=self.header, in_block=block) if len(original) <= 4096 else None
+            except FormatError as exc:
+                yield start, None, str(exc)
+                block = {}
+                continue
             # An account login in a letter must not attach to a later proxy.
-            if block and (not named or (named[0] == 'host' and block.keys() & {'host', 'user', 'password'})):
+            if block and (not named or (named[0] == 'host' and set(block) != {'scheme'})):
                 try:
                     yield start, _record(block, labeled=True), None
                 except FormatError as exc:
@@ -299,7 +337,7 @@ class MixedRows:
                     start = line
                 if named[0] in block:
                     block = {}
-                    yield line, None, 'invalid_table'
+                    yield start, None, 'invalid_table'
                 else:
                     block[named[0]] = named[1]
                 continue
