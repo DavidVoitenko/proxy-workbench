@@ -78,6 +78,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Mapping
 from datetime import datetime, timedelta, timezone
+import os
 import re
 import sqlite3
 import time
@@ -86,6 +87,7 @@ from . import db, network_facts, personal_history as history, provider_report as
 
 
 SCHEMA = 'purchase-history/1'
+CROSSCHECK_ENV = 'PROXY_WORKBENCH_PURCHASE_NETWORK_FACTS'
 MAX_SPAN = 366 * history.DAY
 MAX_ITEMS = 500
 MAX_LIMIT_MB = 10**12
@@ -340,10 +342,51 @@ def _endpoints(conn, batch):
             access.pop('endpoint', None)
 
 
+def _sources():
+    """Pin both local inputs before either index or ASN lookup is read."""
+    try:
+        paths = [network_facts._path(os.environ.get(key, ''), absolute=True)
+                 for key in (network_facts.ENV_NAME, CROSSCHECK_ENV)]
+        return tuple((path, network_facts._stamp(path)) for path in paths)
+    except network_facts.FactError:
+        return None
+
+
+def _crosscheck(sources, facts, endpoints, types, asn_lookup):
+    if not sources or facts is None or facts.revision != sources[0][1]:
+        return 'unavailable', None
+    path, revision = sources[1]
+    if revision[:2] == facts.revision[:2]:
+        return 'duplicate', None
+    try:
+        other = network_facts.NetworkFacts.from_file(path)
+    except network_facts.FactError:
+        return 'unavailable', None
+    if other.revision != revision:
+        return 'unavailable', None
+    # A byte copy, recompressed file or reordered copy cannot corroborate
+    # itself. Compare validated, sorted range data rather than filenames.
+    if other._ranges == facts._ranges:
+        return 'duplicate', None
+    secondary = network_facts.lookup_types(endpoints, other, asn_lookup=asn_lookup)
+    results = []
+    for endpoint, first, second in zip(endpoints, types, secondary, strict=True):
+        ip = network_facts.endpoint_ip(endpoint)
+        if ('unknown' in (first, second) or not facts.explicit_type(ip) or not other.explicit_type(ip)):
+            results.append('unknown')
+        else:
+            results.append('agreed' if first == second else 'disputed')
+    return 'ready', results
+
+
 def _network(items, endpoints, expected, asn_lookup):
+    enabled = bool(os.environ.get(CROSSCHECK_ENV))
+    sources = _sources() if enabled else None
     facts, error = network_facts.configured()
     state = network_facts.status(facts, error)['state']
     types = network_facts.lookup_types(endpoints, facts, asn_lookup=asn_lookup)
+    if enabled:
+        cross_state, results = _crosscheck(sources, facts, endpoints, types, asn_lookup)
     # Never present the previous file's classification if it was replaced
     # during this review. A normal second lookup reuses the validated cache.
     if facts is not None and network_facts.configured()[0] is not facts:
@@ -354,6 +397,15 @@ def _network(items, endpoints, expected, asn_lookup):
         match = 'unknown' if kind == 'unknown' else 'matched' if kind == expected else 'mismatched'
         item.update(network_type=kind, network_match=match)
         counts[match] += 1
+    if enabled:
+        # A change in *either* file during either lookup invalidates the pair.
+        if state != 'ready' or _sources() != sources:
+            cross_state, results = 'unavailable', None
+        cross = dict(agreed=0, disputed=0, unknown=0)
+        for item, result in zip(items, results if results is not None else ['unknown'] * len(items), strict=True):
+            item['network_crosscheck'] = result
+            cross[result] += 1
+        counts['crosscheck'] = dict(cross, state=cross_state)
     return dict(counts, state=state)
 
 

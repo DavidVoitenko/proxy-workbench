@@ -127,7 +127,40 @@ and unverifiable endpoints count as unknown. The section's `state` is
 against the provider. A conflicting local ASN also makes the type unknown
 when the caller supplies the optional local `asn_lookup` function.
 
-**Public collection.** With `public_overlap` enabled, a match requires the
+### Cross-check with a second local file
+
+For the purchase report only, set `PROXY_WORKBENCH_PURCHASE_NETWORK_FACTS`
+to the absolute path of a second independently sourced CSV or CSV.gz file.
+Keep `PROXY_WORKBENCH_NETWORK_FACTS` set to the primary file. Both use the
+same [file format and limits](network-facts.md). The browser cannot supply
+either path. Without the second setting or a requested network type, the
+report keeps its original format.
+
+The optional `network.crosscheck` gives a `state` and three counts. Each
+numbered access gets one `network_crosscheck` value.
+
+| Value | Meaning |
+| --- | --- |
+| `agreed` | Both files explicitly classify the endpoint's range with the same type. |
+| `disputed` | The explicit classifications differ. |
+| `unknown` | At least one classification is missing, ambiguous or based only on the broader AS category. |
+
+An explicit `network_type=isp` can corroborate another explicit ISP label.
+The fallback `as_type=isp` alone cannot. A positive range flag such as
+`is_residential=true` also supplies explicit evidence. Agreement can still
+mean that both labels differ from the type you requested. The primary
+`network_type` and `network_match` continue to describe the first file.
+
+The state is `ready` for two distinct validated datasets. The same file,
+a hard link, or identical indexed data (even reordered or recompressed)
+gives `duplicate`. An inaccessible, invalid or changed file gives
+`unavailable`. In either case all cross-check rows are `unknown`. The app
+cannot establish whether different datasets share an upstream source.
+Check the source and date of each file before relying on agreement.
+
+### Public collection
+
+With `public_overlap` enabled, a match requires the
 same protocol, address and port in the local public base. A match tells you
 only that this endpoint appears in that collection. It cannot establish
 whether the paid login is public or whether the service is currently open.

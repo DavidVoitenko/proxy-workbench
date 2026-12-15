@@ -98,15 +98,17 @@ def _kind(row, line):
     signals = {kind for kind, present in flags.items() if present}
     if declared and declared != 'unknown':
         signals.add(declared)
+    # A broad AS category alone is not independent range-level evidence.
+    explicit = bool(signals)
     if category == 'hosting':
         signals.add('hosting')
     if len(signals) > 1 or any(flags.get(kind) is False for kind in signals):
-        return 'unknown', True
+        return 'unknown', True, False
     if signals:
-        return signals.pop(), False
+        return signals.pop(), False, explicit
     # An ISP can operate several types of networks. No type can be inferred
     # from a missing flag, a negative flag or the name of the organization.
-    return ('isp' if category == 'isp' else 'unknown'), False
+    return ('isp' if category == 'isp' else 'unknown'), False, False
 
 
 def type_counts(counts):
@@ -190,11 +192,11 @@ class NetworkFacts:
             org = row['as_name'].strip()
             if len(org) > 200 or not org.isprintable():
                 raise FactError('invalid_as_name', line)
-            kind, conflict = _kind(row, line)
+            kind, conflict, explicit = _kind(row, line)
             self.conflicts += int(conflict)
             self.types[kind] += 1
             self._ranges[net.version].append((int(net.network_address), int(net.broadcast_address),
-                                              asn, names.setdefault(org, org), kind))
+                                              asn, names.setdefault(org, org), kind, explicit))
             self.rows += 1
         if not self.rows:
             raise FactError('empty_file')
@@ -226,7 +228,7 @@ class NetworkFacts:
         db.revision = before
         return db
 
-    def lookup(self, address):
+    def _record(self, address):
         # The report passes an already parsed literal. Never let ip_address
         # reinterpret a JSON boolean, number or packed bytes as a host.
         ip = _literal(address)
@@ -236,7 +238,18 @@ class NetworkFacts:
         index = bisect_right(ranges, value, key=_START) - 1
         if index < 0 or value > ranges[index][1]:
             return None
-        _, _, asn, org, kind = ranges[index]
+        return ranges[index]
+
+    def explicit_type(self, address):
+        """Only positive per-range evidence can corroborate another local file."""
+        record = self._record(address)
+        return bool(record and record[5])
+
+    def lookup(self, address):
+        record = self._record(address)
+        if record is None:
+            return None
+        _, _, asn, org, kind, _ = record
         return dict(asn=asn, org=org, network_type=kind)
 
 
