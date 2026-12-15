@@ -1,0 +1,122 @@
+# Sourced only by /init in the disposable, NIC-less Linux ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] || exit 64
+
+fw_nft() {
+    ./ld-musl-aarch64.so.1 --library-path /run/pwb ./nft -n "$@" 2>>firewall-private.log
+}
+fw_teardown() {
+    # Never flush any ruleset. A failed trial also destroys the entire VM.
+    if [ "$fw_created" = 1 ]; then
+        fw_nft delete table ip pwb_lab >/dev/null
+    fi
+    if [ "$fw_alias" = 1 ]; then
+        ip addr del 192.0.2.1/32 dev lo 2>/dev/null
+    fi
+}
+fw_route() {
+    ip route get 192.0.2.1 2>/dev/null | grep -Eq ' dev lo( |$)'
+}
+fw_listening() {
+    grep -Eq ' 010200C0:0050 +00000000:0000 +0A ' /proc/net/tcp
+}
+fw_receiver() {
+    # The only extra guest address is on loopback. A single-use listener
+    # accepts a fixed marker, with no onward connection or forwarding.
+    ip addr add 192.0.2.1/32 dev lo || fail firewall_alias
+    fw_alias=1
+    fw_route || fail firewall_route
+    nc -n -l -w 20 -s 192.0.2.1 -p 80 </dev/null >fw_receipt 2>/dev/null &
+    receiver=$!
+    for turn in $(seq 1 20); do
+        fw_listening && return 0
+        sleep 0.05
+    done
+    fail firewall_listener
+}
+fw_send() {
+    printf '%s' "$1" | timeout 3 nc -n -w 1 192.0.2.1 80 >/dev/null 2>&1
+}
+fw_positive() {
+    fw_send "$1"
+    wait "$receiver"
+    [ "$(cat fw_receipt)" = "$1" ] && ! fw_listening || fail "delivery_$1"
+    ip addr del 192.0.2.1/32 dev lo || fail firewall_remove_alias
+    fw_alias=0
+}
+fw_count() {
+    fw_nft list chain ip pwb_lab outgoing >fw_chain || return 1
+    awk '
+        /counter packets/ {
+            if (++seen != 1 || $NF != "drop") exit 1
+            for (i=1; i<=NF; i++) {
+                if ($i == "packets" && $(i+1) ~ /^[0-9]+$/) {hits=$(i+1); found++}
+            }
+        }
+        END {
+            if (found != 1 || length(hits) > 9) exit 1
+            print hits
+        }
+    ' fw_chain
+}
+fw_prepare() {
+    note experiment firewall
+    fw_receiver
+    fw_positive before
+    note local_before received
+    # The pinned Alpine modloop lists nf_tables.ko without dependencies.
+    # Its kernel supplies nfnetlink directly.
+    if [ ! -d /sys/module/nf_tables ]; then
+        insmod /mod/modules/"$(uname -r)"/kernel/net/netfilter/nf_tables.ko 2>>firewall-private.log ||
+            fail driver_nf_tables
+    fi
+    # Exclusive creation and the rule are in one netfilter transaction.
+    fw_nft -f - <<'RULES' || fail firewall_install
+create table ip pwb_lab
+add chain ip pwb_lab outgoing { type filter hook output priority 0; policy accept; }
+add rule ip pwb_lab outgoing ip daddr 192.0.2.1 oifname != "pwbtest0" counter drop
+RULES
+    fw_created=1
+    [ "$(fw_count)" = 0 ] || fail firewall_readback
+    note guard armed
+}
+fw_blocked() {
+    fw_route && fw_listening && kill -0 "$receiver" || fail receiver_lost
+    fw_send blocked
+    fw_listening && kill -0 "$receiver" && [ ! -s fw_receipt ] || fail firewall_leak
+    next=$(fw_count) || fail firewall_readback
+    [ "$next" -gt "$hits" ] || fail firewall_no_drop
+    hits=$next
+    note "$1" "$hits"
+}
+fw_crash() {
+    # The common guest prefix already delivered A over TUN with the rule armed.
+    controller_owned && [ -e /sys/class/net/pwbtest0 ] || fail firewall_core
+    [ "$(fw_count)" = 0 ] || fail firewall_tun_drop
+    fw_receiver
+    kill -KILL "$pid" || fail firewall_signal
+    wait "$pid" 2>/dev/null
+    [ "$?" = 137 ] && [ ! -e "/proc/$pid" ] || fail firewall_crash
+    for turn in $(seq 1 30); do
+        [ ! -e /sys/class/net/pwbtest0 ] && break
+        sleep 0.05
+    done
+    [ "$(ls /sys/class/net)" = lo ] && fw_route || fail firewall_tun_loss
+    note core_exit killed
+    note fallback loopback
+    hits=$(fw_count) || fail firewall_readback
+    note drops_start "$hits"
+    fw_blocked drops_first
+    sleep 1
+    fw_blocked drops_second
+    fw_nft delete table ip pwb_lab || fail firewall_remove
+    fw_created=0
+    fw_nft list tables >fw_tables && ! grep -q 'pwb_lab' fw_tables || fail firewall_cleanup
+    note guard_removed 1
+    fw_positive after
+    note local_after received
+    ip addr show dev lo >fw_addresses && ! grep -q '192[.]0[.]2[.]1/' fw_addresses || fail firewall_address
+    [ "$(ls /sys/class/net)" = lo ] || fail cleanup
+    note cleanup 1
+    note done 1
+}

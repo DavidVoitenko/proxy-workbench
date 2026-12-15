@@ -7,7 +7,11 @@ cd /run/pwb || exit 1
 /bin/busybox --install -s >/dev/null 2>&1
 nonce=$(cat nonce)
 note() { printf 'PWBTEST/1 %s %s %s\n' "$nonce" "$1" "$2"; }
-stop() { poweroff -f; exit 1; }
+stop() {
+    if [ "$firewall_lab" = 1 ]; then fw_teardown; fi
+    poweroff -f
+    exit 1
+}
 fail() { note fail "$1"; stop; }
 mount -t proc proc /proc || fail proc
 mount -t sysfs sys /sys || fail sys
@@ -26,6 +30,11 @@ if [ ! -c /dev/net/tun ]; then
 fi
 [ -c /dev/net/tun ] || fail tun_dev
 note tun_dev 1
+if [ -f ./firewall-lab ]; then
+    . ./firewall-lab || fail firewall_script
+    firewall_lab=1
+    fw_prepare
+fi
 auth=$(cat token) || fail token
 case "$auth" in
     0*) wrong="1${auth#?}" ;;
@@ -316,6 +325,10 @@ sample_bytes start
 deliver A 19881
 sample_bytes a
 note provider_before 1
+if [ "$firewall_lab" = 1 ]; then
+    fw_crash
+    stop
+fi
 mv provider-b.json approved.json || fail replace
 api PUT "$members" 204 && check_member b a || fail update
 sample_bytes provider
