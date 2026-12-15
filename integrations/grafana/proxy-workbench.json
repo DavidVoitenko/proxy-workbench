@@ -2,14 +2,14 @@
   "id": null,
   "uid": null,
   "title": "Proxy Workbench",
-  "description": "Local Proxy Workbench metrics: group budgets, publication and gateway. Counts only.",
+  "description": "Group budgets, publication health and live gateway measurements by listener.",
   "tags": [
     "proxy-workbench"
   ],
   "editable": true,
   "graphTooltip": 0,
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "time": {
     "from": "now-24h",
     "to": "now"
@@ -467,7 +467,7 @@
     },
     {
       "type": "row",
-      "title": "Gateway (authenticated /metrics)",
+      "title": "Gateway and group listeners (/metrics)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -585,7 +585,7 @@
     {
       "type": "timeseries",
       "title": "Connections",
-      "description": "New upstream connections per second and active relays.",
+      "description": "Incoming connections per second, including scrapes, and currently reserved upstream slots.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -623,6 +623,201 @@
         }
       ],
       "id": 17
+    },
+    {
+      "type": "timeseries",
+      "title": "Successful exchanges over 5 min",
+      "description": "Successful exchanges divided by judged completions. Active, stopped and empty exchanges are excluded. Gaps mean no judgments.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 41
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "unknown",
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "proxy_workbench_gateway_success_ratio",
+          "legendFormat": "{{group}}"
+        }
+      ],
+      "id": 18
+    },
+    {
+      "type": "timeseries",
+      "title": "Mean upstream setup time over 5 min",
+      "description": "Seconds from the start of upstream selection to readiness or final failure, including retries. No sample is taken for an interrupted setup.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 41
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "unknown",
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "proxy_workbench_gateway_setup_mean_seconds",
+          "legendFormat": "{{group}}"
+        }
+      ],
+      "id": 19
+    },
+    {
+      "type": "timeseries",
+      "title": "Pool addresses by listener",
+      "description": "The matching, available and busy sets can overlap. Busy counts distinct upstream addresses holding slots.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 49
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "unknown",
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "proxy_workbench_gateway_pool_addresses",
+          "legendFormat": "{{group}} · {{state}}"
+        }
+      ],
+      "id": 20
+    },
+    {
+      "type": "timeseries",
+      "title": "Exchanges and setup observations",
+      "description": "In-flight exchanges are current. Judgments and setup outcomes count observations over the last five minutes and may refer to different requests.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 49
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "unknown",
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "proxy_workbench_gateway_inflight",
+          "legendFormat": "{{group}} · in flight"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "proxy_workbench_gateway_judged",
+          "legendFormat": "{{group}} · judged"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "proxy_workbench_gateway_setup_observations",
+          "legendFormat": "{{group}} · setups"
+        }
+      ],
+      "id": 21
+    },
+    {
+      "type": "timeseries",
+      "title": "Five-minute observation coverage",
+      "description": "One means that the entire window has been observed. Zero means a recent start or a clock reset. This does not indicate whether there was traffic.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 57
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "unknown",
+          "unit": "short",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "proxy_workbench_gateway_window_complete",
+          "legendFormat": "{{group}}"
+        }
+      ],
+      "id": 22
     }
   ]
 }

@@ -23,6 +23,31 @@ QUALITY_DEGRADED = 0.8
 # before the windows are treated as broken (clock step, sleep, suspension).
 CLOCK_TOLERANCE = 10
 _STATUS_LINE = re.compile(rb'HTTP/1\.[01] ([1-9][0-9]{2})(?:[ \r]|$)')
+_PREFIX = 'proxy_workbench_gateway_'
+
+
+def openmetrics_requested(accept):
+    """Keep the original Prometheus response unless the peer requests OpenMetrics 1.0."""
+    offered = {}
+    for option in accept.lower().split(b','):
+        media, *parts = (part.strip() for part in option.split(b';'))
+        if media not in (b'application/openmetrics-text', b'text/plain'):
+            continue
+        params = {}
+        for part in parts:
+            key, _, value = part.partition(b'=')
+            params[key.strip()] = value.strip().strip(b'"')
+        version = b'1.0.0' if media == b'application/openmetrics-text' else b'0.0.4'
+        if params.get(b'version', version) != version:
+            continue
+        try:
+            weight = float(params.get(b'q', b'1'))
+        except ValueError:
+            continue
+        if 0 < weight <= 1:
+            offered[media] = max(weight, offered.get(media, 0))
+    return offered.get(b'application/openmetrics-text', 0) > 0 and (
+        offered[b'application/openmetrics-text'] >= offered.get(b'text/plain', 0))
 
 
 def _quality_verdict(row, complete):
@@ -114,7 +139,7 @@ class GatewayStats:
             self._clock_resets += 1
         return now
 
-    def _count_quality(self, field):
+    def _quality_bucket(self):
         now = self._checked_now()
         tick = int(now) // QUALITY_STEP
         index = tick % QUALITY_SLOTS
@@ -122,19 +147,23 @@ class GatewayStats:
         if bucket is None or bucket['at'] != tick * QUALITY_STEP:
             bucket = self._quality[index] = dict.fromkeys(QUALITY_FIELDS, 0)
             bucket['at'] = tick * QUALITY_STEP
-        bucket[field] += 1
+            bucket['setup_seconds'] = bucket['setups'] = 0
+        return bucket
 
-    def _quality_report(self):
+    def _count_quality(self, field):
+        self._quality_bucket()[field] += 1
+
+    def _quality_report(self, *, setup=False):
         now = self._checked_now()
         since = self._quality_since
         current = int(now) // QUALITY_STEP
         report = dict(resolution_seconds=QUALITY_STEP, since=int(since), clock_resets=self._clock_resets)
         for name, width in QUALITY_WINDOWS:
-            row = dict.fromkeys(QUALITY_FIELDS, 0)
+            row = dict.fromkeys(QUALITY_FIELDS + (('setup_seconds', 'setups') if setup else ()), 0)
             for tick in range(current - width // QUALITY_STEP + 1, current + 1):
                 bucket = self._quality[tick % QUALITY_SLOTS]
                 if bucket is not None and bucket['at'] == tick * QUALITY_STEP:
-                    for field in QUALITY_FIELDS:
+                    for field in row:
                         row[field] += bucket[field]
             complete = now - since >= width
             report[name] = dict(seconds=width, complete=complete, **row, **_quality_verdict(row, complete))
@@ -144,8 +173,8 @@ class GatewayStats:
         """One client request, regardless of retries or competing upstreams."""
         with self._lock:
             row = self._row(proxy)
-            self._add(self._clock(), 'requests', 1, row)
-        return Exchange(self, 'forward' if kind == 'forward' else 'tunnel', row, reached=bool(proxy))
+            self._add(self._checked_now(), 'requests', 1, row)
+            return Exchange(self, 'forward' if kind == 'forward' else 'tunnel', row, reached=bool(proxy))
 
     def failed_attempt(self, proxy):
         """An unsuccessful dial affects only that upstream's row."""
@@ -186,19 +215,68 @@ class GatewayStats:
             return dict(**self._total, failed_bytes=self._failed_bytes,
                         verified=not self._clock_resets and self._completed == self._total['requests'])
 
-    def prometheus(self, pool):
-        """Aggregate metrics only. Never use client or upstream labels."""
+    def prometheus(self, pool, *, openmetrics=False, refresh=False):
+        """Only aggregate measurements. Refresh and render outside the event loop."""
+        if refresh:
+            pool.refresh()
         with self._lock:
             totals = dict(self._total)
+            inflight = totals['requests'] - self._completed
+            window = self._quality_report(setup=True)['last_5m']
         with pool.lock:
             totals.update(connections=pool.stats['connections'], retries=pool.stats['retries'],
                           rejected=pool.stats['rejected'])
             active = sum(pool.active.values())
+            sizes = {'busy': len(pool.active)}
+            if refresh:
+                sizes['matching'] = len(pool.matching(binding=pool.default_binding))
+                sizes['available'] = len(pool.available(binding=pool.default_binding))
+        group = getattr(pool, 'group', None)
+        name = 'private' if self.private else 'pool'
+        legacy = ''
+        if isinstance(group, dict) and not self.private:
+            from .group_metrics import pseudonym
+            name = pseudonym(group['id'])
+            legacy = f'{{group="{name}"}}'
+        scope = f'{{group="{name}"}}'
+        recent = f'{{group="{name}",window="5m"}}'
         lines = []
-        for field, value in totals.items():
-            name = 'proxy_workbench_gateway_' + field + '_total'
-            lines.extend((f'# TYPE {name} counter', f'{name} {value}'))
-        lines.extend(('# TYPE proxy_workbench_gateway_active gauge', f'proxy_workbench_gateway_active {active}'))
+
+        def metric(field, description, samples, *, counter=False):
+            family = _PREFIX + field
+            sample = family + '_total' if counter else family
+            metadata = family if openmetrics else sample
+            lines.extend((f'# HELP {metadata} {description}', f'# TYPE {metadata} {"counter" if counter else "gauge"}'))
+            if openmetrics and field.endswith('_seconds'):
+                lines.append(f'# UNIT {family} seconds')
+            for labels, value in samples:
+                lines.append(f'{sample}{labels} {value}')
+
+        for field, description in (
+                ('requests', 'Accepted client exchanges including retries as one request.'),
+                ('errors', 'Client exchanges ending in error.'),
+                ('bytes_up', 'Bytes written upstream.'),
+                ('bytes_down', 'Bytes relayed downstream.'),
+                ('connections', 'Incoming connections including monitoring clients.'),
+                ('retries', 'Additional upstream attempts.'),
+                ('rejected', 'Rejected clients.')):
+            metric(field, description, [(legacy, totals[field])], counter=True)
+        metric('active', 'Reserved upstream slots.', [(legacy, active)])
+        metric('inflight', 'Client exchanges still dialing or relaying.', [(scope, inflight)])
+        metric('pool_addresses', 'Distinct addresses by state. States can overlap.',
+               [(f'{{group="{name}",state="{state}"}}', count) for state, count in sizes.items()])
+        metric('judged', 'Finished exchanges excluding stopped and empty sessions.', [(recent, window['judged'])])
+        metric('window_complete', 'One after a full observation window.', [(recent, int(window['complete']))])
+        metric('setup_observations', 'Upstream selections ending in readiness or failure.', [(recent, window['setups'])])
+        if window['judged']:
+            ratio = window['ok'] / window['judged']
+            metric('success_ratio', 'Fraction of judged exchanges that succeeded.', [(recent, ratio)])
+        if window['setups']:
+            mean = window['setup_seconds'] / window['setups']
+            metric('setup_mean_seconds', 'Mean seconds to upstream readiness or failure, including retries.',
+                   [(recent, f'{mean:.9f}')])
+        if openmetrics:
+            lines.append('# EOF')
         return ('\n'.join(lines) + '\n').encode('ascii')
 
 
@@ -213,6 +291,9 @@ class Exchange:
         # Whether an upstream tunnel was established, and the final HTTP
         # status relayed to the client.  Only the three-digit code is kept.
         self.reached = reached
+        # A pre-selected proxy has no observed setup start.
+        self._started = None if reached else stats._monotonic()
+        self._epoch = stats._clock_resets
         self.status = None
         self._scan = kind == 'forward'
         self._filtered = False
@@ -226,9 +307,21 @@ class Exchange:
             self.stats._filtered_http_requests += 1
             return True
 
+    def _end_setup(self):
+        """Count a dial once, at setup time, never at the end of a long tunnel."""
+        if self._started is None:
+            return
+        elapsed = self.stats._monotonic() - self._started
+        self._started = None
+        bucket = self.stats._quality_bucket()
+        if self._epoch == self.stats._clock_resets and elapsed >= 0:
+            bucket['setup_seconds'] += elapsed
+            bucket['setups'] += 1
+
     def select(self, proxy):
         """Attribute the winning connection without charging a second request."""
         with self.stats._lock:
+            self._end_setup()
             self.reached = True
             self.row = self.stats._row(proxy)
             if self.row is not None:
@@ -265,6 +358,7 @@ class Exchange:
             now = self.stats._clock()
             if outcome not in ('ok', 'empty', 'stopped'):
                 outcome = 'error'
+                self._end_setup()
                 self.stats._add(now, 'errors', 1, self.row)
                 self.stats._failed_bytes += self.bytes['bytes_up'] + self.bytes['bytes_down']
             self.stats._completed += 1
