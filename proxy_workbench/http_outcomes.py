@@ -14,7 +14,8 @@ ATTEMPT_FILTERS = {
     'http_5xx': ('http_5xx',),
     'hash_mismatch': ('hash_mismatch',),
 }
-QUICK_FILTERS = ('', 'clean', 'speed', 'http', *ATTEMPT_FILTERS)
+REFERENCE_FILTERS = ('reference_matched', 'reference_changed')
+QUICK_FILTERS = ('', 'clean', 'speed', 'http', *ATTEMPT_FILTERS, *REFERENCE_FILTERS)
 
 
 def _conflicting_statuses(sample):
@@ -80,8 +81,106 @@ def legacy_counts(row):
     return {}
 
 
+def _reference_totals(row):
+    """Validate compact counts together. A length difference is an unverified digest."""
+    from .integrity import LENGTH_DIRECTIONS, REFERENCE_STATES
+
+    checks = row.get('reference_checks', {})
+    lengths = row.get('reference_length_checks', row.get('length_checks', {}))
+    for data, allowed in ((checks, REFERENCE_STATES), (lengths, LENGTH_DIRECTIONS)):
+        if (not isinstance(data, dict) or data.keys() - set(allowed)
+                or any(type(n) is not int or not 0 <= n < 2**53 for n in data.values())):
+            return None
+    if ('length_checks' in row and 'reference_length_checks' in row
+            or sum(lengths.values()) > checks.get('unverified', 0)):
+        return None
+    count = sum(checks.values())
+    requests = row.get('requests', count)
+    if type(requests) is not int or not count <= requests < 2**53:
+        return None
+    return Counter(checks), Counter(lengths)
+
+
+def _has_reference(sample):
+    """Ordinary attempts need neither the walkthrough nor any counters."""
+    return isinstance(sample, dict) and (
+        'reference' in sample or 'reference_length' in sample or 'exact_length' in sample
+        or sample.get('outcome') == 'hash_mismatch' or sample.get('error') == 'HASH_MISMATCH'
+        or sample.get('error_code') == 'HASH_MISMATCH' or sample.get('code') == 'HASH_MISMATCH')
+
+
+def _reference_attempts(samples):
+    """Use the same per-attempt decision as the saved check walkthrough."""
+    from .check_explanation import _integrity
+
+    checks, lengths, exact = Counter(), Counter(), Counter()
+    seen = set()
+    for sample in samples:
+        if not _has_reference(sample):
+            continue
+        if type(sample.get('ok')) is not bool:
+            return None
+        result = _integrity(sample)
+        if result is None:
+            continue
+        if 'target' in sample and 'attempt' in sample:
+            slot = sample['target'], sample['attempt']
+            if (type(slot[0]) is not int or slot[0] < 0 or type(slot[1]) is not int
+                    or slot[1] < 1 or slot in seen):
+                return None
+            seen.add(slot)
+        if 'exact_length' in sample:
+            exact[result] += 1
+        elif result in ('longer', 'shorter'):
+            lengths[result] += 1
+            checks['unverified'] += 1
+        elif result == 'hash_mismatch':
+            checks['mismatch'] += 1
+        else:
+            checks[result] += 1
+    return checks, lengths, exact
+
+
+def reference_state(row):
+    """Classify explicit saved comparisons, independent of HTTP admission."""
+    if not isinstance(row, dict):
+        return ''
+    saved = 'reference_checks' in row or 'reference_length_checks' in row or 'length_checks' in row
+    samples = row.get('samples')
+    has_attempts = isinstance(samples, list) and any(map(_has_reference, samples))
+    if not saved and not has_attempts:
+        return ''
+    exact = {}
+    if saved:
+        totals = _reference_totals(row)
+        if totals is None:
+            return 'unverified'
+        checks, lengths = totals
+    if has_attempts:
+        attempts = _reference_attempts(samples)
+        if attempts is None:
+            return 'unverified'
+        observed, differences, exact = attempts
+        if saved:
+            # A compact result can retain only part of its attempts. Require
+            # every retained observation to fit the saved totals, never add it twice.
+            if (not observed <= checks or not differences <= lengths
+                    or observed['unverified'] - differences.total() > checks['unverified'] - lengths.total()):
+                return 'unverified'
+        else:
+            checks, lengths = observed, differences
+    if checks['mismatch'] or lengths.total() or exact.get('longer') or exact.get('shorter'):
+        return 'changed'
+    # Equal length alone cannot establish equal content.
+    if checks['unverified'] or exact:
+        return 'unverified'
+    return 'matched' if checks['matched'] else ''
+
+
 def matches(row, quick):
     """Use the compact counters or fall back to pre-counter measurements."""
+    if quick in REFERENCE_FILTERS:
+        return reference_state(row) == quick.removeprefix('reference_')
     wanted = ATTEMPT_FILTERS[quick]
     values = row['outcomes'] if has_counts(row) else legacy_counts(row)
     if values:
