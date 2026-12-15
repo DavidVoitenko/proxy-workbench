@@ -4665,6 +4665,10 @@ def measurement_bytes(row):
 #: cursor of the corpus.
 CANDIDATE_PAGE = 4096
 
+# Give a waiting pause/cancel and progress readers a turn during a slow
+# check without committing every individual result in a busy stream.
+SCAN_IDLE_COMMIT_S = 0.15
+
 
 def _candidate_host(proxy):
     """The host part of ``scheme://host:port``: the unit the per-host limit counts."""
@@ -5514,6 +5518,27 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # done" is one number throughout the run and not one that jumps when the
     # first new verdict is written.
     completed = initial
+    dirty_batch = asyncio.Event() if job_store is not None and job_id else None
+
+    def commit_results():
+        nonlocal last_commit
+        flush_items()
+        db.commit()
+        if dirty_batch is not None:
+            dirty_batch.clear()
+        last_commit = time.monotonic()
+
+    async def commit_when_idle():
+        # A long wait for the next reply must not keep the SQLite write
+        # lock. Sleep only while a batch is open. The result, observation,
+        # queue item and events are committed together on the scan loop.
+        while True:
+            await dirty_batch.wait()
+            count = completed
+            await asyncio.sleep(SCAN_IDLE_COMMIT_S)
+            if dirty_batch.is_set() and count == completed:
+                commit_results()
+
     result_sql = INSERT_RESULT
     if pending_count and tuple(schema.primary_key(db, 'results')) == schema.RESULTS_KEY:
         result_sql = UPSERT_RESULT
@@ -5567,10 +5592,12 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         ``--want`` count and the pass counter cannot disagree about the same
         measurement: one decision, one number, three places.
         """
-        nonlocal completed, last_commit, passed, access_store
+        nonlocal completed, passed, access_store
         observation_id = None
         if not db.in_transaction:
             db.execute('BEGIN')
+            if dirty_batch is not None:
+                dirty_batch.set()
         country = country_of(proxy)
         if country:
             row['country'] = country
@@ -5628,9 +5655,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         # thousand fast results. Tiny batches rewrite the same index pages and
         # stall a large scan on Windows; cancellation still commits in finally.
         if completed % 1000 == 0 or time.monotonic() - last_commit >= 1:
-            flush_items()
-            db.commit()
-            last_commit = time.monotonic()
+            commit_results()
 
     # -- the chain's own source, stages and result stream --------------------
 
@@ -6044,6 +6069,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         return False
 
     reporter_task = None
+    idle_task = None
 
     try:
         async def consume():
@@ -6062,10 +6088,14 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                 # running it would keep the run alive after the last result.
                 if reporter_task is not None:
                     reporter_task.cancel()
+                if idle_task is not None:
+                    idle_task.cancel()
 
         async with asyncio.TaskGroup() as group:
             if progress or on_progress:
                 reporter_task = group.create_task(reporter())
+            if dirty_batch is not None:
+                idle_task = group.create_task(commit_when_idle())
             group.create_task(consume())
     finally:
         try:

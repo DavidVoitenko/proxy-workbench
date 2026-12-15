@@ -1,8 +1,11 @@
 """A paused or cancelled check exposes its saved counters, never a previous run's live totals."""
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import socket
 import tempfile
+import threading
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -103,6 +106,60 @@ class PausedCheckStats(unittest.TestCase):
         detail = self.details(self.interrupted('check', 'cancel'), 'cancelled')
         self.assertEqual({key: detail.get(key) for key in COST}, COST)
         self.assertTrue({'found', 'requested', 'count_what', 'goal_met'}.isdisjoint(detail))
+
+    def test_control_can_interrupt_a_stalled_reply_after_a_successful_measurement(self):
+        def post(path, key, body):
+            return self.api.handle(apiv1.Request(
+                'POST', path, body=json.dumps(body).encode(),
+                headers={'Host': '127.0.0.1', 'Content-Type': 'application/json',
+                         'Idempotency-Key': key, 'Authorization': 'Bearer ' + ADMIN.key_id}))
+
+        config = p.validate_targets([dict(url='https://service.invalid/slow', contains='healthy')],
+                                    SimpleNamespace(attempts=1, timeout=4, max_bytes=1024))
+        store_profile(self.conn, 'slow', config)
+        self.conn.commit()
+        for action, expected in (('pause', 'paused'), ('cancel', 'cancelled')):
+            with self.subTest(action=action):
+                self.calls.clear()
+                waiting = threading.Event()
+                interrupted = threading.Event()
+
+                def stalled(proxy, config):
+                    async def reply(request):
+                        self.calls.append(proxy)
+                        if len(self.calls) == 2:
+                            waiting.set()
+                            try:
+                                await asyncio.Future()
+                            except asyncio.CancelledError:
+                                interrupted.set()
+                                raise
+                        return httpx.Response(200, content=b'healthy')
+                    return httpx.AsyncClient(transport=httpx.MockTransport(reply), trust_env=False)
+
+                request = dict(profile_id='slow', collection_id=db.PUBLIC_COLLECTION_ID,
+                               workers=1, max_seconds=5, budget=dict(max_requests=5))
+                job = post('/v1/checks/check', 'start-' + action, request)
+                self.assertEqual(job.status_code, 202)
+                path = '/v1/jobs/' + job.json()['job_id']
+                worker = jobrunner.JobRunner(self.home)
+                with patch.object(p, 'proxy_client', stalled), ThreadPoolExecutor(max_workers=1) as pool:
+                    work = pool.submit(worker.run_pending)
+                    self.assertTrue(waiting.wait(3))
+                    control = post(path + '/' + action, action, {})
+                    report, = work.result(timeout=6)
+                self.assertEqual(control.status_code, 200, control.json())
+                self.assertTrue(interrupted.is_set())
+                self.assertEqual((len(self.calls), report['state']), (2, expected))
+                saved = self.details(path, expected)
+                self.assertEqual((saved['requests'], saved['bytes'], saved['checked']), (2, 7, 1))
+                self.assertEqual(saved['budget_remaining']['requests'], 3)
+                if action == 'pause':
+                    self.assertEqual(post(path + '/resume', 'resume', {}).status_code, 200)
+                    resumed, = worker.run_pending()
+                    self.assertEqual(resumed['state'], 'succeeded')
+                    self.assertEqual((len(self.calls), self.calls.count(self.calls[0])), (4, 1))
+                    self.assertEqual((resumed['result']['requests'], resumed['result']['passed']), (4, 3))
 
     def test_resume_without_a_goal_keeps_prior_matches_and_counts_each_ip_once(self):
         db.remove_member(self.conn, db.PUBLIC_COLLECTION_ID, db.endpoint_id('http://192.0.2.3:8080'))
