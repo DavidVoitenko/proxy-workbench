@@ -1,4 +1,4 @@
-"""Offline installation checks. Keep this import path free of third-party packages."""
+"""Local installation checks with an optional direct HTTPS probe."""
 from __future__ import annotations
 
 import argparse
@@ -487,10 +487,13 @@ def inspect(data, *, port=0, api_port=API_PORT, gateway_port=GATEWAY_PORT):
 
 
 def run(*, data=None, port=0, api_port=API_PORT, gateway_port=GATEWAY_PORT, as_json=False, port_details=False,
-        recovery_check=False):
+        recovery_check=False, check_internet=False):
     utf8_output()
     report = inspect(data, port=port, api_port=api_port, gateway_port=gateway_port)
-    result = dict(report.to_dict(), internet_checked=False)
+    if check_internet is True:
+        from . import doctor_connectivity
+        report = HealthReport((*report.checks, doctor_connectivity.check()))
+    result = dict(report.to_dict(), internet_checked=check_internet is True)
     if port_details:
         from . import port_diagnostics
         try:
@@ -523,7 +526,8 @@ def run(*, data=None, port=0, api_port=API_PORT, gateway_port=GATEWAY_PORT, as_j
                          'Multiple groups use one port. Choose distinct ports.'))
         if 'recovery' in result:
             print(_render_recovery(result['recovery']))
-        print(tr('Доступ в интернет не проверялся.', 'Internet access was not tested.'))
+        if not result['internet_checked']:
+            print(tr('Доступ в интернет не проверялся.', 'Internet access was not tested.'))
     return 0 if result['ok'] else 1
 
 
@@ -532,6 +536,9 @@ def _explain(code, as_json):
 
     utf8_output()
     entry = explain(code)
+    if entry is None and isinstance(code, str) and code.upper().startswith('INTERNET_'):
+        from .doctor_connectivity import advice
+        entry = advice(code.upper())
     known = entry is not None
     code, title, action = entry or (
         'UNKNOWN_CODE', tr('Неизвестный код ошибки.', 'Unknown error code.'),
@@ -547,13 +554,18 @@ def _explain(code, as_json):
 
 def parser(*, lookup=False):
     parser = argparse.ArgumentParser(prog='proxy-workbench doctor', exit_on_error=not lookup,
-                                     description=tr('Проверка установки без сетевых запросов.',
-                                                    'Check the installation without network requests.'))
+                                     description=tr('По умолчанию установка проверяется без сетевых запросов.',
+                                                    'Check the installation offline by default.'))
     parser.add_argument('--data', type=Path)
     parser.add_argument('--json', dest='as_json', action='store_true')
     parser.add_argument('--port', type=int, default=0)
     parser.add_argument('--api-port', type=int, default=API_PORT)
     parser.add_argument('--gateway-port', type=int, default=GATEWAY_PORT)
+    parser.add_argument('--check-internet', action='store_true',
+                        help=tr('Один прямой запрос HTTPS к www.google.com/generate_204 без прокси. '
+                                'Сервис увидит ваш IP-адрес.',
+                                'Make one direct HTTPS request to www.google.com/generate_204 without a proxy. '
+                                'The service sees your IP address.'))
     parser.add_argument('--port-details', action='store_true',
                         help=tr('Сопоставить порты с сохранёнными локальными настройками.',
                                 'Compare ports with saved local settings.'))
@@ -582,6 +594,10 @@ def main(argv=None):
         codes = getattr(args, 'explain', ())
         return _explain(codes[0] if not extra and len(codes) == 1 else None, args.as_json)
     args = command.parse_args(argv)
+    # Keep old abbreviations such as --api-p without letting a new prefix
+    # silently authorize the only outbound operation.
+    if args.check_internet and '--check-internet' not in argv:
+        command.error(tr('Укажите --check-internet полностью.', 'Spell out --check-internet in full.'))
     if args.recovery_check and args.data is None:
         command.error(tr('--recovery требует явной папки --data.', '--recovery requires an explicit --data folder.'))
     return run(**vars(args))

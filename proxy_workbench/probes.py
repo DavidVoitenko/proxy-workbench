@@ -31,8 +31,6 @@ import time
 from dataclasses import dataclass, replace
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-from . import tls
-
 __all__ = [
     # errors
     'ProbeError', 'E_VALIDATION_SCHEMA', 'E_VALIDATION_FIELD', 'E_VALIDATION_UNKNOWN_FIELD',
@@ -635,6 +633,9 @@ def build_ssl_context(ca_bundle=None):
     a custom CA, a header, a redirect or an API key never disables TLS
     verification.
     """
+    # The offline doctor imports SAFE_HEADERS via the backup guard even
+    # when certifi is the missing dependency it needs to diagnose.
+    from . import tls
     return tls.default_context(ca_bundle)
 
 
