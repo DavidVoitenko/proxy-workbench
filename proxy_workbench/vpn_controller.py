@@ -8,6 +8,8 @@ Integration interface (stand and future supervisor)::
     controller.verify()            # None, or raises ControllerError
     controller.provider_ids()      # tuple of Exit.id currently loaded in provider "Approved"
     controller.counters()          # Counters(upload_total, download_total, connections)
+    rows = controller.connections()  # private, short-lived selection for the local UI
+    controller.close_connection(rows[i], confirm=True)  # after explicit confirmation
     controller.replace(exits)      # UpdateStatus.APPLIED | UpdateStatus.ROLLED_BACK, or raises
 
 - ``bindings`` is the ``vpn_core.Bindings`` of the running session. The host is
@@ -32,7 +34,9 @@ site failures: the pool changes only on an explicit ``replace`` call.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from enum import Enum
+import hashlib
 import http.client
 import json
 import os
@@ -44,6 +48,7 @@ import tempfile
 import threading
 import time
 from typing import Callable
+from weakref import WeakKeyDictionary
 
 from . import vpn_core
 from .vpn_core import Bindings
@@ -61,6 +66,18 @@ _MAX_SMALL = 64 * 1024
 _MAX_PROVIDER = 8 * 1024 * 1024
 _MAX_CONNECTIONS = 16 * 1024 * 1024
 _MAX_FILE = 16 * 1024 * 1024
+_CONNECTION_ID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}')
+_START = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}'
+                    r'(?:\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])')
+_LABEL = re.compile(r'[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?')
+_RULES = frozenset("""
+    Domain DomainSuffix DomainKeyword DomainRegex DomainWildcard GeoSite GeoIP SrcGeoIP
+    IPASN SrcIPASN IPCIDR SrcIPCIDR IPSuffix SrcIPSuffix SrcPort DstPort InPort InUser
+    InName InType ProcessName ProcessPath ProcessNameRegex ProcessPathRegex ProcessNameWildcard
+    ProcessPathWildcard RematchName Match RuleSet Network DSCP Uid SubRules AND OR NOT
+""".split())
+_MAX_ROWS = 4096
+_SELECTION_SECONDS = 30
 
 
 class ControllerError(VpnError):
@@ -86,6 +103,22 @@ class Counters:
     def public(self):
         return dict(operation='core_counters', ok=True, upload_total=self.upload_total,
                     download_total=self.download_total, connections=self.connections)
+
+
+@dataclass(frozen=True, slots=True, weakref_slot=True, eq=False, repr=False)
+class LiveConnection:
+    """Local display only. Selection is by object identity, never a caller's ID."""
+    application: str | None
+    domain: str | None
+    rule: str | None
+    exit_id: str | None
+    network: str
+    upload: int
+    download: int
+
+    def public(self):
+        return dict(operation='live_connection', ok=True, network=self.network,
+                    upload=self.upload, download=self.download)
 
 
 class UpdateStatus(Enum):
@@ -159,6 +192,41 @@ def _counter(value):
     if type(value) is not int or value < 0:
         raise ControllerError('unexpected_response')
     return value
+
+
+def _live_row(item):
+    """Keep only display fields and a digest of stable attributes for revalidation."""
+    if type(item) is not dict or type(item.get('metadata')) is not dict:
+        raise ControllerError('unexpected_response')
+    uid, start = item.get('id'), item.get('start')
+    meta = item['metadata']
+    if (type(uid) is not str or not _CONNECTION_ID.fullmatch(uid)
+            or type(start) is not str or not _START.fullmatch(start)
+            or meta.get('network') not in ('tcp', 'udp')):
+        raise ControllerError('unexpected_response')
+    try:
+        datetime.fromisoformat(start)
+        # Ignore traffic growth, but reject reuse of the ID with a different
+        # start instant, application, endpoint, rule or chain.
+        stable = {k: v for k, v in item.items() if k not in ('upload', 'download')}
+        digest = hashlib.sha256(json.dumps(stable, sort_keys=True, allow_nan=False).encode()).digest()
+    except (ValueError, RecursionError):
+        raise ControllerError('unexpected_response') from None
+
+    app, host, rule = meta.get('process'), meta.get('host'), item.get('rule')
+    if type(app) is not str or not re.fullmatch(r'[\w][\w .+()-]{0,95}', app):
+        app = None
+    if (type(host) is not str or not 1 <= len(host) <= 253
+            or not all(_LABEL.fullmatch(label) for label in host.split('.'))
+            or host.replace('.', '').isdigit()):
+        host = None
+    if type(rule) is not str or rule not in _RULES:
+        rule = None
+    chain = item.get('chains')
+    match = _NAME.fullmatch(chain[0]) if type(chain) is list and chain and type(chain[0]) is str else None
+    row = LiveConnection(app, host.lower() if host else None, rule, match[1] if match else None,
+                         meta['network'], _counter(item.get('upload')), _counter(item.get('download')))
+    return uid, digest, row
 
 
 class _Directory:
@@ -238,7 +306,8 @@ def _write_provider(directory_fd, content):
 class Controller:
     """One session's controller. No arbitrary URL, environment proxy or redirect."""
 
-    __slots__ = ('_bindings', '_directory', '_confirm', '_expected', '_timeout', '_lock')
+    __slots__ = ('_bindings', '_directory', '_confirm', '_expected', '_timeout', '_lock',
+                 '_selection', '_expires')
 
     def __init__(self, bindings: Bindings, provider_dir, confirm_owner: Callable[[Peer], bool], *,
                  expected_version: str = PINNED_VERSION, timeout: float = 5):
@@ -257,6 +326,9 @@ class Controller:
         self._expected = expected
         self._timeout = timeout
         self._lock = threading.Lock()
+        # Dropping the UI snapshot releases its labels and private handles.
+        self._selection = WeakKeyDictionary()
+        self._expires = 0.0
 
     def __repr__(self):
         return 'Controller(provider={!r})'.format(PROVIDER)
@@ -276,8 +348,11 @@ class Controller:
         except Exception:
             return False
 
-    def _request(self, method, path, *, auth=True, limit=_MAX_SMALL):
+    def _request(self, method, path, *, auth=True, limit=_MAX_SMALL, expires=None):
         """Return (status, body). One fresh connection per call."""
+        if method == 'DELETE' and (not auth or expires is None or not path.startswith('/connections/')
+                                   or not _CONNECTION_ID.fullmatch(path[len('/connections/'):])):
+            raise ControllerError('stale_connection')
         deadline = time.monotonic() + self._timeout
         connection = http.client.HTTPConnection(_LOOPBACK, self._bindings.control_port, timeout=self._timeout)
         watchdog = None
@@ -304,6 +379,8 @@ class Controller:
             headers = {'Accept': 'application/json', 'Connection': 'close'}
             if auth:
                 headers['Authorization'] = 'Bearer ' + self._bindings.secret
+            if expires is not None and time.monotonic() >= expires:
+                raise ControllerError('stale_connection')
             try:
                 # A PUT with no body is sent with Content-Length: 0.
                 connection.request(method, path, headers=headers)
@@ -323,8 +400,8 @@ class Controller:
                 watchdog.cancel()
             connection.close()
 
-    def _call(self, method, path, *, expect, limit=_MAX_SMALL):
-        status, body = self._request(method, path, limit=limit)
+    def _call(self, method, path, *, expect, limit=_MAX_SMALL, expires=None):
+        status, body = self._request(method, path, limit=limit, expires=expires)
         if status in (401, 403):
             raise ControllerError('auth_rejected')
         if 300 <= status < 400:
@@ -367,6 +444,56 @@ class Controller:
         return Counters(_counter(document.get('uploadTotal')), _counter(document.get('downloadTotal')),
                         len(connections))
 
+    def _live(self):
+        self.verify()
+        document = _json(self._call('GET', '/connections', expect=200, limit=_MAX_CONNECTIONS))
+        if type(document) is not dict or 'connections' not in document:
+            raise ControllerError('unexpected_response')
+        _counter(document.get('uploadTotal'))
+        _counter(document.get('downloadTotal'))
+        items = document['connections']
+        if items is None:
+            return {}
+        if type(items) is not list or len(items) > _MAX_ROWS:
+            raise ControllerError('unexpected_response')
+        rows = {}
+        for item in items:
+            uid, digest, row = _live_row(item)
+            if uid in rows:
+                raise ControllerError('unexpected_response')
+            rows[uid] = (digest, row)
+        return rows
+
+    def connections(self) -> tuple[LiveConnection, ...]:
+        """Replace the private selection, even if a refresh fails."""
+        with self._lock:
+            self._selection.clear()
+            rows = self._live()
+            for uid, (digest, row) in rows.items():
+                self._selection[row] = (uid, digest)
+            self._expires = time.monotonic() + _SELECTION_SECONDS
+            return tuple(self._selection)
+
+    def close_connection(self, row: LiveConnection, *, confirm=False) -> None:
+        """Consume this snapshot and request one close. Never retry a DELETE."""
+        if confirm is not True:
+            raise ControllerError('confirmation_required')
+        with self._lock:
+            if type(row) is not LiveConnection or row not in self._selection:
+                raise ControllerError('stale_connection')
+            uid, digest = self._selection[row]
+            self._selection.clear()
+            if time.monotonic() >= self._expires:
+                raise ControllerError('stale_connection')
+            before = self._live()
+            if uid not in before or before[uid][0] != digest or time.monotonic() >= self._expires:
+                raise ControllerError('stale_connection')
+            self._call('DELETE', '/connections/' + uid, expect=204, expires=self._expires)
+            # The pinned core also returns 204 when the ID is already absent.
+            after = self._live()
+            if before.keys() - after.keys() != {uid}:
+                raise ControllerError('close_unconfirmed')
+
     def _apply(self, directory_fd, content, expected):
         """Atomically write, ask the core to reload, then read back the composition."""
         _write_provider(directory_fd, content)
@@ -387,6 +514,7 @@ class Controller:
             raise ControllerError(error.code) from None
         expected = _provider_ids(_json(content), 'invalid_pool')
         with self._lock:
+            self._selection.clear()
             directory_fd = self._directory.open()
             try:
                 previous = _read_provider(directory_fd)
