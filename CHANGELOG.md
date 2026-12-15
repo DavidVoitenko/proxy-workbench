@@ -83,6 +83,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Fixed
 
+- Display the actual managing provider separately from the editable account label. Show file verification steps before download links in both languages.
+
 - Resume overlapping collection and checks without marking a completed feed as over budget. Distinguish an exact final request from a cancelled reader with an empty check queue.
 
 - Reuse state stream slots after disconnection. Keep updates received while preparing a snapshot and release blocked writers on shutdown.
