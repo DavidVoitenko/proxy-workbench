@@ -32,6 +32,7 @@ class Element {
   set textContent(value) { this.replaceChildren(value); }
   get textContent() { return this.children.map(child => child instanceof Element ? child.textContent : child).join(''); }
   get tree() { return [this, ...this.children.flatMap(child => child instanceof Element ? child.tree : [])]; }
+  contains(node) { return this.tree.includes(node); }
   addEventListener(name, fn) { this.events[name] = fn; }
   setAttribute() {}
   focus() {}
@@ -46,6 +47,7 @@ document.getElementById = id => id === 'personal-proxies' ? root : null;
 document.createElement = tag => new Element(tag);
 const byTag = tag => root.tree.filter(el => el.tag === tag);
 const byType = type => root.tree.filter(el => el.type === type);
+const accountBox = index => byTag('tbody')[0].tree.filter(el => el.type === 'checkbox')[index];
 const button = name => byTag('button').find(el => el.textContent === name);
 const tick = () => new Promise(setImmediate);
 const click = async name => { button(name).click(); await tick(); };
@@ -115,7 +117,7 @@ assert.equal(byType('file').length,0);
 answer(data);
 await click('My proxies');
 assert.ok(button('Start private gateway').disabled);
-select(byType('checkbox')[2]);
+select(accountBox(1));
 assert.ok(!button('Start private gateway').disabled);
 await click('Start private gateway');
 assert.equal(calls.length, 1);
@@ -140,13 +142,14 @@ assert.match(root.textContent,/Provider connection limit3/);
 assert.match(root.textContent,/Gateway clients waiting4/);
 assert.match(root.textContent,/Checks skipped after waiting for a provider slot2/);
 assert.match(root.textContent,/Checks skipped because access expired while waiting1/);
-const box = byType('checkbox')[1];
+const box = accountBox(0);
 select(box);
-answer({...data, listener:{...listener,provider_queue:{...listener.provider_queue,queued:0,timed_out:2}}});
+answer({listener:{...listener,provider_queue:{...listener.provider_queue,queued:0,timed_out:2}}});
 await click('Refresh');
+assert.deepEqual(calls.at(-1),['/api/personal/listener-status',{}]);
 assert.match(root.textContent,/Gateway clients waiting0/);
 assert.match(root.textContent,/Gateway requests that timed out in the queue2/);
-assert.equal(byType('checkbox')[1], box);
+assert.equal(accountBox(0), box);
 assert.ok(box.checked);
 """)
 
@@ -167,7 +170,7 @@ await click('My proxies');
 assert.deepEqual(calls[0],['/api/personal/list',{}]);
 assert.match(root.textContent,/Wrong login or password/);
 assert.match(root.textContent,/••••/);
-select(byType('checkbox')[2]);
+select(accountBox(1));
 await click('Export');
 const include = byTag('label').find(el => el.textContent === 'Include passwords').children[0];
 assert.ok(!include.checked);
@@ -194,7 +197,7 @@ assert.ok(!root.textContent.includes(hidden));
 field.value = hidden;
 answer({...data,failed:['b'],changed:['a']});
 await click('Save password');
-assert.ok(!byType('checkbox')[1].checked && byType('checkbox')[2].checked);
+assert.ok(!accountBox(0).checked && accountBox(1).checked);
 assert.match(root.textContent,/Could not apply/);
 """)
 
@@ -202,7 +205,7 @@ assert.match(root.textContent,/Could not apply/);
         self.run_js(r"""
 answer(data);
 await click('My proxies');
-select(byType('checkbox')[1]);
+select(accountBox(0));
 const target = 'https://service.example/';
 byType('url')[0].value = target;
 answer({started:true});
@@ -231,7 +234,7 @@ assert.ok(button('Мои прокси'));
         self.run_js(r"""
 answer(data);
 await click('My proxies');
-select(byType('checkbox')[1]);
+select(accountBox(0));
 await click('Edit details');
 byType('text')[1].value = 'Test note';
 byType('date')[0].value = '2030-01-03';

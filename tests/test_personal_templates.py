@@ -79,7 +79,7 @@ class ExportTemplateBrowserTest(unittest.TestCase):
 (async () => {
   answer(data);
   await click('My proxies');
-  select(byType('checkbox')[2]);
+  select(accountBox(1));
   await click('Export');
   const format = byTag('select').find(el => el.children.some(opt => opt.value === 'template'));
   format.value = 'template';

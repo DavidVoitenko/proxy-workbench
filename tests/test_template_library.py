@@ -42,7 +42,7 @@ async function load(text, name='file.json') {
 }
 answer(data);
 await click('My proxies');
-select(byType('checkbox')[2]);
+select(accountBox(1));
 await openBuilder();
 """
 
