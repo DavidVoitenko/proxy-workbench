@@ -2295,6 +2295,17 @@ const messages = {
     'workspace.traffic.topProxies': "Top proxies",
     'workspace.traffic.recentRequests': "Recent requests",
     'workspace.traffic.sinceStartup': "Since startup",
+    'workspace.traffic.filteredHttpRequests': "HTTP requests with sign-in headers removed since startup",
+    'workspace.traffic.filteredHttpReason': "The gateway removed cookies or authorization headers because the proxy could read them over plain HTTP. Use HTTPS for sign-in.",
+    'gateway.localPac': "Save local gateway PAC",
+    'gateway.localClash': "Save local gateway Clash",
+    'gateway.localProfileHint': "These files use the current local gateway and contain no password. If required, enter workbench and the current gateway password in your client. Download a new file after a port change.",
+    'rowQueue.wait': "Waiting for the current scan to finish",
+    'rowQueue.queued': "Queued for recheck",
+    'rowQueue.cancel': "Cancel pending rechecks",
+    'rowQueue.summary': "Rechecks completed: {done}. Skipped: {skipped}.",
+    'rowQueue.hint': "A newer result, a changed profile or a stopped scan can invalidate a pending recheck.",
+    'rowQueue.full': "Recheck queue full. Wait or cancel pending checks.",
     'workspace.traffic.refresh': "Refresh",
     'workspace.traffic.gatewayTraffic': "Gateway traffic",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Could not load gateway statistics.",
@@ -5097,6 +5108,17 @@ const messages = {
     'workspace.traffic.topProxies': "Топ прокси",
     'workspace.traffic.recentRequests': "Последние запросы",
     'workspace.traffic.sinceStartup': "С запуска",
+    'workspace.traffic.filteredHttpRequests': "HTTP-запросы, из которых шлюз удалил данные входа с момента запуска",
+    'workspace.traffic.filteredHttpReason': "Шлюз удалил cookie или заголовки авторизации, поскольку прокси мог прочитать их в открытом HTTP-трафике. Для входа используйте HTTPS.",
+    'gateway.localPac': "Скачать PAC локального шлюза",
+    'gateway.localClash': "Скачать Clash локального шлюза",
+    'gateway.localProfileHint': "В файлах указан текущий локальный шлюз без пароля. Если нужна авторизация, укажите в клиенте логин workbench и текущий пароль шлюза. После смены порта скачайте новый файл.",
+    'rowQueue.wait': "Ожидаем завершения текущей проверки",
+    'rowQueue.queued': "Добавлено в очередь перепроверки",
+    'rowQueue.cancel': "Отменить ожидающие перепроверки",
+    'rowQueue.summary': "Перепроверено: {done}. Пропущено: {skipped}.",
+    'rowQueue.hint': "Новый результат, изменение профиля или остановка проверки могут отменить ожидающую перепроверку.",
+    'rowQueue.full': "Очередь заполнена. Дождитесь завершения или отмените ожидающие проверки.",
     'workspace.traffic.refresh': "Обновить",
     'workspace.traffic.gatewayTraffic': "Трафик шлюза",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Не удалось получить статистику шлюза.",
@@ -14514,7 +14536,7 @@ function splitGatewayAddress(address) {
 // another port, and it is copied verbatim into a terminal.  Both recipes and
 // their copy buttons are built from the live listener instead.
 function renderGatewayRecipes(parts) {
-  const placeholder = '127.0.0.1:8899';
+  const placeholder = '127.0.0.1';
   const host = parts ? (parts.host.includes(':') ? `[${parts.host}]` : parts.host) : placeholder;
   const port = parts ? parts.port : '8899';
   const endpoint = `${host}:${port}`;
@@ -14579,6 +14601,27 @@ function renderConnectPath(value) {
   const browserProtocol = $('gw-browser-protocol');
   if (browserProtocol) browserProtocol.textContent = online ? t('connect.protocols') : '—';
   renderGatewayRecipes(online ? parts : null);
+  for (const kind of ['pac', 'clash']) {
+    const button = $('gw-local-' + kind);
+    if (!button) continue;
+    const available = online && !gateway.lan && gateway.listen_host === '127.0.0.1' &&
+      parts.host === '127.0.0.1' && Number(parts.port) > 0;
+    button.disabled = !available;
+    button.onclick = !available ? null : async () => {
+      const expected = gateway.address;
+      try {
+        const profile = await api('/api/gateway/profile', {kind, port:Number(parts.port)});
+        if (state.gateway?.address !== expected || state.gateway.lan ||
+            typeof profile.text !== 'string') throw new Error();
+        const pac = kind === 'pac';
+        await saveAsFallback(new Blob([profile.text], {
+          type:pac ? 'application/x-ns-proxy-autoconfig' : 'application/yaml'
+        }), pac ? 'gateway.pac' : 'gateway.yaml');
+      } catch {
+        toast(t('error.fileNotReady'), true);
+      }
+    };
+  }
   const generation = $('connect-generation');
   if (generation) {
     const shown = [];

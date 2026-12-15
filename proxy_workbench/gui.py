@@ -2202,6 +2202,19 @@ class App:
             self._open_gateway(free_port=payload['free_port'])
             return dict(port=self.gateway.port, address=self.gateway_state()['address'])
 
+    def local_gateway_profile(self, payload):
+        """Export the actual local socket only. Never copy a gateway credential."""
+        with self.mutex:
+            runner = getattr(self, 'gateway', None)
+            if (not isinstance(payload, dict) or set(payload) != {'kind', 'port'}
+                    or type(payload['port']) is not int or payload['kind'] not in ('pac', 'clash')
+                    or not runner or runner.port != payload['port'] or runner.lan
+                    or runner.listen_host != '127.0.0.1' or not runner.thread.is_alive()
+                    or not runner.server.is_serving()
+                    or getattr(self, '_gateway_closing', False)):
+                raise ValueError(tr('Обновите состояние шлюза.', 'Refresh the gateway status.'))
+            return dict(text=gateway_recovery.local_profile(runner.port, payload['kind']))
+
     def _reserved_group_ports(self):
         # Called from a group listener thread. Never wait for the UI's
         # lifecycle lock while another thread may be shutting down a listener.
@@ -8547,6 +8560,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.preview_gateway_lan())
             if path == '/api/gateway/lan':
                 return self.respond(200, self.app.toggle_gateway_lan(payload))
+            if path == '/api/gateway/profile':
+                return self.respond(200, self.app.local_gateway_profile(payload))
             if path == '/api/gateway/recover':
                 return self.respond(200, self.app.recover_gateway(payload))
             if path == '/api/gateway/start':
