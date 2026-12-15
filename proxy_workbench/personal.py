@@ -910,9 +910,13 @@ class PersonalDesk:
 
     def _open_listener(self, items, body):
         from . import personal_usage, provider_budget
-        from .personal_gateway import PersonalListener
+        from .personal_gateway import MediaFilter, PersonalListener
         if self.listener or len(items) != 1 or body.get('confirm') is not True:
             raise PersonalError('confirmation_required')
+        try:
+            media_filter = MediaFilter.from_request(body)
+        except ValueError:
+            raise PersonalError('invalid_request') from None
         item = items[0]
         if not item['auth'] or item['status'] != 'passed' or (item.get('history') or {}).get('quarantined'):
             raise PersonalError('check_first')
@@ -952,7 +956,7 @@ class PersonalDesk:
             try:
                 self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'],
                                                  traffic_budget=budget, provider_budget=reservation, provider_key=provider_key,
-                                                 provider_limit=provider_limit)
+                                                 provider_limit=provider_limit, media_filter=media_filter)
             except Exception:
                 with store.conn:
                     store.conn.execute('BEGIN IMMEDIATE')

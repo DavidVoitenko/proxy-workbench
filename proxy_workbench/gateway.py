@@ -1383,6 +1383,8 @@ def credential_state(source):
 
 
 class Gateway:
+    _media_filter = None  # Installed only by an opted-in personal listener.
+
     def __init__(self, pool, token=None, attempts=4, connect_timeout=8, idle_timeout=300,
                  allow_local_without_auth=False, *, handshake_timeout=30, response_timeout=15,
                  max_clients=MAX_CLIENTS, max_session=0, bind=None, token_origin=None,
@@ -2007,6 +2009,10 @@ class Gateway:
                 target.decode('ascii') if path is None else authority, fields, host, port, 443 if path is None else 80):
             return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
                                       tr('Адрес запрещён правилами группы.', 'Destination blocked by group policy.').encode())
+        if self._media_filter is not None and self._media_filter.blocks(host, absolute if path is not None else None):
+            return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
+                                      tr('Запрос отклонён для экономии трафика личного шлюза.',
+                                         'Request blocked by the personal gateway traffic saver.').encode())
         sticky = 'strict' if (session and binding.option('sticky') == 'strict') else None
         try:
             lease, upstream = await self._connect_request(host, port, forward=path is not None,
@@ -2089,7 +2095,8 @@ class Gateway:
             writer.write(b'\x05\x07\x00\x01' + bytes(6))
             return await writer.drain()
         policy = getattr(self.pool, 'route_policy', None)
-        if policy is not None and not policy.allows(host, port):
+        if ((policy is not None and not policy.allows(host, port))
+                or (self._media_filter is not None and self._media_filter.blocks(host))):
             writer.write(b'\x05\x02\x00\x01' + bytes(6))
             return await writer.drain()
         try:
