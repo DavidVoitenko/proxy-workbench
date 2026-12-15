@@ -1,13 +1,14 @@
 """Per-access acceptance of one purchased batch from saved private checks.
 
-No network, vault, file or write I/O. Complements :mod:`provider_audit`, which
+No network, credential resolution or writes. The optional endpoint review
+uses the operator's configured local network facts. Complements :mod:`provider_audit`, which
 works on a saved provider report; this module reads the already open private
 stores directly, like :func:`provider_report.build`.
 
 Contract (schema ``purchase-history/1``)
 ========================================
 
-``build(connections, request, now=None) -> dict``
+``build(connections, request, now=None, *, public_conn=None, asn_lookup=None) -> dict``
 
 * ``connections`` -- ``PersonalDesk._db``: a mapping of storage name to an open
   ``sqlite3.Connection``, or an iterable of connections. Only read; no tables
@@ -25,13 +26,15 @@ Contract (schema ``purchase-history/1``)
                         purchased_until <= refund_until
       renewal_days      optional expiration window, 1..366 UTC calendar days
       country           expected exit country, ISO 3166-1 alpha-2
+      network_type      optional expected endpoint type, never an exit claim
+      public_overlap    optional comparison with the local public base
       traffic_limit_mb  refund traffic limit in decimal MB, 1..10**12
 
   Times are Unix seconds or ISO 8601 strings with an explicit offset or ``Z``;
   every span is at most 366 days. A batch holds at most 500 accesses.
   Invalid input raises :class:`PurchaseError` (a ``ValueError``) whose ``code``
   is one of ``invalid_request``, ``invalid_provider``, ``invalid_time``,
-  ``invalid_interval``, ``invalid_country``, ``invalid_limit``,
+  ``invalid_interval``, ``invalid_country``, ``invalid_limit``, ``invalid_network_type``,
   ``too_many_items``.
 
 The result is JSON-ready and holds no provider label, access ID, endpoint,
@@ -76,9 +79,10 @@ from collections import Counter
 from collections.abc import Mapping
 from datetime import datetime, timedelta, timezone
 import re
+import sqlite3
 import time
 
-from . import personal_history as history, provider_report as report
+from . import db, network_facts, personal_history as history, provider_report as report
 
 
 SCHEMA = 'purchase-history/1'
@@ -88,7 +92,7 @@ MAX_LIMIT_MB = 10**12
 MIN_CONFIRMED = 2
 VERDICTS = ('fault_confirmed', 'unconfirmed', 'intermittent', 'working', 'not_attributable', 'unchecked')
 _FIELDS = frozenset({'provider', 'purchased_from', 'purchased_until', 'checks_from', 'checks_until'})
-_OPTIONAL = frozenset({'country', 'traffic_limit_mb', 'refund_until', 'renewal_days'})
+_OPTIONAL = frozenset({'country', 'traffic_limit_mb', 'refund_until', 'renewal_days', 'network_type', 'public_overlap'})
 _RENEWAL_STATES = ('fault_confirmed', 'working', 'unchecked', 'stale', 'incomplete', 'inconclusive')
 _ISO = re.compile(r'\d{4}-\d{2}-\d{2}T[0-9:.]{5,15}(?:Z|[+-]\d{2}:\d{2})')
 
@@ -136,6 +140,16 @@ def parse_request(request, now):
         if type(days) is not int or not 1 <= days <= 366:
             raise PurchaseError('invalid_interval')
         times['renewal_days'] = days
+    expected = request.get('network_type', '')
+    if type(expected) is not str or expected == 'unknown' or (expected and expected not in network_facts.TYPES):
+        raise PurchaseError('invalid_network_type')
+    if expected:
+        times['network_type'] = expected
+    overlap = request.get('public_overlap', False)
+    if type(overlap) is not bool:
+        raise PurchaseError('invalid_request')
+    if overlap:
+        times['public_overlap'] = True
     country = request.get('country')
     if country is not None:
         if not isinstance(country, str) or not re.fullmatch('[A-Za-z]{2}', country):
@@ -308,17 +322,86 @@ def _renewal(items, accesses, now, days):
                 **{key: counts[key] for key in (*_RENEWAL_STATES, 'unknown_expiry', 'expired', 'later')})
 
 
-def build(connections, request, now=None):
+def _endpoints(conn, batch):
+    """Keep the original order and all items even when endpoint evidence is missing."""
+    from .proxytool import normalize_custom
+    if not batch:
+        return
+    sql = f"""SELECT a.id,a.access_revision,a.endpoint_id,e.canonical
+              FROM accesses a JOIN endpoints e ON e.id=a.endpoint_id
+              WHERE a.id IN ({','.join('?' for _ in batch)})"""
+    try:
+        for key, revision, endpoint, canonical in conn.execute(sql, tuple(batch)):
+            if (revision == batch[key]['revision'] and type(canonical) is str and 0 < len(canonical) <= 512
+                    and db.endpoint_id(canonical) == endpoint and normalize_custom(canonical) == canonical):
+                batch[key]['endpoint'] = canonical
+    except sqlite3.Error:
+        for access in batch.values():
+            access.pop('endpoint', None)
+
+
+def _network(items, endpoints, expected, asn_lookup):
+    facts, error = network_facts.configured()
+    state = network_facts.status(facts, error)['state']
+    types = network_facts.lookup_types(endpoints, facts, asn_lookup=asn_lookup)
+    # Never present the previous file's classification if it was replaced
+    # during this review. A normal second lookup reuses the validated cache.
+    if facts is not None and network_facts.configured()[0] is not facts:
+        state = 'error'
+        types = ['unknown'] * len(items)
+    counts = dict(matched=0, mismatched=0, unknown=0)
+    for item, kind in zip(items, types, strict=True):
+        match = 'unknown' if kind == 'unknown' else 'matched' if kind == expected else 'mismatched'
+        item.update(network_type=kind, network_match=match)
+        counts[match] += 1
+    return dict(counts, state=state)
+
+
+def _public_overlap(items, endpoints, conn):
+    """One indexed lookup per distinct key in one statement, without exporting those keys."""
+    keys = {db.endpoint_id(value) for value in endpoints if value}
+    listed = None
+    if conn is not None:
+        # A missing or archived public base cannot establish a negative result.
+        marks = ','.join('?' for _ in keys) or 'NULL'
+        sql = f"""SELECT m.endpoint_id,e.canonical FROM collections c
+                  LEFT JOIN membership m ON m.collection_id=c.id AND m.endpoint_id IN ({marks})
+                  LEFT JOIN endpoints e ON e.id=m.endpoint_id
+                  WHERE c.id=? AND c.kind='public' AND c.archived_at IS NULL"""
+        try:
+            rows = dict(conn.execute(sql, (*keys, db.PUBLIC_COLLECTION_ID)))
+            if rows:
+                listed = rows
+        except sqlite3.Error:
+            pass
+    counts = dict(matched=0, not_listed=0, unknown=0)
+    for item, endpoint in zip(items, endpoints, strict=True):
+        match = 'unknown'
+        if endpoint and listed is not None:
+            key = db.endpoint_id(endpoint)
+            if key not in listed:
+                match = 'not_listed'
+            elif listed[key] == endpoint:
+                match = 'matched'
+        item['public_overlap'] = match
+        counts[match] += 1
+    return dict(counts, state='ready' if listed is not None else 'unavailable')
+
+
+def build(connections, request, now=None, *, public_conn=None, asn_lookup=None):
     """Anonymous per-access acceptance table for one purchased batch."""
     now = time.time() if now is None else now
     if not history._number(now):
         raise PurchaseError('invalid_time')
     provider, conditions = parse_request(request, now)
+    review_endpoints = 'network_type' in conditions or 'public_overlap' in conditions
     if isinstance(connections, Mapping):
         connections = connections.values()
     accesses = []
     for store, conn in enumerate(dict.fromkeys(connections)):
         found = _batch(conn, provider, conditions['purchased_from'], conditions['purchased_until'], now)
+        if review_endpoints:
+            _endpoints(conn, found)
         for key, access in found.items():
             accesses.append(((access['added'], store, key), access))
             if len(accesses) > MAX_ITEMS:
@@ -364,4 +447,10 @@ def build(connections, request, now=None):
         items=items, notes=notes)
     if 'renewal_days' in conditions:
         result['renewal'] = _renewal(items, accesses, now, conditions['renewal_days'])
+    if review_endpoints:
+        endpoints = [access.get('endpoint') for _, access in accesses]
+        if 'network_type' in conditions:
+            result['network'] = _network(items, endpoints, conditions['network_type'], asn_lookup)
+        if 'public_overlap' in conditions:
+            result['public_overlap'] = _public_overlap(items, endpoints, public_conn)
     return result
