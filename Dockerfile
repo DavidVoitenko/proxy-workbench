@@ -13,14 +13,15 @@ COPY requirements.txt ./
 RUN python -m pip install --requirement requirements.txt
 
 COPY proxy_workbench/*.py proxy_workbench/*.json ./proxy_workbench/
-COPY proxy_workbench/data/ ./proxy_workbench/data/
+COPY proxy_workbench/data/*.json ./proxy_workbench/data/
 COPY proxytool.py service.example.json ./
-RUN useradd --create-home --uid 10001 workbench \
-    && mkdir -p /app/data \
-    && chown workbench /app/data
+RUN groupadd --gid 10001 workbench \
+    && useradd --create-home --uid 10001 --gid 10001 --shell /usr/sbin/nologin workbench \
+    && install -d -m 0700 -o workbench -g workbench /app/data
 
-USER workbench
+USER 10001:10001
 VOLUME ["/app/data"]
+# Compose supplies role-specific healthchecks. Short CLI jobs have no listener.
 # API (`serve`) and rotating proxy (`gateway`).
 EXPOSE 8765 8899
 ENTRYPOINT ["python", "proxytool.py"]

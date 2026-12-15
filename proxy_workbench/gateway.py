@@ -53,6 +53,7 @@ from pathlib import Path
 from . import geoip, reputation, secrets as secretstore, socks4, tls
 from .api import Exports, is_loopback, select
 from .auth_backoff import AuthBackoff
+from .gateway_stats import CountedWriter, GatewayStats
 from .i18n import tr
 
 DEFAULT_HOST = '127.0.0.1'
@@ -378,13 +379,14 @@ class Lease:
     rides along only until the request that needs it has been written.
     """
 
-    __slots__ = ('pool', 'proxy', 'taken_at', 'credentials', '_released')
+    __slots__ = ('pool', 'proxy', 'taken_at', 'credentials', 'exchange', '_released')
 
     def __init__(self, pool, proxy, now=None):
         self.pool = pool
         self.proxy = proxy
         self.taken_at = time.monotonic() if now is None else now
         self.credentials = None
+        self.exchange = None
         self._released = False
 
     @property
@@ -1298,8 +1300,9 @@ class Gateway:
                  allow_local_without_auth=False, *, handshake_timeout=30, response_timeout=15,
                  max_clients=MAX_CLIENTS, max_session=0, bind=None, token_origin=None,
                  drain_timeout=2.0, ssl_context=None, refresh_interval=2.0,
-                 credentials=None, binding=None):
+                 credentials=None, binding=None, private=False):
         self.pool = pool
+        self._traffic = GatewayStats(private=private)
         self.token = token
         self.auth_backoff = AuthBackoff('Gateway')
         self.token_origin = token_origin or ('explicit' if token else 'none')
@@ -1408,6 +1411,22 @@ class Gateway:
                                    credentials=credentials)
         return stream, credentials
 
+    async def _connect_request(self, host, port, **options):
+        """A failed request has no relay to record its final outcome."""
+        exchange = self._traffic.begin('forward' if options.get('forward') else 'tunnel')
+        try:
+            lease, stream = await self.connect(host, port, **options)
+        except (OSError, UpstreamError, ValueError, asyncio.CancelledError):
+            exchange.finish('error')
+            raise
+        exchange.select(lease.proxy)
+        lease.exchange = exchange
+        return lease, stream
+
+    def _failed_attempt(self, proxy, kind, detail):
+        self.pool.outcome(proxy, kind, detail=detail)
+        self._traffic.failed_attempt(proxy)
+
     async def connect(self, host, port, forward=False, request=None, session=None, binding=None,
                       sticky=None):
         """A tunnel through a working proxy, with the slot already reserved.
@@ -1463,7 +1482,7 @@ class Gateway:
                         stream, credentials = task.result()
                     except (OSError, UpstreamError, ValueError, UnicodeError):
                         lease.release()
-                        self.pool.outcome(lease.proxy, 'handshake_failed', detail=UNUSABLE)
+                        self._failed_attempt(lease.proxy, 'handshake_failed', UNUSABLE)
                         failures += 1
                         continue
                     if winner is None:
@@ -1501,7 +1520,7 @@ class Gateway:
                     task.cancel()
                 lease.release()
                 if won and unfinished and task in staggered:
-                    self.pool.outcome(lease.proxy, 'slow_connect', detail='slow_connect')
+                    self._failed_attempt(lease.proxy, 'slow_connect', 'slow_connect')
             for task in pending:
                 with contextlib.suppress(BaseException):
                     await task
@@ -1512,7 +1531,7 @@ class Gateway:
                     stream = task.result()[0]
                 except (OSError, UpstreamError, ValueError, UnicodeError):
                     if won:
-                        self.pool.outcome(lease.proxy, 'handshake_failed', detail=UNUSABLE)
+                        self._failed_attempt(lease.proxy, 'handshake_failed', UNUSABLE)
                 except BaseException:
                     pass
                 else:
@@ -1564,6 +1583,8 @@ class Gateway:
         """
         with contextlib.suppress(OSError, RuntimeError):
             upstream[1].close()
+        if lease.exchange is not None:
+            lease.exchange.finish('error')
         lease.release()
 
     async def relay(self, client_reader, client_writer, lease, upstream, first=b'', kind='tunnel', body_size=0):
@@ -1575,6 +1596,10 @@ class Gateway:
         """
         upstream_reader, upstream_writer = upstream
         proxy = lease.proxy
+        exchange = lease.exchange or self._traffic.begin(kind, proxy)
+        upstream_writer = CountedWriter(upstream_writer, exchange, 'bytes_up')
+        downstream = CountedWriter(client_writer, exchange, 'bytes_down')
+        outcome = 'error'
         state = {'ended': False, 'scored': False}
         transfers = []
         received = []
@@ -1583,12 +1608,14 @@ class Gateway:
             self.streams[task] = lease
 
         def score(kind):
+            nonlocal outcome
             # One relayed exchange is scored once: the response head is the
             # verdict, and bytes that arrive later confirm it rather than
             # counting the same connection twice.
             if state['scored']:
                 return
             state['scored'] = True
+            outcome = 'ok' if kind in HEALTH_GOOD else 'error'
             self.pool.outcome(proxy, kind)
 
         def saw_bytes(total):
@@ -1615,7 +1642,7 @@ class Gateway:
                     _forward_body(client_reader, upstream_writer, self.idle_timeout, body_size, lease.credentials)))
                 status, head, reason = await response_head(upstream_reader, self.response_timeout)
                 while status is not None and 100 <= status < 200 and status != 101:
-                    client_writer.write(head)
+                    downstream.write(head)
                     await client_writer.drain()
                     # Only the final response supplies the health verdict.
                     status, head, reason = await response_head(upstream_reader, self.response_timeout)
@@ -1654,7 +1681,9 @@ class Gateway:
                 else:
                     score('response')
                 if head and status is not None:
-                    client_writer.write(head)
+                    if status >= 400:
+                        outcome = 'error'
+                    downstream.write(head)
                     await client_writer.drain()
                 elif reason in ('head', 'closed', 'timeout', 'oversized'):
                     # The client asked for an HTTP request and got no usable
@@ -1674,7 +1703,7 @@ class Gateway:
                 transfers.append(asyncio.create_task(
                     pipe(client_reader, upstream_writer, self.idle_timeout,
                          on_bytes=sent_bytes, state=state)))
-            download = asyncio.create_task(pipe(upstream_reader, client_writer, self.idle_timeout,
+            download = asyncio.create_task(pipe(upstream_reader, downstream, self.idle_timeout,
                                                 on_bytes=saw_bytes, state=state))
             transfers.append(download)
             # Forward requests ask the upstream to close after its response.
@@ -1689,13 +1718,20 @@ class Gateway:
                 # sent something and got silence counts as a fault.
                 if state.get('sent'):
                     score('closed_empty')
+                else:
+                    outcome = 'empty'
+        except asyncio.CancelledError:
+            outcome = 'stopped'
+            raise
         except asyncio.TimeoutError:
             # Only the session cap can raise it here: pipe() swallows its own
             # idle timeouts, and response_head() classifies its own.  A capped
             # long connection is a policy decision, not a sign of idleness, so
             # the two are counted apart and visible in the snapshot.
             self.pool.stats['capped'] += 1
+            outcome = 'stopped'
         except OSError:
+            outcome = 'error'
             self.pool.stats['closed_idle'] += 1
         finally:
             for transfer in transfers:
@@ -1710,7 +1746,10 @@ class Gateway:
             self.closed_sessions += 1
             # Release synchronously before another cancellation can interrupt
             # waiting for the child tasks to finish unwinding.
-            await asyncio.gather(*transfers, return_exceptions=True)
+            try:
+                await asyncio.gather(*transfers, return_exceptions=True)
+            finally:
+                exchange.finish(outcome)
 
     # --- client side ---------------------------------------------------------
 
@@ -1795,15 +1834,24 @@ class Gateway:
         except ValueError:
             writer.write(b'HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n')
             return await writer.drain()
+        metrics = method == b'GET' and target.split(b'?')[0] == b'/metrics'
+        if metrics and b'proxy-authorization' not in headers:
+            # Direct Prometheus scrapes use Basic HTTP authentication.
+            headers[b'proxy-authorization'] = headers.get(b'authorization', b'')
         user, password = self.basic_credentials(headers)
         if not self.password_ok(password, writer):
             self.auth_backoff.failed(peer)
             writer.write(b'HTTP/1.1 407 Proxy Authentication Required\r\n'
                          b'Proxy-Authenticate: Basic realm="proxy-workbench"\r\nContent-Length: 0\r\n\r\n')
             return await writer.drain()
+        if metrics:
+            body = self._traffic.prometheus(self.pool)
+            writer.write(b'HTTP/1.1 200 OK\r\nContent-Type: text/plain; version=0.0.4; charset=utf-8\r\n'
+                         b'Cache-Control: no-store\r\nContent-Length: %d\r\nConnection: close\r\n\r\n' % len(body) + body)
+            return await writer.drain()
         if method == b'GET' and target.split(b'?')[0] in (b'/', b'/status'):
             # Asked directly rather than as a proxy: show the pool state.
-            body = json.dumps(await self.pool.asnapshot(20), indent=1).encode() + b'\n'
+            body = json.dumps(await self.pool.asnapshot(0 if self._traffic.private else 20), indent=1).encode() + b'\n'
             writer.write(b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n'
                          b'Content-Length: %d\r\nConnection: close\r\n\r\n' % len(body) + body)
             return await writer.drain()
@@ -1826,9 +1874,9 @@ class Gateway:
             return await writer.drain()
         sticky = 'strict' if (session and binding.option('sticky') == 'strict') else None
         try:
-            lease, upstream = await self.connect(host, port, forward=path is not None,
-                                                 request=request, session=session, binding=binding,
-                                                 sticky=sticky)
+            lease, upstream = await self._connect_request(host, port, forward=path is not None,
+                                                          request=request, session=session, binding=binding,
+                                                          sticky=sticky)
         except UpstreamError as exc:
             body = tr('Нет рабочих прокси: запустите проверку.', 'No working proxies: run a check first.') \
                 if str(exc) == 'NO_PROXIES' else tr('Все выбранные прокси не ответили.',
@@ -1905,8 +1953,8 @@ class Gateway:
         try:
             request, session, pool_name = client_options(user.decode('utf-8', 'replace'))
             binding = self.pool.binding_for(pool_name)
-            lease, upstream = await self.connect(host, port, request=request, session=session,
-                                                 binding=binding)
+            lease, upstream = await self._connect_request(host, port, request=request, session=session,
+                                                          binding=binding)
         except (UpstreamError, ValueError, KeyError):
             writer.write(b'\x05\x01\x00\x01' + bytes(6))
             return await writer.drain()
@@ -1965,12 +2013,20 @@ class Gateway:
             task.cancel()
         if pending:
             await asyncio.gather(*pending, return_exceptions=True)
+        self._traffic.clear_recent()
         return dict(drained=len(self.tasks) - len(pending), forced=len(pending),
                     closed_sessions=self.closed_sessions)
 
+    def traffic_snapshot(self, *, include_proxies=False):
+        """Thread-safe statistics for local controls. Private listeners retain no addresses."""
+        return self._traffic.snapshot(include_proxies=include_proxies)
+
     def state(self):
         """Visible state of the listener: bind, identity and policy, no secrets."""
-        return dict(self.pool.state(), bind=self.bind.as_dict(),
+        state = self.pool.state()
+        if self._traffic.private:
+            state['top'] = []
+        return dict(state, bind=self.bind.as_dict(),
                     listen_address=self.listen_address(),
                     token_origin=self.token_origin, authenticated=bool(self.token),
                     lan=self.bind.lan, reachable_from_lan=self.reachable_from_lan,

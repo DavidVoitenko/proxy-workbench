@@ -33,6 +33,7 @@
     busy: ['Wait for the current check to finish.', 'Дождитесь окончания текущей проверки.'],
     check_first: ['Check this proxy first.', 'Сначала проверьте этот прокси.'],
     disconnect_first: ['Stop the private gateway first.', 'Сначала остановите личный шлюз.'],
+    provider_conflict: ['Disconnect the provider before changing managed passwords.', 'Для смены пароля управляемой записи сначала отключите провайдера.'],
   };
 
   function node(tag, className = '', ...children) {
@@ -289,6 +290,7 @@
         const canonical = /^(?:https?|socks5h?):\/\/(?:[a-z0-9.-]+|\[[a-f0-9:]+\]):\d+$/i.test(item.proxy);
         const address = node('td', 'mono', canonical ? item.proxy : '—', ' ', node('span', 'badge subtle', tr('Mine', 'Свой')));
         if (item.auth) address.append(node('div', 'hint', '•••• · ', item.storage === 'session' ? sessionTitle() : systemTitle()));
+        if (item.managed) address.append(node('div', 'hint', 'Webshare · ', tr('Endpoint', 'Адрес'), ' ', item.provider_country || '—'));
         if (item.id === activeId) address.append(node('span', 'badge pass', tr('Gateway', 'Шлюз')));
         const state = Object.hasOwn(statuses, item.status) ? item.status : 'unavailable';
         const badge = state === 'passed' ? 'pass' : state === 'unchecked' ? 'subtle' : 'fail';
@@ -388,7 +390,7 @@
         all.indeterminate = !!selected.size && !all.checked;
         for (const b of [change, checkChosen, remove, download, rotate]) b.disabled = !selected.size;
         checkChosen.disabled = !checkable.some(id => selected.has(id));
-        rotate.disabled ||= items.some(item => selected.has(item.id) && (!item.auth || item.status === 'delete_pending'));
+        rotate.disabled ||= items.some(item => selected.has(item.id) && (!item.auth || item.managed || item.status === 'delete_pending'));
         const one = selected.size === 1 && items.find(item => selected.has(item.id));
         connect.disabled = !!activeId || !one || !one.auth || one.status !== 'passed';
         if (activeId && selected.has(activeId)) change.disabled = remove.disabled = rotate.disabled = true;
@@ -411,6 +413,7 @@
   }
 
   document.addEventListener('pwb:language', reset);
+  document.addEventListener('pwb:provider-change', () => { if (panel) openPanel(list); });
   document.addEventListener('pwb:tab', () => { if (currentTab !== 'sources') reset(); });
   window.addEventListener('pagehide', reset);
   reset();

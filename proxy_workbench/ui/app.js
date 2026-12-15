@@ -1324,7 +1324,15 @@ const messages = {
     'toast.scopeChanged': 'The scope changed; the action was not applied',
     'monitor.gaugeTitle': 'OVERALL PROGRESS',
     'monitor.proxiesFound': 'Matching proxies',
-    'filter.all': 'All Alive',
+    'filter.all': 'All',
+    'filter.blocked': '403, 429 or verification',
+    'filter.transport_error': 'Connection failure',
+    'filter.proxy_auth': 'Proxy authentication',
+    'filter.rate_limit': 'Rate limit (429)',
+    'filter.http_5xx': 'HTTP 5xx',
+    'filter.hash_mismatch': 'SHA-256 mismatch',
+    'filter.publishedAttempts': 'Only addresses in the published selection appear here. One matching failed attempt is enough, even if the address passed overall.',
+    'filter.localAttempts': 'One matching failed attempt in the saved results is enough, even if the address passed overall.',
     'filter.fast': '⚡ Fast (<300ms)',
     'filter.socks5': '🔒 SOCKS5',
     'filter.http': '🌐 HTTP/S',
@@ -3367,7 +3375,15 @@ const messages = {
     'toast.scopeChanged': 'Область изменилась, действие не выполнено',
     'monitor.gaugeTitle': 'ОБЩИЙ ПРОГРЕСС',
     'monitor.proxiesFound': 'Подходящих прокси',
-    'filter.all': 'Все живые',
+    'filter.all': 'Все',
+    'filter.blocked': 'Отказ 403, 429 или проверка',
+    'filter.transport_error': 'Ошибка соединения',
+    'filter.proxy_auth': 'Авторизация прокси',
+    'filter.rate_limit': 'Лимит запросов (429)',
+    'filter.http_5xx': 'HTTP 5xx',
+    'filter.hash_mismatch': 'Не совпал SHA-256',
+    'filter.publishedAttempts': 'Здесь только адреса из опубликованной выборки. Достаточно одной неудачной попытки по этому фильтру, даже если итоговая проверка прошла.',
+    'filter.localAttempts': 'В сохранённых результатах достаточно одной неудачной попытки по этому фильтру, даже если итоговая проверка прошла.',
     'filter.fast': '⚡ Быстрые (<300мс)',
     'filter.socks5': '🔒 SOCKS5',
     'filter.http': '🌐 HTTP/S',
@@ -6214,7 +6230,11 @@ function activeResultChip() {
 
 function activeQuickFilter() {
   const value = activeResultChip();
-  return ['clean', 'speed', 'http'].includes(value) ? value : '';
+  return ['clean', 'speed', 'http'].includes(value) || isAttemptFilter(value) ? value : '';
+}
+
+function isAttemptFilter(value) {
+  return ['blocked', 'transport_error', 'proxy_auth', 'rate_limit', 'http_5xx', 'hash_mismatch'].includes(value);
 }
 
 async function start(action, selection=null) {
@@ -6234,7 +6254,7 @@ async function start(action, selection=null) {
       request.quick = activeQuickFilter();
       request.hosting = resultHostingFilter();
       if (selection !== null) request.selection = selection;
-      else if (Object.keys(personalResultFilters()).length) {
+      else if (Object.keys(personalResultFilters()).length || isAttemptFilter(request.quick)) {
         if (resultState.loading || !resultState.digest) { toast(t('toast.scopeChanged'), true); return; }
         request.result_query = resultQuery();
         request.scope_digest = resultState.digest;
@@ -7222,42 +7242,36 @@ function renderSources(report, urls, keys=[], quality={}) {
   }).join('') : `<tr><td colspan="6" class="empty">${esc(t('report.empty'))}</td></tr>`;
 }
 
-let stateTag = null; // ETag of the last /api/state answer: an idle bench revalidates instead of resending
-
+let stateTag = null;
+let stateRevision = 0;
 let lastHiddenPoll = 0;
+
+function receiveState(value, etag) {
+  stateRevision++;
+  stateTag = etag || null;
+  try {
+    renderState(value);
+  } catch (error) {
+    // A broken panel must not be reported as the whole app being offline.
+    console.error(error);
+  }
+}
+
+// Explicit refresh after an action and fallback for browsers without streams.
 async function poll() {
   if (polling) return;
   if (document.hidden) {
-    // Background tabs are normally idle. An opted-in local alert can still arrive
-    // while the dashboard is out of sight, subject to browser timer throttling.
     if ($('local-alerts')?.dataset?.enabled !== 'true' || Date.now() - lastHiddenPoll < 15000) return;
     lastHiddenPoll = Date.now();
   }
   polling = true;
+  const revision = stateRevision;
   try {
     const answer = await api('/api/state', undefined, {etag: stateTag});
-    if (answer === UNCHANGED) return; // the server state is byte-identical: nothing to repaint
-    if (answer && answer.etag) stateTag = answer.etag;
-    const value = answer.value;
-    const gwBadge = document.querySelector('.gateway-status-badge');
-    const gwPulse = document.querySelector('.status-pulse-large');
-    const isOnline = Boolean(value.gateway && value.gateway.address);
-
-    if (gwBadge) {
-      gwBadge.textContent = isOnline ? t('gateway.online') : t('gateway.offline');
-      gwBadge.classList.toggle('online', isOnline);
-      gwBadge.classList.toggle('offline', !isOnline);
-    }
-    if (gwPulse) gwPulse.style.display = isOnline ? 'inline-block' : 'none';
-
-    try {
-      renderState(value);
-    } catch (error) {
-      // A broken panel must not be reported as the whole app being offline.
-      console.error(error);
-    }
-  }
-  catch (error) {
+    if (answer !== UNCHANGED && revision === stateRevision) receiveState(answer.value, answer.etag);
+  } catch (error) {
+    if (revision !== stateRevision) return;
+    stateTag = null;
     const gwBadge = document.querySelector('.gateway-status-badge');
     const gwPulse = document.querySelector('.status-pulse-large');
     if (gwBadge) {
@@ -7276,6 +7290,106 @@ async function poll() {
     if (monitorCard) monitorCard.dataset.phase = 'offline';
   }
   finally { polling = false; }
+}
+
+async function readStateStream(controller, onState) {
+  const {signal} = controller;
+  let timeout;
+  function heartbeat() {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => controller.abort(), 25000);
+  }
+  heartbeat();
+  try {
+    const response = await guiFetch('/api/state/stream', {
+      signal, cache: 'no-store', headers: {Accept: 'text/event-stream'}
+    });
+    if (!response.ok || !response.body?.getReader ||
+        !response.headers.get('Content-Type')?.startsWith('text/event-stream')) return;
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (!signal.aborted) {
+      const {value, done} = await reader.read();
+      if (done || signal.aborted) break;
+      heartbeat();
+      buffer += decoder.decode(value, {stream:true});
+      // This endpoint emits one JSON line per complete snapshot. Chunks can
+      // split anywhere, including inside a UTF-8 character or the separator.
+      let end;
+      while ((end = buffer.indexOf('\n\n')) >= 0) {
+        const frame = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        if (frame.startsWith(':')) continue;
+        const match = /^event: state\nid: ([0-9a-f]{24})\ndata: ([\s\S]+)$/.exec(frame);
+        if (!match) return;
+        onState(JSON.parse(match[2]), '"' + match[1] + '"');
+      }
+    }
+  } finally {
+    clearTimeout(timeout);
+    controller.abort();
+  }
+}
+
+function startStateUpdates() {
+  const supported = typeof ReadableStream !== 'undefined' && typeof TextDecoder !== 'undefined'
+    && typeof AbortController !== 'undefined';
+  let generation = 0, stream, timer;
+  function stop() {
+    generation++;
+    clearTimeout(timer);
+    stream?.abort();
+  }
+
+  function start() {
+    stop();
+    const current = generation;
+    if (document.hidden) {
+      if ($('local-alerts')?.dataset?.enabled === 'true') {
+        // Preserve the explicit background alerts preference without keeping
+        // a streaming connection or an active scan timer open.
+        const check = () => {
+          poll();
+          timer = setTimeout(check, 15000);
+        };
+        timer = setTimeout(check, 15000);
+      }
+      return;
+    }
+    let retryAt = 0, wait = 1000, delay = 2000;
+    async function update() {
+      if (current !== generation) return;
+      if (supported && Date.now() >= retryAt) {
+        stream = new AbortController();
+        try {
+          await readStateStream(stream, (value, tag) => {
+            if (current !== generation) return;
+            wait = 1000;
+            if (tag !== stateTag) receiveState(value, tag);
+          });
+        } catch {
+          // Transport failure, timeout or malformed frame: fetch a full
+          // state, keep polling and retry the stream with capped backoff.
+        }
+        if (current !== generation) return;
+        retryAt = Date.now() + wait;
+        wait = Math.min(wait * 2, 30000);
+      }
+      const previous = stateTag;
+      await poll();
+      if (current !== generation) return;
+      delay = state.running || stateTag !== previous ? 2000 : Math.min(delay * 2, 15000);
+      const next = supported ? Math.min(delay, Math.max(0, retryAt - Date.now())) : delay;
+      timer = setTimeout(update, next);
+    }
+    update();
+  }
+
+  document.addEventListener('visibilitychange', start);
+  window.addEventListener('pagehide', stop);
+  window.addEventListener('pageshow', event => { if (event.persisted) start(); });
+  start();
 }
 
 const selectedProxies = new Set();
@@ -7932,6 +8046,11 @@ function renderResultFilters(data) {
   const stats = data?.filter_stats;
   const counts = data?.counts || {};
   const messages = [];
+  const byAttempt = query.quick && isAttemptFilter(query.quick);
+  if (usable && byAttempt) {
+    messages.push(esc(t(data.published ? 'filter.publishedAttempts' : 'filter.localAttempts')));
+    messages.push(button('diagnostics', t('diag.inspect')));
+  }
   if (data?.view === 'rejected' && data.total && stats) {
     const reasons = Object.entries(stats.rejected).filter(([, count]) => count > 0)
       .map(([key, count]) => (caption[key] || t('recovery.other')) + ' · ' + fmt(count));
@@ -7962,7 +8081,7 @@ function renderResultFilters(data) {
       }
     }
   }
-  if (usable && !data.total && !data.collection && data.view === 'fresh' && !counts.all &&
+  if (usable && !byAttempt && !data.total && !data.collection && data.view === 'fresh' && !counts.all &&
       !Object.values(stats?.hidden || {}).some(n => n > 0)) messages.push(button('diagnostics', t('diag.inspect')));
   help.innerHTML = messages.map(line => `<div>${line}</div>`).join('');
   help.hidden = !messages.length;
@@ -12841,7 +12960,9 @@ function setupEnhancedListeners() {
       document.querySelectorAll('#results-filter-chips .filter-chip').forEach(c => c.classList.remove('active'));
       chip.classList.add('active');
       const f = chip.dataset.filter;
-      if (f === 'all') {
+      if (isAttemptFilter(f)) {
+        resultState.view = 'all';
+      } else if (f === 'all') {
         if ($('result-protocol')) $('result-protocol').value = 'all';
         if ($('result-anon')) $('result-anon').value = 'any';
         if ($('result-max-latency')) $('result-max-latency').value = 0;
@@ -16749,8 +16870,7 @@ if (initToast) {
   } catch (error) {
     console.error(error);
   }
-  await poll();
-  setInterval(poll, 2000);
+  startStateUpdates();
   // The terminal prints `{url}#keys` so a user who launched the application with
   // no arguments lands on the page where the first key is issued.  The other
   // deep links work the same way.

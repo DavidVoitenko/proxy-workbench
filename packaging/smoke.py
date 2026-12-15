@@ -134,6 +134,7 @@ def main(command):
         catalog.raise_for_status()
         assert catalog.json().get('sources'), 'the installed source catalog is empty'
         for resource in ('bootstrap.js', 'quick-start.js', 'source-compare.js', 'personal.js',
+                         'providers.js', 'gateway-traffic.js', 'client-examples.js', 'issue-report.js', 'version-notice.js',
                          'privacy.md', 'privacy.ru.md'):
             response = client.get('/' + resource)
             response.raise_for_status()

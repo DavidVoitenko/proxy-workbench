@@ -1,48 +1,69 @@
-# Proxy Workbench as a small self-hosted service:
-#   check    finds working proxies and re-checks them every 30 minutes
-#   api      serves them over HTTP (http://127.0.0.1:8765/random, /proxies, /pac, /clash)
-#   gateway  rotating proxy on 127.0.0.1:8899 (HTTP and SOCKS5)
-#
-#   PROXY_WORKBENCH_API_TOKEN=change-me \
-#   PROXY_WORKBENCH_GATEWAY_TOKEN=another-secret docker compose up -d
-#
-# Two identities, two variables.  `PROXY_WORKBENCH_API_TOKEN` is the Bearer token of
-# the read-only API; `PROXY_WORKBENCH_GATEWAY_TOKEN` is the password a proxy client
-# gives the gateway.  They are deliberately never the same value: whoever knows the
-# gateway password (a phone on the LAN, a QR code) must not be able to read the
-# published snapshot, and a leaked API token must not be a working proxy.
-# Leave the gateway variable unset and the gateway
-# makes its own password and prints it in its log.
-#
-# Edit the check command to test your own service: --url https://example.org/health
+# From this checkout, set two distinct secrets and run docker compose up -d --build.
+# See docs/docker.md for configuration, existing volumes and offline checks.
 x-workbench: &workbench
-  image: ghcr.io/davidvoitenko/proxy-workbench:latest
-  restart: unless-stopped
+  build: .
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,size=64m
   volumes:
     - workbench-data:/app/data
 
+x-service: &service
+  <<: *workbench
+  restart: unless-stopped
+  depends_on:
+    preflight:
+      condition: service_completed_successfully
+
+x-probe: &probe
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 30s
+
 services:
-  check:
+  preflight:
     <<: *workbench
-    command: ["run", "--want", "100", "--watch", "30"]
+    network_mode: none
+    entrypoint: ["python", "-m", "proxy_workbench.container_health", "preflight"]
+    environment:
+      PW_WATCH_MINUTES: ${PW_WATCH_MINUTES:-30}
+      PROXY_WORKBENCH_API_TOKEN: ${PROXY_WORKBENCH_API_TOKEN:?set PROXY_WORKBENCH_API_TOKEN}
+      PROXY_WORKBENCH_GATEWAY_TOKEN: ${PROXY_WORKBENCH_GATEWAY_TOKEN:?set PROXY_WORKBENCH_GATEWAY_TOKEN}
+
+  check:
+    <<: *service
+    command: ["run", "--want", "${PW_WANT:-100}", "--watch", "${PW_WATCH_MINUTES:-30}",
+              "--workers", "${PW_WORKERS:-128}", "--rate", "${PW_RATE:-100}"]
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "python", "-m", "proxy_workbench.container_health", "check"]
 
   api:
-    <<: *workbench
+    <<: *service
     command: ["serve", "--host", "0.0.0.0"]
     environment:
       PROXY_WORKBENCH_API_TOKEN: ${PROXY_WORKBENCH_API_TOKEN:?set PROXY_WORKBENCH_API_TOKEN}
     ports:
-      - "127.0.0.1:8765:8765"
+      - "127.0.0.1:${PW_API_PORT:-8765}:8765"
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "python", "-m", "proxy_workbench.container_health", "api"]
 
   gateway:
-    <<: *workbench
-    command: ["gateway", "--host", "0.0.0.0", "--lan"]
+    <<: *service
+    command: ["gateway", "--host", "0.0.0.0", "--lan", "--rotate", "${PW_ROTATE:-round-robin}",
+              "--max-per-proxy", "${PW_MAX_PER_PROXY:-0}", "--session-ttl", "${PW_SESSION_TTL:-10}"]
     environment:
-      # Not the API token: the gateway password is a separate identity.  Unset is
-      # fine -- the gateway then generates one and prints it.
-      PROXY_WORKBENCH_GATEWAY_TOKEN: ${PROXY_WORKBENCH_GATEWAY_TOKEN:-}
+      PROXY_WORKBENCH_GATEWAY_TOKEN: ${PROXY_WORKBENCH_GATEWAY_TOKEN:?set PROXY_WORKBENCH_GATEWAY_TOKEN}
     ports:
-      - "127.0.0.1:8899:8899"
+      - "127.0.0.1:${PW_GATEWAY_PORT:-8899}:8899"
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "python", "-m", "proxy_workbench.container_health", "gateway"]
 
 volumes:
   workbench-data:

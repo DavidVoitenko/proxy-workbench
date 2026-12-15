@@ -38,6 +38,7 @@ from . import anonymity
 from . import annotation_transfer
 from . import bulk_marks
 from . import check_plan
+from . import http_outcomes
 from . import mark_scope
 from .local_network import LocalHTTPServer
 from . import api
@@ -48,10 +49,12 @@ from . import gateway
 from .i18n import tr, utf8_output, state_detail_text
 from . import paths
 from . import personal
+from . import version_notice
 from . import geoip
 from . import importer
 from . import import_history
 from . import quality
+from . import gui_live
 from . import selection_collection
 from . import target_health
 from . import source_catalog
@@ -966,6 +969,7 @@ class App:
             raise OSError('GUI already running') from None
         self.token = secrets.token_urlsafe(32)
         self.personal = personal.PersonalDesk(self.data)
+        self.version_notice = version_notice.VersionNotice(self.data)
         self.settings_import_key = secrets.token_bytes(32)
         self._annotation_key = secrets.token_bytes(32)
         self._import_recovery_key = secrets.token_bytes(32)
@@ -980,6 +984,7 @@ class App:
         self.mutex = threading.RLock()
         self.process = None
         self._wait_thread = None
+        self.live_state = gui_live.LiveState()
         self.log_handle = None
         self.job = read_json(self.data/'gui-job.json', {})
         self.export_reader = api.Exports(self.data/'exports')
@@ -1987,6 +1992,16 @@ class App:
             lan = not api.is_loopback(host)
         return bool(lan), getattr(self, 'gateway_interface', None)
 
+    def gateway_traffic(self):
+        runner = getattr(self, 'gateway', None)
+        result = dict(pool=runner.gateway.traffic_snapshot(include_proxies=True) if runner else None,
+                      private=None)
+        with self.personal.lock:
+            listener = self.personal.listener
+            if listener:
+                result['private'] = listener.gateway.traffic_snapshot()
+        return result
+
     def gateway_state(self, published=None):
         """Everything the connect page needs, and nothing it must not publish.
 
@@ -2181,7 +2196,7 @@ class App:
                 export_query = export_query.strip()
                 export_hosting = normalize_hosting_filter(payload.get('hosting', ''))
                 export_quick = payload.get('quick', '')
-                if export_quick not in ('', 'clean', 'speed', 'http'):
+                if export_quick not in http_outcomes.QUICK_FILTERS:
                     raise ValueError('Неверный быстрый фильтр экспорта.')
                 export_basis = payload.get('country_basis', 'endpoint')
                 export_unknown = payload.get('country_unknown', 'exclude')
@@ -2346,6 +2361,7 @@ class App:
             core.atomic(self.data/'gui-job.json', json.dumps(self.job))
             self._wait_thread = threading.Thread(target=self._wait, args=(self.process,), daemon=True)
             self._wait_thread.start()
+            self.live_state.wake()
             return self.job
 
     def _wait(self, process):
@@ -3116,7 +3132,10 @@ class App:
             limit = int(query.get('limit', [PAGE_SIZE])[0])
             min_anonymity = anonymity.validate_min_level(query.get('min_anonymity', ['any'])[0])
             protocol = query.get('protocol', ['all'])[0]
-            quick = query.get('quick', [''])[0]
+            quick_values = query.get('quick', [''])
+            if not isinstance(quick_values, (list, tuple)) or len(quick_values) != 1:
+                raise ValueError
+            quick = quick_values[0]
             max_latency = float(query.get('max_latency', ['0'])[0])
             search = query.get('q', [''])[0].strip().lower()[:100]
             countries = frozenset(geoip.parse_countries(query.get('country', [''])[0][:1000]))
@@ -3135,7 +3154,7 @@ class App:
             raise ValueError('Неверные параметры рейтинга.') from None
         if (not 0 <= threshold <= 1 or order is None or protocol not in core.PROTOCOLS
                 or view not in RESULT_VIEWS
-                or quick not in ('', 'clean', 'speed', 'http')
+                or quick not in http_outcomes.QUICK_FILTERS
                 or not math.isfinite(max_latency) or max_latency < 0):
             raise ValueError('Неверные параметры рейтинга.')
         # Named separately so the message says which control was wrong; a
@@ -3613,6 +3632,7 @@ class App:
         elif omit_samples:
             summary = ("CASE WHEN length(CAST(payload AS BLOB)) >= 1024 "
                        "THEN CAST(json_remove(payload,'$.samples') AS BLOB) END")
+        needs_attempts = plan['quick'] in http_outcomes.ATTEMPT_FILTERS
         sql = (f'SELECT CAST(payload AS BLOB), {summary}, {eligibility_sql}, proxy, locator, {projection} '
                f'FROM ({source} LIMIT -1 OFFSET 0)')
         if sql_order:
@@ -3644,6 +3664,10 @@ class App:
                 else:
                     content = short if short and '\0' not in payload else payload
                     row = _decode_measurement(content) if content is not None else None
+                    if needs_attempts and short and isinstance(row, dict) and not http_outcomes.has_counts(row):
+                        # Old measurements have no counters. Matrix, summary
+                        # and bulk queries must see the same saved attempts.
+                        row = _decode_measurement(payload)
             except (TypeError, ValueError, RecursionError):
                 row = None
             if (not isinstance(row, dict) or not isinstance(proxy, str) or not proxy.strip()
@@ -3710,6 +3734,8 @@ class App:
             quick_match = core.proxy_protocol(proxy) in ('http', 'https')
         elif quick == 'clean':
             quick_match = core.reputation_status(row) == 'clean'
+        elif quick in http_outcomes.ATTEMPT_FILTERS:
+            quick_match = http_outcomes.matches(row, quick)
         else:
             quick_match = True
         if not quick_match:
@@ -4807,7 +4833,7 @@ class App:
                     (key in ('min_success', 'max_latency') and type(value) in (int, float))):
                 raise ValueError(INVALID_VIEWS_FILE)
             query[key] = value
-        if (query.get('filter_chip', 'all') not in ('all', 'fast', 'elite', 'socks5', 'clean', 'speed', 'http')
+        if (query.get('filter_chip', 'all') not in ('all', 'fast', 'elite', 'socks5', *http_outcomes.QUICK_FILTERS[1:])
                 or len(query.get('country', '')) > 1000
                 or not re.fullmatch(r'(?:[A-Za-z0-9][A-Za-z0-9._:-]{0,127})?', query.get('collection', ''))):
             raise ValueError(INVALID_VIEWS_FILE)
@@ -5292,6 +5318,8 @@ class App:
             if op == 'export':
                 body['q'] = payload.get('q', '')
                 query = payload.get('query') or {}
+                if isinstance(query.get('quick'), str) and query['quick'] in http_outcomes.ATTEMPT_FILTERS:
+                    body['quick'] = query['quick']
                 if 'country' in query and isinstance(body['settings'], dict):
                     body['settings'] = dict(body['settings'], countries=query['country'])
                     body['country_basis'] = query.get('country_basis', 'endpoint')
@@ -7128,6 +7156,9 @@ class App:
         return dict(action=action, autostart=dataclass_as_dict(status))
 
     def close(self):
+        self.live_state.close()
+        if getattr(self, 'version_notice', None) is not None:
+            self.version_notice.close()
         if getattr(self, 'personal', None) is not None:
             self.personal.close()
         self.stop()
@@ -7174,7 +7205,8 @@ if not DEMO_DIR.is_dir() and (ROOT.parent / 'pyproject.toml').is_file():
 UI_ASSETS = {
     **{f'/{name}.js': (ROOT / 'ui' / f'{name}.js', 'text/javascript')
        for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
-                    'personal', 'share-report', 'alerts', 'thresholds', 'selection')},
+                    'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
+                    'gateway-traffic', 'client-examples', 'issue-report', 'version-notice')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
@@ -7368,9 +7400,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.geo_status())
             if path.path == '/api/defaults':
                 return self.respond(200, defaults())
+            if path.path == '/api/state/stream':
+                return self.app.live_state.serve(self)
             if path.path == '/api/state':
-                payload = json.dumps(self.app.state(), ensure_ascii=False).encode()
-                etag = hashlib.sha1(payload).hexdigest()[:24]
+                etag, payload = gui_live.encode_state(self.app.state())
                 return self.respond(200, payload, etag=etag)
             query = parse_qs(path.query)
             if path.path == '/api/quality':
@@ -7461,6 +7494,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.schedules_view(query))
             if path.path == '/api/gateway/options':
                 return self.respond(200, self.app.gateway_options())
+            if path.path == '/api/gateway/traffic':
+                return self.respond(200, self.app.gateway_traffic())
+            if path.path == '/api/version-notice':
+                return self.respond(200, self.app.version_notice.status())
             if path.path == '/api/diagnostics':
                 return self.respond(200, self.app.diagnostics_view(query))
             if path.path == '/api/jobs':
@@ -7626,6 +7663,19 @@ class Handler(BaseHTTPRequestHandler):
             if path in _SELECTION_ROUTES:
                 return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
+        if path in ('/api/issue-report', '/api/version-notice'):
+            if self.path != path or type(payload) is not dict:
+                return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
+            if path == '/api/issue-report':
+                from . import issue_report
+                if payload:
+                    return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
+                return self.respond(200, issue_report.preview(self.app))
+            try:
+                reply = self.app.version_notice.action(payload)
+            except ValueError:
+                return self.respond(400, dict(error='Invalid update settings.', code='invalid_request'))
+            return self.respond(200, reply)
         if path.startswith('/api/personal/'):
             if self.path != path:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
@@ -7689,7 +7739,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, dict(session=self._browser_pass(secrets.token_hex(16))))
         try:
             path = urlsplit(self.path).path
-            if (path.startswith('/api/personal/') or path in ('/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
+            if (path.startswith('/api/personal/') or path in ('/api/issue-report', '/api/version-notice',
+                    '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
                     or path in _SELECTION_ROUTES):
                 return self._strict_post(path)
             length = int(self.headers.get('Content-Length', '0'))
@@ -7928,6 +7979,9 @@ def make_server(data, port=0, *, execute_jobs=False):
     server.daemon_threads = True
     try:
         server.app = App(data, execute_jobs=execute_jobs)
+        server.app.version_notice.start()
+        with suppress(personal.PersonalError, sqlite3.Error, OSError):
+            server.app.personal.sync.start()
     except Exception:
         server.server_close()
         raise

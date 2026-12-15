@@ -208,6 +208,7 @@ def _public(row, storage):
 
 class PersonalDesk:
     def __init__(self, data, *, system_vault_factory=_system_vault):
+        from .provider_sync import Sync
         self.path = Path(data) / PRIVATE_DB
         self._factory = system_vault_factory
         self._system = None
@@ -221,6 +222,7 @@ class PersonalDesk:
         self.stop = threading.Event()
         self.progress = {}
         self.closed = False
+        self.sync = Sync(self)
 
     def _vault(self, storage):
         if storage == 'session':
@@ -311,12 +313,17 @@ class PersonalDesk:
         return dict(self.listing(), added=added, skipped=skipped)
 
     def _items(self):
+        from .provider_sync import linked
         for storage in ('session', 'system'):
             if storage == 'system' and storage not in self._db and self.path.exists():
                 self._db[storage] = _connect(self.path)
             if storage in self._db:
+                managed = linked(self._db[storage])
                 for row in _records(self._db[storage]):
-                    yield _public(row, storage)
+                    result = _public(row, storage)
+                    if row['id'] in managed:
+                        result.update(managed=True, provider_country=managed[row['id']])
+                    yield result
 
     def listing(self):
         items = list(self._items())
@@ -361,6 +368,8 @@ class PersonalDesk:
         return self.listing()
 
     def rotate(self, items, body):
+        if any(item.get('managed') for item in items):
+            raise PersonalError('provider_conflict')
         if not all(item['auth'] for item in items):
             raise PersonalError('invalid_selection')
         for item in items:
@@ -546,6 +555,8 @@ class PersonalDesk:
     def handle(self, action, body):
         if type(body) is not dict:
             raise PersonalError('invalid_request')
+        if action.startswith('provider-'):
+            return self.sync.handle(action, body)
         with self.lock:
             if self.closed:
                 raise PersonalError('unavailable')
@@ -563,7 +574,7 @@ class PersonalDesk:
             if action == 'disconnect':
                 self._close_listener()
                 return self.listing()
-            if self.running:
+            if self.running or self.sync.busy:
                 raise PersonalError('busy')
             if action == 'import':
                 return self.add(body)
@@ -588,6 +599,7 @@ class PersonalDesk:
     def close(self):
         with self.lock:
             self.closed = True
+            self.sync.close()
             self._forget()
             self.stop.set()
             worker = self.worker

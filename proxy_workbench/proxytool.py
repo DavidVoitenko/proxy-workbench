@@ -40,6 +40,7 @@ from . import core
 from . import db as schema
 from . import diagnostics
 from . import geoip
+from . import http_outcomes
 from . import socks4
 from . import tls
 from . import formats
@@ -5482,7 +5483,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                max_requests=None, max_bytes=None, count_what='endpoint', cancel_on_goal=False,
                max_per_host=1, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
                open_job=None, service_limits=None, include_finished=False, on_checkpoint=None,
-               _batches=None):
+               _batches=None, _gui_progress=False):
     """Check every pending candidate of the profile.
 
     The run *is* the chain of ``pipeline.py`` — the same ``Pipeline``,
@@ -6389,7 +6390,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     rate=rate, requests=spent.requests,
                     bytes=spent.bytes, peak_fds=spent.peak_fds)
 
-    def publish():
+    def publish(*, file_only=False):
         elapsed = max(0.001, time.monotonic() - started)
         speed = (completed - initial) / elapsed
         eta = (total - completed) / speed if speed else 0
@@ -6440,7 +6441,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             snapshot_state, stop_reason = 'partial', 'E_DATA_WRITE'
         metrics = engine.live_metrics()
         target_info = {k: v for k, v in limiter.backoff.items() if k != 'stop_reason'}
-        if run_state is not None:
+        if run_state is not None and not file_only:
             run_state.update(profile=profile, state=snapshot_state, stop_reason=stop_reason,
                              chain_stop=reason, chain_state=state,
                              expensive_policy=config_chain.expensive_policy,
@@ -6453,7 +6454,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                              speed=round(speed, 2), eta_seconds=round(eta) if speed else None,
                              concurrency=metrics.concurrency,
                              reputation=status_counts, unreachable=unreachable, **target_info, **counts))
-        if progress:
+        if progress and not file_only:
             print(tr(f'Проверено {completed}/{total}; {speed:.1f} прокси/с; осталось ~{eta / 60:.1f} мин', f'Checked {completed}/{total}; {speed:.1f} proxies/s; ~{eta / 60:.1f} min left'), flush=True)
 
     async def reporter():
@@ -6461,7 +6462,24 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             # A progress callback may inspect the queue on the same connection.
             flush_items()
             publish()
-            await asyncio.sleep(2)
+            if not _gui_progress:
+                await asyncio.sleep(2)
+                continue
+            # The GUI callback only writes the progress file. Sample changing
+            # counters between the ordinary console and queue updates without
+            # flushing SQLite or rewriting a stalled check on every tick.
+            before = progress_mark()
+            for _ in range(3):
+                await asyncio.sleep(.5)
+                current = progress_mark()
+                if current != before:
+                    publish(file_only=True)
+                    before = current
+            await asyncio.sleep(.5)
+
+    def progress_mark():
+        spent = engine.resources()
+        return completed, spent.requests, spent.active_requests, spent.bytes
 
     def unmeasured(result):
         """Whether a result is a measurement the run must not record as one.
@@ -7202,14 +7220,14 @@ def _indexed_measurement(raw, previous, current, encode):
     return row
 
 
-def _export_measurements(db, profile, compact, collection_id, sample_spans=None):
+def _export_measurements(db, profile, compact, collection_id, sample_spans=None, *, need_attempts=False):
     """Read summary rows for a slice, or full rows for a complete export."""
     if compact:
         table = db.execute("SELECT type, sql FROM sqlite_master WHERE name='results'").fetchone()
         compact = table and table[0] == 'table' and not re.search(r'WITHOUT\s+ROWID', table[1], re.I)
     fields = f'r.rowid, {_MEASUREMENT_SUMMARY}' if compact else 'NULL, NULL'
     long_digits = _long_integer_pattern()
-    if sample_spans is not None and not compact:
+    if sample_spans is not None and not compact and not need_attempts:
         previous_spans = sample_spans.copy()
         sample_spans.clear()
         encode = json.JSONEncoder(ensure_ascii=False).encode
@@ -7227,6 +7245,11 @@ def _export_measurements(db, profile, compact, collection_id, sample_spans=None)
                 row = previous = _indexed_measurement(raw, previous_spans, sample_spans, encode)
             else:
                 row, previous = _decode_measurement(raw, short, long_digits)
+                if (need_attempts and isinstance(previous, str) and isinstance(row, dict)
+                        and not http_outcomes.has_counts(row)):
+                    # Preserve evidence when the compact projection dropped
+                    # the only copy of a legacy measurement's attempts.
+                    row['outcomes'] = http_outcomes.legacy_counts(json.loads(previous))
         except (TypeError, ValueError, RecursionError):
             continue
         if not isinstance(row, dict) or not proxy or row.get('proxy') != proxy:
@@ -7325,8 +7348,9 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
         raise ValueError('Некорректный поиск экспорта.')
     query = query.strip().lower()
     quick = quick.strip().lower() if isinstance(quick, str) else quick
-    if quick not in ('', 'clean', 'speed', 'http'):
+    if quick not in http_outcomes.QUICK_FILTERS:
         raise ValueError('Неизвестный быстрый фильтр экспорта.')
+    attempt_filter = quick in http_outcomes.ATTEMPT_FILTERS
     cfg = json.loads(config[0])
     reputation_policy = cfg.get('reputation', {})
     strict = bool(reputation_policy.get('strict', False))
@@ -7393,7 +7417,8 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
     top = top or 0
 
     def measurements():
-        for row, member in _export_measurements(db, profile, compact, collection_id, _sample_spans):
+        for row, member in _export_measurements(db, profile, compact, collection_id, _sample_spans,
+                                               need_attempts=attempt_filter):
             # Source health includes every valid measurement, independently
             # of the active filters. Keep only the address and this verdict.
             source_checks.append((row['proxy'], int(result_allowed(row, min_success))))
@@ -7447,6 +7472,8 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
                 if mbps is None or not mbps > 0:
                     continue
             if quick == 'http' and proxy_protocol(proxy) not in ('http', 'https'):
+                continue
+            if attempt_filter and not http_outcomes.matches(row, quick):
                 continue
             if query and query not in proxy.lower():
                 continue
@@ -8208,7 +8235,7 @@ def parser():
     p.add_argument('--selection-file', type=Path, help=argparse.SUPPRESS)
     p.add_argument('--export-query', default='', help=argparse.SUPPRESS)
     p.add_argument('--export-hosting', choices=('', 'hide'), default='', help=argparse.SUPPRESS)
-    p.add_argument('--export-quick', choices=('', 'clean', 'speed', 'http'), default='', help=argparse.SUPPRESS)
+    p.add_argument('--export-quick', choices=http_outcomes.QUICK_FILTERS, default='', help=argparse.SUPPRESS)
     p.add_argument('--data', type=Path, default=paths.default_data(),
                    help=tr('папка для базы, настроек и экспорта', 'folder for the database, settings and exports'))
     p.add_argument('--input', action='append', default=[], help=tr('локальный список прокси; можно повторять', 'local proxy list file; can be repeated'))
@@ -10886,6 +10913,10 @@ def main(argv=None):
                 state = {}
                 limits = job_budgets if limits is None else limits
                 report_progress = update_progress
+                # These private files are passed as a pair by gui.App.start.
+                if (args.progress_file == args.data / 'gui-progress.json'
+                        and args.stop_file == args.data / 'gui-stop'):
+                    options['_gui_progress'] = True
                 if batches is not None:
                     def report_progress(values):
                         update_progress(batches.combined(values))

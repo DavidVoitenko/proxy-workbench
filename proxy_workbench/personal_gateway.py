@@ -22,7 +22,7 @@ class _PrivatePool(gateway.Pool):
 
 class _PrivateGateway(gateway.Gateway):
     def __init__(self, data, bind, endpoint, access, vault, expires):
-        super().__init__(_PrivatePool(data, endpoint), bind=bind, attempts=1, max_clients=24,
+        super().__init__(_PrivatePool(data, endpoint), bind=bind, attempts=1, max_clients=24, private=True,
                          drain_timeout=0, idle_timeout=90)
         self.endpoint, self.access, self.vault = endpoint, access, vault
         self.expires = date.fromisoformat(expires) if expires else None

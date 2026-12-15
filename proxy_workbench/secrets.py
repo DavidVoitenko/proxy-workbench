@@ -986,9 +986,10 @@ class AccessStore:
     `reconcile()`, which is safe to run repeatedly.
     """
 
-    def __init__(self, conn, vault, *, now=None, id_factory=None, commit=True):
+    def __init__(self, conn, vault, *, now=None, id_factory=None, commit=True, ref_factory=None):
         self.conn = conn
         self.vault = vault
+        self._new_reference = ref_factory or new_reference
         self._now = now or time.time
         self._new_id = id_factory or (lambda: 'acc_%s' % _secrets.token_hex(12))
         self._autocommit = commit
@@ -1064,7 +1065,7 @@ class AccessStore:
         return self._insert(access, payload=payload)
 
     def _insert(self, access, *, payload=None):
-        ref = new_reference() if payload is not None else None
+        ref = self._new_reference() if payload is not None else None
         if ref is not None:
             self.vault.stage(ref, payload)
         stored = replace(access, secret_ref=ref)

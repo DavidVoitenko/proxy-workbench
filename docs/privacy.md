@@ -14,6 +14,8 @@
 
 | Action | Destination and controls |
 | --- | --- |
+| Version notice | A manual check or the optional daily check contacts `api.github.com` for public release metadata. Automatic checks start disabled. Disable them under **How it works**. Following release links and opening the issue form use `github.com` in your browser. The issue preview stays on this device. |
+| Webshare | When you explicitly connect, refresh or enable hourly sync, the app sends your API key only to `proxy.webshare.io` to read the direct proxy list. Disconnect under **Sources** to stop sync and remove the saved key. No provider is connected initially. |
 | Collect, preview a remote list or refresh a feed | List hosts see your IP and request. Select feeds in **Sources**. For local inputs, disable downloads or use `--no-sources`. This still permits proxy checks against saved addresses. |
 | Check a proxy or use the gateway | The app connects to the proxy. The destination receives the request through it, including the path and configured headers. Choose your targets before starting. The default URL is `https://example.com/`. The gateway forwards requests from connected clients. Use `--no-gateway` to leave it off. |
 | Optional anonymity, DNSBL and speed checks | A judge such as `azenv.net` sees a direct request from your IP and requests through proxies. DNSBL sends reversed proxy IPs to your resolver for selected zones such as `zen.spamhaus.org` and `bl.spamcop.net`. Speed tests can use `speed.cloudflare.com`. Clear the judge and speed URLs and turn DNSBL off. Check presets before starting. |

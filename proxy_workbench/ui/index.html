@@ -12,6 +12,11 @@
   <script src="/start-guide.js" defer></script>
   <script src="/quick-start.js" defer></script>
   <script src="/personal.js" defer></script>
+  <script src="/providers.js" defer></script>
+  <script src="/gateway-traffic.js" defer></script>
+  <script src="/version-notice.js" defer></script>
+  <script src="/issue-report.js" defer></script>
+  <script src="/client-examples.js" defer></script>
   <script src="/quality-report.js" defer></script>
   <script src="/share-report.js" defer></script>
   <script src="/quality-changes.js" defer></script>
@@ -153,6 +158,7 @@
       </div>
       <div class="header-actions">
         <span id="alerts-indicator"></span>
+        <span id="version-notice" hidden></span>
         <button type="button" class="button light" id="workspace-mode" aria-pressed="false" hidden>Advanced mode</button>
         <button type="button" class="button light" id="open-tool-finder" aria-haspopup="dialog" aria-controls="tool-finder"
                 aria-keyshortcuts="Control+K Meta+K" data-i18n-aria-label="finder.open" aria-label="Find a tool">
@@ -865,7 +871,13 @@
 
           <!-- Quick Filter Chips -->
           <div class="results-tb-filter-chips" id="results-filter-chips">
-            <button type="button" class="filter-chip active" data-filter="all" data-i18n="filter.all">All Alive</button>
+            <button type="button" class="filter-chip active" data-filter="all" data-i18n="filter.all">All</button>
+            <button type="button" class="filter-chip" data-filter="blocked" data-i18n="filter.blocked">403, 429 or verification</button>
+            <button type="button" class="filter-chip" data-filter="transport_error" data-i18n="filter.transport_error">Connection failure</button>
+            <button type="button" class="filter-chip" data-filter="proxy_auth" data-i18n="filter.proxy_auth">Proxy authentication</button>
+            <button type="button" class="filter-chip" data-filter="rate_limit" data-i18n="filter.rate_limit">Rate limit (429)</button>
+            <button type="button" class="filter-chip" data-filter="http_5xx" data-i18n="filter.http_5xx">HTTP 5xx</button>
+            <button type="button" class="filter-chip" data-filter="hash_mismatch" data-i18n="filter.hash_mismatch">SHA-256 mismatch</button>
             <button type="button" class="filter-chip" data-filter="socks5" data-i18n="filter.socks5">🔒 SOCKS5</button>
             <button type="button" class="filter-chip" data-filter="http" data-i18n="filter.http">🌐 HTTP/S</button>
             <button type="button" class="filter-chip" data-filter="fast" data-i18n="filter.fast">⚡ &lt;300ms</button>
@@ -1378,6 +1390,7 @@
       </div>
 
       <p class="hint" id="gateway-archive-warning" role="status" hidden></p>
+      <section class="card" id="gateway-traffic"></section>
       <!-- Split View: Config Tabs + Mobile QR Box -->
         <div class="gw-center-split">
           <!-- Left: Quick Client Config Switchers -->
@@ -1617,6 +1630,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <button class="button light" id="save-sources" data-i18n="common.saveSettings">Save settings</button>
       </div>
       <section class="card" id="personal-proxies"></section>
+      <section class="card" id="personal-providers"></section>
 
       <div class="two-columns">
         <!-- Public Lists -->
@@ -2400,6 +2414,10 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </div>
         </div>
       </div>
+
+      <section class="card" id="version-settings"></section>
+      <section class="card" id="issue-report"></section>
+      <section class="card" id="client-examples"></section>
 
       <!-- Interactive 4-Step Pipeline -->
       <div class="help-pipeline-card card">

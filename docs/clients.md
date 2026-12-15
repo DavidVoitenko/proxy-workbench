@@ -1,0 +1,95 @@
+# Connect Python applications to the local gateway
+
+With this checkout installed in your application environment, open **How it works → Python and the local gateway** for five copyable examples. Use Python 3.11 or later. To install from the repository root, run `python -m pip install .`. Keep the GUI running while your application uses its gateway.
+
+The helpers use HTTP proxying through **127.0.0.1**. Each factory asks the listener for `GET /status` once before returning a client. This checks availability without visiting a website. A positive count is a snapshot. Later connections can still fail. The helpers do not retry failed requests, switch gateways or select a new address after a refusal. The gateway retains its existing connection policy.
+
+## 1. Check the pool before starting a job
+
+1. Start the local gateway and check its port. The default is 8899. Set `PROXY_WORKBENCH_GATEWAY_PORT` in the client environment if your listener uses another port.
+2. For a password-protected gateway, provide its password in `PROXY_WORKBENCH_GATEWAY_TOKEN`. If starting the GUI yourself, you can supply the same variable to the GUI and the client before starting either. The GUI otherwise creates a password for the current run. **Copy address** on the gateway screen can include it. Treat the full address as a secret. Do not paste it into code or logs. The client variable takes only the password. A control key in `PROXY_WORKBENCH_KEY` is separate and stays out of these requests.
+3. Run this snippet in the client environment.
+
+```python
+from proxy_workbench.clients import check_gateway
+print(check_gateway())
+```
+
+Expect a positive integer. On failure, catch `proxy_workbench.clients.GatewayError` and inspect its `code`.
+
+| Code | What to check |
+| --- | --- |
+| `offline` | Start Proxy Workbench and the local gateway. Verify the port. |
+| `invalid_port` | Use a decimal port from 1 to 65535. |
+| `invalid_status` | Verify that this port serves the Workbench gateway and its status response. |
+| `authentication` | Check the current gateway password. It may have changed on restart. |
+| `empty` | Run a scan. Check the active export, pool filters and available slots. |
+| `missing_requests` | Install Requests in the Python environment running your script. |
+
+For a [private gateway](personal.md), use its temporary port and unset `PROXY_WORKBENCH_GATEWAY_TOKEN` in the client environment. This listener holds the upstream credentials and permits local applications to connect without a password. Stop the private listener when finished.
+
+## 2. Create a Requests session
+
+1. Install the optional client with `python -m pip install requests`.
+2. Run the pool check above in the same environment.
+3. Run the snippet. Put your authorized requests inside the `with` block and set a timeout on each request.
+
+```python
+from proxy_workbench.clients import requests_session
+with requests_session() as session:
+    print(session.proxies["https"])
+```
+
+Expect a local URL without credentials. Both HTTP and HTTPS use the listener. If the import fails, check that the application runs in the environment where you installed Requests.
+
+## 3. Create an HTTPX client
+
+1. Activate the environment containing this checkout and its HTTPX dependency.
+2. Run the pool check.
+3. Use the synchronous client in a `with` block.
+
+```python
+from proxy_workbench.clients import httpx_client
+with httpx_client() as client:
+    print("HTTPX ready")
+```
+
+Expect `HTTPX ready`. This example creates and closes the client. If the client fails to authenticate, compare your gateway password and port with the current listener. Requests and HTTPX ignore environment proxy settings for these sessions.
+
+## 4. Launch Chromium with Playwright
+
+1. Install the optional package with `python -m pip install playwright`.
+2. Install its browser with `python -m playwright install chromium`.
+3. Check the local pool and run the code as a synchronous script.
+
+```python
+from playwright.sync_api import sync_playwright
+from proxy_workbench.clients import launch_chromium
+with sync_playwright() as pw:
+    browser = launch_chromium(pw)
+    try:
+        print(browser.version)
+    finally:
+        browser.close()
+```
+
+Expect a browser version followed by a clean exit. If the executable is missing, repeat step 2 in the environment running the script. The helper supplies [Playwright proxy settings](https://playwright.dev/python/docs/network) at browser launch. It does not navigate to a test site.
+
+## 5. Connect an existing Scrapy project
+
+1. Install this checkout in your Scrapy environment and check the local pool.
+2. Append the following to your project's `settings.py`. It preserves existing middleware entries.
+3. Run your own spider against a permitted target. Inspect the local gateway counters to confirm activity.
+
+```python
+DOWNLOADER_MIDDLEWARES = {
+    **globals().get("DOWNLOADER_MIDDLEWARES", {}),
+    "proxy_workbench.clients.ScrapyGatewayMiddleware": 760,
+}
+```
+
+Expect one local route. This middleware sets `request.meta["proxy"]` and `dont_retry=True`. If a request uses a different proxy, review other [downloader middleware](https://docs.scrapy.org/en/latest/topics/downloader-middleware.html) and the [configured order](https://docs.scrapy.org/en/latest/topics/settings.html). Priority 760 puts this adapter after the standard HTTP proxy middleware. The request can carry a gateway authentication header until it reaches the listener. Keep request headers and serialized requests out of logs and shared files.
+
+## Verification scope
+
+Local tests used a temporary authenticated Workbench gateway and a loopback upstream. HTTPX 0.29.0 and Requests 2.34.2 (the copy bundled with pip) each received a single HTTP 429 response. The upstream received no gateway password. Playwright launch arguments were checked against the installed 1.58.0 Python API and tested with a stand-in. Scrapy was checked with a request stand-in. Browser startup and a live Scrapy crawl remain unverified.

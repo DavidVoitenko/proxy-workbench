@@ -2319,6 +2319,7 @@ extension NSLock {
     private func selector(for action: String) -> Selector? {
         switch action {
         case "activate": return #selector(activate)
+        case "version": return #selector(showVersion)
         case "pause": return #selector(pause)
         case "resume": return #selector(resume)
         case "autostart": return #selector(toggleAutostart)
@@ -2328,6 +2329,7 @@ extension NSLock {
     }
 
     @objc private func activate() { send("activate") }
+    @objc private func showVersion() { send("version") }
     @objc private func pause() { send("pause") }
     @objc private func resume() { send("resume") }
     @objc private func toggleAutostart() { send("autostart") }
@@ -2994,6 +2996,14 @@ class DesktopHost:
             migration=self.notice,
             layout=self.layout.as_dict(),
         )
+        # Only the version number crosses the helper channel. Notes and
+        # download links stay in the local GUI, which owns the check.
+        notice = getattr(self.app, 'version_notice', None)
+        if notice is not None and self.url:
+            with contextlib.suppress(Exception):
+                release = notice.status()
+                if release.get('available'):
+                    result['available_version'] = release['version']
         result['menu'] = tray_menu(result)
         return result
 
@@ -3014,6 +3024,10 @@ class DesktopHost:
             if request.get('open_browser', True):
                 self.open_interface()
             return dict(self.status(), bye=False)
+        if action == 'version':
+            if self.url and self.app is not None:
+                self.open_interface(self.url + '?notice=version#help')
+            return self.status()
         if action in ('pause', 'stop'):
             return dict(self.status(), **self.pause_run())
         if action in ('resume', 'start'):
@@ -3290,6 +3304,10 @@ def tray_menu(status):
         lines.append(dict(label=' · '.join(extra), enabled=False))
     if notice and notice.get('reason'):
         lines.append(dict(label=notice['reason'], enabled=False))
+    version = status.get('available_version')
+    if version and status.get('url'):
+        lines.append(dict(label=tr(f'Доступна версия {version}', f'Version {version} available'),
+                          enabled=True, action='version'))
     menu = list(lines) + [dict(separator=True),
                           dict(label=tr('Открыть интерфейс', 'Open the interface'),
                                action='activate', enabled=bool(status.get('url'))),

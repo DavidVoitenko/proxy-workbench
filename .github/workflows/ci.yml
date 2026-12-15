@@ -140,24 +140,42 @@ jobs:
         run: python packaging/smoke.py dist/proxy-workbench.exe
 
   docker-image:
-    name: Docker image
-    runs-on: ubuntu-latest
+    name: Docker image / linux/${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: amd64
+          - os: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - name: Check out source
         uses: actions/checkout@v7
 
-      - name: Build CLI image
-        run: docker build --tag proxy-workbench:ci .
+      - name: Validate Compose without starting services
+        env:
+          PROXY_WORKBENCH_API_TOKEN: fixture-api
+          PROXY_WORKBENCH_GATEWAY_TOKEN: fixture-gateway
+        run: docker compose config --quiet
 
-      # Smoke test only: no scan, no network checks.
-      - name: Run CLI inside the image
+      - name: Build native CLI image
+        run: docker buildx build --platform linux/${{ matrix.arch }} --load --tag proxy-workbench:ci .
+
+      - name: Run offline CLI checks inside the image
         run: |
-          docker run --rm proxy-workbench:ci --version
-          docker run --rm proxy-workbench:ci --help > /dev/null
-          docker run --rm proxy-workbench:ci clear-data --yes
-          docker run --rm --entrypoint python proxy-workbench:ci -c "from proxy_workbench import source_catalog; assert source_catalog.load_bundled()['sources']"
-          docker run --rm proxy-workbench:ci preset list --json > /dev/null
+          test "$(docker image inspect --format '{{.Architecture}}' proxy-workbench:ci)" = "${{ matrix.arch }}"
+          image=(docker run --network none --rm)
+          "${image[@]}" proxy-workbench:ci --version
+          "${image[@]}" proxy-workbench:ci --help > /dev/null
+          "${image[@]}" proxy-workbench:ci clear-data --yes
+          "${image[@]}" --entrypoint python proxy-workbench:ci -c "import os; from proxy_workbench import source_catalog; assert os.getuid() == os.getgid() == 10001 and source_catalog.load_bundled()['sources']"
+          "${image[@]}" proxy-workbench:ci preset list --json > /dev/null
+          "${image[@]}" --read-only --cap-drop ALL --tmpfs /tmp --entrypoint python \
+            -e PROXY_WORKBENCH_API_TOKEN=fixture-api -e PROXY_WORKBENCH_GATEWAY_TOKEN=fixture-gateway \
+            proxy-workbench:ci -m proxy_workbench.container_health preflight
 
   # The .app users install.  This job builds it on a real macOS runner,
   # starts it, and checks the page it serves, its per-user data folder, a second
