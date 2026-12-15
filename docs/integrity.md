@@ -21,11 +21,25 @@ The file is read up to `--max-bytes` (default 1 MiB, at most 8 MiB, the checker'
 ```
 
 - `sha256` hashes the bytes delivered by the built-in HTTP client after HTTP content decoding. No character set conversion or newline normalization is applied to those bytes.
-- `min_body_bytes` = `max_body_bytes` is the known length. A longer response is cut off at that length (`response_limit`), a shorter one fails the size rule; both are recorded as `unverified`, never as `matched`. `--no-exact-length` leaves only the hash. If the length exceeds 1 MiB, run the check with `--max-bytes` at least that large (the tool prints the value).
+- `min_body_bytes` = `max_body_bytes` is the known length. An oversized response reaches the body limit (`response_limit`). A shorter response fails the minimum size rule. In both cases the digest stays `unverified`. The checker records confirmed length differences separately. `--no-exact-length` leaves only the hash. If the length exceeds 1 MiB, run the check with `--max-bytes` at least that large (the tool prints the value).
 - `--bom keep|strip` and `--newlines keep|lf|crlf` normalize the reference before hashing. Use them when the copy on disk differs from what the service serves only by a UTF-8 BOM or line endings (for example, a Windows checkout). Newlines in UTF-16/32 files are refused rather than corrupted.
 - `--status` (repeatable) replaces the expected status list `[200]`.
 - Refused URLs: anything but `https://`, user info, a `#fragment` (never sent to the server), and query parameters named like secrets (`token`, `key`, `api_key`, `sig`, `session`, …) — the config file must not store them.
 - `--out` writes a new file and never overwrites; `--json` prints the config together with source/rule facts (length, BOM, newline style).
+
+## Read the length and digest separately
+
+The default GUI target checks for a phrase. Without a reference rule, a page that still contains the phrase can pass even after a line was added. No automatic comparison or extra request takes place.
+
+With an exact-length SHA-256 rule, inspect the row and its target in the JSON output of `test`. An added line can produce both fields below.
+
+```json
+{"reference_length_checks": {"longer": 1}, "reference_checks": {"unverified": 1}}
+```
+
+The checker counts `longer` or `shorter` only for an unencoded HTTP 200 GET whose received byte count agrees with a single Content-Length. For an oversized response, the last chunk already delivered by the client must contain the rest of the response. The checker makes no extra read, retains no excess bytes and keeps the existing byte cap. A same-length replacement instead gives `reference_checks.mismatch` when the digest differs.
+
+The length counters are absent when no difference could be confirmed. A header alone, a reduced run budget, a partial transfer, content or transfer encoding, a range response or a transport failure cannot establish a length difference. The counters describe the response. The cause might be a service update, a different representation or a change along the path. The offline `report` command below summarizes digest checks independently of these counters.
 
 ## Explain the evidence
 
@@ -64,7 +78,7 @@ A saved checker result can remain `unverified` even when the complete local samp
 
 ### Reading saved results
 
-- `unverified` (error, cut-off, limit, wrong length) proves neither a match nor a change.
+- `unverified` means the digest comparison was inconclusive. Check the original row for separate length evidence.
 - No `reference_checks` at all, or only `unverified`, gives *insufficient facts*.
 - Matches only: consistent.
 - Mismatches only through several addresses: independent paths agree, so the reference is probably stale or the service changed. Through one address: a service change and a path change cannot be told apart. With a changed local sample: the service changed. With an identical local sample: the sample may predate a change, or the response depends on the client or path.
