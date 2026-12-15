@@ -32,6 +32,31 @@ The example matches rule 2 and reports `destination: "allow"` with `action: "blo
 
 Status 0 means the validation or simulation completed, including a refusal. Status 2 means invalid input, invalid policy or a file error. Treat neither status nor the preview's `destination` field as authorization. The JSON summary omits names, addresses, paths, credentials and policy contents.
 
+## Apply a local domain blocklist
+
+The optional `--blocklist` flag takes one compiled [domain blocklist](domain-blocklist.md). To try it with the example policy, put the single line `||ads.example.test^` in a local file named `filters.txt`. Run these commands from the repository root.
+
+```sh
+python -m proxy_workbench domain-blocklist compile filters.txt --strict --output blocklist.json
+python -m proxy_workbench vpn-policy validate ci.json --blocklist blocklist.json
+python -m proxy_workbench vpn-policy dry-run ads.example.test --file ci.json --app ci-build --exit-id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --blocklist blocklist.json
+```
+
+Validation reports `blocklist_count: 2` for the exact name and its subdomains. The preview reports `domain_blocked` before requiring an answer for either `ads.example.test` or `a.ads.example.test`. Its rule number still points to the original policy. A different name such as `api.example.test` continues through the usual checks. IP literals are unaffected.
+
+Only a base permission can reach the filter. An owner exception removes the extra denial for that name. It cannot change a base refusal, skip address checks, confirm an exit or select a direct route. A missing, malformed or repeated list argument fails the command. Without the flag, the CLI reads no blocklist. Neither VPN policy command writes to either file.
+
+In Python, pass the compiled document explicitly. The policy takes an immutable snapshot. The application must create a new policy when it changes the list. Adding, removing or changing the filter or its exceptions changes the policy ID and invalidates earlier exit evidence.
+
+```python
+from proxy_workbench.domain_blocklist import read_document
+from proxy_workbench.vpn_policy import Policy
+
+policy = Policy(reviewed_json, blocklist=read_document("blocklist.json"))
+```
+
+The filter applies to both `preview` and `decide`. The IPv4-only lab exporter refuses filtered policies with `unsupported_rules`. No DNS service or operating system filter is installed.
+
 ## Rules and limits
 
 - Each document names one application or CI identity. Use 1–63 lowercase ASCII letters, digits, underscores or hyphens, starting with a letter. Bind this ID to the authenticated caller outside this module. The identifier cannot authenticate a process or client.

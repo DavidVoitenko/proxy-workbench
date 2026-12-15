@@ -25,6 +25,7 @@ CLI: python -m proxy_workbench.domain_blocklist inspect|compile|check|policy --h
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import ipaddress
 import json
 import os
@@ -246,13 +247,21 @@ def _reduce(exact, wild):
     return exact_kept, wild_kept, len(exact) - len(exact_kept) + len(wild) - len(wild_kept)
 
 
+@dataclass(frozen=True, slots=True, init=False, repr=False, eq=False)
 class Blocklist:
-    """Exact names plus ``*.suffix`` subdomain patterns, with user-chosen exceptions."""
-    __slots__ = ('_exact', '_wild', '_except_exact', '_except_wild')
+    """Immutable snapshot of exact names, subdomain patterns and user exceptions."""
+    _exact: frozenset[str]
+    _wild: frozenset[str]
+    _except_exact: frozenset[str]
+    _except_wild: frozenset[str]
 
     def __init__(self, block=(), exceptions=()):
-        self._exact, self._wild, _ = _reduce(*_split(block))
-        self._except_exact, self._except_wild, _ = _reduce(*_split(exceptions))
+        exact, wild, _ = _reduce(*_split(block))
+        object.__setattr__(self, '_exact', frozenset(exact))
+        object.__setattr__(self, '_wild', frozenset(wild))
+        exact, wild, _ = _reduce(*_split(exceptions))
+        object.__setattr__(self, '_except_exact', frozenset(exact))
+        object.__setattr__(self, '_except_wild', frozenset(wild))
 
     def __len__(self):
         return len(self._exact) + len(self._wild)
@@ -348,6 +357,11 @@ def _read_text(path, limit):
         return raw.decode('utf-8-sig')
     except UnicodeDecodeError:
         raise BlocklistError('invalid_encoding') from None
+
+
+def read_document(path):
+    """Read bounded local JSON text for validation by Blocklist.from_document."""
+    return _read_text(path, MAX_DOCUMENT_BYTES)
 
 
 def load(sources, fmt='auto', plain='exact', exceptions=(), except_names=()):
@@ -557,7 +571,7 @@ def _run(args):
             return dict(error='unsupported_rules', report=report), 2
         _write_new(args.output, blocklist.document())
         return dict(written=True, report=report), 0
-    blocklist = Blocklist.from_document(_read_text(args.list, MAX_DOCUMENT_BYTES))
+    blocklist = Blocklist.from_document(read_document(args.list))
     if args.command == 'check':
         return blocklist.match(args.target), 0
     document, report = merge_policy(blocklist, _read_text(args.base, route_policy.MAX_BYTES))
