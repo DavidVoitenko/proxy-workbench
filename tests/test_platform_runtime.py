@@ -428,11 +428,14 @@ print(json.dumps(offsets))
 
     def test_persisted_schedule_reaches_shared_executor_and_records_spend(self):
         from proxy_workbench import jobrunner, scheduler
+        from tests.workbench_support import add_candidate
         with tempfile.TemporaryDirectory(prefix='pw-scheduled-execution-') as directory:
             data = Path(directory).resolve()
             layout = desktop.resolve_layout({desktop.DATA_ENV: str(data)})
             connection, engine = desktop.open_schedule_engine(layout)
             try:
+                add_candidate(connection, 'http://192.0.2.1:8080')
+                connection.commit()
                 engine.add(scheduler.ScheduleSpec(id='local-check', interval_minutes=1,
                                                   budgets=scheduler.Budgets(requests=7)))
                 state = engine.state('local-check')

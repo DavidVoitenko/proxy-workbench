@@ -138,6 +138,16 @@ def queue_items(workbench, collection_id):
                                               (collection_id,))]
 
 
+def _schedule_pauses(workbench, collection, profile, revision, config):
+    """Only numeric deadlines and opaque endpoint IDs leave this read."""
+    from . import proxytool, public_quarantine
+    now = workbench.clock()
+    paused = public_quarantine.deferred_until(
+        workbench.conn, collection_id=collection, profile_id=profile, profile_revision=revision,
+        network_id=proxytool.snapshot_network(config), config=config, now=now)
+    return {db.endpoint_id(proxy): until for proxy, until in paused.items() if until > now}
+
+
 def submit_schedule(data, run, *, db_path=None):
     """Create exactly one durable job for a requested schedule occurrence."""
     from . import proxytool
@@ -153,7 +163,7 @@ def submit_schedule(data, run, *, db_path=None):
             pool = workbench.pools().require(run.pool_id)
             collection, profile_id, revision = pool.collection_id, pool.profile_id, pool.profile_revision
         if action not in ('source', 'refill'):
-            profile_id, revision, _ = resolve_profile(workbench, profile_id, revision)
+            profile_id, revision, raw = resolve_profile(workbench, profile_id, revision)
         kind = {'source': 'collect', 'refill': 'pool_refill'}.get(action, action)
         if kind == 'pool_refill' and not run.pool_id:
             raise jobs.Validation('refill requires a pool')
@@ -163,11 +173,63 @@ def submit_schedule(data, run, *, db_path=None):
                    'max_seconds': run.budgets.seconds, 'workers': run.budgets.concurrency}
         if run.launch_rate is not None:
             budgets['rate'] = run.launch_rate
+        items = ()
+        if kind in ('check', 'recheck', 'pool_recheck'):
+            items = queue_items(workbench, collection)
+            if collection == db.PUBLIC_COLLECTION_ID and run.reason != scheduler.REASON_MANUAL:
+                # Exclude only from this occurrence. The next one reads live
+                # membership again, including addresses whose pause expired.
+                filters['quarantine_skipped'] = 0
+                if items:
+                    config, _, _ = _scan_config(workbench, raw)
+                    paused = _schedule_pauses(workbench, collection, profile_id, revision, config)
+                    if paused:
+                        skipped = [paused[item.endpoint_id] for item in items if item.endpoint_id in paused]
+                        filters.update(quarantine_skipped=len(skipped), quarantine_until=min(skipped, default=None))
+                        items = [item for item in items if item.endpoint_id not in paused]
         scope = jobs.Scope(collection_id=str(collection), profile_id=profile_id or 'unprofiled',
                            profile_revision=int(revision or 1), filters=filters, budgets=budgets)
-        items = queue_items(workbench, collection) if kind in ('check', 'recheck', 'pool_recheck') else ()
         workbench.conn.commit()
         return workbench.jobs().submit(kind, scope, items, idempotency_key=run.run_id)
+
+
+def _scheduled_queue(workbench, job, config, previous):
+    """Recheck a delayed or resumed submission without widening its frozen scope."""
+    filters = job.scope.filters
+    conn, store = workbench.conn, workbench.jobs()
+    count = filters['quarantine_skipped']
+    first = previous.get('quarantine_until', filters.get('quarantine_until'))
+    pending = """SELECT i.item_id, i.endpoint_id FROM job_item i JOIN membership m
+        ON m.endpoint_id=i.endpoint_id AND m.collection_id=?
+        WHERE i.job_id=? AND i.state IN ('pending','prefiltered')"""
+    params = (job.collection_id, job.id)
+    ready = conn.execute(pending + ' LIMIT 1', params).fetchone() is not None
+    if ready:
+        paused = _schedule_pauses(workbench, job.collection_id, job.profile_id, job.profile_revision, config)
+        if paused:
+            # A different queued job may just have recorded the third failure.
+            # The normal blocked state records a skip without a new observation.
+            skipped = [(item, paused[endpoint]) for item, endpoint in conn.execute(pending, params)
+                       if endpoint in paused]
+            if skipped:
+                with store._write():
+                    for item, deadline in skipped:
+                        store.finish_item(job.id, item, 'blocked', error_code='E_PUBLIC_QUARANTINE')
+                        first = _minimum(first, deadline)
+                ready = conn.execute(pending + ' LIMIT 1', params).fetchone() is not None
+    if not ready:
+        # A removed member must still reach the usual blocked state. A job
+        # interrupted after the last commit can still publish its real results.
+        if store.unfinished(job.id):
+            members = conn.execute("""SELECT i.endpoint_id FROM job_item i JOIN membership m
+                ON m.endpoint_id=i.endpoint_id AND m.collection_id=? WHERE i.job_id=?""", params)
+            store.sync_membership(job.id, (row[0] for row in members))
+        ready = conn.execute("""SELECT 1 FROM job_item i JOIN membership m
+            ON m.endpoint_id=i.endpoint_id AND m.collection_id=?
+            WHERE i.job_id=? AND i.state IN ('done','unreachable') LIMIT 1""", params).fetchone() is not None
+    count += conn.execute("""SELECT count(*) FROM job_item WHERE job_id=? AND state='blocked'
+                             AND error_code='E_PUBLIC_QUARANTINE'""", (job.id,)).fetchone()[0]
+    return ready, dict(quarantine_skipped=count, quarantine_until=first)
 
 
 def _minimum(*values):
@@ -651,8 +713,11 @@ class JobRunner:
         failure_detail = None
         checkpoint = None
         collected = None
+        quarantine = {}
+        ready = True
 
         def save_cost(counters):
+            counters.update(quarantine)
             if named is None:
                 counters['min_success'] = minimum
             counters['queue_seq'] = store.last_seq(job.id)
@@ -693,6 +758,10 @@ class JobRunner:
                 profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
                                                          job.scope.profile_revision, active=job.kind == 'run')
                 config, named, groups = _scan_config(workbench, raw)
+                if (schedule_id and 'quarantine_skipped' in filters and job.collection_id == db.PUBLIC_COLLECTION_ID
+                        and job.kind in ('check', 'recheck', 'pool_recheck')):
+                    ready, quarantine = _scheduled_queue(workbench, job, config, previous_cost)
+                    state.update(quarantine)
                 if job.kind == 'run' and not interleaved:
                     collected = self._prepare_run(workbench, job, store, limits, started)
                     current = store.job(job.id)
@@ -713,6 +782,14 @@ class JobRunner:
             if collecting:
                 checkpoint = self._collect_segment(workbench, job, store, state, limits, previous_cost, started,
                                                    name='execution', want=int(filters.get('want') or 0))
+            elif not ready:
+                # No measurement, no export, and no new budget charge. Preserve
+                # any work already committed before a pause or interruption.
+                reason = 'E_PUBLIC_QUARANTINE' if quarantine['quarantine_skipped'] else 'E_STATE_NO_OBSERVATION'
+                state.update({key: previous_cost.get(key, 0) for key in
+                              ('checked', 'passed', 'requests', 'bytes', 'seconds')})
+                state.update(state='partial', stop_reason=reason, scope_candidates=state['checked'], pending=0)
+                checkpoint = state
             elif _budget_spent(limits):
                 state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
                 if interleaved:
@@ -794,6 +871,8 @@ class JobRunner:
                               progress=False, run_state=state)
                 if previous_cost:
                     kwargs['include_finished'] = True
+                if quarantine.get('quarantine_skipped'):
+                    kwargs['_scheduled_quarantine'] = True
                 if named is not None:
                     kwargs['service_limits'] = _service_limits(named, groups)
                 if 'rate' in limits:
@@ -891,6 +970,11 @@ class JobRunner:
             store.save_state(schedule_id, state)
         payload = {**previous, 'job_id': job.id, 'usage': {key: result.get(key, 0)
                                                          for key in ('requests', 'bytes', 'seconds')}}
+        if 'quarantine_skipped' in filters:
+            for key in ('quarantine_skipped', 'quarantine_until'):
+                payload[key] = result.get(key, filters.get(key))
+            if result.get('stop_reason') in ('E_PUBLIC_QUARANTINE', 'E_STATE_NO_OBSERVATION'):
+                payload['stop_reason'] = result['stop_reason']
         workbench.conn.execute('UPDATE schedule_run SET state=?, finished_at=?, counters_json=? WHERE id=?',
                                (job.state, workbench.clock() if job.terminal else None,
                                 json.dumps(payload, sort_keys=True), run_id))
