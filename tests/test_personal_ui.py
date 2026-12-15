@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil
 import unittest
 
-from tests.web_support import node_ok
+from tests.web_support import node_ok, panel_script
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'proxy_workbench' / 'ui' / 'personal.js'
@@ -62,7 +62,7 @@ const hidden = 'private-test-marker';
 @unittest.skipUnless(shutil.which('node'), 'node is required')
 class PersonalBrowserTest(unittest.TestCase):
     def run_js(self, checks):
-        node_ok(HARNESS + SCRIPT.read_text(encoding='utf-8') + '\n(async()=>{\n' + checks +
+        node_ok(HARNESS + panel_script(SCRIPT) + '\n(async()=>{\n' + checks +
                 '\n})().catch(err=>{console.error(err);process.exitCode=1;});')
 
     def test_paste_is_never_displayed_and_session_requires_a_choice(self):

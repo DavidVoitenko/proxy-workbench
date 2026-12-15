@@ -3,24 +3,7 @@
   const root = document.getElementById('issue-report');
   if (!root) return;
 
-  const labels = {
-    en: {
-      title: 'Report a problem', editor: 'Review and edit your report',
-      steps: 'Steps to reproduce', expected: 'Expected result', actual: 'Actual result',
-      note: 'Remove private details before copying. Your edits are copied exactly as written. GitHub opens a blank form. Paste the report there and review it before posting publicly.',
-      copy: 'Copy report', github: 'Open blank GitHub issue ↗',
-      failed: 'Could not load diagnostics. You can still describe the problem.',
-      manual: 'Select and copy the report manually.'
-    },
-    ru: {
-      title: 'Сообщить о проблеме', editor: 'Проверьте и отредактируйте отчёт',
-      steps: 'Как повторить проблему', expected: 'Что ожидалось', actual: 'Что произошло',
-      note: 'Перед копированием удалите личные данные. Ваши правки копируются без изменений. На GitHub откроется пустая форма. Вставьте отчёт и проверьте его перед публикацией.',
-      copy: 'Скопировать отчёт', github: 'Открыть пустую форму GitHub ↗',
-      failed: 'Не удалось прочитать диагностику. Вы можете описать проблему вручную.',
-      manual: 'Выделите и скопируйте отчёт вручную.'
-    }
-  };
+
 
   function element(tag, classes) {
     const node = document.createElement(tag);
@@ -56,7 +39,9 @@
   dialog.append(header, note, label, edit, status, actions);
   root.append(opener, dialog);
 
-  const words = () => labels[lang] || labels.en;
+  const words = () => Object.fromEntries(
+    ["title", "editor", "steps", "expected", "actual", "note", "copy", "github", "failed", "manual"].map(
+      key => [key, uiLabel('issue.' + key)]));
   function translate() {
     const text = words();
     opener.textContent = heading.textContent = text.title;

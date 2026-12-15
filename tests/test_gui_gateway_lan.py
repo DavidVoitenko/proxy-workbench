@@ -167,7 +167,7 @@ class GatewayLanTests(unittest.TestCase):
 @unittest.skipUnless(shutil.which('node'), 'node is required')
 class LanControls(unittest.TestCase):
     def test_cancel_confirm_and_disable(self):
-        script = gui.UI_ASSETS['/gateway-lan.js'][0].read_text(encoding='utf-8')
+        script = ws.panel_script(gui.UI_ASSETS['/gateway-lan.js'][0])
         ws.node_ok("""
 const assert = require('node:assert/strict');
 const state = {gateway:{lan:false}}, lang='ru', t=k=>k, requests=[], events={}, nodes={};

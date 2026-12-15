@@ -31,3 +31,16 @@ class ProvenanceTests(unittest.TestCase):
         self.assertLess(job.index('actions/attest@'), job.index('--tag "$IMAGE:latest"'))
         self.assertIn('"$IMAGE@$DIGEST"', job)
         self.assertIn('test "sha256:$actual" = "$DIGEST"', job)
+
+    def test_pypi_is_opt_in_for_owner_tags_and_reuses_the_verified_wheel(self):
+        publisher = RELEASE.split('\n  pypi-publish:\n', 1)[1].split('\n  windows-desktop:', 1)[0]
+        for condition in ("github.event_name == 'push'", "startsWith(github.ref, 'refs/tags/v')",
+                          "vars.PUBLISH_PYPI == 'true'", 'github.actor == github.repository_owner',
+                          'needs: python-package', 'environment: pypi', 'id-token: write'):
+            self.assertIn(condition, publisher)
+        self.assertEqual(RELEASE.count('name: verified-python-wheel'), 2)
+        self.assertNotIn('actions/checkout', publisher)
+        self.assertNotIn('secrets.', publisher)
+        self.assertNotIn('contents: write', publisher)
+        self.assertLess(publisher.index('gh attestation verify'), publisher.index('pypa/gh-action-pypi-publish@'))
+        self.assertIn('--source-digest "$GITHUB_SHA"', publisher)

@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil
 import unittest
 
-from tests.web_support import node_ok
+from tests.web_support import node_ok, panel_script
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'proxy_workbench' / 'ui' / 'gateway-traffic.js'
@@ -48,7 +48,7 @@ const stats = () => ({total:counts(50,5,4,10),hour:buckets(60,60),day:buckets(24
 @unittest.skipUnless(shutil.which('node'), 'node is required')
 class TrafficBrowserTest(unittest.TestCase):
     def run_js(self, checks):
-        node_ok(HARNESS + SCRIPT.read_text(encoding='utf-8') + '\n(async()=>{\n' + checks +
+        node_ok(HARNESS + panel_script(SCRIPT) + '\n(async()=>{\n' + checks +
                 '\n})().catch(err=>{console.error(err);process.exitCode=1;});')
 
     def test_only_active_tab_loads_and_old_responses_cannot_return(self):

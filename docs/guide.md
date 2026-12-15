@@ -2,6 +2,14 @@
 
 [Home](../README.md) · [Русский](guide.ru.md) · [All guides](README.md)
 
+## New in the development checkout
+
+Use **Sources** to manage [private accounts](personal.md). The **?** controls explain the judge, DNS blocklists, anonymity ratings, PAC and session settings. In **Results**, copy a fresh address as a URI or host and port, add a local deny rule or recheck the selected records. The history lets you undo a deny rule.
+
+The interactive recheck accepts a selection, page or all matches, up to 50 distinct public addresses from one collection and profile. It uses up to four workers with a 45-second group deadline. The browser confirms the exact measurements and an outdated selection is refused. When the worker is busy, retry later. On timeout, completed measurements are saved and other rows retain their prior result. The public export stays unchanged. Use a full run for judge, DNSBL or specialized profiles.
+
+**Gateway** starts on this computer. The LAN switch asks you to confirm a specific private address and closes current connections. The gateway issues a separate password and returns to local mode on a detected network change. Two networks with the same local addressing can look identical without a system event. Disable sharing before leaving a trusted network.
+
 ## What it does
 
 Free proxy lists go stale quickly. Proxy Workbench turns candidates into a list measured against your own success criteria:

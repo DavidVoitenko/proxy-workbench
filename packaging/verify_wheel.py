@@ -25,7 +25,7 @@ def verify(path):
                          'compare.js', 'selection.js', 'quality-changes.js', 'check-plan.js', 'thresholds.js',
                          'share-report.js', 'alerts.js', 'bootstrap.js', 'source-compare.js', 'personal.js',
                          'providers.js', 'gateway-traffic.js', 'gateway-lan.js', 'client-examples.js', 'issue-report.js',
-                         'version-notice.js', 'quick-start.js'):
+                         'version-notice.js', 'quick-start.js', 'glossary.js'):
             if not wheel.read(f'proxy_workbench/ui/{filename}'):
                 raise ValueError(f'ui/{filename} is empty')
         for language in ('de', 'es', 'fr', 'it', 'ja', 'pl', 'pt', 'tr', 'uk', 'zh'):

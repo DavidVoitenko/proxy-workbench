@@ -21,7 +21,11 @@ socks5h://example:demo@proxy.example:1080
 
 An omitted scheme defaults to HTTP. Encode reserved URI characters such as `@` as `%40`. HTTP and SOCKS5 can expose the proxy login and password on the connection to the proxy even when you check an HTTPS site. Ask the provider whether it supports HTTPS to the proxy itself.
 
-Each selected access gets a GET request. The checker allows eight concurrent checks and ten request starts per second in total. HTTP 407 and a SOCKS5 password refusal have a dedicated authentication status. A 429 stops the batch and preserves the previous result. Wait before retrying manually. The checker skips expired entries. A warning appears three days before expiry. Traffic limits are manual notes. Exit country stays empty without an observation.
+Each selected access gets a GET request. The checker allows eight concurrent checks and ten request starts per second in total. HTTP 407 and a SOCKS5 password refusal have a dedicated authentication status. A 429 stops the batch and preserves the previous result. Wait before retrying manually. The checker skips expired entries. A warning appears three days before expiry.
+
+To see the exit country, select an authorized HTTPS target that returns exactly one public IP address as plain text or in a JSON field named `ip` or `origin`. Enable local exit lookup before checking. The app reads the existing response and requires a local country database. It records only the country code. Missing or ambiguous data leaves the country blank.
+
+Traffic usage in this table covers relayed bytes through the private gateway for this particular login. The total is saved when that listener stops normally. A crash can lose the current session’s count. The limit warns you when reached. It does not stop traffic. See [gateway accounting](gateway-stats.md) and [storage and recovery](storage.md).
 
 ## Open an encrypted file
 

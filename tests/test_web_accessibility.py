@@ -197,6 +197,12 @@ class KeyboardBrowserTests(unittest.TestCase):
             if tab != 'scan':
                 page.locator(f'[data-tab="{tab}"]').press('Enter')
                 self.assertEqual(page.locator(f'#page-{tab} h1:focus').count(), 1)
+            if tab == 'results':
+                hint = page.locator('[data-glossary="pac"]')
+                hint.press('Enter')
+                self.assertIn('PAC', page.locator('#term-description').inner_text())
+                press('Escape')
+                self.assertEqual(page.locator('[data-glossary="pac"]:focus').count(), 1)
             for role in ('button', 'textbox', 'combobox', 'searchbox', 'checkbox', 'spinbutton'):
                 self.assertEqual(page.get_by_role(role, name='', exact=True).count(), 0, (tab, role))
         self.assertEqual(denied, [])

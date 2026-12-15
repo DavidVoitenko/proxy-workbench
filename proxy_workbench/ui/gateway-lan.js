@@ -4,7 +4,6 @@
   if (!toggle) return;
   const badge = $('gateway-lan-badge');
   const status = $('gateway-lan-status');
-  const tr = (en, ru) => lang === 'ru' ? ru : en;
   let busy = false;
 
   function render() {
@@ -14,14 +13,11 @@
     toggle.disabled = busy || !gateway;
     toggle.setAttribute('aria-checked', String(on));
     toggle.classList.toggle('danger', on);
-    toggle.textContent = on ? tr('Turn off LAN access', 'Отключить доступ из сети')
-      : gateway?.lan_reset ? tr('Allow again', 'Разрешить снова') : tr('Allow LAN access', 'Доступ из сети');
+    toggle.textContent = on ? uiLabel('lan.turnOffLanAccess')
+      : gateway?.lan_reset ? uiLabel('lan.allowAgain') : uiLabel('lan.allowLanAccess');
     if (!gateway) status.textContent = t('gateway.offline');
-    else if (on) status.textContent = tr('Password required. Only share the QR code with trusted devices.',
-      'Для подключения нужен пароль. Показывайте QR-код только доверенным устройствам.');
-    else if (gateway.lan_reset) status.textContent = tr(
-      'The network changed. LAN access was closed. Allow access on the new network?',
-      'Сеть сменилась. Доступ закрыт. Разрешить доступ в новой сети?');
+    else if (on) status.textContent = uiLabel('lan.passwordRequiredOnlyShareTheQr');
+    else if (gateway.lan_reset) status.textContent = uiLabel('lan.theNetworkChangedLanAccessWas');
     else status.textContent = t('connect.lanOptIn');
   }
 
@@ -35,10 +31,7 @@
       if (enabled) {
         const preview = await api('/api/gateway/lan/preview', {});
         const address = preview.address + ':' + preview.port;
-        if (!confirm(tr(
-          'Move the gateway to ' + address + '? Devices that can reach this address can connect with the new password. Current connections will close. Only allow access on a trusted network.',
-          'Переключить шлюз на ' + address + '? Устройства, которым доступен этот адрес, смогут подключиться с новым паролем. Текущие соединения закроются. Разрешайте доступ только в доверенной сети.'
-        ))) return;
+        if (!confirm(uiLabel('lan.moveTheGatewayToAddressDevices', {address}))) return;
         body.confirmation = preview.confirmation;
       }
       await api('/api/gateway/lan', body);

@@ -4,7 +4,6 @@
   const settings = document.getElementById('version-settings');
   if (!header || !settings) return;
   const path = '/api/version-notice';
-  const tr = (en, ru, uk) => lang === 'ru' ? ru : lang === 'uk' ? uk : en;
   const node = (tag, text = '', className = '') => {
     const element = document.createElement(tag);
     element.className = className;
@@ -31,27 +30,25 @@
     settings.scrollIntoView({block: 'center'});
     if (data.available) details();
   }
-  const available = () => tr(`Version ${data.version} available`, `Доступна версия ${data.version}`,
-    `Доступна версія ${data.version}`);
+  const available = () => uiLabel('notice.available', {version:data.version});
 
   function details() {
     const version = data.version;
     const heading = node('div', '', 'dialog-heading');
     const title = node('h2', available());
     title.id = 'version-title';
-    heading.append(title, button(tr('Close', 'Закрыть', 'Закрити'), () => dialog.close()));
+    heading.append(title, button(uiLabel('personal.close'), () => dialog.close()));
     // Release notes are untrusted text. Never parse markup or follow links in them.
-    const notes = node('p', data.notes || tr('See the release page for details.',
-      'Подробности на странице релиза.', 'Подробиці на сторінці релізу.'));
+    const notes = node('p', data.notes || uiLabel('notice.seeTheReleasePageForDetails'));
     notes.style.whiteSpace = 'pre-wrap';
     notes.style.overflowWrap = 'anywhere';
     const actions = node('div', '', 'button-row');
-    const link = node('a', tr('Download on GitHub ↗', 'Скачать на GitHub ↗', 'Завантажити на GitHub ↗'),
+    const link = node('a', uiLabel('notice.downloadOnGithub'),
       'button primary');
     link.href = data.url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    actions.append(link, button(tr('Skip this version', 'Пропустить эту версию', 'Пропустити цю версію'),
+    actions.append(link, button(uiLabel('notice.skipThisVersion'),
       () => update({action: 'skip', version})));
     dialog.replaceChildren(heading, notes, actions);
     if (!dialog.open) dialog.showModal();
@@ -71,20 +68,17 @@
     enabled.disabled = busy;
     enabled.addEventListener('change', () => update({action: 'configure', enabled: enabled.checked}));
     const label = node('label', '', 'check-label');
-    label.append(enabled, node('span', tr('Check GitHub daily', 'Проверять GitHub раз в сутки',
-      'Перевіряти GitHub раз на добу')));
-    const hint = node('p', tr('GitHub receives a request for the latest release. No files are installed.',
-      'GitHub получит запрос о последнем релизе. Установка только вручную.',
-      'GitHub отримає запит про останній реліз. Встановлення лише вручну.'), 'hint');
-    const check = button(tr('Check now', 'Проверить сейчас', 'Перевірити зараз'),
+    label.append(enabled, node('span', uiLabel('notice.checkGithubDaily')));
+    const hint = node('p', uiLabel('notice.githubReceivesARequestForThe'), 'hint');
+    const check = button(uiLabel('notice.checkNow'),
       () => update({action: 'refresh'}));
     check.disabled = busy || data.checking;
     const actions = node('div', '', 'button-row');
     actions.append(check);
     if (data.available) actions.append(button(available(), details));
-    const status = node('p', message || (data.checking ? tr('Checking…', 'Проверяем…', 'Перевіряємо…') : ''), 'hint');
+    const status = node('p', message || (data.checking ? uiLabel('notice.checking') : ''), 'hint');
     status.setAttribute('role', 'status');
-    const title = tr('Version notifications', 'Уведомления о версиях', 'Сповіщення про версії');
+    const title = uiLabel('notice.versionNotifications');
     settings.replaceChildren(node('h3', title + ' · ' + data.current_version), label, hint, actions, status);
   }
 
@@ -94,7 +88,7 @@
     clearTimeout(timer);
     if (payload) {
       busy = true;
-      message = payload.action === 'refresh' ? tr('Checking…', 'Проверяем…', 'Перевіряємо…') : '';
+      message = payload.action === 'refresh' ? uiLabel('notice.checking') : '';
       render();
     }
     try {
@@ -108,17 +102,15 @@
       if (!payload && data?.checked_at !== result.checked_at) message = '';
       data = result;
       if (payload?.action === 'refresh') {
-        message = result.error ? tr('Check failed. Try again later.', 'Проверка не удалась. Попробуйте позже.',
-          'Не вдалося перевірити. Спробуйте пізніше.') :
+        message = result.error ? uiLabel('notice.checkFailedTryAgainLater') :
           result.checking || result.available ? '' : result.version === result.skipped_version ?
-            tr('Version skipped.', 'Версия пропущена.', 'Версію пропущено.') :
-            tr('You have the latest version.', 'У вас последняя версия.', 'У вас остання версія.');
+            uiLabel('notice.versionSkipped') :
+            uiLabel('notice.youHaveTheLatestVersion');
       }
     } catch {
       if (payload) {
         if (dialog.open) dialog.close();
-        message = tr('Could not complete the request. Try again.', 'Запрос не выполнен. Повторите попытку.',
-          'Запит не виконано. Спробуйте ще раз.');
+        message = uiLabel('notice.couldNotCompleteTheRequestTry');
         if (payload.action === 'configure') {
           try { data = await api(path); } catch { /* retain the last known setting */ }
         }

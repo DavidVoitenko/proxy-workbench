@@ -1,0 +1,19 @@
+# Private storage and recovery
+
+**System storage** keeps account metadata in `personal.sqlite3` and resolves opaque references through a supported OS keyring. A database copy alone cannot recover the credentials. **This session only** keeps the list and credentials in memory. Both are separate from the public scan database.
+
+**Encrypted file** stores the complete private index and required credentials in `personal.pwv`. The running application keeps an unlocked copy in memory until lock or exit. The passphrase is never stored by the application. Protect access to the computer while the file is unlocked. Closing a tab leaves the desktop process running. A separate local program can imitate browser requests.
+
+The version-one file uses [AES-GCM](https://cryptography.io/en/latest/hazmat/primitives/aead/) with a 256-bit key, random 96-bit nonce for each save and an authenticated format header. A random 16-byte salt accompanies the file. The key is derived with scrypt using N = 32,768, r = 8, p = 3, one of the [OWASP scrypt configurations](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#scrypt). The file size limit is 64 MiB. A failed authentication never creates a replacement. A save writes ciphertext to a temporary file in the same directory and checks for changes before and after replacement. Avoid editing or synchronizing this local file while it is unlocked.
+
+Lock the file before copying it to a separate backup location. Restore only with the app closed and preserve the existing copy. Open **Sources → Encrypted file** and unlock the restored file. If the passphrase is lost, obtain the credentials again from the provider. Downloaded exports that contain passwords are plaintext.
+
+## Dependency review
+
+| Package | Version tested with pip | Relationship and evidence | Verification |
+| --- | --- | --- | --- |
+| [cryptography](https://pypi.org/project/cryptography/51.0.1/) | 51.0.1 | Direct, pinned in requirements and project metadata | Create, save, reopen, reject a damaged file and recover after an interrupted write |
+| cffi | 2.1.1 | Transitive requirement of the tested CPython wheel | Import the packaged cipher and run the installed application |
+| pycparser | 3.12 | Transitive requirement of the tested cffi wheel | Install the wheel with dependencies into a clean environment |
+
+The transitive versions reflect the local macOS build. They can differ on other platforms. No advisory report was supplied for this change. Packaging tests check compatibility for this build. Vulnerability assessment remains separate. If an upgrade fails to open existing files, stop rollout, keep a copy of the ciphertext and retry with the previous compatible build.

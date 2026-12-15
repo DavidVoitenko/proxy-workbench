@@ -115,6 +115,43 @@ jobs:
           files: |
             dist/*.whl
             dist/*.whl.sha256
+      - name: Keep the tested wheel for the isolated publisher
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_PYPI == 'true' && github.actor == github.repository_owner
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: verified-python-wheel
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 7
+
+  pypi-publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_PYPI == 'true' && github.actor == github.repository_owner
+    needs: python-package
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      attestations: read
+      id-token: write
+    steps:
+      - name: Fetch the previously tested package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: verified-python-wheel
+          path: dist
+      - name: Verify the exact package name, tag and attested source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          expected="dist/proxy_workbench-${GITHUB_REF_NAME#v}-py3-none-any.whl"
+          files=(dist/*)
+          test "${#files[@]}" -eq 1
+          test "${files[0]}" = "$expected"
+          gh attestation verify "$expected" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+            --source-digest "$GITHUB_SHA"
+      - name: Publish with PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
 
   # The two Windows binaries: a windowed GUI and a separate
   # console CLI, plus the per-user installer.  Nothing here is signed - a

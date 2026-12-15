@@ -229,8 +229,8 @@ class VersionNoticeTests(unittest.TestCase):
         self.assertIn('func showVersion() { send("version") }', vn.desktop.TRAY_HELPER_SOURCE)
 
     def test_local_ui_shows_plain_notes_and_skip_through_the_authenticated_gui_api(self):
-        from tests.web_support import node_ok
-        js = (Path(vn.__file__).parent / 'ui' / 'version-notice.js').read_text(encoding='utf-8')
+        from tests.web_support import node_ok, panel_script
+        js = panel_script(Path(vn.__file__).parent / 'ui' / 'version-notice.js')
         node_ok(r"""
 const assert = require('node:assert/strict');
 const lang = 'ru', currentTab = 'help';

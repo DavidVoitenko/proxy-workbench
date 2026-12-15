@@ -83,7 +83,7 @@ class ReportTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('node'), 'node is required')
     def test_editor_copy_and_clean_external_navigation_are_separate_actions(self):
-        script = (ws.APP_JS.parent / 'issue-report.js').read_text(encoding='utf-8')
+        script = ws.panel_script(ws.APP_JS.parent / 'issue-report.js')
         ws.node_ok(HARNESS + script + r"""
 (async () => {
   assert.deepEqual([requests.length, copied.length, opened.length], [0,0,0]);

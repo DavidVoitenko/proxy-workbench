@@ -8,9 +8,11 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
 | Import your own proxies and connect Webshare | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Protect credentials and backups | [Storage and recovery](storage.md) · [Provider adapters](provider-adapters.md) |
 | Connect an application | [Python clients](clients.md) · [Gateway traffic and metrics](gateway-stats.md) |
 | Run a scheduled or on-demand check | [Command line](guide.md#-command-line) · [API examples](api.md) · [OpenAPI](../proxy_workbench/openapi.json) |
 | Host the service | [Docker and Compose](docker.md) · [Inspect unused data](orphans.md) |
+| Install or release the wheel | [Python packaging](python-package.md) |
 | Understand external requests and local storage | [Privacy](privacy.md) · [Приватность](privacy.ru.md) |
 | Check for releases or prepare a report | [Version notices](version-notice.md) · [Issue preview](issue-report.md) |
 | Contribute a fix or translation | [Contributing](../CONTRIBUTING.md) · [Translation audit](translating.md) · [План разработки](roadmap.ru.md) |

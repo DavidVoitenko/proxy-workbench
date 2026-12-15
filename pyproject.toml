@@ -36,7 +36,7 @@ dependencies = [
 ]
 
 [project.urls]
-Documentation = "https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md"
+Documentation = "https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs"
 Releases = "https://github.com/DavidVoitenko/proxy-workbench/releases"
 Homepage = "https://davidvoitenko.github.io/proxy-workbench/"
 Source = "https://github.com/DavidVoitenko/proxy-workbench"

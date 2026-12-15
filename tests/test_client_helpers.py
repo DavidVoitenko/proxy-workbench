@@ -148,10 +148,10 @@ class ClientHelpers(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('node'), 'node is required')
     def test_help_copies_only_the_five_documented_python_snippets(self):
-        from tests.web_support import node_ok
+        from tests.web_support import node_ok, panel_script
 
         root = Path(__file__).resolve().parents[1]
-        script = (root / 'proxy_workbench/ui/client-examples.js').read_text(encoding='utf-8')
+        script = panel_script(root / 'proxy_workbench/ui/client-examples.js')
         manual = (root / 'docs/clients.md').read_text(encoding='utf-8')
         examples = re.findall(r'```python\n(.*?)\n```', manual, re.DOTALL)
         self.assertEqual(len(examples), 5)

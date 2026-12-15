@@ -77,7 +77,7 @@ function enable() {
 class LocalAlertsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.script = ws.APP_JS.with_name('alerts.js').read_text(encoding='utf-8')
+        cls.script = ws.panel_script(ws.APP_JS.with_name('alerts.js'))
 
     def check_js(self, checks, before=''):
         ws.node_ok(HARNESS + before + '\n' + self.script + '\n(async () => {\n' + checks +

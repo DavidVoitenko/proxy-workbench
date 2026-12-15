@@ -69,7 +69,7 @@ class ServiceAlertReader(unittest.TestCase):
 @unittest.skipUnless(shutil.which('node'), 'node is not installed')
 class ServiceAlertUI(unittest.TestCase):
     def run_js(self, checks):
-        script = ws.APP_JS.with_name('alerts.js').read_text(encoding='utf-8')
+        script = ws.panel_script(ws.APP_JS.with_name('alerts.js'))
         ws.node_ok(HARNESS + r"""
 let now = 10000000;
 Date.now = () => now;

@@ -2,21 +2,20 @@
   'use strict';
   const root = document.getElementById('personal-providers');
   if (!root) return;
-  const t = (en, ru) => lang === 'ru' ? ru : en;
   const errors = {
-    provider_key: ['Check your API key and plan permissions.', 'Проверьте ключ API и права тарифного плана.'],
-    provider_format: ['The provider sent an incomplete or unexpected list.', 'Список неполный или формат ответа изменился.'],
-    provider_limit: ['The list exceeds the time, size or 1,000-row limit.', 'Превышено время, объём ответа или лимит 1000 записей.'],
-    provider_rate: ['The provider requested a pause. Try again in an hour.', 'Провайдер запросил паузу. Повторите через час.'],
-    provider_empty: ['No valid entries. The previous list is unchanged.', 'Нет действующих записей. Старый список сохранён.'],
-    provider_conflict: ['Check existing addresses or disconnect the previous account.', 'Проверьте совпадения с личными записями или отключите прежний аккаунт.'],
-    vault_unavailable: ['Unlock the password store.', 'Разблокируйте хранилище паролей.'],
-    busy: ['Wait for the current operation to finish.', 'Дождитесь окончания текущей операции.'],
-    disconnect_first: ['Stop the private gateway before updating its account.', 'Перед обновлением активной записи остановите личный шлюз.'],
-    preview_expired: ['The list changed or the preview expired. Preview again.', 'Список изменился или время вышло. Повторите предпросмотр.'],
+    provider_key: 'provider.checkYourApiKeyAndPlan',
+    provider_format: 'provider.theProviderSentAnIncompleteOr',
+    provider_limit: 'provider.theListExceedsTheTimeSize',
+    provider_rate: 'provider.theProviderRequestedAPauseTry',
+    provider_empty: 'provider.noValidEntriesThePreviousList',
+    provider_conflict: 'provider.checkExistingAddressesOrDisconnectThe',
+    vault_unavailable: 'provider.unlockThePasswordStore',
+    busy: 'provider.waitForTheCurrentOperationTo',
+    disconnect_first: 'provider.stopThePrivateGatewayBeforeUpdating',
+    preview_expired: 'provider.theListChangedOrThePreview',
   };
-  const errorText = code => Object.hasOwn(errors, code) ? t(...errors[code]) :
-    t('Could not update Webshare. Check the connection and password store.', 'Не удалось обновить Webshare. Проверьте соединение и хранилище.');
+  const errorText = code => Object.hasOwn(errors, code) ? uiLabel(errors[code]) :
+    uiLabel('provider.couldNotUpdateWebshareCheckThe');
   function el(tag, text) {
     const n = document.createElement(tag);
     if (text !== undefined) n.textContent = text;
@@ -49,35 +48,34 @@
   function reset() {
     turn++;
     discard();
-    root.replaceChildren(button(t('Providers · Webshare', 'Провайдеры · Webshare'), () => open()));
+    root.replaceChildren(button(uiLabel('provider.providersWebshare'), () => open()));
   }
   function open() {
     const current = ++turn;
     discard();
     const area = el('div'), status = hint(''), select = el('select');
-    select.append(new Option(t('This session', 'Этот сеанс'), 'session'),
-                  new Option(t('Encrypted file', 'Зашифрованный файл'), 'file'),
-                  new Option(t('System password store', 'Системное хранилище'), 'system'));
+    select.append(new Option(uiLabel('provider.thisSession'), 'session'),
+                  new Option(uiLabel('personal.encryptedFile'), 'file'),
+                  new Option(uiLabel('provider.systemPasswordStore'), 'system'));
     select.value = storage;
     const bar = el('div');
     bar.className = 'button-row';
-    bar.append(el('h2', 'Webshare'), label(t('Storage', 'Хранение'), select),
-               button(t('Close', 'Закрыть'), reset));
+    bar.append(el('h2', 'Webshare'), label(uiLabel('provider.storage'), select),
+               button(uiLabel('personal.close'), reset));
     status.setAttribute('role', 'status');
     root.replaceChildren(bar, status, area);
     select.addEventListener('change', () => { storage = select.value; open(); });
-    const guard = t('Sync replaces or removes provider-managed entries missing from the new list. Manual entries are preserved.',
-      'При синхронизации записи провайдера заменяются или удаляются по его списку. Ручные записи сохраняются.');
+    const guard = uiLabel('provider.syncReplacesOrRemovesProviderManaged');
     function counts(plan) {
-      return t('New ', 'Новых ') + plan.added + t(' · changed ', ' · изменено ') + plan.changed +
-        t(' · unchanged ', ' · без изменений ') + plan.unchanged + t(' · removed ', ' · удалено ') + plan.removed +
-        t(' · manual matches skipped ', ' · совпадений с ручными записями пропущено ') + plan.skipped;
+      return (uiLabel('provider.new') + ' ') + plan.added + (' ' + uiLabel('provider.changed') + ' ') + plan.changed +
+        (' ' + uiLabel('provider.unchanged') + ' ') + plan.unchanged + (' ' + uiLabel('provider.removed') + ' ') + plan.removed +
+        (' ' + uiLabel('provider.manualMatchesSkipped') + ' ') + plan.skipped;
     }
     async function run(action, fields, done) {
       if (current !== turn || area.inert) return;
       const mode = storage;
       select.disabled = area.inert = true;
-      status.textContent = t('Loading…', 'Загрузка…');
+      status.textContent = uiLabel('provider.loading');
       try {
         const data = await post(action, {storage:mode, ...fields});
         if (current !== turn) {
@@ -99,25 +97,24 @@
     function render(data) {
       area.replaceChildren();
       if (storage === 'file' && !data.file_unlocked) {
-        area.append(hint(t('Unlock the encrypted file first.', 'Сначала откройте зашифрованный файл.')));
+        area.append(hint(uiLabel('provider.unlockTheEncryptedFileFirst')));
         return;
       }
       if (data.pending_cleanup) {
-        area.append(hint(t('Some credentials still need deletion. Unlock the store and retry.',
-          'Не все секреты удалены. Разблокируйте хранилище и повторите удаление.')),
-          button(t('Retry cleanup', 'Повторить удаление'), () => run('cleanup', {confirm:true}, render)));
+        area.append(hint(uiLabel('provider.someCredentialsStillNeedDeletionUnlock')),
+          button(uiLabel('provider.retryCleanup'), () => run('cleanup', {confirm:true}, render)));
       }
       if (!data.connected && storage === 'system' && !data.system_available) {
-        area.append(hint(t('System vault unavailable. Select this session.', 'Хранилище недоступно. Выберите «Этот сеанс».')));
+        area.append(hint(uiLabel('provider.systemVaultUnavailableSelectThisSession')));
         return;
       }
       const auto = el('input');
       auto.type = 'checkbox';
       auto.checked = !!data.automatic;
-      const opt = label(t('Refresh every hour while Workbench runs', 'Обновлять каждый час, пока Workbench запущен'), auto);
+      const opt = label(uiLabel('provider.refreshEveryHourWhileWorkbenchRuns'), auto);
       if (data.connected) {
-        area.append(hint(t('Managed entries ', 'Записей провайдера ') + data.count +
-          t(' · Last successful sync ', ' · Последнее обновление ') + new Date(data.last_sync * 1000).toLocaleString(lang)));
+        area.append(hint((uiLabel('provider.managedEntries') + ' ') + data.count +
+          (' ' + uiLabel('provider.lastSuccessfulSync') + ' ') + new Date(data.last_sync * 1000).toLocaleString(lang)));
         if (data.error) area.append(hint(errorText(data.error)));
         auto.addEventListener('change', () => {
           if (auto.checked && !confirm(guard)) { auto.checked = false; return; }
@@ -126,10 +123,9 @@
           run('configure', {automatic:enabled, confirm:true}, render);
         });
         area.append(hint(guard), opt,
-          button(t('Refresh Webshare', 'Обновить Webshare'), () => run('refresh', {}, changed)),
-          button(t('Disconnect account', 'Отключить аккаунт'), () => {
-            if (confirm(t('Remove the API key and keep current proxies as manual entries?',
-              'Удалить ключ API и оставить текущие прокси как ручные записи?'))) run('disconnect', {confirm:true}, changed);
+          button(uiLabel('provider.refreshWebshare'), () => run('refresh', {}, changed)),
+          button(uiLabel('provider.disconnectAccount'), () => {
+            if (confirm(uiLabel('provider.removeTheApiKeyAndKeep'))) run('disconnect', {confirm:true}, changed);
           }));
         return;
       }
@@ -139,11 +135,10 @@
       input.maxLength = 1024;
       input.required = true;
       input.spellcheck = false;
-      const title = el('label', t('Webshare API key', 'Ключ API Webshare'));
+      const title = el('label', uiLabel('provider.webshareApiKey'));
       title.append(input);
-      area.append(hint(t('Read the direct proxy list from proxy.webshare.io. The key stays in the selected store after confirmation.',
-        'Получить список прямых прокси с proxy.webshare.io. Ключ сохранится в выбранном хранилище только после подтверждения.')),
-        title, button(t('Preview list', 'Посмотреть список'), () => {
+      area.append(hint(uiLabel('provider.readTheDirectProxyListFrom')),
+        title, button(uiLabel('provider.previewList'), () => {
           if (!input.reportValidity()) return;
           const key = input.value.trim();
           input.value = '';
@@ -152,7 +147,7 @@
           run('preview', {key}, result => {
             pending = {ticket:result.ticket, storage};
             preview.append(hint(counts(result)), hint(guard), opt,
-              button(t('Connect and import', 'Подключить и добавить'), () => {
+              button(uiLabel('provider.connectAndImport'), () => {
                 if (auto.checked && !confirm(guard)) return;
                 run('connect', {ticket:result.ticket, automatic:auto.checked, confirm:true}, changed);
               }));
