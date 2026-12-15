@@ -350,3 +350,31 @@ def stable_addresses(conn, config, status, access, now):
         if str(exc).startswith(('no such table:', 'no such column:')):
             return {}
         raise
+
+
+def next_boundary(conn, profile, members, now):
+    """Earliest instant a page could change even without a database write.
+
+    A row can enter when a future-dated result becomes current or when
+    an older failure leaves its weekly window. Count both, including for
+    currently ineligible addresses. An eligible row also has its own expiry.
+    """
+    cutoff = now - 7 * quality.DAY
+    try:
+        future, oldest = conn.execute('''
+            SELECT (SELECT min(checked_at) FROM results
+                    WHERE profile=? AND checked_at>?),
+                   (SELECT min(started_at) FROM observations
+                    WHERE profile_id=? AND started_at>? AND started_at<=?)
+        ''', (profile, now, profile, cutoff, now)).fetchone()
+    except sqlite3.OperationalError as exc:
+        if str(exc).startswith(('no such table:', 'no such column:')):
+            return now
+        raise
+    end = min((entry[1] for entry in members.values()), default=float('inf'))
+    for moment, offset in ((future, 0), (oldest, 7 * quality.DAY)):
+        if moment is not None:
+            if type(moment) not in (int, float) or not 0 < moment < 8640000000000:
+                return now
+            end = min(end, moment + offset)
+    return end

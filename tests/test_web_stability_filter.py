@@ -129,6 +129,42 @@ class StabilityScope(unittest.TestCase):
             self.assertCountEqual([row['proxy'] for row in page['rows']],[address(i) for i in (1,3,7)])
         self.assertNotEqual(plain['scope_digest'],self.page()['scope_digest'])
 
+    def test_pages_reuse_a_closed_read_and_refresh_for_both_sides_of_the_cutoff(self):
+        # Four passes and two failures. When the oldest failure ages out,
+        # the remaining five qualify, even though no DB write occurred.
+        sixth = self.rows[0]
+        with self.conn:
+            observation(self.conn, sixth, NOW - WEEK + 4, 'refused')
+        original = result_stability.stable_addresses
+        with patch.object(result_stability, 'stable_addresses', wraps=original) as reads:
+            first = self.page(limit=2)
+            self.assertEqual(first['total'], 7)
+            second = self.page(offset=2, limit=2)
+            self.assertEqual(first['scope_digest'], second['scope_digest'])
+            self.assertEqual(reads.call_count, 1)
+            reader = self.server.app._stability_pages
+            self.assertFalse(reader.conn.in_transaction)
+            self.clock.return_value = NOW + 4
+            qualified = self.page()
+            self.assertEqual(qualified['total'], 8)
+            self.assertNotEqual(first['scope_digest'], qualified['scope_digest'])
+            self.clock.return_value = NOW + 5
+            self.assertEqual(self.page()['total'], 7)
+            self.clock.return_value = NOW
+            self.assertEqual(self.page()['scope_digest'], first['scope_digest'])
+            self.assertEqual(reads.call_count, 4)
+            self.assertFalse(reader.conn.in_transaction)
+            with self.conn:
+                self.conn.execute('DELETE FROM observations WHERE endpoint_id=?',(db.endpoint_id(address(3)),))
+            self.assertEqual(self.page()['total'], 6)
+            self.assertEqual(reads.call_count, 5)
+            self.assertTrue(reader.lock.acquire(blocking=False))
+            try:
+                self.assertEqual(self.page()['total'], 6)
+            finally:
+                reader.lock.release()
+            self.assertEqual(reads.call_count, 6)
+
     def test_views_compare_portable_filters_and_reject_bad_inputs(self):
         refs=[]
         for label, query in [('stable',QUERY),('all',dict(view='fresh',sort='speed'))]:

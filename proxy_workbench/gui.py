@@ -962,29 +962,13 @@ def _settings_changes(before, after):
     return changes
 
 
-class _CountryPages:
-    """Keep only possible row IDs for the next page of a large country filter.
-
-    The SQLite data version is meaningful only on the same connection. Never
-    retain a transaction between pages. A concurrent reader uses the normal
-    stateless path instead of waiting for the first page to finish.
-    """
-    minimum = 10_000
-    capacity = 8192
+class _PageReader:
+    """One reusable SQLite reader. Never hold a transaction between page requests."""
 
     def __init__(self):
         self.lock = threading.Lock()
         self.closed = False
         self.conn = self.identity = self.saved = None
-
-    def claim(self, plan, limit, counts, current_file):
-        visible = plan.get('visible')
-        return (counts is not None and not current_file and limit and 0 < limit <= PAGE_SIZE_MAX
-                and plan['sort'] == 'recommended' and plan['country_basis'] == 'endpoint'
-                and plan['countries'] and not plan['search'] and not plan['quick'] and not plan.get('network_type')
-                and 'annotation_entries' not in plan and not plan['collection'] and not plan.get('stable_only')
-                and isinstance(visible, frozenset) and self.minimum <= len(visible) <= MAX_INDEXED_RESULTS
-                and self.lock.acquire(blocking=False))
 
     def _drop(self):
         if self.conn is not None:
@@ -1017,6 +1001,25 @@ class _CountryPages:
         with self.lock:
             self.closed = True
             self._drop()
+
+class _CountryPages(_PageReader):
+    """Keep only possible row IDs for the next page of a large country filter.
+
+    The SQLite data version is meaningful only on the same connection. Never
+    retain a transaction between pages. A concurrent reader uses the normal
+    stateless path instead of waiting for the first page to finish.
+    """
+    minimum = 10_000
+    capacity = 8192
+
+    def claim(self, plan, limit, counts, current_file):
+        visible = plan.get('visible')
+        return (counts is not None and not current_file and limit and 0 < limit <= PAGE_SIZE_MAX
+                and plan['sort'] == 'recommended' and plan['country_basis'] == 'endpoint'
+                and plan['countries'] and not plan['search'] and not plan['quick'] and not plan.get('network_type')
+                and 'annotation_entries' not in plan and not plan['collection'] and not plan.get('stable_only')
+                and isinstance(visible, frozenset) and self.minimum <= len(visible) <= MAX_INDEXED_RESULTS
+                and self.lock.acquire(blocking=False))
 
     def lookup(self, plan, countries):
         # The profile read has already pinned this transaction's snapshot.
@@ -1098,6 +1101,7 @@ class App:
         self._publication_lock = threading.Lock()
         self._publication_cache = (None, None)
         self._country_pages = _CountryPages()
+        self._stability_pages = _PageReader()
         self._catalog_cache = None
         self._service_catalog = None
         self.catalog_job = {'running': False, 'stage': 'idle', 'added': 0, 'changed': 0, 'retired': 0}
@@ -3625,7 +3629,7 @@ class App:
             self._prepare_stability(parsed, conn, time.time() if now is None else now)
             # Binding the measurement and both time windows prevents an old
             # selection from silently becoming a different set of addresses.
-            parsed['digest'] = digest_of(digest, 'stable_only', parsed['stable_members'])
+            parsed['digest'] = digest_of(digest, 'stable_only', parsed['stable_revision'])
         return parsed
 
     def _prepare_stability(self, plan, conn, now):
@@ -3634,13 +3638,41 @@ class App:
         status = dict(plan['status'] or {}, visible=plan['visible'])
         plan['stable_status'] = status
         plan['stable_members'] = {}
-        if not plan['published'] or not plan['visible'] or not plan['profile']:
+        plan['stable_revision'] = None
+        visible = plan['visible']
+        if not plan['published'] or not visible or not plan['profile']:
             return
-        with closing(self.read_connection()) if conn is None else nullcontext(conn) as reader:
-            if reader is not None:
+        index = getattr(self, '_stability_pages', None)
+        use_index = (conn is None and index is not None and isinstance(visible, frozenset)
+                     and len(visible) <= MAX_INDEXED_RESULTS and index.lock.acquire(blocking=False))
+        try:
+            if use_index:
+                conn = index.begin(self.data / 'proxies.sqlite3')
+                if conn is None:
+                    return
+            with closing(self.read_connection()) if conn is None else nullcontext(conn) as reader:
+                if reader is None:
+                    return
                 cfg = self.profile_config(reader, plan['profile'], required=True)
-                plan['stable_members'] = result_stability.stable_addresses(
-                    reader, cfg, status, self.snapshot_access(), now)
+                access = self.snapshot_access()
+                if use_index:
+                    # The profile lookup pinned the read transaction. SQLite
+                    # data_version is compared only on this very connection.
+                    version = reader.execute('PRAGMA data_version').fetchone()[0]
+                    if index.saved is not None:
+                        saved, members, start, end, rows, revision = index.saved
+                        if saved == version and members() is visible and start <= now < end:
+                            plan.update(stable_members=rows, stable_revision=revision)
+                            return
+                rows = result_stability.stable_addresses(reader, cfg, status, access, now)
+                revision = digest_of(rows)
+                plan.update(stable_members=rows, stable_revision=revision)
+                if use_index:
+                    until = result_stability.next_boundary(reader, plan['profile'], rows, now)
+                    index.saved = version, weakref.ref(visible), now, until, rows, revision
+        finally:
+            if use_index:
+                index.release()
 
     def _stability_changed(self, plan):
         if not plan.get('stable_only'):
@@ -3653,7 +3685,7 @@ class App:
             return True
         fresh = dict(plan, status=status)
         self._prepare_stability(fresh, None, now)
-        return plan['stable_members'] != fresh['stable_members']
+        return plan['stable_revision'] != fresh['stable_revision']
 
     def provider_resolver(self):
         return core.provider_resolver(self.asn())
@@ -8013,6 +8045,8 @@ class App:
         self.live_state.close()
         if getattr(self, '_country_pages', None) is not None:
             self._country_pages.close()
+        if getattr(self, '_stability_pages', None) is not None:
+            self._stability_pages.close()
         with self.mutex:
             self._gateway_closing = True
             self._pending_rechecks.cancel()
