@@ -1769,6 +1769,9 @@ class WorkbenchService(apiv1.Service):
                     # Return only the finished search counters for this job.
                     guarded[0].update(requested=target, count_what=job.scope.filters.get('count_what', 'endpoint'),
                                       goal_met=execution['found'] >= target)
+                    minimum = execution.get('min_success')
+                    if type(minimum) in (int, float) and 0 <= minimum <= 1:
+                        guarded[0]['min_success'] = minimum
                     for field in ('found', 'checked', 'pending', 'passed', 'unique_ips', 'requests', 'bytes',
                                   'local_denied'):
                         if type(execution.get(field)) is int:

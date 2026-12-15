@@ -314,6 +314,8 @@ To find two distinct IPs in a saved collection, send `{"want": 2, "count_what": 
 
 After the run, read `GET /v1/jobs/{id}`. Compare `found` with `requested` or check `goal_met`. A `partial` job can have met the goal with addresses still pending. A `succeeded` job can have checked everything and fallen short. The response includes `stop_reason`, `checked`, `pending`, `passed`, `unique_ips`, `requests` and `bytes` for searches.
 
+For saved URL profiles, the job reports `min_success`. Each target must meet this fraction of successful attempts and have at least one success. The worker uses the saved `fail_fast.min_success`, defaulting to two thirds when absent. Named profiles apply each service's own rules. A failed optional service stops consuming requests once it cannot recover. Other services continue while the profile can still pass.
+
 `POST /v1/jobs/{id}/resume` continues a paused check. `POST /v1/jobs/{id}/retry` creates a new job with the same search settings and budgets. It keeps the original queue order, skips completed items and excludes blocked or removed members. The response reports these exclusions in `excluded_blocked` when present. Reuse the same `Idempotency-Key` to retrieve the same retry after a lost response.
 
 An unexpected HTTP 429 or an unexpected 503 with a future `Retry-After` stops new requests for the current batch. Completed measurements stay in history. Unfinished proxies remain pending and the active publication stays unchanged. A 503 without a valid delay remains an ordinary request failure. Explicitly accepted statuses still follow the target's configured rules.

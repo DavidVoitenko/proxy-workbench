@@ -58,6 +58,17 @@ def resolve_profile(workbench, profile_id=None, revision=None):
     return identifier, 1, config
 
 
+def _saved_min_success(config):
+    """URL profiles persist the per-target threshold in their fail-fast policy."""
+    policy = config.get('fail_fast')
+    if policy is None or policy is False:
+        return 2 / 3
+    value = policy.get('min_success') if isinstance(policy, dict) else None
+    if type(value) not in (int, float) or not 0 <= value <= 1:
+        raise jobs.Validation('invalid saved minimum success fraction')
+    return value
+
+
 def _scan_config(workbench, config):
     """Convert selected service rules into concrete catalog probes."""
     from . import profiles, proxytool, servicecatalog
@@ -78,9 +89,37 @@ def _scan_config(workbench, config):
         groups[rule.id] = indices
     args = proxytool.parser().parse_args(['scan', '--data', str(workbench.data)])
     args.attempts = spec.attempts
+    # Named services have their own thresholds. The parser default would
+    # prematurely abort a recoverable service or an optional fallback.
+    args.fail_fast = False
     if spec.budget.max_duration_s is not None:
         args.timeout = min(args.timeout, spec.budget.max_duration_s)
     return proxytool.validate_targets(resolved, args), spec, groups
+
+
+def _service_limits(spec, groups):
+    """Map each HTTP probe to its rule and count tolerable optional failures."""
+    optionals = len(spec.optional_targets)
+    needed = spec.optional_rule.need(optionals)
+    rules = []
+    for service, indices in groups.items():
+        rules.extend([spec.target(service)] * len(indices))
+    return rules, 0 if needed is None else optionals - needed
+
+
+def _service_evidence(spec, groups, samples):
+    """Count the rounds actually reached for each service, including partial runs."""
+    by_probe = {}
+    for sample in samples:
+        by_probe.setdefault(sample['target'], []).append(sample)
+    evidence = []
+    for service, indices in groups.items():
+        subsets = [by_probe.get(index, ()) for index in indices]
+        successes = min(sum(sample['ok'] for sample in subset) for subset in subsets)
+        rounds = max(map(len, subsets))
+        latency = max((sample['ms'] for subset in subsets for sample in subset if sample['ok']), default=None)
+        evidence.append(spec.evidence(service, ok=successes, attempts=rounds, latency_ms=latency))
+    return evidence
 
 
 def queue_items(workbench, collection_id):
@@ -349,9 +388,10 @@ class JobRunner:
                                                budget=limits.get('max_requests'))
                 state.update(result.to_dict() if hasattr(result, 'to_dict') else {'served': result.served})
             elif job.kind == 'export':
-                profile, revision, _ = resolve_profile(workbench, job.scope.profile_id,
-                                                       job.scope.profile_revision)
+                profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
+                                                         job.scope.profile_revision)
                 state.update(proxytool.export(workbench.conn, profile, self.data / 'exports',
+                                              min_success=_saved_min_success(raw),
                                               denylist=proxytool.load_local_denylist(self.data),
                                               collection_id=job.scope.collection_id,
                                               profile_revision=revision,
@@ -361,6 +401,7 @@ class JobRunner:
                 profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
                                                          job.scope.profile_revision)
                 config, named, groups = _scan_config(workbench, raw)
+                minimum = _saved_min_success(raw) if named is None else 0.0
                 if named is not None:
                     limits['max_requests'] = _minimum(limits.get('max_requests'), named.budget.max_probes)
                     limits['max_seconds'] = _minimum(limits.get('max_seconds'), named.budget.max_duration_s)
@@ -375,20 +416,18 @@ class JobRunner:
                 if named is not None:
                     async def named_probe(proxy, config, rate, own_ips=None):
                         row = await proxytool.check_proxy(proxy, config, rate, own_ips)
-                        evidence = []
-                        for target_id, indices in groups.items():
-                            subsets = [[sample for sample in row['samples'] if sample['target'] == index]
-                                       for index in indices]
-                            ok = min(sum(sample['ok'] for sample in subset) for subset in subsets)
-                            latency = max((sample['ms'] for subset in subsets for sample in subset
-                                           if sample['ok']), default=None)
-                            evidence.append(named.evidence(target_id, ok=ok, attempts=config['attempts'],
-                                                           latency_ms=latency))
+                        evidence = _service_evidence(named, groups, row['samples'])
                         from . import profiles
                         decision = profiles.evaluate(named, evidence)
                         row['profile_verdict'] = decision
                         row['min_target_reliability'] = 1.0 if decision['pass'] else 0.0
-                        row['is_working'] = bool(decision['pass'])
+                        if row.get('is_working') != decision['pass']:
+                            # The profile can allow a missing optional service
+                            # or reject a slow one despite HTTP successes.
+                            mode, _ = rate.plan_for(config)
+                            outcome = proxytool.plan_outcome_of(proxy, config, mode, row['samples'],
+                                                                minimums=rate.minimums, passed=decision['pass'])
+                            proxytool._stamp_evidence(row, outcome)
                         return row
                     probe = named_probe
                 scanner = self.scan or proxytool.scan
@@ -402,13 +441,15 @@ class JobRunner:
                               # to measure. Completed items are excluded by the
                               # engine's job scope when this same job resumes.
                               recheck=True,
-                              min_success=0.0 if named is not None else 2 / 3,
+                              min_success=minimum,
                               protocol=filters.get('protocol', 'all'),
                               want=int(filters.get('want') or 0),
                               deadline_s=limits.get('max_seconds') or limits.get('timeout_s'),
                               max_requests=limits.get('max_requests'), max_bytes=limits.get('max_bytes'),
                               workers=int(limits.get('workers') or 128), probe=probe,
                               progress=False, run_state=state)
+                if named is not None:
+                    kwargs['service_limits'] = _service_limits(named, groups)
                 if 'max_per_host' in filters:
                     kwargs['max_per_host'] = int(filters['max_per_host'])
                 if 'min_host_interval_s' in filters:
@@ -418,12 +459,14 @@ class JobRunner:
                 if self.scan is None:
                     kwargs['provider_of'] = proxytool.local_provider_resolver(self.data)
                 asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))
+                if named is None:
+                    state['min_success'] = minimum
                 if state.get('store_failures'):
                     state.update(state='partial', stop_reason='E_DATA_WRITE')
                 current = store.job(job.id)
                 if current.state == 'running':
                     proxytool.export(workbench.conn, profile, self.data / 'exports',
-                                     denylist=denylist,
+                                     denylist=denylist, min_success=minimum,
                                      collection_id=job.scope.collection_id, profile_revision=revision,
                                      _sample_spans=self._sample_spans,
                                      run_state=state, diagnostic=state.get('state') != 'complete',

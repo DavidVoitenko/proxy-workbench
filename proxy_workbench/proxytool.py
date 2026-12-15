@@ -3312,14 +3312,28 @@ class _CheckRun(Rate):
     their own targets, even if they reuse the same URLs or profile name.
     """
 
-    def __init__(self, rate, config, *, prepare_plan=True):
+    def __init__(self, rate, config, *, prepare_plan=True, min_success=1.0, service_limits=None):
         targets = config.get('targets') or ()
         super().__init__(rate, targets=targets)
         self.profiles = {}
         self.plan = None
+        self.failure_limits = None
+        self.minimums = (min_success,) * len(targets)
+        self.optional_services = ()
+        self.optional_failures = 0
         try:
+            if service_limits is not None:
+                rules, self.optional_failures = service_limits
+                if len(rules) != len(targets):
+                    raise ValueError('missing service threshold')
+                self.minimums = tuple(rule.min_success for rule in rules)
+                self.optional_services = tuple(rule.id if rule.kind == 'optional' else None for rule in rules)
+                self.failure_limits = tuple(_failure_limit(config['attempts'], threshold)
+                                            for threshold in self.minimums)
             if prepare_plan:
                 self.plan = probe_plan(config)
+                if self.failure_limits is None:
+                    self.failure_limits = (allowed_failures(config),) * len(targets)
             for target in targets:
                 if isinstance(target, dict) and not _RESPONSE_CHECKS.isdisjoint(target):
                     self.profiles[id(target)] = _response_profile(target, config['max_bytes'])
@@ -4013,14 +4027,17 @@ def reputation_status(row):
     return status if status in REPUTATION_STATUSES else 'unknown'
 
 
+def _failure_limit(attempts, minimum):
+    needed = max(1, math.ceil(minimum * attempts - 1e-9))
+    return attempts - needed
+
+
 def allowed_failures(config):
     """Failures per target a proxy may have and still pass, or None without fail-fast."""
     fail_fast = config.get('fail_fast')
     if not fail_fast:
         return None
-    attempts = config['attempts']
-    needed = max(1, math.ceil(fail_fast['min_success'] * attempts - 1e-9))
-    return attempts - needed
+    return _failure_limit(config['attempts'], fail_fast['min_success'])
 
 
 def probe_plan(config):
@@ -4065,7 +4082,7 @@ def capability_manifest():
     return probes.probes_manifest()
 
 
-def plan_outcome_of(proxy, config, mode, samples, *, own_ips=None):
+def plan_outcome_of(proxy, config, mode, samples, *, own_ips=None, minimums=None, passed=None):
     """The ``probes`` verdict of what ``request_once`` already measured.
 
     The samples are the network work; the *level of evidence* is a rule of
@@ -4076,9 +4093,14 @@ def plan_outcome_of(proxy, config, mode, samples, *, own_ips=None):
     """
     from . import probes
     outcomes = []
+    by_probe = {}
+    for sample in samples:
+        by_probe.setdefault(sample.get('target'), []).append(sample)
     for index, target in enumerate(config['targets']):
-        subset = [item for item in samples if item.get('target') == index]
-        ok = bool(subset) and all(item['ok'] for item in subset)
+        subset = by_probe.get(index, ())
+        successes = sum(item['ok'] for item in subset)
+        threshold = minimums[index] if minimums is not None else 1.0
+        ok = successes > 0 and successes / len(subset) + 1e-12 >= threshold
         last = subset[-1] if subset else {}
         failure = next((item for item in reversed(subset) if not item['ok']), {})
         body_limit = int(config.get('max_bytes') or 0) or None
@@ -4092,7 +4114,8 @@ def plan_outcome_of(proxy, config, mode, samples, *, own_ips=None):
             attempts=len(subset), url=str(target.get('url') or ''),
             total_ms=(failure or last).get('ms'), body_limit=body_limit,
             connection='cold'))
-    ok = bool(outcomes) and all(item.ok for item in outcomes)
+    ok = bool(outcomes) and (all(item.ok for item in outcomes) if passed is None
+                             else passed and any(item.ok for item in outcomes))
     span = max((item.get('ms') or 0.0 for item in samples), default=0.0)
     finished = time.time()
     return probes.PlanOutcome(
@@ -4125,9 +4148,16 @@ async def _check_target_batch(proxy, config, rate, start, width):
 async def check_proxy(proxy, config, rate, own_ips=None):
     from . import pipeline as chain, probes
     samples = []
-    limit = allowed_failures(config)
     mode, _options = rate.plan_for(config) if isinstance(rate, _CheckRun) else probe_plan(config)
     targets = config['targets']
+    limits = rate.failure_limits if isinstance(rate, _CheckRun) else None
+    minimums = rate.minimums if isinstance(rate, _CheckRun) else None
+    if minimums is None and config.get('fail_fast'):
+        minimums = (config['fail_fast']['min_success'],) * len(targets)
+    optional = rate.optional_services if isinstance(rate, _CheckRun) else ()
+    failed_optional = set() if optional else None
+    if limits is None:
+        limits = (allowed_failures(config),) * len(targets)
     failures = [0] * len(targets)
     budget = chain.CURRENT_REQUEST_BUDGET.get()
     parallel = (budget is not None and budget.hosts is not None
@@ -4137,6 +4167,9 @@ async def check_proxy(proxy, config, rate, own_ips=None):
     for attempt in range(config['attempts']):
         index = 0
         while index < len(targets):
+            if failed_optional and optional[index] in failed_optional:
+                index += 1
+                continue
             end = index + 1
             if parallel:
                 # Never schedule past a target whose next failure can stop
@@ -4144,6 +4177,9 @@ async def check_proxy(proxy, config, rate, own_ips=None):
                 urls = {targets[index]['url']}
                 last = min(len(targets), index + min(budget.hosts.max_per_host, probes.MAX_TARGETS))
                 while end < last:
+                    if failed_optional and optional[end] in failed_optional:
+                        break
+                    limit = limits[end - 1]
                     if limit is not None and failures[end - 1] >= limit:
                         break
                     if targets[end]['url'] in urls:
@@ -4160,16 +4196,24 @@ async def check_proxy(proxy, config, rate, own_ips=None):
                     raise chain.BudgetExhausted(chain.E_LIMIT_BUDGET, 'Response cut short by the byte budget.')
                 samples.append(dict(sample, target=index, attempt=attempt + 1))
                 failures[index] += not sample['ok']
+                limit = limits[index]
                 if limit is not None and failures[index] > limit:
+                    if optional and optional[index] and len(failed_optional) < rate.optional_failures:
+                        # Every URL in a service must meet its threshold. Once
+                        # one cannot, spend no further attempts on that service.
+                        failed_optional.add(optional[index])
+                        index += 1
+                        continue
                     row = summarize(proxy, samples, config)
                     row['aborted'] = True
                     row['mode'] = mode.name
-                    _stamp_evidence(row, plan_outcome_of(proxy, config, mode, samples))
+                    _stamp_evidence(row, plan_outcome_of(proxy, config, mode, samples,
+                                                         minimums=minimums, passed=False))
                     return row
                 index += 1
     row = summarize(proxy, samples, config)
     row['mode'] = mode.name
-    _stamp_evidence(row, plan_outcome_of(proxy, config, mode, samples))
+    _stamp_evidence(row, plan_outcome_of(proxy, config, mode, samples, minimums=minimums))
     # The judge is asked only through proxies that already work for a target.
     if config.get('anonymity') and own_ips and row['successes']:
         row['anonymity'] = await judge_proxy(proxy, config, rate, own_ips)
@@ -4872,7 +4916,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                access=None, job_id=None, job_store=None, deadline_s=None,
                max_requests=None, max_bytes=None, count_what='endpoint',
                max_per_host=1, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
-               open_job=None):
+               open_job=None, service_limits=None):
     """Check every pending candidate of the profile.
 
     The run *is* the chain of ``pipeline.py`` — the same ``Pipeline``,
@@ -4914,7 +4958,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     addresses that pass): it is called with the addresses the run will measure
     and returns the job id.
     """
-    limiter = _CheckRun(rate, config, prepare_plan=probe is _HTTP_CHECKER)
+    limiter = _CheckRun(rate, config, prepare_plan=probe is _HTTP_CHECKER or service_limits is not None,
+                        min_success=min_success, service_limits=service_limits)
     denylist = denylist or Denylist.empty()
     policy = config.get('reputation', {})
     strict = bool(policy.get('strict', False))
@@ -7892,7 +7937,7 @@ async def _direct_checks(proxies, config, args, *, denylist=None):
     """Use the scan pipeline without opening a database or creating jobs."""
     from . import pipeline as chain
     workers = fit_workers(min(args.workers, len(proxies) * min(args.max_per_host, len(config['targets']))))
-    rate = _CheckRun(args.rate, config)
+    rate = _CheckRun(args.rate, config, min_success=args.min_success)
     policy = config.get('reputation') or {}
     if policy.get('local_enabled', True):
         _require_readable_denylist(denylist)
