@@ -91,6 +91,14 @@ Preparation verifies the three boot files, unpacked kernel and both representati
 
 The guest first checks for loopback only. It starts the core on one IPv4 and one IPv6 documentation address and checks that a controller call without its bearer token returns 401. A local fixture accepts a single authenticated HTTP CONNECT and replies itself. The test requires a specific response and an increase in the TUN transmit counter for each of three HTTP requests. It uses provider A, replaces it with B via the provider API, then reloads the same configuration via `PUT /configs` and expects B again. The SOCKS5 checks follow these three deliveries. Finally the guest stops the process and checks that only loopback remains.
 
+### Controller isolation and authentication
+
+The guest asks Linux to assign a free port by binding the controller to IPv4 loopback on port zero. It reads the resulting endpoint from the guest's `/proc/net/tcp` and also checks `/proc/net/tcp6`. Between single-use fixture runs there must be exactly one TCP listener, bound to IPv4 loopback. The guest matches the listener's socket inode against the launched core's open descriptors and checks its executable. A new endpoint, a different listener inode, an additional listener or an unreadable table fails the check.
+
+The guest issues one controller request at a time. Before sending HTTP bytes it requires a single established server-side connection from loopback on that endpoint and verifies that the launched core owns the accepted socket. It rechecks the listener before and after each request. At startup and after provider replacement, configuration reload and SOCKS5 testing, the version endpoint must return 401 without a token, 401 with one altered token character, and 200 with the correct token and expected version.
+
+Only a stable run with all four checkpoints earns `guest_controller_verified: true`. The new records contain no addresses, ports, identifiers or credentials. These are point-in-time checks in a guest with one controller client. They cannot detect a change that occurs and reverses between observations or verify controller isolation on the host.
+
 ### Rejection checks inside the guest
 
 After the reload and before delivery C, the guest sends three probes to `192.0.2.1` through the same IPv4 TUN route. The checks cover a DNS A question for `pwb.invalid` over UDP/53, a 1,200-byte datagram with a reserved QUIC version on UDP/443, and the length-prefixed DNS question over TCP/53. Each check requires a fresh increase in the TUN transmit counter, no application reply, and a new `REJECT` decision for that protocol, address and port in the core's private in-memory log. A timeout alone cannot pass. The console records only fixed results.

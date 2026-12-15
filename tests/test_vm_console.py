@@ -20,19 +20,19 @@ NONCE = '0123456789abcdef' * 2
 PREFIX = b'PWBTEST/1 ' + NONCE.encode() + b' '
 RECORDS = (
     b'arch aarch64', b'kernel 6.12.31-PRIVATE-virt', b'offline 1', b'tun_dev 1',
-    b'pid_start 43702', b'if_start 107', b'auth 401',
+    b'pid_start 43702', b'if_start 107', b'controller_start verified', b'auth 401',
     b'rx_start 100', b'tx_start 200', b'rx_a 400', b'tx_a 600', b'provider_before 1',
     b'rx_provider 400', b'tx_provider 600', b'rx_b 720', b'tx_b 950', b'provider_after 1',
-    b'if_after_provider 107', b'pid_after_provider 43702',
+    b'if_after_provider 107', b'pid_after_provider 43702', b'controller_provider verified',
     b'rx_reload 720', b'tx_reload 950', b'rx_probes 720', b'tx_probes 2800',
     b'rx_c 1200', b'tx_c 3200', b'if_after_reload 107',
-    b'pid_after_reload 43702', b'udp_dns_reject 1', b'udp_443_reject 1',
+    b'pid_after_reload 43702', b'controller_reload verified', b'udp_dns_reject 1', b'udp_443_reject 1',
     b'tcp_dns_reject 1', b'provider_attempts 0', b'ipv6 rejected', b'delivered 3',
     b'rx_socks_bad_start 1200', b'tx_socks_bad_start 3200',
     b'rx_socks_bad_end 1200', b'tx_socks_bad_end 3400', b'socks_bad_password rejected',
     b'rx_socks_good_start 1200', b'tx_socks_good_start 3400',
     b'rx_socks_good_end 1567', b'tx_socks_good_end 3889', b'socks_auth accepted', b'socks_delivered 1',
-    b'if_after_socks 107', b'pid_after_socks 43702', b'cleanup 1', b'done 1',
+    b'if_after_socks 107', b'pid_after_socks 43702', b'controller_socks verified', b'cleanup 1', b'done 1',
 )
 
 
@@ -64,7 +64,7 @@ class ConsoleTests(unittest.TestCase):
         raw = noise + capture(RECORDS[:6]) + noise + capture(RECORDS[6:], b'\r\n') + noise
         self.assertEqual(console.verify_console(raw, NONCE),
                          dict(code='stable', experiment_complete=True,
-                              tun_continuous=True, process_continuous=True,
+                              tun_continuous=True, process_continuous=True, guest_controller_verified=True,
                               guest_tun_rx_bytes=1467, guest_tun_tx_bytes=3689))
 
     def test_independent_continuity_at_each_checkpoint(self):

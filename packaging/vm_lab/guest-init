@@ -26,10 +26,63 @@ if [ ! -c /dev/net/tun ]; then
 fi
 [ -c /dev/net/tun ] || fail tun_dev
 note tun_dev 1
-auth=$(cat token)
+auth=$(cat token) || fail token
+case "$auth" in
+    0*) wrong="1${auth#?}" ;;
+    *) wrong="0${auth#?}" ;;
+esac
+mkfifo api_input || fail controller_pipe
 cp provider-a.json approved.json || fail install
 ./core -d "$HOME" -f "$HOME/config.json" >private.log 2>&1 &
 pid=$!
+# The controller is the only TCP listener between single-use fixtures.
+# No guest address, port, inode or credential is sent to the console.
+socket_table() {
+    awk -v mode="$1" -v bound="$2" '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        NF < 10 || $4 !~ /^[0-9A-F][0-9A-F]$/ {exit 1}
+        $4 == "0A" {
+            if (tables != 1 || ++listeners != 1 || length($2) != 13 ||
+                $2 !~ /^0100007F:[0-9A-F]+$/ || $10 !~ /^[1-9][0-9]*$/) exit 1
+            listener = $2
+            inode = $10
+        }
+        $4 == "01" && $2 == bound {
+            if (++peers != 1 || $3 !~ /^0100007F:[0-9A-F]+$/ || $10 !~ /^[1-9][0-9]*$/) exit 1
+            accepted = $10
+        }
+        END {
+            if (tables != 2 || listeners != 1) exit 1
+            if (mode == "listener") printf "%s %s\n", listener, inode
+            else if (peers == 1 && listener == bound) printf "%s\n", accepted
+            else exit 1
+        }
+    ' /proc/net/tcp /proc/net/tcp6 2>/dev/null
+}
+owned_socket() {
+    [ "$(readlink /proc/"$pid"/exe)" = "$HOME/core" ] || return 1
+    for descriptor in /proc/"$pid"/fd/*; do
+        [ "$(readlink "$descriptor" 2>/dev/null)" = "socket:[$1]" ] && return 0
+    done
+    return 1
+}
+controller_owned() {
+    actual=$(socket_table listener) || return 1
+    [ "$actual" = "$pinned_listener" ] && owned_socket "${actual#* }"
+}
+current_peer() {
+    # Wait for the core to accept this connection before sending HTTP bytes.
+    # One request at a time, with Connection: close and no other API clients.
+    for attempt in $(seq 1 30); do
+        peer=$(socket_table peer "$endpoint") && owned_socket "$peer" && return 0
+        sleep 0.02
+    done
+    return 1
+}
 sample() {
     kill -0 "$pid" && [ "$(readlink /proc/"$pid"/exe)" = "$HOME/core" ] || fail process
     idx=$(cat /sys/class/net/pwbtest0/ifindex) || fail interface
@@ -54,12 +107,33 @@ sample_bytes() {
 }
 api() {
     body=$4
+    controller_owned || fail controller_changed
+    timeout 4 nc -n 127.0.0.1 "$port" <api_input >response 2>/dev/null &
+    client=$!
     {
-        printf '%s %s HTTP/1.1\r\nHost: 127.0.0.1:19871\r\nConnection: close\r\n' "$1" "$2"
-        [ "$3" = 401 ] || printf 'Authorization: Bearer %s\r\n' "$auth"
+        current_peer && controller_owned || return 1
+        printf '%s %s HTTP/1.1\r\nHost: 127.0.0.1:%s\r\nConnection: close\r\n' "$1" "$2" "$port"
+        if [ "$5" = wrong ]; then
+            printf 'Authorization: Bearer %s\r\n' "$wrong"
+        elif [ "$3" != 401 ]; then
+            printf 'Authorization: Bearer %s\r\n' "$auth"
+        fi
         printf 'Content-Type: application/json\r\nContent-Length: %s\r\n\r\n%s' "${#body}" "$body"
-    } | timeout 4 nc 127.0.0.1 19871 >response 2>/dev/null
-    grep -q "^HTTP/1[.]1 $3 " response
+    } >api_input
+    wait "$client" || return 1
+    controller_owned || fail controller_changed
+    IFS= read -r status <response || return 1
+    case "$status" in
+        "HTTP/1.1 $3 "*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+controller_check() {
+    api GET /version 401 || fail auth
+    api GET /version 401 '' wrong || fail bad_token
+    api GET /version 200 || fail good_token
+    grep -q '"version":"v\?1[.]19[.]35"' response || fail version
+    note "controller_$1" verified
 }
 # Read a single CONNECT header and return one local marker. There is no
 # connection to a destination. Each responder binds only to guest loopback.
@@ -227,12 +301,15 @@ socks_control() {
 }
 for n in $(seq 1 50); do
     kill -0 "$pid" || fail exited
-    [ -f /sys/class/net/pwbtest0/ifindex ] && api GET /version 200 && break
+    [ -f /sys/class/net/pwbtest0/ifindex ] && pinned_listener=$(socket_table listener) && break
     sleep 0.1
 done
+endpoint=${pinned_listener% *}
+controller_owned || fail controller_owner
+port=$(printf '%d' "0x${endpoint#*:}") || fail controller_port
+[ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || fail controller_port
 sample start
-grep -q '"version":"v\?1[.]19[.]35"' response || fail version
-api GET /version 401 || fail auth
+controller_check start
 note auth 401
 check_member a b || fail first
 sample_bytes start
@@ -246,12 +323,14 @@ deliver B 19882
 sample_bytes b
 note provider_after 1
 sample provider
+controller_check provider
 api PUT /configs 204 '{"path":"/run/pwb/config.json"}' || fail reload
 check_member b a || fail after_reload
 sample_bytes reload
 deliver C 19882
 sample_bytes c
 sample reload
+controller_check reload
 note udp_dns_reject 1
 note udp_443_reject 1
 note tcp_dns_reject 1
@@ -264,6 +343,7 @@ socks_control good socks-bad
 note socks_auth accepted
 note socks_delivered 1
 sample socks
+controller_check socks
 kill -TERM "$pid" || fail shutdown
 wait "$pid" || fail exit_code
 [ ! -e /sys/class/net/pwbtest0 ] && [ "$(ls /sys/class/net)" = lo ] || fail cleanup
