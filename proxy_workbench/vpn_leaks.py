@@ -17,6 +17,10 @@ _EXAMPLES = tuple(map(ipaddress.ip_network, (
 )))
 
 
+def _example(address):
+    return any(address in net for net in _EXAMPLES)
+
+
 def _address(literal, channel):
     if type(literal) is not str or len(literal) > 45 or '%' in literal:
         raise ValueError
@@ -25,11 +29,12 @@ def _address(literal, channel):
         address = address.ipv4_mapped or address
     if channel in ('ipv4', 'ipv6') and channel != f'ipv{address.version}':
         raise ValueError
-    if address.version == 6 and address.is_site_local:
-        raise ValueError
-    if address.is_multicast or address.is_reserved or (
-            not address.is_global and not any(address in net for net in _EXAMPLES)):
-        raise ValueError
+    if not _example(address):
+        # Use the same exclusions as VPN admission, including special-purpose
+        # ranges that some Python versions classify as globally routable.
+        from .vpn_policy import _public
+        if not _public(address):
+            raise ValueError
     return address
 
 
@@ -104,10 +109,22 @@ def evaluate(document):
     if expected['ipv6'][0] == 'blocked' and any(ip.version == 6 for ip in expected['webrtc'][1]):
         return _invalid('conflicting_ipv6_policy')
     checks = {channel: _check(channel, **data) for channel in CHANNELS}
+    # Derive the address mix from the normalized literals, including the
+    # allowlists. A documentation baseline cannot validate a live observation.
+    kinds = {_example(ip) for section in data.values() for _, ips in section.values() for ip in ips}
+    if len(kinds) > 1:
+        address_kind = 'mixed'
+        for check in checks.values():
+            if check['verdict'] == 'no_leak_observed':
+                check.update(verdict='incomplete', reason='mixed_address_evidence')
+    elif kinds:
+        address_kind = 'documentation_only' if True in kinds else 'public_only'
+    else:
+        address_kind = 'no_addresses'
     verdicts = {check['verdict'] for check in checks.values()}
     # A missing baseline cannot erase a known out-of-policy observation.
     verdict = next(v for v in ('leak_signal', 'incomplete', 'no_leak_observed') if v in verdicts)
-    return dict(version=1, verdict=verdict, checks=checks)
+    return dict(version=1, verdict=verdict, address_kind=address_kind, checks=checks)
 
 
 def _unique(pairs):
@@ -140,9 +157,11 @@ def main(argv=None):
         report = _invalid('stdin_only')
     else:
         try:
-            report = evaluate_json(sys.stdin.buffer.read(MAX_BYTES + 1))
-        except OSError:
+            raw = sys.stdin.buffer.read(MAX_BYTES + 1)
+        except (OSError, ValueError, AttributeError):
             report = _invalid('read_failed')
+        else:
+            report = evaluate_json(raw)
     print(json.dumps(report, sort_keys=True))
     return EXIT_CODES[report['verdict']]
 
