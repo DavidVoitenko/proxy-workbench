@@ -6814,6 +6814,17 @@
                     "minimum": 1,
                     "maximum": 100
                   },
+                  "protocol": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "http",
+                      "https",
+                      "socks4",
+                      "socks5"
+                    ],
+                    "maxLength": 4096
+                  },
                   "count_what": {
                     "type": "string",
                     "enum": [
@@ -7024,6 +7035,17 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 100
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "http",
+                      "https",
+                      "socks4",
+                      "socks5"
+                    ],
+                    "maxLength": 4096
                   },
                   "count_what": {
                     "type": "string",

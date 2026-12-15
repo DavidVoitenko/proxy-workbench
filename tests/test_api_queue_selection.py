@@ -97,6 +97,25 @@ class QueueSelectionTests(unittest.TestCase):
                     self.assertLess(len(self.steps), 8)
         self.assert_queue(self.submit('recheck', 'all'), self.addresses)
 
+    def test_protocol_limit_seeks_past_other_schemes_and_preserves_the_frozen_queue(self):
+        matching = ['socks5://b.invalid:9000', 'socks5h://a.invalid:1080', 'socks5h://b.invalid:1080']
+        for proxy in reversed(matching):
+            add_candidate(self.wb.conn, proxy)
+        add_candidate(self.wb.conn, 'socks5://a.invalid:8000', collection_id=self.small)
+        self.wb.conn.commit()
+        with patch.object(proxytool, 'CANDIDATE_PAGE', 8):
+            options = dict(protocol='socks5', budget={'max_items': 2})
+            first = self.assert_queue(self.submit('check', 'socks', **options), matching[:2])
+            self.assertLess(len(self.steps), 8)
+            add_candidate(self.wb.conn, 'socks5://earlier.invalid:8000')
+            self.wb.conn.commit()
+            self.assertEqual(self.assert_queue(self.submit('check', 'socks', **options), matching[:2]), first)
+            self.assertEqual(self.submit('check', 'socks', protocol='https').status_code, 409)
+            self.assert_queue(self.submit('recheck', 'missing', protocol='https'), [])
+            self.assertLess(len(self.steps), 8)
+            self.assert_queue(self.submit('recheck', 'private', group=self.small, principal='scoped', **options),
+                              ['socks5://a.invalid:8000'])
+
     def test_pool_recheck_uses_only_the_pools_stored_members(self):
         def post(path, key, body):
             return self.client.handle(apiv1.Request(

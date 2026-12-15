@@ -2346,11 +2346,13 @@ class WorkbenchService(apiv1.Service):
                 endpoint = engine.normalize_custom(body.get('endpoint'))
                 if endpoint is None:
                     raise apiv1.field_error('endpoint', 'a valid credential-free proxy address is required')
-            items = collection_check_queue(conn, collection, endpoint=endpoint, limit=budgets.get('max_items'))
+            protocol = body.get('protocol', 'all')
+            items = collection_check_queue(conn, collection, endpoint=endpoint,
+                                           limit=budgets.get('max_items'), protocol=protocol)
             profile_id, revision, _ = jobrunner.resolve_profile(
                 workbench, body.get('profile_id') or self.published_profile_id(),
                 body.get('profile_revision'))
-            filters = {'protocol': body.get('protocol', 'all'), 'want': int(body.get('want') or 0)}
+            filters = {'protocol': protocol, 'want': int(body.get('want') or 0)}
             for name in ('max_per_host', 'min_host_interval_s', 'count_what'):
                 if name in body:
                     filters[name] = body[name]
@@ -3830,7 +3832,7 @@ class _ModuleErrors(tuple):
 _MODULE_ERRORS = _ModuleErrors(_module_errors())
 
 
-def collection_check_queue(conn, collection, *, endpoint=None, limit=None):
+def collection_check_queue(conn, collection, *, endpoint=None, limit=None, protocol='all'):
     """Freeze only the requested endpoint IDs, in canonical address order."""
     from .jobs import QueueItem
 
@@ -3845,6 +3847,9 @@ def collection_check_queue(conn, collection, *, endpoint=None, limit=None):
         if row is None:
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
         return [item(row[0])]
+
+    if protocol != 'all':
+        return proxytool.collection_queue(conn, collection, limit=limit, protocol=protocol)
 
     if limit is not None and 0 < limit <= proxytool.CANDIDATE_PAGE:
         # A dense collection usually fills a small request from the first

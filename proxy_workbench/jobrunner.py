@@ -472,6 +472,7 @@ class JobRunner:
                 if current.state == 'running':
                     proxytool.export(workbench.conn, profile, self.data / 'exports',
                                      denylist=denylist, min_success=minimum,
+                                     protocol=kwargs['protocol'],
                                      collection_id=job.scope.collection_id, profile_revision=revision,
                                      _sample_spans=self._sample_spans,
                                      run_state=state, diagnostic=state.get('state') != 'complete',

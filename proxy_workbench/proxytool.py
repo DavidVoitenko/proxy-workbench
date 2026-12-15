@@ -757,14 +757,34 @@ def collection_candidates(conn, collection_id):
         'WHERE m.collection_id = ? ORDER BY e.canonical', (collection_id,)).fetchall()
 
 
-def collection_queue(conn, collection_id, *, limit=None):
-    """Freeze existing endpoint IDs in the canonical order shared by CLI and API."""
+def collection_queue(conn, collection_id, *, limit=None, protocol='all'):
+    """Freeze matching IDs in canonical order, applying the limit after selection."""
     from .jobs import QueueItem
     maximum = -1 if limit is None else min(limit, 2**63 - 1)
+    if protocol not in PROTOCOLS:
+        raise ValueError('unsupported protocol')
+    patterns = []
+    if protocol != 'all':
+        patterns = [protocol + '://*']
+        patterns.extend(alias + '://*' for alias, group in PROTOCOL_ALIASES.items() if group == protocol)
+    if patterns and conn.execute('SELECT 1 FROM membership WHERE collection_id=? LIMIT 1 OFFSET ?',
+                                 (collection_id, CANDIDATE_PAGE)).fetchone():
+        # A large collection can seek directly to each scheme in the
+        # canonical index. Merge the ordered ranges before applying LIMIT.
+        part = ('SELECT e.id, e.canonical FROM endpoints e WHERE e.canonical GLOB ? '
+                'AND EXISTS (SELECT 1 FROM membership m WHERE m.collection_id=? AND m.endpoint_id=e.id)')
+        query = ' UNION ALL '.join([part] * len(patterns)) + ' ORDER BY canonical LIMIT ?'
+        params = [value for pattern in patterns for value in (pattern, collection_id)]
+    else:
+        # A small list can be sparse in the global address index.
+        query = ('SELECT m.endpoint_id FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id '
+                 'WHERE m.collection_id=?')
+        if patterns:
+            query += ' AND (' + ' OR '.join(['e.canonical GLOB ?'] * len(patterns)) + ')'
+        query += ' ORDER BY e.canonical LIMIT ?'
+        params = [collection_id, *patterns]
     return [QueueItem(endpoint_id=row[0], access_id=PUBLIC_ACCESS_ID, access_revision=1)
-            for row in conn.execute(
-                'SELECT m.endpoint_id FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id '
-                'WHERE m.collection_id=? ORDER BY e.canonical LIMIT ?', (collection_id, maximum))]
+            for row in conn.execute(query, (*params, maximum))]
 
 
 def export_manifest(directory, pointer='current.json'):
@@ -6135,7 +6155,7 @@ def submit_scan_job(workbench, db, kind, *, profile, profile_revision, collectio
     starting a second one.  Every queue item is created here, so
     a restart knows what was still unfinished.
 
-    Pass ``candidates=None`` to queue the collection directly. An explicit
+    Pass ``candidates=None`` to queue the collection's selected protocol. An explicit
     iterable (including an empty selection) retains exactly its own scope.
 
     ``continue_interrupted`` is for a caller that holds ``workbench.lock``, so
@@ -6151,7 +6171,7 @@ def submit_scan_job(workbench, db, kind, *, profile, profile_revision, collectio
                       profile_revision=int(profile_revision or 1), profile_digest=profile,
                       filters=filters or {}, budgets=budgets or {})
     if candidates is None:
-        items = collection_queue(db, collection_id)
+        items = collection_queue(db, collection_id, protocol=scope.filters.get('protocol') or 'all')
     else:
         items = [jobs.QueueItem(endpoint_id=schema.upsert_endpoint(db, value),
                                 access_id=PUBLIC_ACCESS_ID, access_revision=1)

@@ -1220,6 +1220,7 @@ CHECK_BODY = (COLLECTION_FIELD,
 # Only multi-address checks can count distinct hosts or pause between ports.
 # The API worker does not run an exit judge.
 CHECK_SEARCH_BODY = CHECK_BODY + CHECK_LIMITS + (
+    Field('protocol', 'string', choices=canon_protocols()),
     Field('count_what', choices=('endpoint', 'ip')),
     Field('min_host_interval_s', 'float', minimum=0, maximum=86400),
 )
