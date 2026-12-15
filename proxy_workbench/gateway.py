@@ -53,7 +53,7 @@ from pathlib import Path
 from . import geoip, reputation, route_policy, secrets as secretstore, socks4, tls
 from .api import Exports, is_loopback, select
 from .auth_backoff import AuthBackoff
-from .gateway_stats import CountedWriter, GatewayStats
+from .gateway_stats import CountedWriter, GatewayStats, openmetrics_requested
 from .traffic_budget import TrafficLimit
 from .i18n import tr
 
@@ -1952,9 +1952,14 @@ class Gateway:
                          b'Proxy-Authenticate: Basic realm="proxy-workbench"\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
             return await writer.drain()
         if metrics:
-            body = self._traffic.prometheus(self.pool)
-            writer.write(b'HTTP/1.1 200 OK\r\nContent-Type: text/plain; version=0.0.4; charset=utf-8\r\n'
-                         b'Cache-Control: no-store\r\nContent-Length: %d\r\nConnection: close\r\n\r\n' % len(body) + body)
+            use_openmetrics = openmetrics_requested(headers.get(b'accept', b''))
+            content_type = (b'application/openmetrics-text; version=1.0.0' if use_openmetrics
+                            else b'text/plain; version=0.0.4')
+            body = await asyncio.to_thread(self._traffic.prometheus, self.pool,
+                                           openmetrics=use_openmetrics, refresh=True)
+            writer.write(b'HTTP/1.1 200 OK\r\nContent-Type: %s; charset=utf-8\r\nVary: Accept\r\n'
+                         b'Cache-Control: no-store\r\nContent-Length: %d\r\nConnection: close\r\n\r\n'
+                         % (content_type, len(body)) + body)
             return await writer.drain()
         if method == b'GET' and target.split(b'?')[0] in (b'/', b'/status'):
             # Asked directly rather than as a proxy: show the pool state.

@@ -2,7 +2,62 @@
 
 This optional Python command turns the traffic counters of your [group ports](group-ports.md) into local time series. Each run reads `group-ports.json` once and writes one timestamped sample. It runs separately from the GUI and the group manager. It doesn't open a listener, start a port, probe an address or connect through any proxy. A saved group therefore never counts as a working port.
 
-For the published list, use [home metrics](home-metrics.md). For live traffic, scrape the gateway's authenticated `/metrics`. See [gateway traffic](gateway-stats.md).
+For the published list, use [home metrics](home-metrics.md). For live traffic and gateway quality, scrape each running listener as described below.
+
+## Live group ports
+
+Point Prometheus at `GET /metrics` on each running port. For example, with
+two local group ports and a collector on the same machine, add this job to
+the collector's configuration.
+
+```yaml
+scrape_configs:
+  - job_name: workbench_groups
+    metrics_path: /metrics
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["127.0.0.1:8901", "127.0.0.1:8902"]
+```
+
+The route uses the same access checks as `/status`. Group ports accept
+local clients without a password. For a password-protected gateway, use
+[Basic authentication](gateway-stats.md#prometheus). A scrape refreshes
+the in-memory pool from local data. It makes no test connections. Scrapes
+count as incoming connections and never as client exchange outcomes.
+
+Prometheus text 0.0.4 is the default. Request
+`Accept: application/openmetrics-text; version=1.0.0` for OpenMetrics 1.0.
+Its counter metadata names the family, counter samples end in `_total`
+and the body ends with `# EOF`.
+
+The following gauges use the prefix `proxy_workbench_gateway_`. The
+`group` label is the same unkeyed pseudonym that the offline command
+generates by default. A separate `--key-file` changes the offline names
+only. Other listeners use the fixed labels `pool` and `private` for the
+new gauges. Group ports also label the existing traffic, retry and error
+counters. Raw group IDs, names, upstream addresses and destinations stay
+out of the payload. Prometheus adds its own scrape target labels locally.
+
+| Gauge | Measurement |
+| --- | --- |
+| `pool_addresses` | Address counts by `state`. `matching` follows the default binding and denylist. `available` excludes resting or full addresses. `busy` counts distinct addresses with reserved slots. The sets overlap. |
+| `inflight` | Client exchanges currently acquiring an upstream or relaying data. |
+| `judged` | Completed exchanges with an outcome in the quality window. Empty and stopped sessions are excluded. |
+| `success_ratio` | Successful completions divided by `judged`, from 0 to 1. HTTP errors and failures of unknown origin count against success. |
+| `setup_observations` | Upstream selections that reached readiness or final failure in the window. |
+| `setup_mean_seconds` | Mean elapsed seconds from selection start until the upstream is ready or all attempts fail, including retries. HTTP response time and subsequent tunnel lifetime are excluded. |
+| `window_complete` | 1 after the full window has been observed, 0 after startup or a clock reset until that time has elapsed. |
+
+The last five gauges use `window="5m"` with ten-second buckets. Setup
+is timed with a monotonic clock and counted when it ends. An active tunnel
+can contribute a setup sample before it has a completion. A long tunnel
+closing today cannot refresh an old setup measurement. A detected clock
+jump clears the windows and drops setup times spanning the jump. With no
+current observations the ratio or mean is omitted, so a chart has a gap.
+A ratio of zero means there were judged exchanges and none succeeded.
+Check the sample counts and coverage before interpreting either number.
+These observations describe gateway use and do not supply a working
+address count for the offline badges.
 
 ## Print a sample
 
@@ -225,6 +280,18 @@ To show a badge in a README, publish `shields/<pseudonym>.json` to a public addr
 | 130 | Interrupted. |
 
 ## Метрики групп
+
+Для наблюдения за работающими портами настройте в Prometheus отдельную
+цель `/metrics` для каждого порта группы. Доступ такой же, как к
+`/status`. По умолчанию ответ приходит в формате Prometheus 0.0.4.
+С заголовком `Accept: application/openmetrics-text; version=1.0.0`
+доступен OpenMetrics 1.0. В Grafana видны число доступных адресов,
+текущие запросы, доля успешных завершений и среднее время выбора и
+подключения к выходу в секундах с учётом повторных попыток. Для доли и
+времени используются наблюдения за пять минут. Без свежих измерений
+соответствующее значение отсутствует. Учитывайте число наблюдений и
+полноту окна после запуска. Для метки группы используется псевдоним
+без ключа. Флаг `--key-file` действует только на автономную выгрузку.
 
 Команда `python -m proxy_workbench.group_metrics --data ./data` читает сохранённый `group-ports.json` и выдаёт по каждой группе расход, остаток, лимит и период. Она не включает порты, не проверяет адреса и не подключается через прокси, поэтому запись о группе не означает, что порт работает. Записанный резерв не считается расходом: пока резерв открыт, точный расход неизвестен и показывается только нижняя граница по последней контрольной точке. У групп без лимита расход неизвестен. Неизвестные значения в JSON равны `null`, в Prometheus отсутствуют, а дашборд показывает `unknown`.
 
