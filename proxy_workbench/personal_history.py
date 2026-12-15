@@ -322,6 +322,10 @@ def summary(conn, now=None):
                     site['last_ok'] = event.at
         recent = recent[-10:]
         score = round(100 * sum(recent) / len(recent)) if recent else None
+        # A trimmed week can hide failures among the last ten definite
+        # results. Keep the sample score, but require a complete rating window
+        # for the stable filter when earlier results have been discarded.
+        complete_recent = trimmed_at is None or len(recent) == 10
         week_data = week.public()
         details = [dict(site, **totals.public()) for totals, site in sites.values()]
         details.sort(key=lambda site: site['checked_at'], reverse=True)
@@ -334,7 +338,8 @@ def summary(conn, now=None):
                            score=score, failure_streak=streak, quarantined=streak >= 3,
                            exit_family=events[-1].family if events and events[-1].at >= now - WEEK else None,
                            truncated=trimmed_at is not None, trimmed_at=trimmed_at,
-                           stable=(len(recent) >= 5 and score >= 80 and streak == 0 and day.passed > 0),
+                           stable=(complete_recent and len(recent) >= 5 and score >= 80
+                                   and streak == 0 and day.passed > 0),
                            stability_7d=_stability_window(events, week, now), sites=details)
     return result
 

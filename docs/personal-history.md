@@ -19,9 +19,17 @@ Each rate divides successes by checks with a definite outcome for that measure. 
 
 The **score** is the rounded success percentage of up to ten most recent definite access checks within seven days. Nine successes in ten checks give 90 points. An access qualifies as **stable** at 80 points or more, with at least five such checks, a success in the last 24 hours and no outstanding failure streak.
 
+If part of the last seven days was discarded, **Stable only** requires all ten definite results to remain available. Five retained passes could otherwise hide five earlier failures. You can still see the score for the retained sample. The filter and export use the same rule and send no new checks.
+
 Three confirmed proxy failures in succession set the **quarantine** flag. An excluded observation leaves the streak unchanged. A successful check clears it. Quarantine applies only to the affected access revision.
 
 You can retry a selected access manually. If you have already included it in a [confirmed schedule](personal-schedule.md#quarantine), a recovery check after connection failures waits at least four plan intervals. A login rejection pauses the plan. Without a plan, no automatic check runs.
+
+## Private gateway
+
+The private gateway requires one authenticated access with a passed check and no quarantine. After a successful recovery you can confirm a new connection, even if the score is still too low for **Stable only**. Stop the gateway before checking that access again.
+
+A running private gateway tracks connection faults separately. After three upstream faults it withholds that access from new requests for 30 seconds. A refusal by the destination does not count as an upstream fault. The gateway has no alternate access. When the pause ends, the next request can use the same access again. These connection outcomes do not replace saved checks.
 
 ## Check frequency and failure periods
 
