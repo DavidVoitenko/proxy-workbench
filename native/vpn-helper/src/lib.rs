@@ -9,7 +9,9 @@
 #![forbid(unsafe_code)]
 #![cfg(unix)]
 
-use std::io::Read;
+use std::fs::File;
+use std::io::{self, Read};
+use std::os::unix::fs::FileTypeExt;
 use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
 
@@ -81,6 +83,23 @@ impl Authorized {
     }
 }
 
+/// For delivery over a separate protected channel. Deliberately neither
+/// printable nor clonable. Consuming this value does not cancel the attempt.
+pub struct Confirmation {
+    id: u64,
+    token: [u8; 32],
+}
+
+impl Confirmation {
+    pub fn id(&self) -> u64 {
+        self.id
+    }
+
+    pub fn into_token(self) -> [u8; 32] {
+        self.token
+    }
+}
+
 struct Pending {
     id: u64,
     command: Command,
@@ -107,6 +126,7 @@ pub struct Gate {
     peer_check: PeerCheck,
     last_id: u64,
     pending: Option<Pending>,
+    system_tokens_only: bool,
 }
 
 impl Gate {
@@ -131,15 +151,53 @@ impl Gate {
             peer_check,
             last_id: 0,
             pending: None,
+            system_tokens_only: false,
         }
     }
 
-    /// Trusted control plane only. Supply a fresh, random token per operation via
-    /// a separate protected channel. Never derive confirmation from a received frame.
+    /// Trusted control plane only, after independent approval of this command.
+    /// The first call permanently disables caller-supplied tokens on this gate,
+    /// even if the system randomness source fails. Retry only through `issue`.
+    pub fn issue(&mut self, command: Command) -> Result<Confirmation, Denied> {
+        self.issue_from(command, || {
+            let file = File::open("/dev/urandom")?;
+            if !file.metadata()?.file_type().is_char_device() {
+                return Err(io::ErrorKind::InvalidData.into());
+            }
+            Ok(file)
+        })
+    }
+
+    fn issue_from<R: Read>(
+        &mut self,
+        command: Command,
+        open: impl FnOnce() -> io::Result<R>,
+    ) -> Result<Confirmation, Denied> {
+        self.system_tokens_only = true;
+        self.reserve(command, || {
+            let mut token = [0; 32];
+            open().and_then(|mut source| source.read_exact(&mut token))
+                .map_err(|_| Denied)?;
+            Ok(token)
+        })
+    }
+
+    /// Compatibility for trusted controllers that supply their own fresh
+    /// random tokens. Unavailable after calling [`Gate::issue`].
     pub fn confirm(&mut self, command: Command, token: [u8; 32]) -> Result<u64, Denied> {
+        if self.system_tokens_only {
+            return Err(Denied);
+        }
+        self.reserve(command, || Ok(token)).map(|c| c.id)
+    }
+
+    fn reserve(
+        &mut self,
+        command: Command,
+        make_token: impl FnOnce() -> Result<[u8; 32], Denied>,
+    ) -> Result<Confirmation, Denied> {
         let now = Instant::now();
         if self.uid == u32::MAX
-            || token == [0; 32]
             || self.pending.as_ref().is_some_and(|p| p.expires > now)
             || (self.role == Role::Observer && command != Command::Status)
         {
@@ -151,14 +209,19 @@ impl Gate {
             }
         }
         let id = self.last_id.checked_add(1).ok_or(Denied)?;
+        let expires = now.checked_add(APPROVAL_LIFETIME).ok_or(Denied)?;
+        let token = make_token()?;
+        if token == [0; 32] || Instant::now() >= expires {
+            return Err(Denied);
+        }
         self.last_id = id;
         self.pending = Some(Pending {
             id,
             command,
             token,
-            expires: now + APPROVAL_LIFETIME,
+            expires,
         });
-        Ok(id)
+        Ok(Confirmation { id, token })
     }
 
     pub fn cancel(&mut self) {
@@ -233,22 +296,40 @@ mod tests {
         let mut gate = Gate::new(1, Role::Observer, None);
         gate.last_id = u64::MAX;
         assert_eq!(gate.confirm(Command::Status, [7; 32]), Err(Denied));
+        assert!(gate.issue(Command::Status).is_err());
         assert!(gate.pending.is_none());
+    }
+
+    #[test]
+    fn confirmation_source_failure_cannot_downgrade_or_spend_an_id() {
+        let mut gate = Gate::new(1, Role::Observer, None);
+        let unavailable = || Err::<io::Empty, _>(io::ErrorKind::WouldBlock.into());
+        assert!(gate.issue_from(Command::Status, unavailable).is_err());
+        assert_eq!(gate.confirm(Command::Status, [7; 32]), Err(Denied));
+        assert!(gate.issue_from(Command::Status, || Ok(&[7; 31][..])).is_err());
+        assert!(gate.issue_from(Command::Status, || Ok(&[0; 32][..])).is_err());
+        assert!(gate.pending.is_none());
+        assert_eq!(gate.issue(Command::Status).unwrap().id(), 1);
     }
 
     #[test]
     fn expired_confirmation_refuses_even_a_complete_frame() {
         let mut gate = Gate::with_peer_check(1, Role::Observer, None, |_| Some(1));
-        gate.confirm(Command::Status, [7; 32]).unwrap();
+        let before = Instant::now();
+        let issued = gate.issue(Command::Status).unwrap();
+        let expires = gate.pending.as_ref().unwrap().expires;
+        assert!(expires >= before + Duration::from_secs(30));
+        assert!(expires <= Instant::now() + Duration::from_secs(30));
         gate.pending.as_mut().unwrap().expires = Instant::now();
         let (mut client, server) = UnixStream::pair().unwrap();
         let mut frame = [0; FRAME_SIZE];
         frame[..4].copy_from_slice(b"PWH1");
-        frame[11] = 1;
+        frame[4..12].copy_from_slice(&issued.id().to_be_bytes());
         frame[12] = 4;
-        frame[77..].fill(7);
+        frame[77..].copy_from_slice(&issued.into_token());
         client.write_all(&frame).unwrap();
         client.shutdown(std::net::Shutdown::Write).unwrap();
         assert!(gate.receive(server).is_err());
+        assert_eq!(gate.issue(Command::Status).unwrap().id(), 2);
     }
 }
