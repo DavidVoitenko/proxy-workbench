@@ -1238,19 +1238,20 @@ def _http_field(line):
     return name.lower(), value.strip(b' \t')
 
 
-def _forward_fields(fields, credentials):
+def _forward_fields(fields, credentials, exchange):
     protected = not getattr(credentials, 'authenticated', False)
-    stripped = False
     for name, line in fields:
         if name in HOP_HEADERS:
             continue
         if protected and name in SENSITIVE_HEADERS:
-            stripped = True
+            if exchange.mark_http_filtered():
+                logging.getLogger(__name__).warning(tr(
+                    'Шлюз удалил cookie или заголовок авторизации, поскольку прокси мог прочитать их '
+                    'в открытом HTTP-трафике. Для входа используйте HTTPS.',
+                    'The gateway removed cookies or authorization headers because the proxy could read '
+                    'them over plain HTTP. Use HTTPS for sign-in.'))
             continue
         yield line
-    if stripped:
-        logging.getLogger(__name__).warning(
-            'Gateway removed Cookie or Authorization to protect plain HTTP over an unauthenticated proxy')
 
 
 async def _forward_body(reader, writer, idle, size, credentials):
@@ -1294,7 +1295,7 @@ async def _forward_body(reader, writer, idle, size, credentials):
             if remaining < 0 or name in BODY_HEADERS:
                 raise ValueError('invalid trailer')
             trailers.append((name, field))
-        for field in _forward_fields(trailers, credentials):
+        for field in _forward_fields(trailers, credentials, writer.exchange):
             writer.write(field)
         writer.write(b'\r\n')
         await _drain_relay(writer, idle)
@@ -1967,7 +1968,7 @@ class Gateway:
             target = absolute if lease.proxy.startswith(('http://', 'https://')) else path
             # The client authenticates to this listener only. An HTTP proxy
             # receives its own credentials, never the client's proxy password.
-            kept = _forward_fields(fields, lease.credentials)
+            kept = _forward_fields(fields, lease.credentials, lease.exchange)
             extra = [header.encode('ascii') for header in
                      filter(None, (authorization_header(lease.credentials),))]
             payload = b'\r\n'.join([b' '.join([method, target.encode('ascii'), version or b'HTTP/1.1']),
@@ -2096,7 +2097,7 @@ class Gateway:
 
     def traffic_snapshot(self, *, include_proxies=False):
         """Thread-safe statistics for local controls. Private listeners retain no addresses."""
-        report = self._traffic.snapshot(include_proxies=include_proxies)
+        report = self._traffic.snapshot(include_proxies=include_proxies, include_privacy=True)
         if self.traffic_budget is not None:
             report['budget'] = self.traffic_budget.snapshot()
         return report

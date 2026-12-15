@@ -65,6 +65,7 @@ class GatewayStats:
         self._proxy_limit = proxy_limit
         self._lock = threading.Lock()
         self._total = _counters()
+        self._filtered_http_requests = 0
         self._windows = ((60, [None] * 60), (3600, [None] * 24))
         self._proxies = {}
         self._recent = deque(maxlen=200)
@@ -158,7 +159,7 @@ class GatewayStats:
         with self._lock:
             self._recent.clear()
 
-    def snapshot(self, *, include_proxies=False):
+    def snapshot(self, *, include_proxies=False, include_privacy=False):
         with self._lock:
             now = int(self._clock())
             windows = []
@@ -171,8 +172,11 @@ class GatewayStats:
                     series.append(dict(bucket) if bucket and bucket['at'] == at else dict(at=at, **_counters()))
                 windows.append(series)
             rows = [dict(proxy=key, **row) for key, row in self._proxies.items()] if include_proxies else []
-            return dict(total=dict(self._total), hour=windows[0], day=windows[1], proxies=rows,
-                        recent=[dict(entry) for entry in self._recent], quality=self._quality_report())
+            report = dict(total=dict(self._total), hour=windows[0], day=windows[1], proxies=rows,
+                          recent=[dict(entry) for entry in self._recent], quality=self._quality_report())
+            if include_privacy:
+                report['filtered_http_requests'] = self._filtered_http_requests
+            return report
 
     def prometheus(self, pool):
         """Aggregate metrics only. Never use client or upstream labels."""
@@ -203,6 +207,16 @@ class Exchange:
         self.reached = reached
         self.status = None
         self._scan = kind == 'forward'
+        self._filtered = False
+
+    def mark_http_filtered(self):
+        """Count a request once, even when both headers and trailers were filtered."""
+        with self.stats._lock:
+            if self._filtered or self.kind != 'forward':
+                return False
+            self._filtered = True
+            self.stats._filtered_http_requests += 1
+            return True
 
     def select(self, proxy):
         """Attribute the winning connection without charging a second request."""
