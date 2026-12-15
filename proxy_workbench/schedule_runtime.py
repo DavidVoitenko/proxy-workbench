@@ -6,6 +6,7 @@ locks serialize calendar decisions with execution and preserve spent budgets.
 from __future__ import annotations
 
 import contextlib
+from dataclasses import replace
 import json
 from pathlib import Path
 import sqlite3
@@ -56,7 +57,11 @@ class ScheduleRuntime:
         eco = self.eco is True
         connection, _ = db.open_db(self.db_path)
         try:
-            engine = scheduler.Scheduler(scheduler.SqliteScheduleStore(connection), eco=eco)
+            # Use one power reading for the calendar and for dispatch of
+            # outstanding requests, including those from an interrupted host.
+            signal = scheduler.read_system_signal() if eco else None
+            engine = scheduler.Scheduler(scheduler.SqliteScheduleStore(connection), eco=eco,
+                                         power_reader=(lambda: signal) if eco else None)
             if woke:
                 engine.mark_wake()
             report = engine.tick()
@@ -64,6 +69,7 @@ class ScheduleRuntime:
                 "SELECT id, schedule_id, started_at, counters_json FROM schedule_run "
                 "WHERE state='requested' ORDER BY started_at, id LIMIT 64").fetchall()
             submitted, failed, skipped = [], [], []
+            advice = None
             for run_id, schedule_id, started_at, encoded in requested:
                 spec = engine.get(schedule_id)
                 if spec is None:
@@ -102,6 +108,18 @@ class ScheduleRuntime:
                         budgets=scheduler.Budgets.from_dict(payload.get('budgets')),
                         action=payload.get('action') or spec.effective_action,
                         collection_id=payload.get('collection_id') or spec.collection_id)
+                    if eco and run.reason != scheduler.REASON_MANUAL:
+                        if signal.battery_supported and signal.on_battery is True:
+                            continue
+                        if run.action in ('check', 'recheck'):
+                            from .eco import check_limits, recommendation
+                            if advice is None:
+                                advice = recommendation(signal=signal)
+                            # A waiting request may predate a tighter owner limit.
+                            workers = min(run.budgets.concurrency or 128, spec.budgets.concurrency or 128)
+                            limits = check_limits(workers, 100, advice)
+                            run = replace(run, budgets=replace(run.budgets, concurrency=limits['workers']),
+                                          launch_rate=limits['rate'])
                     job = submit_schedule(self.data, run, db_path=self.db_path)
                     payload['job_id'] = job.id
                     connection.execute("UPDATE schedule_run SET state=?, counters_json=? "

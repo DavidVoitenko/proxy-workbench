@@ -17,7 +17,7 @@ import threading
 import time
 import weakref
 
-from .personal import PersonalError
+from .personal import CHECK_RATE, CHECK_WORKERS, PersonalError
 
 
 MIN_INTERVAL = 15
@@ -271,13 +271,15 @@ class Schedule:
             for pending in due:
                 self._refused(pending, 'busy', now)
             return result
+        advice = None
         if self.eco:
             # One reading covers plans falling due at slightly different
             # times. Only a deferral is shared, never an old mains reading.
             elapsed = self._elapsed()
             wait = self._power_retry - elapsed if self._power_retry is not None else 0
             if not 0 < wait <= MAX_SLEEP:
-                wait = MAX_SLEEP if self._defer_for_power() else 0
+                advice = self._power_advice()
+                wait = MAX_SLEEP if advice is None else 0
                 self._power_retry = elapsed + wait if wait else None
             if wait:
                 for pending in due:
@@ -287,7 +289,7 @@ class Schedule:
         # order the backlog. Keep the oldest original deadline first.
         plan = min(due, key=lambda p: p['next_at'])
         try:
-            if self._start(plan, now):
+            if self._start(plan, now, advice):
                 result['started'] = plan['id']
         except PersonalError as exc:
             # A provider sync can own the whole desk even when no check
@@ -302,15 +304,16 @@ class Schedule:
         return result
 
     @staticmethod
-    def _defer_for_power():
+    def _power_advice():
         from .eco import recommendation
         try:
-            return recommendation()['on_battery'] is True
+            advice = recommendation()
+            return None if advice['on_battery'] is True else advice
         except Exception:
             # A broken probe must not permanently pause unrelated plans.
             # Retry on the normal battery cadence, without starting a check.
             log.warning('private schedule power probe failed')
-            return True
+            return None
 
     def _ready(self, plan, now):
         ready = max(plan['next_at'], plan['backoff_until'] or 0)
@@ -369,7 +372,7 @@ class Schedule:
             raise PersonalError('interval_active')
         return ids, retries
 
-    def _start(self, plan, now):
+    def _start(self, plan, now, advice):
         listing = self.desk.handle('list', {})
         if listing.get('running'):
             raise PersonalError('busy')
@@ -386,7 +389,12 @@ class Schedule:
         body.pop('retry_quarantined', None)
         if retries:
             body['retry_quarantined'] = True
-        self.desk.handle('check', body)
+        # A saved profile or a request body cannot set launch limits.
+        options = {}
+        if advice is not None and 'recommended_workers' in advice:
+            from .eco import check_limits
+            options['launch_limits'] = check_limits(CHECK_WORKERS, CHECK_RATE, advice)
+        self.desk.handle('check', body, **options)
         self._recovery_until.update(retries)
         self.inflight = dict(plan=plan['id'], last_seen=now, worker=getattr(self.desk, 'worker', None),
                              retries=tuple(retries), skipped=len(plan['ids']) - len(ids),

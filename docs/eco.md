@@ -15,7 +15,7 @@ For example, with four available CPUs, ample file capacity and a setting of 128 
 
 ## Schedules
 
-For [private schedules](personal-schedule.md), a due run on confirmed battery power waits up to one minute before checking power again. The profile, credentials and selected accounts are validated again before a run. Skipped intervals never create a burst of checks.
+For [private schedules](personal-schedule.md), a due run on confirmed battery power waits up to one minute before checking power again. The profile, credentials and selected accounts are validated again before a run. Skipped intervals never create a burst of checks. Eco mode reduces the usual eight workers and ten request starts per second to at most four of each. The device recommendation can lower both further. A tighter per-provider limit still applies. Manual private checks keep their usual limits.
 
 While the switch is on, the application also holds back new calendar firings of existing schedules on confirmed battery power. This applies to the schedule runtime that this application’s job runner and wake handler use for the same data folder.
 
@@ -23,8 +23,9 @@ While the switch is on, the application also holds back new calendar firings of 
 - **Catch-up.** The first tick without the restriction merges every missed occurrence into one run (`coalesced_no_catchup`, with the merged count in `missed`). This happens when power returns, when eco mode is turned off or when the next tick runs without the eco restriction. Schedules with `catch_up` do not replay their backlog while eco mode is on. Older queued requests are merged too.
 - **Sleep.** A run after a reported wake is also a single merged run (`coalesced_after_sleep`). On battery, it waits as described above.
 - **Owner policies.** Eco mode only tightens a policy. A schedule’s own `on_battery: pause` keeps its stored pause and notification, and turning eco mode off does not lift it. `pause_below_percent` acts as `pause` while eco mode is on. Metered rules are not changed.
-- **Manual runs.** **Run now** follows the schedule’s own policy. Eco mode does not block it. A job already queued is not cancelled by eco mode.
+- **Check limits.** When queuing an automatic check or recheck, Workbench halves the schedule’s concurrency limit (128 by default), rounds down to at least one worker and applies the device ceiling. Request starts per second are capped at that worker count. A pending request also respects a tighter concurrency limit set since the request was made. The calendar retains the owner's settings. A queued job keeps its launch limits even if the switch changes.
+- **Manual runs.** **Run now** follows the schedule’s own policy and limits. Eco mode does not block it. A job already queued is not cancelled by eco mode.
 
 `GET /api/schedules` reports `eco` for the current session. Headless runners and CLI commands never set it.
 
-**Scope.** The switch does not interrupt a running process or change a watch loop already in progress. It does not change sources, operating system settings, manual CLI runs, API jobs, headless schedule runners or gateway traffic. It does not lower worker limits of scheduled jobs. Lower limits may extend a check. There is no guaranteed battery saving.
+**Scope.** The switch does not interrupt a running process or change a watch loop already in progress. It does not change sources, operating system settings, manual CLI runs, API jobs, headless schedule runners or gateway traffic. The new schedule worker limits apply only to checks and rechecks. Lower limits may extend a check. There is no guaranteed battery saving.

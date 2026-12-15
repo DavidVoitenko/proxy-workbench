@@ -1683,6 +1683,9 @@ class RunRequest:
     budgets: Budgets = field(default_factory=Budgets)
     action: str = ''
     collection_id: Optional[str] = None
+    # Dispatch-only rate ceiling. The durable calendar stores the owner's
+    # budgets; only the queued job stores this desktop launch's limits.
+    launch_rate: Optional[int] = field(default=None, kw_only=True, repr=False)
 
     def to_dict(self) -> dict:
         return {'schedule_id': self.schedule_id, 'run_id': self.run_id, 'reason': self.reason,

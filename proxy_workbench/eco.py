@@ -30,8 +30,9 @@ def _fd_slots():
     return None
 
 
-def recommendation():
-    signal = scheduler.read_system_signal()
+def recommendation(*, signal=None):
+    if signal is None:
+        signal = scheduler.read_system_signal()
     battery = scheduler.power_decision(
         scheduler.PowerPolicy(on_battery=scheduler.POWER_PAUSE), signal).restricted
     slots = _fd_slots()
@@ -44,17 +45,22 @@ def recommendation():
                 on_battery=signal.on_battery if signal.battery_supported else None)
 
 
+def check_limits(workers, rate, advice):
+    """Derive a single launch's concurrency and pacing from one power sample."""
+    workers = min(advice['recommended_workers'], max(1, workers // 2))
+    # A zero rate means unlimited, so eco supplies a finite rate.
+    return dict(workers=workers, rate=min(rate or workers, workers))
+
+
 def limits(settings):
     """Apply the advice once, to validated worker options, preserving the form."""
     advice = recommendation()
-    workers = min(advice['recommended_workers'], max(1, settings['workers'] // 2))
+    launch = check_limits(settings['workers'], settings['rate'], advice)
+    workers = launch['workers']
     prefilter = min(settings['prefilter'], workers)
     if advice['fd_slots'] is not None:
         prefilter = min(prefilter, max(0, advice['fd_slots'] - workers))
-    # A configured rate of zero normally means unlimited. Zero prefilter
-    # connections, by contrast, explicitly disables the TCP pre-check.
-    rate = min(settings['rate'] or workers, workers)
-    return dict(workers=workers, rate=rate, prefilter=prefilter)
+    return dict(launch, prefilter=prefilter)
 
 
 def action(app, payload):
