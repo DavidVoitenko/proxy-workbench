@@ -10,6 +10,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Import your own proxies and connect Webshare, Proxy-Cheap or Proxy-Seller | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
 | Protect credentials and backups | [Storage and recovery](storage.md) · [Provider adapters](provider-adapters.md) |
 | Check a service or diagnose missing results | [Quick start wizard](quick-start.md) · [Local failures by job](target-health.md) |
+| Control traffic costs | [Shared provider budgets](provider-budget.md) · [Block media](media-budget.md) · [Group limits](traffic-budget.md) |
 | Track gateway use | [Active connections](gateway-stats.md) · [Provider usage and bills](provider-usage.md) |
 | Connect an application | [Python clients](clients.md) · [Gateway traffic and metrics](gateway-stats.md) |
 | Run a scheduled or on-demand check | [Command line](guide.md#-command-line) · [API examples](api.md) · [OpenAPI](../proxy_workbench/openapi.json) |

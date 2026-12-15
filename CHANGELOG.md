@@ -4,6 +4,15 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Gateway limits and recovery after interruption
+
+- Share a daily or monthly byte limit across one provider’s logins in the same store. Show the remaining allowance and stop at the byte limit.
+- Block selected media hosts on a private gateway. Plain HTTP can also skip common media file types. HTTPS stays encrypted.
+- Keep the complete list of finished sources in one backward-compatible checkpoint while reducing writes during long collections.
+- Review, archive and restore eligible public entries on a stopped copy with `proxy-workbench orphans`.
+- Preview destination rules for a running group, compare four local DNS transports and reproduce UDP loss on loopback.
+- Verify the firewall after a core crash for one synthetic IPv4 destination in an isolated Linux guest.
+
 ### Source recovery, purchase checks and group ports
 
 - Restrict a group to fresh addresses verified for a saved HTTP target. Retain the restriction across plan updates and verify it before publishing local counts.

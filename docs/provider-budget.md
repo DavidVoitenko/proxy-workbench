@@ -84,6 +84,12 @@ An unset or disabled budget is null. An enabled one has `period`,
 listener also shows `listener.provider_budget` alongside any account
 `listener.budget`. The gateway traffic snapshot shows the tighter budget.
 
+While the account panel is visible and a shared budget is active, it reads
+`POST /api/personal/listener-status` every 2.5 seconds with an empty JSON
+object. The authenticated response contains only `listener` (or `null` when
+stopped). This avoids reloading account history for each refresh. The
+[traffic saver](media-budget.md) rejects matches before charging either cap.
+
 ## Exhaustion and recovery
 
 At the limit the listener cuts off transfers before sending excess bytes.

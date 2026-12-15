@@ -59,3 +59,18 @@ The [crash tests](../tests/test_api_crash_window.py) terminate a disposable work
 If a checkpoint exists but both a cost and its remaining balance are unusable, the corresponding finite allowance stays closed. An intact cost still counts when the balance is missing. A saved HTTP 429 or 503 can identify a service stop even if the reason is lost. A missing or malformed retry time leaves that stop in place without inventing a deadline. If no service stop information ever reached storage, the worker cannot reconstruct it.
 
 A reader reconnecting after a paused service stop sees the saved rate and retry deadline. The event streams omit client-supplied idempotency keys. Replay detection still uses the original stored events.
+
+## Restarting a large collection
+
+A completed list and its request costs are committed with its measurements.
+A resumed collector skips those lists. A request still in flight at the time
+of interruption can be attempted again, and each attempt counts toward the
+budget. Both CLI modes and the queued worker use this rule.
+
+With more than 64 completed lists, standard UTF-8 SQLite databases can
+append source fingerprints to the existing checkpoint. The value stays
+one complete JSON text, including any reserved trailing spaces. Readers
+should treat the list as a set. An older client can still read it.
+A changed plan, stale position, modified row or custom schema causes a
+full rewrite. This reduces journal writes. The cost of validating a
+checkpoint still grows with the number of sources.
