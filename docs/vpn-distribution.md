@@ -37,6 +37,26 @@ python -m proxy_workbench.vpn_distribution --data ./data --rollback
 
 When `rollback_available` is true, the rollback command verifies the older file again and selects it. It consumes that rollback choice. Another explicit installation selects the current packaged release. Running processes are unaffected.
 
+## Diagnose the installation offline
+
+Run `proxy-workbench vpn --data ./data --inventory` or call `inventory(data)` to check the selected and rollback files separately. The check reads the packaged manifest, validates the selection for this computer and verifies each authorized file's size, permissions and SHA-256. It creates no folders, locks or files. It ignores unselected files left after an interruption.
+
+The report includes `platform`, the current packaged `pinned_version`, and two entries named `active` and `previous`. Each entry has a `version`, `verified`, `code` and `recommendation`. A version identifies the expected release, even when its file is damaged. Only `verified: true` confirms the file. Untrusted versions are omitted as `null`. The report contains no local paths, account names or hashes.
+
+| Result | Next step |
+| --- | --- |
+| Active `ok` | `keep` the verified version. After rollback, `update_optional` indicates a newer packaged pin. |
+| Active `not_installed` | Use `--archive` to install the current release (`install_archive`). |
+| Active `binary_missing` or `binary_mismatch` | When `repair_available` is true, use `--repair` with that entry's version and platform (`repair_archive`). The check does not search for an archive. |
+| Previous `ok` | When `rollback_available` is true, `--rollback` can select this verified file without an archive. |
+| Previous `no_previous` or `retired_version` | No rollback was recorded or this package no longer permits it. |
+| Previous `binary_missing` or `binary_mismatch` | Check private storage. `--repair` applies only to the selected release. |
+| `platform_mismatch`, `untrusted_version` or `invalid_manifest` | Check the computer, selection or Workbench package before proceeding. |
+| `unsafe_path`, `unsafe_permissions` or `storage_error` | Check the private folder and files. Links and unsafe permissions block recovery recommendations. |
+| `changed_file` | Retry after any installation or file changes finish. |
+
+Top-level `ok` requires a verified active file and safe storage. A missing, damaged or retired fallback alone leaves the active release usable. A damaged active release can return exit code 1 with both repair and rollback available. The flags describe this check only. Each recovery command verifies its own inputs again.
+
 ## Repair the selected version offline
 
 If `--status` reports `binary_mismatch` or the selected executable has disappeared, supply the original local archive for that version and platform. For example, on a Mac with Apple silicon and v1.19.35 selected, run

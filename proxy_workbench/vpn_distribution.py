@@ -251,25 +251,39 @@ def _binary(root, pin):
     return path
 
 
-def _state(root, pins):
+def _selection(root, pins, *, strict=False):
     try:
         with _read(root / 'active.json') as (stream, info):
             if info.st_size > 1024:
                 raise ValueError
             state = json.loads(stream.read(1025), object_pairs_hook=_unique)
         active = pins[state['version']]
+        prior = state['previous']
+        if strict:
+            if set(state) != {'platform', 'version', 'previous'} or not isinstance(state['platform'], str):
+                raise ValueError
+            if state['platform'] != active.target:
+                raise VpnError('platform_mismatch')
+            if prior is not None and (not _VERSION.fullmatch(prior)
+                                      or tuple(map(int, prior[1:].split('.'))) >= _number(active)):
+                raise ValueError
         # A newer package may have retired an old rollback pin. Its absence
         # must not disable the still-pinned active release.
-        previous = pins.get(state['previous'])
+        previous = pins.get(prior)
         if state['platform'] != active.target or (previous and _number(previous) >= _number(active)):
             raise ValueError
-        return active, previous
+        return active, prior
     except FileNotFoundError:
         return None, None
     except VpnError:
         raise
     except (KeyError, ValueError, TypeError, RecursionError):
         raise VpnError('untrusted_version') from None
+
+
+def _state(root, pins):
+    active, prior = _selection(root, pins)
+    return active, pins.get(prior)
 
 
 @contextmanager
@@ -391,6 +405,90 @@ def status(data: Path) -> dict:
                 rollback_available=previous is not None)
 
 
+def _inventory_entry(code, pin=None, recommendation=None):
+    if recommendation is None:
+        recommendation = {
+            'not_installed': 'install_archive',
+            'unsupported_platform': 'check_platform',
+            'platform_mismatch': 'check_platform',
+            'invalid_manifest': 'review_package',
+            'untrusted_version': 'review_selection',
+            'changed_file': 'retry',
+            'no_previous': 'none',
+            'retired_version': 'none',
+            'not_checked': 'none',
+        }.get(code, 'review_storage')
+    return dict(version=pin.version if pin else None, verified=code == 'ok', code=code,
+                recommendation=recommendation)
+
+
+def _inspect_binary(root, pin, snapshots, recommendation):
+    path = root / pin.filename
+    try:
+        snapshots[path] = _destination(path)
+        if snapshots[path] is None:
+            return _inventory_entry('binary_missing', pin)
+        _binary(root, pin)
+    except FileNotFoundError:
+        raise VpnError('changed_file') from None
+    except VpnError as exc:
+        return _inventory_entry(exc.code, pin)
+    except OSError:
+        return _inventory_entry('storage_error', pin)
+    return _inventory_entry('ok', pin, recommendation)
+
+
+def inventory(data: Path) -> dict:
+    """Diagnose both selected files without locking, installing or running them."""
+    target = pinned = None
+    repair_available = rollback_available = False
+    try:
+        with _errors():
+            target = _target()
+            pins = _pins(target)
+            pinned = next(iter(pins))
+            root = _root(data)
+            original = root.lstat()
+            snapshots = {path: _destination(path) for path in (root / 'active.json', root / '.lock')}
+            selected, prior = _selection(root, pins, strict=True)
+            if selected is None:
+                raise VpnError('not_installed' if snapshots[root / 'active.json'] is None else 'changed_file')
+            active = _inspect_binary(root, selected, snapshots,
+                                     'keep' if selected.version == pinned else 'update_optional')
+            if prior in pins:
+                previous = _inspect_binary(root, pins[prior], snapshots, 'rollback')
+            else:
+                previous = _inventory_entry('retired_version' if prior else 'no_previous')
+
+            # Discard both verdicts if they no longer describe one selection.
+            try:
+                unchanged = os.path.samestat(original, _root(data).lstat())
+            except FileNotFoundError:
+                unchanged = False
+            if (not unchanged or any(_destination(path) != stamp for path, stamp in snapshots.items())
+                    or _pins(target) != pins):
+                raise VpnError('changed_file')
+
+            code = active['code']
+            if previous['code'] not in ('ok', 'binary_missing', 'binary_mismatch', 'no_previous', 'retired_version'):
+                code = previous['code']
+                active['recommendation'] = 'none'
+            elif code in ('ok', 'binary_missing', 'binary_mismatch'):
+                rollback_available = previous['verified']
+                repair_available = not active['verified']
+                if repair_available:
+                    active['recommendation'] = 'repair_archive'
+            elif previous['verified']:
+                previous['recommendation'] = 'none'
+    except VpnError as exc:
+        code = exc.code
+        active = _inventory_entry(code)
+        previous = _inventory_entry('not_checked')
+    return dict(ok=code == 'ok', code=code, platform=target, pinned_version=pinned,
+                active=active, previous=previous, repair_available=repair_available,
+                rollback_available=rollback_available)
+
+
 def install(data: Path, *, archive: Path | None = None, download: bool = False) -> dict:
     if type(download) is not bool or (archive is None) != download:
         raise VpnError('choose_archive_or_download')
@@ -473,11 +571,15 @@ def main(argv=None):
                         help='restore the selected release from a local archive without switching versions')
     action.add_argument('--download', action='store_true')
     action.add_argument('--status', action='store_true')
+    action.add_argument('--inventory', action='store_true',
+                        help='check the selected and rollback files and report offline recovery options')
     action.add_argument('--rollback', action='store_true')
     args = parser.parse_args(argv)
     try:
         if args.status:
             result = status(args.data)
+        elif args.inventory:
+            result = inventory(args.data)
         elif args.rollback:
             result = rollback(args.data)
         elif args.repair is not None:
