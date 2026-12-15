@@ -4160,7 +4160,15 @@ class App:
                 summary = f'CASE WHEN instr(lower(proxy), ?) THEN {summary} END'
                 params.insert(0, search)
         elif omit_samples:
-            summary = ("CASE WHEN length(CAST(payload AS BLOB)) >= 1024 "
+            needed = '1'
+            if country_first and len(criterion.include) <= 32:
+                # A shorter copy only helps a row Python decodes. Rows with a
+                # foreign endpoint country are nearly all definitive misses.
+                # Any row without the copy still decodes the full payload.
+                needed = ("coalesce(upper(CAST(json_extract(payload,'$.country') AS BLOB)) IN ("
+                          + ','.join('?' for _ in criterion.include) + '), 1)')
+                params[0:0] = sorted(criterion.include)
+            summary = (f"CASE WHEN length(CAST(payload AS BLOB)) >= 1024 AND {needed} "
                        "THEN CAST(json_remove(payload,'$.samples') AS BLOB) END")
         needs_attempts = plan['quick'] in http_outcomes.ATTEMPT_FILTERS
         sql = (f'SELECT CAST(payload AS BLOB), {summary}, {eligibility_sql}, proxy, locator, {projection} '
@@ -4181,12 +4189,15 @@ class App:
             # ambiguous keys to the full decoder. The single-character
             # check avoids a substring scan on ordinary unescaped JSON.
             try:
-                payload = raw.decode('utf-8') if raw is not None else None
+                # For a definitive country miss the bytes suffice. Still
+                # validate non-ASCII text before counting it as in scope.
                 if (country_first and projected and len(projected) == 2 and projected.isalpha()
                         and projected.upper() not in included_codes
                         and isinstance(proxy, str) and proxy.strip()
-                        and payload.count('"proxy"') == 1 and payload.count('"country"') == 1
-                        and ('\\' not in payload or '\\u' not in payload) and '\0' not in payload):
+                        and raw.count(b'"proxy"') == 1 and raw.count(b'"country"') == 1
+                        and (b'\\' not in raw or b'\\u' not in raw) and b'\0' not in raw):
+                    if not raw.isascii():
+                        raw.decode('utf-8')
                     if candidates is not None:
                         candidates.pop()
                         misses += 1
@@ -4194,6 +4205,7 @@ class App:
                         filter_stats['in_scope'] += 1
                         hidden['country'] += 1
                     continue
+                payload = raw.decode('utf-8') if raw is not None else None
                 if (search and projected and isinstance(proxy, str) and search not in proxy.lower()
                         and payload.count('"proxy"') == 1
                         and ('\\' not in payload or '\\u' not in payload) and '\0' not in payload):
