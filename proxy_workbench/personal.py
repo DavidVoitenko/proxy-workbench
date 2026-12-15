@@ -1,0 +1,602 @@
+"""The private list is a set of accesses, not a set of public endpoints.
+
+A session is entirely in memory. A persistent desk has a separate, local
+index with opaque vault handles. Neither is a public scan or public pool input.
+"""
+from __future__ import annotations
+
+import asyncio
+from collections import Counter
+from dataclasses import dataclass, field
+from datetime import date
+import hmac
+import json
+from pathlib import Path
+import re
+import secrets
+import sqlite3
+import threading
+import time
+
+from . import db, proxytool as engine, secrets as vaults
+
+
+MAX_ROWS = 1000
+MAX_INPUT = 2 * 1024 * 1024
+PREVIEW_SECONDS = 120
+PRIVATE_DB = 'personal.sqlite3'
+APP_ID = 0x50575052
+_FOUR_FIELDS = re.compile(r'(\[[^\]]+\]|[^:@/\s]+):([0-9]{1,5}):([^:@]+):(.+)')
+
+
+class PersonalError(Exception):
+    """Only fixed error codes may cross the local HTTP boundary."""
+
+    def __init__(self, code):
+        self.code = code
+        super().__init__(code)
+
+
+@dataclass(frozen=True)
+class Entry:
+    endpoint: vaults.Endpoint
+    username: str | None = field(repr=False)
+    password: str | None = field(repr=False)
+
+    @property
+    def key(self):
+        return self.endpoint.canonical, self.username
+
+
+def _credential(value, scheme, *, login=False):
+    if (not isinstance(value, str) or not value or any(ord(c) < 32 or ord(c) == 127 for c in value)
+            or len(value.encode('utf-8')) > (255 if scheme.startswith('socks') else 1024)
+            or (login and ':' in value)):
+        raise PersonalError('invalid_credentials')
+    return value
+
+
+def parse_entry(raw):
+    """Never include the input, even a truncated sample, in an exception."""
+    if len(raw) > 4096:
+        raise PersonalError('too_long')
+    if any(ord(c) < 32 for c in raw):
+        raise PersonalError('invalid_address')
+    match = _FOUR_FIELDS.fullmatch(raw)
+    if match:
+        host, port, user, password = match.groups()
+        bare = f'http://{host}:{port}'
+    else:
+        if raw.count('@') > 1 or re.search(r'%(?![0-9a-fA-F]{2})', raw):
+            raise PersonalError('invalid_credentials')
+        parts = vaults.split_userinfo(raw)
+        if not parts:
+            raise PersonalError('invalid_address')
+        bare, user, password = parts
+    if bare.partition(':')[0] not in ('http', 'https', 'socks5', 'socks5h'):
+        raise PersonalError('unsupported_scheme')
+    try:
+        endpoint = vaults.parse_endpoint(bare, normalizer=engine.normalize_custom)
+    except (ValueError, vaults.SecretError):
+        raise PersonalError('invalid_address') from None
+    if user is not None or password is not None:
+        if any('\ufffd' in (v or '') for v in (user, password)):
+            raise PersonalError('invalid_credentials')
+        _credential(user, endpoint.scheme, login=True)
+        _credential(password, endpoint.scheme)
+    return Entry(endpoint, user, password)
+
+
+def parse_list(text):
+    if not isinstance(text, str) or len(text.encode('utf-8')) > MAX_INPUT:
+        raise PersonalError('invalid_size')
+    unique, issues, duplicates = {}, [], 0
+    for line, raw in enumerate(text.lstrip('\ufeff').splitlines(), 1):
+        if line > MAX_ROWS:
+            raise PersonalError('too_many_rows')
+        raw = raw.strip()
+        if not raw or raw.startswith('#'):
+            continue
+        try:
+            item = parse_entry(raw)
+            prior = unique.get(item.key)
+            if prior is None:
+                unique[item.key] = item
+            elif prior.password != item.password:
+                raise PersonalError('conflicting_password')
+            else:
+                duplicates += 1
+        except PersonalError as exc:
+            issues.append(dict(line=line, code=exc.code))
+    entries = list(unique.values())
+    return entries, dict(valid=len(entries), authenticated=sum(item.username is not None for item in entries),
+                         rejected=len(issues), duplicates=duplicates, issues=issues[:50])
+
+
+def _system_vault():
+    """Never accept plaintext or fallback file backends as an OS vault."""
+    keyring = vaults._import_keyring()
+    if not keyring:
+        return None
+    try:
+        backend = keyring.get_keyring()
+        for candidate in getattr(backend, 'backends', [backend]):
+            if type(candidate).__module__ in ('keyring.backends.macOS', 'keyring.backends.Windows',
+                                              'keyring.backends.SecretService', 'keyring.backends.kwallet'):
+                if candidate.priority > 0:
+                    return vaults.OsVault(service='proxy-workbench.personal', keyring_module=candidate)
+    except Exception:
+        return None
+    return None
+
+
+def _connect(path):
+    if path != ':memory:':
+        if path.is_symlink():
+            raise PersonalError('invalid_storage')
+        if not path.exists():
+            path.touch(mode=0o600, exist_ok=True)
+    conn = sqlite3.connect(path, isolation_level=None, check_same_thread=False, timeout=3)
+    conn.row_factory = sqlite3.Row
+    try:
+        conn.execute('PRAGMA foreign_keys=ON')
+        version = conn.execute('PRAGMA user_version').fetchone()[0]
+        identity = conn.execute('PRAGMA application_id').fetchone()[0]
+        if version == 1 and identity == APP_ID:
+            return conn
+        if version or identity or conn.execute("SELECT 1 FROM sqlite_master WHERE type='table'").fetchone():
+            raise PersonalError('invalid_storage')
+        conn.execute('BEGIN IMMEDIATE')
+        conn.execute('CREATE TABLE endpoints(id TEXT PRIMARY KEY, canonical TEXT UNIQUE NOT NULL)')
+        db._m3(conn, None)
+        conn.execute('CREATE INDEX private_accesses ON accesses(endpoint_id)')
+        conn.execute('CREATE UNIQUE INDEX private_refs ON accesses(secret_ref) WHERE secret_ref IS NOT NULL')
+        conn.execute("""CREATE TABLE personal(
+            id TEXT PRIMARY KEY REFERENCES accesses(id), revision INTEGER NOT NULL,
+            provider TEXT NOT NULL, note TEXT NOT NULL, expires TEXT NOT NULL, limit_mb INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'unchecked', checked_at REAL, latency_ms REAL, country TEXT)""")
+        conn.execute(f'PRAGMA application_id={APP_ID}')
+        conn.execute('PRAGMA user_version=1')
+        conn.commit()
+        return conn
+    except BaseException:
+        conn.close()
+        raise
+
+
+def _meta(body):
+    values = []
+    for key, maximum in [('provider', 80), ('note', 500), ('expires', 10)]:
+        value = body.get(key, '')
+        if (not isinstance(value, str) or len(value) > maximum or any(ord(c) < 32 for c in value)
+                or vaults.split_userinfo(value) or '://' in value or _FOUR_FIELDS.fullmatch(value)):
+            raise PersonalError('invalid_metadata')
+        values.append(value.strip())
+    if values[2]:
+        try:
+            values[2] = date.fromisoformat(values[2]).isoformat()
+        except ValueError:
+            raise PersonalError('invalid_date') from None
+    limit = body.get('limit_mb', 0)
+    if type(limit) is not int or not 0 <= limit <= 10**12:
+        raise PersonalError('invalid_limit')
+    return (*values, limit)
+
+
+def _records(conn):
+    return conn.execute("""SELECT p.*, a.mode, a.endpoint_id, a.access_revision, e.canonical AS proxy
+                            FROM personal p JOIN accesses a ON a.id=p.id
+                            JOIN endpoints e ON e.id=a.endpoint_id
+                            ORDER BY a.created_at, p.id""")
+
+
+def _public(row, storage):
+    result = {k: row[k] for k in ('id', 'proxy', 'provider', 'note', 'expires', 'limit_mb', 'status',
+                                  'checked_at', 'latency_ms', 'country', 'revision')}
+    if db.endpoint_id(row['proxy']) != row['endpoint_id'] or engine.normalize_custom(row['proxy']) != row['proxy']:
+        raise PersonalError('invalid_record')
+    days = (date.fromisoformat(row['expires']) - date.today()).days if row['expires'] else None
+    result.update(auth=row['mode'] != vaults.MODE_NONE, storage=storage,
+                  expiring=days is not None and 0 <= days <= 3)
+    if result['status'] != 'delete_pending':
+        if row['access_revision'] != row['revision']:
+            result.update(status='unavailable', checked_at=None, latency_ms=None)
+        elif days is not None and days < 0:
+            result['status'] = 'expired'
+    return result
+
+
+class PersonalDesk:
+    def __init__(self, data, *, system_vault_factory=_system_vault):
+        self.path = Path(data) / PRIVATE_DB
+        self._factory = system_vault_factory
+        self._system = None
+        self._session = None
+        self._db = {}
+        self.lock = threading.RLock()
+        self.ticket = None
+        self.timer = None
+        self.worker = None
+        self.listener = None
+        self.stop = threading.Event()
+        self.progress = {}
+        self.closed = False
+
+    def _vault(self, storage):
+        if storage == 'session':
+            if self._session is None:
+                self._session = vaults.SessionVault()
+            return self._session
+        if storage != 'system':
+            raise PersonalError('select_storage')
+        if self._system is None:
+            self._system = self._factory()
+        return self._system
+
+    def _store(self, storage):
+        vault = self._vault(storage)
+        if vault is None:
+            raise PersonalError('vault_unavailable')
+        if storage not in self._db:
+            self._db[storage] = _connect(':memory:' if storage == 'session' else self.path)
+        return vaults.AccessStore(self._db[storage], vault)
+
+    def _forget(self):
+        if self.timer is not None:
+            self.timer.cancel()
+        self.timer = self.ticket = None
+
+    def _expire(self, ticket):
+        with self.lock:
+            if self.ticket and self.ticket[0] == ticket:
+                self._forget()
+
+    def preview(self, body):
+        self._forget()
+        entries, result = parse_list(body.get('text'))
+        ticket = secrets.token_urlsafe(32)
+        if entries:
+            self.ticket = (ticket, time.monotonic() + PREVIEW_SECONDS, entries)
+            self.timer = threading.Timer(PREVIEW_SECONDS, self._expire, args=(ticket,))
+            self.timer.daemon = True
+            self.timer.start()
+        return dict(result, ticket=ticket if entries else None, system_available=self._vault('system') is not None)
+
+    def add(self, body):
+        token = body.get('ticket')
+        if (not self.ticket or not isinstance(token, str) or not token.isascii()
+                or not hmac.compare_digest(token, self.ticket[0]) or time.monotonic() >= self.ticket[1]):
+            raise PersonalError('preview_expired')
+        meta = _meta(body)
+        store = self._store(body.get('storage'))
+        entries = self.ticket[2]
+        self._forget()
+        conn = store.conn
+        store = vaults.AccessStore(conn, store.vault, commit=False)
+        added = skipped = 0
+        staged = []
+        existing = {}
+        try:
+            conn.execute('BEGIN IMMEDIATE')
+            for item in entries:
+                endpoint = db.upsert_endpoint(conn, item.endpoint.canonical)
+                # The input is already unique. Read each existing account only
+                # once, even for hundreds of logins on one provider endpoint.
+                if endpoint not in existing:
+                    existing[endpoint] = {
+                        store.vault.get(a.secret_ref).username if a.secret_ref else None
+                        for a in store.list_for_endpoint(endpoint)
+                    }
+                if item.username in existing[endpoint]:
+                    skipped += 1
+                    continue
+                access = store.create(endpoint, item.endpoint.scheme, username=item.username, password=item.password)
+                if access.secret_ref:
+                    staged.append(access.secret_ref)
+                conn.execute('INSERT INTO personal(id,revision,provider,note,expires,limit_mb) VALUES(?,?,?,?,?,?)',
+                             (access.id, access.access_revision, *meta))
+                added += 1
+            store.finish_pending()
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            # A ready transition can fail halfway through a batch. Include
+            # references already removed from AccessStore's pending list.
+            for ref in staged:
+                try:
+                    store.vault.delete(ref)
+                except vaults.SecretError:
+                    continue
+            raise
+        return dict(self.listing(), added=added, skipped=skipped)
+
+    def _items(self):
+        for storage in ('session', 'system'):
+            if storage == 'system' and storage not in self._db and self.path.exists():
+                self._db[storage] = _connect(self.path)
+            if storage in self._db:
+                for row in _records(self._db[storage]):
+                    yield _public(row, storage)
+
+    def listing(self):
+        items = list(self._items())
+        status = Counter(item['status'] for item in items)
+        return dict(items=items, system_available=self._vault('system') is not None,
+                    summary=dict(total=len(items), passed=status['passed'],
+                                 errors=len(items) - status['passed'] - status['unchecked'],
+                                 expiring=sum(i['expiring'] for i in items)),
+                    running=self.running, progress=dict(self.progress),
+                    listener=self.listener.info() if self.listener else None)
+
+    @property
+    def running(self):
+        return self.worker is not None and self.worker.is_alive()
+
+    def _selected(self, body):
+        ids = body.get('ids')
+        if not isinstance(ids, list) or not ids or any(type(i) is not str for i in ids):
+            raise PersonalError('invalid_selection')
+        records = {row['id']: row for row in self._items()}
+        if len(set(ids)) != len(ids) or any(i not in records for i in ids):
+            raise PersonalError('invalid_selection')
+        return [records[i] for i in ids]
+
+    @staticmethod
+    def _access(store, item, *, deleting=False):
+        access = store.require(item['id'])
+        if ((item['status'] == 'delete_pending' and not deleting) or access.endpoint_id != db.endpoint_id(item['proxy'])
+                or access.access_revision != item['revision']):
+            raise PersonalError('invalid_record')
+        vaults.check_mode_scheme(access.mode, item['proxy'].partition(':')[0])
+        if ((access.secret_ref is None) != (access.mode == vaults.MODE_NONE)
+                or (access.secret_ref is not None and not re.fullmatch('sec_[0-9a-f]{32}', access.secret_ref))):
+            raise PersonalError('invalid_record')
+        return access
+
+    def update(self, items, body):
+        meta = _meta(body)
+        for item in items:
+            conn = self._store(item['storage']).conn
+            conn.execute('UPDATE personal SET provider=?,note=?,expires=?,limit_mb=? WHERE id=?', (*meta, item['id']))
+        return self.listing()
+
+    def rotate(self, items, body):
+        if not all(item['auth'] for item in items):
+            raise PersonalError('invalid_selection')
+        for item in items:
+            _credential(body.get('password'), item['proxy'].partition(':')[0])
+        changed, failed = [], []
+        for item in items:
+            try:
+                store = self._store(item['storage'])
+                access = self._access(store, item)
+                new = store.rotate(access.id, password=body['password'], expect_revision=item['revision'])
+                store.conn.execute("UPDATE personal SET revision=?,status='unchecked',checked_at=NULL,"
+                                   "latency_ms=NULL,country=NULL WHERE id=?", (new.access_revision, item['id']))
+                changed.append(item['id'])
+            except (PersonalError, vaults.SecretError, sqlite3.Error):
+                failed.append(item['id'])
+        return dict(self.listing(), changed=changed, failed=failed)
+
+    def delete(self, items):
+        failed = []
+        for item in items:
+            try:
+                store = self._store(item['storage'])
+                access = self._access(store, item, deleting=True)
+            except (PersonalError, vaults.SecretError):
+                failed.append(item['id'])
+                continue
+            conn = store.conn
+            conn.execute("UPDATE personal SET status='delete_pending',checked_at=NULL,latency_ms=NULL WHERE id=?",
+                         (access.id,))
+            if access.secret_ref:
+                try:
+                    if store.vault.state(access.secret_ref) is not None and not store.vault.delete(access.secret_ref):
+                        failed.append(access.id)
+                        continue
+                except vaults.SecretError:
+                    failed.append(access.id)
+                    continue
+            with conn:
+                conn.execute('BEGIN IMMEDIATE')
+                conn.execute('DELETE FROM personal WHERE id=?', (access.id,))
+                conn.execute('DELETE FROM accesses WHERE id=?', (access.id,))
+                conn.execute('DELETE FROM endpoints WHERE id=? AND NOT EXISTS (SELECT 1 FROM accesses WHERE endpoint_id=?)',
+                             (access.endpoint_id, access.endpoint_id))
+        return dict(self.listing(), failed=failed)
+
+    def export(self, items, body):
+        fmt = body.get('format', 'txt')
+        if fmt not in ('txt', 'clash', 'sing-box'):
+            raise PersonalError('invalid_format')
+        include = body.get('include_credentials', False)
+        if type(include) is not bool or (include and body.get('confirm') is not True):
+            raise PersonalError('confirmation_required')
+        data = []
+        for item in items:
+            if item['status'] in ('expired', 'delete_pending'):
+                continue
+            endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
+            if fmt == 'txt' and not (include and item['auth']):
+                data.append(endpoint.canonical)
+                continue
+            name = 'personal-' + item['id'][-12:]
+            socks = endpoint.scheme.startswith('socks')
+            if fmt == 'clash':
+                record = dict(name=name, type='socks5' if socks else 'http', server=endpoint.host, port=endpoint.port)
+                if endpoint.scheme == 'https':
+                    record['tls'] = True
+            elif fmt == 'sing-box':
+                record = dict(tag=name, type='socks' if socks else 'http', server=endpoint.host,
+                              server_port=endpoint.port)
+                if socks:
+                    record['version'] = '5'
+                if endpoint.scheme == 'https':
+                    record['tls'] = dict(enabled=True, server_name=endpoint.host)
+            if include and item['auth']:
+                store = self._store(item['storage'])
+                access = self._access(store, item)
+                with store.resolve(access.id, access_revision=access.access_revision) as resolved:
+                    if fmt == 'txt':
+                        data.append(endpoint.url(resolved))
+                        continue
+                    record.update(username=resolved.username, password=resolved.password)
+            data.append(record)
+        if fmt == 'txt':
+            content = ''.join(line + '\n' for line in data)
+        else:
+            # JSON is a valid YAML document. Never interpolate unchecked
+            # credentials into a YAML scalar.
+            content = json.dumps({'proxies' if fmt == 'clash' else 'outbounds': data},
+                                 ensure_ascii=False, indent=2) + '\n'
+        suffix = {'txt': 'txt', 'clash': 'yaml', 'sing-box': 'json'}[fmt]
+        return dict(content=content, filename=f'my-proxies.{suffix}', skipped=len(items) - len(data))
+
+    def start(self, items, body):
+        from . import personal_check
+        try:
+            config = personal_check.check_config(body.get('target'))
+        except (ValueError, TypeError, KeyError):
+            raise PersonalError('invalid_target') from None
+        rules = engine.load_local_denylist(self.path.parent)
+        engine._require_readable_denylist(rules)
+        if any(item['status'] in ('expired', 'delete_pending') for item in items):
+            raise PersonalError('invalid_selection')
+        self.stop.clear()
+        self.progress = dict(checked=0, total=len(items))
+        self.worker = threading.Thread(target=self._worker, args=(items, config, rules), daemon=True,
+                                       name='personal-check')
+        self.worker.start()
+        return dict(started=True)
+
+    def _worker(self, items, config, rules):
+        try:
+            asyncio.run(self._check(items, config, rules))
+        except Exception:
+            # Never carry a raw transport exception out of this thread.
+            with self.lock:
+                self.progress['error'] = 'unavailable'
+
+    async def _check(self, items, config, rules):
+        from . import personal_check
+        limiter = engine._CheckRun(10, config)
+        queue = iter(items)
+
+        async def consume():
+            while not self.stop.is_set() and not limiter.backoff:
+                item = next(queue, None)
+                if not item:
+                    return
+                try:
+                    with self.lock:
+                        if self.closed:
+                            return
+                        store = self._store(item['storage'])
+                        access = self._access(store, item)
+                    endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
+                    status, latency = await personal_check.check_one(store, access, endpoint, config, limiter, rules)
+                except (PersonalError, vaults.SecretError):
+                    status, latency = 'vault_locked', None
+                with self.lock:
+                    if self.closed or self.stop.is_set():
+                        return
+                    if status in ('target_unavailable', 'network_down'):
+                        self.progress['error'] = status
+                        if limiter.backoff:
+                            return
+                    dbconn = self._db[item['storage']]
+                    dbconn.execute('UPDATE personal SET checked_at=?,latency_ms=?,status=? WHERE id=? AND revision=?',
+                                   (time.time(), latency, status, item['id'], item['revision']))
+                    self.progress['checked'] += 1
+
+        async with asyncio.TaskGroup() as group:
+            workers = [group.create_task(consume()) for _ in range(min(8, len(items)))]
+            while workers:
+                if self.stop.is_set():
+                    for task in workers:
+                        task.cancel()
+                    break
+                _, workers = await asyncio.wait(workers, timeout=.1)
+
+    def _open_listener(self, items, body):
+        from .personal_gateway import PersonalListener
+        if self.listener or len(items) != 1 or body.get('confirm') is not True:
+            raise PersonalError('confirmation_required')
+        item = items[0]
+        if not item['auth'] or item['status'] != 'passed':
+            raise PersonalError('check_first')
+        store = self._store(item['storage'])
+        access = self._access(store, item)
+        endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
+        rules = engine.load_local_denylist(self.path.parent)
+        if rules.error or rules.match(endpoint.canonical):
+            raise PersonalError('blocked')
+        with store.resolve(access.id, access_revision=item['revision']):
+            self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'])
+        return self.listing()
+
+    def _close_listener(self):
+        if self.listener:
+            self.listener.close()
+            if self.listener.thread.is_alive():
+                raise PersonalError('busy')
+            self.listener = None
+
+    def handle(self, action, body):
+        if type(body) is not dict:
+            raise PersonalError('invalid_request')
+        with self.lock:
+            if self.closed:
+                raise PersonalError('unavailable')
+            if action == 'list':
+                return self.listing()
+            if action == 'preview':
+                return self.preview(body)
+            if action == 'discard':
+                if self.ticket and body.get('ticket') == self.ticket[0]:
+                    self._forget()
+                return {}
+            if action == 'stop':
+                self.stop.set()
+                return {}
+            if action == 'disconnect':
+                self._close_listener()
+                return self.listing()
+            if self.running:
+                raise PersonalError('busy')
+            if action == 'import':
+                return self.add(body)
+            items = self._selected(body)
+            if action == 'connect':
+                return self._open_listener(items, body)
+            if (self.listener and action in ('rotate', 'update', 'delete', 'check')
+                    and any(item['id'] == self.listener.access_id for item in items)):
+                raise PersonalError('disconnect_first')
+            if action == 'rotate':
+                return self.rotate(items, body)
+            if action == 'delete':
+                return self.delete(items)
+            if action == 'update':
+                return self.update(items, body)
+            if action == 'check':
+                return self.start(items, body)
+            if action == 'export':
+                return self.export(items, body)
+            raise PersonalError('invalid_request')
+
+    def close(self):
+        with self.lock:
+            self.closed = True
+            self._forget()
+            self.stop.set()
+            worker = self.worker
+            self._close_listener()
+        if worker and worker.is_alive():
+            worker.join(timeout=3)
+        with self.lock:
+            for conn in self._db.values():
+                conn.close()
+            self._db.clear()
+            if self._session:
+                self._session.close()

@@ -51,6 +51,7 @@ from typing import Any, Iterable, Mapping
 from urllib.parse import parse_qs, urlsplit
 
 from .branding import PRODUCT_NAME, PRODUCT_VERSION
+from .auth_backoff import AuthBackoff
 from .local_network import LocalHTTPServer
 from .i18n import tr
 from . import apikeys
@@ -195,6 +196,12 @@ class ApiError(Exception):
         if self.details:
             error['details'] = self.details
         return {'error': error}
+
+
+class _LoginPaused(ApiError):
+    def __init__(self, retry):
+        super().__init__('E_AUTH_RATE_LIMITED', status=429, retry_after=retry,
+                         message=tr('Слишком много неудачных попыток входа.', 'Too many failed sign-in attempts.'))
 
 
 def field_error(name, detail, *, code='E_VALIDATION_FIELD', action=None):
@@ -1923,6 +1930,7 @@ class ApiV1:
         self.service = service
         self.keys = keys
         self.rate = RateLimiter(self.clock)
+        self.auth_backoff = AuthBackoff('API', clock=clock or time.monotonic)
         self.slots = ConcurrencyLimiter(self.config.max_concurrency)
         self.key_quota = KeyQuota(self.clock)
         self.idempotency = IdempotencyStore(self.config.idempotency_ttl_s,
@@ -1941,10 +1949,24 @@ class ApiV1:
         except ApiError as exc:
             if exc.status in (401, 403, 429):
                 self.stats['denied'] += 1
-                self._audit_denial(request, exc)
+                # The start of a cooldown is logged once. Rejected traffic
+                # must not trigger another verification or a database write.
+                if not isinstance(exc, _LoginPaused):
+                    self._audit_denial(request, exc)
             if exc.code == 'E_AUTH_RATE_LIMITED':
                 self.stats['rate_limited'] += 1
             return self._error(request, exc)
+
+    def blocked_upload(self, handler):
+        """Reject a blocked sender before buffering a potentially large request body."""
+        peer = handler.client_address[0]
+        retry = self.auth_backoff.retry_after(peer)
+        if retry:
+            self.stats['requests'] += 1
+            self.stats['denied'] += 1
+            self.stats['rate_limited'] += 1
+            request = Request(handler.command, handler.path, headers=dict(handler.headers), client_host=peer)
+            return self._error(request, _LoginPaused(retry))
 
     def _check_config(self):
         """A network bind the Host check cannot serve is refused at construction."""
@@ -2007,6 +2029,9 @@ class ApiV1:
                     length = 0
                 # an oversized body is refused without being buffered in full
                 capped = min(length, api.config.max_body_bytes + 1)
+                if capped and (blocked := api.blocked_upload(self)):
+                    self.close_connection = True
+                    return self._send(blocked, head_only=method == 'HEAD')
                 body = self.rfile.read(capped) if capped else b''
                 if length > capped:
                     self.close_connection = True
@@ -2080,7 +2105,16 @@ class ApiV1:
                            details={'max_body_bytes': self.config.max_body_bytes,
                                     'body_bytes': len(request.body)},
                            action=tr('разбейте запрос на части', 'split the request'))
-        principal, legacy_used = self._authenticate(request, route)
+        with self.auth_backoff.verification(request.client_host):
+            retry = self.auth_backoff.retry_after(request.client_host)
+            if retry:
+                raise _LoginPaused(retry)
+            try:
+                principal, legacy_used = self._authenticate(request, route)
+            except ApiError as exc:
+                if exc.status == 401:
+                    self.auth_backoff.failed(request.client_host)
+                raise
         if legacy_used:
             self.legacy_deprecations += 1
         self._rate_check(principal, request, route)
@@ -2661,8 +2695,9 @@ class ApiV1:
         if route is None:
             return
         principal = None
-        secret = self._presented_secret(request, route)
-        if secret:
+        # A failed credential or rejected Host/Origin has no authenticated
+        # principal. Never repeat an expensive password check for the audit.
+        if exc.status != 401 and exc.code != 'E_AUTH_ORIGIN' and (secret := self._presented_secret(request, route)):
             try:
                 principal = self.keys.verify(secret)
             except Exception:

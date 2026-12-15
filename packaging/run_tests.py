@@ -10,6 +10,7 @@ from types import FunctionType, SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tests.offline_guard import offline_network
 
 
 @contextmanager
@@ -42,6 +43,23 @@ def windows_self_pipe():
 
 
 class ImmediateResult(unittest.TextTestResult):
+    violations = None
+
+    def startTest(self, test):
+        if self.violations is not None:
+            self.violations.start(test)
+        super().startTest(test)
+
+    def stopTestRun(self):
+        super().stopTestRun()
+        if self.violations is not None:
+            self.violations.collect_children()
+        if self.violations:
+            # A broad exception handler in application code must not make
+            # accidental network access look like a passing offline test.
+            self.failures.append((unittest.FunctionTestCase(offline_network),
+                                  'Forbidden external operations: ' + ', '.join(self.violations)))
+
     def addError(self, test, err):
         super().addError(test, err)
         self._report_now(test, err)
@@ -64,6 +82,13 @@ class ImmediateResult(unittest.TextTestResult):
 
 class ImmediateRunner(unittest.TextTestRunner):
     resultclass = ImmediateResult
+
+    def _makeResult(self):
+        result = super()._makeResult()
+        result.violations = self.violations
+        return result
+
+    violations = None
 
 
 def shard_suite(suite, shard_index=0, shard_count=1):
@@ -96,15 +121,20 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.shard_count < 1 or not 0 <= args.shard_index < args.shard_count:
         parser.error('shard-count must be positive and 0 <= shard-index < shard-count')
-    suite = unittest.defaultTestLoader.discover('tests')
-    total = suite.countTestCases()
-    suite = shard_suite(suite, args.shard_index, args.shard_count)
-    if args.shard_count > 1:
-        print(f'Running shard {args.shard_index + 1}/{args.shard_count}: '
-              f'{suite.countTestCases()} of {total} tests', flush=True)
-    with windows_self_pipe() if sys.platform == 'win32' else nullcontext():
-        result = ImmediateRunner(verbosity=2).run(suite)
-    return 0 if result.wasSuccessful() else 1
+    with offline_network() as violations:
+        suite = unittest.defaultTestLoader.discover('tests')
+        total = suite.countTestCases()
+        suite = shard_suite(suite, args.shard_index, args.shard_count)
+        if not suite.countTestCases():
+            parser.error('No tests selected. Check the working directory and shard settings.')
+        if args.shard_count > 1:
+            print(f'Running shard {args.shard_index + 1}/{args.shard_count}: '
+                  f'{suite.countTestCases()} of {total} tests', flush=True)
+        with windows_self_pipe() if sys.platform == 'win32' else nullcontext():
+            runner = ImmediateRunner(verbosity=2)
+            runner.violations = violations
+            result = runner.run(suite)
+    return 0 if result.wasSuccessful() and not violations else 1
 
 
 if __name__ == '__main__':

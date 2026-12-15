@@ -26,13 +26,14 @@ import platform
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from proxy_workbench import desktop
-from release_manifest import build_manifest, write_manifest
+from release_manifest import ProvenanceError, build_manifest, write_manifest
 from verify_delivery import CheckError, child_environment, verify_service_catalog, wait_for_gui_page
 import tray_helper
 
@@ -83,7 +84,7 @@ def build_tray_helper(root):
     return tray_helper.build(Path(root) / 'build' / 'tray')
 
 
-def build_app(root, dist, *, arch, pyinstaller=None):
+def build_app(root, dist, *, arch, pyinstaller=None, identity=None):
     """Run PyInstaller for one architecture and return the produced .app."""
     if arch not in SUPPORTED_ARCHES:
         raise BuildError(
@@ -96,7 +97,8 @@ def build_app(root, dist, *, arch, pyinstaller=None):
     command = [*pyinstaller_command(pyinstaller), '--noconfirm', '--clean',
                '--distpath', str(dist), '--workpath', str(Path(root) / 'build' / f'pyinstaller-{arch}'),
                str(Path(root) / 'packaging' / 'proxy-workbench-macos.spec')]
-    env = dict(os.environ, ARCHFLAGS=f'-arch {arch}', PROXY_WORKBENCH_BUILD_ARCH=arch)
+    env = dict(os.environ, ARCHFLAGS=f'-arch {arch}', PROXY_WORKBENCH_BUILD_ARCH=arch,
+               PROXY_WORKBENCH_BUILD_IDENTITY=identity or '')
     run(command, cwd=root, env=env)
     bundle = app_bundle(dist)
     if not bundle_executable(bundle).is_file():
@@ -104,45 +106,50 @@ def build_app(root, dist, *, arch, pyinstaller=None):
     return bundle
 
 
-def sign_app(bundle, identity):
-    """Sign the bundle with a hardened runtime and a secure timestamp."""
-    # --deep reaches the menu bar helper as well: it is a Mach-O executable
-    # inside the bundle, and a bundle whose nested code is unsigned does not
-    # pass codesign --verify.
-    run(['codesign', '--force', '--deep', '--options', 'runtime', '--timestamp',
-         '--sign', identity, str(bundle)])
-    run(['codesign', '--verify', '--strict', '--verbose=2', str(bundle)])
-    info = desktop.signature_of(bundle)
-    if not info.signed:
-        raise BuildError(f'codesign did not produce a verifiable signature: {info.reason}')
+def require_signature(path, identity):
+    info = desktop.signature_of(path, platform='darwin')
+    if not info.signed or info.authority != identity:
+        raise BuildError(f'{path.name}: expected a verified signature by the selected Developer ID.')
     return info
 
 
-def notarize(bundle, dmg=None, profile=None):
-    """Submit the bundle to Apple and staple the ticket."""
-    submit = ['xcrun', 'notarytool', 'submit', str(bundle or dmg), '--wait']
-    if profile:
-        submit += ['--keychain-profile', profile]
-    run(submit)
-    if bundle:
-        run(['xcrun', 'stapler', 'staple', str(bundle)])
-        run(['xcrun', 'stapler', 'validate', str(bundle)])
+def sign_app(bundle, identity):
+    """PyInstaller signs nested libraries. Sign the bundled Swift tool before the outer bundle."""
+    helper = tray_helper.in_bundle(bundle)
+    if not helper:
+        raise BuildError('The menu bar helper is missing.')
+    for target in (helper, bundle):
+        run(['codesign', '--force', '--options', 'runtime', '--timestamp', '--sign', identity, target])
+    return require_signature(bundle, identity)
+
+
+def notarize(target, profile):
+    """Only an accepted submission and a validated ticket complete notarization."""
+    if not profile:
+        raise BuildError('A saved notarytool profile is required.')
+    with tempfile.TemporaryDirectory() as temporary:
+        upload = make_zip(target, Path(temporary) / 'submission.zip') if target.suffix == '.app' else target
+        done = run(['xcrun', 'notarytool', 'submit', upload, '--keychain-profile', profile,
+                    '--wait', '--output-format', 'json'], capture_output=True, text=True)
+        try:
+            result = json.loads(done.stdout)
+        except (ValueError, TypeError):
+            raise BuildError('Unable to read the notary service response.') from None
+        if not isinstance(result, dict) or result.get('status') != 'Accepted' or not result.get('id'):
+            raise BuildError('Apple did not accept the notarization submission.')
+    run(['xcrun', 'stapler', 'staple', target])
+    run(['xcrun', 'stapler', 'validate', target])
     return True
 
 
 def make_dmg(bundle, out, *, volume_name=APP_NAME):
     """A read/write compressed disk image holding the .app and an Applications link."""
-    staging = Path(out).with_suffix('')
-    if staging.exists():
-        shutil.rmtree(staging)
-    staging.mkdir(parents=True)
-    target = staging / f'{bundle.name}'
-    shutil.copytree(bundle, target, symlinks=True)
-    link = staging / 'Applications'
-    link.symlink_to('/Applications')
-    run(['hdiutil', 'create', '-volname', volume_name, '-srcfolder', str(staging),
-         '-ov', '-format', 'UDZO', str(out)])
-    shutil.rmtree(staging, ignore_errors=True)
+    with tempfile.TemporaryDirectory() as temporary:
+        staging = Path(temporary)
+        run(['ditto', bundle, staging / bundle.name])
+        (staging / 'Applications').symlink_to('/Applications')
+        run(['hdiutil', 'create', '-volname', volume_name, '-srcfolder', staging,
+             '-ov', '-format', 'UDZO', out])
     return Path(out)
 
 
@@ -154,14 +161,9 @@ def make_zip(bundle, out):
     than borrowing the container's empty answer.
     """
     out = Path(out)
-    staging = Path(out).with_suffix('')
-    if staging.exists():
-        shutil.rmtree(staging)
-    staging.mkdir(parents=True)
-    shutil.copytree(bundle, staging / bundle.name, symlinks=True)
-    archive = shutil.make_archive(str(out.with_suffix('')), 'zip', root_dir=staging)
-    shutil.rmtree(staging, ignore_errors=True)
-    return Path(archive)
+    # Preserve symlinks, executable permissions and the stapled ticket.
+    run(['ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', bundle, out])
+    return out
 
 
 def make_executable(bundle, name):
@@ -420,7 +422,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--arch', default=platform.machine().lower(), choices=list(SUPPORTED_ARCHES))
     parser.add_argument('--dist', default=str(root / 'dist'))
-    parser.add_argument('--sign', action='store_true', help='sign with the identity found in the keychain')
+    parser.add_argument('--sign', action=argparse.BooleanOptionalAction, default=False,
+                        help='sign with a valid Developer ID Application identity')
     parser.add_argument('--notarize', action='store_true', help='submit to Apple notary service')
     parser.add_argument('--no-dmg', action='store_true')
     parser.add_argument('--channel', default='stable')
@@ -433,17 +436,18 @@ def main(argv=None):
     dist = Path(args.dist)
 
     from proxy_workbench.branding import PRODUCT_VERSION
-    signing = desktop.signing_status()
-    notarization = desktop.notarization_status()
-    report = dict(version=PRODUCT_VERSION, arch=args.arch, signing=signing.as_dict(),
-                  notarization=notarization.as_dict())
-    print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
-    if args.sign and not signing.available:
-        print(f'refusing to build a signed release: {signing.reason}', file=sys.stderr)
+    if args.notarize and not args.sign:
+        print('--notarize requires --sign', file=sys.stderr)
         return 3
+    signing = desktop.signing_status() if args.sign else None
+    if args.sign and (not signing.available or not signing.identity.startswith('Developer ID Application: ')):
+        print(f'refusing to build without a valid Developer ID Application: {signing.reason}', file=sys.stderr)
+        return 3
+    notarization = desktop.notarization_status() if args.notarize else None
     if args.notarize and not notarization.available:
         print(f'refusing to build a notarized release: {notarization.reason}', file=sys.stderr)
         return 3
+    identity = signing.identity if signing else None
 
     tray_helper_path, tray_reason = (None, 'not built')
     if sys.platform == 'darwin':
@@ -452,24 +456,36 @@ def main(argv=None):
                      ensure_ascii=False), flush=True)
 
     try:
-        bundle = build_app(root, dist, arch=args.arch, pyinstaller=args.pyinstaller)
+        bundle = build_app(root, dist, arch=args.arch, pyinstaller=args.pyinstaller, identity=identity)
         helper, fixed = make_executable(bundle, desktop.TRAY_HELPER_NAME)
         verify_bundle(bundle)
-        launch = None if args.no_verify else verify_launch(bundle, want_tray=not args.no_tray)
         if args.sign:
-            sign_app(bundle, signing.identity)
-        if args.notarize:
-            notarize(bundle, profile=notarization.profile or None)
-        bundle_signature = desktop.signature_of(bundle)
+            sign_app(bundle, identity)
+        launch = None if args.no_verify else verify_launch(bundle, want_tray=not args.no_tray)
+        notarized = args.notarize and notarize(bundle, notarization.profile)
+        bundle_signature = require_signature(bundle, identity) if args.sign else desktop.signature_of(bundle)
+        if not args.sign and bundle_signature.signed:
+            raise BuildError('Unexpected publisher signature on an unsigned build.')
         artifacts = [make_zip(bundle, dist / f'proxy-workbench-{PRODUCT_VERSION}-macos-{args.arch}.zip')]
         if not args.no_dmg:
-            artifacts.append(make_dmg(bundle, dist / f'proxy-workbench-{PRODUCT_VERSION}-macos-{args.arch}.dmg'))
-    except BuildError as exc:
+            dmg = make_dmg(bundle, dist / f'proxy-workbench-{PRODUCT_VERSION}-macos-{args.arch}.dmg')
+            if args.sign:
+                run(['codesign', '--force', '--timestamp', '--sign', identity, dmg])
+                require_signature(dmg, identity)
+            if args.notarize:
+                notarize(dmg, notarization.profile)
+            artifacts.append(dmg)
+        manifest = build_manifest(artifacts, version=PRODUCT_VERSION, channel=args.channel,
+                                  notes_url=args.notes_url, platform='darwin')
+        if not args.no_dmg:
+            disk = manifest['artifacts'][-1]
+            if disk['signature']['signed'] != args.sign or (args.sign and disk['signature']['authority'] != identity):
+                raise BuildError('The final disk image signature does not match the requested signing mode.')
+            disk['notarized'] = notarized
+    except (BuildError, OSError, ProvenanceError) as exc:
         print(f'build failed: {exc}', file=sys.stderr)
         return 2
 
-    manifest = build_manifest(artifacts, version=PRODUCT_VERSION, channel=args.channel,
-                              notes_url=args.notes_url, platform='darwin')
     manifest['arch'] = args.arch
     manifest['built_at'] = time.time()
     manifest['verified'] = dict(bundle_structure=True, launched=bool(launch), detail=launch)
@@ -486,8 +502,7 @@ def main(argv=None):
             'сборка выполнена с --no-tray: меню-бар при запуске не проверялся',
             'the build ran with --no-tray: the menu bar was not checked at launch')
     manifest['bundle'] = dict(name=bundle.name, signature=bundle_signature.as_dict(),
-                              notarized=bool(args.notarize and notarization.available),
-                              notarization=notarization.as_dict())
+                              notarized=notarized)
     path = write_manifest(dist / f'proxy-workbench-{PRODUCT_VERSION}-macos-{args.arch}.manifest.json', manifest)
     print(f'manifest: {path}')
     print(f"  {bundle.name}: signed={bundle_signature.signed} ({bundle_signature.reason})"

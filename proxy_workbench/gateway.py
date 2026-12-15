@@ -38,6 +38,7 @@ import hmac
 import inspect
 import ipaddress
 import json
+import logging
 import random
 import re
 import secrets
@@ -51,6 +52,7 @@ from pathlib import Path
 
 from . import geoip, reputation, secrets as secretstore, socks4, tls
 from .api import Exports, is_loopback, select
+from .auth_backoff import AuthBackoff
 from .i18n import tr
 
 DEFAULT_HOST = '127.0.0.1'
@@ -68,6 +70,8 @@ REVOKE_POLICIES = ('keep', 'close')
 MAX_HEAD = 64 * 1024
 SESSION = re.compile(r'[A-Za-z0-9_]{1,64}')
 HOP_HEADERS = {b'proxy-authorization', b'proxy-connection', b'connection', b'keep-alive'}
+SENSITIVE_HEADERS = {b'cookie', b'authorization'}
+BODY_HEADERS = {b'content-length', b'transfer-encoding'}
 #: A client request may name a listener binding with ``pool-<id>`` in its user
 #: name.  Every other client option only narrows the bound scope.
 POOL_OPTION = re.compile(r'[A-Za-z0-9._-]{1,64}')
@@ -1019,7 +1023,7 @@ def authorization_header(credentials):
     return 'Proxy-Authorization: %s' % value if value else ''
 
 
-async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, credentials=None):
+async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, credentials=None, *, connect_address=None):
     """A stream to host:port through `proxy`, after the proxy's own handshake.
 
     With ``forward`` an HTTP proxy gets the plain request itself instead of a
@@ -1042,12 +1046,15 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
         raise UpstreamError('UNSUPPORTED')
     proxy_host, _, proxy_port = address.rpartition(':')
     proxy_host = proxy_host.strip('[]')
+    # A caller that checked DNS pins the vetted IP. Preserve the hostname
+    # for the upstream TLS certificate, including when using an IPv6 address.
+    connect_host = proxy_host if connect_address is None else str(ipaddress.ip_address(connect_address))
     if scheme == 'https':
         context = ssl_context or tls.default_context()
-        reader, writer = await asyncio.open_connection(proxy_host, int(proxy_port), limit=MAX_HEAD,
+        reader, writer = await asyncio.open_connection(connect_host, int(proxy_port), limit=MAX_HEAD,
                                                        ssl=context, server_hostname=proxy_host)
     else:
-        reader, writer = await asyncio.open_connection(proxy_host, int(proxy_port), limit=MAX_HEAD)
+        reader, writer = await asyncio.open_connection(connect_host, int(proxy_port), limit=MAX_HEAD)
     try:
         if scheme in ('http', 'https') and forward:
             pass
@@ -1187,6 +1194,79 @@ async def pipe(reader, writer, idle, on_bytes=None, state=None):
     return total
 
 
+def _http_field(line):
+    """Reject ambiguous boundaries, including folded fields and bare newlines."""
+    name, separator, value = line.partition(b':')
+    if (not separator or not re.fullmatch(rb"[!#$%&'*+.^_\x60|~0-9A-Za-z-]+", name)
+            or re.search(rb'[\x00-\x08\x0a-\x1f\x7f]', value)):
+        raise ValueError('invalid HTTP field')
+    return name.lower(), value.strip(b' \t')
+
+
+def _forward_fields(fields, credentials):
+    protected = not getattr(credentials, 'authenticated', False)
+    stripped = False
+    for name, line in fields:
+        if name in HOP_HEADERS:
+            continue
+        if protected and name in SENSITIVE_HEADERS:
+            stripped = True
+            continue
+        yield line
+    if stripped:
+        logging.getLogger(__name__).warning(
+            'Gateway removed Cookie or Authorization to protect plain HTTP over an unauthenticated proxy')
+
+
+async def _forward_body(reader, writer, idle, size, credentials):
+    """Stream exactly one HTTP request body. A second request needs a new connection."""
+    async def copy(count):
+        while count:
+            data = await asyncio.wait_for(reader.read(min(count, 65536)), idle)
+            if not data:
+                raise ValueError('incomplete HTTP body')
+            writer.write(data)
+            await writer.drain()
+            count -= len(data)
+
+    async def line():
+        return await asyncio.wait_for(reader.readuntil(b'\r\n'), idle)
+
+    try:
+        if size is not None:
+            await copy(size)
+            return
+        # Chunk boundaries must be validated before forwarding. In particular
+        # the trailer block gets the same credential policy as the first head.
+        while True:
+            header = await line()
+            if not re.fullmatch(rb'[0-9a-fA-F]{1,16}(?:;[^\r\n\x00]*)?\r\n', header):
+                raise ValueError('invalid chunk size')
+            count = int(header.partition(b';')[0], 16)
+            writer.write(header)
+            await writer.drain()
+            if not count:
+                break
+            await copy(count)
+            if await asyncio.wait_for(reader.readexactly(2), idle) != b'\r\n':
+                raise ValueError('invalid chunk terminator')
+            writer.write(b'\r\n')
+        trailers = []
+        remaining = MAX_HEAD
+        while (field := await line()) != b'\r\n':
+            remaining -= len(field)
+            name, _ = _http_field(field[:-2])
+            if remaining < 0 or name in BODY_HEADERS:
+                raise ValueError('invalid trailer')
+            trailers.append((name, field))
+        for field in _forward_fields(trailers, credentials):
+            writer.write(field)
+        writer.write(b'\r\n')
+        await writer.drain()
+    except (OSError, ValueError, asyncio.TimeoutError, asyncio.LimitOverrunError, asyncio.IncompleteReadError):
+        writer.close()
+
+
 def split_target(value, default_port):
     host, sep, port = value.rpartition(':')
     if not sep or not port.isdigit() or ']' in port:
@@ -1221,6 +1301,7 @@ class Gateway:
                  credentials=None, binding=None):
         self.pool = pool
         self.token = token
+        self.auth_backoff = AuthBackoff('Gateway')
         self.token_origin = token_origin or ('explicit' if token else 'none')
         self.attempts = max(1, int(attempts))
         self.connect_timeout = connect_timeout
@@ -1485,7 +1566,7 @@ class Gateway:
             upstream[1].close()
         lease.release()
 
-    async def relay(self, client_reader, client_writer, lease, upstream, first=b'', kind='tunnel'):
+    async def relay(self, client_reader, client_writer, lease, upstream, first=b'', kind='tunnel', body_size=0):
         """Carry one client exchange over one upstream, and report what it proved.
 
         ``first`` is the client's own request for the plain-HTTP path.  It is
@@ -1531,8 +1612,7 @@ class Gateway:
                 # response.  Upload concurrently, including when the client
                 # waits for 100 Continue before sending its first body byte.
                 transfers.append(asyncio.create_task(
-                    pipe(client_reader, upstream_writer, self.idle_timeout,
-                         on_bytes=sent_bytes, state=state)))
+                    _forward_body(client_reader, upstream_writer, self.idle_timeout, body_size, lease.credentials)))
                 status, head, reason = await response_head(upstream_reader, self.response_timeout)
                 while status is not None and 100 <= status < 200 and status != 101:
                     client_writer.write(head)
@@ -1684,17 +1764,40 @@ class Gateway:
 
     async def handle_http(self, first, reader, writer):
         head = first + await read_head(reader)
+        peer = (writer.get_extra_info('peername') or (None,))[0]
+        retry = self.auth_backoff.retry_after(peer)
+        if retry:
+            writer.write(b'HTTP/1.1 429 Too Many Requests\r\nRetry-After: %d\r\n'
+                         b'Connection: close\r\nContent-Length: 0\r\n\r\n' % retry)
+            return await writer.drain()
         lines = head[:-4].split(b'\r\n')
-        method, target, version = (lines[0].split(b' ') + [b'', b''])[:3]
         headers = {}
-        kept = []
-        for line in lines[1:]:
-            name, _, value = line.partition(b':')
-            headers[name.strip().lower()] = value.strip()
-            if name.strip().lower() not in HOP_HEADERS:
-                kept.append(line)
+        fields = []
+        try:
+            method, target, version = lines[0].split(b' ')
+            if version not in (b'HTTP/1.0', b'HTTP/1.1') or re.search(rb'[\x00-\x1f\x7f]', lines[0]):
+                raise ValueError('invalid request line')
+            for line in lines[1:]:
+                name, value = _http_field(line)
+                if name in BODY_HEADERS and name in headers:
+                    raise ValueError('duplicate body framing')
+                headers[name] = value
+                fields.append((name, line))
+            if b'transfer-encoding' in headers:
+                if headers[b'transfer-encoding'].lower() != b'chunked' or b'content-length' in headers:
+                    raise ValueError('ambiguous body framing')
+                body_size = None
+            else:
+                length = headers.get(b'content-length', b'0')
+                if not length.isdigit() or len(length) > 20:
+                    raise ValueError('invalid body size')
+                body_size = int(length)
+        except ValueError:
+            writer.write(b'HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n')
+            return await writer.drain()
         user, password = self.basic_credentials(headers)
         if not self.password_ok(password, writer):
+            self.auth_backoff.failed(peer)
             writer.write(b'HTTP/1.1 407 Proxy Authentication Required\r\n'
                          b'Proxy-Authenticate: Basic realm="proxy-workbench"\r\nContent-Length: 0\r\n\r\n')
             return await writer.drain()
@@ -1744,27 +1847,32 @@ class Gateway:
             # predictable.  The request is written exactly once, after the tunnel
             # is up, and only to the upstream that owns this lease.
             target = absolute if lease.proxy.startswith(('http://', 'https://')) else path
-            # The client's own Proxy-Authorization was stripped above with the
-            # hop headers: it authenticates *this* listener, and the upstream
-            # gets the credential of the access this row was measured with, or
-            # none at all.
+            # The client authenticates to this listener only. An HTTP proxy
+            # receives its own credentials, never the client's proxy password.
+            kept = _forward_fields(fields, lease.credentials)
             extra = [header.encode('ascii') for header in
                      filter(None, (authorization_header(lease.credentials),))]
             payload = b'\r\n'.join([b' '.join([method, target.encode('ascii'), version or b'HTTP/1.1']),
                                     *kept, *extra, b'Connection: close']) + b'\r\n\r\n'
-            return lease, upstream, payload, 'forward'
+            return lease, upstream, payload, 'forward', body_size
         except BaseException:
             self._discard(lease, upstream)
             raise
 
     async def handle_socks5(self, reader, writer):
         methods = await reader.readexactly((await reader.readexactly(1))[0])
+        peer = (writer.get_extra_info('peername') or (None,))[0]
+        if self.auth_backoff.retry_after(peer):
+            writer.write(b'\x05\xff')
+            return await writer.drain()
         # User/password is required for a remote token client and preferred
         # otherwise: the user name carries options. A loopback client may use
         # the no-auth method even when the same listener is LAN-enabled.
         wanted = 2 if (self.token and not (self.allow_local_without_auth and self.local_client(writer))) \
             or 2 in methods else 0
         if wanted not in methods:
+            if wanted == 2:
+                self.auth_backoff.failed(peer)
             writer.write(b'\x05\xff')
             return await writer.drain()
         writer.write(bytes([5, wanted]))
@@ -1774,7 +1882,9 @@ class Gateway:
             await reader.readexactly(1)
             user = await reader.readexactly((await reader.readexactly(1))[0])
             password = await reader.readexactly((await reader.readexactly(1))[0])
-            granted = self.password_ok(password, writer)
+            granted = not self.auth_backoff.retry_after(peer) and self.password_ok(password, writer)
+            if not granted:
+                self.auth_backoff.failed(peer)
             writer.write(b'\x01\x00' if granted else b'\x01\x01')
             await writer.drain()
             if not granted:
@@ -2011,12 +2121,19 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
 class Background:
     """The gateway on its own event loop thread, for the GUI."""
 
+    def _listen(self, data, **options):
+        return start(data, **options)
+
     def __init__(self, data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, **options):
         self.loop = asyncio.new_event_loop()
         bind = resolve_bind(host, port, options.pop('lan', None), options.pop('bind', None),
                             options.pop('interface', None))
         self.bind = bind
-        self.server = self.loop.run_until_complete(start(data, bind=bind, token=token, **options))
+        try:
+            self.server = self.loop.run_until_complete(self._listen(data, bind=bind, token=token, **options))
+        except BaseException:
+            self.loop.close()
+            raise
         self.host = bind.host
         self.listen_host = bind.listen_host
         self.display_host = bind.published_host

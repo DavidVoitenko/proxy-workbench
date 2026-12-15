@@ -4278,8 +4278,8 @@ def _budgeted_transport(transport, rate=None):
     return _BudgetedProbeTransport(transport, rate)
 
 
-async def request_once(proxy, target, config, rate):
-    from . import pipeline as chain
+async def request_once(proxy, target, config, rate, *, client_factory=None):
+    from . import http_outcomes, pipeline as chain
     start = None
     adaptive = isinstance(rate, _CheckRun) and config.get('adaptive_timeout')
     result = dict(ok=False, status=None, ms=None, bytes=0, error=None)
@@ -4300,7 +4300,7 @@ async def request_once(proxy, target, config, rate):
                                   connect_timeout=min(timeout, config.get('connect_timeout', timeout)))
             start = time.monotonic()
             # Fresh connections make samples comparable (including CONNECT/TLS).
-            async with asyncio.timeout(config['timeout']), proxy_client(proxy, config) as client:
+            async with asyncio.timeout(config['timeout']), (client_factory or proxy_client)(proxy, config) as client:
                 headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE), target['headers'])
                 async with client.stream(target['method'], target['url'],
                                          headers=headers) as response:
@@ -4309,6 +4309,7 @@ async def request_once(proxy, target, config, rate):
                         if response.status_code in (429, 503) and isinstance(rate, Rate):
                             rate.defer(target, response.status_code, response.headers)
                         result['error'] = f'HTTP_{response.status_code}'
+                        result['error_stage'] = {407: 'auth', 429: 'rate_limit'}.get(response.status_code, 'target')
                         return result
                     try:
                         body = await _read_probe_body(response, usage)
@@ -4335,6 +4336,10 @@ async def request_once(proxy, target, config, rate):
                         result['error'] = 'CONTENT_MISMATCH'
                     elif target['sha256'] and hashlib.sha256(body).hexdigest() != target['sha256'].lower():
                         result['error'] = 'HASH_MISMATCH'
+                    elif (response.status_code == 200 and target['method'] == 'GET'
+                          and not target['contains'] and not target['sha256']
+                          and http_outcomes.verification_form(body, response.headers.get('content-type', ''))):
+                        result.update(error='CONTENT_MISMATCH', outcome='verification_required')
                     else:
                         result['ok'] = True
     except (chain.BudgetExhausted, MeasurementDeferred):
@@ -4354,15 +4359,44 @@ async def request_once(proxy, target, config, rate):
         too_large = isinstance(exc, ValueError) and str(exc) == 'BODY_TOO_LARGE'
         result['error'] = 'BODY_TOO_LARGE' if too_large else type(exc).__name__
         result['error_stage'], result['error_code'] = diagnostics.classification(result['error'] if too_large else exc)
+        # A rejected CONNECT has a proxy response, no target response. Retain
+        # only a leading status code, never the proxy's free-form reason.
+        refused = isinstance(exc, httpx.ProxyError) and re.match(r'^([45][0-9]{2})(?:\s|$)', str(exc))
+        if refused:
+            result['proxy_status'] = int(refused[1])
+            if result['proxy_status'] == 407:
+                result.update(error='HTTP_407', error_stage='auth', error_code='AUTH_FAILED')
+            else:
+                result['outcome'] = 'proxy_rejected'
+        elif (isinstance(exc, httpx.ProxyError) and proxy.startswith(('socks5://', 'socks5h://'))
+              and str(exc) == 'Invalid username/password'):
+            # HTTPX maps an RFC 1929 rejection to this local error. Never
+            # attach the exception text or invent an HTTP response code.
+            result.update(outcome='proxy_auth', error_stage='auth', error_code='AUTH_FAILED')
+        elif isinstance(exc, httpx.TransportError):
+            result['outcome'] = 'transport_error'
     finally:
         if start is not None:
             result['ms'] = round((time.monotonic() - start) * 1000, 2)
             if adaptive:
                 rate.observe_latency(target, result)
+        if result['error'] in ('CONTENT_MISMATCH', 'HASH_MISMATCH'):
+            result['error_stage'] = 'assertion'
+        if 'outcome' not in result:
+            result['outcome'] = http_outcomes.classify(result)
+        if target.get('sha256'):
+            # evaluate_response checks the fingerprint before JSON assertions.
+            if result['ok'] or result['error'] == 'JSON_ASSERT':
+                result['reference'] = 'matched'
+            elif result['error'] == 'HASH_MISMATCH':
+                result['reference'] = 'mismatch'
+            else:
+                result['reference'] = 'unverified'
     return result
 
 
 def summarize(proxy, samples, config):
+    from . import http_outcomes
     successful = [s['ms'] for s in samples if s['ok']]
     reliability = len(successful) / len(samples)
     per_target = []
@@ -4374,7 +4408,8 @@ def summarize(proxy, samples, config):
     score = 100 * min(per_target) / (1 + (median + jitter) / 1000) if successful else 0
     return dict(proxy=proxy, reliability=reliability, min_target_reliability=min(per_target),
                 latency_ms=median, jitter_ms=jitter, score=round(score, 5),
-                successes=len(successful), requests=len(samples), checked_at=time.time(), samples=samples)
+                successes=len(successful), requests=len(samples), checked_at=time.time(), samples=samples,
+                **http_outcomes.counts(samples))
 
 
 def next_history(previous, ok, checked_at):
@@ -4693,19 +4728,20 @@ async def check_proxy(proxy, config, rate, own_ips=None):
 
 def _stamp_evidence(row, outcome):
     """Put the ladder's verdict into the row, so the level is not re-derived."""
-    from . import probes
+    from . import http_outcomes, probes
     row['evidence'] = probes.evidence_for(outcome)
     row['is_working'] = probes.is_working(outcome)
     row['code'] = outcome.code
     row['stage'] = outcome.stage
     row['probe_targets'] = [item.to_public() for item in outcome.targets]
-    successes = [0] * len(outcome.targets)
+    groups = [[] for _ in outcome.targets]
     for sample in row['samples']:
-        successes[sample['target']] += int(sample['ok'])
-    for target, count in zip(row['probe_targets'], successes):
+        groups[sample['target']].append(sample)
+    for target, samples in zip(row['probe_targets'], groups):
+        count = sum(sample['ok'] for sample in samples)
         attempts = target['attempts']
         target.update(successes=count, reliability=count / attempts if attempts else None,
-                      skipped=not attempts)
+                      skipped=not attempts, **http_outcomes.counts(samples))
     return row
 
 
@@ -8697,6 +8733,7 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
     if addresses_only:
         # A plain list only needs the address and the stage's accounting.
         return dict(proxy=proxy, ok=ok and not too_slow, requests=measurement_requests(row),
+                    outcomes=row.get('outcomes', {}), http_responses=row.get('http_responses', 0),
                     bytes=measurement_bytes(row), latency_ms=row.get('latency_ms'))
     errors = {sample['error'] for sample in row.get('samples', ()) if sample.get('error')}
     if 'confirmed' in row and row.get('error'):
@@ -8705,16 +8742,18 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
         ok = False
         errors.add('E_STATE_LATENCY')
     targets = []
+    counters = ('http_responses', 'outcomes', 'reference_checks')
     for index, target in enumerate(row.get('probe_targets', ())):
         fields = {name: target.get(name) for name in (
             'ok', 'code', 'stage', 'status', 'attempts', 'successes', 'reliability', 'skipped', 'bytes', 'total_ms')}
-        targets.append(dict(index=index, **fields))
+        targets.append(dict(index=index, **fields, **{k: target[k] for k in counters if k in target}))
     return dict(proxy=proxy, state='passed' if ok else 'failed', ok=ok,
                 successes=row.get('successes', 0), requests=measurement_requests(row),
                 bytes=measurement_bytes(row), latency_ms=row.get('latency_ms'),
                 jitter_ms=row.get('jitter_ms'), min_target_reliability=row.get('min_target_reliability'),
                 mbps=(row.get('speed') or {}).get('mbps'), aborted=bool(row.get('aborted')),
                 errors=sorted(errors), targets=targets,
+                **{k: row[k] for k in counters if k in row},
                 **({'confirmed': row['confirmed']} if 'confirmed' in row else {}))
 
 
@@ -8733,12 +8772,21 @@ async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=F
     checked = passed = blocked = 0
     passed_only = getattr(args, 'passed_only', False)
     addresses_only = stream_items and passed_only and not args.json and args.format != 'json'
+    outcomes = {}
+    http_responses = 0
 
     def remember(proxy, report, ok):
-        nonlocal checked, passed
+        nonlocal checked, passed, http_responses
         checked += 1
         passed += int(ok)
+        # Count only settled checks, including rows hidden by --passed-only.
+        http_responses += report.get('http_responses', 0)
+        for outcome, count in report.get('outcomes', {}).items():
+            outcomes[outcome] = outcomes.get(outcome, 0) + count
         if ok or not passed_only:
+            if addresses_only:
+                report.pop('outcomes')
+                report.pop('http_responses')
             results[proxy] = report
 
     async def source():
@@ -8810,7 +8858,7 @@ async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=F
     report = dict(state=run.state, stop_reason=reason, unique=len(proxies), checked=checked,
                 time_to_first_pass_s=run.metrics.time_to_first_pass_s, time_to_n_s=run.metrics.time_to_n_s,
                 passed=passed, failed=checked - passed, pending=len(proxies) - checked,
-                blocked=blocked,
+                blocked=blocked, http_responses=http_responses, outcomes=outcomes,
                 requests=run.counters.requests, bytes=run.counters.bytes,
                 peak_inflight=run.metrics.peak_inflight, peak_requests=run.resources.peak_requests,
                 found=run.find.met if args.want else passed,

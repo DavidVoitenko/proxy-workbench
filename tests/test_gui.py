@@ -55,7 +55,7 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('Proxies for your tasks', response.text)
         self.assertIn('id="lang-toggle"', response.text)
-        self.assertIn(self.server.app.token, response.text)
+        self.assertNotIn(self.server.app.token, response.text)
         self.assertEqual(self.client.get('/api/state', headers={'X-Workbench-Token':''}).status_code, 403)
         self.assertEqual(self.client.post('/api/stop', json={}, headers={'Origin':'http://untrusted.invalid'}).status_code, 403)
         self.assertEqual(self.client.get('/api/state', headers={'Host':'untrusted.invalid'}).status_code, 403)

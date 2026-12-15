@@ -4,6 +4,20 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Import up to 1,000 private proxy lines at a time in **Sources**. Keep separate accounts per address, check selected entries, rotate passwords, monitor expiration and export TXT, Clash or sing-box files. Choose the OS password store when available or use a temporary session.
+- Start an optional loopback gateway for one checked account. Chrome, Playwright and PAC examples contain only its local address.
+- Use a first-run wizard with a bounded search and a simple or advanced workspace. Open the English or Russian privacy guide offline.
+- Read HTTP response counts, distinct transport, authentication and service outcomes, and explicit SHA-256 comparison results in measurement reports.
+
+### Changed
+
+- Keep the GUI control token out of public pages. Use a separate browser session and a stricter content security policy. Limit repeated failed remote API and gateway logins. Filter sensitive headers from plain HTTP through unauthenticated upstreams.
+- Require verified backups before existing database upgrades. Refuse recognized plaintext credentials in backups. Serialize concurrent migrations of a single database within a process.
+- Skip unnecessary attempt decoding for known endpoint country mismatches. Reuse a bounded publication index through 200,000 rows, subject to size and expiry limits.
+- Require verifiable macOS credentials when signing is requested. Add wheel and Windows manifest checksums. Run the Python suite with an offline socket guard.
+
 ## [3.1.0] — 2026-12-15
 
 ### Added

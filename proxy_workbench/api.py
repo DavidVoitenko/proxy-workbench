@@ -4841,6 +4841,9 @@ def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=Tr
                     'code': 'E_VALIDATION_SCHEMA',
                     'message': 'the Content-Length header is not a number'}})
             capped = min(length, control.config.max_body_bytes + 1)
+            if capped and (blocked := control.blocked_upload(self)):
+                self.close_connection = True
+                return self.send(blocked.status, blocked.body, blocked.content_type, tuple(blocked.headers))
             body = self.rfile.read(capped) if capped else b''
             if length > capped:
                 self.close_connection = True
@@ -4884,7 +4887,17 @@ def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=Tr
                 return self._control()
             if not self.trusted_host():
                 return self.send_json(403, {'error': 'host not allowed'})
-            allowed, notice = self.authorized(url.query)
+            peer = self.client_address[0]
+            with control.auth_backoff.verification(peer):
+                retry = control.auth_backoff.retry_after(peer)
+                if not retry:
+                    allowed, notice = self.authorized(url.query)
+                    if not allowed:
+                        control.auth_backoff.failed(peer)
+            if retry:
+                self.close_connection = True
+                return self.send_json(429, {'error': 'too many failed sign-in attempts'},
+                                      headers=(('Retry-After', str(retry)),))
             if not allowed:
                 return self.send_json(401, {'error': 'missing or wrong token'}, headers=notice)
             if self.command not in ('GET', 'HEAD'):

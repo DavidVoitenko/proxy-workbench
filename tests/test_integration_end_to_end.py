@@ -20,6 +20,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -495,7 +496,22 @@ class IntegrationPass(unittest.TestCase):
         # The pool recheck is a job that actually runs.
         pool_id = 'pool-integration'
         self.assertTrue(pathlib.Path(self.home / 'exports').is_dir())
-        recheck = call('POST', f'/v1/pools/{pool_id}/recheck')
+        # Rechecking uses the stored public identity again. Only the fixture
+        # may be dialled here, just as in the original profile measurement.
+        original_scan = proxytool.scan
+        connections = []
+
+        async def fixture_probe(proxy, config, rate):
+            connections.append(proxy)
+            row = await proxytool.check_proxy(self.proxy.url, config, rate, own_ips={'203.0.113.200'})
+            return dict(row, proxy=proxy)
+
+        async def fixture_scan(*args, **kwargs):
+            return await original_scan(*args, probe=fixture_probe, **kwargs)
+
+        with patch.object(proxytool, 'scan', new=fixture_scan):
+            recheck = call('POST', f'/v1/pools/{pool_id}/recheck')
+        self.assertEqual(set(connections), {'http://11.0.0.7:8080'})
         self.assertEqual(recheck.status_code, 202, recheck.body)
         body = recheck.json()
         self.assertTrue(body['job_id'])

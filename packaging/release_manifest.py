@@ -5,7 +5,7 @@ The one rule this module exists to enforce: a ``signed`` flag comes only from
 tool actually verified the file.  Anything else is recorded as unsigned with
 the reason, so nobody has to guess whether an artifact carries a signature.
 
-    python packaging/release_manifest.py --version 2.2.1 dist/Proxy\\ Workbench.app
+    python packaging/release_manifest.py --version 3.1.0 dist/*.dmg
 """
 from __future__ import annotations
 
@@ -27,9 +27,13 @@ class ProvenanceError(Exception):
 def artifact_entry(path, *, platform=None, runner=None, finder=None, kind=None):
     """One artifact with its size, digest and the signature state as verified here."""
     path = Path(path)
-    if path.is_dir():
-        raise ProvenanceError(f'{path} is a directory; publish a .dmg, a .zip or a plain file.')
+    if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+        raise ProvenanceError(f'{path} must be a non-empty regular file.')
     signature = desktop.signature_of(path, platform=platform, runner=runner, finder=finder)
+    if signature.kind == 'unverified':
+        raise ProvenanceError(f'{path.name}: {signature.reason}')
+    if (platform or sys.platform) == 'darwin' and path.suffix.lower() == '.zip':
+        kind = kind or 'macos-zip'
     return dict(name=path.name, kind=kind or guess_kind(path), bytes=path.stat().st_size,
                 sha256=desktop.sha256_file(path), signature=signature.as_dict())
 
@@ -47,15 +51,19 @@ def build_manifest(artifacts, *, version, channel='stable', released_at=None, no
                    min_data_schema=None, max_data_schema=None, signed_by=None, platform=None,
                    runner=None, finder=None):
     """Build a manifest, refusing a signer claim the recorded authority contradicts."""
-    entries = [artifact if isinstance(artifact, dict) and 'signature' in artifact
-               else artifact_entry(artifact, platform=platform, runner=runner, finder=finder)
-               for artifact in artifacts]
+    entries = []
+    for artifact in artifacts:
+        if isinstance(artifact, dict):
+            raise ProvenanceError('Supply files, not precomputed signature claims.')
+        entries.append(artifact_entry(artifact, platform=platform, runner=runner, finder=finder))
+    if not entries or len({entry['name'].casefold() for entry in entries}) != len(entries):
+        raise ProvenanceError('A manifest needs at least one file and unique file names.')
     for entry in entries:
         signature = entry.get('signature') or {}
-        if not signature.get('signed') or not signed_by:
+        if not signed_by:
             continue
         authority = signature.get('authority') or ''
-        if authority and signed_by not in authority:
+        if not signature.get('signed') or authority != signed_by:
             raise ProvenanceError(
                 f"{entry['name']} is signed by {authority}, not by the declared {signed_by}.")
     return dict(schema=1, product='proxy-workbench', version=version, channel=channel,

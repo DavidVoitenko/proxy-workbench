@@ -1017,15 +1017,25 @@ def signing_status(environ=None, *, platform=None, runner=None, finder=None):
             return SigningStatus('darwin', 'codesign', False, reason=tr(
                 'codesign не найден: нужен Xcode Command Line Tools',
                 'codesign is missing: install the Xcode Command Line Tools'))
-        done = _run(['security', 'find-identity', '-v', '-p', 'codesigning'], runner)
+        environ = os.environ if environ is None else environ
+        keychain = environ.get('MACOS_BUILD_KEYCHAIN')
+        done = _run(['security', 'find-identity', '-v', '-p', 'codesigning',
+                     *([keychain] if keychain else [])], runner)
         if done is None:
             return SigningStatus('darwin', 'codesign', False, reason=tr(
                 'не удалось прочитать кодовые идентичности',
                 'could not read the code signing identities'))
         # `security find-identity` prints one line per identity with the name in
         # double quotes:  1) ABC… "Developer ID Application: Name (TEAMID)"
-        identities = [line.split('"')[1] for line in done.stdout.splitlines() if '"' in line]
-        distribution = [name for name in identities if 'Developer ID Application' in name]
+        identities = re.findall(r'^\s*\d+\)\s+[0-9A-Fa-f]+\s+"([^"\n]+)"\s*$', done.stdout, re.M)
+        distribution = [name for name in identities if name.startswith('Developer ID Application: ')]
+        requested = environ.get('MACOS_SIGNING_IDENTITY', '').strip()
+        if requested:
+            distribution = [name for name in distribution if name == requested]
+        if (requested and not distribution) or len(distribution) > 1:
+            return SigningStatus('darwin', 'codesign', False, reason=tr(
+                'нужен один действующий сертификат Developer ID Application с указанным именем',
+                'expected one valid Developer ID Application matching MACOS_SIGNING_IDENTITY'))
         if distribution:
             return SigningStatus('darwin', 'codesign', True, identity=distribution[0],
                                  reason=tr('подпись Developer ID доступна', 'a Developer ID identity is available'))
@@ -1058,17 +1068,12 @@ def notarization_status(environ=None, *, platform=None, runner=None, finder=None
     if not _which('xcrun', finder):
         return NotarizationStatus(platform, 'xcrun notarytool', False, reason=tr(
             'xcrun не найден', 'xcrun is missing'))
-    required = ('APPLE_ID', 'APPLE_PASSWORD', 'APPLE_TEAM_ID')
-    profile = environ.get('NOTARYTOOL_PROFILE') or ''
-    missing = [name for name in required if not environ.get(name)]
-    if missing and not profile:
+    required = ('NOTARYTOOL_PROFILE',)
+    profile = environ.get('NOTARYTOOL_PROFILE', '').strip()
+    if not profile:
         return NotarizationStatus(platform, 'xcrun notarytool', False, reason=tr(
-            f'нет учётных данных нотаризации: {", ".join(missing)}',
-            f'no notarization credentials: {", ".join(missing)}'), env_names=required)
-    if not profile and _run(['xcrun', 'notarytool', 'history'], runner) is None:
-        return NotarizationStatus(platform, 'xcrun notarytool', False, reason=tr(
-            'notarytool не может работать с этими учётными данными',
-            'notarytool cannot work with these credentials'), env_names=required)
+            'для нотаризации нужен готовый профиль NOTARYTOOL_PROFILE',
+            'notarization requires a saved NOTARYTOOL_PROFILE'), env_names=required)
     return NotarizationStatus(platform, 'xcrun notarytool', True, profile=profile,
                               reason=tr('нотаризация доступна', 'notarization is available'),
                               env_names=required)
@@ -1097,7 +1102,7 @@ def signature_of(path, *, platform=None, runner=None, finder=None):
         if display is None:
             return SignatureInfo(False, kind='unsigned', reason=tr(
                 'подпись не найдена', 'no signature was found'))
-        if 'Signature=adhoc' in text:
+        if re.search(r'^Signature=adhoc\b|^CodeDirectory .*\badhoc\b', text, re.M | re.I):
             return SignatureInfo(False, kind='adhoc', reason=tr(
                 'подпись ad-hoc: издатель не подтверждён, это не подпись для распространения',
                 'ad-hoc signature: the publisher is not identified, which is not a distribution signature'))
@@ -1105,7 +1110,14 @@ def signature_of(path, *, platform=None, runner=None, finder=None):
         if not authority:
             return SignatureInfo(False, kind='unsigned', reason=tr(
                 'подпись есть, но издатель в ней не назван', 'a signature is present but names no authority'))
-        if _run(['codesign', '--verify', '--strict', '--verbose=2', str(path)], runner) is None:
+        if not authority.startswith('Developer ID Application: '):
+            return SignatureInfo(False, authority=authority, kind='unverified', reason=tr(
+                'подпись не принадлежит Developer ID Application', 'not a Developer ID Application signature'))
+        # A certificate with a lookalike common name is insufficient. Verify
+        # the Apple trust anchor and the Developer ID Application extension.
+        requirement = '=anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists'
+        if _run(['codesign', '--verify', '--strict', '--verbose=2', '-R', requirement,
+                 *(['--deep'] if path.suffix.lower() == '.app' else []), str(path)], runner) is None:
             return SignatureInfo(False, authority=authority, kind='unverified', reason=tr(
                 'подпись есть, но не проходит проверку', 'a signature is present but does not verify'))
         return SignatureInfo(True, authority=authority, kind='codesign',
@@ -1134,8 +1146,8 @@ def _output(done):
 
 def _authority(text, marker):
     for line in str(text).splitlines():
-        if marker in line:
-            return line.split('=', 1)[1].strip()
+        if line.startswith(marker + '='):
+            return line.partition('=')[2].strip()
     return ''
 
 

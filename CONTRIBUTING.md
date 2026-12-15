@@ -33,6 +33,10 @@ python packaging/run_tests.py
 node --check proxy_workbench/ui/app.js
 ```
 
+The runner limits Python socket and DNS calls to loopback during discovery and tests. An external attempt fails the run even when the application catches the exception. Python children that inherit the runner's environment and load `sitecustomize` use the same guard. Other executables, including Node, need their own local fixtures. Use OS network isolation when verifying the entire process tree offline.
+
+The regular gateway tests supply a simulated interface and check the requested bind address while the listener serves loopback. To check a real private LAN interface on a trusted network, run `python -m unittest tests.live_lan.LiveLanRecipeTests` separately. It briefly opens an authenticated listener on the selected interface and reports a skip if no private interface is available.
+
 For changes to the control API, update the corresponding routes and the packaged [OpenAPI document](proxy_workbench/openapi.json) together. Verify the API with `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. The optional API soak test runs on macOS and Linux with `python -m tests.soak_api --seconds 900`.
 
 ## Pull requests

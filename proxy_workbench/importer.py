@@ -32,7 +32,7 @@ import json
 import re
 import sqlite3
 import time
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Sequence
 from urllib.parse import urlsplit, urlunsplit
@@ -617,7 +617,7 @@ class ImportRow:
     #: to store them.  The value is **never** serialized: `to_dict` reports
     #: only that a credential was present, because a preview travels to a GUI
     #: and to a log.
-    credentials: tuple | None = None
+    credentials: tuple | None = field(default=None, repr=False)
 
     def to_dict(self) -> dict:
         data = {'line': self.line, 'state': self.state, 'reason': self.reason,

@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="workbench-token" content="__TOKEN__">
   <title>Proxy Workbench</title>
-  <script>try{document.documentElement.dataset.theme=localStorage.getItem("proxy-workbench-theme")||"dark"}catch{}</script>
+  <script src="/bootstrap.js"></script>
   <link rel="stylesheet" href="/style.css?v=__STYLE_V__">
   <script src="/app.js?v=__JS_V__" defer></script>
   <script src="/thresholds.js" defer></script>
   <script src="/check-plan.js" defer></script>
   <script src="/start-guide.js" defer></script>
+  <script src="/quick-start.js" defer></script>
+  <script src="/personal.js" defer></script>
   <script src="/quality-report.js" defer></script>
   <script src="/share-report.js" defer></script>
   <script src="/quality-changes.js" defer></script>
@@ -18,32 +19,6 @@
   <script src="/selection.js" defer></script>
   <script src="/compare.js" defer></script>
   <script src="/alerts.js" defer></script>
-
-
-  <script>
-    // Terminal height controller
-    document.addEventListener('DOMContentLoaded', function() {
-      document.querySelectorAll('.term-height-btn').forEach(function(btn) {
-        btn.addEventListener('click', function(e) {
-          e.preventDefault();
-          document.querySelectorAll('.term-height-btn').forEach(function(b) { b.classList.remove('active'); });
-          btn.classList.add('active');
-          var term = document.querySelector('.mac-terminal');
-          if (!term) return;
-          term.classList.remove('compact', 'expanded');
-          if (btn.dataset.height === '120') term.classList.add('compact');
-          else if (btn.dataset.height === '450') term.classList.add('expanded');
-        });
-      });
-      var zoomDot = document.querySelector('.mac-dot-zoom');
-      if (zoomDot) {
-        zoomDot.addEventListener('click', function() {
-          var term = document.querySelector('.mac-terminal');
-          if (term) term.classList.toggle('expanded');
-        });
-      }
-    });
-  </script>
 </head>
 <body>
   <aside class="sidebar">
@@ -178,6 +153,7 @@
       </div>
       <div class="header-actions">
         <span id="alerts-indicator"></span>
+        <button type="button" class="button light" id="workspace-mode" aria-pressed="false" hidden>Advanced mode</button>
         <button type="button" class="button light" id="open-tool-finder" aria-haspopup="dialog" aria-controls="tool-finder"
                 aria-keyshortcuts="Control+K Meta+K" data-i18n-aria-label="finder.open" aria-label="Find a tool">
           <span aria-hidden="true">🔍</span>
@@ -209,6 +185,49 @@
           <span data-i18n="common.saveSettings">Save settings</span>
         </button>
       </div>
+
+      <details class="advanced-accordion" id="quick-start" hidden>
+        <summary id="quick-heading">Quick start</summary>
+        <form id="quick-form">
+          <div class="field-grid">
+            <label><span id="quick-purpose">What do you need?</span>
+              <select id="quick-goal" required>
+                <option value="">—</option>
+                <option value="telegram" data-i18n="scenario.telegram">Telegram web page</option>
+                <option value="youtube">YouTube</option>
+                <option value="extract" id="quick-extract">Web scraping</option>
+                <option value="site" id="quick-site">My website</option>
+                <option value="custom" data-i18n="target.url">URL to check</option>
+              </select>
+            </label>
+            <label><span data-i18n="geo.countries">Countries</span>
+              <input id="quick-countries" type="text" maxlength="1000" placeholder="DE, NL" autocomplete="off">
+            </label>
+            <label><span data-i18n="want.label">Stop after</span>
+              <input id="quick-count" type="number" min="1" max="1000" value="20" required>
+            </label>
+          </div>
+          <label id="quick-address" hidden><span data-i18n="target.url">URL to check</span>
+            <input id="quick-url" type="url" autocomplete="off" spellcheck="false" maxlength="2048">
+          </label>
+          <p class="hint" id="quick-hint"></p>
+          <label class="check-label"><input type="checkbox" id="quick-all"><span id="quick-all-label">Use all enabled sources</span></label>
+          <div class="button-row">
+            <button type="submit" class="button primary" id="quick-run" data-i18n="monitor.start" disabled>Find and check</button>
+            <button type="button" class="button light" id="quick-customize">Configure in Scan</button>
+            <button type="button" class="button danger" id="quick-stop" data-i18n="monitor.stop" hidden>Stop</button>
+          </div>
+        </form>
+        <p id="quick-status" class="hint" role="status" aria-atomic="true"></p>
+        <div id="quick-output" hidden>
+          <textarea id="quick-list" rows="5" readonly spellcheck="false" aria-labelledby="quick-status"></textarea>
+          <div class="button-row">
+            <button type="button" class="button light" id="quick-copy" data-i18n="api.copy">Copy</button>
+            <button type="button" class="button light" id="quick-connect">Clash</button>
+            <button type="button" class="button light" id="quick-results" data-i18n="nav.results">Results</button>
+          </div>
+        </div>
+      </details>
 
       <!-- Scenarios Bar: Compact 1-line horizontal quick selector -->
       <section class="scenarios-container compact-scenarios-bar">
@@ -461,13 +480,13 @@
               </label>
 
               <div class="country-field-wrapper">
-                <div class="field-label-with-count" style="margin-bottom: 4px;">
-                  <span style="font-size: 11.5px; font-weight: 600; color: var(--ink);" data-i18n="geo.countries">Countries</span>
+                <div class="field-label-with-count scan-country-heading">
+                  <span class="scan-field-caption" data-i18n="geo.countries">Countries</span>
                   <span class="country-badge-count hidden" id="countries-count-badge"></span>
                 </div>
                 <div class="smart-country-combobox" id="countries-combobox-wrap" data-target="countries">
                   <input id="countries" class="country-native-input" type="text" spellcheck="false" autocomplete="off" placeholder="DE, NL, US">
-                  <div class="country-input-box" id="countries-box" tabindex="0" role="combobox" aria-haspopup="dialog" aria-expanded="false" style="height: 32px; min-height: 32px; font-size: 12px;">
+                  <div class="country-input-box scan-country-input" id="countries-box" tabindex="0" role="combobox" aria-haspopup="dialog" aria-expanded="false">
                     <div class="country-chips-list" id="countries-chips"></div>
                     <input type="text" class="country-typeahead-input" id="countries-typeahead" placeholder="DE, NL, US or select…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
                     <div class="country-input-actions">
@@ -511,16 +530,16 @@
             </div>
 
             <!-- Compact Advanced Accordion for Secondary Limits & URLs -->
-            <details class="advanced-accordion" id="check-advanced-accordion" style="margin-top: 10px;">
-              <summary class="advanced-accordion-summary" style="padding: 6px 8px; font-size: 11.5px;">
+            <details class="advanced-accordion scan-advanced" id="check-advanced-accordion">
+              <summary class="advanced-accordion-summary scan-advanced-summary">
                 <div class="summary-title-wrap">
                   <span class="summary-badge-icon">⚙</span>
                   <span class="summary-heading" data-i18n="check.advanced">Advanced network, limits &amp; speeds</span>
                 </div>
                 <span class="accordion-arrow" aria-hidden="true"></span>
               </summary>
-              <div class="accordion-content" style="padding-top: 8px;">
-                <div class="clean-field-grid" style="margin-bottom: 8px;">
+              <div class="accordion-content scan-advanced-fields">
+                <div class="clean-field-grid scan-clean-grid">
                   <label>
                     <span data-i18n="check.prefilter">Quick pre-check conns</span>
                     <div class="input-unit-wrap">
@@ -564,7 +583,7 @@
                     </div>
                   </label>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                <div class="scan-timeouts">
                   <label>
                     <span data-i18n="anon.judge">Anonymity judge URL</span>
                     <input id="judge-url" type="url" spellcheck="false" placeholder="https://api.ipify.org?format=json">
@@ -574,8 +593,8 @@
                     <input id="speedtest-url" type="url" spellcheck="false" placeholder="https://speed.cloudflare.com/__down?bytes=5000000">
                   </label>
                 </div>
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
-                  <label class="toggle-switch-card fast-fail-banner" style="margin: 0; padding: 6px 10px;">
+                <div class="scan-fail-options">
+                  <label class="toggle-switch-card fast-fail-banner scan-fast-fail">
                     <div class="toggle-switch-wrap">
                       <input type="checkbox" id="fail_fast" checked class="toggle-switch-input">
                       <span class="toggle-switch-slider"></span>
@@ -585,8 +604,8 @@
                     </div>
                   </label>
                   <div class="hstack-8">
-                    <span id="request-profile-label" style="font-size: 11.5px; font-weight: 600; color: var(--ink);" data-i18n="identity.profile">Profile:</span>
-                    <select id="request-profile" aria-labelledby="request-profile-label" style="height: 28px; font-size: 11px;">
+                    <span id="request-profile-label" class="scan-field-caption" data-i18n="identity.profile">Profile:</span>
+                    <select id="request-profile" aria-labelledby="request-profile-label" class="scan-profile-picker">
                       <option value="workbench" data-i18n="profile.workbench">Workbench profile</option>
                       <option value="standard" data-i18n="profile.standard">Standard</option>
                       <option value="minimal" data-i18n="profile.minimal">Minimal</option>
@@ -989,7 +1008,7 @@
             </select>
           </label>
 
-          <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
+          <div class="result-actions-end">
             <button class="button light chip tb-copy-btn" id="copy-page">
               <span class="btn-icon">📋</span>
               <span data-i18n="tb.copyPage">Copy page</span>
@@ -1082,7 +1101,7 @@
       <div id="result-filter-help" class="hint" role="status" hidden></div>
 
       <!-- Export status feedback note -->
-      <div id="export-note" class="export-note" style="margin-bottom: 6px; font-size: 11px;"></div>
+      <div id="export-note" class="export-note result-export-caption"></div>
       <div class="breakdown hidden" id="breakdown"></div>
 
       <div id="publication-expiry" hidden></div>
@@ -1288,9 +1307,9 @@
       <!-- Unified Command Center Hero Card -->
       <div class="gateway-unified-card">
         <div class="gateway-top-bar">
-          <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+          <div class="gateway-heading-row">
             <div class="gw-live-status-pill">
-              <span class="status-pulse-large" style="width: 10px; height: 10px; display: none;"></span>
+              <span class="status-pulse-large gateway-status-dot"></span>
               <span class="gateway-status-badge offline" data-i18n="gateway.offline">Offline</span>
             </div>
             <div class="gw-endpoint-box">
@@ -1315,7 +1334,7 @@
         </div>
 
         <!-- Gateway Stats Banner (Active when gateway has connections) -->
-        <div class="api-line hidden" id="gateway-line" style="margin-top: 12px;">
+        <div class="api-line hidden gateway-address-line" id="gateway-line">
           <span data-i18n="gateway.label">Rotating proxy:</span>
           <a class="button chip" id="telegram-gateway" aria-disabled="true" data-i18n="gateway.telegram">Telegram</a>
           <span class="gateway-stats" id="gateway-stats"></span>
@@ -1363,7 +1382,7 @@
         <div class="gw-center-split">
           <!-- Left: Quick Client Config Switchers -->
           <div class="gateway-tabs-wrap">
-            <div class="gateway-tabs-nav" style="margin-bottom: 12px;">
+            <div class="gateway-tabs-nav gateway-tabs-spaced">
               <button type="button" class="gw-tab-btn active" data-gw-tab="tg" data-i18n="gateway.tabTelegram">Telegram</button>
               <button type="button" class="gw-tab-btn" data-gw-tab="singbox">sing-box</button>
               <button type="button" class="gw-tab-btn" data-gw-tab="clash">Clash</button>
@@ -1450,7 +1469,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <div class="gw-qr-sidebar">
             <span class="qr-label" data-i18n="gateway.qrHint">Telegram Mobile QR:</span>
             <div class="qr-container" id="gw-tg-qr"></div>
-            <small style="font-size: 11px; color: var(--muted);">Scan in Telegram Mobile</small>
+            <small class="telegram-qr-caption">Scan in Telegram Mobile</small>
           </div>
         </div>
       </div>
@@ -1597,6 +1616,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </div>
         <button class="button light" id="save-sources" data-i18n="common.saveSettings">Save settings</button>
       </div>
+      <section class="card" id="personal-proxies"></section>
 
       <div class="two-columns">
         <!-- Public Lists -->
@@ -2270,7 +2290,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <section class="card" id="keys-secret-card" data-tool-exclude hidden>
         <div class="card-title">
           <div class="geo-title-wrap">
-            <span class="code-editor-badge" style="background:rgba(220,80,80,.16);color:#e35d5d;">SECRET</span>
+            <span class="code-editor-badge key-secret-badge">SECRET</span>
             <h2 data-i18n="keys.secretTitle">Copy the secret now — it is not shown again</h2>
           </div>
           <div class="catalog-head-meta">
@@ -2282,7 +2302,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <div class="code-editor-frame">
           <div class="code-editor-body">
             <div class="code-editor-input-wrap">
-              <code id="keys-secret-value" class="mono-textarea" style="display:block;padding:12px;word-break:break-all;"></code>
+              <code id="keys-secret-value" class="mono-textarea key-secret-text"></code>
             </div>
           </div>
         </div>
@@ -2755,7 +2775,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <p class="hint" id="restore-preview-note"></p>
         </div>
 
-        <div class="card-title" style="margin-top:20px;">
+        <div class="card-title section-heading-spaced">
           <div class="geo-title-wrap">
             <span class="code-editor-badge">DATA FOLDER</span>
             <h3 data-i18n="maint.moveTitle">Move the data folder</h3>
@@ -2792,7 +2812,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <p id="diag-coverage" role="status" hidden></p>
 
         <div id="diag-zero" class="diag-zero" hidden>
-          <div class="card-title" style="margin:0;">
+          <div class="card-title section-heading-flat">
             <div class="geo-title-wrap">
               <span class="code-editor-badge">ZERO RESULT</span>
               <strong id="diag-zero-code">—</strong>
@@ -2818,7 +2838,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <div class="maint-list" id="diag-health"></div>
         </details>
 
-        <div class="card-title" style="margin-top:20px;">
+        <div class="card-title section-heading-spaced">
           <div class="geo-title-wrap">
             <span class="code-editor-badge">BUNDLE</span>
             <h3 data-i18n="diag.bundleTitle">Diagnostic package for a bug report</h3>

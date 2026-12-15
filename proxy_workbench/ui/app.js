@@ -1,7 +1,6 @@
 'use strict';
 
 const $ = id => document.getElementById(id);
-const token = document.querySelector('meta[name="workbench-token"]').content;
 const PRODUCT_VERSION = '__PRODUCT_VERSION__';
 const LANG_KEY = 'proxy-workbench-lang';
 let settings;
@@ -23,6 +22,7 @@ let resultBusy = false;
 const messages = {
   en: {
     'lang.currentName': 'English',
+    'error.session': 'Reload this page to reconnect.',
     'finder.open': 'Find a tool',
     'finder.title': 'Find a tool',
     'finder.placeholder': 'Search tools and sections…',
@@ -2066,6 +2066,7 @@ const messages = {
   },
   ru: {
     'lang.currentName': 'Русский язык',
+    'error.session': 'Обновите страницу для повторного подключения.',
     'finder.open': 'Найти инструмент',
     'finder.title': 'Найти инструмент',
     'finder.placeholder': 'Поиск инструментов и разделов…',
@@ -4548,7 +4549,7 @@ function toast(message, error=false) {
   node.classList.remove('toast-hiding');
   node.className = error ? 'error' : '';
   node.style.pointerEvents = 'none'; // Never block clicks
-  node.innerHTML = `<span class="toast-icon">${error ? '✕' : '✓'}</span><span class="toast-msg">${esc(text)}</span><span class="toast-progress" style="animation-duration:${error ? 8000 : 3500}ms"></span>`;
+  node.innerHTML = `<span class="toast-icon">${error ? '✕' : '✓'}</span><span class="toast-msg">${esc(text)}</span><span class="toast-progress"></span>`;
   node.hidden = false;
 
   // Restart CSS animation for smooth slide down + fade
@@ -4569,6 +4570,33 @@ function toast(message, error=false) {
 
 const UNCHANGED = Symbol('unchanged'); // a 304 from a conditional request: the answer is the one already on screen
 
+// The browser supplies Origin and Fetch Metadata. Keep the grant in this
+// closure only, never on a URL, in the DOM, in storage or in a cookie.
+const guiFetch = (() => {
+  const local = {mode: 'same-origin', credentials: 'omit', redirect: 'error'};
+  const marker = {'X-Workbench-Request': 'gui'};
+  let session;
+
+  async function openSession() {
+    const response = await fetch('/api/session', {
+      ...local, method: 'POST', headers: marker, signal: AbortSignal.timeout(10000)
+    });
+    const data = response.ok && await response.json();
+    if (!data.session) throw Object.assign(new Error(t('error.session')), {code: 'session_required'});
+    return data.session;
+  }
+
+  return async (path, options = {}) => {
+    session ??= openSession().catch(error => {
+      session = null;
+      throw error;
+    });
+    const pass = await session;
+    const headers = {...options.headers, ...marker, 'X-Workbench-Session': pass};
+    return fetch(path, {...options, ...local, headers});
+  };
+})();
+
 const SETTINGS_FORM_WRITES = {
   '/api/settings': 'form',
   '/api/settings/import': 'import',
@@ -4582,7 +4610,7 @@ const SETTINGS_FORM_WRITES = {
 let settingsWritesInFlight = 0;
 
 async function api(path, body, opts) {
-  const startsScan = path === '/api/start' && body && body.action !== 'export';
+  const startsScan = path === '/api/start' && body && body.action !== 'export' && body.quick_start !== true;
   const write = body === undefined ? null : startsScan ? 'form' : SETTINGS_FORM_WRITES[path];
   if (!write) return requestApi(path, body, opts);
   settingsWritesInFlight += 1;
@@ -4601,11 +4629,11 @@ async function api(path, body, opts) {
 async function requestApi(path, body, opts) {
   const timeoutMs = opts && opts.timeoutMs ? opts.timeoutMs : 30000;
   const wantsEtag = Boolean(opts && 'etag' in opts); // first poll has no tag yet: null means "capture it"
-  const headers = {'X-Workbench-Token': token, 'Content-Type': 'application/json'};
+  const headers = {'Content-Type': 'application/json'};
   if (wantsEtag && opts.etag) headers['If-None-Match'] = opts.etag;
   let response;
   try {
-    response = await fetch(path, {
+    response = await guiFetch(path, {
       method: body === undefined ? 'GET' : 'POST',
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -4621,7 +4649,8 @@ async function requestApi(path, body, opts) {
   let value = null;
   try { value = await response.json(); } catch (error) { value = null; }
   if (!response.ok) {
-    const error = new Error(value && value.error ? serverText(value.error) : t('error.app'));
+    const error = new Error(value?.code === 'session_required' ? t('error.session') :
+      value && value.error ? serverText(value.error) : t('error.app'));
     error.status = response.status;
     if (typeof value?.code === 'string') error.code = value.code;
     if (error.code === 'invalid_plan') {
@@ -4714,7 +4743,8 @@ function findToolDestinations() {
     const tab = nav.dataset.tab;
     const page = t('nav.' + tab);
     for (const target of $('page-' + tab).querySelectorAll('h1, h2, h3, summary, [data-tool-destination]')) {
-      if (target.closest('[hidden], .hidden, [data-tool-exclude]')) continue;
+      const hidden = target.closest('[hidden], .hidden, [data-tool-exclude]');
+      if (hidden && !hidden.hasAttribute('data-mode-hidden')) continue;
       const key = target.dataset.i18n || target.dataset.i18nAriaLabel || target.querySelector('[data-i18n]')?.dataset.i18n;
       if (!key) continue;
       const aliases = (target.dataset.toolAliases || '').split(/\s+/).filter(Boolean).map(key => t(key));
@@ -4735,6 +4765,7 @@ function setupToolFinder() {
   let returnFocus;
 
   function openDestination(entry) {
+    if (!document.dispatchEvent(new CustomEvent('pwb:tool', {detail: entry, cancelable: true}))) return;
     returnFocus = null;
     dialog.close();
     showTab(entry.tab);
@@ -7226,7 +7257,7 @@ async function poll() {
       console.error(error);
     }
   }
-  catch {
+  catch (error) {
     const gwBadge = document.querySelector('.gateway-status-badge');
     const gwPulse = document.querySelector('.status-pulse-large');
     if (gwBadge) {
@@ -7238,7 +7269,7 @@ async function poll() {
 
     const phaseEl = $('phase');
     if (phaseEl) {
-      phaseEl.textContent = t('phase.offline');
+      phaseEl.textContent = t(error?.code === 'session_required' ? 'error.session' : 'phase.offline');
       phaseEl.dataset.phase = 'offline';
     }
     const monitorCard = document.querySelector('.monitor');
@@ -7960,11 +7991,15 @@ function renderCountryDistribution(data) {
   if (rows.length > segments.length) {
     segments.push({other: true, total: total - segments.reduce((sum, row) => sum + row.total, 0)});
   }
-  $('country-distribution-bar').innerHTML = segments.map((item, index) => {
+  const bar = $('country-distribution-bar');
+  bar.innerHTML = segments.map(item => {
     const name = item.other ? t('regions.other') : title(item.country);
-    const color = colors[index % colors.length];
-    return `<div class="country-bar-seg" style="flex:${item.total};background:${color}" title="${esc(name)} · ${fmt(item.total)} (${share(item.total)})"></div>`;
+    return `<div class="country-bar-seg" title="${esc(name)} · ${fmt(item.total)} (${share(item.total)})"></div>`;
   }).join('');
+  Array.from(bar.children).forEach((segment, index) => {
+    segment.style.flex = String(segments[index].total);
+    segment.style.background = colors[index % colors.length];
+  });
   $('country-bar-stats').innerHTML = rows.slice(0, 5).map(row =>
     `<span class="country-stat-item" title="${esc(title(row.country))}"><b>${esc(label(row.country))}</b> <em>${share(row.total)}</em></span>`
   ).join(' ');
@@ -10766,7 +10801,7 @@ async function downloadFile(name, node) {
     node.dataset.downloadBusy = '1';
   }
   try {
-    const response = await fetch('/api/download/' + name, {headers:{'X-Workbench-Token':token}});
+    const response = await guiFetch('/api/download/' + name);
     if (!response.ok) {
       let detail = '';
       try { const err = await response.json(); if (err && err.error) detail = serverText(err.error); } catch {}
@@ -12949,7 +12984,7 @@ function setupEnhancedListeners() {
   // Mobile Hub config copy
   async function copyConfigDownload(filename, button) {
     try {
-      const res = await fetch('/api/download/' + filename, {headers: {'X-Workbench-Token': token}});
+      const res = await guiFetch('/api/download/' + filename);
       if (res.ok) {
         const text = await res.text();
         await navigator.clipboard.writeText(text);
@@ -15579,6 +15614,12 @@ function jobStateBadge(state) {
   return `<span class="badge ${cls}">${esc(state || '—')}</span>`;
 }
 
+function applyProgressWidths(root) {
+  root.querySelectorAll('[data-percent]').forEach(bar => {
+    bar.style.width = Number(bar.dataset.percent) + '%';
+  });
+}
+
 function jobProgressBar(progress) {
   if (!progress || !progress.total) return '';
   const done = progress.finished || 0;
@@ -15587,7 +15628,7 @@ function jobProgressBar(progress) {
   // accessible name says what is being counted.
   return `<div class="job-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${esc(progress.total)}"
     aria-valuenow="${esc(done)}" aria-label="${esc(t('jobs.progressLabel'))}">
-    <div class="job-progress-fill" style="width:${pct.toFixed(1)}%"></div></div>`;
+    <div class="job-progress-fill" data-percent="${pct.toFixed(1)}"></div></div>`;
 }
 
 function jobActionButtons(row) {
@@ -15633,6 +15674,7 @@ function renderJobs(view) {
         </div>
       </div>`;
     }).join('') : `<p class="hint">${esc(t(jobsState.onlyPaused ? 'jobs.noPaused' : 'jobs.empty'))}</p>`;
+    applyProgressWidths(list);
     list.querySelectorAll('[data-job-select]').forEach(button => {
       button.onclick = () => selectJob(button.dataset.jobSelect);
     });
@@ -15674,6 +15716,7 @@ function renderJobDetail(view) {
       box.innerHTML = `<dl class="job-progress-grid">${parts.map(([label, value]) => `
         <div><dt>${esc(label)}</dt><dd class="mono">${esc(value)}</dd></div>`).join('')}</dl>`
         + jobProgressBar(progress);
+      applyProgressWidths(box);
     }
   }
   renderJobEvents(view?.timeline);
@@ -16443,7 +16486,7 @@ function renderFunnel(view) {
         </div>
         <div class="catalog-cell catalog-cell-state" role="cell">
           ${known ? `<div class="funnel-bar" role="img" aria-label="${esc(t('diag.keptOf', {kept: fmt(kept), entered: fmt(item.entered)}))}">
-            <div class="funnel-bar-fill" style="width:${pct.toFixed(1)}%"></div></div>` : ''}
+            <div class="funnel-bar-fill" data-percent="${pct.toFixed(1)}"></div></div>` : ''}
         </div>
         <div class="catalog-cell catalog-cell-choice" role="cell">
           ${Object.entries(item.reasons || {}).slice(0, 3).map(([code, count]) =>
@@ -16451,6 +16494,7 @@ function renderFunnel(view) {
         </div>
       </div>`;
     }).join('') : `<p class="hint">${esc(t(view.diagnostic_scope === 'none' ? 'diag.noRun' : 'diag.noRows'))}</p>`;
+    applyProgressWidths(list);
   }
 
   const zeroBox = $('diag-zero');

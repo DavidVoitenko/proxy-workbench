@@ -9,7 +9,6 @@ back through the API and the rotating gateway. No public network is touched.
 from __future__ import annotations
 
 import json
-import re
 import shutil
 import subprocess
 import sys
@@ -20,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import httpx
-from verify_delivery import child_environment, stop as stop_process, verify_service_catalog
+from verify_delivery import browser_headers, child_environment, stop as stop_process, verify_service_catalog
 
 
 class MockProxy(BaseHTTPRequestHandler):
@@ -123,8 +122,7 @@ def main(command):
         gui_port = process_check(lambda: (read_json(data / 'gui-address.json') or {}).get('port'))
         base = f'http://127.0.0.1:{gui_port}'
         page = process_check(lambda: httpx.get(base + '/', trust_env=False).text)
-        token = re.search(r'workbench-token" content="([^"]+)"', page).group(1)
-        client = httpx.Client(base_url=base, headers={'X-Workbench-Token': token}, trust_env=False, timeout=15)
+        client = httpx.Client(base_url=base, headers=browser_headers(base, page), trust_env=False, timeout=15)
         second = subprocess.run([*command, '--data', str(data), '--no-browser', '--no-tray'],
                                 cwd=data, env=env, capture_output=True, text=True, timeout=30)
         assert second.returncode == 0, second.stdout + second.stderr
@@ -135,6 +133,14 @@ def main(command):
         catalog = client.get('/api/source-catalog')
         catalog.raise_for_status()
         assert catalog.json().get('sources'), 'the installed source catalog is empty'
+        for resource in ('bootstrap.js', 'quick-start.js', 'source-compare.js', 'personal.js',
+                         'privacy.md', 'privacy.ru.md'):
+            response = client.get('/' + resource)
+            response.raise_for_status()
+            assert response.content, f'empty resource {resource}'
+        private = client.post('/api/personal/list', json={})
+        private.raise_for_status()
+        assert private.json()['items'] == [], 'new session should have an empty private list'
         for language in ('de', 'es', 'fr', 'it', 'ja', 'pl', 'pt', 'tr', 'uk', 'zh'):
             pack = client.get(f'/i18n/{language}.js')
             pack.raise_for_status()

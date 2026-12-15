@@ -90,6 +90,7 @@ jobs:
           python -m pip install --requirement requirements.txt
           python -m pip wheel --no-deps --wheel-dir dist .
           python packaging/verify_wheel.py dist/*.whl
+          (cd dist && for wheel in *.whl; do sha256sum "$wheel" > "$wheel.sha256"; done)
           python -m venv install-test
           install-test/bin/python -m pip install dist/*.whl
           python packaging/smoke.py install-test/bin/proxy-workbench
@@ -97,7 +98,9 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
-          files: dist/*.whl
+          files: |
+            dist/*.whl
+            dist/*.whl.sha256
 
   # The two Windows binaries: a windowed GUI and a separate
   # console CLI, plus the per-user installer.  Nothing here is signed - a
@@ -126,7 +129,7 @@ jobs:
       - name: Checksum the artifacts
         shell: pwsh
         run: |
-          Get-ChildItem dist/*.exe, dist/*.zip | ForEach-Object {
+          Get-ChildItem dist/*.exe, dist/*.zip, dist/*.manifest.json | ForEach-Object {
             $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower()
             "$hash  $($_.Name)" | Set-Content -Encoding ascii "$($_.FullName).sha256"
           }
@@ -142,12 +145,8 @@ jobs:
             dist/proxy-workbench-*.manifest.json
             dist/*.sha256
 
-  # The macOS .app and its .dmg.  Unsigned unless a Developer ID identity and
-  # notarization credentials are provided as repository secrets
-  # (MACOS_CERTIFICATE / MACOS_CERTIFICATE_PASSWORD / MACOS_KEYCHAIN_PASSWORD
-  # and APPLE_ID / APPLE_PASSWORD / APPLE_TEAM_ID).  Without them the build
-  # runs unsigned, the manifest says signed: false, and the release note has to
-  # say the same: an ad-hoc signature is not a publisher.
+  # No credentials means an unsigned build. Any signing configuration
+  # requires a complete identity and a usable notary profile (docs/signing.md).
   macos-desktop:
     needs: source-archive
     runs-on: ${{ matrix.os }}
@@ -171,30 +170,40 @@ jobs:
           python-version: '3.12'
       - name: Install pinned dependencies
         run: python -m pip install --requirement requirements.txt pyinstaller==6.22.3
-      - name: Import the signing identity, if one is configured
-        if: env.MACOS_CERTIFICATE != ''
+      - name: Check signing configuration and import a configured PKCS#12 identity
+        id: signing
         env:
           MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
           MACOS_KEYCHAIN_PASSWORD: ${{ secrets.MACOS_KEYCHAIN_PASSWORD }}
-        run: |
-          security create-keychain -p "$MACOS_KEYCHAIN_PASSWORD" build.keychain
-          security default-keychain -s build.keychain
-          security unlock-keychain -p "$MACOS_KEYCHAIN_PASSWORD" build.keychain
-          security import "$MACOS_CERTIFICATE" -k build.keychain -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$MACOS_KEYCHAIN_PASSWORD" build.keychain
-          security list-keychains -d user -s build.keychain login.keychain-db
+          MACOS_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING_IDENTITY }}
+          NOTARYTOOL_PROFILE: ${{ vars.NOTARYTOOL_PROFILE }}
+          LEGACY_APPLE_AUTH: ${{ (secrets.APPLE_ID != '' || secrets.APPLE_PASSWORD != '' || secrets.APPLE_TEAM_ID != '') && 'set' || '' }}
+        run: python packaging/macos_ci.py
       - name: Build, verify and package the .app
         env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          SIGN: ${{ steps.signing.outputs.sign }}
+          MACOS_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING_IDENTITY }}
+          NOTARYTOOL_PROFILE: ${{ vars.NOTARYTOOL_PROFILE }}
         run: |
-          flags="--dist dist --arch ${{ matrix.arch }} --no-tray"
-          if [ -n "$APPLE_ID" ]; then flags="$flags --sign --notarize"; fi
-          # shellcheck disable=SC2086
-          python packaging/build_macos.py $flags
-          python packaging/verify_release.py "$(ls dist/*.manifest.json)"
+          flags=(--dist dist --arch ${{ matrix.arch }} --no-tray)
+          verify=()
+          case "$SIGN" in
+            true)
+              export MACOS_BUILD_KEYCHAIN="$RUNNER_TEMP/workbench-build.keychain-db"
+              flags+=(--sign --notarize)
+              verify+=(--require-notarized)
+              ;;
+            false) flags+=(--no-sign) ;;
+            *) echo "Missing signing decision" >&2; exit 1 ;;
+          esac
+          python packaging/build_macos.py "${flags[@]}"
+          python packaging/verify_release.py dist/*.manifest.json "${verify[@]}"
+      - name: Remove the temporary build keychain
+        if: always()
+        run: |
+          keychain="$RUNNER_TEMP/workbench-build.keychain-db"
+          if [ -e "$keychain" ]; then security delete-keychain "$keychain"; fi
       - name: Checksum the artifacts
         run: |
           cd dist

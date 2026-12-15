@@ -17,7 +17,9 @@ Collect addresses from public lists or your own files, check them against your s
 
 **English** · [Русский](README.ru.md)
 
-[Download](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) · [Website](https://davidvoitenko.github.io/proxy-workbench/) · [Quick start](#-quick-start) · [Interface](#-the-eight-tabs) · [CLI](#-command-line) · [API](#-local-api-use-the-proxies-from-your-own-code)
+The 3.1.0 desktop downloads have no publisher signature. macOS or Windows may warn you. [Check the file and its SHA-256](docs/signing.md) before opening it. Stop if the checksum differs.
+
+[Download](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) · [Website](https://davidvoitenko.github.io/proxy-workbench/) · [Quick start](#-quick-start) · [Interface](#-the-eight-tabs) · [CLI](#-command-line) · [API](#-local-api-use-the-proxies-from-your-own-code) · [Privacy and responsible use](docs/privacy.md)
 
 <br>
 
@@ -124,6 +126,8 @@ These features are included in [version 3.1.0](https://github.com/DavidVoitenko/
 <sub>Proxy results, metrics, and locations shown here are synthetic; IPs use RFC 5737 documentation ranges. The Sources catalog is the bundled catalog. No working public proxy is implied.</sub>
 
 ## 🧭 The eight tabs
+
+**In development after 3.1.0.** New installs start with four tabs. Use **Advanced mode** for all eight. Under **Sources → Add my proxies**, paste a list or choose a text file. You can [check, manage and use separate logins on the same address](docs/personal.md).
 
 | Tab | What you do there |
 | --- | --- |
@@ -498,7 +502,7 @@ if (!r.ok) throw new Error(String(r.status));
 for (const item of (await r.json()).items) console.log(item.proxy);
 ```
 
-**What a key may do.** Permissions (`read.results`, `jobs.submit`, `export.create`, `admin.keys`, …) say *which* operations are allowed; the resource scope says *over what*: a key scoped to a collection does not see another collection's results, jobs, export artifacts or pool, and an object outside the scope answers exactly as a missing one does. A proxy's credentials never leave the vault — a secret-bearing export writes a reference to the vault entry, and asking for it is a separate permission (`export.secret`).
+**What a key may do.** Permissions (`read.results`, `jobs.submit`, `export.create`, `admin.keys`, …) say *which* operations are allowed; the resource scope says *over what*: a key scoped to a collection does not see another collection's results, jobs, export artifacts or pool, and an object outside the scope answers exactly as a missing one does. Exporting vault references through the API requires `export.secret`. The separate **My proxies** workflow can export plaintext credentials with explicit confirmation.
 
 If the list is empty, `./run.sh diagnose zero` reports the stage, counters and suggested action.
 
@@ -558,7 +562,7 @@ The [GitHub Container Registry image](https://github.com/DavidVoitenko/proxy-wor
 
 ## 📁 Where your data lives
 
-Everything is written to one data folder. Which folder that is depends on how you run the product, and the answer is printed by `./run.sh --print-paths`:
+Run `proxy-workbench --print-paths` to locate the data folder. See [Privacy and responsible use](docs/privacy.md) for network destinations, credentials and browser storage.
 
 | How you run it | Data folder |
 | --- | --- |
@@ -571,14 +575,17 @@ An installed program **never** writes into its own folder: `.app` bundles and `P
 
 | Path | Content |
 | --- | --- |
-| `data/proxies.sqlite3` | candidates, profiles and every measurement |
+| `data/proxies.sqlite3` | candidates, profiles, jobs and observations |
+| `data/personal.sqlite3` | addresses and metadata for persistent entries in **My proxies** |
 | `data/exports/` | `proxies.txt`, `ranked.csv`, `ranked.json`, `http.txt`, `https.txt`, `socks4.txt`, `socks5.txt`, `hostport.txt`, `proxychains.txt`, `proxy.pac`, `clash.yaml`, `status.json` |
 | `data/sources-report.json` | per-source rows, rejects and errors |
 | `data/geoip/dbip-country-lite.csv.gz` | optional offline country database |
 | `data/denylist.txt` | your IP / CIDR / proxy rules (`#` comments allowed) |
 | `data/gui-settings.json` | GUI settings |
 
-Delete it any time with `./run.sh clear-data --yes` or the button on the **How it works** tab.
+In **Sources → My proxies**, import up to 1,000 lines at a time. Session entries stay in memory until the app exits. Persistent entries use the OS vault for credentials. Explicitly confirming an export with credentials creates a plaintext file.
+
+`./run.sh clear-data --yes` removes the main database, runtime reports and exports. It leaves settings, the denylist, personal entries, annotations, backups, browser storage and downloaded copies.
 
 ## 🛠 Troubleshooting
 
@@ -637,7 +644,7 @@ Check only endpoints and sources you are allowed to use, and follow the applicab
 - [x] Persistent pools, schedules, profiles with revisions and list import
 - [x] API keys with permissions, scope, rotation and audit
 - [x] Diagnostics funnel, backups and restore with preview
-- [ ] Checking proxies that need a login
+- [x] Checking authenticated proxies in **My proxies**
 - [ ] Signed and notarized builds, automatic updates
 - [ ] PyPI package
 - [x] Anonymity level detection (transparent / anonymous / elite)
@@ -668,7 +675,9 @@ If Proxy Workbench saved you time, **a ⭐ on GitHub helps other people find it.
 
 ## ⚖️ Responsible use
 
-Proxy Workbench is intended for engineering experiments, availability benchmarking and defensive quality checks — not for bypassing access controls, abusing services or hiding identity for unlawful purposes. Use only sources and endpoints you are allowed to test and respect provider terms and applicable law.
+[Privacy and responsible use](docs/privacy.md) explains what connects, how to opt out and what stays on your device. Proxy Workbench sends no telemetry.
+
+Test only authorized endpoints. Respect site rules and local laws. Do not bypass access controls or harm others. Keep passwords, payment details and API keys out of traffic through public proxies.
 
 ## 📜 License
 

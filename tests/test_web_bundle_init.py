@@ -56,7 +56,6 @@ const mkEl = (tag) => {
   return el;
 };
 const registry = {};
-const metaToken = mkEl('meta'); metaToken.content = 'test-token';
 globalThis.__listeners = registry;
 globalThis.document = {
   documentElement: mkEl('html'),
@@ -67,8 +66,7 @@ globalThis.document = {
   addEventListener(){}, removeEventListener(){}, createElement: mkEl, createTextNode: mkEl,
   createDocumentFragment: mkEl,
   getElementById: (id) => registry[id] || null,
-  // the page reads its launch token out of this one meta element
-  querySelector: (sel) => (/meta/.test(sel) ? metaToken : (registry[sel] || null)),
+  querySelector: (sel) => registry[sel] || null,
   querySelectorAll: () => [],
   elementsFromPoint: () => [],
 };
@@ -82,7 +80,7 @@ globalThis.CSS = { escape: (s) => String(s) };
 globalThis.ResizeObserver = class { observe(){} unobserve(){} disconnect(){} };
 globalThis.IntersectionObserver = class { observe(){} unobserve(){} disconnect(){} };
 globalThis.MutationObserver = class { observe(){} disconnect(){} };
-globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({}), text: async () => '' });
+globalThis.fetch = async url => ({ ok: true, status: 200, json: async () => url === '/api/session' ? {session:'example'} : ({}), text: async () => '' });
 globalThis.FileReader = class { readAsText(){} addEventListener(){} };
 globalThis.Blob = class { constructor(){} };
 globalThis.URL = { createObjectURL: () => 'blob:', revokeObjectURL(){} };

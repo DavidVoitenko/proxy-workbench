@@ -220,11 +220,11 @@ class SecretPayload:
     rotation. It is what lets a reader holding an old revision fail loudly
     instead of quietly using the new password.
     """
-    username: str
-    password: str
-    verifier: str
+    username: str = field(repr=False)
+    password: str = field(repr=False)
+    verifier: str = field(repr=False)
     revision: int = 1
-    previous_verifier: str | None = None
+    previous_verifier: str | None = field(default=None, repr=False)
 
     def matches(self, candidate):
         return verify_secret(candidate, self.verifier)
@@ -805,8 +805,8 @@ class ResolvedAccess:
 
     access: Access
     mode: str
-    username: str
-    password: str
+    username: str = field(repr=False)
+    password: str = field(repr=False)
     _scrubbed: bool = field(default=False, compare=False, repr=False)
 
     @property
@@ -820,7 +820,7 @@ class ResolvedAccess:
         in the vault instead of in a settings file, and why the resolved value
         is meant to be short-lived.
         """
-        self.password = ''
+        self.username = self.password = ''
         self._scrubbed = True
         return self
 
@@ -905,9 +905,9 @@ class TransportCredentials:
     scheme: str
     access_id: str
     access_revision: int
-    proxy_authorization: str = ''
+    proxy_authorization: str = field(default='', repr=False)
     socks5_greeting: bytes = b''
-    socks5_auth: bytes = b''
+    socks5_auth: bytes = field(default=b'', repr=False)
 
     @property
     def authenticated(self):

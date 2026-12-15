@@ -47,6 +47,7 @@ from . import exportsvc
 from . import gateway
 from .i18n import tr, utf8_output, state_detail_text
 from . import paths
+from . import personal
 from . import geoip
 from . import importer
 from . import import_history
@@ -141,6 +142,8 @@ MAX_SELECTION = 1000
 # filter, not the rows, so a 100k-row scope never has to reach the page.
 MAX_BULK_SELECTION = 200_000
 MAX_BULK_COPY = 50_000
+MAX_INDEXED_RESULTS = 200_000
+MAX_INDEXED_ADDRESS_CHARS = 16 * 1024 * 1024
 # The result table loads one page at a time.  50 keeps the existing density of
 # the user's table; the ceiling exists so a request cannot ask for everything.
 PAGE_SIZE = 50
@@ -301,155 +304,16 @@ def inject_source_compare(html):
     return html.replace(SOURCE_COMPARE_ANCHOR, SOURCE_COMPARE_SECTION, 1)
 
 
-#: The script that drives the section.  It talks to ``/api/sources/compare``
-#: only -- the same ``sourcedesk`` comparison the CLI and ``/v1`` serve -- and
-#: escapes every value it prints, because a source name is catalog data.  The
-#: marker is what makes the injection idempotent: an element id would not be,
-#: because the markup carries the same ids the script looks up.
-SOURCE_COMPARE_MARKER = '/* PW_SOURCE_COMPARE_DRIVER */'
-SOURCE_COMPARE_SCRIPT = """
-<script>/* PW_SOURCE_COMPARE_DRIVER */
-(function () {
-  const card = document.getElementById('source-compare-card');
-  if (!card) return;
-  const rows = document.getElementById('source-compare-rows');
-  const badge = document.getElementById('source-compare-status');
-  const detail = document.getElementById('source-compare-detail');
-  const esc = (v) => String(v === null || v === undefined ? '' : v)
-    .replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;',
-                                  '"': '&quot;', "'": '&#39;'}[c]));
-  const pct = (v) => (v === null || v === undefined ? '—' : (v * 100).toFixed(1) + '%');
-  const n = (v) => (v === null || v === undefined ? '—' : String(v));
-
-  function head(text) {
-    return '<div class="card-title"><h2>' + esc(text) + '</h2></div>';
-  }
-
-  function show(message, badgeText) {
-    rows.innerHTML = '<tr><td colspan="11" class="empty">' + esc(message) + '</td></tr>';
-    badge.textContent = badgeText;
-    detail.innerHTML = '';
-  }
-
-  function table(headers, body) {
-    if (!body.length) return '';
-    return '<div class="table-wrap"><table><thead><tr>' +
-      headers.map((h) => '<th>' + esc(h) + '</th>').join('') +
-      '</tr></thead><tbody>' + body.join('') + '</tbody></table></div>';
-  }
-
-  function line(text) {
-    return '<li>' + esc(text) + '</li>';
-  }
-
-  function render(data) {
-    const measured = data.rows.filter((r) => r.status === 'measured').length;
-    badge.textContent = measured ? ('измерено источников: ' + measured + ' из ' + data.rows.length)
-                                 : ('измерений в окне нет');
-    rows.innerHTML = data.rows.map((r) => '<tr>' +
-      '<td>' + esc(r.source_id) + '</td>' +
-      '<td>' + esc(r.status) + '</td>' +
-      '<td>' + n(r.offered) + '</td>' +
-      '<td>' + n(r.measured) + '</td>' +
-      '<td>' + n(r.passed) + '</td>' +
-      '<td>' + n(r.unknown) + '</td>' +
-      '<td>' + n(r.admitted) + '</td>' +
-      '<td>' + pct(r.reliability) + '</td>' +
-      '<td>' + pct(r.reliability_low) + ' … ' + pct(r.reliability_high) +
-        (r.sample_sufficient ? '' : ' · выборка мала') + '</td>' +
-      '<td>' + n(r.unique_offered) + ' (' + n(r.unique_admitted) + ' пригодных)</td>' +
-      '<td>' + esc(r.family_id || '—') + '</td>' +
-      '</tr>').join('') ||
-      '<tr><td colspan="11" class="empty">Сравнивать нечего.</td></tr>';
-
-    let html = '';
-    const notes = (data.warnings || []).map(line);
-    (data.rows || []).forEach((r) => (r.notes || []).forEach((t) => notes.push(line(r.source_id + ': ' + t))));
-    if (notes.length) html += head('Что нужно знать до чтения числа') + '<ul class="hint">' + notes.join('') + '</ul>';
-
-    const pairs = (data.overlaps || []).filter((p) => p.shared > 0);
-    html += head('Пересечение наборов');
-    html += pairs.length ? table(['A', 'B', 'Общих', 'Jaccard', 'Только в A', 'Только в B', 'Вердикт'],
-      pairs.map((p) => '<tr><td>' + esc(p.left) + '</td><td>' + esc(p.right) + '</td><td>' +
-        n(p.shared) + '</td><td>' + pct(p.jaccard) + '</td><td>' + n(p.left_only) + '</td><td>' +
-        n(p.right_only) + '</td><td>' +
-        (p.identical ? 'одинаковые наборы — уникальный вклад второго равен нулю' : 'частичное совпадение') +
-        '</td></tr>'))
-      : '<p class="hint">Общих адресов в этом сравнении нет.</p>';
-
-    const groups = (data.families || []).filter((f) => (f.members || []).length > 1);
-    html += head('Семейства и уникальный вклад');
-    html += groups.length ? table(['Семейство', 'Участники', 'Адресов', 'Своих', 'Наборы идентичны'],
-      groups.map((f) => '<tr><td>' + esc(f.family_id) + '</td><td>' + esc((f.members || []).join(', ')) +
-        '</td><td>' + n(f.endpoints) + '</td><td>' + n(f.unique_endpoints) + '</td><td>' +
-        (f.identical_group ? 'да' : 'нет') + '</td></tr>'))
-      : '<p class="hint">Ни один источник не делит набор адресов с другим.</p>';
-
-    html += head('Цена одного пригодного адреса');
-    html += table(['Источник', 'Пригодных', 'Секунд', 'Байт', 'Попыток', 'Почему нет цены'],
-      (data.cost || []).map((c, i) => '<tr><td>' + esc((data.rows[i] || {}).source_id) + '</td><td>' +
-        n(c.admitted) + '</td><td>' + n(c.seconds) + '</td><td>' + n(c.bytes) + '</td><td>' +
-        n(c.attempts) + '</td><td>' + esc(c.reason || '') + '</td></tr>'));
-
-    if ((data.survival || []).length) {
-      html += head('Выживание по окнам');
-      html += table(['Окно', 'Начало', 'Конец', 'Вошло', 'Выжило', 'Умерло', 'Не проверено', 'Доля'],
-        data.survival.map((s) => '<tr><td>' + (s.index + 1) + '</td><td>' + n(s.start) + '</td><td>' +
-          n(s.end) + '</td><td>' + n(s.entered) + '</td><td>' + n(s.alive) + '</td><td>' +
-          n(s.dead) + '</td><td>' + n(s.censored) + '</td><td>' + pct(s.rate) + '</td></tr>'));
-    }
-
-    if (data.biases && data.biases.length) {
-      html += head('Смещения, из-за которых число не вся правда');
-      html += table(['Код', 'Что это значит', 'Источники'],
-        data.biases.map((b) => '<tr><td>' + esc(b.code) + '</td><td>' + esc(b.detail) + '</td><td>' +
-          esc((b.sources || []).join(', ')) + '</td></tr>'));
-    }
-
-    if (data.suppliers) {
-      html += head('Два поставщика на одинаковых условиях');
-      html += '<p class="hint">Одинаковые условия: ' +
-        (data.suppliers.equal_terms ? 'да' : 'нет') + '</p>';
-      (data.suppliers.warnings || []).forEach((w) => { html += '<p class="hint">' + esc(w) + '</p>'; });
-    }
-    detail.innerHTML = html;
-  }
-
-  document.getElementById('source-compare-run').addEventListener('click', () => {
-    const sources = document.getElementById('source-compare-input').value.trim();
-    if (!sources) { show('Укажите хотя бы один источник.', 'Нет измерений'); return; }
-    const query = new URLSearchParams({sources});
-    const min = document.getElementById('source-compare-min').value.trim();
-    if (min) query.set('min_success', min);
-    const windows = document.getElementById('source-compare-windows').value;
-    if (windows && Number(windows) > 0) query.set('survival_windows', windows);
-    show('Считаю…', 'Считаю…');
-    const meta = document.querySelector('meta[name="workbench-token"]');
-    const token = meta ? meta.content : '';
-    fetch('/api/sources/compare?' + query.toString(), {headers: {'X-Workbench-Token': token}})
-      .then((r) => r.json().then((body) => ({ok: r.ok, body})))
-      .then((answer) => {
-        if (!answer.ok) {
-          const err = (answer.body && answer.body.error) || 'Сравнение не выполнено.';
-          show(typeof err === 'string' ? err : (err || 'Сравнение не выполнено.'), 'Отказ');
-          return;
-        }
-        render(answer.body);
-      })
-      .catch((err) => show('Сравнение не выполнено: ' + err, 'Отказ'));
-  });
-})();
-</script>
-"""
+SOURCE_COMPARE_MARKER = '<script src="/source-compare.js" defer></script>'
 
 
 def append_source_compare_script(html):
-    """Put the F21 driver at the end of the page, after ``app.js`` has run."""
+    """Load comparison controls after the shared API client."""
     if SOURCE_COMPARE_MARKER in html or 'id="source-compare-card"' not in html:
         return html
     if '</body>' in html:
-        return html.replace('</body>', SOURCE_COMPARE_SCRIPT + '</body>', 1)
-    return html + SOURCE_COMPARE_SCRIPT
+        return html.replace('</body>', SOURCE_COMPARE_MARKER + '\n</body>', 1)
+    return html + SOURCE_COMPARE_MARKER
 
 
 def public_source(value, *, keyed=True):
@@ -1101,6 +965,7 @@ class App:
             self.instance_lock.close()
             raise OSError('GUI already running') from None
         self.token = secrets.token_urlsafe(32)
+        self.personal = personal.PersonalDesk(self.data)
         self.settings_import_key = secrets.token_bytes(32)
         self._annotation_key = secrets.token_bytes(32)
         self._import_recovery_key = secrets.token_bytes(32)
@@ -1977,7 +1842,7 @@ class App:
             return None
         base = exports/'generations'/generation
         marks = []
-        for name, limit in (('ranked.json', 64 * 1024 * 1024), ('status.json', 2 * 1024 * 1024)):
+        for name, limit in (('ranked.json', 192 * 1024 * 1024), ('status.json', 2 * 1024 * 1024)):
             try:
                 # A permission change must also make a cached export unavailable.
                 with (base/name).open('rb') as handle:
@@ -2008,7 +1873,9 @@ class App:
             moment = time.time() if now is None else now
             current = self._summarize_publication(snapshot, moment)
             if (stamp is not None and snapshot.state == SNAPSHOT_OK and stamp[0] == snapshot.generation
-                    and len(snapshot.rows) <= 100_000 and self._publication_stamp() == stamp):
+                    and len(snapshot.rows) <= MAX_INDEXED_RESULTS
+                    and sum(map(len, current.visible)) <= MAX_INDEXED_ADDRESS_CHARS
+                    and self._publication_stamp() == stamp):
                 self._publication_cache = (stamp, current)
             return current, current.report(moment)
 
@@ -2350,6 +2217,31 @@ class App:
                     if 'result_query' in payload and settings['top'] > 0:
                         selection = selection[:settings['top']]
                     settings['top'] = 0
+            elif payload.get('quick_start') is True:
+                # A wizard run writes the normal transient worker inputs and
+                # profile, but never replaces the user's form or local rules.
+                if action != 'run' or not isinstance(submitted, dict):
+                    raise ValueError('Quick start requires a run with settings.')
+                saved = self._read_settings()[0]
+                settings = self._prepare_settings(submitted)
+                if not settings['want']:
+                    raise ValueError('Quick start requires a positive goal.')
+                settings['watch'] = 0
+                settings['use_sources'] = settings['use_sources'] and saved['use_sources']
+                catalog = self.source_document()
+                enabled = source_catalog.selection_ids(saved)
+                if payload.get('quick_all_sources') is not True:
+                    quick = next((s for s in catalog['sets'] if s['id'] == 'quick'), None)
+                    members = set(source_catalog.set_members(quick)) if quick else set()
+                    enabled = [key for key in enabled if key in members]
+                selection_doc = dict(saved['source_selection'], selected_ids=enabled)
+                allowed = source_catalog.migrate_settings(
+                    dict(saved, source_selection=selection_doc), catalog, upgrade_defaults=False)
+                # The editor may have removed URLs since the last save.
+                allowed_specs = set(allowed['sources']).intersection(saved['sources'])
+                settings['sources'] = [spec for spec in settings['sources'] if spec in allowed_specs]
+                if not settings['sources']:
+                    settings['use_sources'] = False
             else:
                 settings = self.save(self.settings() if submitted is None else submitted)
             if action in ('run', 'collect') and not settings['proxies'].strip() and (not settings['use_sources'] or not settings['sources']):
@@ -2386,6 +2278,8 @@ class App:
                        '--sources', str(self.data/'gui-sources.json'), '--input', str(self.data/'gui-input.txt'),
                        '--denylist-file', str(self.data/'denylist.txt'),
                        '--progress-file', str(self.progress_path), '--stop-file', str(self.stop_path))
+            if action == 'run' and payload.get('quick_start') is True:
+                command.extend(['--check-as-collected', '--cancel-on-goal', '--deadline', '180'])
             if selection is not None:
                 command.extend(['--selection-file', str(selection_path)])
             if scope_collection and action in ('collect', 'run', 'scan', 'recheck', 'recheck_passing'):
@@ -3670,6 +3564,12 @@ class App:
         by_rowid = keep_rowids or (detail_tokens and self._has_result_rowid(conn))
         locator = 'results.rowid' if by_rowid else 'NULL'
         search = plan['search']
+        criterion = policy.country_criterion
+        # A known endpoint country outside the include set is definitive.
+        # Earlier filters must retain their first-miss counts. Exit-country,
+        # missing and ambiguous facts still use the full geography policy.
+        country_first = (criterion.basis == 'endpoint' and bool(criterion.include)
+                         and not search and not plan['quick'] and 'annotation_entries' not in plan)
         sql_order = ordered and plan['sort'] != 'recommended'
         # Sorting and Fresh eligibility both use json_extract before Python
         # sees a row. Leave an invalid payload as NULL so its key can still
@@ -3678,7 +3578,7 @@ class App:
         # Page tokens for legacy views hash the full payload in this loop.
         # A modern table signs the winners later, against their original bytes.
         omit_samples = summary_only and not search and (by_rowid or not detail_tokens)
-        if omit_samples or defer_samples or search or sql_order or plan['view'] == FRESHNESS_FRESH:
+        if omit_samples or defer_samples or search or country_first or sql_order or plan['view'] == FRESHNESS_FRESH:
             value = 'CASE WHEN json_valid(results.payload) THEN results.payload END'
         source = f'SELECT results.proxy, {locator} AS locator, {value} AS payload FROM results '
         if collection and 'endpoint_id' in schema.columns(conn, 'results'):
@@ -3692,8 +3592,10 @@ class App:
                 members = frozenset(row[0] for row in conn.execute(
                     'SELECT e.canonical FROM membership m JOIN endpoints e ON e.id=m.endpoint_id '
                     'WHERE m.collection_id=?', (collection,)))
-        identity = ("json_type(payload,'$.proxy')='text' AND json_extract(payload,'$.proxy')=proxy"
-                    if search else '0')
+        identity = "json_type(payload,'$.proxy')='text' AND json_extract(payload,'$.proxy')=proxy"
+        projection = identity if search else 'NULL'
+        if country_first:
+            projection = (f"CASE WHEN {identity} THEN CAST(json_extract(payload,'$.country') AS BLOB) END")
         # Keep SQLite from flattening the subquery and repeating json_valid
         # for each sort key and filter. Decode the bytes per row so invalid
         # UTF-8 inside a stored JSON string cannot abort the SQLite iterator.
@@ -3711,11 +3613,11 @@ class App:
         elif omit_samples:
             summary = ("CASE WHEN length(CAST(payload AS BLOB)) >= 1024 "
                        "THEN CAST(json_remove(payload,'$.samples') AS BLOB) END")
-        sql = (f'SELECT CAST(payload AS BLOB), {summary}, {eligibility_sql}, proxy, locator, {identity} '
+        sql = (f'SELECT CAST(payload AS BLOB), {summary}, {eligibility_sql}, proxy, locator, {projection} '
                f'FROM ({source} LIMIT -1 OFFSET 0)')
         if sql_order:
             sql += ' ORDER BY ' + plan['order']
-        for raw, short, eligible, proxy, rowid, same_proxy in conn.execute(sql, params):
+        for raw, short, eligible, proxy, rowid, projected in conn.execute(sql, params):
             if not eligible and counts is None:
                 continue
             if plan['visible'] is not None and proxy not in plan['visible']:
@@ -3727,7 +3629,16 @@ class App:
             # so leave repeated or Unicode-escaped keys to the full decoder.
             try:
                 payload = raw.decode('utf-8') if raw is not None else None
-                if (same_proxy and isinstance(proxy, str) and search not in proxy.lower()
+                if (country_first and projected and len(projected) == 2 and projected.isalpha()
+                        and projected.upper().decode('ascii') not in criterion.include
+                        and isinstance(proxy, str) and proxy.strip()
+                        and payload.count('"proxy"') == 1 and payload.count('"country"') == 1
+                        and '\\u' not in payload and '\0' not in payload):
+                    if hidden is not None:
+                        filter_stats['in_scope'] += 1
+                        hidden['country'] += 1
+                    continue
+                if (search and projected and isinstance(proxy, str) and search not in proxy.lower()
                         and payload.count('"proxy"') == 1 and '\\u' not in payload and '\0' not in payload):
                     row = {'proxy': proxy}
                 else:
@@ -7217,6 +7128,8 @@ class App:
         return dict(action=action, autostart=dataclass_as_dict(status))
 
     def close(self):
+        if getattr(self, 'personal', None) is not None:
+            self.personal.close()
         self.stop()
         if self._job_runner is not None:
             self._job_runner.stop()
@@ -7260,8 +7173,10 @@ if not DEMO_DIR.is_dir() and (ROOT.parent / 'pyproject.toml').is_file():
     DEMO_DIR = ROOT.parent / 'docs'
 UI_ASSETS = {
     **{f'/{name}.js': (ROOT / 'ui' / f'{name}.js', 'text/javascript')
-       for name in ('start-guide', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
-                    'share-report', 'alerts', 'thresholds', 'selection')},
+       for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
+                    'personal', 'share-report', 'alerts', 'thresholds', 'selection')},
+    '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
+    '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
     '/demo.js': (DEMO_DIR / 'demo.js', 'text/javascript'),
     '/demo.css': (DEMO_DIR / 'demo.css', 'text/css'),
@@ -7272,6 +7187,17 @@ _MARK_ROUTES = {'/api/results/marks-preview': False, '/api/results/marks-apply':
 _SELECTION_ROUTES = {'/api/collections/from-selection-preview': False, '/api/collections/from-selection': True}
 _INVALID_SELECTION = 'Проверьте название коллекции, выбранные измерения и число адресов.'
 _INVALID_TARGET_QUERY = 'Проверьте параметры диагностики сервисов.'
+
+
+# Offline reports run inside srcdoc, so their two fixed stylesheets must
+# satisfy both their own policy and the embedding page's policy.
+_GUI_CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self' "
+    "'sha256-4n4EPS6PpPo+pQjjBkjDcKY2JFCMTXmxk049NKoaGMU=' "
+    "'sha256-Jm1Nu6sVV8la13RwIdnw1sHMKlV6KEq8le9o9qxv+q0='; "
+    "img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; "
+    "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -7305,8 +7231,6 @@ class Handler(BaseHTTPRequestHandler):
         if etag:
             self.send_header('ETag', f'"{etag}"')
             self.send_header('Vary', 'Accept-Encoding')
-        self.send_header('X-Content-Type-Options', 'nosniff')
-        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
         body = payload
         if (len(payload) >= 1024 and mime.split(';')[0].strip() in self.COMPRESSIBLE
                 and 'gzip' in (self.headers.get('Accept-Encoding') or '')):
@@ -7315,6 +7239,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def end_headers(self):
+        self.send_header('Content-Security-Policy', _GUI_CSP)
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
+        self.send_header('Referrer-Policy', 'same-origin')
+        super().end_headers()
 
     def etag_matches(self, etag):
         header = self.headers.get('If-None-Match')
@@ -7352,20 +7283,41 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(500, dict(error='Не удалось прочитать или сохранить представления.'))
         return self.respond(200, result)
 
+    def _browser_request(self):
+        # Fetch supplies these metadata headers itself. A cross-origin form,
+        # navigation, preflight or embedded resource cannot start a session.
+        return (self.headers.get_all('Sec-Fetch-Site') == ['same-origin']
+                and self.headers.get_all('Sec-Fetch-Mode') == ['same-origin']
+                and self.headers.get_all('Sec-Fetch-Dest') == ['empty']
+                and self.headers.get_all('X-Workbench-Request') == ['gui']
+                and (self.command != 'POST' or 'Origin' in self.headers))
+
+    def _browser_pass(self, nonce):
+        # No cookies: every loopback port would receive the same cookie.
+        # Each tab gets its own proof, valid only until this GUI restarts.
+        signature = hmac.new(self.app.token.encode(), ('gui:' + nonce).encode(), 'sha256')
+        return nonce + '.' + signature.hexdigest()
+
     def allowed(self, auth=True):
-        host = self.headers.get('Host', '')
         expected = f'127.0.0.1:{self.server.server_port}'
-        if host != expected:
+        if self.client_address[0] != '127.0.0.1' or self.headers.get_all('Host') != [expected]:
             self.respond(403, dict(error='Неверный адрес приложения.'))
             return False
-        origin = self.headers.get('Origin')
-        if origin and origin != 'http://'+expected:
+        if self.headers.get_all('Origin') not in (None, ['http://' + expected]):
             self.respond(403, dict(error='Запрос с другого сайта отклонён.'))
             return False
-        if auth and not secrets.compare_digest(self.headers.get('X-Workbench-Token',''), self.app.token):
-            self.respond(403, dict(error='Обновите страницу приложения.'))
-            return False
-        return True
+        if not auth:
+            return True
+        direct = self.headers.get_all('X-Workbench-Token', [])
+        passes = self.headers.get_all('X-Workbench-Session', [])
+        if len(direct) == 1 and not passes and direct[0].isascii() and secrets.compare_digest(direct[0], self.app.token):
+            return True
+        if (not direct and len(passes) == 1 and self._browser_request()
+                and re.fullmatch(r'[0-9a-f]{32}\.[0-9a-f]{64}', passes[0])
+                and secrets.compare_digest(passes[0], self._browser_pass(passes[0][:32]))):
+            return True
+        self.respond(403, dict(error='Обновите страницу приложения.', code='session_required'))
+        return False
 
     def do_GET(self):
         path = urlsplit(self.path)
@@ -7377,7 +7329,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             if path.path == '/':
-                content = (ROOT/'ui/index.html').read_text(encoding='utf-8').replace('__TOKEN__', self.app.token)
+                content = (ROOT/'ui/index.html').read_text(encoding='utf-8')
                 content = content.replace('__PRODUCT_VERSION__', PRODUCT_VERSION)
                 content = inject_source_compare(content)
                 content = append_source_compare_script(content)
@@ -7674,6 +7626,18 @@ class Handler(BaseHTTPRequestHandler):
             if path in _SELECTION_ROUTES:
                 return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
+        if path.startswith('/api/personal/'):
+            if self.path != path:
+                return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
+            try:
+                result = self.app.personal.handle(path.removeprefix('/api/personal/'), payload)
+            except personal.PersonalError as exc:
+                return self.respond(409 if exc.code in ('busy', 'preview_expired') else 400,
+                                    dict(error='Cannot complete this operation.', code=exc.code))
+            except Exception:
+                # Vault, transport and parser exceptions may contain credentials.
+                return self.respond(409, dict(error='Private list unavailable.', code='unavailable'))
+            return self.respond(200, result)
         if path == '/api/check-plan':
             return self._check_plan(payload)
         if path == '/api/results/target-issues':
@@ -7714,12 +7678,18 @@ class Handler(BaseHTTPRequestHandler):
         return self.respond(200, result)
 
     def do_POST(self):
-        if not self.allowed():
+        bootstrap = self.path == '/api/session'
+        if not self.allowed(auth=not bootstrap):
             self.discard_body()
             return
+        if bootstrap:
+            self.discard_body()
+            if not self._browser_request():
+                return self.respond(403, dict(error='Обновите страницу приложения.'))
+            return self.respond(200, dict(session=self._browser_pass(secrets.token_hex(16))))
         try:
             path = urlsplit(self.path).path
-            if (path in ('/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
+            if (path.startswith('/api/personal/') or path in ('/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
                     or path in _SELECTION_ROUTES):
                 return self._strict_post(path)
             length = int(self.headers.get('Content-Length', '0'))

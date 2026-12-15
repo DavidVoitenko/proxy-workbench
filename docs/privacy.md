@@ -1,0 +1,37 @@
+# Privacy and responsible use
+
+[Русский](privacy.ru.md)
+
+**Proxy Workbench sends no usage analytics or automatic crash reports to the project.** You do not need a project account. Network checks still contact other people’s servers. Their operators may keep logs.
+
+## Before your first check
+
+- Test availability and response times only on services and proxies you have permission to use. Respect site rules, rate limits and local laws. Do not bypass access controls or disrupt other users.
+- A public proxy sees your IP and destination. It can read or change plain HTTP traffic. Keep passwords, payment details, cookies and API keys out of test URLs, headers and traffic through public proxies. A passing check proves neither safety nor anonymity.
+- For an offline tour, use the built-in demo. To stop repeat checks, disable schedules and watch mode. Closing a browser tab can leave a job running.
+
+## What connects and how to opt out
+
+| Action | Destination and controls |
+| --- | --- |
+| Collect, preview a remote list or refresh a feed | List hosts see your IP and request. Select feeds in **Sources**. For local inputs, disable downloads or use `--no-sources`. This still permits proxy checks against saved addresses. |
+| Check a proxy or use the gateway | The app connects to the proxy. The destination receives the request through it, including the path and configured headers. Choose your targets before starting. The default URL is `https://example.com/`. The gateway forwards requests from connected clients. Use `--no-gateway` to leave it off. |
+| Optional anonymity, DNSBL and speed checks | A judge such as `azenv.net` sees a direct request from your IP and requests through proxies. DNSBL sends reversed proxy IPs to your resolver for selected zones such as `zen.spamhaus.org` and `bl.spamcop.net`. Speed tests can use `speed.cloudflare.com`. Clear the judge and speed URLs and turn DNSBL off. Check presets before starting. |
+| Direct diagnostics | Only run `diagnose control` if you want to resolve `example.com`, connect to `1.1.1.1:443` and probe any supplied targets directly. |
+| Manual downloads | Source updates use `raw.githubusercontent.com` or your `PROXY_WORKBENCH_SOURCES_URL`. Country and network databases come from `download.db-ip.com`. Lookups then run locally. Skip these updates to avoid the downloads. The app’s update notice reads a local manifest. |
+| External clients | Imported Clash and sing-box configurations can test `www.gstatic.com` periodically. Inspect the URL test before importing. The gateway examples contact `api.ipify.org` only if you run them. |
+
+**Bundled destinations.** These are possible hosts, not a startup request list. Your DNS resolver may see hostnames. Custom URLs, refreshed catalogs, redirects and client traffic can add other destinations.
+
+- [Collectable feeds](../proxy_workbench/source-catalog.json) and [legacy lists](../proxy_workbench/sources.json) — `advanced.name`, `api.openproxylist.xyz`, `api.proxynova.com`, `api.proxyscrape.com`, `cdn.jsdelivr.net`, `codeberg.org`, `databay.com`, `free-proxy-list.net`, `gitea.com`, `gitlab.com`, `huggingface.co`, `list.proxylistplus.com`, `proxy-list.org`, `proxylist.geonode.com`, `proxyspace.pro`, `raw.githubusercontent.com`, `rootjazz.com`, `roundproxies.com`, `spys.me`, `www.freeproxy.world`, `www.kaggle.com`, `www.kuaidaili.com`, `www.proxynova.com`, `www.sslproxies.org`, `www.us-proxy.org`.
+- [Service presets](../proxy_workbench/data/service_sets.json) and [probe examples](../proxy_workbench/probes.py) — `api.openai.com`, `discord.com`, `duckduckgo.com`, `example.com`, `github.com`, `login.microsoftonline.com`, `signal.org`, `store.steampowered.com`, `telegram.org`, `www.bing.com`, `www.cloudflare.com`, `www.google.com`, `www.iana.org`, `www.instagram.com`, `www.reddit.com`, `www.tiktok.com`, `www.wikipedia.org`, `www.youtube.com`, `x.com`. Remove unwanted targets before running a check.
+
+## What stays on the device
+
+The optional private gateway accepts connections from any program on this computer without a password. It binds to a temporary port on `127.0.0.1` for one selected login. Closing a tab leaves it running. Use **Stop private gateway** or quit the app. A browser session belongs to one tab. Other programs on the same computer can imitate a browser, so only run Workbench on a trusted device.
+
+Find the data folder with `proxy-workbench --print-paths`. The main database (`proxies.sqlite3`) contains addresses, profiles, jobs and observations. Settings, input files, logs, notes, reports, exports and backups may contain sensitive details. Review them before sharing. Browser storage remembers interface preferences.
+
+**My proxies** accepts up to 1,000 lines per import. Session entries live in memory until the app exits. Persistent entries use `personal.sqlite3` for addresses and metadata and the OS vault for credentials. A check sends credentials to the selected proxy. **Confirming an export with credentials creates a plaintext file.** Keep it private. Protect LAN gateway QR codes like passwords.
+
+`clear-data --yes` removes the main database, runtime reports and exports. It leaves settings, the denylist, personal entries, annotations, backups, browser storage and downloaded copies. Remove personal entries in **My proxies**.

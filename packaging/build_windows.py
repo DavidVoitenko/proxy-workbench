@@ -318,6 +318,10 @@ def main(argv=None):
         installer, skipped = (None, None)
         if args.installer:
             installer, skipped = build_installer(root, dist, PRODUCT_VERSION)
+            if args.sign:
+                if not installer:
+                    raise BuildError(f'Cannot sign the requested installer: {skipped}')
+                signatures[installer.name] = sign(thumbprint, installer).as_dict()
     except BuildError as exc:
         print(f'build failed: {exc}', file=sys.stderr)
         return 2
@@ -327,6 +331,10 @@ def main(argv=None):
         artifacts.append(installer)
     manifest = build_manifest(artifacts, version=PRODUCT_VERSION, channel=args.channel,
                               notes_url=args.notes_url, platform='win32')
+    if args.sign and any(not item['signature']['signed'] for item in manifest['artifacts']
+                         if item['name'] in signatures):
+        print('A final executable failed Authenticode verification.', file=sys.stderr)
+        return 2
     manifest['built_at'] = time.time()
     manifest['subsystems'] = subsystems
     manifest['verified'] = dict(launched=bool(launch), detail=launch)

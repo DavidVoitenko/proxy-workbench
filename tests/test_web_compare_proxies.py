@@ -28,7 +28,7 @@ let offset = 0;
 const resultQuery = () => ({...filters, offset});
 let lang = 'en';
 const fmt = String, ms = n => n + ' ms', t = key => key;
-const token = 'test', serverText = String;
+const serverText = String;
 """ + source + """
 const node = id => ({id, events:{}, addEventListener(name, fn) { this.events[name] = fn; },
                      setAttribute(name, value) { this[name] = value; }});
@@ -53,7 +53,7 @@ function select(list) {
 }
 const calls = [], requests = [];
 let detail = i => rows[i], status = 200;
-async function fetch(path, options) {
+async function guiFetch(path, options) {
   const body = JSON.parse(options.body || 'null');
   requests.push({path, method:options.method, body});
   const i = proxies.indexOf(body?.proxy);

@@ -318,7 +318,7 @@ globalThis.__fetchOrder = [];
 window = {{}};
 window.showSaveFilePicker = {picker or 'undefined'};
 globalThis.__failRequest = false;
-const fetch = async (path) => {{
+const guiFetch = async (path) => {{
   globalThis.__fetchOrder.push(path);
   if (globalThis.__failRequest) return {{ok: false}};
   return {{

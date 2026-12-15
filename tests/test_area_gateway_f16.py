@@ -28,6 +28,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from proxy_workbench import gateway
 from tests.gateway_support import GatewayCase, shutdown, write_export
@@ -564,7 +565,8 @@ class LanTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     gateway.Bind(host=host)
 
-    def test_lan_with_a_loopback_address_really_opens_the_listener(self):
+    @patch.object(gateway, 'local_interface_addresses', return_value={'192.168.40.2'})
+    def test_lan_with_a_loopback_address_really_opens_the_listener(self, interfaces):
         # The dead `--lan`: the flag arrived, and the listener stayed on
         # loopback, so nothing about it worked.
         bind = gateway.Bind(host='127.0.0.1', port=8899, lan=True)
@@ -574,12 +576,15 @@ class LanTests(unittest.TestCase):
         # A phone is told a real address, never 127.0.0.1 and never the
         # wildcard: publishing the loopback address for a wildcard listener is
         # the second half of the dead `--lan`.
-        expected = gateway.lan_interfaces()[0] if gateway.lan_interfaces() \
-            else gateway.DEFAULT_HOST
-        self.assertEqual(bind.published_host, expected)
+        self.assertEqual(bind.published_host, '192.168.40.2')
+        interfaces.assert_called()
         self.assertNotEqual(bind.published_host, '127.0.0.1')
         self.assertEqual(gateway.Bind(host='::1', lan=True).listen_host, '::')
         self.assertTrue(gateway.Bind(host='127.0.0.1', lan=True).as_dict()['lan'])
+
+    def test_no_lan_interface_falls_back_to_loopback(self):
+        with patch.object(gateway, 'local_interface_addresses', return_value=set()):
+            self.assertEqual(gateway.Bind(lan=True).published_host, gateway.DEFAULT_HOST)
 
     def test_a_chosen_interface_is_the_only_address_bound(self):
         bind = gateway.Bind(host='0.0.0.0', lan=True, interface='192.168.1.5')

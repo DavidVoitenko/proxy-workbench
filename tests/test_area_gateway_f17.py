@@ -20,6 +20,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -197,13 +198,29 @@ class ListenerRecipeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(server.gateway.state()['binding']['pool_id'], 'other')
 
 
+def loopback_listener():
+    """Keep the original bind request observable while confining I/O to this host."""
+    start_server = asyncio.start_server
+
+    async def local_server(handler, host, port, **kwargs):
+        return await start_server(handler, '127.0.0.1', port, **kwargs)
+
+    return patch.object(asyncio, 'start_server', side_effect=local_server)
+
+
 class LanRecipeTests(unittest.TestCase):
-    """A real LAN listener: reachable, authenticated, and never the wildcard."""
+    """Verify the requested interface and exercise the real listener on loopback."""
+
+    live = False
 
     @classmethod
     def setUpClass(cls):
+        if not cls.live:
+            cls.enterClassContext(patch.object(gateway, 'local_interface_addresses',
+                                               return_value={'192.168.40.2'}))
+            cls.listener = cls.enterClassContext(loopback_listener())
         cls.interfaces = gateway.lan_interfaces()
-        if not cls.interfaces:
+        if cls.live and not cls.interfaces:
             raise unittest.SkipTest('this host has no private LAN interface to bind')
         cls.temp = tempfile.TemporaryDirectory()
         cls.background = gateway.Background(
@@ -226,13 +243,16 @@ class LanRecipeTests(unittest.TestCase):
         self.assertNotEqual(self.background.token, GUI_SESSION_TOKEN)
         self.assertNotEqual(self.background.token, API_TOKEN)
 
-    def test_it_answers_on_that_interface_and_not_only_on_loopback(self):
+    def test_it_requests_the_selected_interface_and_answers(self):
         import socket
-        probe = socket.socket()
-        probe.settimeout(5)
-        with self.subTest('interface'):
-            probe.connect((self.interfaces[0], self.background.port))
-        probe.close()
+        if not self.live:
+            self.listener.assert_awaited_once()
+            self.assertEqual(self.listener.await_args.args[1], self.interfaces[0])
+        host = self.interfaces[0] if self.live else '127.0.0.1'
+        with socket.create_connection((host, self.background.port), timeout=5) as probe:
+            self.assertEqual(probe.getpeername()[0], host)
+        if not self.live:
+            return
         with self.subTest('loopback is refused while LAN is open'):
             # A LAN bind is bound to one adapter, so 127.0.0.1 is not it.
             refused = socket.socket()
@@ -272,14 +292,16 @@ class QrOfALiveListenerTests(unittest.TestCase):
         self.assertFalse(state['reachable_from_lan'])
         self.assertEqual(state['bind']['published_host'], '127.0.0.1')
 
-    def test_a_lan_qr_decodes_back_to_the_published_fields(self):
-        interfaces = gateway.lan_interfaces()
-        if not interfaces:
-            self.skipTest('this host has no private LAN interface to bind')
-        background = gateway.Background(Path(self.temp.name), '127.0.0.1', 0,
-                                       token=GATEWAY_TOKEN, lan=True)
+    @patch.object(gateway, 'local_interface_addresses', return_value={'192.168.40.2'})
+    def test_a_lan_qr_decodes_back_to_the_published_fields(self, interfaces):
+        with loopback_listener() as listener:
+            background = gateway.Background(Path(self.temp.name), '127.0.0.1', 0,
+                                           token=GATEWAY_TOKEN, lan=True)
         self.addCleanup(background.close)
+        self.assertEqual(listener.await_args.args[1], '0.0.0.0')
         host = background.display_host
+        self.assertEqual(host, '192.168.40.2')
+        interfaces.assert_called()
         address = f'[{host}]:{background.port}' if ':' in host else f'{host}:{background.port}'
         link = page_link(address, 'workbench', GATEWAY_TOKEN)
         decoded = ws.decode_qr(ws.make_qr(link))
