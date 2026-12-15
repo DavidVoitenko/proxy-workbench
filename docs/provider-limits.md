@@ -1,10 +1,11 @@
-# Limit simultaneous checks by provider
+# Limit simultaneous private checks and gateway connections by provider
 
 Use a provider limit when several entries in **My proxies** share one
 provider's connection allowance. Give the entries the same provider label.
-The setting applies to manual checks and [scheduled checks](personal-schedule.md)
-in this app. It does not control gateway clients, public scans, provider
-synchronization or other instances of Workbench.
+Manual checks, [scheduled checks](personal-schedule.md) and clients of the
+personal loopback gateway share one allowance for that provider in this desk.
+The public gateway, public scans, provider synchronization and other instances
+of Workbench have separate limits.
 
 ## Remember a limit
 
@@ -20,7 +21,8 @@ automatically, even without opening the limit editor. Locking the file hides
 its settings and leaves only session limits active. If both stores set a
 limit for the same provider, the smaller one applies across all matching
 entries. For example, a saved limit of 2 and a session limit of 5 allow
-two simultaneous checks. Resetting the session limit leaves the saved 2 in
+two simultaneous checks, two gateway connections or one of each. Resetting
+the session limit leaves the saved 2 in
 effect. To remove both, reset each storage choice separately.
 
 The saved table inside `personal.pwv` contains a digest of each normalized
@@ -43,6 +45,38 @@ target backoff and request pacing still apply. Stopping a check cancels
 active work and drops waiting entries without recording them as failures.
 The setting never rotates credentials, changes the selection or retries
 a refused request.
+
+## Personal gateway
+
+The personal gateway uses the checked login selected at connection time.
+The provider label identifies the allowance, regardless of the destination
+site. With a limit of 1, an open tunnel keeps another gateway client and
+checks of other logins from the same provider waiting. Checks for other
+providers can still run. The existing ceiling of eight checks stays in force.
+
+Clients wait in arrival order for up to 15 seconds within the existing
+30-second handshake deadline. They count toward the listener's 24-client
+ceiling. The per-proxy ceiling remains 16. With no provider limit, the
+listener admits clients under those existing ceilings without queuing.
+The listener reserves a slot before resolving the upstream or reading its
+credentials and holds it through the relay. The normal expiry, local rules,
+vault revision and traffic checks still apply. A queued client that disconnects
+or times out releases its place. A queue timeout returns HTTP 502 or a SOCKS
+failure without contacting the provider. Disconnecting the listener cancels
+queued and active clients.
+
+Changes to limits or the unlocked file affect new admissions. Reducing the
+limit leaves existing connections open and blocks new admissions until
+capacity returns. A damaged saved setting blocks new connections for the
+affected provider until the setting is repaired or the file is locked.
+
+In responses to `POST /api/personal/connect` and `POST /api/personal/list`,
+`listener.provider_queue` reports the effective `limit` (null when unset,
+0 when blocked), admitted clients in `active`, active same-provider checks
+in `checks`, waiting clients in `queued`, and whether the allowance is full
+in `limited`. The `timed_out` counter covers queue timeouts since this
+listener started. The counters contain no provider label, upstream address,
+destination or credentials.
 
 ## Local API
 
@@ -78,9 +112,10 @@ A response during a check might look like this.
   forms, capitalization, leading and trailing spaces and repeated whitespace
   do not split a provider into multiple allowances. Use the spelling returned
   by this route. Empty, unsafe and address-like labels are omitted.
-- `active` and `queued` give nonzero counts for visible labels. They omit
-  unnamed entries. `limited` lists providers with both a full allowance and
-  waiting work. Other queued entries may be waiting for the global ceiling.
+- `active` and `queued` give nonzero check counts for visible labels. They omit
+  unnamed entries. `limited` lists providers with waiting checks and a full
+  allowance, including slots held by the personal gateway. Other queued
+  entries may be waiting for the global ceiling.
 - `limits` always shows the effective limits. While the file is unlocked,
   responses additionally include `file_unlocked: true`, `file_providers`,
   `file_limits`, `session_limits` and `file_limits_invalid`. Use the separate

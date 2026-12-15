@@ -295,8 +295,9 @@ def _effective_limits(session, stored):
 class _CheckQueue:
     """One finite selection. All mutations and status reads hold the desk lock."""
 
-    def __init__(self, items, limits):
+    def __init__(self, items, limits, slots=None):
         self.limits = limits
+        self.slots = slots
         self.active = Counter()
         self.pending = defaultdict(deque)
         keys = [_provider_name(item['provider']).casefold() for item in items]
@@ -307,11 +308,14 @@ class _CheckQueue:
         self.ready = deque(self.pending if self.fair else keys)
 
     def take(self):
-        if not self.ready:
-            # When all remaining providers are at capacity, each has an
-            # active worker that can pick up the next item on release.
+        for _ in range(len(self.ready)):
+            key = self.ready.popleft()
+            if self.slots is None or self.slots.key != key or self.slots.take_check():
+                break
+            # A gateway client holds the slot. Keep other providers runnable.
+            self.ready.append(key)
+        else:
             return None
-        key = self.ready.popleft()
         item = self.pending[key].popleft()
         self.active[key] += 1
         if self.fair and self.pending[key] and (key not in self.limits or self.active[key] < self.limits[key]):
@@ -319,6 +323,8 @@ class _CheckQueue:
         return key, item
 
     def release(self, key):
+        if self.slots is not None and self.slots.key == key:
+            self.slots.release_check()
         if self.pending[key] and self.active[key] == self.limits.get(key):
             self.ready.append(key)
         self.active[key] -= 1
@@ -701,6 +707,8 @@ class PersonalDesk:
             else:
                 self._provider_limits = replacement
         limits = _effective_limits(self._provider_limits, saved or {})
+        if body and storage == 'session' and self.listener:
+            self._refresh_listener_limit()
         queue = self._check_queue
         active, queued, limited = {}, {}, []
         if queue is not None:
@@ -711,7 +719,9 @@ class PersonalDesk:
                     active[names[key]] = queue.active[key]
                 if pending:
                     queued[names[key]] = len(pending)
-                    if queue.active[key] == queue.limits.get(key):
+                    shared_full = (queue.slots is not None and queue.slots.key == key
+                                   and queue.slots.snapshot()['limited'])
+                    if shared_full or queue.active[key] == queue.limits.get(key):
                         limited.append(names[key])
         result = dict(providers=sorted(names.values(), key=str.casefold),
                       limits={names[k]: n for k, n in limits.items() if k in names},
@@ -723,6 +733,30 @@ class PersonalDesk:
                           file_limits={names[k]: n for k, n in (saved or {}).items()},
                           session_limits={names[k]: n for k, n in self._provider_limits.items() if k in names})
         return result
+
+    def _admission_limits(self, items):
+        # Checks and listener creation can both be the first action after unlock.
+        if self._file is None:
+            return self._provider_limits
+        conn = self._db['file']
+        labels = _provider_labels(conn)
+        saved = _file_limits(conn, labels)
+        if saved is None and any(item['storage'] == 'file' or _provider_name(item['provider']).casefold() in labels
+                                 for item in items):
+            raise PersonalError('invalid_limits')
+        return _effective_limits(self._provider_limits, saved or {})
+
+    def _refresh_listener_limit(self):
+        listener = self.listener
+        if listener is None:
+            return
+        key = listener.slots.key
+        try:
+            limits = self._admission_limits([dict(storage=listener.storage, provider=key)])
+        except (PersonalError, sqlite3.Error):
+            listener.slots.set_limit(0)
+        else:
+            listener.slots.set_limit(limits.get(key))
 
     def start(self, items, body):
         from . import personal_profiles
@@ -741,23 +775,13 @@ class PersonalDesk:
         items = list(personal_profiles.eligible(items, task, minutes, retry, time.time()))
         if not items:
             raise PersonalError('interval_active')
-        # A scheduled run may be the first action after unlocking. Never
-        # depend on a prior visit to the limit editor to enforce a ceiling.
-        limits = self._provider_limits
-        if self._file is not None:
-            conn = self._db['file']
-            labels = _provider_labels(conn)
-            saved = _file_limits(conn, labels)
-            if saved is None and any(item['storage'] == 'file' or _provider_name(item['provider']).casefold() in labels
-                                     for item in items):
-                raise PersonalError('invalid_limits')
-            limits = _effective_limits(limits, saved or {})
+        limits = self._admission_limits(items)
         self.stop.clear()
         self.progress = dict(checked=0, total=len(items), skipped=count - len(items))
         # A schedule can still be collecting the previous job's result when
         # a new manual check starts. Each worker owns a fresh pair of counters.
         self.outcomes = Counter()
-        self._check_queue = _CheckQueue(items, limits)
+        self._check_queue = _CheckQueue(items, limits, self.listener.slots if self.listener else None)
         self.worker = threading.Thread(target=self._worker, args=(items, config, rules), daemon=True,
                                        name='personal-check')
         try:
@@ -800,9 +824,12 @@ class PersonalDesk:
                     if self.closed or self.stop.is_set() or limiter.backoff:
                         return
                     selected = queue.take()
-                    if selected is None:
+                    if selected is None and not queue.ready:
                         return
-                    key, item = selected
+                if selected is None:
+                    await asyncio.sleep(.05)
+                    continue
+                key, item = selected
                 try:
                     with self.lock:
                         if self.closed or self.stop.is_set():
@@ -857,6 +884,8 @@ class PersonalDesk:
         item = items[0]
         if not item['auth'] or item['status'] != 'passed' or (item.get('history') or {}).get('quarantined'):
             raise PersonalError('check_first')
+        provider_key = _provider_name(item['provider']).casefold()
+        provider_limit = self._admission_limits(items).get(provider_key)
         from .traffic_budget import TrafficBudget
         budget = None
         enforce = body.get('hard_limit', True)
@@ -887,7 +916,8 @@ class PersonalDesk:
                     self._save_file()
             try:
                 self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'],
-                                                 traffic_budget=budget)
+                                                 traffic_budget=budget, provider_key=provider_key,
+                                                 provider_limit=provider_limit)
             except Exception:
                 if budget:
                     self._settle_hold(store.conn, access.id, item.get('reserved_bytes'))
@@ -944,6 +974,7 @@ class PersonalDesk:
         self._file.close()
         self._file = None
         self._db.pop('file').close()
+        self._refresh_listener_limit()
         self._forget()
         self.sync._forget()
         self.sync._schedule()
@@ -964,6 +995,7 @@ class PersonalDesk:
                 self._lock_file()
             code = str(exc) if isinstance(exc, file_vault.VaultError) else 'vault_write'
             raise PersonalError(code) from None
+        self._refresh_listener_limit()
 
     def _file_action(self, action, body):
         if action == 'vault-lock':
@@ -987,6 +1019,7 @@ class PersonalDesk:
                 code = str(exc) if isinstance(exc, file_vault.VaultError) else 'vault_write'
                 raise PersonalError(code) from None
             self._db['file'] = conn
+            self._refresh_listener_limit()
             self.sync._schedule()
         else:
             raise PersonalError('invalid_request')
