@@ -1,4 +1,4 @@
-"""Create a standalone report and research CSV from a stopped Workbench database."""
+"""Create a standalone report, research CSV and optional SQLite dataset from a stopped Workbench database."""
 from __future__ import annotations
 
 import argparse
@@ -22,6 +22,13 @@ SCHEMA = 'research-report/1'
 PROTOCOLS = {'http': 'http', 'https': 'https', 'socks4': 'socks4', 'socks5': 'socks5', 'socks5h': 'socks5'}
 HEADER = ('month_utc', 'protocol', 'checks', 'passed', 'failed')
 BUSY = 'Use a closed database or a standalone Workbench backup without journals.'
+DATASET = 'dataset.sqlite'
+DATASET_SCHEMA = 'research-dataset/1'
+# Upper bounds in milliseconds for latency of passed checks. The last
+# measured bucket is open. Passed checks without a valid latency share a
+# separate bucket, so released buckets always sum to the passed count.
+LATENCY_EDGES = (100, 250, 500, 1000, 2000, 5000)
+UNMEASURED = len(LATENCY_EDGES) + 1
 
 
 class ReportError(ValueError):
@@ -84,6 +91,23 @@ def _outcome(row, at, error):
     return passed
 
 
+def _latency(row, passed):
+    """Fixed bucket index for a passed check, never the raw value."""
+    if not passed:
+        return None
+    value = row.get('latency_ms')
+    if not quality._measured(value):
+        return UNMEASURED
+    return next((i for i, edge in enumerate(LATENCY_EDGES) if value < edge), len(LATENCY_EDGES))
+
+
+def _bounds(bucket):
+    if bucket == UNMEASURED:
+        return None, None
+    lower = LATENCY_EDGES[bucket - 1] if bucket else 0
+    return lower, LATENCY_EDGES[bucket] if bucket < len(LATENCY_EDGES) else None
+
+
 def _measure(record):
     endpoint, canonical, profile, revision, at, error, raw = record
     try:
@@ -109,7 +133,7 @@ def _measure(record):
     if passed is None:
         return None
     month = datetime.fromtimestamp(int(at), timezone.utc).strftime('%Y-%m')
-    return (month, protocol), ip, passed
+    return (month, protocol), ip, passed, _latency(row, passed)
 
 
 @dataclass
@@ -150,8 +174,14 @@ _QUERY = """
 
 
 def _read(path, cutoff):
+    return _scan(path, cutoff)[0]
+
+
+def _scan(path, cutoff):
+    """Stream qualifying checks once. Memory grows with groups, not rows."""
     initial = _stamp(path)
     groups = {}
+    latency = {}
     uri = path.as_uri() + '?mode=ro&immutable=1'
     with closing(sqlite3.connect(uri, uri=True, timeout=0)) as conn:
         # Also bound SQLite's own conversions before the SELECT length checks.
@@ -167,16 +197,29 @@ def _read(path, cutoff):
             sample = _measure(record)
             if sample is None:
                 continue
-            key, host, passed = sample
+            key, host, passed, bucket = sample
             if key not in groups:
                 groups[key] = (_Cell(), _Cell())
             groups[key][passed].add(host)
+            if bucket is not None:
+                if (key, bucket) not in latency:
+                    latency[key, bucket] = _Cell()
+                latency[key, bucket].add(host)
     if _stamp(path) != initial:
         raise ReportError(BUSY)
     # Omit the entire pair when either outcome is rare. No grand total or
     # missing count can be subtracted to reconstruct a suppressed outcome.
-    return [(month, protocol, yes.count + no.count, yes.count, no.count)
+    rows = [(month, protocol, yes.count + no.count, yes.count, no.count)
             for (month, protocol), (no, yes) in sorted(groups.items()) if yes.safe() and no.safe()]
+    # A histogram is all or nothing. It belongs to a released row and every
+    # nonempty bucket spans the same minimum of distinct IPs, so no bucket can
+    # be recovered by subtracting the others from the released passed count.
+    histograms = []
+    for month, protocol, _, passed, _ in rows:
+        cells = sorted((bucket, cell) for (key, bucket), cell in latency.items() if key == (month, protocol))
+        if all(cell.safe() for _, cell in cells):
+            histograms.extend((month, protocol, *_bounds(bucket), cell.count) for bucket, cell in cells)
+    return rows, histograms
 
 
 def _csv(rows):
@@ -226,14 +269,14 @@ sample only and cannot establish current availability.</p></main></html>
 """
 
 
-def _method(before):
-    return f"""# Saved checks by month
+def _method(before, sqlite=False):
+    text = f"""# Saved checks by month
 
 Proxy Workbench {PRODUCT_VERSION} · {SCHEMA} · Workbench schema {db.SCHEMA_VERSION}
 
 Reproduce from the same closed standalone database, using the same Workbench and Python versions.
 
-    python -m proxy_workbench.research_report --db INPUT --before {before} --output NEW_DIRECTORY
+    python -m proxy_workbench.research_report --db INPUT --before {before} --output NEW_DIRECTORY{' --sqlite' if sqlite else ''}
 
 We scan saved observations started after the Unix epoch and finished before {before} at 00:00 UTC.
 Each row groups checks by UTC start month and proxy protocol. SOCKS5h joins SOCKS5.
@@ -256,9 +299,94 @@ A gap may reflect missing records, retention or suppression. Selection can bias 
 No addresses, labels, site names or individual timestamps are exported. Suppression cannot
 prevent inference from outside data or differences between successive releases.
 """
+    if not sqlite:
+        return text
+    edges = ', '.join(str(edge) for edge in LATENCY_EDGES)
+    return text + f"""
+## SQLite dataset
+
+`{DATASET}` ({DATASET_SCHEMA}) repeats the released rows in table `checks_by_month`
+and adds table `passed_latency`, a histogram of saved latency for passed checks.
+Bucket bounds are {edges} ms. `lower_ms` is inclusive, `upper_ms` is exclusive,
+NULL `upper_ms` is open. A row with both bounds NULL counts passed checks without a
+valid saved latency. Failed checks have no latency rows.
+
+A histogram exists only for a released month and protocol row. Every nonempty bucket must
+contain at least {MIN_HOSTS} distinct IPs, otherwise the whole histogram is withheld.
+Empty buckets are omitted. Its buckets sum to the row's passed count:
+
+    SELECT c.month_utc, c.protocol, c.passed, sum(l.checks)
+      FROM checks_by_month c JOIN passed_latency l USING (month_utc, protocol)
+     GROUP BY 1, 2;
+
+Table `meta` names the dataset schema, release and cutoff. The dataset holds only months,
+fixed protocol names, bucket bounds and counts.
+"""
 
 
-def export(database, output, before):
+def _dataset(rows, histograms, before):
+    """Serialize a deterministic SQLite file, then read it back and compare."""
+    meta = (('schema', DATASET_SCHEMA), ('report_schema', SCHEMA), ('product_version', PRODUCT_VERSION),
+            ('workbench_schema', str(db.SCHEMA_VERSION)), ('before_utc', before), ('min_hosts', str(MIN_HOSTS)))
+    with closing(sqlite3.connect(':memory:', isolation_level=None)) as conn:
+        conn.execute('PRAGMA page_size=4096')
+        conn.execute('PRAGMA user_version=1')
+        conn.executescript('''
+            BEGIN;
+            CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
+            CREATE TABLE checks_by_month(
+                month_utc TEXT NOT NULL, protocol TEXT NOT NULL,
+                checks INTEGER NOT NULL, passed INTEGER NOT NULL, failed INTEGER NOT NULL,
+                PRIMARY KEY (month_utc, protocol),
+                CHECK (passed>=0 AND failed>=0 AND checks=passed+failed AND checks>0)) STRICT;
+            CREATE TABLE passed_latency(
+                month_utc TEXT NOT NULL, protocol TEXT NOT NULL,
+                lower_ms INTEGER, upper_ms INTEGER, checks INTEGER NOT NULL CHECK (checks>0),
+                FOREIGN KEY (month_utc, protocol) REFERENCES checks_by_month(month_utc, protocol)) STRICT;
+            CREATE UNIQUE INDEX passed_latency_bucket ON passed_latency(month_utc, protocol, ifnull(lower_ms, -1));
+        ''')
+        conn.executemany('INSERT INTO meta VALUES (?,?)', meta)
+        conn.executemany('INSERT INTO checks_by_month VALUES (?,?,?,?,?)', rows)
+        conn.executemany('INSERT INTO passed_latency VALUES (?,?,?,?,?)', histograms)
+        conn.execute('COMMIT')
+        blob = conn.serialize()
+    with closing(sqlite3.connect(':memory:')) as check:
+        check.deserialize(blob)
+        order = 'ORDER BY month_utc, protocol, lower_ms IS NULL, lower_ms'
+        if (check.execute('PRAGMA integrity_check').fetchall() != [('ok',)]
+                or check.execute('PRAGMA foreign_key_check').fetchall()
+                or check.execute('SELECT * FROM checks_by_month ORDER BY 1, 2').fetchall() != rows
+                or check.execute(f'SELECT * FROM passed_latency {order}').fetchall() != histograms
+                or check.execute('''SELECT count(*) FROM checks_by_month c
+                                     JOIN (SELECT month_utc, protocol, sum(checks) n FROM passed_latency GROUP BY 1, 2) l
+                                    USING (month_utc, protocol) WHERE l.n<>c.passed''').fetchone() != (0,)):
+            raise ReportError('The dataset failed its consistency check. Nothing was written.')
+    return blob
+
+
+def _write(target, files):
+    """Create every file or none. Only files this call created are removed."""
+    target.mkdir(mode=0o700)
+    created = []
+    try:
+        for name, content in files.items():
+            with (target / name).open('xb') as stream:
+                created.append(target / name)
+                stream.write(content)
+    except BaseException:
+        for path in created:
+            try:
+                path.unlink()
+            except OSError:
+                pass
+        try:
+            target.rmdir()
+        except OSError:
+            pass
+        raise
+
+
+def export(database, output, before, sqlite=False):
     source, target = _local(database), _local(output)
     if os.path.lexists(target) or not target.parent.is_dir():
         raise ReportError('Choose a new directory inside an existing local directory.')
@@ -269,12 +397,14 @@ def export(database, output, before):
     if end.isoformat() != before or end.day != 1 or end > datetime.now(timezone.utc).date() or end.year < 1970:
         raise ReportError('Use a first day of the month in YYYY-MM-DD format up to today.')
     cutoff = datetime(end.year, end.month, 1, tzinfo=timezone.utc).timestamp()
-    rows = _read(source, cutoff)
-    files = {'observations.csv': _csv(rows), 'methodology.md': _method(before), 'report.html': _html(rows, before)}
-    target.mkdir(mode=0o700)
-    for name, content in files.items():
-        with (target / name).open('xb') as stream:
-            stream.write(content.encode('utf-8'))
+    rows, histograms = _scan(source, cutoff)
+    # Build and verify everything before the directory exists.
+    files = {name: content.encode('utf-8') for name, content in (
+        ('observations.csv', _csv(rows)), ('methodology.md', _method(before, sqlite)),
+        ('report.html', _html(rows, before)))}
+    if sqlite:
+        files[DATASET] = _dataset(rows, histograms, before)
+    _write(target, files)
     return len(rows)
 
 
@@ -289,9 +419,11 @@ def main(argv=None):
     parser.add_argument('--db', required=True, help='closed local database file or standalone backup')
     parser.add_argument('--before', required=True, help='exclusive UTC cutoff, first of the month YYYY-MM-DD')
     parser.add_argument('--output', required=True, help='new local report directory')
+    parser.add_argument('--sqlite', action='store_true',
+                        help=f'also write {DATASET} with released groups and latency histograms')
     args = parser.parse_args(argv)
     try:
-        count = export(args.db, args.output, args.before)
+        count = export(args.db, args.output, args.before, args.sqlite)
     except ReportError as exc:
         print(exc, file=sys.stderr)
         return 2
