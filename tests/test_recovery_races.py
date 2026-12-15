@@ -86,7 +86,14 @@ class RecoveryRaceTests(unittest.TestCase):
         app._publication_lock = threading.Lock()
         app.instance_lock = Mock()
         app.stop = Mock()
+        # This fixture constructs the app without __init__. Give close()
+        # a real pending queue, including one row waiting for the worker.
+        queue = app._pending_rechecks = gui.gui_rechecks.PendingRechecks()
+        queue.job = 'local-scan'
+        queue.items['http://192.0.2.1:8080'] = b'fixture'
         app.close()
+        self.assertEqual(queue.items, {})
+        self.assertEqual(queue.summary()['skipped'], 1)
         self.assert_released()
         self.open_port.assert_not_called()
         app.instance_lock.close.assert_called_once_with()
