@@ -44,7 +44,7 @@ class TrafficBudget:
     """
 
     def __init__(self, limit_bytes, *, used_bytes=0, period='total', period_start=None, clock=time.time,
-                 reserve_period=None, spent_until=0, reserve_window=None):
+                 reserve_period=None, spent_until=0, reserve_window=None, total_budget=None):
         if any(type(n) is not int or n < 0 for n in (limit_bytes, used_bytes)):
             raise ValueError('traffic limits and usage must be non-negative integers')
         if period not in ('total', 'day', 'month'):
@@ -60,6 +60,12 @@ class TrafficBudget:
         self._active = set()
         self._limit = limit_bytes
         self._used = used_bytes
+        # A dedicated personal listener may be subject to both its own
+        # lifetime ceiling and a provider window. Take the initial counters
+        # once and charge both under the same lock, after the same write.
+        self._total = total_budget.snapshot() if total_budget is not None else None
+        if self._total is not None and self._total['period'] != 'total':
+            raise ValueError('expected a total budget')
         self._period = period
         self._start, self._reset = _window(clock() if period_start is None else period_start, period)
 
@@ -90,9 +96,13 @@ class TrafficBudget:
                 return start, reset, 0, False
         return self._start, self._reset, self._used, False
 
+    def _available(self, used):
+        remaining = max(0, self._limit - used)
+        return min(remaining, self._total['remaining_bytes']) if self._total is not None else remaining
+
     def _remaining(self):
         _, _, used, blocked = self._window_usage()
-        return 0 if blocked else max(0, self._limit - used)
+        return 0 if blocked else self._available(used)
 
     def _boundary(self, start):
         if start != self._start and self._used:
@@ -104,7 +114,7 @@ class TrafficBudget:
         with self._lock:
             if opening:
                 start, reset, used, blocked = self._window_usage()
-                if blocked or used >= self._limit:
+                if blocked or not self._available(used):
                     raise TrafficLimit
                 self._last_spent_end = self._boundary(start)
                 self._start, self._reset, self._used = start, reset, used
@@ -137,10 +147,16 @@ class TrafficBudget:
     def exhausted(self):
         return self.remaining_bytes == 0
 
-    def snapshot(self):
+    def total_snapshot(self):
+        with self._lock:
+            return self._total.copy() if self._total is not None else None
+
+    def snapshot(self, *, period_only=False):
         with self._lock:
             start, reset, used, blocked = self._window_usage()
             remaining = 0 if blocked else max(0, self._limit - used)
+            if not period_only and self._total is not None and self._total['remaining_bytes'] < remaining:
+                return self._total.copy()
             return dict(limit_bytes=self._limit, used_bytes=used, remaining_bytes=remaining,
                         exhausted=not remaining, period=self._period, period_start=start,
                         reset_at=reset)
@@ -189,13 +205,18 @@ class _Transfer:
             start, reset, used, blocked = budget._window_usage()
             if blocked:
                 raise TrafficLimit
-            size = min(len(data), max(0, budget._limit - used))
+            available = budget._available(used)
+            size = min(len(data), available)
             if size:
                 budget._reserve_for_write(start, reset)
                 writer.write(data if size == len(data) else data[:size])
                 budget._last_spent_end = budget._boundary(start)
                 budget._start, budget._reset, budget._used = start, reset, used + size
-            if used + size < budget._limit:
+                if budget._total is not None:
+                    budget._total['used_bytes'] += size
+                    budget._total['remaining_bytes'] -= size
+                    budget._total['exhausted'] = not budget._total['remaining_bytes']
+            if size < available:
                 return size
             stopped, budget._active = budget._active, set()
             for transfer in stopped:

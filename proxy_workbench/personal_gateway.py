@@ -197,9 +197,12 @@ class _PrivateGateway(gateway.Gateway):
 
 
 class PersonalListener(gateway.Background):
-    def __init__(self, data, endpoint, access, vault, expires, *, traffic_budget=None,
+    def __init__(self, data, endpoint, access, vault, expires, *, traffic_budget=None, provider_budget=None,
                  provider_key='', provider_limit=None):
         self.access_id = access.id
+        self.provider_budget = provider_budget
+        if provider_budget is not None:
+            traffic_budget = provider_budget.budget
         self.slots = _ProviderSlots(provider_key, provider_limit)
         super().__init__(data, host='127.0.0.1', port=0, lan=False, endpoint=endpoint,
                          access=access, vault=vault, expires=expires, traffic_budget=traffic_budget,
@@ -222,7 +225,12 @@ class PersonalListener(gateway.Background):
     def info(self):
         result = dict(id=self.access_id, url=f'http://127.0.0.1:{self.port}',
                       provider_queue=self.slots.snapshot())
-        if self.gateway.traffic_budget:
+        if self.provider_budget is not None:
+            result['provider_budget'] = self.provider_budget.snapshot()
+            account = self.gateway.traffic_budget.total_snapshot()
+            if account is not None:
+                result['budget'] = account
+        elif self.gateway.traffic_budget:
             result['budget'] = self.gateway.traffic_budget.snapshot()
         return result
 
