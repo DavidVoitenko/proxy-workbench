@@ -213,6 +213,14 @@ The checker applies `data/denylist.txt` before TCP or HTTP work. Use one IP, IPv
 
 JSON marks each item as `passed`, `failed` or `pending` and includes per-service outcomes under `items[].targets` in configuration order. Exit code 0 means every valid address passed or the requested goal was met. Exit code 1 means a failed or incomplete check, and 2 means invalid input.
 
+**Keep only the addresses that passed.** The checker validates all input files before sending the first request. Use `--passed-only` to print one passing proxy URL per line in input order, or add `--format hostport` to omit the protocol.
+
+```sh
+./run.sh test --input my-list.txt --config service.json --want 5 --passed-only
+```
+
+With `--json`, this option filters `items` and sets `passed_only` to `true`. Counts and exit codes still describe the entire check. Requests already in flight can yield extra matches after the goal is met.
+
 **Refill an existing collection.** `collect --collection "Work" --want 20 --no-sources --input my-list.txt --json` fills Work to 20 members. If it already has 20, no file or feed is opened. Use a collection ID or a unique active name. Without `--collection` the destination is the public base. The JSON summary includes `collection_before`, `collection_size`, `added` and, for a requested size, `goal_met`.
 
 When a local file supplies the last needed address, `collect --want` skips the remaining files and feeds. Its report counts through the matching line, including any comments and duplicates before it. The current file gets `stop_reason: want_reached`. A separate `--max-items` below the number still needed remains a hard limit and reports the first excess address.

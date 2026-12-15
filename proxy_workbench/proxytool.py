@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager, contextmanager
 import csv
 import errno
 from functools import lru_cache
+from itertools import islice
 import hashlib
 import heapq
 import ipaddress
@@ -440,15 +441,17 @@ async def _read_bounded_lines(response, budget, max_bytes, max_line_bytes, on_li
 
 
 _OCTET = r'(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])'
+_PROXY_SCHEME = r'(?:(http|https|socks4|socks5|socks5h)://)?'
+_IPV4_HOST = _OCTET + r'(?:\.' + _OCTET + r'){3}'
 #: The shape almost every public list uses: an optional scheme, a dotted IPv4
 #: address without leading zeros and a port.  ASCII digits only, so it accepts
 #: nothing the general parser below would refuse.
-_FAST_IPV4_PROXY = re.compile(
-    r'(?:(http|https|socks4|socks5|socks5h)://)?(' + _OCTET + r'(?:\.' + _OCTET + r'){3}):([0-9]{1,5})/?')
+_FAST_IPV4_PROXY = re.compile(_PROXY_SCHEME + '(' + _IPV4_HOST + r'):([0-9]{1,5})/?')
 _HOST_LABEL = r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
-_FAST_LOCAL_HOST = re.compile(
-    r'(?:(http|https|socks4|socks5|socks5h)://)?(' + _HOST_LABEL + r'(?:\.' + _HOST_LABEL + r')*\.?):([0-9]{1,5})/?',
-    re.ASCII | re.IGNORECASE)
+_DNS_HOST = _HOST_LABEL + r'(?:\.' + _HOST_LABEL + r')*'
+_PLAIN_LOCAL = re.compile(_PROXY_SCHEME + '(' + _IPV4_HOST + '|' + _DNS_HOST + r'):([1-9][0-9]{0,4})')
+_FAST_LOCAL_HOST = re.compile(_PROXY_SCHEME + '(' + _DNS_HOST + r'\.?):([0-9]{1,5})/?',
+                             re.ASCII | re.IGNORECASE)
 
 
 def _normalize_proxy(value, *, public_only):
@@ -458,16 +461,25 @@ def _normalize_proxy(value, *, public_only):
     # Fast path for the common ``scheme://a.b.c.d:port`` line; it returns what
     # the general parser returns for the same input (see the tests).
     raw = value.strip()
-    match = _FAST_IPV4_PROXY.fullmatch(raw)
+    # Local host labels also cover dotted IPv4. Only public inputs need
+    # the narrower pattern and the global-address check.
+    match = _FAST_IPV4_PROXY.fullmatch(raw) if public_only else None
     if match is not None:
         scheme, host, port = match.groups()
         port = int(port)
         if not 1 <= port <= 65535:
             return None
-        if public_only and not ipaddress.IPv4Address(host).is_global:
+        if not ipaddress.IPv4Address(host).is_global:
             return None
         return f'{scheme or "http"}://{host}:{port}'
     if not public_only and len(raw) <= 270:
+        # Already canonical local input needs neither case folding nor
+        # a second copy of the URL. A missing scheme still means HTTP.
+        match = _PLAIN_LOCAL.fullmatch(raw)
+        if match is not None:
+            if match.end(2) - match.start(2) > 253 or int(match[3]) > 65535:
+                return None
+            return raw if match.start(1) == 0 else 'http://' + raw
         # A local list can contain hostnames. Avoid URL parsing and a failed
         # IP conversion for every DNS name. No resolution happens here.
         match = _FAST_LOCAL_HOST.fullmatch(raw)
@@ -547,7 +559,7 @@ def _require_readable_denylist(denylist):
                                 'Could not read the local denylist.'), 'E_VALIDATION_FIELD')
 
 
-def _local_normalizer(allow_private):
+def _local_normalizer(allow_private, *, cache_canonical=True):
     """Reuse successful parses within one input set. Always reapply the denylist
     and account for each row, even across files and database commits.
     """
@@ -558,7 +570,7 @@ def _local_normalizer(allow_private):
         proxy = recent.get(value)
         if proxy is None:
             proxy = parse(value)
-            if proxy and len(value) <= 320:
+            if proxy and len(value) <= 320 and (cache_canonical or value != proxy):
                 if len(recent) >= LOCAL_PARSE_CACHE:
                     recent.clear()
                 recent[value] = proxy
@@ -1904,7 +1916,6 @@ def _write_source_provenance(db, run_id, plan, url, *, started_at, clock, http_s
 
 def _write_local_candidates(db, batch, collection_id, origin, stamp, meta_has_source, *, membership_candidates=None):
     """Write local files in small SQL statements, preserving first-seen metadata."""
-    from itertools import islice
     size = min(256, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) // 5)
     if size < 1:
         raise sqlite3.OperationalError('SQLite variable limit too small')
@@ -7662,7 +7673,11 @@ def parser():
     p.add_argument('items', nargs='*', metavar='PROXY',
                    help=tr('test: прокси для проверки, например socks5://1.2.3.4:1080', 'test: proxies to check, e.g. socks5://1.2.3.4:1080'))
     p.add_argument('--format', choices=['txt', 'hostport', 'json'], default='txt',
-                   help=tr('формат get, для test доступны txt и json', 'get format, test supports txt and json'))
+                   help=tr('формат get и test, hostport для test требует --passed-only',
+                           'get and test format, use hostport with test --passed-only'))
+    p.add_argument('--passed-only', action='store_true',
+                   help=tr('test: вывести только прошедшие проверку адреса, сохранив общие счётчики JSON',
+                           'test: print only passing addresses and keep overall JSON counts'))
     p.add_argument('--random', action='store_true', help=tr('get: в случайном порядке', 'get: in random order'))
     p.add_argument('--yes', action='store_true', help=tr('подтвердить удаление локальных результатов', 'confirm deleting local results'))
     p.add_argument('--progress-file', type=Path, help=argparse.SUPPRESS)
@@ -8154,13 +8169,17 @@ def _direct_inputs(args):
     """Read only explicitly named inputs. Never echo a rejected line."""
     yield from args.items
     for filename in args.input:
-        size = count = 0
+        remaining = args.source_max_bytes
+        line_limit = args.source_max_line_bytes
+        count = 0
         with Path(filename).open('rb') as stream:
-            while raw := stream.readline(min(args.source_max_line_bytes, args.source_max_bytes - size) + 1):
-                size += len(raw)
-                if size > args.source_max_bytes or len(raw) > args.source_max_line_bytes:
+            while raw := stream.readline((line_limit if remaining > line_limit else remaining) + 1):
+                size = len(raw)
+                if size > remaining or size > line_limit:
                     raise ValueError('input size')
-                value = _local_address(raw.decode('utf-8-sig' if size == len(raw) else 'utf-8'))
+                line = raw.decode('utf-8-sig') if remaining == args.source_max_bytes else raw.decode()
+                remaining -= size
+                value = _local_address(line)
                 if not value:
                     continue
                 count += 1
@@ -8169,11 +8188,16 @@ def _direct_inputs(args):
                 yield value
 
 
-def _direct_result(proxy, row, args):
+def _direct_result(proxy, row, args, *, addresses_only=False):
     """Keep only measurement fields. Target URLs, headers and response bodies stay private."""
     ok = result_allowed(row, args.min_success)
+    too_slow = ok and not matches_selection(row, max_latency=args.max_latency or None)
+    if addresses_only:
+        # A plain list only needs the address and the stage's accounting.
+        return dict(proxy=proxy, ok=ok and not too_slow, requests=measurement_requests(row),
+                    bytes=measurement_bytes(row), latency_ms=row.get('latency_ms'))
     errors = {sample['error'] for sample in row.get('samples', ()) if sample.get('error')}
-    if ok and not matches_selection(row, max_latency=args.max_latency or None):
+    if too_slow:
         ok = False
         errors.add('E_STATE_LATENCY')
     targets = []
@@ -8189,7 +8213,7 @@ def _direct_result(proxy, row, args):
                 errors=sorted(errors), targets=targets)
 
 
-async def _direct_checks(proxies, config, args, *, denylist=None):
+async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=False):
     """Use the scan pipeline without opening a database or creating jobs."""
     from . import pipeline as chain
     workers = fit_workers(_check_workers(args.workers, len(proxies), config['targets'],
@@ -8200,24 +8224,36 @@ async def _direct_checks(proxies, config, args, *, denylist=None):
         _require_readable_denylist(denylist)
     results = {}
     interrupted = {}
+    checked = passed = blocked = 0
+    passed_only = getattr(args, 'passed_only', False)
+    addresses_only = stream_items and passed_only and not args.json and args.format != 'json'
 
     async def source():
-        for start in range(0, len(proxies), CANDIDATE_PAGE):
-            yield ('\n'.join(proxies[start:start + CANDIDATE_PAGE]) + '\n').encode('utf-8')
+        addresses = iter(proxies)
+        size = min(CANDIDATE_PAGE, budgets.max_queue_items + 1)
+        while batch := list(islice(addresses, size)):
+            yield ('\n'.join(batch) + '\n').encode('utf-8')
 
     async def measure(item, *, stage, limit):
+        nonlocal checked, passed, blocked
         denied = local_denial(item.endpoint, policy, denylist)
         if denied:
-            report = _direct_result(item.endpoint, blocked_result(item.endpoint, denied), args)
-            report.update(errors=['E_SCOPE_DENYLIST'], local_rule=denied['local_rule'])
-            results[item.endpoint] = report
+            if not passed_only:
+                report = _direct_result(item.endpoint, blocked_result(item.endpoint, denied), args)
+                report.update(errors=['E_SCOPE_DENYLIST'], local_rule=denied['local_rule'])
+                results[item.endpoint] = report
+            checked += 1
+            blocked += 1
             return chain.StageOutcome(stage, False, code='LOCAL_DENIED', failed_stage='reputation')
         limit.budget.before_request = rate.check
         with limit.budget:
             row = await check_proxy(item.endpoint, config, rate)
             limit.budget.check()
-        report = _direct_result(item.endpoint, row, args)
-        results[item.endpoint] = report
+        report = _direct_result(item.endpoint, row, args, addresses_only=addresses_only)
+        checked += 1
+        passed += int(report['ok'])
+        if report['ok'] or not passed_only:
+            results[item.endpoint] = report
         return chain.StageOutcome(stage, report['ok'], requests=report['requests'], bytes=report['bytes'],
                                   latency_ms=report['latency_ms'], exit_ip=exit_address_of(row) or None,
                                   failed_stage=None if report['ok'] else 'target')
@@ -8236,33 +8272,56 @@ async def _direct_checks(proxies, config, args, *, denylist=None):
                                             min_host_interval_s=args.min_host_interval),
         find=chain.FindPolicy(n=args.want, what=args.count_what),
         runners=chain.Runners(basic=measure), normalize=_already_canonical,
-        run_cheap=False, run_expensive=False, on_result=observe, on_want_reached=rate.want_reached)
+        run_cheap=False, run_expensive=False, on_result=None if passed_only else observe,
+        on_want_reached=rate.want_reached)
     concurrency = EndpointConcurrency(minimum=1, maximum=budgets.worker_ceiling(),
                                       target_success=0.8, window=16, increase=2, decrease_factor=0.5)
     run = await chain.Pipeline(plan, concurrency=concurrency, control=rate.control).run()
     reason = rate.backoff.get('stop_reason', run.reason)
-    items = []
-    for proxy in proxies:
-        if proxy in results:
-            items.append(results[proxy])
-        else:
-            code = interrupted.get(proxy) or (reason if reason != 'items_exhausted' else 'INCOMPLETE')
-            items.append(dict(proxy=proxy, state='pending', ok=None, errors=[code]))
-    passed = sum(row['ok'] for row in results.values())
-    checked = len(results)
+    pending_reason = reason if reason != 'items_exhausted' else 'INCOMPLETE'
+
+    def ordered_items():
+        # Completion order can differ from input order. Build pending
+        # records only as they are printed, never for a filtered report.
+        for proxy in proxies:
+            if passed_only and not results:
+                break
+            item = results.pop(proxy, None)
+            if item is not None:
+                yield item
+            elif not passed_only:
+                code = interrupted.get(proxy) or pending_reason
+                yield dict(proxy=proxy, state='pending', ok=None, errors=[code])
+
     if args.want and not run.find.satisfied and reason == 'items_exhausted':
         reason = 'want_short_' + args.count_what
     report = dict(state=run.state, stop_reason=reason, unique=len(proxies), checked=checked,
                 passed=passed, failed=checked - passed, pending=len(proxies) - checked,
-                blocked=sum('local_rule' in row for row in results.values()),
+                blocked=blocked,
                 requests=run.counters.requests, bytes=run.counters.bytes,
                 peak_inflight=run.metrics.peak_inflight, peak_requests=run.resources.peak_requests,
                 found=run.find.met if args.want else passed,
                 requested=args.want, goal_met=run.find.satisfied if args.want else None,
-                count_what=args.count_what if args.want else 'endpoint', items=items)
+                count_what=args.count_what if args.want else 'endpoint',
+                items=ordered_items() if stream_items else list(ordered_items()))
+    if passed_only:
+        report['passed_only'] = True
     if rate.backoff:
         report.update(rate.backoff, state='partial')
     return report
+
+
+def _print_direct_json(result):
+    """Write one JSON document without materializing every pending row or the whole output string."""
+    items = iter(result.pop('items'))
+    encode = json.JSONEncoder(ensure_ascii=False).encode
+    write = sys.stdout.write
+    write(encode(result)[:-1] + ', "items": [')
+    separator = ''
+    while batch := list(islice(items, 256)):
+        write(separator + encode(batch)[1:-1])
+        separator = ', '
+    write(']}\n')
 
 
 def test_proxies(args):
@@ -8278,9 +8337,14 @@ def test_proxies(args):
 
     addresses = {}
     bad = duplicates = 0
-    normalizer = _local_normalizer(args.allow_private_endpoints)
+    # The ordered keys already contain every validated canonical URL.
+    # Reserve the small parser cache for aliases such as bare host:port.
+    normalizer = _local_normalizer(args.allow_private_endpoints, cache_canonical=False)
     try:
         for value in _direct_inputs(args):
+            if value in addresses:
+                duplicates += 1
+                continue
             proxy = normalizer(value)
             if not proxy:
                 bad += 1
@@ -8305,17 +8369,20 @@ def test_proxies(args):
         if denylist.error and config['reputation'].get('local_enabled', True):
             return invalid('DENYLIST_UNAVAILABLE', 'Не удалось прочитать локальный список запретов.',
                            'Could not read the local denylist.')
-        result = asyncio.run(_direct_checks(list(addresses), config, args, denylist=denylist))
+        result = asyncio.run(_direct_checks(addresses, config, args, denylist=denylist, stream_items=True))
     except (ValueError, OSError, chain.ValidationError, WorkbenchError):
         return invalid('INVALID_CHECK', 'Проверьте конфигурацию и параметры проверки.',
                        'Check the target configuration and measurement options.')
     result.update(invalid=bad, duplicates=duplicates)
     if json_output:
-        print(json.dumps(result, ensure_ascii=False))
+        _print_direct_json(result)
     else:
         if result.get('target_status'):
             print(_target_pause_message(result), file=sys.stderr)
         for row in result['items']:
+            if getattr(args, 'passed_only', False):
+                print(row['proxy'].partition('://')[2] if args.format == 'hostport' else row['proxy'])
+                continue
             if row['state'] == 'pending':
                 print(f"PENDING {row['proxy']}  {row['errors'][0]}")
                 continue
@@ -9887,6 +9954,8 @@ def main(argv=None):
     args = p.parse_intermixed_args(argv)
     if args.lan and args.command != 'gateway':
         p.error('--lan is available only for gateway')
+    if args.passed_only and args.command != 'test':
+        p.error(tr('--passed-only доступен только для test.', '--passed-only is only available for test.'))
     collect_limits = (args.collect_max_items, args.collect_max_requests, args.collect_max_bytes)
     if any(n is not None for n in collect_limits) and args.command not in ('collect', 'run'):
         p.error(tr('Лимиты сбора доступны в collect и run.', 'Collection limits apply to collect and run.'))

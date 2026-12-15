@@ -296,3 +296,18 @@ class DirectCheckLimits(unittest.TestCase):
         self.assertEqual(self.finished, ADDRESSES[:2][::-1])
         self.assertEqual(self.verdicts, [['OK', ADDRESSES[0]], ['FAIL', ADDRESSES[1]]], self.output)
         self.assertEqual(code, 1, self.output)
+
+    def test_passed_only_preserves_the_order_of_overlapping_successful_replies(self):
+        later = asyncio.Event()
+
+        async def reverse(proxy):
+            if proxy == ADDRESSES[0]:
+                await asyncio.wait_for(later.wait(), timeout=1)
+            else:
+                later.set()
+            return 200
+
+        self.reply = reverse
+        code = self.check_cli(ADDRESSES[:2], '--passed-only', '--want', '1', workers=2)
+        self.assertEqual(self.finished, ADDRESSES[:2][::-1])
+        self.assertEqual((code, self.stdout.splitlines()), (0, ADDRESSES[:2]))

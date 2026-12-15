@@ -88,6 +88,64 @@ class DirectReportTests(unittest.TestCase):
         self.assertEqual((code, json.loads(out)['error']), (2, 'NO_VALID_ADDRESSES'))
         self.assertEqual(self.calls, [])
 
+    def test_passed_only_still_validates_the_last_file_before_a_one_match_search(self):
+        broken = self.home / 'bad-tail.txt'
+        broken.write_bytes((C + '\n').encode() * 5000 + b'\xff\n')
+        code, out, _ = self.cli(A, '--want', '1', '--passed-only', '--input', str(broken), '--json')
+        self.assertEqual((code, json.loads(out)['error']), (2, 'INVALID_INPUT'))
+        self.assertEqual(self.calls, [])
+
+    def test_passed_only_text_and_json_apply_the_same_latency_limit(self):
+        async def slow(proxy, config, limiter):
+            return dict(proxy=proxy, requests=2, successes=2, min_target_reliability=1,
+                        latency_ms=51, samples=[])
+
+        with patch.object(p, 'check_proxy', slow):
+            args = [A, '--passed-only', '--max-latency', '50']
+            code, out, _ = self.cli(*args)
+            self.assertEqual((code, out), (1, ''))
+            code, out, _ = self.cli(*args, '--json')
+            report = json.loads(out)
+            self.assertEqual((code, report['failed'], report['items']), (1, 1, []))
+
+    def test_passed_only_is_rejected_outside_test_before_creating_data(self):
+        err = io.StringIO()
+        with redirect_stderr(err), self.assertRaises(SystemExit) as exc:
+            __main__.main(['collect', '--passed-only', '--no-sources', '--data', str(self.data)])
+        self.assertEqual(exc.exception.code, 2)
+        self.assertIn('--passed-only', err.getvalue())
+        self.assertFalse(self.data.exists())
+
+    def test_large_json_keeps_order_across_chunks_and_reuses_all_validated_keys(self):
+        class Output(io.StringIO):
+            largest = 0
+
+            def write(self, text):
+                self.largest = max(self.largest, len(text))
+                return super().write(text)
+
+        addresses = [f'http://item{i}.invalid:8080' for i in range(5101)]
+        path = self.home / 'addresses.txt'
+        path.write_text('\r\n'.join(addresses * 2), encoding='utf-8-sig')
+        out = Output()
+        args = ['test', '--input', str(path), '--want', '1', '--json', '--config', str(self.config),
+                '--workers', '1', '--rate', '0', '--attempts', '1', '--allow-private-endpoints',
+                '--data', str(self.data)]
+        with redirect_stdout(out), redirect_stderr(io.StringIO()), \
+                patch.object(p, 'normalize_custom', wraps=p.normalize_custom) as parse:
+            code = __main__.main(args)
+        self.assertEqual((code, parse.call_count), (0, len(addresses)))
+        self.assertLess(out.largest, len(out.getvalue()) // 2)
+        report = json.loads(out.getvalue())
+        self.assertEqual((report['duplicates'], report['pending'], report['checked']), (5101, 5100, 1))
+        self.assertNotIn('passed_only', report)
+        self.assertEqual([row['proxy'] for row in report['items']], addresses)
+        self.assertEqual(report['items'][0]['state'], 'passed')
+        self.assertTrue(all(row['state'] == 'pending' and row['errors'] == ['want_reached']
+                            for row in report['items'][1:]))
+        self.assertNotIn(MARKER, out.getvalue())
+        self.assertFalse(self.data.exists())
+
     def test_want_distinguishes_two_ports_of_the_same_ip(self):
         other = A.replace(':8080', ':8181')
         code, out, _ = self.cli(A, other, C, B, '--json', '--want', '2', '--count-what', 'ip')
