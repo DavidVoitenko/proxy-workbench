@@ -1,0 +1,239 @@
+// SPDX-License-Identifier: MIT
+//! Unix command admission only. No listener, process launcher or operating system changes.
+#![forbid(unsafe_code)]
+#![cfg(unix)]
+
+use std::io::Read;
+use std::os::unix::net::UnixStream;
+use std::time::{Duration, Instant};
+
+const FRAME_SIZE: usize = 109;
+const APPROVAL_LIFETIME: Duration = Duration::from_secs(30);
+const READ_BUDGET: Duration = Duration::from_secs(1);
+
+/// One refusal for all failures. Never include request bytes, secrets or OS errors.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Denied;
+
+/// Opaque reference to an immutable profile revision in the helper's trusted store.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Revision([u8; 64]);
+
+impl Revision {
+    /// Parsing a reference by itself confers no authority.
+    pub fn parse(reference: &str) -> Result<Self, Denied> {
+        let bytes: [u8; 64] = reference.as_bytes().try_into().map_err(|_| Denied)?;
+        if !bytes.iter().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
+            return Err(Denied);
+        }
+        Ok(Self(bytes))
+    }
+
+    pub fn as_bytes(&self) -> &[u8; 64] {
+        &self.0
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Command {
+    Start(Revision),
+    Stop,
+    ApplyProfile(Revision),
+    Status,
+}
+
+impl Command {
+    fn fields(self) -> (u8, Option<Revision>) {
+        match self {
+            Self::Start(rev) => (1, Some(rev)),
+            Self::Stop => (2, None),
+            Self::ApplyProfile(rev) => (3, Some(rev)),
+            Self::Status => (4, None),
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Role {
+    Observer,
+    Operator,
+}
+
+/// Constructed only after a complete, authenticated match. Carries no token.
+pub struct Authorized {
+    id: u64,
+    command: Command,
+}
+
+impl Authorized {
+    pub fn id(&self) -> u64 {
+        self.id
+    }
+
+    pub fn command(&self) -> Command {
+        self.command
+    }
+}
+
+struct Pending {
+    id: u64,
+    command: Command,
+    token: [u8; 32],
+    expires: Instant,
+}
+
+/// The trusted adapter must obtain credentials from this exact connected socket.
+/// Return None if the OS does not establish a peer UID. Do not read client data.
+pub type PeerCheck = fn(&UnixStream) -> Option<u32>;
+
+/// One trusted principal, at most one confirmed operation, no client-provided policy.
+pub struct Gate {
+    uid: u32,
+    role: Role,
+    approved: Option<Revision>,
+    peer_check: PeerCheck,
+    last_id: u64,
+    pending: Option<Pending>,
+}
+
+impl Gate {
+    /// Stable Rust lacks peer_cred on the target toolchain. Deny by default.
+    pub fn new(uid: u32, role: Role, approved: Option<Revision>) -> Self {
+        Self::with_peer_check(uid, role, approved, |_| None)
+    }
+
+    /// Trusted setup only. Replace the entire gate on a role or revision change.
+    pub fn with_peer_check(
+        uid: u32,
+        role: Role,
+        approved: Option<Revision>,
+        peer_check: PeerCheck,
+    ) -> Self {
+        Self {
+            uid,
+            role,
+            approved,
+            peer_check,
+            last_id: 0,
+            pending: None,
+        }
+    }
+
+    /// Trusted control plane only. Supply a fresh, random token per operation via
+    /// a separate protected channel. Never derive confirmation from a received frame.
+    pub fn confirm(&mut self, command: Command, token: [u8; 32]) -> Result<u64, Denied> {
+        let now = Instant::now();
+        if self.uid == u32::MAX
+            || token == [0; 32]
+            || self.pending.as_ref().is_some_and(|p| p.expires > now)
+            || (self.role == Role::Observer && command != Command::Status)
+        {
+            return Err(Denied);
+        }
+        if let (_, Some(revision)) = command.fields() {
+            if self.approved != Some(revision) {
+                return Err(Denied);
+            }
+        }
+        let id = self.last_id.checked_add(1).ok_or(Denied)?;
+        self.last_id = id;
+        self.pending = Some(Pending {
+            id,
+            command,
+            token,
+            expires: now + APPROVAL_LIFETIME,
+        });
+        Ok(id)
+    }
+
+    pub fn cancel(&mut self) {
+        self.pending = None;
+    }
+
+    /// Takes ownership of one connected socket. A matching UID gets a single
+    /// attempt, including a failed authentication, timeout or disconnect.
+    pub fn receive(&mut self, stream: UnixStream) -> Result<Authorized, Denied> {
+        if (self.peer_check)(&stream) != Some(self.uid) {
+            return Err(Denied);
+        }
+        let pending = self.pending.take().ok_or(Denied)?;
+        let deadline = pending.expires.min(Instant::now() + READ_BUDGET);
+        let frame = read_one(stream, deadline)?;
+
+        // Match against the trusted operation directly. No client data ever
+        // becomes a command, file name, user identity or argument.
+        let (opcode, revision) = pending.command.fields();
+        let profile = revision.as_ref().map_or(&[0; 64], Revision::as_bytes);
+        if &frame[..4] != b"PWH1"
+            || frame[4..12] != pending.id.to_be_bytes()
+            || frame[12] != opcode
+            || &frame[13..77] != profile
+        {
+            return Err(Denied);
+        }
+
+        // Scan the full fixed-width token, with no first-difference branch.
+        let mut diff = 0u8;
+        for (a, b) in pending.token.iter().zip(&frame[77..]) {
+            diff |= std::hint::black_box(a ^ b);
+        }
+        if diff != 0 || Instant::now() >= deadline {
+            return Err(Denied);
+        }
+        Ok(Authorized {
+            id: pending.id,
+            command: pending.command,
+        })
+    }
+}
+
+/// Require EOF after exactly one frame. Recompute the remaining budget after
+/// every read so a trickle of bytes cannot extend the connection indefinitely.
+fn read_one(mut stream: UnixStream, deadline: Instant) -> Result<[u8; FRAME_SIZE], Denied> {
+    let mut bytes = [0; FRAME_SIZE + 1];
+    let mut used = 0;
+    while used < bytes.len() {
+        let remaining = deadline
+            .checked_duration_since(Instant::now())
+            .ok_or(Denied)?;
+        stream
+            .set_read_timeout(Some(remaining))
+            .map_err(|_| Denied)?;
+        let n = stream.read(&mut bytes[used..]).map_err(|_| Denied)?;
+        if n == 0 {
+            return bytes[..used].try_into().map_err(|_| Denied);
+        }
+        used += n;
+    }
+    Err(Denied)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn operation_ids_never_wrap() {
+        let mut gate = Gate::new(1, Role::Observer, None);
+        gate.last_id = u64::MAX;
+        assert_eq!(gate.confirm(Command::Status, [7; 32]), Err(Denied));
+        assert!(gate.pending.is_none());
+    }
+
+    #[test]
+    fn expired_confirmation_refuses_even_a_complete_frame() {
+        let mut gate = Gate::with_peer_check(1, Role::Observer, None, |_| Some(1));
+        gate.confirm(Command::Status, [7; 32]).unwrap();
+        gate.pending.as_mut().unwrap().expires = Instant::now();
+        let (mut client, server) = UnixStream::pair().unwrap();
+        let mut frame = [0; FRAME_SIZE];
+        frame[..4].copy_from_slice(b"PWH1");
+        frame[11] = 1;
+        frame[12] = 4;
+        frame[77..].fill(7);
+        client.write_all(&frame).unwrap();
+        client.shutdown(std::net::Shutdown::Write).unwrap();
+        assert!(gate.receive(server).is_err());
+    }
+}
