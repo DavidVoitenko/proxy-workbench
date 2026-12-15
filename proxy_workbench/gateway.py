@@ -1168,6 +1168,38 @@ async def response_head(reader, timeout):
     return http_status(data), data, 'head'
 
 
+def _abort_writer(writer):
+    transport = getattr(writer, 'transport', None)
+    if transport is not None:
+        transport.abort()
+    else:
+        writer.close()
+
+
+async def _drain_relay(writer, idle):
+    """Bound backpressure on both directions just like a stalled read."""
+    try:
+        async with asyncio.timeout(idle):
+            await writer.drain()
+    except asyncio.TimeoutError:
+        _abort_writer(writer)
+        # Keep relay write failures separate from the max-session deadline.
+        raise ConnectionError('relay write stalled') from None
+
+
+async def _close_client(writer, timeout):
+    with contextlib.suppress(OSError, RuntimeError):
+        writer.close()
+        try:
+            async with asyncio.timeout(timeout):
+                await writer.wait_closed()
+        except asyncio.TimeoutError:
+            _abort_writer(writer)
+        except asyncio.CancelledError:
+            _abort_writer(writer)
+            raise
+
+
 async def pipe(reader, writer, idle, on_bytes=None, state=None):
     """Copy one direction until EOF, idle timeout or cancel.
 
@@ -1187,7 +1219,7 @@ async def pipe(reader, writer, idle, on_bytes=None, state=None):
             if on_bytes is not None:
                 on_bytes(total)
             writer.write(data)
-            await writer.drain()
+            await _drain_relay(writer, idle)
         if writer.can_write_eof():
             writer.write_eof()
     except (OSError, asyncio.TimeoutError):
@@ -1229,7 +1261,7 @@ async def _forward_body(reader, writer, idle, size, credentials):
             if not data:
                 raise ValueError('incomplete HTTP body')
             writer.write(data)
-            await writer.drain()
+            await _drain_relay(writer, idle)
             count -= len(data)
 
     async def line():
@@ -1247,7 +1279,7 @@ async def _forward_body(reader, writer, idle, size, credentials):
                 raise ValueError('invalid chunk size')
             count = int(header.partition(b';')[0], 16)
             writer.write(header)
-            await writer.drain()
+            await _drain_relay(writer, idle)
             if not count:
                 break
             await copy(count)
@@ -1265,7 +1297,7 @@ async def _forward_body(reader, writer, idle, size, credentials):
         for field in _forward_fields(trailers, credentials):
             writer.write(field)
         writer.write(b'\r\n')
-        await writer.drain()
+        await _drain_relay(writer, idle)
     except (OSError, ValueError, asyncio.TimeoutError, asyncio.LimitOverrunError, asyncio.IncompleteReadError):
         writer.close()
 
@@ -1656,7 +1688,7 @@ class Gateway:
                 except UpstreamError:
                     self.pool.stats['replay_refused'] += 1
                     raise
-                await upstream_writer.drain()
+                await _drain_relay(upstream_writer, self.idle_timeout)
                 # An upstream may wait for the body before producing any
                 # response.  Upload concurrently, including when the client
                 # waits for 100 Continue before sending its first body byte.
@@ -1665,7 +1697,7 @@ class Gateway:
                 status, head, reason = await response_head(upstream_reader, self.response_timeout)
                 while status is not None and 100 <= status < 200 and status != 101:
                     downstream.write(head)
-                    await client_writer.drain()
+                    await _drain_relay(client_writer, self.idle_timeout)
                     # Only the final response supplies the health verdict.
                     status, head, reason = await response_head(upstream_reader, self.response_timeout)
                 if reason == 'head' and status is None:
@@ -1706,7 +1738,7 @@ class Gateway:
                     if status >= 400:
                         outcome = 'error'
                     downstream.write(head)
-                    await client_writer.drain()
+                    await _drain_relay(client_writer, self.idle_timeout)
                 elif reason in ('head', 'closed', 'timeout', 'oversized'):
                     # The client asked for an HTTP request and got no usable
                     # answer.  Forwarding whatever arrived, or a bare disconnect,
@@ -1786,18 +1818,14 @@ class Gateway:
         self.pool.stats['connections'] += 1
         task = asyncio.current_task()
         if self.shutting_down:
-            with contextlib.suppress(OSError, RuntimeError):
-                writer.close()
-                await writer.wait_closed()
+            _abort_writer(writer)
             return
         if len(self.tasks) >= self.max_clients:
             # A bounded number of client connections; the rest are told why.
             self.pool.stats['rejected'] += 1
             with contextlib.suppress(OSError, RuntimeError):
                 writer.write(b'HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
-                await writer.drain()
-                writer.close()
-                await writer.wait_closed()
+            await _close_client(writer, min(1.0, self.idle_timeout))
             return
         if task is not None:
             self.tasks.add(task)
@@ -1818,12 +1846,15 @@ class Gateway:
         except (OSError, asyncio.TimeoutError, asyncio.IncompleteReadError, UpstreamError, ValueError):
             self.pool.stats['closed_deadline'] += 1
         finally:
-            with contextlib.suppress(OSError, RuntimeError):
-                writer.close()
-                await writer.wait_closed()
-            if task is not None:
-                self.connections.pop(task, None)
-                self.tasks.discard(task)
+            try:
+                if self.shutting_down or (task is not None and task.cancelling()):
+                    _abort_writer(writer)
+                else:
+                    await _close_client(writer, min(1.0, self.idle_timeout))
+            finally:
+                if task is not None:
+                    self.connections.pop(task, None)
+                    self.tasks.discard(task)
 
     def _refuse(self, writer, code, body):
         # handle() closes this writer after one request. A persistent HTTP/1.1
