@@ -2247,10 +2247,10 @@ class App:
         """One listener per request. Never hold a desktop lock across the loop wait."""
         if payload == {'action': 'groups'}:
             groups = self.group_ports
-            return dict(groups=groups.active_groups() if groups else [])
+            return dict(groups=groups.active_groups(include_binding=True) if groups else [])
         action = payload.get('action')
         target = payload.get('gateway')
-        if action not in ('list', 'close') or target not in ('pool', 'private', 'group'):
+        if action not in ('list', 'close', 'preview') or target not in ('pool', 'private', 'group'):
             raise ValueError
         fields = {'gateway', 'action'}
         if target == 'group':
@@ -2258,6 +2258,14 @@ class App:
             group_id = payload.get('group_id')
             if not isinstance(group_id, str) or not re.fullmatch('[a-f0-9]{16}', group_id):
                 raise ValueError
+        if action == 'preview':
+            address, binding = payload.get('target'), payload.get('binding')
+            if (target != 'group' or set(payload) != fields | {'binding', 'target'}
+                    or type(binding) is not str or not re.fullmatch('[a-f0-9]{32}', binding)
+                    or type(address) is not str or not 1 <= len(address) <= 254 or '/' in address):
+                raise ValueError
+            groups = self.group_ports
+            return dict(decision=groups.preview_route(group_id, binding, address) if groups else None)
         if action == 'close':
             fields.update(('id', 'confirm'))
             identity = payload.get('id')
@@ -2280,7 +2288,10 @@ class App:
                     listener = getattr(self, 'gateway', None)
         if action == 'close':
             return dict(closed=bool(listener and listener.close_connection(*args, identity)))
-        return dict(connections=listener.live_connections(*args) if listener else [])
+        result = dict(connections=listener.live_connections(*args) if listener else [])
+        if target == 'group':
+            result['binding'] = listener.route_binding(group_id) if listener else None
+        return result
 
     def gateway_traffic(self):
         runner = getattr(self, 'gateway', None)

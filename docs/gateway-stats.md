@@ -41,6 +41,29 @@ The live list exists only in listener memory. Finished relays leave no
 destination or connection ID in the activity log. The regular traffic
 snapshot, public status, Prometheus metrics and exports omit the live list.
 
+### Preview a destination on a running group
+
+Select a running group in **Active connections**. Enter a domain or IP
+address and choose **Preview decision** or press Enter. Press Escape to
+clear the input and result. The preview evaluates the [access rules](route-policy.md)
+already installed on that port. The pool and private gateways have no
+group rules to preview.
+
+The answer names the selected group and port. It shows the first matching
+rule's number and type, or explains why the default applies. An installed
+policy blocks unmatched destinations. A group without a policy allows
+destinations by default. An allow decision does not guarantee a free
+upstream or remaining traffic budget. The preview does no DNS lookup,
+does not contact the destination and never picks a proxy.
+
+The local GUI sends the address in a session-authenticated POST to
+`/api/gateway/connections` with `action` set to `preview`, `gateway` set to
+`group`, the selected `group_id`, its temporary `binding` and the `target`.
+The response contains the decision only. A stopped or restarted listener
+invalidates the binding, even on the same port. Refresh the menu before
+trying again. The form clears the address on submission and discards late
+answers after edits, group changes or leaving the panel.
+
 ## Public proxy quarantine
 
 The public gateway and [group ports](group-ports.md) check recent local
