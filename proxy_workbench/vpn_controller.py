@@ -1,0 +1,413 @@
+"""Narrow client of the mihomo external controller for one supervised session.
+
+Integration interface (stand and future supervisor)::
+
+    from proxy_workbench.vpn_controller import Controller, ControllerError, Peer
+
+    controller = Controller(bindings, provider_dir, confirm_owner, expected_version='v1.19.35')
+    controller.verify()            # None, or raises ControllerError
+    controller.provider_ids()      # tuple of Exit.id currently loaded in provider "Approved"
+    controller.counters()          # Counters(upload_total, download_total, connections)
+    controller.replace(exits)      # UpdateStatus.APPLIED | UpdateStatus.ROLLED_BACK, or raises
+
+- ``bindings`` is the ``vpn_core.Bindings`` of the running session. The host is
+  always 127.0.0.1, the port is ``bindings.control_port`` and the Bearer token
+  is ``bindings.secret``. There is no URL, host or proxy parameter.
+- ``provider_dir`` is a private directory created by the supervisor inside
+  ``tempfile.gettempdir()``: a real directory, mode 0700, owned by this user.
+  The core configuration must declare ``proxy-providers: {Approved: {type: file,
+  path: <provider_dir>/approved.json}}`` without any refresh URL or interval.
+  The file must already hold the provider the core was started with.
+- ``confirm_owner(peer: Peer) -> bool`` runs on every connected socket before a
+  single byte is sent. It must prove that the remote end belongs to the core
+  process this supervisor started (for example via the OS socket table and the
+  child PID), not merely that the port accepts TCP. Anything but ``True``
+  closes the connection with code ``not_owned``.
+
+Error codes are a closed vocabulary. Response bodies, core messages, paths and
+secrets never reach an exception, ``repr`` or ``public()``.
+The client never selects a route, never changes a group, and never reacts to
+site failures: the pool changes only on an explicit ``replace`` call.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import socket
+import stat
+import tempfile
+import threading
+import time
+from typing import Callable
+
+from . import vpn_core
+from .vpn_core import Bindings
+from .vpn_exits import VpnError
+
+
+PROVIDER = 'Approved'
+PROVIDER_FILE = 'approved.json'
+PINNED_VERSION = 'v1.19.35'
+_LOOPBACK = '127.0.0.1'
+_PROVIDER_PATH = '/providers/proxies/' + PROVIDER
+_NAME = re.compile(r'exit-([0-9a-f]{64})')
+_VERSION = re.compile(r'v?([0-9]+\.[0-9]+\.[0-9]+)')
+_MAX_SMALL = 64 * 1024
+_MAX_PROVIDER = 8 * 1024 * 1024
+_MAX_CONNECTIONS = 16 * 1024 * 1024
+_MAX_FILE = 16 * 1024 * 1024
+
+
+class ControllerError(VpnError):
+    """Raised with a fixed code. Never carries controller output."""
+
+    def public(self):
+        return dict(operation='core_controller', ok=False, code=self.code)
+
+
+@dataclass(frozen=True, slots=True)
+class Peer:
+    """The connected loopback socket, as seen before anything is sent."""
+    local_port: int
+    remote_port: int
+
+
+@dataclass(frozen=True, slots=True)
+class Counters:
+    upload_total: int
+    download_total: int
+    connections: int
+
+    def public(self):
+        return dict(operation='core_counters', ok=True, upload_total=self.upload_total,
+                    download_total=self.download_total, connections=self.connections)
+
+
+class UpdateStatus(Enum):
+    APPLIED = 'applied'
+    ROLLED_BACK = 'rolled_back'
+
+    @property
+    def code(self):
+        return self.value
+
+    def public(self):
+        return dict(operation='provider_update', ok=self is UpdateStatus.APPLIED, code=self.code)
+
+
+def _normalize_version(value):
+    match = _VERSION.fullmatch(value) if type(value) is str else None
+    if not match:
+        return None
+    return match[1]
+
+
+def _reject_duplicates(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('duplicate key')
+        result[key] = value
+    return result
+
+
+def _json(body):
+    try:
+        return json.loads(body.decode('utf-8'), object_pairs_hook=_reject_duplicates,
+                          parse_constant=lambda name: (_ for _ in ()).throw(ValueError(name)))
+    except (UnicodeDecodeError, ValueError, RecursionError):
+        raise ControllerError('unexpected_response') from None
+
+
+def _names_to_ids(names):
+    """Exact composition: only our adapter's names, no duplicates."""
+    ids = []
+    for name in names:
+        match = _NAME.fullmatch(name) if type(name) is str else None
+        if not match:
+            raise ControllerError('unexpected_provider')
+        ids.append(match[1])
+    if len(set(ids)) != len(ids):
+        raise ControllerError('unexpected_provider')
+    return tuple(sorted(ids))
+
+
+def _json_file(content):
+    try:
+        return _json(content)
+    except ControllerError:
+        raise ControllerError('provider_file_invalid') from None
+
+
+def _provider_ids(document, error):
+    """Exit IDs of a provider document: our file or the controller's answer."""
+    proxies = document.get('proxies') if type(document) is dict else None
+    if type(proxies) is not list or not proxies or any(type(item) is not dict for item in proxies):
+        raise ControllerError(error)
+    try:
+        return _names_to_ids(item.get('name') for item in proxies)
+    except ControllerError:
+        raise ControllerError(error) from None
+
+
+def _counter(value):
+    if type(value) is not int or value < 0:
+        raise ControllerError('unexpected_response')
+    return value
+
+
+class _Directory:
+    """A trusted private directory, used only through its descriptor."""
+
+    def __init__(self, path):
+        if not isinstance(path, (str, Path)):
+            raise ControllerError('untrusted_directory')
+        path = Path(path)
+        if os.name != 'posix' or not hasattr(os, 'O_NOFOLLOW') or not path.is_absolute():
+            raise ControllerError('untrusted_directory')
+        try:
+            base = Path(tempfile.gettempdir()).resolve(strict=True)
+            # lstat: the directory itself must never be a symbolic link.
+            info = path.lstat()
+            resolved = path.resolve(strict=True)
+        except (OSError, RuntimeError):
+            raise ControllerError('untrusted_directory') from None
+        if (not stat.S_ISDIR(info.st_mode) or base not in resolved.parents
+                or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700):
+            raise ControllerError('untrusted_directory')
+        self.path = path
+
+    def open(self):
+        try:
+            fd = os.open(self.path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        except OSError:
+            raise ControllerError('untrusted_directory') from None
+        info = os.fstat(fd)
+        if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+                or stat.S_IMODE(info.st_mode) != 0o700):
+            os.close(fd)
+            raise ControllerError('untrusted_directory')
+        return fd
+
+
+def _read_provider(directory_fd):
+    """The current private provider bytes. Credentials stay in memory only."""
+    try:
+        fd = os.open(PROVIDER_FILE, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
+    except OSError:
+        raise ControllerError('provider_file_invalid') from None
+    with os.fdopen(fd, 'rb') as handle:
+        info = os.fstat(fd)
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1
+                or stat.S_IMODE(info.st_mode) & 0o077 or not 0 < info.st_size <= _MAX_FILE):
+            raise ControllerError('provider_file_invalid')
+        content = handle.read(_MAX_FILE + 1)
+    if len(content) != info.st_size:
+        raise ControllerError('provider_file_invalid')
+    return content
+
+
+def _write_provider(directory_fd, content):
+    """Write a sibling 0600 file, flush it, then rename over the provider file."""
+    temporary = f'.{PROVIDER_FILE}.{os.getpid()}.{threading.get_ident()}.tmp'
+    try:
+        fd = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600,
+                     dir_fd=directory_fd)
+    except OSError:
+        raise ControllerError('provider_write_failed') from None
+    try:
+        with os.fdopen(fd, 'wb') as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, PROVIDER_FILE, src_dir_fd=directory_fd, dst_dir_fd=directory_fd)
+        os.fsync(directory_fd)
+    except OSError:
+        try:
+            os.unlink(temporary, dir_fd=directory_fd)
+        except OSError:
+            pass
+        raise ControllerError('provider_write_failed') from None
+
+
+class Controller:
+    """One session's controller. No arbitrary URL, environment proxy or redirect."""
+
+    __slots__ = ('_bindings', '_directory', '_confirm', '_expected', '_timeout', '_lock')
+
+    def __init__(self, bindings: Bindings, provider_dir, confirm_owner: Callable[[Peer], bool], *,
+                 expected_version: str = PINNED_VERSION, timeout: float = 5):
+        if type(bindings) is not Bindings:
+            raise ControllerError('invalid_bindings')
+        if not callable(confirm_owner):
+            raise ControllerError('owner_check_required')
+        expected = _normalize_version(expected_version)
+        if expected is None:
+            raise ControllerError('invalid_version_pin')
+        if type(timeout) not in (int, float) or not 0 < timeout <= 30:
+            raise ControllerError('invalid_timeout')
+        self._bindings = bindings
+        self._directory = _Directory(provider_dir)
+        self._confirm = confirm_owner
+        self._expected = expected
+        self._timeout = timeout
+        self._lock = threading.Lock()
+
+    def __repr__(self):
+        return 'Controller(provider={!r})'.format(PROVIDER)
+
+    # -- transport -----------------------------------------------------
+
+    def _owned(self, sock):
+        port = self._bindings.control_port
+        try:
+            remote, local = sock.getpeername(), sock.getsockname()
+        except OSError:
+            return False
+        if remote[:2] != (_LOOPBACK, port) or local[0] != _LOOPBACK:
+            return False
+        try:
+            return self._confirm(Peer(local[1], remote[1])) is True
+        except Exception:
+            return False
+
+    def _request(self, method, path, *, auth=True, limit=_MAX_SMALL):
+        """Return (status, body). One fresh connection per call."""
+        deadline = time.monotonic() + self._timeout
+        connection = http.client.HTTPConnection(_LOOPBACK, self._bindings.control_port, timeout=self._timeout)
+        watchdog = None
+        try:
+            try:
+                connection.connect()
+            except TimeoutError:
+                raise ControllerError('timeout') from None
+            except OSError:
+                raise ControllerError('unavailable') from None
+            sock = connection.sock
+            if not self._owned(sock):
+                raise ControllerError('not_owned')
+
+            def expire():
+                try:
+                    sock.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+
+            watchdog = threading.Timer(max(0.0, deadline - time.monotonic()), expire)
+            watchdog.daemon = True
+            watchdog.start()
+            headers = {'Accept': 'application/json', 'Connection': 'close'}
+            if auth:
+                headers['Authorization'] = 'Bearer ' + self._bindings.secret
+            try:
+                # A PUT with no body is sent with Content-Length: 0.
+                connection.request(method, path, headers=headers)
+                response = connection.getresponse()
+                status = response.status
+                body = response.read(limit + 1)
+            except (OSError, http.client.HTTPException, ValueError):
+                code = 'timeout' if time.monotonic() >= deadline else 'unavailable'
+                raise ControllerError(code) from None
+            if time.monotonic() >= deadline:
+                raise ControllerError('timeout')
+            if len(body) > limit:
+                raise ControllerError('response_too_large')
+            return status, body
+        finally:
+            if watchdog is not None:
+                watchdog.cancel()
+            connection.close()
+
+    def _call(self, method, path, *, expect, limit=_MAX_SMALL):
+        status, body = self._request(method, path, limit=limit)
+        if status in (401, 403):
+            raise ControllerError('auth_rejected')
+        if 300 <= status < 400:
+            raise ControllerError('redirect_refused')
+        if status != expect:
+            raise ControllerError('unexpected_status')
+        return body
+
+    # -- operations ----------------------------------------------------
+
+    def verify(self):
+        """The controller refuses anonymous calls and runs the pinned version."""
+        status, _ = self._request('GET', '/version', auth=False)
+        if status != 401:
+            raise ControllerError('auth_not_enforced')
+        document = _json(self._call('GET', '/version', expect=200))
+        version = document.get('version') if type(document) is dict else None
+        if _normalize_version(version) != self._expected:
+            raise ControllerError('wrong_version')
+
+    def _loaded(self):
+        body = self._call('GET', _PROVIDER_PATH, expect=200, limit=_MAX_PROVIDER)
+        return _provider_ids(_json(body), 'unexpected_provider')
+
+    def provider_ids(self):
+        self.verify()
+        return self._loaded()
+
+    def counters(self) -> Counters:
+        """Totals only. Connection details (hosts, rules, chains) are discarded."""
+        self.verify()
+        document = _json(self._call('GET', '/connections', expect=200, limit=_MAX_CONNECTIONS))
+        if type(document) is not dict:
+            raise ControllerError('unexpected_response')
+        connections = document.get('connections')
+        if connections is None:
+            connections = []
+        if type(connections) is not list:
+            raise ControllerError('unexpected_response')
+        return Counters(_counter(document.get('uploadTotal')), _counter(document.get('downloadTotal')),
+                        len(connections))
+
+    def _apply(self, directory_fd, content, expected):
+        """Atomically write, ask the core to reload, then read back the composition."""
+        _write_provider(directory_fd, content)
+        self._call('PUT', _PROVIDER_PATH, expect=204)
+        if self._loaded() != expected:
+            raise ControllerError('provider_mismatch')
+
+    def replace(self, exits) -> UpdateStatus:
+        """Replace the approved pool, or restore and re-verify the previous one.
+
+        Raises ``ControllerError('rollback_failed')`` if the previous
+        composition could not be confirmed after a failed update. The caller
+        must then stop the core (the kill switch keeps traffic blocked).
+        """
+        try:
+            content = vpn_core.render_provider(exits).to_bytes()
+        except VpnError as error:
+            raise ControllerError(error.code) from None
+        expected = _provider_ids(_json(content), 'invalid_pool')
+        with self._lock:
+            directory_fd = self._directory.open()
+            try:
+                previous = _read_provider(directory_fd)
+                previous_ids = _provider_ids(_json_file(previous), 'provider_file_invalid')
+                self.verify()
+                if self._loaded() != previous_ids:
+                    # Without a known-good state there is nothing verifiable to return to.
+                    raise ControllerError('state_mismatch')
+                if previous == content:
+                    return UpdateStatus.APPLIED
+                try:
+                    self._apply(directory_fd, content, expected)
+                    return UpdateStatus.APPLIED
+                except ControllerError as failure:
+                    if failure.code == 'provider_write_failed':
+                        # os.replace did not happen: the previous file is intact.
+                        raise
+                try:
+                    self._apply(directory_fd, previous, previous_ids)
+                except ControllerError:
+                    raise ControllerError('rollback_failed') from None
+                return UpdateStatus.ROLLED_BACK
+            finally:
+                os.close(directory_fd)

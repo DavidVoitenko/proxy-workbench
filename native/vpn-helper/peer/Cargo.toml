@@ -1,0 +1,11 @@
+[package]
+name = "vpn-helper-peer"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Kernel-reported peer UID of a connected local Unix stream, std only"
+
+# Deliberately empty: the platform calls are declared by hand so that a fresh
+# offline build needs no registry, vendored crate or cached download.
+[dependencies]

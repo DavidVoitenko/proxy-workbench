@@ -20,11 +20,10 @@ There is no service, core launch, tunnel, routing, firewall or DNS change.
    confirmation or role from client input. The observer can request status.
    The operator may also stop, start or apply the approved revision.
 3. `receive` requires the OS identity on the same socket before reading any
-   bytes. **The default gate denies every connection.** On the tested stable
-   Rust 1.99.1 toolchain, `UnixStream::peer_cred` returned compilation error
-   E0658. An audited host adapter must supply `with_peer_check` with a
-   function that queries the kernel and returns `None` on any uncertainty.
-   The synthetic identity in the tests is only for socket-pair tests.
+   bytes. `Gate::new` uses `KERNEL_PEER_CHECK`, the kernel-reported peer UID
+   (see [Peer identity](#peer-identity)). Payload bytes never establish an
+   identity. `with_peer_check` exists for test doubles; production code
+   should use `Gate::new`.
 4. Only an exact match yields `Authorized`. The library returns the confirmed
    command and ID from trusted state. Each matching UID gets a single attempt,
    including a wrong token, timeout or short read. A different or unverifiable
@@ -37,6 +36,37 @@ cross-restart uniqueness are external responsibilities. A process sharing
 the authorized UID can exhaust an attempt. A supervisor must restrict IPC
 access, bound connection rates and reconcile state after a lost reply.
 Authorization alone gives no execution receipt or exactly-once guarantee.
+
+## Peer identity
+
+Stable `UnixStream::peer_cred` is still unavailable (error E0658 on
+Rust 1.99.1). The [`vpn-helper-peer`](../native/vpn-helper/peer/src/lib.rs)
+workspace member therefore declares one system call per platform by hand.
+The protocol crate stays `#![forbid(unsafe_code)]`. The seam uses the
+standard library only, so a fresh offline build needs no `libc`, registry
+or cached crate. Its constants and types match `libc` 0.2.189.
+
+| Platform | Call | Status |
+| --- | --- | --- |
+| macOS | `getpeereid` | Tested on this machine |
+| Linux x86, x86_64, arm, aarch64, riscv64, loongarch64 | `getsockopt(SOL_SOCKET, SO_PEERCRED)`, exact `struct ucred` length | Not yet built or run: no Linux target was available during development |
+| Linux MIPS, PowerPC, SPARC, Android, BSDs, others | none | `PEER_UID_SUPPORTED` is `false`; every connection is denied |
+
+`peer_uid` returns `None` on any error, a short answer, an unconnected socket,
+a non-socket descriptor or the `(uid_t)-1` sentinel. It neither reads nor
+writes stream data. The process needs no privileges for the check.
+
+OS limits that remain:
+
+- Both kernels record the **effective UID at `connect` or `socketpair` time**.
+  A later `setuid` in the client does not change the answer.
+- A connected descriptor can be passed to another process over `SCM_RIGHTS`.
+  The kernel still reports the original connector. A UID check therefore
+  authenticates a user account, not a program. That is one reason the
+  one-time token is still required.
+- In a different Linux user namespace, an unmapped peer appears as the overflow
+  UID (usually 65534). Never configure a gate for the overflow UID.
+- PIDs and group IDs are not used. They are racy or not relevant to the gate.
 
 ## Wire format
 
@@ -59,13 +89,21 @@ scans all bytes but has no audited constant-time guarantee.
 ## Verification and limits
 
 Run `python3 -m unittest tests.test_vpn_helper` from the repository root.
-It runs Cargo offline with a temporary build directory and skips if Unix
-or Cargo is unavailable. The Rust suite includes real Unix socket pairs,
-simulated peer identities, every truncation and a mutation of every byte,
-unauthorized operations, repeated attempts, expiry and missing EOF.
+It runs `cargo test` and `cargo clippy -D warnings` for the workspace under
+`tests.offline_guard.offline_network()`. Cargo runs with `--offline --locked`,
+an empty temporary `CARGO_HOME` and a temporary target directory. The test
+skips if Unix or Cargo is unavailable. It also checks that `Cargo.lock` lists
+only the two local packages and that `unsafe` appears only in the seam.
 
-A trusted OS identity adapter, protected confirmation flow, reviewed profile
-store and Windows transport remain unimplemented. Before any privileged
+The Rust suite includes real socket pairs and a connected filesystem socket
+in a private `0700` temporary directory. These check the kernel UID through
+`Gate::new` with the real UID and with a wrong one. The real UID is compared
+with the owner of a freshly created file. The suite also covers simulated peer
+identities, every truncation and a mutation of every byte, unauthorized
+operations, repeated attempts, expiry and missing EOF.
+
+A protected confirmation flow, reviewed profile store and Windows transport
+remain unimplemented. Before any privileged
 execution, the helper must separately enforce administrator-controlled
 storage, executable pinning, configuration construction and path confinement.
 This suite provides no evidence of VPN operation or traffic leak protection.

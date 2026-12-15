@@ -5,3 +5,10 @@ edition = "2021"
 license = "MIT"
 publish = false
 description = "Unprivileged local command admission for Proxy Workbench"
+
+[dependencies]
+# Path-only seam holding the platform FFI; see peer/src/lib.rs.
+vpn-helper-peer = { path = "peer" }
+
+[workspace]
+members = ["peer"]
