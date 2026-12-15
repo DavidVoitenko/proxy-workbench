@@ -64,17 +64,37 @@ class _PinnedBackend:
         return await self.base.sleep(seconds)
 
 
-def private_client(endpoint, address, auth, config):
+def private_client(endpoint, address, auth, config, *, target_context=None, target_url=None):
+    """Only an explicitly scoped request can use separate trust inside the proxy tunnel."""
+    hooks = {}
+    if target_context is not None or target_url is not None:
+        if (not isinstance(target_context, ssl.SSLContext) or not target_context.check_hostname
+                or target_context.verify_mode != ssl.CERT_REQUIRED or auth is not None
+                or target_context.minimum_version < ssl.TLSVersion.TLSv1_2 or not target_url):
+            raise ValueError('invalid_target_tls')
+        expected = httpx.URL(target_url)
+        if expected.scheme != 'https' or not expected.host or expected.userinfo:
+            raise ValueError('invalid_target_tls')
+
+        async def restrict(request):
+            if (request.method != 'GET' or request.url != expected
+                    or request.headers.get('host') != expected.netloc.decode('ascii')
+                    or any(name in request.headers for name in ('authorization', 'proxy-authorization', 'cookie'))
+                    or 'sni_hostname' in request.extensions):
+                raise ValueError('unexpected_target')
+
+        hooks['request'] = [restrict]
     proxy = httpx.Proxy(endpoint.canonical, auth=auth,
                         ssl_context=engine.TLS if endpoint.scheme == 'https' else None)
-    transport = httpx.AsyncHTTPTransport(verify=engine.TLS, trust_env=False, proxy=proxy, retries=0)
+    transport = httpx.AsyncHTTPTransport(verify=engine.TLS if target_context is None else target_context,
+                                         trust_env=False, proxy=proxy, retries=0)
     # HTTPX does not expose a resolver parameter. A transport version
     # without this hook must fail closed instead of resolving again.
     if endpoint.is_hostname:
         pool = transport._pool
         pool._network_backend = _PinnedBackend(pool._network_backend, endpoint, address)
     return httpx.AsyncClient(transport=transport, timeout=engine.request_timeout(config),
-                             trust_env=False, follow_redirects=False)
+                             trust_env=False, follow_redirects=False, event_hooks=hooks)
 
 
 def echo_facts(body, countries):
