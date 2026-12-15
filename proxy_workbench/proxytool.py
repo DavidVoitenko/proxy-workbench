@@ -8352,6 +8352,7 @@ Additional commands (use COMMAND --help)
   pool-report                                  standalone HTML of the active pool
   provider-audit, exit-audit, research-report    private reports and aggregate studies
   pool-alerts, home-metrics                      monitor saved publications
+  orphans                                        review or restore offline memberships
   corporate-ca, corporate-check                 one explicitly scoped HTTPS check
   vpn, offline-kit                              verify or stage the separate core
   vpn-policy, vpn-conflicts, vpn-readiness       review policies and prerequisites
@@ -8383,6 +8384,7 @@ EPILOG_RU = """примеры:
   pool-report                                  сводка текущего пула в одном HTML-файле
   provider-audit, exit-audit, research-report    стоимость и статистика проверок
   pool-alerts, home-metrics                      мониторинг сохранённых публикаций
+  orphans                                        архив и возврат адресов на отдельной копии
   corporate-ca, corporate-check                 доверие для выбранной проверки HTTPS
   vpn, offline-kit                              проверка и установка отдельного ядра
   vpn-policy, vpn-conflicts, vpn-readiness       правила, конфликты и готовность

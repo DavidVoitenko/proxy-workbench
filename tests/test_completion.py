@@ -192,6 +192,8 @@ class CompletionTests(unittest.TestCase):
         commands = r"""
 show vpn-rea
 show vpn --sta
+show vpn --archive local.tar --sta
+show orphans --archive --off
 show vpn --workers
 show vpn --protocol so
 show vpn-grants --data 'a b' jou
@@ -244,7 +246,7 @@ show run '['
         source = setup + self.cli(shell, '--names-stdin', stdin=json.dumps(NAMES)) + 'show() {\n' + invoke + '}\n'
         assignment = ['http', 'https'] if shell == 'bash' else ['--protocol=http', '--protocol=https']
         self.assertEqual(self.shell(args, source + commands), [
-            'vpn-readiness', '--status', 'journal', '--help', '-h', '--exit-id', '--confirm', 'Workgroup', 'LocalTag',
+            'vpn-readiness', '--status', '--status', '--offline-copy', 'journal', '--help', '-h', '--exit-id', '--confirm', 'Workgroup', 'LocalTag',
             'crlf', 'gzip', '--limit', 'recover-after-failures', '--strict', '--strict',
             'adblock', 'prometheus', 'macos-netstat', 'ru', '--kit', '--maintainer', 'Fast', 'Slow', '--before',
             'powershell', 'doctor', '--port-details', 'E_DATA_WRITE', 'compare', 'Europe', 'Test-2', 'Fast', 'PublicDemo',

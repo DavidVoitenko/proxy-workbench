@@ -182,6 +182,9 @@ def main(argv=None):
     if argv[:1] == ['vpn-grants']:
         from . import vpn_grants
         return vpn_grants.main(argv[1:])
+    if argv[:1] == ['orphans']:
+        from . import orphans
+        return orphans.main(argv[1:])
     if argv[:1] == ['home-metrics']:
         from . import home_metrics
         return home_metrics.main(argv[1:])

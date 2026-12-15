@@ -82,7 +82,7 @@ def _grammar(names):
     from . import audit_compare, dev_clients, group_metrics, trusted_networks
     from . import export_events, target_health, vpn_platform_evidence
     from . import export_templates, integrity, integrity_batch, network_lab
-    from . import home_metrics, i18n, profile_gallery, proxytool, vpn_conflicts
+    from . import home_metrics, i18n, orphans, profile_gallery, proxytool, vpn_conflicts
 
     cli = proxytool.parser(defaults=False)
     verbs = next(action.choices for action in cli._actions if action.dest == 'command')
@@ -110,6 +110,7 @@ def _grammar(names):
     flags(doctor.parser(), 'doctor')
     flags(_parser(), 'completion')
     flags(dns_lab._parser(), 'dns-lab')
+    flags(orphans._parser(), 'orphans')
     flags(group_metrics._parser(), 'group-metrics')
     flags(trusted_networks._parser(), 'trusted-networks')
     flags(dev_clients._parser(), 'dev-clients')
@@ -178,6 +179,9 @@ def _grammar(names):
     # switches on status output and the next token is still an option.
     values.discard('--status')
     table['operand/integrity/rule'] = ('--status',)
+    # 'orphans --archive' is a switch, while 'vpn --archive' takes a file.
+    values.discard('--archive')
+    table['operand/vpn'] = ('--archive',)
     # Never interpolate help text, defaults, paths or arbitrary choice syntax.
     if any(not re.fullmatch(r'[\w/-]+', key) for key in table):
         raise ValueError
@@ -341,7 +345,8 @@ _POWERSHELL = r"""Register-ArgumentCompleter -Native -CommandName proxy-workbenc
         $word = $node.Extent.Text
         if ($expect) { $expect = ''; continue }
         if ($word -eq '--') { return }
-        if ($values -ccontains $word -or $table["operand/$verb/$sub"] -ccontains $word) { $expect = $word; continue }
+        $operandKey = if ($sub) { "operand/$verb/$sub" } else { "operand/$verb" }
+        if ($values -ccontains $word -or $table[$operandKey] -ccontains $word) { $expect = $word; continue }
         if ($word.StartsWith('-')) { continue }
         if (!$verb) { $verb = $word } elseif (!$sub) { $sub = $word } else { $tail = '1' }
     }
@@ -412,7 +417,7 @@ def render(shell, names=None):
     else:
         raise ValueError
     paths = [key.removeprefix('flags/') for key in table if key.startswith('flags/')]
-    operands = [key.removeprefix('operand/') + '/' + word
+    operands = [key.removeprefix('operand/') + ('//' if key.count('/') == 1 else '/') + word
                 for key, words in table.items() if key.startswith('operand/') for word in words]
     replacements = {'TOOLS': [path for path in paths if '/' not in path],
                     'NESTED': [path for path in paths if '/' in path],

@@ -8,7 +8,7 @@ files to make a review pass.
 ## Preview
 
 ```sh
-python -m proxy_workbench.orphans --data /path/to/offline-copy --dry-run
+proxy-workbench orphans --data /path/to/offline-copy --dry-run
 ```
 
 Omitting `--dry-run` gives the same read-only report. There is no default
@@ -72,9 +72,9 @@ Workbench cannot tell a copied folder from an original one. Keep the
 original untouched. Use the actual token from the preview of that copy.
 
 ```sh
-python -m proxy_workbench.orphans --data /path/to/offline-copy --offline-copy --archive --confirm ARCHIVE_PREVIEW
-python -m proxy_workbench.orphans --data /path/to/offline-copy --dry-run
-python -m proxy_workbench.orphans --data /path/to/offline-copy --offline-copy --restore --confirm RESTORE_PREVIEW
+proxy-workbench orphans --data /path/to/offline-copy --offline-copy --archive --confirm ARCHIVE_PREVIEW
+proxy-workbench orphans --data /path/to/offline-copy --dry-run
+proxy-workbench orphans --data /path/to/offline-copy --offline-copy --restore --confirm RESTORE_PREVIEW
 ```
 
 Archive moves the eligible membership rows into a dedicated archived

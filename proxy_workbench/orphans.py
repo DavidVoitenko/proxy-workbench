@@ -224,21 +224,23 @@ def _move(directory, action, confirmation):
         return {'mode': action, 'moved': moved, 'deleted': 0}
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+def _parser():
+    parser = argparse.ArgumentParser(prog='proxy-workbench orphans', description=__doc__, allow_abbrev=False)
     parser.add_argument('--data', required=True, help='explicit path to a stopped Workbench data directory')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--dry-run', action='store_true', help='print aggregate counts (default)')
-    mode.add_argument('--apply', action='store_true', help='unsupported, requests must specify archive or restore')
     mode.add_argument('--archive', action='store_true', help='move reviewed public membership to the archive')
     mode.add_argument('--restore', action='store_true', help='restore archived membership still absent from the base')
     parser.add_argument('--offline-copy', action='store_true', help='confirm this is a stopped, independent copy')
     parser.add_argument('--confirm', help='matching preview token from the same copy')
+    return parser
+
+
+def main(argv=None):
+    parser = _parser()
     args = parser.parse_args(argv)
     if not args.data.strip():
         parser.error('--data cannot be empty')
-    if args.apply:
-        parser.error('Use an explicit archive or restore operation with a matching preview.')
     action = 'archive' if args.archive else 'restore' if args.restore else None
     if action and not (args.offline_copy and args.confirm):
         parser.error('A stopped offline copy and a matching preview token are required.')

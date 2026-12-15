@@ -186,7 +186,7 @@ class ArchiveTests(unittest.TestCase):
     def test_module_entry_point_across_processes(self):
         def run(*args):
             child = subprocess.run(
-                [sys.executable, '-m', 'proxy_workbench.orphans', '--data', str(self.home), *args],
+                [sys.executable, '-m', 'proxy_workbench', 'orphans', '--data', str(self.home), *args],
                 timeout=20,
                 capture_output=True,
                 text=True,
