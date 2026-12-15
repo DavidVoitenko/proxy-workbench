@@ -19,6 +19,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Check for releases or prepare a report | [Version notices](version-notice.md) · [Issue preview](issue-report.md) |
 | Contribute a fix or translation | [Contributing](../CONTRIBUTING.md) · [Translation audit](translating.md) · [План разработки](roadmap.ru.md) |
 
+[Address network filter](network-facts.md) · [Attempt details](check-explanation.md) · [Private measurement CSV](research-report.md) · [Keyboard and accessibility audit](accessibility.md)
+
 ## New in this checkout
 
 | Task | Guide |

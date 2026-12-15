@@ -2332,7 +2332,7 @@
     'workspace.failures.failed': "選択したジョブを読み取れませんでした。一覧を更新してください。",
     'workspace.meter.since': "使用量履歴の開始時刻（UTC）",
     'workspace.comparison.residential': '家庭向け回線',
-    'workspace.comparison.noFacts': 'ローカルのネットワーク情報がありません。ネットワーク種別が不明なアドレスのみ一致できます。',
+    'workspace.comparison.filterNoFacts': 'ローカルのネットワーク情報がありません。ネットワーク種別が不明なアドレスのみ一致できます。',
     'workspace.comparison.badFacts': 'ローカルのネットワーク情報を読み取れません。ファイルを確認してください。',
     'workspace.comparison.endpointType': 'プロキシアドレスのネットワーク',
     'workspace.attempt.pick': '試行',

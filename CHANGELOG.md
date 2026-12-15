@@ -4,6 +4,15 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Search results and diagnostics
+
+- Filter by the network type of the stored proxy address. The optional column, saved views and downloads use the same local dataset. Residential addresses require an explicit classification.
+- Review one saved attempt in the failure report. Seven stages show where a check stopped, with timings where available.
+- Use `research-report --measurements` to export private measurement rows. Keep this CSV separate from the public aggregate report.
+- Scrape OpenMetrics from each group port. The Grafana dashboard now includes observed setup times, active requests and recent success rates.
+- Reuse the parsed publication pointer between unchanged API reads and invalidate it on replacement.
+- Check keyboard navigation and both themes in Chrome CI. Test successful and rejected SOCKS5 authentication in the isolated Linux lab.
+
 ### Gateway and check diagnostics
 
 - Inspect active connections on a local gateway or group port. Close a single relay and see which running groups have no usable addresses.

@@ -44,6 +44,12 @@ Free proxy lists go stale quickly. Proxy Workbench turns candidates into a list 
 
 The interface and its local API bind to loopback by default. The headless service can be exposed deliberately with a separate API token.
 
+## Network filters and saved checks
+
+In **Results → Columns**, enable **Proxy address network**. The matching filter uses a [local dataset](network-facts.md) to classify the saved address. A residential label needs explicit evidence. If the file is absent, filtering for **Unknown** keeps addresses without a classification. A saved view and its fresh download use the same filter. Refresh the table if the file changes before download.
+
+In **Local check failures**, select a saved job and an attempt, then choose **Explain**. The [stage list](check-explanation.md) distinguishes elapsed time from the duration of a step. An interrupted attempt can lack a final response. Opening the report makes no new test requests. For data analysis, [export the check history](research-report.md) and keep individual measurement rows private.
+
 ## Explore saved results
 
 These features are included in [version 3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0).

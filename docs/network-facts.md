@@ -46,6 +46,8 @@ Use a regular file on local storage. URLs, UNC paths and symbolic links to files
 
 The network type describes the saved endpoint IP. It does not confirm the exit IP, the device behind it or a reputation score. An ISP entry stays separate from a residential one. The country filter and the existing option to exclude hosting providers remain independent.
 
+Enable **Proxy address network** under **Results → Columns** to see a separate label for each endpoint. The filter also works when the column is hidden.
+
 The desktop accepts one `network_type` in `GET /api/results` or the query object of `POST /api/results/query`. Leave it empty for all types. Use `mobile`, `hosting`, `residential`, `isp` or `unknown` for an exact match. For example, `/api/results?view=fresh&network_type=residential` selects fresh results with explicit residential evidence. If the file is absent or invalid, only `unknown` can match. The response includes `network_facts` status and a per-row `network_type` when the file is configured or a type is selected.
 
 Filtering runs before pagination. It preserves publication and collection boundaries, exclusions and other filters. Saved views store the selected type without a file path. They use the current local data when reopened. A file replacement can change which rows match. Refresh the table before repeating a bulk action or download if its selection has expired. The downloaded result formats retain their existing fields.

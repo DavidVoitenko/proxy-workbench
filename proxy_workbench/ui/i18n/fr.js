@@ -2332,7 +2332,7 @@
     'workspace.failures.failed': "Impossible de lire la tâche choisie. Actualisez la liste.",
     'workspace.meter.since': "Début de l’historique de consommation (UTC)",
     'workspace.comparison.residential': 'Résidentiel',
-    'workspace.comparison.noFacts': 'Aucune donnée réseau locale. Seules les adresses de réseau inconnu peuvent correspondre.',
+    'workspace.comparison.filterNoFacts': 'Aucune donnée réseau locale. Seules les adresses de réseau inconnu peuvent correspondre.',
     'workspace.comparison.badFacts': 'Impossible de lire les données réseau locales. Vérifiez le fichier.',
     'workspace.comparison.endpointType': 'Réseau de l’adresse du proxy',
     'workspace.attempt.pick': 'Tentative',

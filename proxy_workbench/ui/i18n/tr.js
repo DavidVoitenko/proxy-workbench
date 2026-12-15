@@ -2332,7 +2332,7 @@
     'workspace.failures.failed': "Seçilen iş okunamadı. Listeyi yenileyin.",
     'workspace.meter.since': "Kullanım geçmişinin başlangıcı (UTC)",
     'workspace.comparison.residential': 'Ev interneti',
-    'workspace.comparison.noFacts': 'Yerel ağ verisi yok. Yalnızca ağ türü bilinmeyen adresler eşleşebilir.',
+    'workspace.comparison.filterNoFacts': 'Yerel ağ verisi yok. Yalnızca ağ türü bilinmeyen adresler eşleşebilir.',
     'workspace.comparison.badFacts': 'Yerel ağ verileri okunamıyor. Dosyayı kontrol edin.',
     'workspace.comparison.endpointType': 'Proxy adresinin ağı',
     'workspace.attempt.pick': 'Deneme',

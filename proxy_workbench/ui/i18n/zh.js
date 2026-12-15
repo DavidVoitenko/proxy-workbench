@@ -2332,7 +2332,7 @@
     'workspace.failures.failed': "无法读取所选任务。请刷新列表。",
     'workspace.meter.since': "用量历史开始时间（UTC）",
     'workspace.comparison.residential': '家庭网络',
-    'workspace.comparison.noFacts': '没有本地网络数据。只有网络类型未知的地址才能匹配。',
+    'workspace.comparison.filterNoFacts': '没有本地网络数据。只有网络类型未知的地址才能匹配。',
     'workspace.comparison.badFacts': '无法读取本地网络数据。请检查文件。',
     'workspace.comparison.endpointType': '代理地址所属网络',
     'workspace.attempt.pick': '尝试',

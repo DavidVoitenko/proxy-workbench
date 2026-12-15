@@ -2332,7 +2332,7 @@
     'workspace.failures.failed': "Не вдалося прочитати вибране завдання. Оновіть список.",
     'workspace.meter.since': "Початок історії витрат трафіку (UTC)",
     'workspace.comparison.residential': 'Домашня',
-    'workspace.comparison.noFacts': 'Немає локальних даних про мережі. Можуть збігтися лише адреси з невідомим типом мережі.',
+    'workspace.comparison.filterNoFacts': 'Немає локальних даних про мережі. Можуть збігтися лише адреси з невідомим типом мережі.',
     'workspace.comparison.badFacts': 'Не вдалося прочитати локальні дані про мережі. Перевірте файл.',
     'workspace.comparison.endpointType': 'Мережа адреси проксі',
     'workspace.attempt.pick': 'Спроба',

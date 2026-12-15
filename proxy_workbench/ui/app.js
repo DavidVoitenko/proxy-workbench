@@ -2357,7 +2357,7 @@ const messages = {
     'workspace.failures.failed': "Could not read the selected job. Refresh the list.",
     'workspace.meter.since': "Usage history starts at this time (UTC)",
     'workspace.comparison.residential': 'Residential',
-    'workspace.comparison.noFacts': 'No local network data. Only unknown addresses can match.',
+    'workspace.comparison.filterNoFacts': 'No local network data. Only unknown addresses can match.',
     'workspace.comparison.badFacts': 'Cannot read the local network data. Check the file.',
     'workspace.comparison.endpointType': 'Proxy address network',
     'workspace.attempt.pick': 'Attempt',
@@ -5273,7 +5273,7 @@ const messages = {
     'workspace.failures.failed': "Не удалось прочитать выбранное задание. Обновите список.",
     'workspace.meter.since': "Начало истории расхода (UTC)",
     'workspace.comparison.residential': 'Домашняя',
-    'workspace.comparison.noFacts': 'Нет локальных данных о сетях. Найти можно только адреса с неизвестным типом сети.',
+    'workspace.comparison.filterNoFacts': 'Нет локальных данных о сетях. Найти можно только адреса с неизвестным типом сети.',
     'workspace.comparison.badFacts': 'Не удалось прочитать локальные данные о сетях. Проверьте файл.',
     'workspace.comparison.endpointType': 'Сеть адреса прокси',
     'workspace.attempt.pick': 'Попытка',
@@ -11245,7 +11245,7 @@ async function loadResults({pageChange = false} = {}) {
       const state = data.network_facts?.state;
       networkNotice.hidden = !params.network_type || state === 'ready';
       networkNotice.textContent = networkNotice.hidden ? '' :
-        uiLabel(state === 'error' ? 'comparison.badFacts' : 'comparison.noFacts');
+        uiLabel(state === 'error' ? 'comparison.badFacts' : 'comparison.filterNoFacts');
     }
     resultData = {...data, offset};
     resultState.digest = data.scope_digest || '';

@@ -2332,7 +2332,7 @@
     'workspace.failures.failed': "Der gewählte Auftrag konnte nicht gelesen werden. Aktualisieren Sie die Liste.",
     'workspace.meter.since': "Beginn des Nutzungsverlaufs (UTC)",
     'workspace.comparison.residential': 'Privatanschluss',
-    'workspace.comparison.noFacts': 'Keine lokalen Netzwerkdaten. Nur Adressen mit unbekanntem Netztyp können übereinstimmen.',
+    'workspace.comparison.filterNoFacts': 'Keine lokalen Netzwerkdaten. Nur Adressen mit unbekanntem Netztyp können übereinstimmen.',
     'workspace.comparison.badFacts': 'Lokale Netzwerkdaten nicht lesbar. Prüfen Sie die Datei.',
     'workspace.comparison.endpointType': 'Netzwerk der Proxy-Adresse',
     'workspace.attempt.pick': 'Versuch',

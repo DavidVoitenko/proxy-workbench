@@ -2332,7 +2332,7 @@
     'workspace.failures.failed': "Nie udało się odczytać wybranego zadania. Odśwież listę.",
     'workspace.meter.since': "Początek historii zużycia (UTC)",
     'workspace.comparison.residential': 'Sieć domowa',
-    'workspace.comparison.noFacts': 'Brak lokalnych danych sieciowych. Mogą pasować tylko adresy o nieznanym typie sieci.',
+    'workspace.comparison.filterNoFacts': 'Brak lokalnych danych sieciowych. Mogą pasować tylko adresy o nieznanym typie sieci.',
     'workspace.comparison.badFacts': 'Nie można odczytać lokalnych danych sieciowych. Sprawdź plik.',
     'workspace.comparison.endpointType': 'Sieć adresu proxy',
     'workspace.attempt.pick': 'Próba',

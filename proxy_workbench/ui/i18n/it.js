@@ -2332,7 +2332,7 @@
     'workspace.failures.failed': "Impossibile leggere l’attività selezionata. Aggiorna l’elenco.",
     'workspace.meter.since': "Inizio della cronologia dei consumi (UTC)",
     'workspace.comparison.residential': 'Residenziale',
-    'workspace.comparison.noFacts': 'Nessun dato locale sulla rete. Possono corrispondere solo indirizzi con rete sconosciuta.',
+    'workspace.comparison.filterNoFacts': 'Nessun dato locale sulla rete. Possono corrispondere solo indirizzi con rete sconosciuta.',
     'workspace.comparison.badFacts': 'Impossibile leggere i dati locali sulla rete. Controlla il file.',
     'workspace.comparison.endpointType': 'Rete dell’indirizzo proxy',
     'workspace.attempt.pick': 'Tentativo',
