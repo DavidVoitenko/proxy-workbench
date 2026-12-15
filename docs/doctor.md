@@ -1,4 +1,4 @@
-# Check an installation offline
+# Check an installation
 
 Run the command from the environment where Proxy Workbench is installed. Put `doctor` first so the check can start even when a required third-party package is missing.
 
@@ -9,7 +9,46 @@ proxy-workbench doctor --port-details --json
 python -m proxy_workbench doctor --data ./data
 ```
 
-The Windows console build accepts `proxy-workbench-cli.exe doctor`. The command does not start the desktop app. It reports each problem with a short action. Exit code 0 means all local checks passed, 1 means at least one check failed, and 2 means invalid command syntax.
+The Windows console build accepts `proxy-workbench-cli.exe doctor`. The command does not start the desktop app. It runs locally by default and reports each problem with a short action. Exit code 0 means all requested checks passed, 1 means at least one check failed, and 2 means invalid command syntax.
+
+## Optional direct internet check
+
+Only run this command if you want to contact Google directly. Spell out
+`--check-internet` in full. You can omit `--json` for text output.
+
+```sh
+proxy-workbench doctor --check-internet --json
+```
+
+In addition to the local checks, the command asks the system resolver for
+`www.google.com` and makes one HTTPS GET to
+`https://www.google.com/generate_204` on port 443. The resolver can see
+the name and Google can see your public IP address. This request bypasses
+application and environment proxies. It uses no cookies, credentials,
+installation identifiers or diagnostic report. It does not follow redirects
+or retry. The certificate and hostname must verify.
+
+The probe uses a five-second deadline for DNS, connection, TLS and response.
+It expects HTTP 204 with no body. It reads at most 8 KiB for the response
+headers and at most one more byte to detect unexpected content. It saves
+neither headers nor body. A late DNS answer cannot start a connection.
+
+JSON sets `internet_checked` to true when this check was attempted. The
+`internet` entry in `checks` has the usual `ok`, `code`, `detail` and
+`action` fields. Its `params` contain the fixed host and an HTTP status or
+null. A failed check describes this one destination. Other sites and
+connections through a proxy can behave differently.
+
+| Code | What to check |
+| --- | --- |
+| `INTERNET_DNS` | DNS did not yield a public address for the host. Check the resolver. |
+| `INTERNET_TIMEOUT` | The deadline expired. Try again later. |
+| `INTERNET_CONNECT` | Check whether the network permits a direct connection to this host. |
+| `INTERNET_TLS` | Check the device clock and trusted certificate authorities. |
+| `INTERNET_RESPONSE` | The response did not match the expected empty 204. Check whether the network requires sign-in. |
+
+`doctor --explain INTERNET_TLS` and other code lookups always stay offline,
+even if the direct-check flag is present.
 
 ## Look up an error code
 
@@ -75,7 +114,7 @@ A file can look stale if another program wrote it with an old timestamp, or if a
 - An existing Workbench database is opened read-only. The check compares the SQLite application ID and schema version, verifies key tables and requests `PRAGMA quick_check(1)`. The progress limit is approximately ten seconds. An incomplete check is reported as a problem. The command does not repair or migrate the database. Stop active workers and try again on a local copy if the check reports a busy database. Preserve the original and its journal files.
 - The port check briefly binds IPv4 loopback sockets without listening or connecting. Defaults match the application, with a dynamic GUI port, API port 8765 and gateway port 8899. Use `--port`, `--api-port` and `--gateway-port` to test other choices. A running instance may already own the requested port. Port 0 asks the OS for a temporary free port. Reported ports are released when the check finishes.
 
-The JSON output has `ok`, `checks` and `internet_checked`. Each check includes a stable name, status, code, details, suggested action and structured parameters. No database rows, credentials or data paths are printed. Internet access is never tested. For troubleshooting a completed scan, use `diagnose health` or `diagnose funnel` separately.
+The JSON output has `ok`, `checks` and `internet_checked`. Each check includes a stable name, status, code, details, suggested action and structured parameters. No database rows, credentials or data paths are printed. Internet access is tested only with `--check-internet`. For troubleshooting a completed scan, use `diagnose health` or `diagnose funnel` separately.
 
 ## When the application does not start
 
