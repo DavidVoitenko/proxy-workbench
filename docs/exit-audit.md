@@ -93,6 +93,37 @@ not a change. Switches are counted in `family_switches`.
   sums all sessions with a promise.
 - `no_observations`: no exit inside the window.
 
+## Where the log is incomplete
+
+Each family stream also reports `confirmed_share` (its `covered_seconds`
+over the promise) and `unconfirmed`: for every reason the number of
+intervals and their seconds, plus the `longest` interval with its reason and
+bounds. Confirmed seconds and all unconfirmed seconds of a family add up to
+the promised window. A pair further apart than `max_gap_seconds` is always
+unconfirmed, however stable the exit looks; it is never a hold.
+
+| Reason | Unconfirmed part |
+| --- | --- |
+| `outside_period` | window cut by `--since` or `--until` |
+| `before_first_observation` | from the window start to the first exit of the family |
+| `max_gap_exceeded` | between two equal exits further apart than `max_gap_seconds` |
+| `unknown_result` | between two equal exits with a failed check (no exit) in between |
+| `exit_changed` | between two different exits; the change lies somewhere inside |
+| `after_last_observation` | from the last exit of the family to the window end |
+
+A pair gets the first matching reason of `exit_changed`, `max_gap_exceeded`,
+`unknown_result`. Each session has `longest_unconfirmed` with its `family`;
+a session without any exit gives `family: null` and the reason
+`no_exit_observed` or `outside_period`. Ties go to the earliest interval.
+For a session without a promise the window is its first to last observation
+and `confirmed_share` is `null`.
+
+The top-level `unconfirmed` sums sessions with a promise: how many are not
+fully confirmed (`sessions_incomplete`), the interval counts per reason over
+all families, and the `longest` interval with its `session_index`. Seconds
+are not summed there because family streams overlap in time. These totals
+also appear in the share file; they hold only times, counts and positions.
+
 ## Repetition and pool
 
 An assignment is every sessionless observation and every new exit within a
@@ -111,7 +142,7 @@ mismatches.
 ## Sharing with the provider
 
 `exit-audit-share/1` repeats the period, terms, counts, coverage, verdict
-totals and repetition, and lists changed sessions with their start, promise
+totals, unconfirmed totals and repetition, and lists changed sessions with their start, promise
 and change bounds. It has no per-observation data. Without addresses the
 provider cannot match exits; the times allow a search in their own logs.
 Review it before sending; nothing is sent automatically. The result is a
