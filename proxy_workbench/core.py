@@ -44,8 +44,8 @@ __all__ = [
     'CAPABILITIES', 'DEFAULT_MAX_AGE_SECONDS', 'LEGACY_TTL_SECONDS',
     'OBSERVATION_STATES', 'REASON_CODES', 'SELECTION_STATES',
     'STATIC_TTL_NOTICE', 'STATE_DETAILS', 'TIME_STATES',
-    'admit', 'apply_measurement', 'capabilities_of', 'history_of',
-    'observation_state', 'pin_generation', 'row_country', 'row_exit_country', 'row_protocol',
+    'admit', 'apply_measurement', 'capabilities_of', 'history_of', 'measurement_context',
+    'observation_state', 'pin_generation', 'reliability_fraction', 'row_country', 'row_exit_country', 'row_protocol',
     'country_verdict',
     'select', 'time_state_of',
 ]
@@ -148,7 +148,10 @@ def _number(value: Any) -> float | None:
     """A strictly positive finite float, or None.  Booleans are not numbers here."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    number = float(value)
+    try:
+        number = float(value)
+    except OverflowError:
+        return None
     return number if math.isfinite(number) and number > 0 else None
 
 
@@ -363,11 +366,23 @@ class Measurement:
 
     @property
     def succeeded(self) -> bool:
+        verdict = self.verdict or {}
+        if not self.completed or self.error or verdict.get('error') or verdict.get('error_code'):
+            return False
         if self.ok is not None:
             return bool(self.ok)
-        if not self.completed or self.error:
-            return False
-        return float((self.verdict or {}).get('min_target_reliability') or 0) > 0
+        return bool(reliability_fraction(verdict.get('min_target_reliability')))
+
+
+def reliability_fraction(value: Any) -> float | None:
+    """Preserve zero as a measured failure, rejecting invalid ratios."""
+    if isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if 0 <= number <= 1 else None
 
 
 def observation_state(row: Mapping[str, Any] | None) -> str:
@@ -376,8 +391,8 @@ def observation_state(row: Mapping[str, Any] | None) -> str:
         return OBSERVATION_MISSING
     if row.get('error') or row.get('error_code'):
         return OBSERVATION_FAILED
-    raw = row.get('min_target_reliability', row.get('reliability'))
-    if isinstance(raw, (int, float)) and not isinstance(raw, bool) and math.isfinite(raw):
+    raw = reliability_fraction(row.get('min_target_reliability', row.get('reliability')))
+    if raw is not None:
         return OBSERVATION_OK if raw > 0 else OBSERVATION_FAILED
     if row.get('checked_at') is not None or row.get('observation_id') or row.get('history'):
         return OBSERVATION_OK
@@ -633,14 +648,8 @@ def _quality_reason(row: Mapping[str, Any], policy: Policy) -> tuple[str, dict[s
         if latency is None or latency > policy.max_latency_ms:
             return 'E_STATE_LATENCY', {'latency_ms': row.get('latency_ms'),
                                        'required': policy.max_latency_ms}
-    reliability = row.get('min_target_reliability', row.get('reliability'))
-    if isinstance(reliability, bool):
-        return 'E_STATE_MIN_SUCCESS', {'reliability': reliability, 'required': policy.min_success}
-    try:
-        reliability = float(reliability)
-    except (TypeError, ValueError):
-        return 'E_STATE_MIN_SUCCESS', {'reliability': reliability, 'required': policy.min_success}
-    if reliability <= 0 or reliability + 1e-12 < policy.min_success:
+    reliability = reliability_fraction(row.get('min_target_reliability', row.get('reliability')))
+    if not reliability or reliability + 1e-12 < policy.min_success:
         return 'E_STATE_MIN_SUCCESS', {'reliability': reliability, 'required': policy.min_success}
     missing = set(policy.required_capabilities) - capabilities_of(row)
     if missing:
@@ -771,6 +780,26 @@ def history_of(previous: Mapping[str, Any] | None, ok: bool, checked_at: float) 
     }
 
 
+# These fields describe a single attempt or a decision made from it. Retain
+# durable metadata and history, but never let an omitted probe inherit proof
+# from a previous measurement of the same address.
+_MEASUREMENT_FIELDS = frozenset({
+    'job_id', 'observation_id', 'network_id', 'checked_at', 'valid_until', 'last_observation_state',
+    'error', 'error_code', 'error_stage', 'expensive_error', 'aborted', 'code', 'stage',
+    'samples', 'requests', 'successes', 'bytes', 'latency_ms', 'jitter_ms', 'score',
+    'reliability', 'min_target_reliability', 'mode', 'evidence', 'is_working', 'profile_verdict',
+    'probe_targets', 'capabilities', 'anonymity', 'exit_ip', 'exit_country', 'observed_asn',
+    'speed', 'mbps', 'speed_bytes', 'speed_ms', 'speed_state', 'reputation',
+    'reputation_status', 'reputation_sources', 'freshness', 'time_state', 'age_seconds',
+    'admission_reason', 'admitted', 'observation_state', 'ttl_backfilled', 'published_at',
+})
+
+
+def measurement_context(previous: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Fields a new completed measurement can safely inherit."""
+    return {key: value for key, value in (previous or {}).items() if key not in _MEASUREMENT_FIELDS}
+
+
 def apply_measurement(previous: Mapping[str, Any] | None, measurement: Measurement,
                       policy: Policy, *, access: Access | None = None,
                       collection_id: str | None = None, profile: tuple[str, int] | None = None) -> dict[str, Any]:
@@ -781,13 +810,15 @@ def apply_measurement(previous: Mapping[str, Any] | None, measurement: Measureme
     exists.  A finished one replaces the verdict, appends to the history and
     writes ``valid_until`` once, as ``checked_at + policy.max_age_seconds``.
     """
-    row = dict(previous or {})
     if not measurement.completed or not _number(measurement.checked_at):
+        row = dict(previous or {})
         row['last_observation_state'] = 'preserved'
         return row
+    row = measurement_context(previous)
+    row.update(measurement.verdict or {})
     checked_at = float(measurement.checked_at)
     row['last_observation_state'] = 'measured'
-    row['endpoint_id'] = row.get('endpoint_id') or measurement.endpoint_id
+    row['endpoint_id'] = measurement.endpoint_id
     row['checked_at'] = checked_at
     row['valid_until'] = checked_at + policy.max_age_seconds
     if measurement.observation_id:
@@ -806,15 +837,10 @@ def apply_measurement(previous: Mapping[str, Any] | None, measurement: Measureme
         row['network_id'] = measurement.network_id
     if measurement.error:
         row['error'] = measurement.error
-        row['error_code'] = (measurement.error or {}).get('code') if isinstance(measurement.error, Mapping) else measurement.error
-    else:
-        row.pop('error', None)
-        row.pop('error_code', None)
-    for field, value in (measurement.verdict or {}).items():
-        if field in ('checked_at', 'valid_until'):
-            continue  # the measurement time owns them, not the verdict payload
-        row[field] = value
-    row['history'] = history_of(row, measurement.succeeded, checked_at)
+        if not row.get('error_code'):
+            row['error_code'] = (measurement.error.get('code') if isinstance(measurement.error, Mapping)
+                                 else measurement.error)
+    row['history'] = history_of(previous, measurement.succeeded, checked_at)
     return row
 
 

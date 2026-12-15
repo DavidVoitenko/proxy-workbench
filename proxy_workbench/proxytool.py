@@ -4376,8 +4376,8 @@ def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, c
     by endpoint. Older keys can have several jobs for the same endpoint, so
     keep the newest eligible record in each group before seeding counters.
     """
-    # Continuation uses row-level verdicts. For large measurements leave the
-    # attempts serialized until a replacement actually needs the prior row.
+    # Continuation uses row-level verdicts. Unfinished work never replaces
+    # the stored row, so a recheck need not decode the old attempts.
     summary = _MEASUREMENT_SUMMARY if compact else 'NULL'
     clause, bindings = _result_restriction(window or _collection_window(conn, scope.collection_id))
     sql = f"""SELECT r.proxy, CAST(r.payload AS BLOB), r.endpoint_id, r.observation_id, {summary}
@@ -4396,7 +4396,7 @@ def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, c
         if raw is None or (frozen is not None and proxy not in frozen):
             continue
         try:
-            row, previous = _decode_measurement(raw, short, long_digits)
+            row, _ = _decode_measurement(raw, short, long_digits)
         except (TypeError, ValueError, RecursionError):
             continue
         if (not isinstance(row, dict) or row.get('proxy') != proxy
@@ -4407,7 +4407,7 @@ def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, c
                 yield latest
             elif _recency(latest[1]) >= _recency(row):
                 continue
-        latest = proxy, row, endpoint, observation, previous
+        latest = proxy, row, endpoint, observation
     if latest is not None:
         yield latest
 
@@ -4425,7 +4425,7 @@ def newest_measurements(conn, profile, *, scope=None, access=None, policy=None):
     ``--recheck`` builds on the verdict the user would see in the list.
     """
     if scope is not None:
-        return {proxy: row for proxy, row, _, _, _ in _scoped_measurements(conn, profile, scope, access, policy)}
+        return {proxy: row for proxy, row, _, _ in _scoped_measurements(conn, profile, scope, access, policy)}
     newest = {}
     for proxy, payload in conn.execute('SELECT proxy, payload FROM results WHERE profile=?', (profile,)):
         try:
@@ -4538,9 +4538,17 @@ def _worked(row):
     A proxy that answered is a different fact from a proxy this run is willing
     to publish, and the expensive stage needs the first to decide the second.
     """
-    if not isinstance(row, dict) or row.get('error'):
+    if not isinstance(row, dict) or row.get('error') or row.get('error_code'):
         return False
-    return _number(row.get('min_target_reliability')) > 0
+    return bool(core.reliability_fraction(row.get('min_target_reliability')))
+
+
+def _finished_probe(row, proxy):
+    """A missing or mismatched observation cannot replace a finished check."""
+    return (isinstance(row, dict) and row.get('proxy', proxy) == proxy
+            and core._number(row.get('checked_at')) is not None
+            and (bool(row.get('error') or row.get('error_code'))
+                 or core.reliability_fraction(row.get('min_target_reliability')) is not None))
 
 
 #: The target the expensive stage spends on: somebody else's judge service and a
@@ -4800,21 +4808,21 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
     window = job_window or _collection_window(db, collection_id)
     prior = _scoped_measurements(db, profile, scope, access, admission_policy,
                                  frozen=frozen_candidates, compact=True, window=window)
-    for proxy, row, endpoint_id, prior_observation, original in prior:
+    for proxy, row, endpoint_id, prior_observation in prior:
         if recheck_passing:
             if not (selected(proxy) and counts_as_passed(row)):
                 continue
-            previous[proxy] = original
+            previous[proxy] = core.measurement_context(row)
             continue
         if recheck:
-            previous[proxy] = original
+            previous[proxy] = core.measurement_context(row)
             continue
         # A normal continuation may skip a result only while its verdict is still
         # trustworthy.  In particular, UNREACHABLE and expired rows are pending on
         # the next scan; treating every row as done made a dead proxy permanent.
         # "Trustworthy" is the one admission contract, not a local freshness test:
         # a row with no recorded lifetime is never assumed fresh.
-        if (core.observation_state(row) != core.OBSERVATION_MISSING and not row.get('error')
+        if (core.observation_state(row) != core.OBSERVATION_MISSING and not row.get('error') and not row.get('error_code')
                 and core.time_state_of(row, now, admission_policy)['state'] == core.TIME_OK):
             done.add(proxy)
             if not selected(proxy):
@@ -4834,7 +4842,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
                 passed += 1
                 seeded += counted(row)
             continue
-        previous[proxy] = original
+        previous[proxy] = core.measurement_context(row)
     flush_items()
     if journal_failures:
         # A stopped or incomplete queue cannot seed another run as complete.
@@ -4957,10 +4965,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             endpoint_id=endpoint, checked_at=row.get('checked_at'), verdict=row,
             error=row.get('error'), job_id=job_id, network_id=network_id,
             ok=result_allowed(row, min_success))
-        old = previous.get(proxy)
-        if isinstance(old, str):
-            old = json.loads(old)
-        merged = core.apply_measurement(old, measurement, admission_policy,
+        merged = core.apply_measurement(previous.get(proxy), measurement, admission_policy,
                                         access=access, collection_id=collection_id,
                                         profile=(profile, int(profile_revision or 1)))
         merged.setdefault('proxy', proxy)
@@ -5069,6 +5074,14 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
 
     rows: dict[str, dict] = {}
     store_failures: list[str] = []
+    incomplete_probes = 0
+
+    def incomplete_result(proxy, stage, row):
+        nonlocal incomplete_probes
+        incomplete_probes += 1
+        rows.pop(proxy, None)
+        return chain.StageOutcome(stage, False, code='E_STATE_NO_OBSERVATION',
+                                  requests=measurement_requests(row), bytes=measurement_bytes(row))
 
     def finish(proxy, passed_ok):
         """Write the verdict the chain has just decided, before the next item.
@@ -5148,6 +5161,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             except Exception:
                 verdict = {'status': 'unknown', 'checked_at': time.time(), 'error': 'SCREEN_ERROR',
                            'local_rule': None, 'dnsbl': []}
+            if not isinstance(verdict, dict) or not isinstance(verdict.get('status'), str):
+                verdict = {'status': 'unknown', 'checked_at': time.time(), 'error': 'SCREEN_ERROR',
+                           'local_rule': None, 'dnsbl': []}
             if verdict_blocks(verdict, strict):
                 rows[proxy] = blocked_result(proxy, verdict)
                 finish(proxy, False)
@@ -5170,9 +5186,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             row = unreachable_result(proxy)
             row['error'] = type(exc).__name__
             row['error_stage'], row['error_code'] = diagnostics.classification(exc)
-        if not isinstance(row, dict):
-            row = unreachable_result(proxy)
-            row['error'] = 'BAD_PROBE_RESULT'
+        if not _finished_probe(row, proxy):
+            return incomplete_result(proxy, stage, row)
+        row.setdefault('proxy', proxy)
         if verdict is not None:
             row['reputation'] = verdict
         rows[proxy] = row
@@ -5208,6 +5224,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             row['expensive_error'] = type(exc).__name__
         if not isinstance(row, dict):
             row = dict(rows.get(proxy) or unreachable_result(proxy))
+        if not _finished_probe(row, proxy):
+            return incomplete_result(proxy, stage, row)
+        row.setdefault('proxy', proxy)
         rows[proxy] = row
         outcome, ok = _verdict(stage, row, final=True)
         finish(proxy, ok)
@@ -5296,6 +5315,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             # corpus of nothing; the reason names the unit that was unreachable.
             stop_reason = ('want_unreachable_' + find.what if not found_now
                            else 'want_short_' + find.what)
+        if incomplete_probes and reason == 'items_exhausted':
+            snapshot_state, stop_reason = 'partial', 'E_STATE_NO_OBSERVATION'
         if journal_failures or store_failures:
             snapshot_state, stop_reason = 'partial', 'E_DATA_WRITE'
         counts = {'endpoints': passed, 'unique_ips': len(unique_ips),
@@ -5379,6 +5400,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             db.commit()
             rows.clear()
             publish()
+    if incomplete_probes and run_state is not None:
+        run_state['incomplete_probes'] = incomplete_probes
     if journal_failures and run_state is not None:
         run_state['job_item_failures'] = journal_failures
     if store_failures and run_state is not None:

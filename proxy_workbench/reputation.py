@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .anonymity import allows as anonymity_allows
-from . import probes
+from . import core, probes
 from .probes import DNSBL_ACCESS, DNSBL_ERROR, DNSBL_QUOTA, DNSBL_TIMEOUT
 
 MAX_ZONES = 12
@@ -371,18 +371,17 @@ async def screen_proxy(proxy, policy, denylist, resolver=None, *, max_queries=No
 
 
 def verdict_blocks(verdict, strict=False):
-    if verdict is None:
+    if not isinstance(verdict, dict):
         return bool(strict)
     status = verdict.get("status")
-    return status in {"listed", "local_denied"} or (strict and status == "unknown")
+    return status in ("listed", "local_denied") or (strict and status != "clean")
 
 
 def result_allowed(row, min_success, denylist=None, strict=False, min_anonymity="any"):
-    try:
-        reliability = float(row.get("min_target_reliability", 0))
-    except (TypeError, ValueError):
+    if row.get("error") or row.get("error_code"):
         return False
-    if not reliability > 0 or reliability + 1e-12 < min_success:
+    reliability = core.reliability_fraction(row.get("min_target_reliability"))
+    if not reliability or reliability + 1e-12 < min_success:
         return False
     if denylist is not None and denylist.match(row.get("proxy", "")):
         return False
