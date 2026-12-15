@@ -6,6 +6,7 @@ leaves the source in place for credential migration.
 """
 from __future__ import annotations
 
+import base64
 import json
 import re
 from urllib.parse import unquote
@@ -17,7 +18,7 @@ from .probes import SAFE_HEADERS
 # verifier hashes, labels, or the public prefix of an issued workbench key.
 _CREDENTIAL = re.compile(
     r'(?:^pass|password|passwd|pwd|token|secret|apikey|providerkey|websharekey|proxycheapkey|'
-    r'authorization|cookie|signature|^auth|^credential[s]?)$')
+    r'privatekey|presharedkey|authorization|cookie|signature|^auth|^credential[s]?)$')
 _PROVIDERS = {'webshare', 'proxycheap'}
 _REFERENCE = re.compile(r'(?:sec_[0-9a-f]{32}|(?:ref|href|url|auth)-[0-9a-f]{16})\Z')
 _IN_TEXT = re.compile(
@@ -25,6 +26,7 @@ _IN_TEXT = re.compile(
     r'|(?:^|[\s/=])[^\s:/@=]+:[^\s/@]+@'
     r'|(?:^|[\s/=])[^\s:/@=]+@(?:\[[\da-f:.]+\]|[\w.-]+):\d{1,5}\b'
     r'|(?:^|[\s/=])(?:\[[\da-f:.]+\]|[\w-]+(?:\.[\w-]+)+):\d{1,5}:[^:@\s]+:\S'
+    r'|pwg_[A-Za-z0-9_-]{43}'  # vpn_grants: device token, including /sub/<token>
     r'|\bpwk_[A-Za-z0-9_-]{12}_[A-Za-z0-9_-]+'
     r'|\bBearer[ \t]+[A-Za-z0-9_+./=-]+'
     r'|\bBasic[ \t]+[A-Za-z0-9+/]{12,}={0,2}'
@@ -33,10 +35,11 @@ _IN_TEXT = re.compile(
     re.IGNORECASE | re.MULTILINE)
 _ASSIGNMENT = re.compile(
     r'\b(?:(?:webshare|proxy[-_]?cheap|provider)[-_ ]?key|api[-_ ]?(?:key|secret)|'
-    r'authorization|password|passwd|token|secret|cookie)\s*[:=]\s*(\S+)', re.IGNORECASE)
+    r'(?:private|pre[-_ ]?shared)[-_ ]?key|authorization|password|passwd|token|secret|cookie)\s*[:=]\s*(\S+)',
+    re.IGNORECASE)
 # A nested URL can introduce another query without an intervening ampersand.
 _QUERY = re.compile(r'[?&;#]([^?&;#=\s]+)=([^?&;#\s"<>]+|(?=\?))')
-_HINT = re.compile(r'pass|pwd|token|secret|key|auth|cookie|signature|hook|pwk_|basic\s|bearer\s|'
+_HINT = re.compile(r'pass|pwd|token|secret|key|auth|cookie|signature|hook|pw[kg]_|basic\s|bearer\s|'
                    r'@|[?&#;%]|:\d{1,5}:', re.IGNORECASE)
 
 
@@ -65,6 +68,19 @@ def _layers(value):
     yield None
 
 
+def _private_device_list(text):
+    # vpn_devices.render_base64 encodes one complete URI list. Limit decoding
+    # to the Base64 prefixes for "htt" and "soc", leaving ordinary hashes alone.
+    text = text.strip()
+    if not text.startswith(('aHR0', 'c29j')):
+        return False
+    try:
+        raw = base64.b64decode(text, validate=True)
+    except ValueError:
+        return False
+    return bool(re.search(rb'^(?:https?|socks5h?)://[^/@\s]+@', raw, re.MULTILINE))
+
+
 def unique_members(pairs):
     # A SQLite copy preserves duplicate members even if the last one is safe.
     result = dict(pairs)
@@ -85,7 +101,7 @@ def contains_credential(value, *, field='', webhook=False, extra_check=None):
                            for key in ('source', 'provider')))
         for key, item in value.items():
             # URLs can be dictionary keys as well as values.
-            if extra_check or key.lower().startswith('pwk_') or not key.isidentifier():
+            if extra_check or key.lower().startswith(('pwk_', 'pwg_')) or not key.isidentifier():
                 if contains_credential(key, extra_check=extra_check):
                     return True
             name = _key(key)
@@ -127,6 +143,8 @@ def contains_credential(value, *, field='', webhook=False, extra_check=None):
             else:
                 return contains_credential(parsed, field=field, webhook=webhook, extra_check=extra_check)
         if headers and _plaintext(text):
+            return True
+        if _private_device_list(text):
             return True
         if not _HINT.search(text):
             continue

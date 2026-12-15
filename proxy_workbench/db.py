@@ -1919,6 +1919,8 @@ def restore(source, target_data_path, *, apply=False, reason="restore", now=None
     The copy goes through the SQLite backup API, so a WAL source is restored
     consistently. The database it came from is left exactly where it is.
     """
+    if any(contains_credential(str(value)) for value in (source, target_data_path, reason)):
+        raise BackupError(E_BACKUP_FAILED, "restore metadata contains credentials")
     preview = restore_preview(source, target_data_path, reason=reason)
     if not apply:
         return RestoreReport(preview, None, False, "preview only; nothing was written")
@@ -1928,16 +1930,23 @@ def restore(source, target_data_path, *, apply=False, reason="restore", now=None
                           path=preview.target_path)
 
     target = Path(preview.target_path)
-    target.mkdir(parents=True, exist_ok=True)
     source = Path(preview.source_path)
     destination = target / DB_FILENAME
     reader = sqlite3.connect(f"{source.as_uri()}?mode=ro", uri=True)
     try:
+        # Legacy copies can predate today's credential guard. Pin the same
+        # snapshot for inspection and backup, even if a WAL writer commits.
+        reader.execute("BEGIN")
+        if database_contains_credentials(reader):
+            raise BackupError(E_BACKUP_FAILED, "plaintext credentials detected in restore source")
+        target.mkdir(parents=True, exist_ok=True)
         writer = sqlite3.connect(destination, isolation_level=None)
         try:
             reader.backup(writer)
         finally:
             writer.close()
+    except RecursionError as exc:
+        raise BackupError(E_BACKUP_FAILED, "cannot inspect deeply nested restore data") from exc
     except sqlite3.Error as exc:
         raise BackupError(E_BACKUP_FAILED, str(exc), path=destination) from exc
     finally:

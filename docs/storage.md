@@ -8,6 +8,25 @@ The version-one file uses [AES-GCM](https://cryptography.io/en/latest/hazmat/pri
 
 Lock the file before copying it to a separate backup location. Restore only with the app closed and preserve the existing copy. Open **Sources → Encrypted file** and unlock the restored file. If the passphrase is lost, obtain the credentials again from the provider. Downloaded exports that contain passwords are plaintext.
 
+## Workbench database backups
+
+An ordinary Workbench backup copies the scan database. Keep your encrypted
+file separate. A checksum confirms the contents of a copy, but old copies
+can still contain sensitive fields.
+
+Before copying or applying a restore, Workbench checks the saved rows for
+recognizable credentials. This includes device subscription tokens, personal
+Base64 device lists containing logins and passwords, and WireGuard private
+and preshared keys. If detected, the operation stops before writing the
+destination database. Keep the original private. Remove the sensitive values
+from the source using the owning application and create a fresh backup.
+Revoke exposed subscription links and replace compromised credentials.
+
+Opaque references, public keys, masked values and device lists without
+credentials can still be copied. These files can contain private addresses
+and notes. Review them before sharing. The check cannot recognize every
+secret in free text or arbitrary binary data.
+
 ## Dependency review
 
 | Package | Version tested with pip | Relationship and evidence | Verification |
