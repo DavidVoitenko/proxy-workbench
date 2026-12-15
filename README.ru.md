@@ -39,7 +39,6 @@
 pipx install git+https://github.com/DavidVoitenko/proxy-workbench && proxy-workbench
 ```
 
-
 ---
 
 ## Что делает программа

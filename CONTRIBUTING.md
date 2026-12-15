@@ -4,7 +4,7 @@ Thanks for helping. Bug reports, new public proxy sources, translations, documen
 
 ## Quick ways to help
 
-- **Report a bug:** open an [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) with your OS, the app version (shown in **How it works**) and what you expected to happen. Diagnostics from **How it works → Run diagnostics** help a lot.
+- **Report a bug:** open an [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) with your OS, the app version and what you expected to happen. The diagnostics in **How it works** help a lot.
 - **Suggest a source:** add it to [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) with the URL and the format it serves.
 - **Improve a translation:** the interface has 12 languages; corrections from native speakers are very welcome.
 - **Pick up a task:** look for issues labelled [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) or [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), or an item on the [roadmap](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
@@ -38,4 +38,4 @@ Please report vulnerabilities privately through [GitHub security advisories](htt
 
 ## Responsible use
 
-Contributions must fit the project's purpose: engineering experiments, availability benchmarking and quality checks. See **Responsible use** in the [README](README.md#️-responsible-use).
+Contributions must fit the project's purpose: engineering experiments, availability benchmarking and quality checks. See **Responsible use** in the [README](README.md).

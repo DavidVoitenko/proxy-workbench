@@ -39,7 +39,6 @@ Collect addresses from public lists or your own files, check them against your s
 pipx install git+https://github.com/DavidVoitenko/proxy-workbench && proxy-workbench
 ```
 
-
 ---
 
 ## What it does
