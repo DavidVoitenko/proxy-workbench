@@ -5,3 +5,10 @@ version = 4
 [[package]]
 name = "vpn-helper"
 version = "0.1.0"
+dependencies = [
+ "vpn-helper-peer",
+]
+
+[[package]]
+name = "vpn-helper-peer"
+version = "0.1.0"

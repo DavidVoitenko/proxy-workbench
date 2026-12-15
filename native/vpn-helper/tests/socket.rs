@@ -62,8 +62,14 @@ fn admits_only_the_confirmed_operation_once() {
 #[test]
 fn peer_identity_is_mandatory_even_with_the_right_token() {
     let bytes = frame(1, 4, None, TOKEN);
+    // The kernel check sees this test process, never UID 501 claimed below.
+    let (probe, _) = UnixStream::pair().unwrap();
+    let real = vpn_helper::KERNEL_PEER_CHECK(&probe).unwrap_or(0);
+    let not_me = if real == UID { UID + 1 } else { UID };
+    let mut kernel = Gate::new(not_me, Role::Observer, None);
+    kernel.confirm(Command::Status, TOKEN).unwrap();
+    assert!(send(&mut kernel, &bytes).is_err());
     for mut gate in [
-        Gate::new(UID, Role::Observer, None),
         Gate::with_peer_check(UID, Role::Observer, None, |_| None),
         Gate::with_peer_check(UID, Role::Observer, None, |_| Some(UID + 1)),
     ] {

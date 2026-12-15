@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: MIT
 //! Unix command admission only. No listener, process launcher or operating system changes.
+//!
+//! Peer identity comes from the `vpn-helper-peer` seam (`peer/`), which holds
+//! the only platform FFI. This crate stays `forbid(unsafe_code)`.
+//! Integration: `Gate::new(uid, role, approved)` checks the kernel-reported
+//! peer UID of every stream; `PEER_UID_SUPPORTED` is `false` on platforms
+//! where that is impossible, in which case every connection is denied.
 #![forbid(unsafe_code)]
 #![cfg(unix)]
 
@@ -86,6 +92,13 @@ struct Pending {
 /// Return None if the OS does not establish a peer UID. Do not read client data.
 pub type PeerCheck = fn(&UnixStream) -> Option<u32>;
 
+/// Kernel peer check used by [`Gate::new`]: `getpeereid` on macOS,
+/// `SO_PEERCRED` on Linux, `None` everywhere else.
+pub const KERNEL_PEER_CHECK: PeerCheck = vpn_helper_peer::peer_uid;
+
+/// Whether [`KERNEL_PEER_CHECK`] can ever succeed on this build.
+pub const PEER_UID_SUPPORTED: bool = vpn_helper_peer::SUPPORTED;
+
 /// One trusted principal, at most one confirmed operation, no client-provided policy.
 pub struct Gate {
     uid: u32,
@@ -97,12 +110,14 @@ pub struct Gate {
 }
 
 impl Gate {
-    /// Stable Rust lacks peer_cred on the target toolchain. Deny by default.
+    /// Production gate: admits only streams whose kernel-reported peer UID is
+    /// `uid`. Denies everything on platforms without [`PEER_UID_SUPPORTED`].
     pub fn new(uid: u32, role: Role, approved: Option<Revision>) -> Self {
-        Self::with_peer_check(uid, role, approved, |_| None)
+        Self::with_peer_check(uid, role, approved, KERNEL_PEER_CHECK)
     }
 
-    /// Trusted setup only. Replace the entire gate on a role or revision change.
+    /// Trusted setup only, and test doubles. Replace the entire gate on a role
+    /// or revision change.
     pub fn with_peer_check(
         uid: u32,
         role: Role,
