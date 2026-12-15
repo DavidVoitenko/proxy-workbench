@@ -1,8 +1,34 @@
 # Public proxy stability
 
 Open **Results → Details → Proxy stability** for one saved measurement.
-The card reads the existing local observation log. It sends no requests to
-proxies or sites and never changes admission, sorting, or the published list.
+The card and the **Stable only** filter read the existing local observation
+log. They send no requests to proxies or sites and never change admission,
+sorting, or the published list.
+
+## Stable only
+
+The filter narrows the current publication. For an address to qualify, it
+needs at least five confirmed checks in the last seven days. At least 80%
+of the latest ten such checks (or all available if fewer) must have passed.
+The newest confirmed check must be a success less than 24 hours old. A
+site refusal or a network problem cannot turn a failure streak into a pass.
+The filter can be used with any freshness view. A stable address can still
+have an expired measurement.
+
+The card's `stability.stable` flag uses the same rule. The displayed score
+can include older checks. A score of 100 based on two passes does not qualify.
+The rating excludes checks at the exact seven-day boundary. Re-evaluate the
+selection when the latest success reaches 24 hours or the oldest contributing
+check reaches seven days, whichever happens first.
+
+Only a visible public result with the matching collection, profile, network
+and access revisions qualifies. A timestamp tie among the contributing
+observations leaves the rating unverified. If lifetime counts indicate a
+missing prefix, all ten recent outcomes must be available. Reaching a history
+read limit prevents qualification. The function uses a single SQLite read
+snapshot and never resolves a credential.
+
+## Reading the card
 
 - **Passed / measured** counts confirmed outcomes in the last 24 hours and
   seven days, ending when you open the details. Both windows include the
