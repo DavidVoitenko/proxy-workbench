@@ -2233,6 +2233,45 @@ class App:
                 self.group_ports = GroupPorts(self.data, other_ports=self._reserved_group_ports)
             return self.group_ports
 
+    def gateway_connections(self, payload):
+        """One listener per request. Never hold a desktop lock across the loop wait."""
+        if payload == {'action': 'groups'}:
+            groups = self.group_ports
+            return dict(groups=groups.active_groups() if groups else [])
+        action = payload.get('action')
+        target = payload.get('gateway')
+        if action not in ('list', 'close') or target not in ('pool', 'private', 'group'):
+            raise ValueError
+        fields = {'gateway', 'action'}
+        if target == 'group':
+            fields.add('group_id')
+            group_id = payload.get('group_id')
+            if not isinstance(group_id, str) or not re.fullmatch('[a-f0-9]{16}', group_id):
+                raise ValueError
+        if action == 'close':
+            fields.update(('id', 'confirm'))
+            identity = payload.get('id')
+            if (payload.get('confirm') is not True or not isinstance(identity, str)
+                    or not re.fullmatch('[a-f0-9]{32}', identity)):
+                raise ValueError
+        if set(payload) != fields:
+            raise ValueError
+
+        if target == 'group':
+            listener = self.group_ports
+            args = (group_id,)
+        else:
+            args = ()
+            if target == 'private':
+                with self.personal.lock:
+                    listener = self.personal.listener
+            else:
+                with self.mutex:
+                    listener = getattr(self, 'gateway', None)
+        if action == 'close':
+            return dict(closed=bool(listener and listener.close_connection(*args, identity)))
+        return dict(connections=listener.live_connections(*args) if listener else [])
+
     def gateway_traffic(self):
         runner = getattr(self, 'gateway', None)
         result = dict(pool=runner.gateway.traffic_snapshot(include_proxies=True) if runner else None,
@@ -7892,7 +7931,7 @@ UI_ASSETS = {
     **{f'/{name}.js': (ROOT / 'ui' / f'{name}.js', 'text/javascript')
        for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
-                    'gateway-traffic', 'gateway-lan', 'client-examples', 'issue-report', 'version-notice', 'glossary',
+                    'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'issue-report', 'version-notice', 'glossary',
                     'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
@@ -8350,7 +8389,7 @@ class Handler(BaseHTTPRequestHandler):
 
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            if length > MAX_BODY:
+            if length > (1024 if path in ('/api/gateway/connections', '/api/results/local-failures') else MAX_BODY):
                 self.close_connection = True
                 return self.respond(413, dict(error='Слишком большой запрос.'))
             if length <= 0:
@@ -8369,6 +8408,30 @@ class Handler(BaseHTTPRequestHandler):
             if path in _SELECTION_ROUTES:
                 return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
+        if path == '/api/results/local-failures':
+            from . import local_failures
+            if self.path != path or type(payload) is not dict:
+                return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
+            try:
+                conn = self.app.read_connection()
+                with closing(conn) if conn is not None else nullcontext():
+                    data = local_failures.build(conn, payload) if payload else local_failures.recent(conn)
+            except local_failures.LocalFailureError as exc:
+                return self.respond(400 if exc.code == 'invalid_request' else 409,
+                                    dict(error='Check results unavailable.', code=exc.code))
+            except (OSError, sqlite3.Error, ValueError, TypeError, RecursionError, OverflowError):
+                return self.respond(409, dict(error='Check results unavailable.', code='job_unavailable'))
+            return self.respond(200, data)
+        if path == '/api/gateway/connections':
+            if self.path != path or type(payload) is not dict:
+                return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
+            try:
+                result = self.app.gateway_connections(payload)
+            except ValueError:
+                return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
+            except (OSError, RuntimeError):
+                return self.respond(503, dict(error='Gateway unavailable.', code='unavailable'))
+            return self.respond(200, result)
         if path in ('/api/issue-report', '/api/source-proposal', '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports'):
             if self.path != path or type(payload) is not dict:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
@@ -8497,7 +8560,7 @@ class Handler(BaseHTTPRequestHandler):
             path = urlsplit(self.path).path
             if (path.startswith('/api/personal/') or path in ('/api/issue-report', '/api/source-proposal',
                     '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports',
-                    '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
+                    '/api/gateway/connections', '/api/results/local-failures', '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
                     or path in _SELECTION_ROUTES):
                 return self._strict_post(path)
             length = int(self.headers.get('Content-Length', '0'))

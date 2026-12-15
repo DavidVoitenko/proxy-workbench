@@ -15,6 +15,8 @@
   <script src="/providers.js" defer></script>
   <script src="/profile-gallery.js" defer></script>
   <script src="/gateway-traffic.js" defer></script>
+  <script src="/gateway-connections.js" defer></script>
+  <script src="/local-failures.js" defer></script>
   <script src="/gateway-lan.js" defer></script>
   <script src="/version-notice.js" defer></script>
   <script src="/issue-report.js" defer></script>
@@ -866,6 +868,7 @@
               <button type="button" class="button light chip" id="columns-toggle" data-tool-destination aria-controls="columns-menu" aria-expanded="false" data-i18n="results.columns">Columns</button>
               <div class="columns-menu hidden" id="columns-menu" role="group" data-i18n-aria-label="results.columns" aria-label="Columns"></div>
             </div>
+            <button type="button" class="button light chip" id="open-local-failures" hidden></button>
             <button type="button" class="button light chip" id="open-target-health" data-tool-destination data-i18n="targetHealth.title">Service diagnostics</button>
             <button type="button" class="button light chip" id="open-matrix" data-tool-destination data-i18n="results.matrix">Targets matrix</button>
             <button class="button light compact" id="refresh-results">
@@ -1418,6 +1421,7 @@
 
       <p class="hint" id="gateway-archive-warning" role="status" hidden></p>
       <section class="card" id="gateway-traffic"></section>
+      <section class="card" id="gateway-connections"></section>
       <section class="card" id="group-ports"></section>
       <!-- Split View: Config Tabs + Mobile QR Box -->
         <div class="gw-center-split">
@@ -3253,6 +3257,8 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     <p id="target-issues-status" class="hint" role="status"></p>
     <div id="target-issues-entries" class="maint-list"></div>
   </dialog>
+
+  <dialog id="local-failures-dialog" aria-labelledby="local-failures-title"></dialog>
 
   <dialog id="target-health-dialog" aria-labelledby="target-health-title">
     <div class="dialog-heading">

@@ -389,6 +389,147 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     }
   }
 
+  async function usage() {
+    const text = key => uiLabel('meter.' + key);
+    const area = node('div'), status = hint(''), result = node('div');
+    status.setAttribute('role', 'status');
+    panel = area;
+    root.replaceChildren(node('div', 'card-title', node('h2', '', text('title')),
+      node('div', 'button-row', button(uiLabel('traffic.refresh'), usage),
+        button(uiLabel('personal.close'), reset))), area, status, result);
+    const form = node('form'), rows = node('div', 'field-grid two');
+    const field = (name, control) => rows.append(node('label', '', node('span', '', name), control));
+    const storage = node('select'), provider = node('input'), choices = node('datalist');
+    provider.type = 'text';
+    provider.maxLength = 80;
+    provider.required = true;
+    provider.autocomplete = 'off';
+    choices.id = 'usage-providers';
+    provider.setAttribute('list', choices.id);
+    for (const [k,v] of [['session','thisSessionOnly'], ['file','encryptedFile'], ['system','systemPasswordStore']]) {
+      storage.append(new Option(uiLabel('personal.' + v), k));
+    }
+    const names = new Map();
+    function populate() {
+      choices.replaceChildren(...Array.from(names.get(storage.value) || [], name => new Option(name, name)));
+    }
+    storage.addEventListener('change', () => { provider.value = ''; populate(); });
+    field(uiLabel('personal.passwordStorage'), storage);
+    field(text('provider'), provider);
+    const now = new Date();
+    const dateField = (key, stamp) => {
+      const input = node('input');
+      input.type = 'datetime-local';
+      input.step = '1';
+      input.required = true;
+      input.value = new Date(stamp).toISOString().slice(0,19);
+      field(text(key), input);
+      return input;
+    };
+    const from = dateField('from', now.getTime() - 86400000), until = dateField('until', now);
+    const invoice = node('input');
+    invoice.type = 'text';
+    invoice.inputMode = 'numeric';
+    invoice.pattern = '[0-9]+';
+    invoice.maxLength = 16;
+    invoice.autocomplete = 'off';
+    field(text('billed'), invoice);
+    const build = node('button', 'button primary', text('build'));
+    build.type = 'submit';
+    form.append(rows, choices, build);
+    area.append(hint(text('note')), form);
+    let revision = 0;
+    function changed() {
+      ++revision;
+      status.textContent = '';
+      result.replaceChildren();
+    }
+    form.addEventListener('input', changed);
+    form.addEventListener('change', changed);
+    const utc = el => Math.floor(Date.parse(el.value + 'Z') / 1000);
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (panel !== area || build.disabled || !form.reportValidity()) return;
+      changed();
+      const request = {storage:storage.value, provider:provider.value.trim(), start:utc(from), end:utc(until)};
+      const billed = invoice.value ? Number(invoice.value) : null;
+      if (!request.provider || !Number.isSafeInteger(request.start) || !Number.isSafeInteger(request.end) ||
+          request.start < 0 || request.end <= request.start || request.end > Date.now()/1000 ||
+          (billed !== null && (!Number.isSafeInteger(billed) || billed < 0))) {
+        status.textContent = text('invalid');
+        return;
+      }
+      const seq = revision;
+      const active = () => panel === area && revision === seq;
+      status.textContent = uiLabel('provider.loading');
+      build.disabled = true;
+      try {
+        const data = await api('/api/personal/provider-usage', request);
+        if (!active()) return;
+        const metrics = ['sessions','requests','errors','uploaded_bytes','downloaded_bytes','gateway_bytes','failed_bytes'];
+        const reasons = ['no_sessions','history_start','session_overlap','unfinished_session','unverified_session'];
+        if (data.schema !== 'provider-usage/1' || data.storage !== request.storage ||
+            data.start !== request.start || data.end !== request.end ||
+            !['complete','partial','no_data'].includes(data.state) || !Array.isArray(data.reasons) ||
+            data.reasons.some(r => !reasons.includes(r)) ||
+            metrics.some(k => !Number.isSafeInteger(data[k]) || data[k] < 0) ||
+            data.uploaded_bytes + data.downloaded_bytes !== data.gateway_bytes ||
+            data.failed_bytes > data.gateway_bytes || data.errors > data.requests ||
+            (data.state === 'complete' && (!data.sessions || data.reasons.length))) throw new Error();
+        status.textContent = [text(data.state), ...data.reasons.map(text)].join(' ');
+        if (Number.isSafeInteger(data.observed_from) && data.observed_from >= 0 && data.observed_from <= Date.now()/1000) {
+          const stamp = new Date(data.observed_from * 1000).toISOString().slice(0,19);
+          const since = button(text('since') + ' · ' + stamp.replace('T',' '), () => {
+            if (active()) { from.value = stamp; changed(); from.focus(); }
+          });
+          result.append(since);
+        }
+        if (data.state === 'no_data') return;
+        const body = node('tbody');
+        function row(name, value) {
+          body.append(node('tr', '', node('th', '', name), node('td', '', fmt(value))));
+        }
+        row(text('sessions'), data.sessions);
+        row(uiLabel('traffic.requests'), data.requests);
+        row(uiLabel('personal.errors'), data.errors);
+        const byteRow = (name, n) => row(name + ' · ' + uiLabel('traffic.bytes'), n);
+        byteRow(uiLabel('traffic.sent'), data.uploaded_bytes);
+        byteRow(uiLabel('traffic.received'), data.downloaded_bytes);
+        byteRow(uiLabel('traffic.totalTraffic'), data.gateway_bytes);
+        row(text('failedBytes'), data.failed_bytes);
+        // Keep the provider name and all user-supplied strings out of the report.
+        const report = {schema:data.schema, storage:data.storage, start:data.start, end:data.end,
+          state:data.state, reasons:data.reasons};
+        for (const key of metrics) report[key] = data[key];
+        if (billed !== null && data.state === 'complete') {
+          report.billed_bytes = billed;
+          report.billed_minus_gateway_bytes = billed - data.gateway_bytes;
+          row(text('delta'), report.billed_minus_gateway_bytes);
+        }
+        result.append(node('table', 'imp-table', body), button(label('saveJson'), async () => {
+          if (!active()) return;
+          try {
+            await saveAsFallback(new Blob([JSON.stringify(report, null, 2) + '\n'],
+              {type:'application/json'}), 'provider-usage.json');
+          } catch { if (active()) status.textContent = text('saveError'); }
+        }));
+      } catch (error) {
+        if (active()) status.textContent = text(error?.code?.startsWith('invalid_') ? 'invalid' : 'failed');
+      } finally { build.disabled = false; }
+    };
+    // Old provider labels remain usable even after deleting the last access.
+    try {
+      const {items} = await api('/api/personal/list', {});
+      if (panel !== area) return;
+      for (const item of items) {
+        if (!item.provider) continue;
+        if (!names.has(item.storage)) names.set(item.storage, new Set());
+        names.get(item.storage).add(item.provider);
+      }
+      populate();
+    } catch { /* A manually entered label still works when suggestions are unavailable. */ }
+  }
+
   async function purchase() {
     const text = key => uiLabel('purchase.' + key);
     const area = node('div'), status = hint(uiLabel('provider.loading')), result = node('div');
@@ -524,7 +665,8 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     panel = null;
     root.replaceChildren(node('div', 'card-title', node('h2', '', label('title')),
       node('div', 'button-row', button(label('load'), load), button(label('matrix'), matrix),
-        button(label('networks'), networks), button(uiLabel('purchase.title'), purchase))), hint(label('scope')));
+        button(label('networks'), networks), button(uiLabel('purchase.title'), purchase),
+        button(uiLabel('meter.title'), usage))), hint(label('scope')));
   }
   async function load() {
     const area = node('div'), status = hint(uiLabel('provider.loading'));

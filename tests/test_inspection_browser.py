@@ -1,0 +1,144 @@
+"""Opt-in desktop checks for the local failure and provider usage reports."""
+from contextlib import closing
+from datetime import datetime, timezone
+import json
+import os
+import unittest
+from unittest.mock import patch
+
+import httpx
+
+from proxy_workbench import version_notice
+from tests import test_provider_usage as usage, test_service_result_acceptance as services
+from tests.web_support import ServerFixture
+
+
+def chrome(case, tab):
+    from playwright.sync_api import sync_playwright
+    case.enterContext(patch.object(version_notice.VersionNotice, 'start'))
+    server = case.enterContext(closing(ServerFixture(case.home)))
+    server.app.personal._factory = lambda: None
+    server.app.personal.schedule.background = False
+    url = f'http://127.0.0.1:{server.server.server_port}/'
+    pw = case.enterContext(sync_playwright())
+    browser = case.enterContext(closing(pw.chromium.launch(channel='chrome',headless=True,args=[
+        '--disable-background-networking','--disable-sync','--disable-component-update',
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-proxy-server'])))
+    context = case.enterContext(closing(browser.new_context(locale='en-US',timezone_id='Asia/Tokyo',
+                                                           service_workers='block',accept_downloads=True)))
+    context.route('**/*',lambda route: route.continue_() if route.request.url.startswith(url) else route.abort())
+    page = context.new_page()
+    page.set_default_timeout(20000)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(type(error).__name__))
+    case.addCleanup(case.assertEqual,errors,[])
+    page.goto(url + '#' + tab)
+    return page
+
+
+@unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME')=='1', 'Chrome tests are opt-in')
+class FailureBrowser(unittest.TestCase):
+    setUp = services.ServiceResults.setUp
+    client = services.ServiceResults.client
+    run_job = services.ServiceResults.run_job
+
+    def test_interrupted_429_and_saved_rate_limit_are_distinct(self):
+        from playwright.sync_api import expect
+        completed = self.run_job(403)['job_id']
+        record = json.loads(self.conn.execute(
+            'SELECT verdict FROM observations WHERE job_id=?', (completed,)).fetchone()[0])
+        record['samples'] = [dict(target=0, attempt=1, ok=False, status=429)]
+        with self.conn:
+            self.conn.execute('UPDATE observations SET verdict=? WHERE job_id=?',
+                              (json.dumps(record), completed))
+        interrupted = self.run_job(429)
+        self.assertEqual(interrupted['result']['stop_reason'], 'RATE_LIMITED')
+        page = chrome(self, 'results')
+        page.locator('#open-local-failures').click()
+        dialog = page.locator('#local-failures-dialog')
+        limit = dialog.locator('[data-reason="rate_limit"]')
+        expect(dialog).to_contain_text('The service requested a pause')
+        expect(limit).to_contain_text('· 0')
+        expect(dialog.locator('tbody tr')).to_contain_text('No conclusive result')
+        dialog.locator('select').select_option(completed)
+        expect(limit).to_contain_text('· 1')
+        expect(dialog).not_to_contain_text('The service requested a pause')
+        dialog.locator('[data-reason="blocked"]').click()
+        expect(dialog.locator('tbody tr')).to_contain_text('Rate limit (429)')
+        self.assertEqual(len(self.calls), 2)
+
+    def test_denials_are_visible_in_a_separate_dialog_without_a_network_retry(self):
+        from playwright.sync_api import expect
+        challenge = httpx.Response(200, headers={'cf-mitigated':'challenge', 'Content-Type':'text/html'},
+                                   content=b'fixture-marker')
+        self.run_job(403, 407, services.FORM, httpx.ConnectTimeout('private-token'), services.ARTICLE, challenge)
+        page = chrome(self,'results')
+        page.locator('#open-local-failures').click()
+        dialog = page.locator('#local-failures-dialog')
+        rows = dialog.locator('tbody tr')
+        expect(rows).to_have_count(5)
+        for key, count in [('blocked',3), ('proxy_auth',1), ('transport_error',1), ('rate_limit',0)]:
+            control = dialog.locator(f'[data-reason="{key}"]')
+            control.click()
+            expect(control).to_have_attribute('aria-pressed','true')
+            expect(rows).to_have_count(count)
+            expect(control).to_contain_text('· ' + str(count))
+        for needle in ['192.0.2.', 'service.invalid', 'private-token', 'fixture-marker']:
+            self.assertNotIn(needle, dialog.inner_html())
+        page.keyboard.press('Escape')
+        expect(dialog).to_be_hidden()
+        self.assertEqual(len(self.calls),6)
+
+
+@unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME')=='1', 'Chrome tests are opt-in')
+class UsageBrowser(unittest.TestCase):
+    setUp = usage.ProviderUsage.setUp
+    add = usage.ProviderUsage.add
+    check = usage.ProviderUsage.check
+    client = usage.ProviderUsage.client
+    wait = usage.ProviderUsage.wait
+    connect = usage.ProviderUsage.connect
+    disconnect = usage.ProviderUsage.disconnect
+    relay = usage.ProviderUsage.relay
+    saved = usage.ProviderUsage.saved
+
+    def test_invoice_uses_only_complete_sessions_and_redacts_download(self):
+        from playwright.sync_api import expect
+        self.desk._factory = usage.secrets.MemoryVault
+        self.connect(self.saved('system'))
+        total = sum(self.relay())
+        failed = sum(self.relay(403))
+        self.disconnect()
+        self.desk.close()
+        page = chrome(self, 'sources')
+        area = page.locator('#provider-comparison')
+        area.get_by_role('button',name='Check provider usage').click()
+        area.locator('select').select_option('system')
+        area.locator('input[type=text]').first.fill(usage.LABEL)
+        date = lambda ts: datetime.fromtimestamp(ts, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
+        dates = area.locator('input[type=datetime-local]')
+        dates.first.fill(date(usage.START-60))
+        dates.last.fill(date(self.now))
+        area.locator('input[inputmode=numeric]').fill(str(total + failed + 17))
+        build = area.locator('button[type=submit]')
+        build.click()
+        expect(area).to_contain_text('Incomplete coverage')
+        expect(area).not_to_contain_text('Billed minus')
+        area.get_by_role('button',name='Usage history starts').click()
+        expect(area.locator('table')).to_have_count(0)
+        build.click()
+        expect(area.locator('tr').filter(has_text='Billed minus').locator('td')).to_have_text('17')
+        with page.expect_download() as downloaded:
+            area.get_by_role('button',name='Save report as JSON').click()
+        content = downloaded.value.path().read_text()
+        report = json.loads(content)
+        self.assertEqual(report['gateway_bytes'], total+failed)
+        self.assertEqual(report['failed_bytes'],failed)
+        self.assertEqual(report['billed_minus_gateway_bytes'],17)
+        for value in ('private.invalid', 'private-password', 'alpha', 'visited-path'):
+            self.assertNotIn(value, content.lower())
+        dates.last.fill(date(self.now-2))
+        expect(area.locator('table')).to_have_count(0)
+        build.click()
+        expect(area).to_contain_text('Incomplete coverage')
+        expect(area).not_to_contain_text('Billed minus')

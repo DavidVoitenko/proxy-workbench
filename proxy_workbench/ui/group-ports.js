@@ -3,7 +3,7 @@
   const root = document.getElementById('group-ports');
   if (!root) return;
   const path = '/api/group-ports';
-  let data, timer, busy = false, editor, notice, table, revision = 0;
+  let data, timer, busy = false, editor, notice, emptyGroups, table, revision = 0;
   let addGroup, openerKey;
   const rowButtons = new Map();
 
@@ -222,6 +222,10 @@
     addGroup.disabled = false;
     const focused = table.contains(document.activeElement) && document.activeElement.dataset.groupAction;
     rowButtons.clear();
+    const empty = data.groups.filter(g => g.running && g.available === 0)
+      .map(g => g.name + ' (' + g.port + ')');
+    const warning = empty.length ? uiLabel('live.emptyGroups') + ' · ' + empty.join(', ') : '';
+    if (emptyGroups.textContent !== warning) emptyGroups.textContent = warning;
     const line = (tag, cells) => node('tr', '', ...cells.map(value => node(tag, '', value)));
     const rows = data.groups.map(group => {
       function actionButton(action, text, run, primary = false) {
@@ -320,6 +324,8 @@
     table = node('div', 'table-wrap');
     notice = node('p', 'hint');
     notice.setAttribute('role', 'status');
+    emptyGroups = node('p', 'hint');
+    emptyGroups.setAttribute('role', 'status');
     addGroup = button(uiLabel('group.addGroup'), () => { if (data) edit(); });
     addGroup.disabled = !data;
     addGroup.setAttribute('aria-haspopup', 'dialog');
@@ -327,7 +333,7 @@
       addGroup,
       button(uiLabel('group.refresh'), () => { notice.textContent = ''; request(); })),
       node('p', 'hint', uiLabel('group.onlyFreshExportedProxiesAreEligibleAny')),
-      editor, notice, table);
+      editor, notice, emptyGroups, table);
     if (data) draw();
     if (currentTab === 'gateway') request();
   }
