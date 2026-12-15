@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -65,7 +66,9 @@ class AccountFlow(unittest.TestCase):
         profile = self.api('profile-save', name='daily', storage='session', target=SITE)['profiles'][0]
         schedule = self.desk.schedule
         schedule.background = False
-        now = 10000
+        # The real desk stores checked_at as a Unix timestamp. Advance the
+        # scheduler from the same epoch so this is not a clock-rollback test.
+        now = time.time()
         schedule.clock = lambda: now
         plan = dict(action='create', confirm=True, storage='session', ids=[key],
                     profile_id=profile['id'], interval_min=15)

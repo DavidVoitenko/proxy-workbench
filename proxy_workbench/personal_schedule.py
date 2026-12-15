@@ -27,6 +27,7 @@ MAX_IDS = 200
 MIN_GAP = 60  # seconds between two scheduled runs, even after a sleep
 BUSY_RETRY = 300  # the desk is busy with a manual job: try again later
 MAX_BACKOFF = MAX_INTERVAL * 60
+RECOVERY_INTERVALS = 4
 POLL_RUNNING = 2.0
 MAX_SLEEP = 60.0
 STORAGES = ('session', 'file')
@@ -61,6 +62,9 @@ class Schedule:
         self._power_retry = None
         self.background = background
         self.plans = {}
+        # A deferred batch may leave checked_at unchanged. Share the recovery
+        # cooldown between plans for the same access revision in this session.
+        self._recovery_until = {}
         self.inflight = None
         self.last_finish = None
         self.closed = False
@@ -106,6 +110,7 @@ class Schedule:
         with self.lock:
             self.closed = True
             self.plans.clear()
+            self._recovery_until.clear()
             self.inflight = None
             thread = self.thread
         self.wake.set()
@@ -173,6 +178,10 @@ class Schedule:
         plan = self.plans.pop(body['id'], None)
         if plan is None:
             raise PersonalError('invalid_selection')
+        if self._recovery_until:
+            retained = {(p['storage'], key, revision) for p in self.plans.values()
+                        for key, revision in p['revisions'].items()}
+            self._recovery_until = {key: at for key, at in self._recovery_until.items() if key in retained}
         if self.inflight and self.inflight['plan'] == plan['id']:
             run, self.inflight = self.inflight, None
             if self.desk.running and run['worker'] is getattr(self.desk, 'worker', None):
@@ -331,6 +340,35 @@ class Schedule:
                 return 'auth_failed'
         return None
 
+    def _selection(self, plan, listing, now):
+        """Only retry a due private access after the entire plan passed verification."""
+        rows = {row['id']: row for row in listing['items']}
+        ids, retries = [], {}
+        delay = RECOVERY_INTERVALS * plan['interval_min'] * 60
+        for key in plan['ids']:
+            row = rows[key]
+            history = row.get('history') or {}
+            checked = row.get('checked_at')
+            # A clock rollback can temporarily hide the latest observations
+            # (including a quarantine) from the rolling history.
+            if row.get('over_limit') or (checked is not None and checked > now):
+                continue
+            if history.get('quarantined'):
+                # Authentication pauses the plan in _verify. Never retry a
+                # blocked, locally denied or unavailable access on this path.
+                if row['status'] not in ('failed', 'timeout', 'target_unavailable'):
+                    continue
+                if type(checked) not in (int, float) or not 0 < checked <= now - delay:
+                    continue
+                identity = (row['storage'], key, row['revision'])
+                if self._recovery_until.get(identity, 0) > now:
+                    continue
+                retries[identity] = now + delay
+            ids.append(key)
+        if not ids:
+            raise PersonalError('interval_active')
+        return ids, retries
+
     def _start(self, plan, now):
         listing = self.desk.handle('list', {})
         if listing.get('running'):
@@ -341,12 +379,17 @@ class Schedule:
         if reason:
             self._pause(plan, reason)
             return False
-        # The saved profile is passed unchanged. The desk applies its own
-        # cooldown and skips quarantined accounts; retry is never requested.
-        body = dict(profile['spec'], ids=list(plan['ids']))
+        # Both locks remain held through selection and the ordinary check
+        # action. Never forward a retry flag supplied by a saved profile.
+        ids, retries = self._selection(plan, listing, now)
+        body = dict(profile['spec'], ids=ids)
         body.pop('retry_quarantined', None)
+        if retries:
+            body['retry_quarantined'] = True
         self.desk.handle('check', body)
+        self._recovery_until.update(retries)
         self.inflight = dict(plan=plan['id'], last_seen=now, worker=getattr(self.desk, 'worker', None),
+                             retries=tuple(retries), skipped=len(plan['ids']) - len(ids),
                              outcomes=self.desk.outcomes, progress=self.desk.progress)
         return True
 
@@ -372,7 +415,7 @@ class Schedule:
         progress, statuses = run['progress'], run['outcomes']
         checked, passed = sum(statuses.values()), statuses.get('passed', 0)
         plan['last'] = dict(at=now, checked=checked, passed=passed, failed=checked - passed,
-                            skipped=progress.get('skipped', 0), error=progress.get('error'))
+                            skipped=run['skipped'] + progress.get('skipped', 0), error=progress.get('error'))
         if plan['state'] == 'paused':
             # A vault relock may have been observed before result collection.
             return plan['id']
@@ -386,7 +429,9 @@ class Schedule:
             # wait, never retry sooner than the plan's own interval.
             plan['failures'] += 1
             delay = min(plan['interval_min'] * 60 * 2 ** min(plan['failures'], 10), MAX_BACKOFF)
-            plan['backoff_until'] = now + delay
+            plan['backoff_until'] = max(now + delay, progress.get('retry_at') or 0)
+            for identity in run['retries']:
+                self._recovery_until[identity] = max(self._recovery_until[identity], plan['backoff_until'])
             plan['next_at'] = now + plan['interval_min'] * 60
         else:
             plan['failures'] = 0

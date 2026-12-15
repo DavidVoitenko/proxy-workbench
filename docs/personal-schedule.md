@@ -65,13 +65,21 @@ Reopen **Schedules** to refresh the next due time, previous run counters and the
 | Desk result | Schedule response |
 | --- | --- |
 | Run completed | The next run is due one interval after the run finished. |
-| `target_unavailable` (HTTP 429 or 503), `network_down`, `unavailable` | The next run waits `interval × 2^n`, capped at seven days, where `n` is the number of consecutive failed runs. A completed run resets `n`. |
+| `target_unavailable` (HTTP 429 or 503), `network_down`, `unavailable` | The next run waits `interval × 2^n`, capped at seven days, where `n` is the number of consecutive failed runs. A later valid `Retry-After` takes precedence. A completed run resets `n`. |
 | `vault_locked`, a login failure on a selected access | The plan pauses. |
 | `busy` (another check or provider sync) | The plan waits five minutes. |
 | `interval_active`, `disconnect_first` | The plan waits one more interval. |
 | `invalid_selection`, `invalid_record`, `invalid_target`, other codes | The plan pauses. |
 
-Quarantined accesses are skipped by the desk; the schedule never asks for `retry_quarantined`.
+### Quarantine
+
+After three confirmed proxy failures in a row, an access in a confirmed plan can be checked again at the first scheduled run at least **four plan intervals** after its last recorded check. A 15-minute plan waits at least an hour. Each failed recovery starts another wait. A successful check clears quarantine and restores the normal cadence. Other eligible accesses keep their usual interval.
+
+The scheduler checks only selected accesses against the saved target. No plan means no automatic recovery. A rejected login pauses the plan. A quarantined access marked blocked or denied locally requires a manual review. Scheduled runs skip entries at their recorded traffic limit, including reserved usage. Provider concurrency limits, service delays, profile cooldowns and vault checks still apply.
+
+Overlapping plans share a recovery wait for the same access revision, even if a service refusal or network failure left its recorded check time unchanged. This extra wait is held in memory while a plan includes the revision. The displayed next run is the plan's next opportunity. Individual accesses can remain ineligible then.
+
+### Sleep and clock changes
 
 Runs missed while the computer slept are not replayed. Each overdue plan gets one opportunity to run. The oldest eligible original deadline goes first, including after several plans shared a battery or busy wait. This lets a different overdue plan run when mains power returns only briefly. Every start still requires the current vault, profile and access revisions to match. Restarting the app discards plans and resets Eco mode.
 

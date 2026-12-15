@@ -824,6 +824,8 @@ class PersonalDesk:
                     if status in ('target_unavailable', 'network_down'):
                         self.progress['error'] = status
                         if limiter.backoff:
+                            if limiter.backoff.get('next_attempt_at'):
+                                self.progress['retry_at'] = limiter.backoff['next_attempt_at']
                             return
                     dbconn = self._db[item['storage']]
                     stamp = time.time()
