@@ -1,0 +1,704 @@
+"""Active, reproducible DNS check of an owner's own authoritative loopback stand.
+
+The client only talks to ``127.0.0.1:PORT`` given explicitly, only asks for
+names under ``.test`` or ``.invalid`` (RFC 6761), never sets RD, runs queries
+one at a time under fixed load and size limits, and reports codes, counts and
+latencies only: no query names and no addresses.
+
+CLI::
+
+    python -m proxy_workbench.dns_lab run --server 127.0.0.1:PORT --cases cases.json
+        [--transport auto|udp|tcp] [--rounds N] [--timeout SECONDS] [--qps N]
+    python -m proxy_workbench.dns_lab self-test [--rounds N] [--transport auto|udp|tcp]
+
+Integration interface (v1, stable):
+
+    parse_server(text) -> ('127.0.0.1', port)          raises LabInputError(code)
+    load_cases(document) -> tuple[Case, ...]          decoded v1 JSON, raises LabInputError
+    load_cases_json(raw: bytes) -> tuple[Case, ...]   bounded, rejects duplicate keys
+    run_lab(server, cases, *, transport='auto', rounds=1, timeout=1.0, qps=20.0) -> dict
+    self_test(rounds=1, transport='auto') -> dict     in-process fixture, no other I/O
+    LoopbackZone(records, *, zones=..., faults=None, delay=0.0)
+        context manager; ``.port``; authoritative UDP+TCP fixture on 127.0.0.1 only
+    Report: {'version': 1, 'verdict': 'pass' | 'fail' | 'invalid_input', ...}
+    EXIT_CODES: pass 0, fail 1, invalid_input 2.
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+import ipaddress
+import json
+import math
+import re
+import secrets
+import socket
+import statistics
+import struct
+import sys
+import threading
+import time
+
+
+VERSION = 1
+HOST = '127.0.0.1'
+TYPES = {'A': 1, 'AAAA': 28}
+TYPE_NAMES = {value: key for key, value in TYPES.items()}
+CLASS_IN = 1
+RCODES = {'NOERROR': 0, 'FORMERR': 1, 'SERVFAIL': 2, 'NXDOMAIN': 3, 'NOTIMP': 4, 'REFUSED': 5}
+RCODE_NAMES = {value: key for key, value in RCODES.items()}
+EXPECTED_RCODES = ('NOERROR', 'NXDOMAIN')
+TRANSPORTS = ('auto', 'udp', 'tcp')
+ZONE_SUFFIXES = ('test', 'invalid')
+
+UDP_LIMIT = 512            # no EDNS: classic UDP payload limit
+TCP_LIMIT = 4096           # largest TCP response the client accepts
+MAX_INPUT_BYTES = 64 * 1024
+MAX_CASES = 32
+MAX_ADDRESSES = 64
+MAX_ROUNDS = 20
+MAX_QUERIES = 200          # cases x rounds; a TCP fallback is one extra send
+MAX_RECORDS = 128          # answer records parsed per message
+MAX_POINTERS = 16
+TIMEOUT_RANGE = (0.05, 5.0)
+QPS_RANGE = (1.0, 50.0)
+RUN_BUDGET_S = 60.0
+EXIT_CODES = {'pass': 0, 'fail': 1, 'invalid_input': 2}
+
+_QR, _AA, _TC, _RD, _RA = 0x8000, 0x0400, 0x0200, 0x0100, 0x0080
+_LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z')
+_NO_RESPONSE = ('timeout', 'unreachable', 'network_error', 'budget_exhausted')
+
+
+class LabInputError(ValueError):
+    def __init__(self, code, index=None):
+        super().__init__(code)
+        self.code, self.index = code, index
+
+
+class Malformed(ValueError):
+    """A DNS message that cannot be decoded within the limits."""
+
+
+class _Oversized(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Case:
+    name: str
+    qtype: str
+    rcode: str
+    addresses: frozenset
+
+
+@dataclass(frozen=True)
+class Message:
+    id: int
+    flags: int
+    qdcount: int
+    question: tuple | None
+    answers: tuple
+
+
+# Input validation ---------------------------------------------------------
+
+def normalize_name(name):
+    """Lower-case LDH name under .test or .invalid, without the root dot."""
+    if type(name) is not str or not name.isascii() or not 3 < len(name) <= 254:
+        raise LabInputError('invalid_name')
+    name = name.lower().removesuffix('.')
+    labels = name.split('.')
+    if (len(labels) < 2 or labels[-1] not in ZONE_SUFFIXES or len(name) > 253
+            or not all(_LABEL.match(label) for label in labels)):
+        raise LabInputError('invalid_name')
+    return name
+
+
+def parse_server(text):
+    """Accept exactly ``127.0.0.1:PORT``. No names, no other loopback forms."""
+    if type(text) is not str or len(text) > 15:
+        raise LabInputError('invalid_server')
+    host, sep, port = text.partition(':')
+    if host != HOST or not sep or not port.isdigit() or port.startswith('0'):
+        raise LabInputError('invalid_server')
+    port = int(port)
+    if not 0 < port < 65536:
+        raise LabInputError('invalid_server')
+    return HOST, port
+
+
+def _address(literal, qtype):
+    if type(literal) is not str or len(literal) > 45 or '%' in literal:
+        raise ValueError
+    address = ipaddress.ip_address(literal)
+    if address.version != (4 if qtype == 'A' else 6) or address.is_multicast or address.is_unspecified:
+        raise ValueError
+    return address
+
+
+def _case(entry, index):
+    if type(entry) is not dict or entry.keys() - {'name', 'type', 'rcode', 'addresses'}:
+        raise LabInputError('invalid_case', index)
+    try:
+        name = normalize_name(entry.get('name'))
+    except LabInputError:
+        raise LabInputError('invalid_case_name', index) from None
+    qtype, rcode = entry.get('type'), entry.get('rcode', 'NOERROR')
+    if qtype not in TYPES:
+        raise LabInputError('invalid_case_type', index)
+    if rcode not in EXPECTED_RCODES:
+        raise LabInputError('invalid_case_rcode', index)
+    addresses = entry.get('addresses')
+    # NOERROR needs an explicit list; [] means "name exists, no data".
+    if rcode == 'NOERROR' and type(addresses) is not list:
+        raise LabInputError('invalid_case_addresses', index)
+    if rcode == 'NXDOMAIN' and addresses not in (None, []):
+        raise LabInputError('invalid_case_addresses', index)
+    addresses = addresses or []
+    if len(addresses) > MAX_ADDRESSES:
+        raise LabInputError('invalid_case_addresses', index)
+    try:
+        found = frozenset(_address(item, qtype) for item in addresses)
+    except ValueError:
+        raise LabInputError('invalid_case_addresses', index) from None
+    return Case(name, qtype, rcode, found)
+
+
+def load_cases(document):
+    if (type(document) is not dict or document.keys() - {'version', 'cases'}
+            or type(document.get('version')) is not int or document['version'] != VERSION):
+        raise LabInputError('invalid_document')
+    entries = document.get('cases')
+    if type(entries) is not list or not entries:
+        raise LabInputError('invalid_cases')
+    if len(entries) > MAX_CASES:
+        raise LabInputError('too_many_cases')
+    return tuple(_case(entry, index) for index, entry in enumerate(entries))
+
+
+def _unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError
+        result[key] = value
+    return result
+
+
+def load_cases_json(raw):
+    if type(raw) is not bytes or len(raw) > MAX_INPUT_BYTES:
+        raise LabInputError('invalid_size')
+    try:
+        document = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique)
+    except (ValueError, RecursionError):
+        raise LabInputError('invalid_json') from None
+    return load_cases(document)
+
+
+# Wire format --------------------------------------------------------------
+
+def encode_name(name):
+    out = bytearray()
+    for label in name.split('.'):
+        out += bytes((len(label),)) + label.encode('ascii')
+    return bytes(out + b'\0')
+
+
+def build_query(name, qtype, qid):
+    """Standard query, opcode 0, RD clear: the stand must answer authoritatively."""
+    return (struct.pack('!6H', qid, 0, 1, 0, 0, 0) + encode_name(name)
+            + struct.pack('!HH', TYPES[qtype], CLASS_IN))
+
+
+def _read_name(data, offset):
+    labels, end, length, jumps = [], None, 1, 0
+    while True:
+        if offset >= len(data):
+            raise Malformed('name')
+        size = data[offset]
+        if size & 0xC0 == 0xC0:
+            if offset + 1 >= len(data):
+                raise Malformed('pointer')
+            target = ((size & 0x3F) << 8) | data[offset + 1]
+            # Only strictly backward pointers: guarantees termination.
+            if target >= offset or jumps >= MAX_POINTERS:
+                raise Malformed('pointer')
+            if end is None:
+                end = offset + 2
+            jumps += 1
+            offset = target
+            continue
+        if size & 0xC0:
+            raise Malformed('label')
+        offset += 1
+        if size == 0:
+            break
+        label = data[offset:offset + size]
+        length += size + 1
+        if len(label) != size or length > 255:
+            raise Malformed('label')
+        labels.append(label.lower().decode('latin-1'))
+        offset += size
+    return '.'.join(labels), offset if end is None else end
+
+
+def parse_message(data):
+    if len(data) < 12:
+        raise Malformed('header')
+    qid, flags, qdcount, ancount, _, _ = struct.unpack_from('!6H', data)
+    if qdcount > 1 or ancount > MAX_RECORDS:
+        raise Malformed('counts')
+    offset, question = 12, None
+    if qdcount:
+        name, offset = _read_name(data, offset)
+        if offset + 4 > len(data):
+            raise Malformed('question')
+        question = (name, *struct.unpack_from('!HH', data, offset))
+        offset += 4
+    answers = []
+    for _ in range(ancount):
+        name, offset = _read_name(data, offset)
+        if offset + 10 > len(data):
+            raise Malformed('record')
+        rtype, rclass, _, size = struct.unpack_from('!HHIH', data, offset)
+        offset += 10
+        rdata = data[offset:offset + size]
+        if len(rdata) != size:
+            raise Malformed('rdata')
+        offset += size
+        answers.append((name, rtype, rclass, bytes(rdata)))
+    return Message(qid, flags, qdcount, question, tuple(answers))
+
+
+# Client -------------------------------------------------------------------
+
+def _recv_exact(sock, size, deadline):
+    chunks, missing = [], size
+    while missing:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError
+        sock.settimeout(remaining)
+        chunk = sock.recv(missing)
+        if not chunk:
+            raise Malformed('short_read')
+        chunks.append(chunk)
+        missing -= len(chunk)
+    return b''.join(chunks)
+
+
+def _exchange_udp(port, payload, timeout):
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.settimeout(timeout)
+        sock.connect((HOST, port))   # connected: only this peer's datagrams arrive
+        sock.send(payload)
+        data = sock.recv(UDP_LIMIT + 1)
+    if len(data) > UDP_LIMIT:
+        raise _Oversized
+    return data
+
+
+def _exchange_tcp(port, payload, timeout):
+    deadline = time.monotonic() + timeout
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(timeout)
+        sock.connect((HOST, port))
+        sock.sendall(struct.pack('!H', len(payload)) + payload)
+        size, = struct.unpack('!H', _recv_exact(sock, 2, deadline))
+        if size > TCP_LIMIT:
+            raise _Oversized
+        return _recv_exact(sock, size, deadline)
+
+
+def judge(case, qid, data):
+    """Return (outcome, flags or None) for one raw response to ``case``."""
+    if len(data) < 12:
+        return 'malformed', None
+    rid, flags = struct.unpack_from('!HH', data)
+    if rid != qid:
+        return 'id_mismatch', None
+    if not flags & _QR:
+        return 'not_response', None
+    if (flags >> 11) & 0xF:
+        return 'opcode_mismatch', flags
+    if flags & _TC:
+        return 'truncated', flags
+    try:
+        message = parse_message(data)
+    except Malformed:
+        return 'malformed', flags
+    if message.question != (case.name, TYPES[case.qtype], CLASS_IN):
+        return 'question_mismatch', flags
+    if flags & 0xF != RCODES[case.rcode]:
+        return 'rcode_mismatch', flags
+    qtype, found = TYPES[case.qtype], set()
+    for name, rtype, rclass, rdata in message.answers:
+        if name != case.name or rclass != CLASS_IN or rtype != qtype:
+            continue
+        if len(rdata) != (4 if qtype == 1 else 16):
+            return 'malformed', flags
+        found.add(ipaddress.ip_address(rdata))
+    return ('match' if found == case.addresses else 'answer_mismatch'), flags
+
+
+class _Pacer:
+    def __init__(self, qps):
+        self.interval, self.next = 1.0 / qps, 0.0
+
+    def __call__(self):
+        now = time.monotonic()
+        if now < self.next:
+            time.sleep(self.next - now)
+            now = self.next
+        self.next = now + self.interval
+
+
+def _exchange(exchange, port, case, timeout, pace, counters):
+    qid = secrets.randbits(16)
+    payload = build_query(case.name, case.qtype, qid)
+    pace()
+    counters['sent'] += 1
+    start = time.perf_counter()
+    try:
+        data = exchange(port, payload, timeout)
+    except (TimeoutError, socket.timeout):
+        return 'timeout', None, None
+    except _Oversized:
+        return 'oversized', None, time.perf_counter() - start
+    except Malformed:
+        return 'malformed', None, time.perf_counter() - start
+    except ConnectionRefusedError:
+        return 'unreachable', None, None
+    except OSError:
+        return 'network_error', None, None
+    elapsed = time.perf_counter() - start
+    outcome, flags = judge(case, qid, data)
+    return outcome, flags, elapsed
+
+
+def _attempt(port, case, transport, timeout, pace, counters):
+    """One logical query; ``auto`` retries over TCP only after a valid TC reply."""
+    exchange = _exchange_tcp if transport == 'tcp' else _exchange_udp
+    outcome, flags, elapsed = _exchange(exchange, port, case, timeout, pace, counters)
+    if outcome == 'truncated' and transport == 'auto':
+        counters['tcp_fallbacks'] += 1
+        outcome, flags, more = _exchange(_exchange_tcp, port, case, timeout, pace, counters)
+        elapsed = None if more is None else elapsed + more
+    return outcome, flags, elapsed
+
+
+def _latency(samples):
+    if not samples:
+        return dict(samples=0, median=None, p95=None, min=None, max=None)
+    ordered = sorted(samples)
+    p95 = ordered[max(0, math.ceil(0.95 * len(ordered)) - 1)]
+    return dict(samples=len(ordered), median=round(statistics.median(ordered), 3), p95=round(p95, 3),
+                min=round(ordered[0], 3), max=round(ordered[-1], 3))
+
+
+def _invalid(code, index=None):
+    report = dict(version=VERSION, verdict='invalid_input', reason=code)
+    if index is not None:
+        report['case_index'] = index
+    return report
+
+
+def _bump(table, key):
+    table[key] = table.get(key, 0) + 1
+
+
+def run_lab(server, cases, *, transport='auto', rounds=1, timeout=1.0, qps=20.0):
+    """Run ``rounds`` sequential passes over ``cases`` against ``server``."""
+    try:
+        _, port = parse_server(server)
+        if not isinstance(cases, tuple) or not all(isinstance(case, Case) for case in cases):
+            cases = load_cases(cases)
+        if transport not in TRANSPORTS:
+            raise LabInputError('invalid_transport')
+        if type(rounds) is not int or not 1 <= rounds <= MAX_ROUNDS:
+            raise LabInputError('invalid_rounds')
+        if type(timeout) not in (int, float) or not TIMEOUT_RANGE[0] <= timeout <= TIMEOUT_RANGE[1]:
+            raise LabInputError('invalid_timeout')
+        if type(qps) not in (int, float) or not QPS_RANGE[0] <= qps <= QPS_RANGE[1]:
+            raise LabInputError('invalid_qps')
+        if not cases or len(cases) > MAX_CASES:
+            raise LabInputError('invalid_cases')
+        if len(cases) * rounds > MAX_QUERIES:
+            raise LabInputError('too_many_queries')
+    except LabInputError as error:
+        return _invalid(error.code, error.index)
+
+    counters = dict(sent=0, tcp_fallbacks=0)
+    pace, deadline = _Pacer(qps), time.monotonic() + RUN_BUDGET_S
+    rows = [dict(index=index, type=case.qtype, expected_rcode=case.rcode,
+                 expected_count=len(case.addresses), attempts=0, matched=0,
+                 outcomes={}, observed_rcodes={}, samples=[]) for index, case in enumerate(cases)]
+    outcomes, warnings = {}, dict(recursion_available=0, not_authoritative=0)
+    for _ in range(rounds):
+        for case, row in zip(cases, rows):
+            if time.monotonic() >= deadline:
+                outcome, flags, elapsed = 'budget_exhausted', None, None
+            else:
+                outcome, flags, elapsed = _attempt(port, case, transport, timeout, pace, counters)
+            row['attempts'] += 1
+            row['matched'] += outcome == 'match'
+            _bump(row['outcomes'], outcome)
+            _bump(outcomes, outcome)
+            if flags is not None:
+                _bump(row['observed_rcodes'], RCODE_NAMES.get(flags & 0xF, f'RCODE{flags & 0xF}'))
+                warnings['recursion_available'] += bool(flags & _RA)
+                warnings['not_authoritative'] += not flags & _AA
+            if elapsed is not None:
+                row['samples'].append(elapsed * 1000)
+    samples = [value for row in rows for value in row['samples']]
+    for row in rows:
+        row['latency_ms'] = _latency(row.pop('samples'))
+    total = rounds * len(cases)
+    matched = outcomes.get('match', 0)
+    summary = dict(queries=total, sent=counters['sent'], matched=matched, failed=total - matched,
+                   timeouts=outcomes.get('timeout', 0), tcp_fallbacks=counters['tcp_fallbacks'],
+                   outcomes=outcomes, warnings=warnings, latency_ms=_latency(samples))
+    return dict(version=VERSION, verdict='pass' if matched == total else 'fail',
+                transport=transport, rounds=rounds, summary=summary, cases=rows)
+
+
+# In-process authoritative fixture ----------------------------------------
+
+FAULTS = frozenset({'drop', 'drop_udp', 'wrong_id', 'wrong_question', 'servfail', 'no_aa', 'ra',
+                    'tc_tcp', 'oversize_udp', 'delay'})
+
+
+class LoopbackZone:
+    """Authoritative-only UDP+TCP responder on 127.0.0.1 for tests and self-test.
+
+    ``records``: ``{name: {'A': [...], 'AAAA': [...]}}`` inside ``zones``.
+    Unknown names in a zone get NXDOMAIN, names outside every zone REFUSED.
+    It never recurses and never forwards. ``faults`` maps a name to a set of
+    ``FAULTS`` tokens to simulate misbehaving servers in tests.
+    """
+
+    def __init__(self, records, *, zones=('lab.test', 'lab.invalid'), faults=None, delay=0.0):
+        self.zones = tuple(normalize_name(zone) for zone in zones)
+        self.records = {}
+        for name, rrsets in records.items():
+            name = normalize_name(name)
+            if not self._in_zone(name) or rrsets.keys() - TYPES.keys():
+                raise LabInputError('invalid_fixture')
+            self.records[name] = {qtype: tuple(_address(item, qtype).packed for item in rrsets.get(qtype, ()))
+                                  for qtype in TYPES}
+        self.faults = {normalize_name(name): frozenset(tokens) for name, tokens in (faults or {}).items()}
+        if any(tokens - FAULTS for tokens in self.faults.values()):
+            raise LabInputError('invalid_fixture')
+        self.delay = float(delay)
+        self.queries = dict(udp=0, tcp=0)
+        self.port = None
+        self._stop = threading.Event()
+        self._threads = []
+
+    def _in_zone(self, name):
+        return any(name == zone or name.endswith('.' + zone) for zone in self.zones)
+
+    def answer(self, data, transport):
+        """Build the reply for one raw query, or None to stay silent."""
+        try:
+            query = parse_message(data)
+        except Malformed:
+            if len(data) < 12:
+                return None
+            qid, flags = struct.unpack_from('!HH', data)
+            if flags & _QR:
+                return None
+            return struct.pack('!6H', qid, _QR | (flags & _RD) | RCODES['FORMERR'], 0, 0, 0, 0)
+        if query.flags & _QR:
+            return None
+        flags = _QR | _AA | (query.flags & _RD)
+        opcode = (query.flags >> 11) & 0xF
+        if opcode:
+            return struct.pack('!6H', query.id, flags | opcode << 11 | RCODES['NOTIMP'], 0, 0, 0, 0)
+        if query.question is None or query.answers:
+            return struct.pack('!6H', query.id, flags | RCODES['FORMERR'], 0, 0, 0, 0)
+        name, qtype, qclass = query.question
+        faults = self.faults.get(name, frozenset())
+        if 'drop' in faults or ('drop_udp' in faults and transport == 'udp'):
+            return None
+        if 'delay' in faults:
+            time.sleep(self.delay)
+        answers, records = (), self.records.get(name)
+        if qclass != CLASS_IN or not self._in_zone(name):
+            rcode, flags = RCODES['REFUSED'], flags & ~_AA
+        elif records is None:
+            rcode = RCODES['NXDOMAIN']
+        else:
+            rcode = RCODES['NOERROR']
+            answers = records.get(TYPE_NAMES.get(qtype), ())
+        if 'servfail' in faults:
+            rcode, answers = RCODES['SERVFAIL'], ()
+        if 'no_aa' in faults:
+            flags &= ~_AA
+        if 'ra' in faults:
+            flags |= _RA
+        qid = query.id ^ 0x5A5A if 'wrong_id' in faults else query.id
+        if 'wrong_question' in faults:
+            qtype = TYPES['AAAA'] if qtype == TYPES['A'] else TYPES['A']
+        question = encode_name(name) + struct.pack('!HH', qtype, qclass)
+        body = b''.join(struct.pack('!HHHIH', 0xC00C, qtype, CLASS_IN, 60, len(rdata)) + rdata
+                        for rdata in answers)
+        reply = struct.pack('!6H', qid, flags | rcode, 1, len(answers), 0, 0) + question + body
+        too_big = transport == 'udp' and len(reply) > UDP_LIMIT and 'oversize_udp' not in faults
+        if too_big or ('tc_tcp' in faults and transport == 'tcp'):
+            reply = struct.pack('!6H', qid, flags | _TC | rcode, 1, 0, 0, 0) + question
+        return reply
+
+    def __enter__(self):
+        for _ in range(20):
+            udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            try:
+                udp.bind((HOST, 0))
+                tcp.bind((HOST, udp.getsockname()[1]))
+                break
+            except OSError:
+                udp.close()
+                tcp.close()
+        else:
+            raise OSError('no free loopback port for the DNS fixture')
+        tcp.listen(8)
+        udp.settimeout(0.05)
+        tcp.settimeout(0.05)
+        self._udp, self._tcp, self.port = udp, tcp, udp.getsockname()[1]
+        self._threads = [threading.Thread(target=self._serve_udp, daemon=True),
+                         threading.Thread(target=self._serve_tcp, daemon=True)]
+        for thread in self._threads:
+            thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self._stop.set()
+        for thread in self._threads:
+            thread.join(5)
+        self._udp.close()
+        self._tcp.close()
+
+    def _serve_udp(self):
+        while not self._stop.is_set():
+            try:
+                data, peer = self._udp.recvfrom(UDP_LIMIT + 1)
+            except (TimeoutError, socket.timeout):
+                continue
+            except OSError:
+                return
+            if len(data) > UDP_LIMIT:
+                continue
+            self.queries['udp'] += 1
+            reply = self.answer(data, 'udp')
+            if reply is not None:
+                try:
+                    self._udp.sendto(reply, peer)
+                except OSError:
+                    pass
+
+    def _serve_tcp(self):
+        while not self._stop.is_set():
+            try:
+                conn, _ = self._tcp.accept()
+            except (TimeoutError, socket.timeout):
+                continue
+            except OSError:
+                return
+            with conn:
+                try:
+                    while not self._stop.is_set():
+                        size, = struct.unpack('!H', _recv_exact(conn, 2, time.monotonic() + 1.0))
+                        if not 12 <= size <= UDP_LIMIT:
+                            break
+                        data = _recv_exact(conn, size, time.monotonic() + 1.0)
+                        self.queries['tcp'] += 1
+                        reply = self.answer(data, 'tcp')
+                        if reply is not None:
+                            conn.sendall(struct.pack('!H', len(reply)) + reply)
+                except (OSError, Malformed):
+                    pass
+
+
+SELF_TEST_RECORDS = {
+    'a.lab.test': {'A': ['192.0.2.10']},
+    'v6.lab.test': {'AAAA': ['2001:db8::10']},
+    'dual.lab.invalid': {'A': ['198.51.100.7'], 'AAAA': ['2001:db8::7']},
+    # 40 AAAA records exceed 512 bytes: forces TC over UDP and a TCP retry.
+    'wide.lab.test': {'AAAA': [f'2001:db8::1:{index:x}' for index in range(1, 41)]},
+}
+SELF_TEST_CASES = {'version': 1, 'cases': [
+    {'name': 'a.lab.test', 'type': 'A', 'addresses': ['192.0.2.10']},
+    {'name': 'v6.lab.test', 'type': 'AAAA', 'addresses': ['2001:db8::10']},
+    {'name': 'dual.lab.invalid', 'type': 'A', 'addresses': ['198.51.100.7']},
+    {'name': 'dual.lab.invalid', 'type': 'AAAA', 'addresses': ['2001:db8::7']},
+    {'name': 'a.lab.test', 'type': 'AAAA', 'addresses': []},
+    {'name': 'missing.lab.test', 'type': 'A', 'rcode': 'NXDOMAIN'},
+    {'name': 'gone.lab.invalid', 'type': 'AAAA', 'rcode': 'NXDOMAIN'},
+    {'name': 'wide.lab.test', 'type': 'AAAA', 'addresses': SELF_TEST_RECORDS['wide.lab.test']['AAAA']},
+]}
+
+
+def self_test(rounds=1, transport='auto'):
+    """Short readiness check of this client against the in-process fixture."""
+    with LoopbackZone(SELF_TEST_RECORDS) as zone:
+        report = run_lab(f'{HOST}:{zone.port}', SELF_TEST_CASES, transport=transport,
+                         rounds=rounds, timeout=1.0, qps=QPS_RANGE[1])
+    report['mode'] = 'self_test'
+    if report['verdict'] == 'pass':
+        report['fixture_queries'] = dict(zone.queries)
+        if transport == 'auto' and report['summary']['tcp_fallbacks'] != rounds:
+            report.update(verdict='fail', reason='fallback_not_exercised')
+    return report
+
+
+# CLI ----------------------------------------------------------------------
+
+def _parser():
+    parser = argparse.ArgumentParser(
+        prog='python -m proxy_workbench.dns_lab',
+        description='Authoritative DNS checks against your own 127.0.0.1 stand. See docs/dns-lab.md.')
+    commands = parser.add_subparsers(dest='command', required=True)
+    run = commands.add_parser('run', help='query a stand at 127.0.0.1:PORT')
+    run.add_argument('--server', required=True, help='exactly 127.0.0.1:PORT')
+    run.add_argument('--cases', required=True, help='v1 JSON cases file, or - for stdin')
+    run.add_argument('--transport', choices=TRANSPORTS, default='auto')
+    run.add_argument('--rounds', type=int, default=1)
+    run.add_argument('--timeout', type=float, default=1.0)
+    run.add_argument('--qps', type=float, default=20.0)
+    check = commands.add_parser('self-test', help='run against the built-in loopback fixture')
+    check.add_argument('--rounds', type=int, default=1)
+    check.add_argument('--transport', choices=TRANSPORTS, default='auto')
+    return parser
+
+
+def main(argv=None):
+    args = _parser().parse_args(argv)
+    if args.command == 'self-test':
+        report = self_test(args.rounds, args.transport) if 1 <= args.rounds <= MAX_ROUNDS \
+            else _invalid('invalid_rounds')
+    else:
+        try:
+            parse_server(args.server)
+            if args.cases == '-':
+                raw = sys.stdin.buffer.read(MAX_INPUT_BYTES + 1)
+            else:
+                with open(args.cases, 'rb') as stream:
+                    raw = stream.read(MAX_INPUT_BYTES + 1)
+        except LabInputError as error:
+            report = _invalid(error.code)
+        except OSError:
+            report = _invalid('cases_unreadable')
+        else:
+            try:
+                report = run_lab(args.server, load_cases_json(raw), transport=args.transport,
+                                 rounds=args.rounds, timeout=args.timeout, qps=args.qps)
+            except LabInputError as error:
+                report = _invalid(error.code, error.index)
+    print(json.dumps(report, sort_keys=True))
+    return EXIT_CODES[report['verdict']]
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
