@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import sqlite3
+from types import SimpleNamespace
 
 from . import jobrunner, overlap
 
@@ -105,8 +106,34 @@ class RunStream:
     def save_collection(self, counters):
         self._save('collection', counters)
 
+    def _feeds_settled(self):
+        """Every current feed is already in the saved resume cursor.
+
+        A pause during the last checks can follow a finished collection that
+        was not sealed yet. A spent balance then refuses nothing and must not
+        be reported as a budget stop. A changed plan or rule needs a new read.
+        """
+        from . import proxytool
+        feeds = self.sources.get('completed_feeds')
+        if self.runner.collect is not None or not isinstance(feeds, list) or not feeds:
+            return False
+        try:
+            plans = proxytool.resolve_collect_sources(SimpleNamespace(data=self.runner.data, sources=None,
+                                                                      no_sources=False))
+            denylist = proxytool.load_local_denylist(self.runner.data)
+            if getattr(denylist, 'error', None):
+                return False
+            digests = {proxytool._feed_digest(plan, denylist)
+                       for _, _, plan in proxytool._collection_specs(plans, None)}
+        except Exception:  # noqa: BLE001 - the normal path reports the problem
+            return False
+        return bool(digests) and digests <= {v for v in feeds if isinstance(v, str)}
+
     async def collect(self, batches):
         if self.sealed:
+            return self.sources
+        if ((jobrunner._budget_spent(self.collect_limits) or self.collect_limits.get('max_items') == 0)
+                and self._feeds_settled()):
             return self.sources
         self.sources = await self.runner._collect_into(
             self.workbench, self.job, self.store, {}, self.collect_limits, self.sources, self.started,
