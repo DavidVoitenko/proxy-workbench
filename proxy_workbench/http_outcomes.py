@@ -17,6 +17,19 @@ ATTEMPT_FILTERS = {
 QUICK_FILTERS = ('', 'clean', 'speed', 'http', *ATTEMPT_FILTERS)
 
 
+def _conflicting_statuses(sample):
+    """A legacy attempt may carry several independent copies of its HTTP code."""
+    codes = {sample[key] for key in ('status', 'proxy_status') if type(sample.get(key)) is int}
+    for key in ('error', 'error_code', 'code'):
+        marker = sample.get(key)
+        if marker == 'RATE_LIMITED':
+            codes.add(429)
+        elif isinstance(marker, str) and len(marker) == 8 and marker.startswith('HTTP_'):
+            if marker[5:].isascii() and marker[5:].isdigit():
+                codes.add(int(marker[5:]))
+    return len(codes) > 1
+
+
 def _saved_outcome(sample):
     """Recover a missing outcome from stored evidence, never from free text."""
     from . import diagnostics
@@ -31,6 +44,8 @@ def _saved_outcome(sample):
     status = sample.get('status')
     if error == 'HASH_MISMATCH' or sample.get('reference') == 'mismatch':
         return 'hash_mismatch'
+    if _conflicting_statuses(sample):
+        return 'other'
     if sample.get('proxy_status') is not None:
         return 'proxy_auth' if sample['proxy_status'] == 407 else 'proxy_rejected'
     if error in (None, '', 'HTTP_4XX', 'HTTP_5XX') and sample.get('ok') is False and type(status) is int:
@@ -78,9 +93,24 @@ def matches(row, quick):
 class _VerificationForm(HTMLParser):
     """Match explicit form identifiers, never mentions in text, scripts or comments."""
     found = False
+    template_depth = 0
+    text_element = None
+
+    def handle_endtag(self, tag):
+        if self.text_element == tag:
+            self.text_element = None
+        elif not self.text_element and tag == 'template' and self.template_depth:
+            self.template_depth -= 1
 
     def handle_starttag(self, tag, attrs):
-        if tag != 'form':
+        # Older Python HTMLParser versions also emit tags inside text controls.
+        if self.text_element:
+            return
+        if tag in ('textarea', 'title'):
+            self.text_element = tag
+        if tag == 'template':
+            self.template_depth += 1
+        if tag != 'form' or self.template_depth:
             return
         for key, value in attrs:
             if key not in ('id', 'name', 'class', 'action') or not value:
