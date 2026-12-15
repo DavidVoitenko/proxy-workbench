@@ -7,6 +7,7 @@ python -m proxy_workbench.check_explanation check.json
 python -m proxy_workbench.check_explanation check.json --json
 python -m proxy_workbench.check_explanation check.json --attempt 2 --lang ru
 python -m proxy_workbench.check_explanation - < check.json
+python -m proxy_workbench.check_explanation before.json --compare after.json
 ```
 
 `--lang ru|en` selects the language. Without it, `PROXY_WORKBENCH_LANG` and then the system language decide, as in other commands. Exit status 0 means the report was explained. Exit status 2 means the file is unreadable, not UTF-8 JSON, larger than 8 MiB or not a single-check report. In text mode the fixed error message goes to standard error. With `--json`, standard output holds `{"error": "<code>", "message": ...}`.
@@ -71,3 +72,29 @@ The output contains only fixed codes, numbers and translated sentences. It keeps
 `schema` is `proxy-workbench/check-explanation` with `version` 1. The top level has `verdict`, `owner`, `kind`, `code`, `title`, `reason`, `action`, `decisive_attempt`, `attempts_total`, `attempts_passed`, `attempts_shown`, `attempts` and `network_used` (always false). Each attempt has `index`, `target`, `attempt`, `target_scheme`, `result`, `verdict`, `owner`, `code`, `status`, `proxy_status`, `total_ms`, `bytes` and `stages`. At most 32 attempts are listed. Pick another one with `--attempt N`.
 
 From Python, call `check_explanation.explain(report, lang='en')` with a decoded report and `check_explanation.render(result)` for the text.
+
+## Comparing two saved checks
+
+`--compare PATH` compares the report with a second saved report of an accepted format. The first file is "first" (`before`), the `--compare` file is "second" (`after`). Both go through the same rules and the same privacy filter as a single walkthrough. Nothing is measured again, nothing is written, and no new fields are read. One of the two paths may be `-` for stdin. Without `--compare` the command and its output are unchanged.
+
+The comparison shows:
+
+* both verdicts, codes and reasons, and whether the verdict changed;
+* the change of the plan duration (`duration_delta_ms`), when both reports have it;
+* attempt pairs. Attempts are paired by target and attempt number; plan targets are paired by position. For each pair, every stage shows its status in both checks, `elapsed_*_ms` and `duration_*_ms` in both checks and their differences. Differences are `null` when a side has no measurement;
+* `first_divergence`: the first pair and stage whose status differs;
+* `incomplete_reasons`: undetermined failed attempts grouped by cause, with counts in the first and second check and the fixed reason sentence;
+* `comparable` and `mismatches`: where the comparison stops being like for like.
+
+| `where` | Meaning |
+| --- | --- |
+| `source_format` | a result row is compared with a plan outcome |
+| `proxy_scheme` | the proxy schemes differ |
+| `mode` | the check modes differ |
+| `targets` | the numbers of targets differ |
+| `target_scheme` | the pair targets a different scheme (`pair` is set) |
+| `attempt_missing` | the attempt exists in only one check (`pair` is set) |
+
+The comparison does not contain `action` texts and does not suggest what to do. `--attempt N` selects pair N. At most 32 pairs are listed. The JSON has `schema` `proxy-workbench/check-comparison` with `version` 1. When an input is rejected, the JSON error also has `input`: `report` or `compare`. Passing `-` twice returns `stdin_twice`.
+
+From Python, call `check_explanation.compare(first, second, lang='en')` and `check_explanation.render_comparison(result)`.

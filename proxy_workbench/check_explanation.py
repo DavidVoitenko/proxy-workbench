@@ -21,10 +21,13 @@ only the proxy scheme and the target scheme are derived from them.
 Integration interface:
     explain(report, *, lang=None, attempt=None) -> dict   # JSON-safe, schema below
     render(explanation, lang=None) -> str                 # plain text for a terminal
+    compare(before, after, *, lang=None, attempt=None) -> dict  # two saved checks, same rules
+    render_comparison(comparison, lang=None) -> str
     load_report(path) -> dict                             # raises ReportFormatError
     main(argv=None) -> int                                # 0 explained, 2 bad input
 CLI: python -m proxy_workbench.check_explanation REPORT.json [--json] [--lang ru|en] [--attempt N]
-     REPORT may be ``-`` for stdin.
+                                                 [--compare SECOND.json]
+     One of REPORT and SECOND may be ``-`` for stdin.
 """
 from __future__ import annotations
 
@@ -485,6 +488,12 @@ def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0):
     return reason, (_t(*owners[owner], lang) if owner else None), _t(*verdicts[verdict], lang)
 
 
+def _all_attempts(report, source, known):
+    if source == 'plan_outcome':
+        return _plan_attempts(report, known)
+    return _row_attempts(report, known)
+
+
 def explain(report, *, lang=None, attempt=None):
     """Explain one saved check. ``attempt`` (1-based) narrows the walkthrough."""
     if not isinstance(report, Mapping):
@@ -492,15 +501,14 @@ def explain(report, *, lang=None, attempt=None):
     report = dict(report)
     source = _detect(report)
     known = _known_codes()
+    attempts = _all_attempts(report, source, known)
     if source == 'plan_outcome':
-        attempts = _plan_attempts(report, known)
         working = report.get('ok') is True
         row_code = _safe_code(report.get('code'), known)
         proxy_scheme = _scheme(report.get('endpoint'), _PROXY_SCHEMES)
         checked = _timestamp(report.get('finished_at'))
         duration = _ms(report.get('duration_ms'))
     else:
-        attempts = _row_attempts(report, known)
         if isinstance(report.get('is_working'), bool):
             working = report['is_working']
         else:
@@ -646,6 +654,251 @@ def render(explanation, lang=None):
     return '\n'.join(lines)
 
 
+# --- comparison of two saved checks ------------------------------------------
+
+COMPARE_SCHEMA = 'proxy-workbench/check-comparison'
+# Places where two checks stop being comparable. Fixed tokens only.
+MISMATCHES = ('source_format', 'proxy_scheme', 'mode', 'targets', 'target_scheme', 'attempt_missing')
+_SUMMARY_KEYS = ('source_format', 'proxy_scheme', 'checked_at', 'duration_ms', 'mode', 'evidence', 'verdict',
+                 'verdict_text', 'kind', 'owner', 'code', 'reason', 'attempts_total', 'attempts_passed')
+
+
+def _delta(before, after):
+    return round(after - before, 2) if before is not None and after is not None else None
+
+
+def _targets_count(report, source):
+    items = report.get('targets' if source == 'plan_outcome' else 'probe_targets')
+    return len(items) if isinstance(items, list) else 0
+
+
+def _keyed(attempts):
+    """Pair attempts by (target, attempt number); fall back to the position."""
+    keyed = {}
+    for item in attempts:
+        key = (item['target'], item['attempt']) if item['target'] is not None else ('n', item['index'])
+        if key in keyed:
+            key = ('n', item['index'])
+        keyed[key] = item
+    return keyed
+
+
+def _pair(number, before, after):
+    side = before or after
+    entry = {'pair': number, 'target': side['target'], 'attempt': side['attempt'],
+             'before_index': before['index'] if before else None,
+             'after_index': after['index'] if after else None}
+    for key in ('target_scheme', 'result', 'kind', 'verdict', 'owner', 'code', 'status', 'proxy_status',
+                'total_ms'):
+        entry[f'{key}_before'] = before[key] if before else None
+        entry[f'{key}_after'] = after[key] if after else None
+    entry['total_delta_ms'] = _delta(entry['total_ms_before'], entry['total_ms_after'])
+    if before is None or after is None:
+        entry['comparable'], entry['mismatch'] = False, 'attempt_missing'
+    elif before['target_scheme'] != after['target_scheme']:
+        entry['comparable'], entry['mismatch'] = False, 'target_scheme'
+    else:
+        entry['comparable'], entry['mismatch'] = True, None
+    stages, first = [], None
+    for index, name in enumerate(STAGES):
+        old = before['stages'][index] if before else None
+        new = after['stages'][index] if after else None
+        stage = {'stage': name, 'before': old['status'] if old else None, 'after': new['status'] if new else None}
+        for key in ('elapsed_ms', 'duration_ms'):
+            stage[f'{key[:-3]}_before_ms'] = old[key] if old else None
+            stage[f'{key[:-3]}_after_ms'] = new[key] if new else None
+        stage['elapsed_delta_ms'] = _delta(stage['elapsed_before_ms'], stage['elapsed_after_ms'])
+        stage['duration_delta_ms'] = _delta(stage['duration_before_ms'], stage['duration_after_ms'])
+        stage['changed'] = stage['before'] != stage['after']
+        if stage['changed'] and first is None:
+            first = name
+        stages.append(stage)
+    entry['stages'], entry['first_changed_stage'] = stages, first
+    entry['changed'] = (first is not None or entry['result_before'] != entry['result_after']
+                        or entry['kind_before'] != entry['kind_after'] or entry['code_before'] != entry['code_after'])
+    return entry
+
+
+def _incomplete(before, after, lang):
+    """Undetermined attempts grouped by cause: the reasons a check stayed incomplete."""
+    counts = {}
+    for slot, attempts in ((0, before), (1, after)):
+        for item in attempts:
+            if item['result'] == 'failed' and item['verdict'] == 'undetermined':
+                counts.setdefault(item['kind'], [0, 0])[slot] += 1
+    return [{'kind': kind, 'before': pair[0], 'after': pair[1], 'reason': _text(kind, None, 'undetermined', lang)[0]}
+            for kind, pair in counts.items()]
+
+
+def compare(before, after, *, lang=None, attempt=None):
+    """Compare two saved checks in the order given. ``attempt`` (1-based) narrows to one pair."""
+    for report in (before, after):
+        if not isinstance(report, Mapping):
+            raise ReportFormatError('unsupported_format')
+    before, after = dict(before), dict(after)
+    known = _known_codes()
+    sides, full = [], []
+    for report in (before, after):
+        body = explain(report, lang=lang)
+        source = body['source_format']
+        summary = {key: body[key] for key in _SUMMARY_KEYS}
+        summary['incomplete'] = body['verdict'] == 'undetermined'
+        summary['targets'] = _targets_count(report, source)
+        sides.append(summary)
+        full.append(_all_attempts(report, source, known))
+    mismatches = [{'where': key, 'pair': None, 'before': sides[0][key], 'after': sides[1][key]}
+                  for key in ('source_format', 'proxy_scheme', 'mode', 'targets') if sides[0][key] != sides[1][key]]
+    old, new = _keyed(full[0]), _keyed(full[1])
+    keys = list(old) + [key for key in new if key not in old]
+    pairs = [_pair(number, old.get(key), new.get(key)) for number, key in enumerate(keys, 1)]
+    for item in pairs:
+        if item['mismatch']:
+            mismatches.append({'where': item['mismatch'], 'pair': item['pair'],
+                               'before': item['target_scheme_before'] if item['mismatch'] == 'target_scheme'
+                               else item['before_index'],
+                               'after': item['target_scheme_after'] if item['mismatch'] == 'target_scheme'
+                               else item['after_index']})
+    first = next(({'pair': item['pair'], 'stage': item['first_changed_stage']}
+                  for item in pairs if item['first_changed_stage']), None)
+    if attempt is not None:
+        if type(attempt) is not int or not 1 <= attempt <= len(pairs):
+            raise ReportFormatError('attempt_out_of_range')
+        shown = [pairs[attempt - 1]]
+    else:
+        shown = pairs[:MAX_ATTEMPTS_SHOWN]
+    return {
+        'schema': COMPARE_SCHEMA, 'version': VERSION, 'lang': lang or i18n.LANG, 'network_used': False,
+        'before': sides[0], 'after': sides[1],
+        'verdict_changed': sides[0]['verdict'] != sides[1]['verdict'],
+        'duration_delta_ms': _delta(sides[0]['duration_ms'], sides[1]['duration_ms']),
+        'comparable': not mismatches, 'mismatches': mismatches, 'first_divergence': first,
+        'incomplete_reasons': _incomplete(full[0], full[1], lang),
+        'pairs_total': len(pairs), 'pairs_changed': sum(item['changed'] for item in pairs),
+        'pairs_shown': len(shown), 'pairs': shown,
+    }
+
+
+_MISMATCH_NAMES = {
+    'source_format': ('разный формат отчёта', 'different report formats'),
+    'proxy_scheme': ('разная схема прокси', 'different proxy schemes'),
+    'mode': ('разный режим проверки', 'different check modes'),
+    'targets': ('разное число целей', 'different numbers of targets'),
+    'target_scheme': ('разная схема цели', 'different target schemes'),
+    'attempt_missing': ('попытка есть только в одной проверке', 'the attempt exists in only one check'),
+}
+
+
+def _ms_text(value, lang, signed=False):
+    if value is None:
+        return '—'
+    text = f'{value:+g}' if signed else f'{value:g}'
+    return _t(f'{text} мс', f'{text} ms', lang)
+
+
+def _change(before, after, names, lang):
+    def name(value):
+        return _t(*names[value], lang) if value in names else ('—' if value is None else str(value))
+    return name(before) if before == after else f'{name(before)} → {name(after)}'
+
+
+def _side_line(label, side, lang):
+    parts = [label]
+    if side['checked_at']:
+        parts.append(_t(f'проверено {side["checked_at"]}', f'checked {side["checked_at"]}', lang))
+    verdict = _t(f'итог {side["verdict_text"]}', f'result {side["verdict_text"]}', lang)
+    if side['code']:
+        verdict += f' [{side["code"]}]'
+    parts.append(verdict)
+    parts.append(_t(f'попыток {side["attempts_total"]}, успешных {side["attempts_passed"]}',
+                    f'attempts {side["attempts_total"]}, passed {side["attempts_passed"]}', lang))
+    if side['duration_ms'] is not None:
+        parts.append(_t(f'длительность {side["duration_ms"]:g} мс', f'duration {side["duration_ms"]:g} ms', lang))
+    return ' · '.join(parts)
+
+
+def render_comparison(comparison, lang=None):
+    lang = lang or comparison.get('lang')
+    c = comparison
+    before, after = c['before'], c['after']
+    lines = [_t('Сравнение двух сохранённых проверок (сеть не используется)',
+                'Comparison of two saved checks (no network used)', lang),
+             _side_line(_t('Первая', 'First', lang), before, lang),
+             _side_line(_t('Вторая', 'Second', lang), after, lang)]
+    if c['verdict_changed']:
+        lines.append(_t(f'Итог изменился: {before["verdict_text"]} → {after["verdict_text"]}',
+                        f'Result changed: {before["verdict_text"]} → {after["verdict_text"]}', lang))
+    else:
+        lines.append(_t(f'Итог не изменился: {after["verdict_text"]}',
+                        f'Result unchanged: {after["verdict_text"]}', lang))
+    lines.append(_t('Почему (первая): ', 'Why (first): ', lang) + before['reason'])
+    lines.append(_t('Почему (вторая): ', 'Why (second): ', lang) + after['reason'])
+    if c['duration_delta_ms'] is not None:
+        lines.append(_t('Изменение длительности: ', 'Duration change: ', lang)
+                     + _ms_text(c['duration_delta_ms'], lang, signed=True))
+    if c['comparable']:
+        lines.append(_t('Сопоставимость: полная', 'Comparability: full', lang))
+    else:
+        lines.append(_t('Сопоставимость нарушена:', 'Comparability broken:', lang))
+        for item in c['mismatches']:
+            where = _t(f'пара {item["pair"]}: ', f'pair {item["pair"]}: ', lang) if item['pair'] else ''
+            values = ''
+            if item['where'] != 'attempt_missing':
+                values = f' ({_change(item["before"], item["after"], {}, lang)})'
+            lines.append(f'  - {where}{_t(*_MISMATCH_NAMES[item["where"]], lang)}{values}')
+    if c['first_divergence']:
+        first = c['first_divergence']
+        stage = _t(*_STAGE_NAMES[first['stage']], lang)
+        lines.append(_t(f'Первое расхождение: пара {first["pair"]}, этап «{stage}»',
+                        f'First divergence: pair {first["pair"]}, stage "{stage}"', lang))
+    if c['incomplete_reasons']:
+        lines.append(_t('Причины неполной проверки (попыток: первая → вторая):',
+                        'Reasons the check was incomplete (attempts: first → second):', lang))
+        for item in c['incomplete_reasons']:
+            lines.append(f'  - {item["before"]} → {item["after"]}: {item["reason"]}')
+    lines.append(_t(f'Пары попыток: {c["pairs_total"]}, изменились {c["pairs_changed"]}',
+                    f'Attempt pairs: {c["pairs_total"]}, changed {c["pairs_changed"]}', lang))
+    results = {'passed': ('успешно', 'passed'), 'failed': ('не пройдена', 'failed')}
+    for item in c['pairs']:
+        head = _t(f'Пара {item["pair"]}', f'Pair {item["pair"]}', lang)
+        if item['target'] is not None:
+            head += _t(f' · цель {item["target"] + 1}', f' · target {item["target"] + 1}', lang)
+        if item['attempt'] is not None:
+            head += _t(f' · попытка {item["attempt"]}', f' · attempt {item["attempt"]}', lang)
+        scheme = _change(item['target_scheme_before'], item['target_scheme_after'], {}, lang)
+        if scheme != '—':
+            head += f' ({scheme})'
+        head += ' · ' + _change(item['result_before'], item['result_after'], results, lang)
+        codes = _change(item['code_before'], item['code_after'], {}, lang)
+        if codes != '—':
+            head += f' [{codes}]'
+        if item['total_ms_before'] is not None or item['total_ms_after'] is not None:
+            head += (f' · {_ms_text(item["total_ms_before"], lang)} → {_ms_text(item["total_ms_after"], lang)}')
+            if item['total_delta_ms'] is not None:
+                head += f' ({_ms_text(item["total_delta_ms"], lang, signed=True)})'
+        if not item['comparable']:
+            head += _t(' · несопоставима', ' · not comparable', lang)
+        lines.append(head)
+        for number, stage in enumerate(item['stages'], 1):
+            text = (f'  {number}. {_t(*_STAGE_NAMES[stage["stage"]], lang)}: '
+                    f'{_change(stage["before"], stage["after"], _STATE_NAMES, lang)}')
+            timing = []
+            for key, ru, en in (('elapsed', 'к ', 'at '), ('duration', '', '')):
+                old, new = stage[f'{key}_before_ms'], stage[f'{key}_after_ms']
+                if old is None and new is None:
+                    continue
+                part = _t(ru, en, lang) + f'{_ms_text(old, lang)} → {_ms_text(new, lang)}'
+                if stage[f'{key}_delta_ms'] is not None:
+                    part += f', {_ms_text(stage[f"{key}_delta_ms"], lang, signed=True)}'
+                timing.append(part)
+            if timing:
+                text += f' ({"; ".join(timing)})'
+            lines.append(text)
+    if c['pairs_shown'] < c['pairs_total']:
+        lines.append(_t(f'Показаны первые {c["pairs_shown"]}; выберите пару через --attempt N.',
+                        f'First {c["pairs_shown"]} shown; pick a pair with --attempt N.', lang))
+    return '\n'.join(lines)
+
+
 _ERRORS = {
     'unreadable': ('Не удалось прочитать файл отчёта.', 'Could not read the report file.'),
     'too_large': ('Файл отчёта больше 8 МиБ.', 'The report file is larger than 8 MiB.'),
@@ -662,6 +915,8 @@ _ERRORS = {
                        'Each target must be an object with a boolean ok field.'),
     'invalid_verdict': ('Поле ok должно быть логическим.', 'The ok field must be a boolean.'),
     'attempt_out_of_range': ('Такой попытки нет в отчёте.', 'The report has no such attempt.'),
+    'stdin_twice': ('Стандартный ввод можно указать только для одного отчёта.',
+                    'Standard input can be used for only one report.'),
 }
 
 
@@ -679,22 +934,42 @@ def main(argv=None):
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--lang', choices=('ru', 'en'))
     parser.add_argument('--attempt', type=int)
+    parser.add_argument('--compare', metavar='PATH',
+                        help=_t('второй сохранённый отчёт того же формата для сравнения',
+                                'a second saved report of the same format to compare with', None))
     args = parser.parse_args(argv)
     lang = args.lang or i18n.LANG
+    schema, failed_input = (COMPARE_SCHEMA if args.compare is not None else SCHEMA), 'report'
     try:
-        explanation = explain(load_report(args.report), lang=lang, attempt=args.attempt)
+        if args.compare == '-' and args.report == '-':
+            failed_input = 'compare'
+            raise ReportFormatError('stdin_twice')
+        first = load_report(args.report)
+        if args.compare is None:
+            result = explain(first, lang=lang, attempt=args.attempt)
+        else:
+            failed_input = 'compare'
+            second = load_report(args.compare)
+            failed_input = None
+            result = compare(first, second, lang=lang, attempt=args.attempt)
     except ReportFormatError as exc:
         message = error_message(exc.code, lang)
+        if failed_input == 'compare':
+            message = _t('Второй отчёт (--compare): ', 'Second report (--compare): ', lang) + message
         if args.json:
-            print(json.dumps({'schema': SCHEMA, 'version': VERSION, 'error': exc.code, 'message': message},
-                             ensure_ascii=False))
+            body = {'schema': schema, 'version': VERSION, 'error': exc.code, 'message': message}
+            if args.compare is not None and failed_input:
+                body['input'] = failed_input
+            print(json.dumps(body, ensure_ascii=False))
         else:
             print(message, file=sys.stderr)
         return 2
     if args.json:
-        print(json.dumps(explanation, ensure_ascii=False, indent=2))
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    elif args.compare is None:
+        print(render(result, lang))
     else:
-        print(render(explanation, lang))
+        print(render_comparison(result, lang))
     return 0
 
 
