@@ -1,7 +1,7 @@
 # Export approved exits to a personal device
 
-This local Python module prepares a private sing-box JSON fragment or a UTF-8
-list of proxy URIs. It writes no files and starts no process, listener or
+This local Python module prepares a private sing-box JSON fragment, Clash profile or
+a list of personal proxy URIs in UTF-8 or Base64. It writes no files and starts no process, listener or
 subscription. The target device needs its own client configuration.
 
 ## Approval and integration
@@ -41,6 +41,12 @@ device or explicitly opt in and confirm the plaintext export. Pass the two
 separate boolean decisions as `include_credentials` and `confirm` to the
 chosen renderer. Only two true values include credentials. Percent encoding
 in a URI is reversible. Protect a file containing these bytes like a password.
+
+## Additional device formats
+
+`render_clash` produces JSON compatible with YAML. The document has a manual selector, local-only access, an explicit UDP refusal and no external controller or listener. A sandboxed external core accepted four synthetic variants on macOS. This tests syntax only.
+
+`render_base64` encodes the output of `render_links`. It protects no secrets. The same two credential confirmations apply to all four formats. A file without credentials cannot authenticate by itself if the provider requires a password.
 
 ## Formats and compatibility
 

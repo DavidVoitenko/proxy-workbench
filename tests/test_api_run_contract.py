@@ -67,6 +67,17 @@ class RunContract(unittest.TestCase):
         self.assertEqual(len(self.case.store.jobs()), 1)
         self.assertEqual((self.case.reads, self.case.checks), ([], []))
 
+    def test_sequential_run_timings_include_collection_once_and_preserve_legacy_check_time(self):
+        case = self.case
+        job_id = self.submit('timing').json()['job_id']
+        case.store.start(job_id)
+        case.store.save_checkpoint(job_id, 'collection', dict(seconds=1.5,queue_ready=True), emit=False)
+        case.store.save_checkpoint(job_id, 'execution', dict(
+            time_to_first_pass_s=0, time_to_n_s=.5, seconds=.5, queue_seq=case.store.last_seq(job_id)), emit=False)
+        view = get(case.api, '/v1/jobs/'+job_id, key=ADMIN.key_id,query='progress=true').json()
+        self.assertEqual((view['time_to_first_pass_s'],view['time_to_n_s']), (0,.5))
+        self.assertEqual((view['run_time_to_first_pass_s'],view['run_time_to_n_s']), (1.5,2))
+
     def test_live_progress_keeps_costs_separate_and_reports_the_shared_deadline_once(self):
         case = self.case
         add_candidate(case.conn, fixture.A, collection_id=case.group)
@@ -91,6 +102,7 @@ class RunContract(unittest.TestCase):
                 case.store.finish_scan_batch(job_id, [(queue[0].item_id, 'done', 'sample', None)])
             case.store.save_checkpoint(job_id, 'execution', dict(
                 requests=4, bytes=28, checked=1, passed=1, seconds=5, queue_seq=case.store.last_seq(job_id),
+                time_to_first_pass_s=2.5, time_to_n_s=4.5,
                 budget_remaining=dict(requests=4, seconds=10)), emit=False)
             live = get(case.api, path, key=ADMIN.key_id, query='progress=true').json()
             self.assertIs(live['check_as_collected'], True)
@@ -100,6 +112,7 @@ class RunContract(unittest.TestCase):
             self.assertEqual((live['requests'], live['bytes'], live['checked']), (4, 28, 1))
             self.assertEqual(live['collect']['budget_remaining'], {'requests': 1})
             self.assertEqual(live['budget_remaining'], {'requests': 4, 'seconds': 10})
+            self.assertEqual((live['run_time_to_first_pass_s'],live['run_time_to_n_s']), (2.5,4.5))
             self.assertNotIn('private-digest', json.dumps(live))
         case.store.finish(job_id)
         retry = case.post(path + '/retry', 'retry')

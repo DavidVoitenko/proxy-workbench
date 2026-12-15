@@ -86,7 +86,8 @@
     }
     const selected = new Map(), trust = checkbox(title('allow')), include = checkbox(uiLabel('personal.includePasswords'));
     const output = node('select'), count = hint(''), controls = node('div');
-    output.append(new Option('sing-box JSON', 'sing-box'), new Option(title('links'), 'links'));
+    output.append(new Option('sing-box JSON', 'sing-box'), new Option('Clash YAML', 'clash'),
+      new Option(title('links'), 'links'), new Option(title('links') + ' · Base64', 'base64'));
     const check = button(title('check'), () => submit('check'));
     const download = button(title('download'), () => submit('export'));
     const issue = button(title('issue'), () => submit('issue'));

@@ -153,6 +153,11 @@ def main(command):
         private = client.post('/api/personal/list', json={})
         private.raise_for_status()
         assert private.json()['items'] == [], 'new session should have an empty private list'
+        if os.name == 'posix':
+            gallery = subprocess.run([*command, 'profile-gallery', 'check', '--json'],
+                                     capture_output=True, timeout=120, env=env)
+            assert gallery.returncode == 0 and len(json.loads(gallery.stdout)['ok']) >= 4, (
+                'the installed command must validate the bundled QA gallery')
         # Native SQLite and AEAD must both be present in the installed app.
         # This data directory is private to the disposable test process.
         phrase = secrets.token_urlsafe(24)

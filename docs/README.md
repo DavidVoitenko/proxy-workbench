@@ -24,17 +24,29 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Review the development lists | [53 требования и 11 идей](roadmap.ru.md) · [34 дополнительных предложения](roadmap-2.ru.md) |
 | Check your own accounts | [Import](personal-import.md) · [Private history](personal-history.md) · [Result stability](result-stability.md) · [Schedules](personal-schedule.md) · [Export templates](export-templates.md) |
 | Compare providers | [Equal samples](provider-report.md) · [Report](provider-comparison.md) · [Network overlap](network-overlap.md) · [Local network types](network-facts.md) |
-| Connect a client to a group | [Group ports](group-ports.md) · [Destination rules](route-policy.md) · [Traffic limits](traffic-budget.md) · [Launch one program](launch-local.md) |
+| Connect a client to a group | [Group ports](group-ports.md) · [Destination rules](route-policy.md) · [Group plans](group-plan.md) · [Traffic limits](traffic-budget.md) · [Launch one program](launch-local.md) |
 | Recover after a restart | [Installation check](doctor.md) · [Port conflicts](port-diagnostics.md) · [Gateway recovery](gateway-recovery.md) · [Windows and Linux tray](platform-tray.md) · [Eco mode](eco.md) |
-| Diagnose a check | [Response integrity](integrity.md) · [Speed deadlines](speed-test.md) · [Error messages](error-messages.md) |
+| Diagnose a check | [Response integrity](integrity.md) · [Speed deadlines](speed-test.md) · [Error messages](error-messages.md) · [Explain a saved check](check-explanation.md) · [Profile gallery](profile-gallery.md) |
 | Test your own service | [Regional QA](regional-qa.md) · [Saved HAR reports](redirect-report.md) · [Network lab](network-lab.md) |
 | Integrate a local tool | [Read-only MCP](mcp-status.md) · [Export events](export-events.md) · [n8n](n8n.md) · [Pool alerts](pool-alerts.md) · [System proxy preview](system-proxy.md) |
 | Move lists and settings | [Scrapoxy migration](migration-from-scrapoxy.md) · [Settings transfer](settings-transfer.md) · [Source format](source-bundle.md) · [Suggest a source](source-proposal.md) · [Assess a saved list](source-assessment.md) |
 | Check distribution files | [Download warnings](download-warnings.md) · [Update preflight](update-preflight.md) · [Package managers](package-managers.md) |
 
+## VPN preview and offline tools
+
+| Task | Guide |
+| --- | --- |
+| Check a personal profile | [Настройка VPN](vpn-preview.ru.md) · [98 новых предложений](vpn-roadmap.ru.md) · [Trust and preflight](vpn-foundation.md) · [Fresh personal exits](vpn-personal.md) |
+| Verify the separate core | [Installation and rollback](vpn-distribution.md) · [Offline kit](offline-kit.md) · [Readiness checks](vpn-readiness.md) · [Local controller](vpn-controller.md) · [Helper command gate](vpn-helper.md) |
+| Use a profile on your own client | [Device exports](vpn-devices.md) · [Local subscriptions](vpn-subscription.md) · [Revocation](vpn-grants.md) |
+| Validate a plan | [Destination policies](vpn-policy.md) · [Leak evidence](vpn-leaks.md) · [Blocklists](domain-blocklist.md) · [DNS lab](dns-lab.md) · [Route conflicts](vpn-conflicts.md) |
+| Manage a provider account | [Check queue limits](provider-limits.md) · [Purchase and cost audit](provider-audit.md) · [Exit stability](exit-audit.md) |
+| Work offline | [Corporate certificates](corporate-ca.md) · [Portable kit](portable.md) · [Shell completion](completion.md) |
+| Review saved measurements | [Research tables](research-report.md) · [Home dashboards](home-metrics.md) |
+
 ## Recover and measure
 
-[Resume the CLI](resume-collection.md) · [Resume an API job](api-checkpoints.md) · [Read API load test](api-soak.md)
+[Time to first result](run-overlap.md) · [Resume the CLI](resume-collection.md) · [Resume an API job](api-checkpoints.md) · [Read API load test](api-soak.md)
 
 ## Find a problem
 

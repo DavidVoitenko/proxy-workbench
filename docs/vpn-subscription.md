@@ -24,8 +24,7 @@ subs.status()                         # listening, port, closed, store, rate_lim
 subs.close()                          # stop and revoke this session's grants
 ```
 
-- `kind` is `'sing-box'` (the device JSON fragment) or `'links'` (one proxy
-  URI per line, not base64). Clash YAML is not served.
+- Choose `sing-box` for JSON, `clash` for a YAML-compatible JSON document, `links` for a UTF-8 URI list or `base64` for the encoded list. Base64 provides no confidentiality.
 - Every flag must be a real `bool`. Passwords are included only when both
   `include_credentials=True` and `confirm_credentials=True`. Otherwise the
   call fails with `confirmation_required`.
@@ -65,5 +64,4 @@ token.
 
 - Only clients on the same computer. Plain HTTP on loopback; a LAN listener
   with TLS is a separate step.
-- No `subscription-userinfo`, title or announce headers yet. The response
-  has `profile-update-interval: 1`.
+- The response includes `profile-update-interval: 1` and a static `profile-title`. Billing counters and announcements are omitted. Access can expire before a client refreshes. The server checks authorization on every read.

@@ -118,7 +118,7 @@ class SubscriptionTests(unittest.TestCase):
                       dict(include_credentials=None)):
             self.assertEqual(self.code(self.subs.issue, request, kind='links', ttl=3600, confirm=True, **flags),
                              'confirmation_required')
-        for kind in ('clash', 'LINKS', None, b'links'):
+        for kind in ('clash-extra', 'LINKS', None, b'links'):
             self.assertEqual(self.code(self.subs.issue, request, kind=kind, ttl=3600, confirm=True), 'invalid_kind')
         self.assertFalse((self.home / 'vpn-grants').exists())
         self.assertFalse(self.subs.status()['listening'])
@@ -132,6 +132,27 @@ class SubscriptionTests(unittest.TestCase):
         status = self.subs.status()
         self.assertFalse(status['listening'])
         self.assertEqual(vpn_grants.GrantStore(self.home).status()['grants'], [])
+
+    def test_clash_and_base64_follow_the_same_explicit_credential_policy(self):
+        import base64
+        for private in (False, True):
+            settings = dict(include_credentials=private, confirm_credentials=private)
+            for kind in ('clash', 'base64'):
+                issued = self.issue(kind=kind, **settings)
+                code, headers, body = self.request(issued['url'])
+                self.assertEqual(code,200)
+                self.assert_private_headers(headers)
+                self.assertEqual(headers['profile-title'],'Proxy Workbench')
+                if kind=='clash':
+                    data = json.loads(body)
+                    self.assertFalse(data['allow-lan'])
+                    self.assertFalse({'secret','external-controller','mixed-port','tun'} & data.keys())
+                    self.assertEqual(data['rules'],['NETWORK,UDP,REJECT','MATCH,Personal'])
+                    self.assertEqual(len(data['proxies']),len(self.items))
+                    self.assertEqual(any('password' in p for p in data['proxies']),private)
+                else:
+                    plain = self.issue(kind='links', **settings)
+                    self.assertEqual(base64.b64decode(body.strip(), validate=True), self.request(plain['url'])[2])
 
     def test_issue_serves_the_approved_profile_on_loopback_only_without_credentials(self):
         answer = self.issue()

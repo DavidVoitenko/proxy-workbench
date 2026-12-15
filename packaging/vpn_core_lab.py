@@ -12,7 +12,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import vpn_core, vpn_distribution
+from proxy_workbench import vpn_core, vpn_devices, vpn_distribution, vpn_policy
 from proxy_workbench.vpn_exits import Source, VpnError, parse_exit
 from tests.offline_guard import offline_network
 
@@ -74,6 +74,17 @@ def run(archive):
                 entry = parse_exit(f'{scheme}://demo:testonly@{scheme}.invalid:8123', source=Source.OWNER_APPROVED)
                 exits.append(entry)
                 validate(vpn_core.render_config([entry], bindings).to_bytes())
+                validate(vpn_devices.render_clash([entry], include_credentials=True, confirm=True).to_bytes())
+            # Only compile a synthetic, expiring policy. Outbound connections
+            # are denied by the OS sandbox even for the permitted destination.
+            owned = parse_exit('https://demo:testonly@93.184.214.1:8443', source=Source.OWNER_APPROVED)
+            policy = vpn_policy.Policy(dict(schema=1, app='ci-build', exit_ids=[owned.id],
+                                            rules=[dict(match='93.184.216.34', action='allow')]))
+            now = time.time()
+            check = vpn_policy.ExitCheck(owned, 1, policy.id, 'passed', now-1, now+120, profile_id='a'*24)
+            sample = vpn_policy.render_lab_config(policy, bindings, app='ci-build', exit=owned,
+                                                  revision=1, profile_id='a'*24, check=check)
+            validate(sample.to_bytes())
             initial = vpn_core.render_config([exits[0]], bindings)
             config = json.loads(initial.to_bytes())
             del config['proxies']
@@ -121,7 +132,8 @@ def run(archive):
                 except subprocess.TimeoutExpired:
                     child.kill()
                     child.wait(timeout=2)
-        return dict(ok=True, version=version, schemas=list(schemes), provider_before=1,
+        return dict(ok=True, version=version, schemas=list(schemes), policy_validated=True,
+                    device_profiles_checked=len(schemes), provider_before=1,
                     provider_after=3, same_process=True, tun=False, child_stopped=True)
 
 

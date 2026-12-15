@@ -1,6 +1,7 @@
 """Private offline device exports. Only compatibility() is public metadata."""
 from __future__ import annotations
 
+import base64
 from . import exportsvc, personal, vpn_core
 from .vpn_exits import Exit, Trust, VpnError
 
@@ -84,6 +85,26 @@ def render_links(exits, *, include_credentials=False, confirm=False) -> vpn_core
         credentials = entry if include_credentials and entry.username is not None else None
         lines.append(entry.endpoint.url(credentials))
     return vpn_core.PrivateConfig(('\n'.join(lines) + '\n').encode('utf-8'))
+
+
+def render_clash(exits, *, include_credentials=False, confirm=False) -> vpn_core.PrivateConfig:
+    """Portable YAML-compatible JSON. No controller, inbound or automatic health URL."""
+    _check_consent(include_credentials, confirm)
+    members = vpn_core._proxies(_approved(exits), include_credentials=include_credentials)
+    group = dict(name=_GROUP, type='select', proxies=[proxy['name'] for proxy in members])
+    return vpn_core._encode({'mode':'rule','allow-lan':False,'ipv6':False,'proxies':members,
+                             'proxy-groups':[group], 'rules':['NETWORK,UDP,REJECT', 'MATCH,' + _GROUP]})
+
+
+def render_base64(exits, *, include_credentials=False, confirm=False) -> vpn_core.PrivateConfig:
+    """Encode the same authorized URI list. Base64 is readable, not encryption."""
+    data = render_links(exits, include_credentials=include_credentials, confirm=confirm)
+    return vpn_core.PrivateConfig(base64.b64encode(data.to_bytes()) + b'\n')
+
+
+RENDERERS = {'links':render_links, 'sing-box':render_sing_box, 'clash':render_clash, 'base64':render_base64}
+FILENAMES = {'links':'personal-device.txt','sing-box':'personal-device.json',
+             'clash':'personal-device.yaml','base64':'personal-device-base64.txt'}
 
 
 def compatibility(exits, *, version=None) -> dict:

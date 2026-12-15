@@ -47,6 +47,6 @@ pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && 
 
 [Windows](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-windows-x64-setup.exe) · [macOS Apple Silicon](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-arm64.dmg) · [macOS Intel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-x86_64.dmg) · [Linux и Python](docs/guide.ru.md#-быстрый-старт)
 
-**В разработке после 3.1.0** — [личные прокси, Webshare и Proxy-Cheap](docs/personal.ru.md), [проверки по расписанию](docs/personal-schedule.md), [сравнение провайдеров](docs/provider-report.md) и [порты групп](docs/group-ports.md) с лимитами трафика. [Статус 34 новых предложений](docs/roadmap-2.ru.md).
+**В разработке после 3.1.0** — [личные прокси, Webshare и Proxy-Cheap](docs/personal.ru.md), [проверки по расписанию](docs/personal-schedule.md), [сравнение провайдеров](docs/provider-report.md) и [порты групп](docs/group-ports.md) с лимитами трафика. [Планы](docs/roadmap-2.ru.md) · [Подготовка VPN](docs/vpn-preview.ru.md). Системный туннель пока выключен.
 
 [Полное руководство](docs/guide.ru.md) · [Вся документация](docs/README.md) · [Приватность](docs/privacy.ru.md) · [План разработки](docs/roadmap.ru.md) · [Участие](CONTRIBUTING.md) · [MIT](LICENSE)

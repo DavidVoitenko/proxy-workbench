@@ -33,6 +33,8 @@ python packaging/benchmark_run_overlap.py --fast-ms 120 --delay-ms 350 --check-m
 
 Use integer delays in milliseconds. The fast delay defaults to zero. The check delay must be positive, and the sum of the fast and check delays must be less than the slow delay. The slow delay is capped at 600 ms. Repetitions range from one to five.
 
+Current builds also report `run_time_to_first_pass_s` and `run_time_to_n_s` for combined API jobs. They include active collection time once in both modes. The benchmark measures client-visible events separately, including the delay until a result can be read.
+
 ## Example local measurement
 
 Medians from three repetitions with the first command, rounded to milliseconds.

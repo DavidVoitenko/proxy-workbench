@@ -54,15 +54,16 @@ from .vpn_personal import PersonalPool
 
 
 HOST = '127.0.0.1'
-KINDS = ('links', 'sing-box')
+KINDS = tuple(vpn_devices.RENDERERS)
 FAIL_LIMIT = 20
 FAIL_WINDOW = 60.0
 REQUEST_TIMEOUT = 5.0
 UPDATE_INTERVAL_HOURS = 1
 
 _PATH = re.compile(r'/sub/(pwg_[A-Za-z0-9_-]{43})')
-_TYPES = {'links': 'text/plain; charset=utf-8', 'sing-box': 'application/json'}
-_RENDER = {'links': vpn_devices.render_links, 'sing-box': vpn_devices.render_sing_box}
+_TYPES = {'links': 'text/plain; charset=utf-8', 'sing-box': 'application/json',
+          'clash':'application/yaml', 'base64':'text/plain; charset=us-ascii'}
+_RENDER = vpn_devices.RENDERERS
 _HEADERS = (
     ('Cache-Control', 'no-store, max-age=0'),
     ('Pragma', 'no-cache'),
@@ -302,6 +303,7 @@ def _handler(owner):
                 if content_type is not None:
                     self.send_header('Content-Type', content_type)
                     self.send_header('profile-update-interval', str(UPDATE_INTERVAL_HOURS))
+                    self.send_header('profile-title', 'Proxy Workbench')
                 self.send_header('Content-Length', str(len(body)))
                 self.send_header('Connection', 'close')
                 self.end_headers()

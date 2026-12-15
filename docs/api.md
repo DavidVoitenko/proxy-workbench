@@ -94,8 +94,13 @@ successful endpoints and `found`, `requested` and `goal_met` for the search.
 A `partial` job can meet its goal early. A `succeeded` job can exhaust the
 queue with fewer matches than requested.
 
-When available, `time_to_first_pass_s` and `time_to_n_s` measure active
-check time to the first pass and the goal. A cached pass can give zero.
+For combined runs, compare `run_time_to_first_pass_s` and `run_time_to_n_s`
+across modes. These measure active worker time from the beginning of collection
+to the first pass and the goal. Collection time is counted once. Queue wait,
+paused time, network delivery to the client and the next poll are excluded.
+The original fields `time_to_first_pass_s` and `time_to_n_s` keep their old
+origin. For a sequential run they start at the check phase. For an overlapping
+run they include waiting for source batches. A cached pass can give zero.
 `sampled_at` is the Unix timestamp of a live progress sample.
 
 | `stop_reason` | Next step |

@@ -364,6 +364,8 @@ class VpnConflicts(unittest.TestCase):
 
     def test_strict_forms_reject_without_echoing_input(self):
         cases = [
+            (b'{"version":1,"os":"linux","routes":{"format":[]}}','unknown_format',None),
+            (b'{"version":1,"os":[],"routes":{"format":"records"}}','invalid_document',None),
             (b'default via 192.0.2.1 dev lan-private secret-value x\n', 'unknown_route_field', 1),
             (b'default via 192.0.2.1 dev lan-private\ndefault via fe80::1 dev lan-private\n',
              'mixed_families_need_headers', None),

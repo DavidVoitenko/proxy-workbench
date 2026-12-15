@@ -68,9 +68,10 @@ class Preview:
             allowed.update(('format', 'include_credentials', 'confirm_credentials'))
         if action == 'issue':
             allowed.add('minutes')
-        if action not in ('check', 'export','issue') or set(body) != allowed:
+        if action not in ('check','readiness','export','issue') or set(body) != allowed:
             raise VpnError('invalid_request')
-        if action in ('export','issue') and body['format'] not in ('sing-box','links'):
+        if action in ('export','issue') and (type(body['format']) is not str
+                                            or body['format'] not in vpn_devices.RENDERERS):
             raise VpnError('invalid_request')
         if self.desk.running or self.desk.sync.busy:
             raise VpnError('busy')
@@ -85,6 +86,9 @@ class Preview:
                 # The browser can neither choose the binary nor supply a pin.
                 path, pin, version = vpn_distribution.resolve_pinned(data)
             pool.approve(body['selection'], confirm=body['confirm'])
+            if action == 'readiness':
+                from . import vpn_readiness
+                return vpn_readiness.assess(data, exits=pool.resolve())
             if action == 'check':
                 checker = Mihomo(path, pin, expected_version=version)
                 result = checker.check(pool.resolve())
@@ -92,11 +96,11 @@ class Preview:
                 pool.resolve()
                 return result.public()
             kind = body['format']
-            render = vpn_devices.render_sing_box if kind == 'sing-box' else vpn_devices.render_links
+            render = vpn_devices.RENDERERS[kind]
             with self.desk.lock:
                 profile = render(pool.resolve(), include_credentials=body['include_credentials'],
                                  confirm=body['confirm_credentials'])
-                return dict(filename='personal-device.' + ('json' if kind == 'sing-box' else 'txt'),
+                return dict(filename=vpn_devices.FILENAMES[kind],
                             content=profile.to_bytes().decode('utf-8'))
         finally:
             pool.revoke()

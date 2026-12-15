@@ -1844,6 +1844,14 @@ class WorkbenchService(apiv1.Service):
                             value = execution.get(field)
                             if type(value) in (int, float) and 0 <= value < float('inf'):
                                 answer[field] = value
+                                # In sequential runs the scan clock begins at
+                                # handoff. The overlapping clock already counts
+                                # the wait for source batches. Do not add it twice.
+                                if job.kind == 'run' and not job.cli_owned:
+                                    offset = 0 if answer.get('check_as_collected') else saved.get('seconds')
+                                    if (type(offset) in (int, float) and 0 <= offset < float('inf')
+                                            and value + offset < float('inf')):
+                                        answer['run_' + field] = value + offset
                     remaining = execution.get('budget_remaining')
                     if isinstance(remaining, dict):
                         balance = {}

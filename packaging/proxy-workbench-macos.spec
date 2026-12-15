@@ -49,6 +49,7 @@ analysis = Analysis(
     [str(root / 'packaging' / 'desktop_launcher.py')],
     pathex=[str(root)],
     datas=[(str(root / 'docs' / 'demo.*'), 'proxy_workbench/demo'),
+           (str(root / 'examples' / 'gallery' / '*.json'), 'proxy_workbench/gallery'),
            (str(root / 'docs' / 'privacy*.md'), 'proxy_workbench/demo'),
            (str(package / 'ui'), 'proxy_workbench/ui'),
            (str(package / 'data'), 'proxy_workbench/data'),

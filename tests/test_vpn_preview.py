@@ -120,6 +120,19 @@ class DesktopPreview(unittest.TestCase):
             with self.assertRaises(httpx.ConnectError):
                 reader.get(two['url'])
 
+    def test_approval_is_not_system_tunnel_authorization(self):
+        client = self.start()
+        selected = self.grant()
+        request = dict(action='readiness',selection=selected,confirm=True)
+        report = client.post(URL,json=request)
+        self.assertEqual(report.status_code,200)
+        self.assertFalse(report.json()['can_enable_tunnel'])
+        self.assertEqual(report.json()['checks']['exits']['state'],'passed')
+        self.assertFalse(report.json()['can_check_config'])
+        for marker in (SECRET,USER,HOST,selected[0]['id']):
+            self.assertNotIn(marker,report.text)
+        self.assertEqual(client.post(URL,json=dict(request,can_enable_tunnel=True)).status_code,400)
+
     def test_device_export_never_reuses_previous_consent(self):
         client = self.start()
         selected = self.grant()

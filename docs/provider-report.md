@@ -107,3 +107,7 @@ labels and sites as private metadata.
 
 The report only reads. It does not create tables in a store that has no history
 yet, and it opens no databases of its own.
+
+## Reuse the measurements
+
+Choose **Save report as JSON** to download the same sample as a `provider-report/1` document. Confirm the warning about names, origins and prices first. Use the resulting file with the [provider audit](provider-audit.md). Treat the JSON and HTML as unencrypted private files.

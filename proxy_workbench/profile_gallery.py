@@ -86,7 +86,9 @@ MAX_URL = 300
 MAX_QUERY_VALUE = 32
 MAX_GALLERY_TARGETS = servicecatalog.MAX_TARGETS_PER_SELECTION
 
-DEFAULT_GALLERY = Path(__file__).resolve().parents[1] / 'examples' / 'gallery'
+DEFAULT_GALLERY = Path(__file__).resolve().parent / 'gallery'
+if not DEFAULT_GALLERY.is_dir() and (DEFAULT_GALLERY.parent.parent / 'pyproject.toml').is_file():
+    DEFAULT_GALLERY = DEFAULT_GALLERY.parent.parent / 'examples' / 'gallery'
 
 E_GALLERY_IO = 'E_GALLERY_IO'
 E_GALLERY_JSON = 'E_GALLERY_JSON'

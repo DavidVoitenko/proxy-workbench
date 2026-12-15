@@ -164,6 +164,30 @@ def main(argv=None):
     if argv[:1] == ['vpn-policy']:
         from . import vpn_policy
         return vpn_policy.main(argv[1:])
+    if argv[:1] == ['vpn-conflicts']:
+        from . import vpn_conflicts
+        return vpn_conflicts.main(argv[1:])
+    if argv[:1] == ['vpn-readiness']:
+        from . import vpn_readiness
+        return vpn_readiness.main(argv[1:])
+    if argv[:1] == ['group-plan']:
+        from . import group_plan
+        return group_plan.main(argv[1:])
+    if argv[:1] == ['domain-blocklist']:
+        from . import domain_blocklist
+        return domain_blocklist.main(argv[1:])
+    if argv[:1] == ['profile-gallery']:
+        from . import profile_gallery
+        return profile_gallery.main(argv[1:])
+    if argv[:1] == ['explain-check']:
+        from . import check_explanation
+        return check_explanation.main(argv[1:])
+    if argv[:1] == ['exit-audit']:
+        from . import exit_audit
+        return exit_audit.main(argv[1:])
+    if argv[:1] == ['corporate-check']:
+        from . import corporate_check
+        return corporate_check.main(argv[1:])
     if argv[:1] == ['corporate-ca']:
         from . import corporate_ca
         return corporate_ca.main(argv[1:])

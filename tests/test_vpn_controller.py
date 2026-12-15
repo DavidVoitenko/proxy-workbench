@@ -3,6 +3,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import socket
 import tempfile
 import threading
 import time
@@ -166,12 +167,25 @@ class ControllerTests(unittest.TestCase):
         def explode(peer):
             raise RuntimeError('PRIVATE')
 
-        for owner in (lambda peer: False, lambda peer: 1, lambda peer: 'yes', explode):
-            with self.subTest(owner=owner):
-                controller = self.controller(owner)
-                for call in (controller.verify, controller.provider_ids, controller.counters):
-                    self.assertCode('not_owned', call)
-                self.assertCode('not_owned', controller.replace, exits('new.invalid'))
+        # Drain each refused socket before the next connection. The HTTP
+        # fixture may not accept a burst of 16 immediately closed sockets
+        # under load, and a partial request wouldn't reach its handler.
+        with socket.socket() as listener:
+            listener.bind(('127.0.0.1', 0))
+            listener.listen(1)
+            listener.settimeout(3)
+            port = listener.getsockname()[1]
+            self.bindings = Bindings(port + 1 if port < 65535 else port - 1, port)
+            for owner in (lambda peer: False, lambda peer: 1, lambda peer: 'yes', explode):
+                with self.subTest(owner=owner):
+                    controller = self.controller(owner)
+                    for call in (controller.verify, controller.provider_ids, controller.counters,
+                                 lambda: controller.replace(exits('new.invalid'))):
+                        self.assertCode('not_owned', call)
+                        connection, _ = listener.accept()
+                        with connection:
+                            connection.settimeout(3)
+                            self.assertEqual(connection.recv(1), b'')
         self.assertEqual(self.core.requests, [])
         self.assertEqual(self.core.loaded, self.names(self.old))
         with self.assertRaises(ControllerError):

@@ -63,7 +63,7 @@ def _encode(data):
                                      separators=(',', ':')) + '\n').encode('utf-8'))
 
 
-def _proxies(exits):
+def _proxies(exits, *, include_credentials=True):
     if type(exits) not in (tuple, list) or not 1 <= len(exits) <= personal.MAX_ROWS:
         raise VpnError('invalid_pool')
     result = {}
@@ -84,7 +84,7 @@ def _proxies(exits):
             proxy.update(type='socks5', udp=False)
         else:
             raise VpnError('invalid_exit')
-        if entry.username is not None:
+        if include_credentials and entry.username is not None:
             proxy.update(username=entry.username, password=entry.password)
         result[item.id] = proxy
     return [result[key] for key in sorted(result)]

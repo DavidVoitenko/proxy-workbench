@@ -15,6 +15,9 @@ def verify(path):
         catalog = json.loads(wheel.read('proxy_workbench/source-catalog.json'))
         if not catalog.get('sources'):
             raise ValueError('the wheel has no built-in source catalog')
+        for profile in ('demo-public-api', 'demo-status-page', 'service-basic', 'service-search'):
+            if not json.loads(wheel.read(f'proxy_workbench/gallery/{profile}.json')):
+                raise ValueError('missing profile gallery entry')
         services = json.loads(wheel.read('proxy_workbench/data/service_sets.json'))
         if not services.get('presets') or not services.get('service_sets'):
             raise ValueError('the wheel has no service presets or service sets')

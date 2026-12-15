@@ -702,11 +702,12 @@ def _envelope(document):
     allowed = {'version', 'os', 'routes', 'interfaces', 'system_proxy', 'plan'}
     if type(document) is not dict or document.get('version') != 1 or type(document['version']) is not int:
         raise ExportError('invalid_document')
-    if document.keys() - allowed or document.get('os') not in OSES or type(document.get('routes')) is not dict:
+    if (document.keys() - allowed or not isinstance(document.get('os'), str)
+            or document.get('os') not in OSES or type(document.get('routes')) is not dict):
         raise ExportError('invalid_document')
     section = document['routes']
     fmt = section.get('format')
-    if fmt not in FORMATS:
+    if not isinstance(fmt, str) or fmt not in FORMATS:
         raise ExportError('unknown_format')
     if FORMATS[fmt] not in (None, document['os']):
         raise ExportError('os_format_mismatch')
@@ -758,7 +759,7 @@ def _raw(text, fmt):
         except (ValueError, RecursionError):
             raise ExportError('invalid_json') from None
         return _raw_json(document, fmt)
-    if fmt not in FORMATS or fmt == 'records':
+    if not isinstance(fmt, str) or fmt not in FORMATS or fmt == 'records':
         raise ExportError('unknown_format')
     return dict(os=FORMATS[fmt], format=fmt, routes=_parse_routes(fmt, text), declared={},
                 proxy=None, plan=None)

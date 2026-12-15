@@ -79,7 +79,7 @@ event = status.public()
 
 ## Preflight and status
 
-`Mihomo(path, sha256, timeout=5).check(pool)` builds its own config and
+`Mihomo(path, sha256, expected_version=version, timeout=5).check(pool)` builds its own config and
 accepts no free-form arguments, environment, user config or extra paths.
 It requires an absolute path to a regular executable of at most 256 MiB,
 rejects symlinks and set-ID files, and checks an independently pinned
@@ -89,9 +89,8 @@ The check is not an operating-system sandbox.
 
 The POSIX adapter creates a private directory (0700), stages the executable
 at 0600, verifies its digest and changes its mode to 0500. It runs only
-`-v`, checks for a recognizable version prefix within 4 KiB, verifies the
-copy again, and runs `-t -d <private directory> -f <private file>` with a
-new 0600 config. Each child has a separate timeout of at most 30 seconds.
+`-v`, compares the release version within 4 KiB, verifies the
+copy again, and runs `-t -d <private directory> -f -` with a private pipe. The check never writes a credential-bearing configuration file. Each child has a separate timeout of at most 30 seconds.
 Home, cache, configuration and working directories point at the temporary
 directory. No user environment is inherited. Output is discarded, and the
 temporary directory is removed on normal completion, refusal and timeout.
@@ -106,19 +105,11 @@ check. Codes are `ok`, `invalid_pool`, `invalid_pin`, `wrong_hash`,
 `invalid_binary`, `check_unavailable`, `invalid_version`, `invalid_config`
 and `timeout`. None includes child output, arguments, URLs, paths or ports.
 
-## Remaining integration
+## Desktop integration
 
-The next supervisor owns the process lifetime, authenticated controller,
-readiness checks and recovery. A provider adapter can consume the private
-provider payload after revalidating all approvals. Hot reload, version
-distribution, rollback and changing the active provider are outside this
-contract. No UI, API route, service or traffic routing is enabled here.
+Set `PROXY_WORKBENCH_VPN_PREVIEW=1` for one desktop session and open **Sources → VPN setup**. Select a fresh, explicitly trusted personal access and confirm the action. The service pins the executable using [the bundled release policy](vpn-distribution.md). A successful configuration check does not route device traffic.
 
-The offline tests use synthetic entries and a self-contained executable
-stub for the CLI contract, including replacement between checks, output
-bounds, failure, permissions and cleanup. Real core compatibility, DNS or
-traffic leakage, system integration and cross-platform behavior still need
-their own validation before enabling any data path.
+[Personal approval](vpn-personal.md), [device exports](vpn-devices.md), [same-machine subscriptions](vpn-subscription.md), [controller verification](vpn-controller.md) and [the helper command gate](vpn-helper.md) are separate components. The command gate does not grant system privileges. No cross-platform TUN service, system firewall protection or leak-free device connection is claimed.
 
 ## Pinned external release
 
