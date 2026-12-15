@@ -1,0 +1,63 @@
+{
+  "kind": "proxy-workbench/profile-gallery",
+  "version": 1,
+  "id": "demo-public-api",
+  "class": "demo",
+  "title": "Демо: публичный API собственного сервиса",
+  "summary": "GET версии API без секретных параметров и необязательная проверка здоровья. Только служебные хосты .invalid.",
+  "maintainer": "Proxy Workbench contributors",
+  "profile": {
+    "name": "[demo] Публичный API",
+    "digest": "0fb5c7ae41eb351eac315861c426748d8e5b29640fdf609e6595ef241026693b",
+    "config": {
+      "version": 1,
+      "attempts": 1,
+      "description": "Демонстрационный профиль для локальной QA: версия публичного API и проверка здоровья.",
+      "optional_rule": {
+        "mode": "at_least",
+        "k": 1
+      },
+      "budget": {
+        "max_probes": null,
+        "max_duration_s": null
+      },
+      "targets": [
+        {
+          "id": "demo.api-version",
+          "kind": "required",
+          "enabled": true,
+          "min_success": 1.0,
+          "max_latency_ms": null
+        },
+        {
+          "id": "demo.api-health",
+          "kind": "optional",
+          "enabled": true,
+          "min_success": 1.0,
+          "max_latency_ms": null
+        }
+      ]
+    }
+  },
+  "probes": {
+    "demo.api-health": {
+      "url": "https://api.qa.example.invalid/v1/health",
+      "method": "HEAD",
+      "statuses": [
+        200,
+        204
+      ],
+      "headers": {}
+    },
+    "demo.api-version": {
+      "url": "https://api.qa.example.invalid/v1/version?format=json",
+      "method": "GET",
+      "statuses": [
+        200
+      ],
+      "headers": {
+        "Accept": "application/json"
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "kind": "proxy-workbench/profile-gallery",
+  "version": 1,
+  "id": "demo-status-page",
+  "class": "demo",
+  "title": "Демо: статус-страница собственного сервиса",
+  "summary": "Обязательная проверка служебного эндпоинта здоровья и любая из двух дополнительных страниц. Только для локальной QA.",
+  "maintainer": "Proxy Workbench contributors",
+  "profile": {
+    "name": "[demo] Статус-страница",
+    "digest": "a4daca90f8c50296785be2f19a4cf4a9794076707169c5681696213f9d0f221a",
+    "config": {
+      "version": 1,
+      "attempts": 2,
+      "description": "Демонстрационный профиль для локальной QA: служебные хосты .invalid, реальных адресов нет.",
+      "optional_rule": {
+        "mode": "any",
+        "k": null
+      },
+      "budget": {
+        "max_probes": 12,
+        "max_duration_s": 60.0
+      },
+      "targets": [
+        {
+          "id": "demo.status-health",
+          "kind": "required",
+          "enabled": true,
+          "min_success": 1.0,
+          "max_latency_ms": 1500.0
+        },
+        {
+          "id": "demo.static-asset",
+          "kind": "optional",
+          "enabled": true,
+          "min_success": 1.0,
+          "max_latency_ms": null
+        },
+        {
+          "id": "demo.docs-page",
+          "kind": "optional",
+          "enabled": true,
+          "min_success": 1.0,
+          "max_latency_ms": null
+        }
+      ]
+    }
+  },
+  "probes": {
+    "demo.docs-page": {
+      "url": "https://docs.qa.example.invalid/",
+      "method": "GET",
+      "statuses": [
+        200
+      ],
+      "headers": {}
+    },
+    "demo.static-asset": {
+      "url": "https://cdn.qa.example.invalid/assets/app.css",
+      "method": "HEAD",
+      "statuses": [
+        200
+      ],
+      "headers": {}
+    },
+    "demo.status-health": {
+      "url": "https://status.qa.example.invalid/healthz",
+      "method": "GET",
+      "statuses": [
+        200,
+        204
+      ],
+      "headers": {
+        "Accept": "application/json"
+      }
+    }
+  }
+}
