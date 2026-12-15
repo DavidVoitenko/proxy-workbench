@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import closing
+from contextlib import closing, nullcontext
 import csv
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
@@ -11,8 +11,10 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import sqlite3
 import sys
+import tempfile
 
 from . import db, network_overlap, quality, sourcedesk
 from .branding import PRODUCT_VERSION
@@ -22,6 +24,8 @@ MIN_HOSTS = 10
 SCHEMA = 'research-report/1'
 PROTOCOLS = {'http': 'http', 'https': 'https', 'socks4': 'socks4', 'socks5': 'socks5', 'socks5h': 'socks5'}
 HEADER = ('month_utc', 'protocol', 'checks', 'passed', 'failed')
+MEASUREMENTS = 'measurements.csv'
+MEASUREMENT_HEADER = ('sequence', 'month_utc', 'protocol', 'result', 'latency_ms', 'requests')
 BUSY = 'Use a closed database or a standalone Workbench backup without journals.'
 DATASET = 'dataset.sqlite'
 DATASET_SCHEMA = 'research-dataset/1'
@@ -112,7 +116,7 @@ def _bounds(bucket):
     return lower, LATENCY_EDGES[bucket] if bucket < len(LATENCY_EDGES) else None
 
 
-def _measure(record):
+def _measure(record, *, writer=None, sequence=None):
     endpoint, canonical, profile, revision, at, error, raw = record
     try:
         row = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique, parse_constant=_invalid_constant)
@@ -137,6 +141,12 @@ def _measure(record):
     if passed is None:
         return None
     month = datetime.fromtimestamp(int(at), timezone.utc).strftime('%Y-%m')
+    if writer is not None:
+        # Never pass free text, identifiers or numeric strings to this CSV.
+        delay, requests = row.get('latency_ms'), row.get('requests')
+        writer.writerow((sequence, month, protocol, 'passed' if passed else 'failed',
+                         round(delay) if quality._measured(delay) and delay <= 86_400_000 else None,
+                         requests if type(requests) is int and 0 <= requests <= 1_000_000 else None))
     return (month, protocol), ip, passed, _latency(row, passed)
 
 
@@ -181,11 +191,20 @@ def _read(path, cutoff):
     return _scan(path, cutoff)[0]
 
 
-def _scan(path, cutoff):
+def _scan(path, cutoff, measurements=None):
     """Stream qualifying checks once. Memory grows with groups, not rows."""
     initial = _stamp(path)
     groups = {}
     latency = {}
+    writer = None
+    sequence = 0
+    query = _QUERY
+    if measurements is not None:
+        writer = csv.writer(measurements, lineterminator='\n')
+        writer.writerow(MEASUREMENT_HEADER)
+        # Storage order is reproducible for this snapshot. No source row
+        # number or gap left by a rejected record appears in the CSV.
+        query += ' ORDER BY o.rowid'
     uri = path.as_uri() + '?mode=ro&immutable=1'
     with closing(sqlite3.connect(uri, uri=True, timeout=0)) as conn:
         # Also bound SQLite's own conversions before the SELECT length checks.
@@ -197,10 +216,11 @@ def _scan(path, cutoff):
         if conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND "
                         "name IN ('observations','accesses','endpoints')").fetchone()[0] != 3:
             raise ReportError('The database lacks the saved check tables.')
-        for record in conn.execute(_QUERY, (cutoff, quality.VERDICT_LIMIT)):
-            sample = _measure(record)
+        for record in conn.execute(query, (cutoff, quality.VERDICT_LIMIT)):
+            sample = _measure(record, writer=writer, sequence=sequence + 1)
             if sample is None:
                 continue
+            sequence += 1
             key, host, passed, bucket = sample
             if key not in groups:
                 groups[key] = (_Cell(), _Cell())
@@ -211,6 +231,11 @@ def _scan(path, cutoff):
                 latency[key, bucket].add(host)
     if _stamp(path) != initial:
         raise ReportError(BUSY)
+    if measurements is not None:
+        measurements.seek(0)
+        if sum(1 for _ in measurements) != sequence + 1:
+            raise ReportError('The measurement count is inconsistent. Nothing was written.')
+        measurements.seek(0)
     # Omit the entire pair when either outcome is rare. No grand total or
     # missing count can be subtracted to reconstruct a suppressed outcome.
     rows = [(month, protocol, yes.count + no.count, yes.count, no.count)
@@ -400,14 +425,14 @@ sample only and cannot establish current availability.</p>
 """
 
 
-def _method(before, sqlite=False):
+def _method(before, sqlite=False, measurements=False):
     text = f"""# Saved checks by month
 
 Proxy Workbench {PRODUCT_VERSION} · {SCHEMA} · Workbench schema {db.SCHEMA_VERSION}
 
 Reproduce from the same closed standalone database, using the same Workbench and Python versions.
 
-    python -m proxy_workbench.research_report --db INPUT --before {before} --output NEW_DIRECTORY{' --sqlite' if sqlite else ''}
+    python -m proxy_workbench.research_report --db INPUT --before {before} --output NEW_DIRECTORY{' --sqlite' if sqlite else ''}{' --measurements' if measurements else ''}
 
 We scan saved observations started after the Unix epoch and finished before {before} at 00:00 UTC.
 Each row groups checks by UTC start month and proxy protocol. SOCKS5h joins SOCKS5.
@@ -436,6 +461,21 @@ rate is the difference of unrounded rates in percentage points, rounded half to 
 Latency compares the share of measured passed checks below {FAST_MS} ms and the bucket holding
 the lower median. It uses only latency histograms in which every nonempty bucket covers at least
 {MIN_HOSTS} distinct IPs. Repeated checks are correlated, so no interval or test is reported.
+"""
+    if measurements:
+        text += f"""
+## Private measurement rows
+
+`{MEASUREMENTS}` (measurements/1) contains every qualifying check before aggregate
+suppression, including rare outcomes. Keep this file private. The rows can reveal
+withheld counts, and outside information may identify an observation.
+
+`sequence` starts at 1 in database storage order after filtering. It identifies neither
+a host nor a time. `month_utc` is the UTC start month. `protocol` uses the groups above.
+`result` is passed or failed. `latency_ms` is saved latency rounded to a whole millisecond
+(ties to even), from zero to one day. `requests` is the stored integer count from zero
+to 1,000,000. Missing, invalid and out-of-range values are blank. No values are inferred
+from samples. Repeat with the identical database file to preserve the same order.
 """
     if not sqlite:
         return text
@@ -502,7 +542,7 @@ def _dataset(rows, histograms, before):
     return blob
 
 
-def _write(target, files):
+def _write(target, files, measurements=None):
     """Create every file or none. Only files this call created are removed."""
     target.mkdir(mode=0o700)
     created = []
@@ -511,6 +551,11 @@ def _write(target, files):
             with (target / name).open('xb') as stream:
                 created.append(target / name)
                 stream.write(content)
+        if measurements is not None:
+            path = target / MEASUREMENTS
+            with path.open('x', encoding='ascii', newline='') as stream:
+                created.append(path)
+                shutil.copyfileobj(measurements, stream, length=64 * 1024)
     except BaseException:
         for path in created:
             try:
@@ -524,7 +569,9 @@ def _write(target, files):
         raise
 
 
-def export(database, output, before, sqlite=False):
+def export(database, output, before, sqlite=False, *, measurements=False):
+    if type(measurements) is not bool:
+        raise ReportError('An explicit Boolean choice is required for measurement rows.')
     source, target = _local(database), _local(output)
     if os.path.lexists(target) or not target.parent.is_dir():
         raise ReportError('Choose a new directory inside an existing local directory.')
@@ -535,14 +582,17 @@ def export(database, output, before, sqlite=False):
     if end.isoformat() != before or end.day != 1 or end > datetime.now(timezone.utc).date() or end.year < 1970:
         raise ReportError('Use a first day of the month in YYYY-MM-DD format up to today.')
     cutoff = datetime(end.year, end.month, 1, tzinfo=timezone.utc).timestamp()
-    rows, histograms = _scan(source, cutoff)
-    # Build and verify everything before the directory exists.
-    files = {name: content.encode('utf-8') for name, content in (
-        ('observations.csv', _csv(rows)), ('methodology.md', _method(before, sqlite)),
-        ('report.html', _html(rows, before, histograms)))}
-    if sqlite:
-        files[DATASET] = _dataset(rows, histograms, before)
-    _write(target, files)
+    # Stage only the allowlisted CSV. No output directory exists until the
+    # source stamp and all datasets have passed their consistency checks.
+    with (tempfile.TemporaryFile(mode='w+', encoding='ascii', newline='')
+          if measurements else nullcontext()) as stream:
+        rows, histograms = _scan(source, cutoff, stream)
+        files = {name: content.encode('utf-8') for name, content in (
+            ('observations.csv', _csv(rows)), ('methodology.md', _method(before, sqlite, measurements)),
+            ('report.html', _html(rows, before, histograms)))}
+        if sqlite:
+            files[DATASET] = _dataset(rows, histograms, before)
+        _write(target, files, stream)
     return len(rows)
 
 
@@ -559,9 +609,11 @@ def main(argv=None):
     parser.add_argument('--output', required=True, help='new local report directory')
     parser.add_argument('--sqlite', action='store_true',
                         help=f'also write {DATASET} with released groups and latency histograms')
+    parser.add_argument('--measurements', action='store_true',
+                        help=f'also write private {MEASUREMENTS} with every eligible check, including rare groups')
     args = parser.parse_args(argv)
     try:
-        count = export(args.db, args.output, args.before, args.sqlite)
+        count = export(args.db, args.output, args.before, args.sqlite, measurements=args.measurements)
     except ReportError as exc:
         print(exc, file=sys.stderr)
         return 2
