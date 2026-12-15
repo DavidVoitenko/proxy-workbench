@@ -213,3 +213,33 @@ atomically. On a local synthetic set of 2,000 rows, one reader's check
 dropped from about 70 µs to about 22 µs. With eight concurrent readers,
 throughput rose from about 4,000 to about 14,000 checks per second.
 `tests/test_publication_cost.py` checks the number of parses and loads.
+
+### Page through a filtered result list
+
+Follow `next_cursor` to read every page of a filtered `/v1/results` listing:
+
+```sh
+workbench_api -G "$base/results" --data-urlencode protocol=http \
+  --data-urlencode max_latency_ms=400 --data-urlencode sort=speed \
+  --data-urlencode limit=100
+```
+
+The service builds indexes on demand for the requested sort and protocol.
+It can reuse the same numeric column for different latency limits. Each
+page still scans the latency column to compute `total` and walks it up to
+the requested page to select rows. It copies details only for the rows
+that it returns. A time window ends at the next expiry or publication.
+No key, cursor or requested delay limit enters the index.
+
+The latency index applies to fresh rows filtered by `max_latency_ms`,
+optionally with `protocol` and `sort`. Other conditions such as
+`country`, `max_age_seconds`, `min_mbps`, `anonymity`, `exclude_hosting`,
+`include_stale` and `include_unknown` use the general filtering path.
+The server checks whether the key covers every collection in the current
+publication before taking a shortcut. Otherwise it checks access row by
+row. A malformed collection identifier in a legacy file is treated as
+unknown. It never grants access to a restricted key.
+
+`tests/test_filtered_page_cost.py` follows cursors over loopback and
+checks items, totals, order, scope, expiry and a publication change.
+It measures access to result fields separately from the numeric scan.
