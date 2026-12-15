@@ -1,0 +1,69 @@
+# Same-machine device subscription
+
+`proxy_workbench.vpn_subscription.Subscriptions` delivers one owner-approved
+profile to a client running on the same computer. It combines
+[device grants](vpn-grants.md), the [personal pool](vpn-personal.md) and the
+[device exports](vpn-devices.md). This first version listens only on
+`127.0.0.1`. It does not serve the LAN, resolve names or change routes.
+
+## Application interface
+
+```python
+from proxy_workbench.vpn_subscription import Subscriptions
+from proxy_workbench.vpn_exits import VpnError
+
+subs = Subscriptions(desk)            # opens no socket and creates no file
+
+# Owner action. The selection rows come from PersonalPool.candidates().
+answer = subs.issue(selection, kind='sing-box', ttl=7 * 86400, confirm=True)
+answer['grant']                       # public grant: id, state, expires_at, selection, uses...
+answer['url']                         # http://127.0.0.1:<port>/sub/<token>, shown once
+
+subs.revoke(grant_id)                 # public summary, idempotent
+subs.status()                         # listening, port, closed, store, rate_limited, served
+subs.close()                          # stop and revoke this session's grants
+```
+
+- `kind` is `'sing-box'` (the device JSON fragment) or `'links'` (one proxy
+  URI per line, not base64). Clash YAML is not served.
+- Every flag must be a real `bool`. Passwords are included only when both
+  `include_credentials=True` and `confirm_credentials=True`. Otherwise the
+  call fails with `confirmation_required`.
+- `issue()` renders the profile once before it creates a grant. A selection
+  that cannot be delivered fails without a token and without a listener.
+- The URL is the only copy of the token. Show it to the owner once and do not
+  store, log or put it in `status()`. The store keeps only a verifier.
+
+## What the server does
+
+- It starts with the first successful `issue()` on a port chosen by the
+  kernel. All grants of the session share this port.
+- It accepts only `GET /sub/<token>` with exactly `Host: 127.0.0.1:<port>`,
+  no `Origin` and no query. Other requests get a bodiless `403`, `404` or
+  `405`. There are no CORS headers or redirects. Responses carry
+  `Cache-Control: no-store`.
+- Each request rechecks revocation, expiry and the access revisions in the
+  grant store, then approves and resolves the pool again. It never runs a
+  check, a provider sync or any outbound connection.
+- After 20 refused requests within 60 seconds, every request gets `429` until
+  the window passes. A valid token is also refused during that time.
+- Nothing is logged. The grant journal has only codes and grant IDs.
+
+## When a subscription ends
+
+The grant is revoked and the token is forgotten when the token is refused for
+any reason. Causes include revocation, expiry, a rotated password, a locked
+vault, a deleted access, a check older than the pool limit and a store error.
+Unlocking or re-checking afterwards does not restore it. Issue a new one.
+
+Tokens are kept in memory only. `close()` and a closed desk revoke the
+grants of the session. After a crash the grants stay active in the store until
+they expire or are revoked, but a new `Subscriptions` never serves an earlier
+token.
+
+## Limits
+
+- Only clients on the same computer. Plain HTTP on loopback; a LAN listener
+  with TLS is a separate step.
+- No `subscription-userinfo`, title or announce headers yet. The response
+  has `profile-update-interval: 1`.
