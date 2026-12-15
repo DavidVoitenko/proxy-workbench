@@ -770,6 +770,16 @@ const messages = {
     'own.detect': 'Try HTTP, SOCKS4 and SOCKS5 for addresses without a protocol',
     'own.note': 'HTTP / CONNECT, SOCKS4 and SOCKS5. Public IPs only, without login or password. The database accumulates: disabling sources does not remove previously collected addresses.',
     'own.collect': 'Collect addresses only',
+    'collect.starting': 'Starting address collection…',
+    'collect.live': 'Collecting: {done} / {total} sources. Addresses in database: {count}.',
+    'collect.complete': 'Collection finished. Addresses in database: {count}. These addresses have not been checked by this collection. Start “Find and check” to check them.',
+    'collect.stopped': 'Collection stopped. Addresses in database: {count}. These addresses have not been checked by this collection.',
+    'collect.failed': 'Collection failed: {reason}. Open Scan to see the log.',
+    'collect.workerError': 'worker exit code {code}',
+    'collect.disconnected': 'Collection status unavailable: {reason}. Waiting for connection…',
+    'collect.empty': 'No usable addresses received. Addresses in database: {count}.',
+    'collect.sourceErrors': ' Failed sources: {count}.',
+    'collect.report': 'Show source report',
     'report.title': 'Source report',
     'report.none': 'No downloads yet',
     'report.denylistError': 'Could not read the denylist — the check will be inconclusive',
@@ -3543,6 +3553,16 @@ const messages = {
     'own.detect': 'Пробовать HTTP, SOCKS4 и SOCKS5 для адресов без протокола',
     'own.note': 'HTTP / CONNECT, SOCKS4 и SOCKS5. Только публичные IP без логина и пароля. База накапливается: отключение источников не удаляет ранее собранные адреса.',
     'own.collect': 'Только собрать адреса',
+    'collect.starting': 'Запускаем сбор адресов…',
+    'collect.live': 'Сбор: {done} / {total} источников. Адресов в базе: {count}.',
+    'collect.complete': 'Сбор завершён. Адресов в базе: {count}. Этот сбор не проверяет их работоспособность. Запустите «Найти и проверить» для проверки.',
+    'collect.stopped': 'Сбор остановлен. Адресов в базе: {count}. Этот сбор не проверяет их работоспособность.',
+    'collect.failed': 'Ошибка сбора: {reason}. Журнал доступен на вкладке «Проверка».',
+    'collect.workerError': 'код завершения процесса {code}',
+    'collect.disconnected': 'Статус сбора недоступен: {reason}. Ожидаем соединение…',
+    'collect.empty': 'Пригодных адресов не получено. Адресов в базе: {count}.',
+    'collect.sourceErrors': ' Источников с ошибками: {count}.',
+    'collect.report': 'Показать отчёт источников',
     'report.title': 'Отчёт по источникам',
     'report.none': 'Загрузки ещё не было',
     'report.denylistError': 'Ошибка чтения denylist — проверка будет неопределённой',
@@ -7566,7 +7586,7 @@ function updateSpeedBudget() {
                                     Number($('speedtest-timeout')?.value));
 }
 
-function getSettings() {
+function getSettings({collectOnly=false}={}) {
   const copy = {...settings};
   const val = (id, fallback='') => {
     const el = $(id);
@@ -7610,7 +7630,7 @@ function getSettings() {
     strict: checked('strict-clean')
   };
   const targetsWrap = $('targets');
-  copy.targets = targetsWrap ? [...targetsWrap.children].map(node => {
+  copy.targets = collectOnly ? (settings.targets || []) : targetsWrap ? [...targetsWrap.children].map(node => {
     return readFormTarget(node);
   }) : [];
   return copy;
@@ -7938,9 +7958,65 @@ function isAttemptFilter(value) {
   return ['blocked', 'transport_error', 'proxy_auth', 'rate_limit', 'http_5xx', 'hash_mismatch'].includes(value);
 }
 
+const collectFeedback = {pending: false, jobId: null, status: null, ignoreState: false};
+
+function renderCollectStatus(value=null, error=null) {
+  const node = $('collect-status');
+  if (!node) return;
+  if (error) {
+    collectFeedback.ignoreState = true;
+    collectFeedback.status = {key: 'collect.failed', values: {reason: error.message}, error: true};
+  } else if (collectFeedback.pending && value) {
+    collectFeedback.status = {key: 'collect.starting'};
+  } else if (value && !collectFeedback.ignoreState) {
+    const job = value.job || {};
+    // A poll started before POST /start may still carry the previous job.
+    if (job.action === 'collect' && (!collectFeedback.jobId || collectFeedback.jobId === job.id)) {
+      collectFeedback.jobId = job.id;
+      const progress = value.progress || {};
+      const candidateCount = progress.candidates ?? (value.sources || {}).unique ?? 0;
+      const count = fmt(candidateCount);
+      const failed = progress.phase === 'error' || (job.exit_code != null && ![0, 130].includes(job.exit_code));
+      if (failed) {
+        collectFeedback.status = {key: 'collect.failed', values: {reason: serverText(progress.error || t('collect.workerError', {code: job.exit_code ?? progress.exit_code ?? '?'}))}, error: true};
+      } else if (value.running) {
+        collectFeedback.status = progress.phase === 'starting'
+          ? {key: 'collect.starting'}
+          : {key: 'collect.live', values: {done: fmt(progress.sources_done || 0), total: fmt(progress.sources_total || 0), count}};
+      } else if (['complete', 'stopped', 'interrupted'].includes(progress.phase) || job.finished_at) {
+        const report = value.sources || {};
+        const rows = progress.sources || report.sources || [];
+        const failures = rows.filter(row => row.error || row.complete === false).length;
+        const empty = rows.length ? rows.every(row => (row.accepted ?? ((row.rows || 0) - (row.invalid || 0) - (row.blocked || 0))) <= 0) : candidateCount === 0;
+        const stopped = progress.phase === 'stopped' || progress.phase === 'interrupted' || job.exit_code === 130;
+        collectFeedback.status = {key: stopped ? 'collect.stopped' : empty ? 'collect.empty' : 'collect.complete', values: {count}, failures, error: failures > 0 || Boolean(report.denylist_error)};
+      }
+    }
+  }
+  const status = collectFeedback.status;
+  node.hidden = !status;
+  node.textContent = status ? t(status.key, status.values || {}) + (status.failures ? t('collect.sourceErrors', {count: fmt(status.failures)}) : '') : '';
+  node.classList.toggle('collect-status-error', Boolean(status && status.error));
+  if ($('collect-report')) $('collect-report').hidden = !status || status.key === 'collect.starting';
+}
+
+function collectPollFailed(error) {
+  if (collectFeedback.pending || (collectFeedback.jobId && !collectFeedback.status?.key?.match(/collect\.(complete|empty|stopped|failed)$/))) {
+    collectFeedback.status = {key: 'collect.disconnected', values: {reason: error.message}, error: true};
+    renderCollectStatus();
+  }
+}
+
 async function start(action, selection=null) {
+  if (action === 'collect') {
+    collectFeedback.pending = true;
+    collectFeedback.jobId = null;
+    collectFeedback.ignoreState = false;
+    collectFeedback.status = {key: 'collect.starting'};
+    renderCollectStatus();
+  }
   try {
-    let value = getSettings();
+    let value = getSettings({collectOnly: action === 'collect'});
     const request = {action, settings:value};
     if (action === 'export') {
       value.sort = $('result-sort') ? $('result-sort').value : 'recommended';
@@ -7964,12 +8040,22 @@ async function start(action, selection=null) {
       syncResultControls();
     }
     setBusy(true);
-    await api('/api/start', request);
+    const startedJob = await api('/api/start', request);
+    if (action === 'collect') {
+      collectFeedback.jobId = startedJob.id;
+      collectFeedback.pending = false;
+      // The state stream can deliver even a finished job before the POST response.
+      if (state.job?.id === startedJob.id) renderCollectStatus(state);
+    }
     if (action !== 'export') settings = value;
     toast(action === 'export' ? t('toast.exporting') : t('toast.started'));
     if (action === 'collect') showTab('sources');
     await poll();
   } catch (error) {
+    if (action === 'collect') {
+      collectFeedback.pending = false;
+      renderCollectStatus(null, error);
+    }
     toast(error.message, true);
     setBusy(Boolean(state.running));
   }
@@ -8531,6 +8617,7 @@ function diagnosticNote(report, progress) {
 function renderState(value) {
   state = value;
   document.dispatchEvent?.(new Event('pwb:state'));
+  renderCollectStatus(value);
   const progress = value.progress || {};
   const job = value.job || {};
   const exportReport = value.export || {};
@@ -8976,6 +9063,7 @@ async function poll() {
   } catch (error) {
     if (revision !== stateRevision) return;
     stateTag = null;
+    collectPollFailed(error);
     const gwBadge = document.querySelector('.gateway-status-badge');
     const gwPulse = document.querySelector('.status-pulse-large');
     if (gwBadge) {
@@ -11408,6 +11496,7 @@ if ($('resume')) $('resume').onclick = () => start('scan');
 if ($('recheck')) $('recheck').onclick = () => start('recheck');
 if ($('recheck-passing')) $('recheck-passing').onclick = () => start('recheck_passing');
 if ($('collect')) $('collect').onclick = () => start('collect');
+if ($('collect-report')) $('collect-report').onclick = () => $('source-report')?.scrollIntoView({behavior: 'smooth', block: 'start'});
 if ($('export')) $('export').onclick = () => start('export');
 if ($('stop')) {
   $('stop').onclick = async () => {

@@ -76,6 +76,10 @@ The format follows Keep a Changelog and semantic versioning.
 - Skip unnecessary attempt decoding for known endpoint country mismatches. Reuse a bounded publication index through 200,000 rows, subject to size and expiry limits.
 - Require verifiable macOS credentials when signing is requested. Add wheel and Windows manifest checksums. Run the Python suite with an offline socket guard.
 
+### Fixed
+
+- Address collection shows its progress, completion count and errors beside the collection button. Unfinished target URL or header edits no longer prevent address-only collection. Checks still validate those fields.
+
 ## [3.1.0] — 2026-12-15
 
 ### Added

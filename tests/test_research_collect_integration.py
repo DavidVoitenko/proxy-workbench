@@ -1,5 +1,6 @@
 import asyncio
 from contextlib import asynccontextmanager
+import gzip
 import json
 from pathlib import Path
 import sys
@@ -15,10 +16,7 @@ from proxy_workbench import source_catalog
 from proxy_workbench import source_management
 
 
-RESEARCH_DIR = Path(__file__).resolve().parents[1] / 'data/research-archive/proxy-sources-research-2026-09-25'
-if not RESEARCH_DIR.is_dir():
-    RESEARCH_DIR = Path(__file__).resolve().parents[2] / 'proxy-sources-research-2026-09-25'
-SAMPLES = RESEARCH_DIR / 'samples'
+SAMPLES = Path(__file__).resolve().parent / 'fixtures' / 'source_samples'
 REQUIRED_SAMPLES = (
     'cur-01', 'cur-08', 'cur-19', 'cur-42', 'cur-43', 'cur-47', 'cur-52', 'cur-55',
     'new-009', 'new-010', 'new-026', 'new-045',
@@ -28,7 +26,7 @@ REQUIRED_SAMPLES = (
 class ResearchCollectIntegrationTests(unittest.IsolatedAsyncioTestCase):
     @classmethod
     def setUpClass(cls):
-        missing = [sample for sample in REQUIRED_SAMPLES if not (SAMPLES / f'{sample}.bin').is_file()]
+        missing = [sample for sample in REQUIRED_SAMPLES if not (SAMPLES / f'{sample}.bin.gz').is_file()]
         if missing:
             raise unittest.SkipTest(f'исходные образцы исследования не найдены: {", ".join(missing)}')
 
@@ -42,7 +40,7 @@ class ResearchCollectIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.temp.cleanup()
 
     def sample(self, source_id):
-        return (SAMPLES / f'{source_id}.bin').read_bytes()
+        return gzip.decompress((SAMPLES / f'{source_id}.bin.gz').read_bytes())
 
     @asynccontextmanager
     async def serve(self, pages):
@@ -255,7 +253,7 @@ class CatalogHonestyTests(unittest.TestCase):
     def collectable_records(self):
         catalog = source_catalog.load_bundled()
         for source in catalog['sources']:
-            path = SAMPLES / f"{source['id']}.bin"
+            path = SAMPLES / f"{source['id']}.bin.gz"
             if not path.is_file():
                 continue
             if not source_catalog.collectable_source(source) or source_management.not_proxy_reason(source):
@@ -265,7 +263,7 @@ class CatalogHonestyTests(unittest.TestCase):
     def test_every_collectable_source_yields_addresses_from_its_own_sample(self):
         empty = []
         for source, path in self.collectable_records():
-            parsed = source_adapters.parse_page(path.read_bytes(), dict(source['adapter']),
+            parsed = source_adapters.parse_page(gzip.decompress(path.read_bytes()), dict(source['adapter']),
                                                 {'page': 1, 'url': source['data_urls'][0]},
                                                 {'max_records': 2_000_000, 'max_bytes': 64 * 1024 * 1024})
             if not parsed['records']:
@@ -308,7 +306,7 @@ class CatalogHonestyTests(unittest.TestCase):
         for source_id, first in expected.items():
             source = source_catalog.source_by_id(catalog, source_id)
             with self.subTest(source=source_id):
-                body = (SAMPLES / f'{source_id}.bin').read_bytes()
+                body = gzip.decompress((SAMPLES / f'{source_id}.bin.gz').read_bytes())
                 if source['adapter']['kind'] != 'html-table':
                     self.assertFalse(source_catalog.collectable_source(source))
                     self.assertTrue(source_management.not_proxy_reason(source),
