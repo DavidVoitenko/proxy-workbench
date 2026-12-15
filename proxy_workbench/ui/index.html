@@ -868,7 +868,7 @@
               <button type="button" class="button light chip" id="columns-toggle" data-tool-destination aria-controls="columns-menu" aria-expanded="false" data-i18n="results.columns">Columns</button>
               <div class="columns-menu hidden" id="columns-menu" role="group" data-i18n-aria-label="results.columns" aria-label="Columns"></div>
             </div>
-            <button type="button" class="button light chip" id="open-local-failures" hidden></button>
+            <button type="button" class="button light chip" id="open-local-failures" aria-haspopup="dialog" aria-controls="local-failures-dialog" hidden>Local check failures</button>
             <button type="button" class="button light chip" id="open-target-health" data-tool-destination data-i18n="targetHealth.title">Service diagnostics</button>
             <button type="button" class="button light chip" id="open-matrix" data-tool-destination data-i18n="results.matrix">Targets matrix</button>
             <button class="button light compact" id="refresh-results">
@@ -3258,7 +3258,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     <div id="target-issues-entries" class="maint-list"></div>
   </dialog>
 
-  <dialog id="local-failures-dialog" aria-labelledby="local-failures-title"></dialog>
+  <dialog id="local-failures-dialog" aria-labelledby="open-local-failures"></dialog>
 
   <dialog id="target-health-dialog" aria-labelledby="target-health-title">
     <div class="dialog-heading">
