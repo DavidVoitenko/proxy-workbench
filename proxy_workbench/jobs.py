@@ -72,6 +72,22 @@ ITEM_STATES = ('pending', 'prefiltered', 'probing', 'done', 'unreachable', 'bloc
 TERMINAL_ITEM_STATES = frozenset({'done', 'unreachable', 'blocked', 'partial', 'failed'})
 UNFINISHED_ITEM_STATES = tuple(state for state in ITEM_STATES if state not in TERMINAL_ITEM_STATES)
 
+# Seek to the next distinct state on (job_id, state), then let SQLite
+# count that contiguous range. This avoids grouping every queue row and
+# still discovers states written by another version of the workbench.
+# The final NULL also counts legacy rows with no state through SQL IS.
+_INDEXED_PROGRESS = """
+    WITH RECURSIVE states(value) AS (
+        SELECT (SELECT state FROM job_item
+                WHERE job_id=?1 AND state IS NOT NULL ORDER BY state LIMIT 1)
+        UNION ALL
+        SELECT (SELECT state FROM job_item
+                WHERE job_id=?1 AND state>states.value ORDER BY state LIMIT 1)
+        FROM states WHERE value IS NOT NULL
+    )
+    SELECT value, (SELECT count(*) FROM job_item WHERE job_id=?1 AND state IS states.value)
+    FROM states"""
+
 #: Job state machine of the shared contract.
 JOB_TRANSITIONS = {
     'created': frozenset({'queued', 'cancelled', 'failed'}),
@@ -1583,18 +1599,30 @@ class JobStore:
                                  (job_id,)).fetchone()
         return 0 if row is None or row[0] is None else int(row[0])
 
+    def queue_progress(self, job: Job) -> dict:
+        """Only queue counts and event position for an already loaded job."""
+        conn = self._conn
+        # A standalone lifecycle store can predate the covering index.
+        # Keep the single table scan there instead of scanning per state.
+        index = tuple(row[2] for row in conn.execute('PRAGMA index_info(job_item_state)'))
+        query = (_INDEXED_PROGRESS if index[:2] == ('job_id', 'state') else
+                 'SELECT state, count(*) FROM job_item WHERE job_id=? GROUP BY state')
+        counts = {state: 0 for state in ITEM_STATES}
+        for state, count in conn.execute(query, (job.id,)):
+            if count:
+                counts[state] = int(count)
+        total = sum(counts.values())
+        finished = sum(counts[state] for state in TERMINAL_ITEM_STATES)
+        return dict(total=total, finished=finished, unfinished=total - finished,
+                    by_state=counts, last_seq=self.last_seq(job.id))
+
     def progress(self, job_id: str, *, now: float | None = None) -> Progress:
-        """Counters of a job in one grouped query, plus its budget position."""
+        """Counters of a job in one snapshot, plus its budget position."""
         stamp = self._now(now)
         conn = self._conn
         job = self._job(conn, job_id)
-        rows = conn.execute('SELECT state, count(*) FROM job_item WHERE job_id=? GROUP BY state',
-                            (job_id,)).fetchall()
-        counts = {state: 0 for state in ITEM_STATES}
-        for state, count in rows:
-            counts[state] = int(count)
-        total = sum(counts.values())
-        finished = sum(counts[state] for state in TERMINAL_ITEM_STATES)
+        queue = self.queue_progress(job)
+        counts, total, finished = queue['by_state'], queue['total'], queue['finished']
         deadline = self._deadline(conn, job, stamp)
         suspend = self._get_checkpoint(conn, job_id, 'suspend') or {'state': {}}
         slept = float(suspend['state'].get('total_slept_s') or 0.0)
@@ -1604,7 +1632,7 @@ class JobStore:
             job_id=job_id, state=job.state, state_detail=self._state_detail(job, counts, total,
                                                                            finished, interrupt),
             by_state=MappingProxyType(counts), total=total, finished=finished,
-            unfinished=total - finished, last_seq=self.last_seq(job_id),
+            unfinished=queue['unfinished'], last_seq=queue['last_seq'],
             elapsed_s=max(0.0, (job.finished_at or stamp) - started) if started else 0.0,
             remaining_s=None if deadline is None else max(0.0, deadline - stamp),
             deadline_at=deadline, slept_s=slept,

@@ -1791,11 +1791,9 @@ class WorkbenchService(apiv1.Service):
         with self._job_reader() as store:
             job = self._read_job(store, call, call.params.get('id'))
             answer = _job_dict(job)
-            progress = store.progress(job.id) if call.query.get('progress') else None
+            progress = store.queue_progress(job) if call.query.get('progress') else None
             if progress is not None:
-                answer['progress'] = dict(total=progress.total, finished=progress.finished,
-                                          unfinished=progress.unfinished, by_state=dict(progress.by_state),
-                                          last_seq=progress.last_seq)
+                answer['progress'] = progress
             check = job.kind in ('check', 'recheck', 'quick_test')
             target = job.scope.filters.get('want') if check else None
             searching = type(target) is int and target > 0
@@ -1807,7 +1805,7 @@ class WorkbenchService(apiv1.Service):
                     # The execution counters and the queue must come
                     # from the same commit, including after a restart.
                     seq = execution.get('queue_seq')
-                    if type(seq) is not int or seq != progress.last_seq:
+                    if type(seq) is not int or seq != progress['last_seq']:
                         return answer
                     stamp = checkpoint.get('at')
                     if type(stamp) not in (int, float) or not 0 <= stamp < float('inf'):
