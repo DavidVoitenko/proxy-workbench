@@ -6,7 +6,7 @@ index with opaque vault handles. Neither is a public scan or public pool input.
 from __future__ import annotations
 
 import asyncio
-from collections import Counter
+from collections import Counter, defaultdict, deque
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import date
@@ -18,11 +18,13 @@ import secrets
 import sqlite3
 import threading
 import time
+import unicodedata
 
 from . import db, file_vault, geoip, personal_history, proxytool as engine, secrets as vaults
 
 
 MAX_ROWS = 1000
+CHECK_WORKERS = 8
 MAX_INPUT = 2 * 1024 * 1024
 PREVIEW_SECONDS = 120
 PRIVATE_DB = 'personal.sqlite3'
@@ -235,6 +237,42 @@ def _public(row, storage):
     return result
 
 
+def _provider_name(value):
+    return ' '.join(unicodedata.normalize('NFKC', value).split())
+
+
+class _CheckQueue:
+    """One finite selection. All mutations and status reads hold the desk lock."""
+
+    def __init__(self, items, limits):
+        self.limits = limits
+        self.active = Counter()
+        self.pending = defaultdict(deque)
+        keys = [_provider_name(item['provider']).casefold() for item in items]
+        for key, item in zip(keys, items):
+            self.pending[key].append(item)
+        self.fair = not limits.keys().isdisjoint(self.pending)
+        # Without an applicable limit preserve the exact input order.
+        self.ready = deque(self.pending if self.fair else keys)
+
+    def take(self):
+        if not self.ready:
+            # When all remaining providers are at capacity, each has an
+            # active worker that can pick up the next item on release.
+            return None
+        key = self.ready.popleft()
+        item = self.pending[key].popleft()
+        self.active[key] += 1
+        if self.fair and self.pending[key] and (key not in self.limits or self.active[key] < self.limits[key]):
+            self.ready.append(key)
+        return key, item
+
+    def release(self, key):
+        if self.pending[key] and self.active[key] == self.limits.get(key):
+            self.ready.append(key)
+        self.active[key] -= 1
+
+
 class PersonalDesk:
     def __init__(self, data, *, system_vault_factory=_system_vault):
         from .provider_sync import Sync
@@ -249,6 +287,8 @@ class PersonalDesk:
         self.ticket = None
         self.timer = None
         self.worker = None
+        self._provider_limits = {}
+        self._check_queue = None
         self.listener = None
         self.stop = threading.Event()
         self.progress = {}
@@ -546,6 +586,64 @@ class PersonalDesk:
         suffix = {'txt': 'txt', 'clash': 'yaml', 'sing-box': 'json'}[fmt]
         return dict(content=content, filename=f'my-proxies.{suffix}', skipped=len(items) - len(data))
 
+    def _limits(self, body):
+        from . import provider_report
+        if self.closed:
+            raise PersonalError('unavailable')
+        if body:
+            if set(body) != {'limits'}:
+                raise PersonalError('invalid_request')
+            if self.running or self.sync.busy:
+                raise PersonalError('busy')
+            if type(body['limits']) is not dict or len(body['limits']) > MAX_ROWS:
+                raise PersonalError('invalid_limits')
+        if 'system' not in self._db and self.path.exists():
+            self._db['system'] = _connect(self.path)
+        # Reading the queue must not resolve credentials or load every
+        # account's history. Hide labels from locked or removed stores.
+        names = {}
+        for conn in self._db.values():
+            for (provider,) in conn.execute(
+                    "SELECT DISTINCT p.provider FROM personal p JOIN accesses a ON a.id=p.id "
+                    "WHERE p.status!='delete_pending' AND p.revision=a.access_revision "
+                    "AND (p.expires='' OR p.expires>=?)", (date.today().isoformat(),)):
+                try:
+                    label = provider_report._provider_label(_provider_name(provider))
+                except provider_report.ReportError:
+                    continue
+                key = label.casefold()
+                if label.isprintable() and key not in ('__proto__', 'constructor', 'prototype'):
+                    names[key] = min(label, names.get(key, label))
+        if body:
+            limits = {}
+            for name, count in body['limits'].items():
+                if (type(name) is not str or not 1 <= len(name) <= 80 or not name.isprintable()
+                        or type(count) is not int or not 1 <= count <= CHECK_WORKERS):
+                    raise PersonalError('invalid_limits')
+                key = _provider_name(name).casefold()
+                if key not in names:
+                    raise PersonalError('unknown_provider')
+                if key in limits:
+                    raise PersonalError('invalid_limits')
+                limits[key] = count
+            self._provider_limits = limits
+        limits, queue = self._provider_limits, self._check_queue
+        active, queued, limited = {}, {}, []
+        if queue is not None:
+            for key, pending in queue.pending.items():
+                if key not in names:
+                    continue
+                if queue.active[key]:
+                    active[names[key]] = queue.active[key]
+                if pending:
+                    queued[names[key]] = len(pending)
+                    if queue.active[key] == limits.get(key):
+                        limited.append(names[key])
+        return dict(providers=sorted(names.values(), key=str.casefold),
+                    limits={names[k]: n for k, n in limits.items() if k in names},
+                    global_limit=CHECK_WORKERS, running=self.running, active=active, queued=queued,
+                    limited=limited)
+
     def start(self, items, body):
         from . import personal_profiles
         try:
@@ -568,9 +666,14 @@ class PersonalDesk:
         # A schedule can still be collecting the previous job's result when
         # a new manual check starts. Each worker owns a fresh pair of counters.
         self.outcomes = Counter()
+        self._check_queue = _CheckQueue(items, self._provider_limits)
         self.worker = threading.Thread(target=self._worker, args=(items, config, rules), daemon=True,
                                        name='personal-check')
-        self.worker.start()
+        try:
+            self.worker.start()
+        except RuntimeError:
+            self.worker = self._check_queue = None
+            raise PersonalError('unavailable') from None
         return dict(started=True)
 
     def _worker(self, items, config, rules):
@@ -582,6 +685,7 @@ class PersonalDesk:
                 self.progress['error'] = 'unavailable'
         finally:
             with self.lock:
+                self._check_queue = None
                 try:
                     self._save_file()
                 except PersonalError:
@@ -590,7 +694,7 @@ class PersonalDesk:
     async def _check(self, items, config, rules):
         from . import personal_check
         limiter = engine._CheckRun(10, config)
-        queue = iter(items)
+        queue = self._check_queue
         countries = None
         if config.get('exit_lookup'):
             with suppress(ValueError, UnicodeError, OSError, EOFError):
@@ -600,13 +704,17 @@ class PersonalDesk:
                     self.progress['error'] = 'geo_unavailable'
 
         async def consume():
-            while not self.stop.is_set() and not limiter.backoff:
-                item = next(queue, None)
-                if not item:
-                    return
+            while True:
+                with self.lock:
+                    if self.closed or self.stop.is_set() or limiter.backoff:
+                        return
+                    selected = queue.take()
+                    if selected is None:
+                        return
+                    key, item = selected
                 try:
                     with self.lock:
-                        if self.closed:
+                        if self.closed or self.stop.is_set():
                             return
                         store = self._store(item['storage'])
                         access = self._access(store, item)
@@ -616,6 +724,9 @@ class PersonalDesk:
                         store, access, endpoint, config, limiter, rules, **options)
                 except (PersonalError, vaults.SecretError):
                     status, latency, country, observation, transferred, family = 'vault_locked', None, None, 'vault_locked', 0, None
+                finally:
+                    with self.lock:
+                        queue.release(key)
                 with self.lock:
                     if self.closed or self.stop.is_set():
                         return
@@ -638,7 +749,7 @@ class PersonalDesk:
                     self.outcomes[status] += 1
 
         async with asyncio.TaskGroup() as group:
-            workers = [group.create_task(consume()) for _ in range(min(8, len(items)))]
+            workers = [group.create_task(consume()) for _ in range(min(CHECK_WORKERS, len(items)))]
             while workers:
                 if self.stop.is_set():
                     for task in workers:
@@ -797,6 +908,9 @@ class PersonalDesk:
             if body.get('action') not in ('list', 'create', 'delete'):
                 raise PersonalError('invalid_request')
             return self.schedule.action(body)
+        if action == 'provider-limits':
+            with self.lock:
+                return self._limits(body)
         if action.startswith('provider-') and action != 'provider-report':
             return self.sync.handle(action, body)
         with self.lock:
@@ -877,6 +991,7 @@ class PersonalDesk:
         self.schedule.close()
         with self.lock:
             self.closed = True
+            self._provider_limits = {}
             self.sync.close()
             self._forget()
             self.stop.set()
