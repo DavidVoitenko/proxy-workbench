@@ -6,9 +6,11 @@ Use this check before you install the VPN helper on Windows, Linux or macOS. It 
 python -m proxy_workbench.vpn_conflicts routes.txt
 python -m proxy_workbench.vpn_conflicts routes.txt --json
 python -m proxy_workbench.vpn_conflicts plan.json --data-dir ./data   # also compare planned ports
+python -m proxy_workbench.vpn_conflicts routes.txt --lang ru          # text summary in Russian
+python -m proxy_workbench.vpn_conflicts --guidance                    # constant guidance catalog for the UI
 ```
 
-The output contains only fixed codes, counts and fixed advice. It never shows interface names, addresses, hosts or file paths. Use `PROXY_WORKBENCH_LANG=ru` for Russian text.
+The output contains only fixed codes, counts and fixed advice. It never shows interface names, addresses, hosts or file paths. The text summary follows `PROXY_WORKBENCH_LANG` (`ru` or `en`) unless `--lang` is given.
 
 ## Accepted files
 
@@ -68,10 +70,46 @@ Main codes (`ipv4_` / `ipv6_` prefix): `split_default`, `half_split`, `multiple_
 
 To resolve a conflict, disconnect or uninstall the other VPN client through its own settings, pick a free tunnel subnet, or change the planned ports. This tool does not change routes.
 
+## Explanations and next steps
+
+The text summary explains every finding in plain language:
+
+- the area and a short title, for example "Another VPN or tunnel: Another tunnel captures all IPv4 traffic with a /1 route pair";
+- `Seen`: what the export shows, with counts only;
+- `Why it matters`: the cause;
+- `What to do`: safe steps, followed by a hint for the OS of the export (Windows, macOS or Linux);
+- `Code for support`: the finding code, kept only as a reference.
+
+An `invalid_input` result is explained the same way: what is wrong with the file, the line number when known, and how to save a new export. The line itself is never printed.
+
+The steps never ask you to work around blocking, to turn off an antivirus, parental control or corporate security tools, or to delete another client's routes by hand. A work VPN or a proxy set by an administrator should be changed only with the administrator's consent.
+
+`--lang ru|en` selects the language of the text summary. It does not change `--json`: the JSON report keeps its v1 contract, including `summary` and `advice` in the language of `PROXY_WORKBENCH_LANG`.
+
+### Guidance catalog for the UI
+
+`--guidance` (or `guidance_catalog()` in Python) prints one JSON object of fixed texts and does not need a file:
+
+```json
+{
+  "version": 1,
+  "languages": ["ru", "en"],
+  "categories": [{"id": "other_vpn", "ru": "...", "en": "..."}],
+  "findings": {"ipv4_split_default": {"category": "other_vpn", "os_hint": "vpn_settings",
+                                      "ru": {"title": "...", "cause": "...", "steps": ["..."]},
+                                      "en": {"title": "...", "cause": "...", "steps": ["..."]}}},
+  "reasons": {"invalid_metric": {"category": "input", "os_hint": "route_export", "ru": {}, "en": {}}},
+  "os_hints": {"vpn_settings": {"windows": {"ru": "...", "en": "..."}, "macos": {}, "linux": {}}},
+  "verdicts": {"conflict_signal": {"ru": "...", "en": "..."}}
+}
+```
+
+`findings` lists every code the check can report, `reasons` every `invalid_input` reason plus `unknown` for a reason the UI does not know yet. Append `os_hints[os_hint][report.os]` as the last step when the hint exists. Categories: `other_vpn`, `default_route`, `address_overlap`, `ipv6`, `system_proxy`, `local_ports`, `missing_data`, `input`.
+
 ## Python interface
 
-`analyze_bytes(raw, fmt='auto', *, data_dir=None)` and `analyze(document, *, data_dir=None)` return the report. `read_export(path)` reads one regular file and refuses links. `render(report)` produces the text summary.
+`analyze_bytes(raw, fmt='auto', *, data_dir=None)` and `analyze(document, *, data_dir=None)` return the report. `read_export(path)` reads one regular file and refuses links. `render(report, lang=None)` produces the text summary. `guidance(code, lang=None, os_name=None)` returns the category, title, cause and steps of a finding code (`None` for an unknown code). `reason_guidance(reason, lang=None, os_name=None)` does the same for an `invalid_input` reason. `guidance_catalog()` returns the catalog described above.
 
 ## Кратко по-русски
 
-`python -m proxy_workbench.vpn_conflicts <файл>` проверяет заранее сохранённую выгрузку маршрутов (`ip route`, `ip -j route`, `netstat -rn`, `route print`, `Get-NetRoute | ConvertTo-Json` или конверт v1). Команда ищет конфликты с другим VPN и системным прокси: пары `/1`, конкурирующие маршруты по умолчанию, IPv6, дубли и перекрытия подсетей, совпадения локальных портов. Сеть, процессы и команды ОС не используются. В выводе нет имён интерфейсов, адресов и путей. Каждый вывод помечен как «признак», «предположение» или «нет данных». Наличие VPN по имени адаптера не определяется.
+`python -m proxy_workbench.vpn_conflicts <файл>` проверяет заранее сохранённую выгрузку маршрутов (`ip route`, `ip -j route`, `netstat -rn`, `route print`, `Get-NetRoute | ConvertTo-Json` или конверт v1). Команда ищет конфликты с другим VPN и системным прокси: пары `/1`, конкурирующие маршруты по умолчанию, IPv6, дубли и перекрытия подсетей, совпадения локальных портов. Сеть, процессы и команды ОС не используются. В выводе нет имён интерфейсов, адресов и путей. Каждый вывод помечен как «признак», «предположение» или «нет данных». Наличие VPN по имени адаптера не определяется. Для каждого вывода текстовый отчёт показывает область, причину и безопасные шаги с подсказкой для Windows, macOS или Linux; код остаётся только ссылкой для поддержки. `--lang ru|en` выбирает язык текста, а `--guidance` выводит постоянный каталог «код → категория, причина, шаги» на русском и английском для интерфейса. JSON-отчёт `--json` не меняется.
