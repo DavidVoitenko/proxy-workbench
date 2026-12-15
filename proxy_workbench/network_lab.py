@@ -4,6 +4,8 @@ import argparse
 import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
+import random
+import re
 import socket
 import struct
 
@@ -18,6 +20,7 @@ SCENARIOS = {
     'slow-response': {'delay_ms': 1000, 'rate_kib_s': 64},
     'mid-stream-drop': {'disconnect_after_bytes': 16 * 1024, 'disconnect_connections': 1},
     'recover-after-failures': {'fail_first_connections': 3},
+    'periodic-outage': {'delay_ms': 40, 'jitter_ms': 60, 'rate_kib_s': 512, 'outage_cycle': (5, 2)},
 }
 MAX_SCENARIO_CONNECTIONS = 100
 # --self-check sends this many bytes through the lab to its own echo fixture.
@@ -35,11 +38,13 @@ class Settings:
     disconnect_after_bytes: int = 0
     disconnect_connections: int = 0
     fail_first_connections: int = 0
+    jitter_ms: int = 0
+    outage_cycle: tuple[int, int] = (0, 0)
 
     def __post_init__(self):
         for name, low, high in (
             ('gateway_port', 1, 65535), ('listen_port', 0, 65535),
-            ('delay_ms', 0, 10000), ('rate_kib_s', 0, 1024 * 1024),
+            ('jitter_ms', 0, 10000), ('delay_ms', 0, 10000), ('rate_kib_s', 0, 1024 * 1024),
             ('disconnect_after_bytes', 0, 2**63 - 1),
             ('disconnect_connections', 0, MAX_SCENARIO_CONNECTIONS),
             ('fail_first_connections', 0, MAX_SCENARIO_CONNECTIONS),
@@ -47,25 +52,47 @@ class Settings:
             value = getattr(self, name)
             if type(value) is not int or not low <= value <= high:
                 raise ValueError(f"--{name.replace('_', '-')} must be an integer in {low}..{high}")
+        if self.delay_ms + self.jitter_ms > 10000:
+            raise ValueError('Combined delay and jitter must not exceed 10000 ms')
+        if (type(self.outage_cycle) is not tuple or len(self.outage_cycle) != 2
+                or any(type(n) is not int for n in self.outage_cycle)):
+            raise ValueError('Expected --outage-cycle N:M')
+        period, resets = self.outage_cycle
+        if self.outage_cycle != (0, 0) and not 1 <= resets < period <= MAX_SCENARIO_CONNECTIONS:
+            raise ValueError(f'Use --outage-cycle N:M with 1 <= M < N <= {MAX_SCENARIO_CONNECTIONS}, or 0:0')
         if self.listen_port == self.gateway_port:
             raise ValueError('Choose a different port for the lab and the gateway')
         if self.disconnect_connections and not self.disconnect_after_bytes:
             raise ValueError('--disconnect-connections requires --disconnect-after-bytes')
-        if not (self.delay_ms or self.rate_kib_s or self.disconnect_after_bytes or self.fail_first_connections):
+        if not (self.delay_ms or self.jitter_ms or self.rate_kib_s or self.disconnect_after_bytes
+                or self.fail_first_connections or period):
             raise ValueError('Select a profile or enable at least one impairment')
 
     def outcome(self, index, payload_bytes=None):
         """Planned fate of the admitted connection with this zero-based index."""
         if index < self.fail_first_connections:
             return 'failed'
+        forwarded = index - self.fail_first_connections
+        period, resets = self.outage_cycle
+        if period:
+            cycles, slot = divmod(forwarded, period)
+            if slot >= period - resets:
+                return 'failed'
+            # A reset must not consume one of the first K forwarded cutoffs.
+            forwarded -= cycles * resets
         if self.disconnect_after_bytes and (
-                not self.disconnect_connections or index < self.fail_first_connections + self.disconnect_connections):
+                not self.disconnect_connections or forwarded < self.disconnect_connections):
             if payload_bytes is None or self.disconnect_after_bytes <= payload_bytes:
                 return 'cut'
         return 'complete'
 
+    def latency_ms(self, index):
+        """One deterministic extra delay per admitted connection, independent of TCP chunking."""
+        jitter = random.Random(index).randint(0, self.jitter_ms) if self.jitter_ms else 0
+        return self.delay_ms + jitter
 
-async def _pump(reader, writer, settings, idle, cutoff):
+
+async def _pump(reader, writer, settings, idle, cutoff, delay_ms):
     """Timestamp incoming blocks so the one-way delay overlaps across a burst."""
     loop = asyncio.get_running_loop()
     queue = asyncio.Queue(maxsize=8)
@@ -75,7 +102,7 @@ async def _pump(reader, writer, settings, idle, cutoff):
     async def receive():
         while True:
             data = await reader.read(block)
-            await queue.put((loop.time() + settings.delay_ms / 1000, data))
+            await queue.put((loop.time() + delay_ms / 1000, data))
             if not data:
                 return
 
@@ -117,14 +144,14 @@ async def _close(writers):
             writer.transport.abort()
 
 
-async def _session(reader, writer, settings, cutoff):
+async def _session(reader, writer, settings, cutoff, delay_ms):
     upstream = None
     try:
         async with asyncio.timeout(5):
             source, upstream = await asyncio.open_connection(HOST, settings.gateway_port, limit=BLOCK)
         async with asyncio.timeout(IDLE_SECONDS) as idle, asyncio.TaskGroup() as group:
-            group.create_task(_pump(reader, upstream, settings, idle, cutoff))
-            group.create_task(_pump(source, writer, settings, idle, cutoff))
+            group.create_task(_pump(reader, upstream, settings, idle, cutoff, delay_ms))
+            group.create_task(_pump(source, writer, settings, idle, cutoff, delay_ms))
     except* OSError:
         # Refusal, idle timeout, peer reset or the requested disconnect.
         pass
@@ -153,13 +180,14 @@ async def listen(settings):
         if stopping or len(clients) >= MAX_CLIENTS:
             writer.close()
             return
-        outcome = settings.outcome(admitted)
+        index = admitted
         admitted += 1
+        outcome = settings.outcome(index)
         if outcome == 'failed':
             _reset(writer)
             return
         cutoff = settings.disconnect_after_bytes if outcome == 'cut' else 0
-        task = sessions.create_task(_session(reader, writer, settings, cutoff))
+        task = sessions.create_task(_session(reader, writer, settings, cutoff, settings.latency_ms(index)))
         clients.add(task)
 
         def release(done):
@@ -194,6 +222,11 @@ def _describe(settings):
     text = f'delay {settings.delay_ms} ms, rate {rate}, disconnect {cutoff}'
     if settings.fail_first_connections:
         text += f', reset first {settings.fail_first_connections} connection(s)'
+    if settings.jitter_ms:
+        text += f', jitter +0..{settings.jitter_ms} ms per connection'
+    period, resets = settings.outage_cycle
+    if period:
+        text += f', reset last {resets} of every {period} connection(s) after initial failures'
     return text
 
 
@@ -268,12 +301,13 @@ async def _settled(condition):
 async def _self_check(settings, out=print):
     """Run the scenario against an own echo fixture and compare with the plan."""
     payload = bytes(range(256)) * (SELF_CHECK_BYTES // 256)
-    # Planned failures, then planned cuts, then one attempt that should complete.
-    attempts = settings.fail_first_connections + 1
-    if settings.outcome(attempts - 1, len(payload)) == 'cut':
-        attempts += settings.disconnect_connections
+    # Include the first recovery after a full outage cycle and every limited
+    # cutoff. Reset slots do not advance the count of forwarded connections.
+    period, resets = settings.outage_cycle
+    cuts = settings.disconnect_connections if settings.disconnect_after_bytes <= len(payload) else 0
+    slots = cuts + (cuts // (period - resets) * resets if period else 0)
+    attempts = settings.fail_first_connections + max(period, slots) + 1
     rate = settings.rate_kib_s * 1024
-    minimum = 0.8 * (2 * settings.delay_ms / 1000 + (len(payload) / rate if rate else 0))
     loop = asyncio.get_running_loop()
     counts = {'failed': 0, 'cut': 0, 'complete': 0}
     try:
@@ -283,6 +317,8 @@ async def _self_check(settings, out=print):
                 out(f'Self-check {HOST}:{port} -> own echo fixture {HOST}:{fixture_port} ({_describe(settings)})')
                 for index in range(attempts):
                     expected = settings.outcome(index, len(payload))
+                    delay = settings.latency_ms(index)
+                    minimum = 0.8 * (2 * delay / 1000 + (len(payload) / rate if rate else 0))
                     before = len(accepted)
                     started = loop.time()
                     received = await _attempt(port, payload)
@@ -293,8 +329,9 @@ async def _self_check(settings, out=print):
                         observed = 'corrupted'
                     else:
                         observed = 'cut' if await _settled(lambda: len(accepted) > before) else 'failed'
+                    timing = f', delay {delay} ms' if settings.jitter_ms and expected != 'failed' else ''
                     out(f'attempt {index + 1}/{attempts}: {observed} (expected {expected}), '
-                        f'{len(received)}/{len(payload)} bytes back, {elapsed:.2f} s')
+                        f'{len(received)}/{len(payload)} bytes back, {elapsed:.2f} s{timing}')
                     if observed != expected:
                         out(f'Self-check FAILED at attempt {index + 1}: {observed}, expected {expected}')
                         return 1
@@ -313,6 +350,12 @@ async def _self_check(settings, out=print):
     return 0
 
 
+def _cycle(value):
+    if not re.fullmatch(r'[0-9]{1,3}:[0-9]{1,3}', value):
+        raise argparse.ArgumentTypeError('Expected N:M, e.g. 5:2')
+    return tuple(map(int, value.split(':')))
+
+
 def _parser():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--gateway-port', type=int, help='Running QA gateway on 127.0.0.1 (required unless --self-check)')
@@ -320,6 +363,10 @@ def _parser():
     parser.add_argument('--profile', choices=[*PROFILES, *SCENARIOS],
                         help='Preset or fault scenario, overridden by individual options')
     parser.add_argument('--delay-ms', type=int, help='One-way delay in milliseconds (0 disables)')
+    parser.add_argument('--jitter-ms', type=int,
+                        help='Maximum repeatable extra one-way delay per connection in milliseconds')
+    parser.add_argument('--outage-cycle', type=_cycle, metavar='N:M',
+                        help='After initial failures, reset the last M of every N connections (0:0 disables)')
     parser.add_argument('--rate-kib-s', type=int, help='KiB/s per connection in each direction (0 unlimited)')
     parser.add_argument('--disconnect-after-bytes', type=int,
                         help='Close when either direction has forwarded this many bytes (0 disables)')
@@ -340,7 +387,7 @@ def main(argv=None):
     values = dict(zip(('delay_ms', 'rate_kib_s'), PROFILES.get(args.profile, (0, 0))))
     values.update(SCENARIOS.get(args.profile, {}))
     for name in ('delay_ms', 'rate_kib_s', 'disconnect_after_bytes', 'disconnect_connections',
-                 'fail_first_connections'):
+                 'fail_first_connections', 'jitter_ms', 'outage_cycle'):
         if getattr(args, name) is not None:
             values[name] = getattr(args, name)
     try:
