@@ -146,6 +146,46 @@ def _usage(value, purchased, now):
     return result
 
 
+ALERT_PERCENT = re.compile(r'[0-9]{1,5}(?:\.[0-9]{1,2})?')
+ALERT_MAX_PERCENT = 10_000
+
+
+def alert_settings(value):
+    """Validate an optional overuse threshold. Returns canonical settings; absent criteria are None."""
+    keys = ('max_excess_bytes', 'max_excess_percent')
+    _require(_fields(value, (), keys) and any(k in value for k in keys), 'invalid_overuse_alert')
+    limit = value.get('max_excess_bytes')
+    _require(limit is None and 'max_excess_bytes' not in value or _integer(limit), 'invalid_overuse_alert')
+    percent = value.get('max_excess_percent')
+    if 'max_excess_percent' in value:
+        # Strings or integers only: a binary float would silently change the threshold.
+        _require(type(percent) in (str, int) and ALERT_PERCENT.fullmatch(str(percent))
+                 and Decimal(percent) <= ALERT_MAX_PERCENT, 'invalid_overuse_alert')
+        percent = _money(Decimal(percent))
+    return dict(max_excess_bytes=limit, max_excess_percent=percent)
+
+
+def overuse_check(settings, state, excess=None, gateway=None):
+    """One source against the threshold. Only state 'compared' carries counters to evaluate.
+
+    The condition is strict: excess > max_excess_bytes, and excess * 100 > max_excess_percent * gateway
+    in exact arithmetic, never the rounded difference_percent. Gateway zero is an unknown denominator.
+    """
+    if state != 'compared':
+        return dict(state=state, excess_bytes=None, bytes=None, percent=None)
+    limit, percent = settings['max_excess_bytes'], settings['max_excess_percent']
+    by_bytes = 'not_set' if limit is None else 'exceeded' if excess > limit else 'within'
+    if percent is None:
+        by_percent = 'not_set'
+    elif not gateway:
+        by_percent = 'unknown_denominator'
+    else:
+        by_percent = 'exceeded' if Decimal(excess) * 100 > Decimal(percent) * gateway else 'within'
+    checks = {by_bytes, by_percent} - {'not_set'}
+    overall = 'exceeded' if 'exceeded' in checks else 'within' if checks == {'within'} else 'undetermined'
+    return dict(state=overall, excess_bytes=excess, bytes=by_bytes, percent=by_percent)
+
+
 def _forecast(value, ordered):
     plans = ('per_gb', 'per_ip', 'unlimited')
     _require(_fields(value, ('days', 'sample_runs', 'sample_bytes', 'runs'), plans)
@@ -187,7 +227,8 @@ def _evidence(cell, purchased):
 
 def _audit_one(data, spec, index, now):
     _require(_fields(spec, ('provider', 'ordered', 'purchased_at'),
-                     ('refund_until', 'refund_max_bytes', 'renewal_at', 'usage', 'forecast', 'exclusive_batch')))
+                     ('refund_until', 'refund_max_bytes', 'renewal_at', 'usage', 'forecast', 'exclusive_batch',
+                      'overuse_alert')))
     purchased, ordered = spec['purchased_at'], spec['ordered']
     _require(_integer(ordered, 1, 1_000_000) and _integer(purchased, 0, now)
              and type(spec.get('exclusive_batch', False)) is bool)
@@ -225,6 +266,12 @@ def _audit_one(data, spec, index, now):
         item['refund_traffic'] = dict(exclusive_limit_bytes=cap, state=state)
     if 'forecast' in spec:
         item['forecast'] = _forecast(spec['forecast'], ordered)
+    if 'overuse_alert' in spec:
+        settings = alert_settings(spec['overuse_alert'])
+        usage = item.get('usage')
+        check = (overuse_check(settings, 'compared', usage['billed_minus_gateway_bytes'], usage['gateway_bytes'])
+                 if usage else overuse_check(settings, 'no_gateway_usage'))
+        item['overuse_alert'] = dict(settings, terms_billed=check)
     return item
 
 
@@ -385,6 +432,10 @@ def build(data, terms, *, now=None, invoice=None):
                 for item, name in zip(items, [n for n in names if n in chosen]):
                     item['invoice'] = (_invoice(grouped[name], item.get('usage')) if name in grouped
                                        else dict(state='no_rows', rows=0, reasons=[]))
+                    if 'overuse_alert' in item:
+                        alert, inv = item['overuse_alert'], item['invoice']
+                        alert['invoice_detail'] = overuse_check(alert, inv['state'], inv.get('invoice_minus_gateway_bytes'),
+                                                                inv.get('gateway_bytes'))
         limits = ['sample_not_inventory', 'check_bodies_exclude_gateway_and_overhead',
                   'manual_counters_same_scope_required', 'estimates_not_refund_decisions']
         result = dict(schema='provider-audit/1', as_of=now, report_at=data['generated_at'],
@@ -481,6 +532,25 @@ def html(result):
                       [[inv['invoice_bytes'], inv['gateway_bytes'], inv['invoice_minus_gateway_bytes'],
                         inv['difference_percent'] or '—', inv['invoice_minus_terms_billed_bytes'],
                         inv['invoice_usd'] or '—', ', '.join(inv['reasons'])]])
+        if 'overuse_alert' in item:
+            alert = item['overuse_alert']
+            verdicts = dict(exceeded='порог превышен', within='в пределах порога',
+                            undetermined='не определено', not_set='не задан',
+                            unknown_denominator='нет знаменателя: шлюз 0 байт', no_gateway_usage='нет счётчиков шлюза',
+                            no_rows='нет строк детализации', period_mismatch='периоды не совпадают',
+                            incomplete_quantity='нет объёма в части строк')
+            limit, percent = alert['max_excess_bytes'], alert['max_excess_percent']
+            parts.append('<h3>Порог предупреждения о перерасходе</h3><p>Предупреждение, если провайдер насчитал '
+                         'больше шлюза строго более чем на '
+                         + ' или на '.join(x for x in (f'{limit} байт' if limit is not None else '',
+                                                       f'{percent}% от шлюза' if percent is not None else '') if x)
+                         + '. Процент сравнивается точно, без округления.</p>')
+            sources = [('По условиям', alert['terms_billed'])]
+            if 'invoice_detail' in alert:
+                sources.append(('По детализации', alert['invoice_detail']))
+            table(['Источник', 'Итог', 'Превышение, байт', 'По байтам', 'По процентам'],
+                  [[label, verdicts[c['state']], '—' if c['excess_bytes'] is None else c['excess_bytes'],
+                    verdicts.get(c['bytes'], '—'), verdicts.get(c['percent'], '—')] for label, c in sources])
         if 'forecast' in item:
             f = item['forecast']
             parts.append(f"<h3>Прогноз на {f['days']} дн.</h3><p>Замер {f['sample_bytes']} байт за "
