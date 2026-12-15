@@ -517,6 +517,29 @@ class JobRunner:
                 await asyncio.gather(task, return_exceptions=True)
             control.close()
 
+    def _feeds_settled(self, completed):
+        """Every feed of the current plan is already in the saved resume cursor.
+
+        A restart after the last list was committed, but before the job was
+        finished or its run queue sealed, can find a balance spent exactly.
+        It then refuses nothing and must not be reported as a budget stop.
+        A changed plan or local rule needs a new read and stays unsettled.
+        """
+        from . import proxytool
+        if self.collect is not None or not completed or isinstance(completed, (str, bytes)):
+            return False
+        try:
+            plans = proxytool.resolve_collect_sources(SimpleNamespace(data=self.data, sources=None,
+                                                                       no_sources=False))
+            denylist = proxytool.load_local_denylist(self.data)
+            if getattr(denylist, 'error', None):
+                return False
+            digests = {proxytool._feed_digest(plan, denylist)
+                       for _, _, plan in proxytool._collection_specs(plans, None)}
+        except Exception:  # noqa: BLE001 - the normal path reports the problem
+            return False
+        return bool(digests) and digests <= {value for value in completed if isinstance(value, str)}
+
     def _collect_segment(self, workbench, job, store, state, limits, previous_cost, started, *, name, want):
         return asyncio.run(self._collect_into(workbench, job, store, state, limits, previous_cost, started,
                                               name=name, want=want))
@@ -546,7 +569,9 @@ class JobRunner:
             save_batch(with_feeds(counters))
 
         if _budget_spent(limits) or limits.get('max_items') == 0:
-            state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
+            settled = self._feeds_settled(completed_feeds)
+            if not settled:
+                state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
             size = workbench.conn.execute('SELECT count(*) FROM membership WHERE collection_id=?',
                                           (job.scope.collection_id,)).fetchone()[0]
             state.update(collection_size=size, collection_before=size)
@@ -557,6 +582,9 @@ class JobRunner:
                 state.update(requested=want, goal_met=size >= want)
                 if size >= want:
                     state.update(state='complete', stop_reason='want_reached')
+                elif settled:
+                    # Every list was read: the same outcome as without a restart.
+                    state.update(state='partial', stop_reason='want_short_endpoint')
         else:
             def sources():
                 plans = proxytool.resolve_collect_sources(SimpleNamespace(data=self.data, sources=None,

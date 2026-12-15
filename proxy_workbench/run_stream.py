@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import asyncio
 import sqlite3
-from types import SimpleNamespace
 
 from . import jobrunner, overlap
 
@@ -113,21 +112,8 @@ class RunStream:
         was not sealed yet. A spent balance then refuses nothing and must not
         be reported as a budget stop. A changed plan or rule needs a new read.
         """
-        from . import proxytool
         feeds = self.sources.get('completed_feeds')
-        if self.runner.collect is not None or not isinstance(feeds, list) or not feeds:
-            return False
-        try:
-            plans = proxytool.resolve_collect_sources(SimpleNamespace(data=self.runner.data, sources=None,
-                                                                      no_sources=False))
-            denylist = proxytool.load_local_denylist(self.runner.data)
-            if getattr(denylist, 'error', None):
-                return False
-            digests = {proxytool._feed_digest(plan, denylist)
-                       for _, _, plan in proxytool._collection_specs(plans, None)}
-        except Exception:  # noqa: BLE001 - the normal path reports the problem
-            return False
-        return bool(digests) and digests <= {v for v in feeds if isinstance(v, str)}
+        return isinstance(feeds, list) and self.runner._feeds_settled(feeds)
 
     async def collect(self, batches):
         if self.sealed:

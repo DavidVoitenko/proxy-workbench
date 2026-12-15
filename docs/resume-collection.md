@@ -19,3 +19,9 @@ If the CLI reports `E_DATA_WRITE` while saving collection progress, check databa
 Once the run finishes, even when it reaches its goal or limit, the next invocation starts a new collection. Unchanged lists can still use the usual HTTP cache validation. A separate `collect` command always starts a new collection.
 
 The recovery journal uses the existing SQLite job tables. It stores fingerprints of the command and source plans, job IDs and counters. It does not store raw command lines, source URLs, list contents or passwords.
+
+## API and desktop jobs
+
+A paused, interrupted or recovered collection job, and the collection phase of a `run` job, follow the same rules after `resume`. Lists that were fully processed and committed in that job are not requested again, however many times the job stops and resumes. Lists that were being read at the moment of a stop are requested again, and every such attempt counts toward the job's limits.
+
+A restart can happen after the last list was committed but before the job finished or its check queue was sealed. If a limit was used up exactly at that point, the resumed job does not report `E_LIMIT_BUDGET`, because nothing was refused. The result matches an uninterrupted job. If the source selection, a list's URL, mirror or parser, or the local exclusion rules changed in the meantime, the affected list counts as unread. The job then reports the budget stop as usual.
