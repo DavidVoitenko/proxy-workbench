@@ -9,6 +9,8 @@ The desktop host restarts a running gateway after wake or a network change. It c
 
 The GUI checks that its gateway thread still runs and that its event loop responds. These checks do not contact any proxy or website. A blocked event loop must respond before Workbench can safely close its connections. If a replacement fails immediately, the GUI waits for a manual retry.
 
+If the worker exits while Workbench is waiting for it to acknowledge a stop, Workbench finishes closing the old listener before processing queued wake and network signals. A manual stop stays in effect. During automatic recovery, a failed attempt to reclaim the port reports the port conflict immediately. If the worker is still running and cannot finish closing, Workbench keeps the old listener under observation and does not start another one.
+
 Restarting interrupts current connections. Recovery revokes LAN sharing even if you enabled it while the network signal was waiting. If the local port is busy, sharing stays off after a retry. Review the current network and confirm LAN access again if you want to share it. The personal gateway and system proxy settings are separate.
 
 These controls change the local rotating gateway only. Existing PAC and Clash exports describe upstream proxies. The browser interface and the API have their own ports.

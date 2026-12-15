@@ -1,4 +1,5 @@
 """Health checks for the desktop's own gateway thread. No network probes."""
+import asyncio
 from contextlib import nullcontext
 import errno
 import threading
@@ -57,12 +58,25 @@ def close_runner(runner):
     thread = getattr(runner, 'thread', None)
     if thread is None or thread.is_alive() or getattr(runner, '_closed', False):
         runner.close()
-        if getattr(runner, '_closed', True) is False:
+        if getattr(runner, '_closed', True) is not False:
+            return
+        # The worker may have exited during the bounded wait in close().
+        # Finish the stop under the owner's lock before a wake can restart it.
+        if thread is None or thread.is_alive():
             raise RuntimeError('gateway is still stopping')
-        return
     # The thread has exited, so its event loop is no longer owned elsewhere.
     runner.server.close()
     if not runner.loop.is_closed():
-        runner.loop.run_until_complete(runner.gateway.shutdown())
+        if getattr(runner, 'shutdown_report', None) is None:
+            runner.shutdown_report = runner.loop.run_until_complete(runner.gateway.shutdown())
+        # A stop posted after the last loop tick can still be queued. Retire
+        # remaining tasks on this private loop only after the gateway drains.
+        pending = asyncio.all_tasks(runner.loop)
+        if pending:
+            for task in pending:
+                task.cancel()
+            _, unfinished = runner.loop.run_until_complete(asyncio.wait(pending, timeout=1))
+            if unfinished:
+                raise RuntimeError('gateway is still stopping')
         runner.loop.close()
     runner._closed = True
