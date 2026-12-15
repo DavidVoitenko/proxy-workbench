@@ -142,6 +142,75 @@ check_member() {
     api GET "$members" 200 && grep -q '"name":"lab-'"$1"'"' response &&
         ! grep -q '"name":"lab-'"$2"'"' response
 }
+# Pure stdin/stdout exchange for a single fixed SOCKS5 destination. Never
+# interpret raw binary as shell text, and never connect to the requested host.
+read_hex() {
+    dd bs=1 count="$1" 2>/dev/null | od -An -v -tx1 | tr -d '[:space:]'
+}
+socks_exchange() {
+    case "$(read_hex 3)" in
+        050102) ;;
+        050200) [ "$(read_hex 1)" = 02 ] || return 11 ;;
+        050202) [ "$(read_hex 1)" = 00 ] || return 11 ;;
+        *) printf '\005\377'; return 11 ;;
+    esac
+    printf '\005\002' || return 12
+    frame=$(read_hex 42)
+    if [ "${#frame}" != 84 ] || [ "$frame" != "$(cat auth-good)" ]; then
+        printf '\001\001' || return 12
+        # A partial read, different login or arbitrary failure cannot pass.
+        [ "${#frame}" = 84 ] && [ "$frame" = "$(cat auth-bad)" ] && return 13
+        return 14
+    fi
+    printf '\001\000' || return 12
+    # CONNECT, IPv4 192.0.2.1:80 only. Report a synthetic loopback bind.
+    [ "$(read_hex 10)" = 05010001c00002010050 ] || return 15
+    printf '\005\000\000\001\177\000\000\001\115\253' || return 12
+    cr=$(printf '\r')
+    IFS= read -r line && [ "$line" = "GET /D HTTP/1.1$cr" ] || return 16
+    while IFS= read -r line; do
+        if [ "$line" = "$cr" ]; then
+            printf 'HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\nD'
+            return $?
+        fi
+    done
+    return 16
+}
+socks_serve() {
+    fifo="socks-$1.fifo"
+    mkfifo "$fifo" || return 17
+    nc -n -l -w 8 -s 127.0.0.1 -p 19883 <"$fifo" 2>/dev/null | socks_exchange >"$fifo"
+}
+socks_control() {
+    mv "provider-socks-$1.json" approved.json || fail socks_install
+    api PUT "$members" 204 && check_member "socks-$1" "$2" || fail socks_update
+    socks_serve "$1" &
+    fixture=$!
+    for i in $(seq 1 20); do
+        grep -Eq ' 0100007F:4DAB +00000000:0000 +0A ' /proc/net/tcp && break
+        sleep 0.05
+    done
+    grep -Eq ' 0100007F:4DAB +00000000:0000 +0A ' /proc/net/tcp || fail socks_listener
+    before=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
+    printf 'GET /D HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' |
+        timeout 6 nc -n -w 4 192.0.2.1 80 >socks_receipt 2>/dev/null
+    wait "$fixture"
+    result=$?
+    after=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
+    [ "$after" -gt "$before" ] || fail socks_no_tun
+    case "$result" in
+        11) fail socks_greeting ;;
+        14) fail socks_credentials ;;
+        15) fail socks_connect ;;
+        16) fail socks_request ;;
+    esac
+    if [ "$1" = bad ]; then
+        [ "$result" = 13 ] && [ ! -s socks_receipt ] || fail socks_bad_password
+    else
+        [ "$result" = 0 ] && grep -q '^HTTP/1[.]1 200 OK' socks_receipt &&
+            [ "$(tail -c 1 socks_receipt)" = D ] || fail socks_delivery
+    fi
+}
 for n in $(seq 1 50); do
     kill -0 "$pid" || fail exited
     [ -f /sys/class/net/pwbtest0/ifindex ] && api GET /version 200 && break
@@ -169,6 +238,11 @@ note tcp_dns_reject 1
 note provider_attempts 0
 note ipv6 rejected
 note delivered 3
+socks_control bad b
+note socks_bad_password rejected
+socks_control good socks-bad
+note socks_auth accepted
+note socks_delivered 1
 kill -TERM "$pid" || fail shutdown
 wait "$pid" || fail exit_code
 [ ! -e /sys/class/net/pwbtest0 ] && [ "$(ls /sys/class/net)" = lo ] || fail cleanup

@@ -89,7 +89,7 @@ python3 packaging/vm_lab/verify_console.py --nonce "$(cat "$guest/nonce")" "$gue
 
 Preparation verifies the three boot files, unpacked kernel and both representations of the core. It creates a private directory with one-use synthetic credentials in its ramdisk. Keep that folder private. Run the guest only through this launcher. Never run `guest-init` on a host.
 
-The guest first checks for loopback only. It starts the core on one IPv4 and one IPv6 documentation address and checks that a controller call without its bearer token returns 401. A local fixture accepts a single authenticated CONNECT and replies itself. The test requires a specific response and an increase in the TUN transmit counter for each of three requests. It uses provider A, replaces it with B via the provider API, then reloads the same configuration via `PUT /configs` and expects B again. Finally it stops the process and checks that only loopback remains.
+The guest first checks for loopback only. It starts the core on one IPv4 and one IPv6 documentation address and checks that a controller call without its bearer token returns 401. A local fixture accepts a single authenticated HTTP CONNECT and replies itself. The test requires a specific response and an increase in the TUN transmit counter for each of three HTTP requests. It uses provider A, replaces it with B via the provider API, then reloads the same configuration via `PUT /configs` and expects B again. The SOCKS5 checks follow these three deliveries. Finally the guest stops the process and checks that only loopback remains.
 
 ### Rejection checks inside the guest
 
@@ -98,5 +98,14 @@ After the reload and before delivery C, the guest sends three probes to `192.0.2
 The guest checks that provider B's single-use HTTP listener is listening on guest loopback before and after each probe. That same listener must still accept the authenticated positive control C on the first connection. `provider_attempts 0` means that none of the four negative probes consumed that listener. It excludes the three successful control deliveries. This is a check of the selected HTTP fixture, with no external packet capture or remote DNS service.
 
 `udp_443_reject 1` covers the tested UDP port and payload. The experiment performs no QUIC handshake. An additional TCP request to `[2001:db8::1]:80` must produce a matching rejection and an increase in TUN transmit packets. Automatic routing alone left this IPv6 test address unreachable in the guest. The fixture therefore installs a single explicit /128 route on the disposable guest and checks it before probing. The result `ipv6 rejected` covers the core rule for this one IPv6 address. It does not certify automatic IPv6 routing or system-wide leak protection.
+
+### SOCKS5 authentication and delivery
+
+After `delivered 3`, the guest loads two successive single-entry providers through the same provider API. Both use the same local SOCKS5 fixture on `127.0.0.1:19883`. It accepts one client per attempt, requires username/password authentication and never opens an onward connection. Both attempts require an increase in the TUN transmit counter.
+
+1. The first provider changes one character of the synthetic password. The fixture compares the complete RFC 1929 frame with the expected login and password. It sends a failure reply and reports `socks_bad_password rejected` only for that exact negative control with no application response. An unrelated error or a timeout cannot satisfy the check.
+2. The second provider supplies the correct credentials. The fixture accepts only an IPv4 CONNECT for `192.0.2.1:80` and a request for `/D`. The client must receive the local marker D before the guest emits `socks_auth accepted` and `socks_delivered 1`.
+
+These controls cover TCP and a synthetic local responder. They do not measure SOCKS5 UDP forwarding, DNS resolution or connectivity to a remote proxy.
 
 The verifier rejects incomplete, stale and mixed captures. Exit 0 means matching PID and interface index at the three observation points. Exit 1 means the experiment ran and identifiers changed. Exit 2 means invalid evidence. Matching samples cannot exclude an interruption between observations. The experiment covers Linux ARM64 only, with no external network, physical adapters, DNS service, host routes or firewall changes. It does not validate whole-device VPN operation.

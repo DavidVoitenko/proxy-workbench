@@ -11,10 +11,10 @@ import tempfile
 
 if __package__:
     from .initramfs import build
-    from .render import render_lab
+    from .render import render_lab, wrong_password
 else:
     from initramfs import build
-    from render import render_lab
+    from render import render_lab, wrong_password
 
 HERE = Path(__file__).resolve().parent
 PINS = {
@@ -47,6 +47,13 @@ def probe_payloads():
             'udp_443': header.ljust(1200, b'\0')}
 
 
+def socks_frames(password):
+    """Exact RFC 1929 frames as hex so the guest shell never stores binary data."""
+    prefix = b'\x01\x07fixture\x20'
+    return {name: (prefix + value.encode('ascii')).hex().encode('ascii')
+            for name, value in [('auth-good', password), ('auth-bad', wrong_password(password))]}
+
+
 def prepare(boot, archive, parent):
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
@@ -60,6 +67,7 @@ def prepare(boot, archive, parent):
     password = secrets.token_hex(16)
     payload = render_lab(token, password)
     payload.update(probe_payloads())
+    payload.update(socks_frames(password))
     payload['basic'] = base64.b64encode(('fixture:' + password).encode())
     payload.update(nonce=nonce.encode(), token=token.encode(), core=core, modloop=modules)
     files = {'run/pwb/' + name: raw for name, raw in payload.items()}

@@ -1,8 +1,11 @@
-"""Static checks of the isolated VM fixture. Never launch a process or bind a port."""
+"""Static guest checks and a pipe-only test of its SOCKS5 byte exchange."""
 import json
+import os
 from pathlib import Path
 import runpy
+import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -26,14 +29,17 @@ class VmRenderTests(unittest.TestCase):
         with patch('builtins.open', side_effect=AssertionError('unexpected file access')):
             return self.render(self.secret, self.password)
 
-    def test_only_three_in_memory_documents_and_two_variable_values(self):
+    def test_only_fixed_in_memory_documents_and_two_variable_values(self):
         files = self.files()
-        self.assertEqual(set(files), {'config.json', 'provider-a.json', 'provider-b.json'})
+        self.assertEqual(set(files), {'config.json', 'provider-a.json', 'provider-b.json',
+                                      'provider-socks-bad.json', 'provider-socks-good.json'})
         self.assertEqual(files, self.files())
         changed = self.render('a' * 32, 'b' * 32)
         for name, payload in files.items():
             self.assertIs(type(payload), bytes)
             key, value = ((self.secret, 'a' * 32) if name == 'config.json' else (self.password, 'b' * 32))
+            if name == 'provider-socks-bad.json':
+                key, value = '0' + key[1:], '0' + value[1:]
             self.assertEqual(payload.count(key.encode()), 1)
             self.assertEqual(payload.replace(key.encode(), value.encode()), changed[name])
 
@@ -78,6 +84,11 @@ class VmRenderTests(unittest.TestCase):
             self.assertEqual(json.loads(payload), {'proxies': [{
                 'name': 'lab-' + suffix, 'type': 'http', 'server': '127.0.0.1', 'port': port,
                 'username': 'fixture', 'password': self.password, 'tls': False,
+            }]})
+        for suffix, password in (('good', self.password), ('bad', '0' + self.password[1:])):
+            self.assertEqual(json.loads(files[f'provider-socks-{suffix}.json']), {'proxies': [{
+                'name': 'lab-socks-' + suffix, 'type': 'socks5', 'server': '127.0.0.1', 'port': 19883,
+                'username': 'fixture', 'password': password, 'udp': False,
             }]})
 
     def test_no_overrides_or_arbitrary_credentials(self):
@@ -126,3 +137,68 @@ class VmRenderTests(unittest.TestCase):
         self.assertEqual([line for line in after.splitlines() if line.startswith('note ')][:6],
                          ['note udp_dns_reject 1', 'note udp_443_reject 1', 'note tcp_dns_reject 1',
                           'note provider_attempts 0', 'note ipv6 rejected', 'note delivered 3'])
+        self.assertIn('note delivered 3\nsocks_control bad b\nnote socks_bad_password rejected\n'
+                      'socks_control good socks-bad\nnote socks_auth accepted\nnote socks_delivered 1\n', after)
+        self.assertIn('nc -n -l -w 8 -s 127.0.0.1 -p 19883', script)
+        self.assertIn('[ "$after" -gt "$before" ] || fail socks_no_tun', script)
+
+
+@unittest.skipUnless(os.name == 'posix', 'guest parser requires a POSIX shell')
+class SocksExchangeTests(unittest.TestCase):
+    def setUp(self):
+        guard = self.enterContext(offline_network())
+        self.addCleanup(self.assertEqual, guard, [])
+        self.addCleanup(guard.collect_children)
+        with patch.object(sys, 'path', [str(RENDERER.parents[1]), *sys.path]):
+            from vm_lab import prepare
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        password = '0' * 32
+        for name, value in prepare.socks_frames(password).items():
+            (self.home / name).write_bytes(value)
+        self.files = prepare.render_lab('2' * 32, password)
+        # Extract just the two stream functions. No init, server, core or network.
+        script = RENDERER.with_name('guest-init').read_text(encoding='ascii')
+        self.fragment = script[script.index('read_hex() {'):script.index('socks_serve() {')]
+        self.assertNotIn('nc ', self.fragment)
+        self.assertNotIn('/run/', self.fragment)
+        self.connect = bytes.fromhex('05 01 00 01 c0 00 02 01 00 50')
+        self.request = b'GET /D HTTP/1.1\r\nHost: 192.0.2.1\r\n\r\n'
+
+    def auth(self, case):
+        entry, = json.loads(self.files[f'provider-socks-{case}.json'])['proxies']
+        user, password = entry['username'].encode(), entry['password'].encode()
+        return bytes([1, len(user)]) + user + bytes([len(password)]) + password
+
+    def exchange(self, data, status):
+        result = subprocess.run(['/bin/sh', '-c', self.fragment + '\nsocks_exchange\n'],
+                                cwd=self.home, input=data, capture_output=True, timeout=5,
+                                env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'})
+        self.assertEqual(result.returncode, status)
+        self.assertEqual(result.stderr, b'')
+        return result.stdout
+
+    def test_password_method_is_mandatory_and_correct_login_delivers_one_marker(self):
+        reply = bytes.fromhex('05 02 01 00 05 00 00 01 7f 00 00 01 4d ab')
+        marker = b'HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\nD'
+        for hello in ('050102', '05020002', '05020200'):
+            wire = bytes.fromhex(hello) + self.auth('good') + self.connect + self.request
+            self.assertEqual(self.exchange(wire, 0), reply + marker)
+        self.assertEqual(self.exchange(bytes.fromhex('050100'), 11), bytes.fromhex('05 ff'))
+
+    def test_only_the_deliberately_wrong_password_counts_as_the_negative_control(self):
+        auth = self.auth('good')
+        bad = self.auth('bad')
+        self.assertEqual(sum(a != b for a, b in zip(auth, bad, strict=True)), 1)
+        self.assertEqual(auth[:10], bad[:10])
+        for frame, status in ((bad, 13), (auth.replace(b'fixture', b'invalid'), 14),
+                              (auth[:-1], 14), (auth[:-1] + b'f', 14)):
+            self.assertEqual(self.exchange(bytes.fromhex('050102') + frame, status),
+                             bytes.fromhex('05 02 01 01'))
+
+    def test_other_addresses_ports_and_commands_cannot_get_a_marker(self):
+        prefix = bytes.fromhex('050102') + self.auth('good')
+        for index, value in ((1, 3), (3, 4), (7, 2), (9, 53)):
+            command = bytearray(self.connect)
+            command[index] = value
+            self.assertEqual(self.exchange(prefix + command + self.request, 15), bytes.fromhex('05 02 01 00'))
+        self.assertNotIn(b'200 OK', self.exchange(prefix + self.connect + self.request.replace(b'/D', b'/X'), 16))
