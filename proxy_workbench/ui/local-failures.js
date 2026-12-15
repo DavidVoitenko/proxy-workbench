@@ -24,6 +24,23 @@
     b.addEventListener('click', fn);
     return b;
   }
+  const explainLabel = (key, values) => uiLabel('attempt.' + key, values);
+  const ms = value => t('unit.ms', {value:fmt(value)});
+  function describe(data) {
+    const verdict = [explainLabel('verdict.' + data.verdict)];
+    if (data.kind !== 'passed') verdict.push(explainLabel('kind.' + data.kind));
+    if (data.owner) verdict.push(explainLabel('origin') + ' · ' + explainLabel('owner.' + data.owner));
+    if (data.status != null) verdict.push('HTTP ' + data.status);
+    if (data.proxy_status != null) verdict.push(explainLabel('owner.proxy') + ' HTTP ' + data.proxy_status);
+    if (data.total_ms != null) verdict.push(ms(data.total_ms));
+    const steps = data.stages.map(step => {
+      const fields = [explainLabel('stage.' + step.stage), explainLabel('state.' + step.status)];
+      if (step.duration_ms != null) fields.push(explainLabel('duration') + ' ' + ms(step.duration_ms));
+      if (step.elapsed_ms != null) fields.push(explainLabel('elapsed') + ' ' + ms(step.elapsed_ms));
+      return node('li', '', fields.join(' · '));
+    });
+    return [node('p', '', verdict.join(' · ')), node('ol', '', ...steps), node('p', 'hint', explainLabel('capped'))];
+  }
   async function show() {
     const id = ++revision;
     const title = node('h2', '', text('title'));
@@ -51,6 +68,44 @@
       return;
     }
     const choices = new Map();
+    const detail = node('section', '');
+    detail.id = 'local-attempt-detail';
+    detail.tabIndex = -1;
+    detail.hidden = true;
+    results.before(detail);
+    let request = 0;
+    function hideAttempt() {
+      ++request;
+      detail.hidden = true;
+      detail.replaceChildren();
+    }
+    function picker(row, ticket, job_id) {
+      if (!row.attempt_numbers?.length) return '—';
+      const numbers = node('select', '');
+      for (const n of row.attempt_numbers) numbers.append(new Option(fmt(n), String(n)));
+      numbers.setAttribute('aria-label', explainLabel('pick') + ' · ' + text('item') + ' ' + fmt(row.item));
+      numbers.addEventListener('change', hideAttempt);
+      const open = button(explainLabel('open'), async () => {
+        const serial = ++request;
+        const attempt = Number(numbers.value);
+        const heading = node('h3', '', explainLabel('title', {row:fmt(row.item), attempt:fmt(attempt)}));
+        const dismiss = button(t('common.close'), () => { hideAttempt(); open.focus(); });
+        const content = node('div', '', uiLabel('provider.loading'));
+        content.setAttribute('role', 'status');
+        detail.replaceChildren(node('div', 'dialog-heading', heading, dismiss), content);
+        detail.hidden = false;
+        detail.focus();
+        const current = () => serial === request && ticket === revision && dialog.open && jobs.value === job_id;
+        try {
+          const data = await api(path, {job_id, item:row.item, attempt});
+          if (current()) content.replaceChildren(...describe(data));
+        } catch {
+          if (current()) content.textContent = explainLabel('gone');
+        }
+      });
+      open.setAttribute('aria-controls', detail.id);
+      return node('div', 'button-row', numbers, open);
+    }
     for (const key of ['', ...filters]) {
       const b = button(key ? reason(key) : text('all'), () => load(key));
       b.dataset.reason = key;
@@ -59,6 +114,7 @@
     }
     async function load(quick = '', offset = 0) {
       const ticket = ++revision, job_id = jobs.value;
+      hideAttempt();
       results.replaceChildren();
       pager.replaceChildren();
       for (const [k,b] of choices) {
@@ -67,7 +123,7 @@
       }
       status.textContent = uiLabel('provider.loading');
       try {
-        const data = await api(path, {job_id, quick, offset, limit}, {timeoutMs:60000});
+        const data = await api(path, {job_id, quick, offset, limit, include_attempts:true}, {timeoutMs:60000});
         if (!dialog.open || ticket !== revision) return;
         if (data.job_id !== job_id || data.quick !== quick || data.offset !== offset) throw new Error();
         for (const key of filters) choices.get(key).textContent = reason(key) + ' · ' + fmt(data.counts[key]);
@@ -77,10 +133,10 @@
         status.textContent = (data.rate_limited ? text('limited') + ' ' : '') + range;
         if (!data.rows.length) return;
         const line = (tag, cells) => node('tr', '', ...cells.map(value => node(tag, '', value)));
-        const headers = [text('item'), uiLabel('traffic.localTime'), uiLabel('traffic.attempts'), t('targetHealth.reasons')];
+        const headers = [text('item'), uiLabel('traffic.localTime'), uiLabel('traffic.attempts'), t('targetHealth.reasons'), explainLabel('pick')];
         results.append(node('table', 'imp-table', node('thead', '', line('th', headers)),
           node('tbody', '', ...data.rows.map(r => line('td', [fmt(r.item), r.checked_at ? stamp(r.checked_at) : '—',
-            fmt(r.attempts), r.reasons.map(reason).join(' · ')])))));
+            fmt(r.attempts), r.reasons.map(reason).join(' · '), picker(r, ticket, job_id)])))));
         if (data.total > limit) {
           const prev = button(uiLabel('traffic.previous'), () => load(quick, offset - limit));
           const next = button(uiLabel('traffic.next'), () => load(quick, end));

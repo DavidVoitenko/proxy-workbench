@@ -63,6 +63,32 @@ class FailureRoutes(unittest.TestCase):
     run_job = services.ServiceResults.run_job
     desktop = services.ServiceResults.desktop
 
+    def test_saved_attempt_is_private_read_only_and_strict(self):
+        job = self.run_job(407, services.ARTICLE)
+        http = self.desktop(self.home)
+        key = job['job_id']
+        before = list(self.calls)
+        report = http.post(FAILURES, json=dict(job_id=key, include_attempts=True)).json()
+        row, = report['rows']
+        self.assertEqual(row['attempt_numbers'], [1])
+        request = dict(job_id=key, item=row['item'], attempt=1)
+        result = http.post(FAILURES, json=request)
+        self.assertEqual(result.status_code, 200)
+        self.assertIn('no-store', result.headers['Cache-Control'])
+        self.assertEqual(result.json()['kind'], 'proxy_auth')
+        self.assertEqual(result.json()['owner'], 'proxy')
+        self.assertEqual([x['stage'] for x in result.json()['stages']],
+                         ['dns', 'connect', 'handshake', 'tls', 'response', 'transfer', 'checks'])
+        for marker in ('192.0.2.', 'service.invalid', key, 'fixture-marker'):
+            self.assertNotIn(marker, result.text)
+        for extra in ({'attempt':True}, {'attempt':0}, {'item':-1}, {'quick':'blocked'}, {'include_attempts':True}):
+            self.assertEqual(http.post(FAILURES, json=dict(request, **extra)).status_code, 400)
+        for extra in ({'attempt':2}, {'item':2}, {'item':99}):
+            missing = http.post(FAILURES, json=dict(request, **extra))
+            self.assertEqual(missing.status_code, 409)
+            self.assertEqual(missing.json()['code'], 'attempt_unavailable')
+        self.assertEqual(before, self.calls)
+
     def test_unpublished_denials_visible_only_in_their_local_job(self):
         job = self.run_job(403, 407, services.ARTICLE)
         endpoint = self.desktop(self.home)

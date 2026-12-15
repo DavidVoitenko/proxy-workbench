@@ -171,7 +171,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
         }
         const share = p.measured_7d && Number.isFinite(p.success_rate_7d)
           ? percent.format(p.success_rate_7d) + ' (' + count(p.successful_7d) + '/' + count(p.measured_7d) + ')' : '—';
-        const types = ['mobile', 'hosting', 'isp', 'unknown'].filter(key => p.network_types?.[key] > 0)
+        const types = ['mobile', 'hosting', 'residential', 'isp', 'unknown'].filter(key => p.network_types?.[key] > 0)
           .map(key => label(key === 'unknown' ? 'unspecified' : key) + ' × ' + count(p.network_types[key]));
         rows.append(node('tr', '', node('th', '', p.provider || '—'), node('td', '', count(p.ipv4_24)),
           node('td', '', count(p.ipv6_64)), node('td', '', organizations),

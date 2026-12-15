@@ -8415,7 +8415,12 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 conn = self.app.read_connection()
                 with closing(conn) if conn is not None else nullcontext():
-                    data = local_failures.build(conn, payload) if payload else local_failures.recent(conn)
+                    if 'item' in payload or 'attempt' in payload:
+                        data = local_failures.explain(conn, payload)
+                    elif payload:
+                        data = local_failures.build(conn, payload)
+                    else:
+                        data = local_failures.recent(conn)
             except local_failures.LocalFailureError as exc:
                 return self.respond(400 if exc.code == 'invalid_request' else 409,
                                     dict(error='Check results unavailable.', code=exc.code))

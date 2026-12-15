@@ -42,6 +42,32 @@ class FailureBrowser(unittest.TestCase):
     client = services.ServiceResults.client
     run_job = services.ServiceResults.run_job
 
+    def test_explain_one_attempt_then_change_scope_and_close(self):
+        from playwright.sync_api import expect
+        self.run_job(407, 403, services.ARTICLE)
+        page = chrome(self, 'results')
+        page.locator('#open-local-failures').click()
+        dialog = page.locator('#local-failures-dialog')
+        dialog.locator('[data-reason="proxy_auth"]').click()
+        dialog.locator('[aria-controls="local-attempt-detail"]').click()
+        detail = dialog.locator('#local-attempt-detail')
+        expect(detail.locator('li')).to_have_count(7)
+        expect(detail).to_contain_text('Proxy authentication required')
+        expect(detail).to_contain_text('407')
+        expect(detail).to_contain_text('TCP connection to proxy')
+        for marker in ['192.0.2.', 'service.invalid', 'fixture-marker', 'workspace.attempt']:
+            self.assertNotIn(marker, detail.inner_html())
+        detail.get_by_role('button').click()
+        expect(detail).to_be_hidden()
+        expect(dialog.locator('[aria-controls="local-attempt-detail"]')).to_be_focused()
+        dialog.locator('[aria-controls="local-attempt-detail"]').click()
+        dialog.locator('[data-reason="blocked"]').click()
+        expect(detail).to_be_hidden()
+        expect(detail).to_be_empty()
+        page.keyboard.press('Escape')
+        expect(dialog).to_be_empty()
+        self.assertEqual(len(self.calls), 3)
+
     def test_interrupted_429_and_saved_rate_limit_are_distinct(self):
         from playwright.sync_api import expect
         completed = self.run_job(403)['job_id']

@@ -2356,6 +2356,59 @@ const messages = {
     'workspace.failures.limited': "The service requested a pause (HTTP 429). This may have interrupted a check before a result was saved.",
     'workspace.failures.failed': "Could not read the selected job. Refresh the list.",
     'workspace.meter.since': "Usage history starts at this time (UTC)",
+    'workspace.comparison.residential': 'Residential',
+    'workspace.comparison.noFacts': 'No local network data. Only unknown addresses can match.',
+    'workspace.comparison.badFacts': 'Cannot read the local network data. Check the file.',
+    'workspace.comparison.endpointType': 'Proxy address network',
+    'workspace.attempt.pick': 'Attempt',
+    'workspace.attempt.open': 'Explain',
+    'workspace.attempt.title': 'Row {row}, attempt {attempt}',
+    'workspace.attempt.gone': 'This saved attempt is no longer available. Refresh the report.',
+    'workspace.attempt.duration': 'Duration',
+    'workspace.attempt.elapsed': 'Time from start',
+    'workspace.attempt.origin': 'Likely cause',
+    'workspace.attempt.capped': 'Up to 32 recorded attempts per row are available here. Timings are shown only when measured.',
+    'workspace.attempt.verdict.positive': 'Check passed',
+    'workspace.attempt.verdict.negative': 'Check failed',
+    'workspace.attempt.verdict.undetermined': 'Inconclusive',
+    'workspace.attempt.owner.proxy': 'Proxy',
+    'workspace.attempt.owner.network': 'Network',
+    'workspace.attempt.owner.site': 'Target service',
+    'workspace.attempt.owner.proxy_or_site': 'Proxy or target service',
+    'workspace.attempt.owner.local': 'Local check',
+    'workspace.attempt.owner.unknown': 'Unknown',
+    'workspace.attempt.stage.dns': 'Name resolution',
+    'workspace.attempt.stage.connect': 'TCP connection to proxy',
+    'workspace.attempt.stage.handshake': 'Proxy handshake',
+    'workspace.attempt.stage.tls': 'TLS with target service',
+    'workspace.attempt.stage.response': 'HTTP response',
+    'workspace.attempt.stage.transfer': 'Response body transfer',
+    'workspace.attempt.stage.checks': 'Response validation',
+    'workspace.attempt.state.passed': 'Passed',
+    'workspace.attempt.state.failed': 'Failed',
+    'workspace.attempt.state.stopped': 'Stopped',
+    'workspace.attempt.state.skipped': 'Not needed',
+    'workspace.attempt.state.not_reached': 'Not reached',
+    'workspace.attempt.state.unknown': 'No data',
+    'workspace.attempt.kind.proxy_auth': 'Proxy authentication required',
+    'workspace.attempt.kind.proxy_rejected': 'Proxy rejected the request',
+    'workspace.attempt.kind.rate_limit': 'Request limit reached',
+    'workspace.attempt.kind.target_unavailable': 'Service unavailable',
+    'workspace.attempt.kind.latency': 'Latency limit exceeded',
+    'workspace.attempt.kind.blocked': 'Access denied',
+    'workspace.attempt.kind.budget': 'Check budget exhausted',
+    'workspace.attempt.kind.size_rule': 'Response size outside limits',
+    'workspace.attempt.kind.format': 'Unexpected response format',
+    'workspace.attempt.kind.http_status': 'Unexpected HTTP status',
+    'workspace.attempt.kind.incomplete': 'Incomplete check',
+    'workspace.attempt.kind.device_network': 'Device network unavailable',
+    'workspace.attempt.kind.dns': 'Name resolution failed',
+    'workspace.attempt.kind.tcp': 'TCP connection failed',
+    'workspace.attempt.kind.handshake': 'Handshake failed',
+    'workspace.attempt.kind.protocol': 'Protocol error',
+    'workspace.attempt.kind.tls': 'TLS error',
+    'workspace.attempt.kind.timeout': 'Timed out',
+    'workspace.attempt.kind.other': 'Other error',
     'workspace.traffic.refresh': "Refresh",
     'workspace.traffic.gatewayTraffic': "Gateway traffic",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Could not load gateway statistics.",
@@ -2860,10 +2913,10 @@ const messages = {
     'error.logHidden': 'Unrecognized log entry hidden to protect private data.',
     'error.retryAfter': 'Wait at least {seconds} seconds before trying again.',
     'workspace.comparison.networkType': "Network type",
-    'workspace.comparison.mobile': "Mobile",
-    'workspace.comparison.hosting': "Hosting",
-    'workspace.comparison.isp': "Internet provider",
-    'workspace.comparison.unspecified': "Unknown",
+    'workspace.comparison.mobile': 'Mobile',
+    'workspace.comparison.hosting': 'Hosting',
+    'workspace.comparison.isp': 'Internet provider',
+    'workspace.comparison.unspecified': 'Unknown',
     'workspace.comparison.noFacts': "Local network facts are unavailable. An ISP does not imply a residential connection.",
     'workspace.group.policy': "Access rules",
     'workspace.group.policyFor': "Access rules for {name}",
@@ -5219,6 +5272,59 @@ const messages = {
     'workspace.failures.limited': "Сервис запросил паузу (HTTP 429). Проверка могла прерваться до записи результата.",
     'workspace.failures.failed': "Не удалось прочитать выбранное задание. Обновите список.",
     'workspace.meter.since': "Начало истории расхода (UTC)",
+    'workspace.comparison.residential': 'Домашняя',
+    'workspace.comparison.noFacts': 'Нет локальных данных о сетях. Найти можно только адреса с неизвестным типом сети.',
+    'workspace.comparison.badFacts': 'Не удалось прочитать локальные данные о сетях. Проверьте файл.',
+    'workspace.comparison.endpointType': 'Сеть адреса прокси',
+    'workspace.attempt.pick': 'Попытка',
+    'workspace.attempt.open': 'Разобрать',
+    'workspace.attempt.title': 'Строка {row}, попытка {attempt}',
+    'workspace.attempt.gone': 'Сохранённая попытка больше недоступна. Обновите отчёт.',
+    'workspace.attempt.duration': 'Длительность',
+    'workspace.attempt.elapsed': 'Время от начала',
+    'workspace.attempt.origin': 'Вероятная причина',
+    'workspace.attempt.capped': 'Для каждой строки доступны до 32 сохранённых попыток. Время указано только при наличии замера.',
+    'workspace.attempt.verdict.positive': 'Проверка пройдена',
+    'workspace.attempt.verdict.negative': 'Проверка не пройдена',
+    'workspace.attempt.verdict.undetermined': 'Недостаточно данных',
+    'workspace.attempt.owner.proxy': 'Прокси',
+    'workspace.attempt.owner.network': 'Сеть',
+    'workspace.attempt.owner.site': 'Проверяемый сервис',
+    'workspace.attempt.owner.proxy_or_site': 'Прокси или проверяемый сервис',
+    'workspace.attempt.owner.local': 'Локальная проверка',
+    'workspace.attempt.owner.unknown': 'Неизвестно',
+    'workspace.attempt.stage.dns': 'Разрешение имён',
+    'workspace.attempt.stage.connect': 'TCP-подключение к прокси',
+    'workspace.attempt.stage.handshake': 'Согласование с прокси',
+    'workspace.attempt.stage.tls': 'TLS с проверяемым сервисом',
+    'workspace.attempt.stage.response': 'Ответ HTTP',
+    'workspace.attempt.stage.transfer': 'Передача тела ответа',
+    'workspace.attempt.stage.checks': 'Проверка ответа',
+    'workspace.attempt.state.passed': 'Пройден',
+    'workspace.attempt.state.failed': 'Ошибка',
+    'workspace.attempt.state.stopped': 'Остановлен',
+    'workspace.attempt.state.skipped': 'Не требуется',
+    'workspace.attempt.state.not_reached': 'Не начат',
+    'workspace.attempt.state.unknown': 'Нет данных',
+    'workspace.attempt.kind.proxy_auth': 'Прокси запросил авторизацию',
+    'workspace.attempt.kind.proxy_rejected': 'Прокси отклонил запрос',
+    'workspace.attempt.kind.rate_limit': 'Достигнут лимит запросов',
+    'workspace.attempt.kind.target_unavailable': 'Сервис недоступен',
+    'workspace.attempt.kind.latency': 'Превышено допустимое время ответа',
+    'workspace.attempt.kind.blocked': 'Доступ запрещён',
+    'workspace.attempt.kind.budget': 'Исчерпан лимит проверки',
+    'workspace.attempt.kind.size_rule': 'Размер ответа вне допустимых границ',
+    'workspace.attempt.kind.format': 'Неожиданный формат ответа',
+    'workspace.attempt.kind.http_status': 'Неожиданный код HTTP',
+    'workspace.attempt.kind.incomplete': 'Незавершённая проверка',
+    'workspace.attempt.kind.device_network': 'Сеть устройства недоступна',
+    'workspace.attempt.kind.dns': 'Не удалось определить адрес',
+    'workspace.attempt.kind.tcp': 'Ошибка подключения по TCP',
+    'workspace.attempt.kind.handshake': 'Согласование не удалось',
+    'workspace.attempt.kind.protocol': 'Ошибка протокола',
+    'workspace.attempt.kind.tls': 'Ошибка TLS',
+    'workspace.attempt.kind.timeout': 'Время ожидания истекло',
+    'workspace.attempt.kind.other': 'Другая ошибка',
     'workspace.traffic.refresh': "Обновить",
     'workspace.traffic.gatewayTraffic': "Трафик шлюза",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Не удалось получить статистику шлюза.",
@@ -5723,10 +5829,10 @@ const messages = {
     'error.logHidden': 'Нераспознанная строка журнала скрыта для защиты личных данных.',
     'error.retryAfter': 'Повторите попытку не раньше чем через {seconds} с.',
     'workspace.comparison.networkType': "Тип сети",
-    'workspace.comparison.mobile': "Мобильная",
-    'workspace.comparison.hosting': "Хостинг",
-    'workspace.comparison.isp': "Интернет-провайдер",
-    'workspace.comparison.unspecified': "Неизвестно",
+    'workspace.comparison.mobile': 'Мобильная',
+    'workspace.comparison.hosting': 'Хостинг',
+    'workspace.comparison.isp': 'Интернет-провайдер',
+    'workspace.comparison.unspecified': 'Неизвестно',
     'workspace.comparison.noFacts': "Локальные данные о типах сети недоступны. Метка провайдера не подтверждает домашнее подключение.",
     'workspace.group.policy': "Правила доступа",
     'workspace.group.policyFor': "Правила доступа для группы {name}",
@@ -8191,7 +8297,7 @@ async function start(action, selection=null) {
       request.quick = activeQuickFilter();
       request.hosting = resultHostingFilter();
       if (selection !== null) request.selection = selection;
-      else if (Object.keys(personalResultFilters()).length || isAttemptFilter(request.quick)) {
+      else if (Object.keys(personalResultFilters()).length || $('result-network-type')?.value || isAttemptFilter(request.quick)) {
         if (resultState.loading || !resultState.digest) { toast(t('toast.scopeChanged'), true); return; }
         request.result_query = resultQuery();
         request.scope_digest = resultState.digest;
@@ -9054,7 +9160,14 @@ document.addEventListener('visibilitychange', () => {
   if (currentTab === 'results') loadResults();
 });
 
-const providerCell = row => row.provider ? `${esc(row.provider.org.length > 28 ? row.provider.org.slice(0, 27) + '…' : row.provider.org)}${row.provider.hosting ? ` <span class="badge subtle">${esc(t('provider.hosting'))}</span>` : ''}` : '—';
+const providerName = row => row.provider ? `${esc(row.provider.org.length > 28 ? row.provider.org.slice(0, 27) + '…' : row.provider.org)}${row.provider.hosting ? ` <span class="badge subtle">${esc(t('provider.hosting'))}</span>` : ''}` : '—';
+function providerCell(row) {
+  if (!row.network_type) return providerName(row);
+  const key = row.network_type === 'unknown' ? 'unspecified' : row.network_type;
+  const type = uiLabel('comparison.' + key);
+  const name = row.provider ? providerName(row) + ' · ' : '';
+  return name + '<span title="' + esc(uiLabel('comparison.endpointType')) + '">' + esc(type) + '</span>';
+}
 // "DE → NL" when the proxy sends traffic out from another country than its own address.
 const countryLabel = row => row.exit_country && row.exit_country !== row.country ? `${row.country || '?'} → ${row.exit_country}` : (row.country || '—');
 
@@ -9874,13 +9987,13 @@ function renderFreshFile(data, report) {
 const resultFilterDefaults = {
   mark: '', tag: '', note_q: '',
   q: '', country: '', country_basis: '', country_unknown: '', quick: '', protocol: 'all', min_anonymity: 'any',
-  max_latency: 0, hosting: '', min_success: '0'
+  max_latency: 0, hosting: '', network_type: '', min_success: '0'
 };
 const resultFilterFields = {
   mark:'result-mark', tag:'result-tag', note_q:'result-note-search',
   q: 'result-search', country: 'result-country', protocol: 'result-protocol',
   min_anonymity: 'result-anon', max_latency: 'result-max-latency',
-  hosting: 'result-hosting', min_success: 'result-min'
+  hosting: 'result-hosting', network_type: 'result-network-type', min_success: 'result-min'
 };
 let previousResultFilters = null;
 
@@ -9969,7 +10082,7 @@ function renderResultFilters(data) {
     country_basis:t('viewEdit.basis'), country_unknown:t('viewEdit.unknown'),
     q: t('recovery.search'), country: t('col.country'), protocol: t('recovery.protocol'),
     quick: t('recovery.quick'), max_latency: t('col.latency'), min_anonymity: t('col.anonymity'),
-    hosting: t('recovery.hosting'), min_success: t('col.success')
+    hosting: t('recovery.hosting'), network_type: uiLabel('comparison.endpointType'), min_success: t('col.success')
   };
   const labels = {
     mark: selected('result-mark'), tag: query.tag || '', note_q: t('personal.active'),
@@ -9977,7 +10090,8 @@ function renderResultFilters(data) {
     q: query.q.slice(0, 100), country: query.country, protocol: query.protocol.toUpperCase(),
     quick: query.quick && t('filter.' + (query.quick === 'speed' ? 'withSpeed' : query.quick)),
     max_latency: query.max_latency > 0 ? t('recovery.latency', {value:fmt(query.max_latency)}) : '',
-    min_anonymity: selected('result-anon'), hosting: selected('result-hosting'), min_success: selected('result-min')
+    min_anonymity: selected('result-anon'), hosting: selected('result-hosting'),
+    network_type: selected('result-network-type'), min_success: selected('result-min')
   };
   const active = Object.keys(resultFilterDefaults).filter(key => key === 'min_success'
     ? Number(query[key]) > 0 : (query[key] ?? '') !== resultFilterDefaults[key]);
@@ -11127,6 +11241,13 @@ async function loadResults({pageChange = false} = {}) {
     resultTargets = data.targets || [];
     const wrapper = $('result-table')?.parentElement;
     if (wrapper && resultData?.offset !== offset) wrapper.scrollTop = 0;
+    const networkNotice = $('network-type-notice');
+    if (networkNotice) {
+      const state = data.network_facts?.state;
+      networkNotice.hidden = !params.network_type || state === 'ready';
+      networkNotice.textContent = networkNotice.hidden ? '' :
+        uiLabel(state === 'error' ? 'comparison.badFacts' : 'comparison.noFacts');
+    }
     resultData = {...data, offset};
     resultState.digest = data.scope_digest || '';
     syncSelectionScope(resultState.digest);
@@ -11140,7 +11261,7 @@ async function loadResults({pageChange = false} = {}) {
     resultTargets = [];
     resultState.digest = '';
     renderCountryDistribution(null);
-    for (const id of ['result-filter-summary','result-filter-help','fresh-file']) {
+    for (const id of ['result-filter-summary','result-filter-help','fresh-file','network-type-notice']) {
       if ($(id)) $(id).hidden = true;
     }
     for (const id of ['result-total', 'page-number', 'result-context', 'matrix-note']) {
@@ -12193,7 +12314,7 @@ $('report-compare-before')?.addEventListener('change', loadReportComparison);
 $('report-compare-after')?.addEventListener('change', loadReportComparison);
 
 // Results controls are view/export filters only; they never mutate the next scan.
-['result-sort', 'result-min', 'result-anon', 'result-protocol', 'result-max-latency', 'result-hosting', 'result-top'].forEach(id => {
+['result-sort', 'result-min', 'result-anon', 'result-protocol', 'result-max-latency', 'result-hosting', 'result-network-type', 'result-top'].forEach(id => {
   const el = $(id);
   if (el) el.onchange = () => {
     offset = 0;
@@ -13167,6 +13288,7 @@ function resultQuery() {
   return {
     ...resultState.countryRules,
     ...personalResultFilters(),
+    ...($('result-network-type')?.value ? {network_type:$('result-network-type').value} : {}),
     sort: $('result-sort') ? $('result-sort').value : 'recommended',
     min_success: $('result-min') ? $('result-min').value : '1',
     min_anonymity: $('result-anon') ? $('result-anon').value : 'any',
@@ -14231,6 +14353,7 @@ function applySavedView(view) {
     'result-max-latency': value('max_latency', 0),
     'result-country': value('country'),
     'result-hosting': ['hide', 'exclude'].includes(value('hosting')) ? 'exclude' : 'keep',
+    'result-network-type': value('network_type'),
     'result-collection': collection,
     'result-mark': value('mark'), 'result-tag': value('tag'), 'result-note-search': '',
     'result-search': value('q')
@@ -14298,6 +14421,7 @@ function savedViewRows(view) {
     ['filter.protocol', q.protocol && q.protocol !== 'all' ? q.protocol.toUpperCase() : ''],
     ['filter.maxLatency', Number(q.max_latency) > 0 ? fmt(q.max_latency) : ''],
     ['col.anonymity', q.min_anonymity && q.min_anonymity !== 'any' ? option('result-anon', q.min_anonymity) : ''],
+    ['workspace.comparison.endpointType', q.network_type ? option('result-network-type', q.network_type) : ''],
     ['recovery.hosting', ['hide','exclude'].includes(q.hosting) ? t('filter.excludeHostingAction') : ''],
     ['imp.historyCollection', collection && collection !== q.collection ? collection + ' · ' + q.collection : q.collection],
     ['personal.mark', mark], ['personal.tag', q.tag], ['recovery.search', q.q],
