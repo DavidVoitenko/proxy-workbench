@@ -41,6 +41,29 @@ The checker counts `longer` or `shorter` only for an unencoded HTTP 200 GET whos
 
 The length counters are absent when no difference could be confirmed. A header alone, a reduced run budget, a partial transfer, content or transfer encoding, a range response or a transport failure cannot establish a length difference. The counters describe the response. The cause might be a service update, a different representation or a change along the path. The offline `report` command below explains these counters next to the digest checks (see [Confirmed length differences](#confirmed-length-differences)).
 
+## Filter saved checks
+
+In **Results**, select **Matches reference** or **Differs from reference**.
+The first filter requires at least one confirmed digest match and no
+unresolved or conflicting comparisons. The second includes a confirmed
+SHA-256 mismatch or a verified change in the exact response length.
+An equal length alone leaves the content unverified. An address with
+no reference check has no badge. A difference may originate at the
+service itself. It cannot identify who changed the response.
+
+The local results API accepts `quick=reference_matched` and
+`quick=reference_changed`. A returned row can have `reference_state`
+set to `matched`, `changed` or `unverified`. The table derives this
+field from saved evidence. Supplying a display label alone has no effect.
+These filters also work with saved views and bulk actions. The fresh
+download and export still enforce admission and freshness. A failed
+verification never gains permission to enter the publication.
+
+For example, filter an existing local export with
+`python -m proxy_workbench export --export-quick reference_matched`.
+This rebuilds the selection from saved results. No reference is downloaded
+when you change a filter. Set up a rule first to check your own service.
+
 ## Explain the evidence
 
 ```sh

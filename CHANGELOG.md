@@ -4,6 +4,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Response comparisons and purchase review
+
+- Filter results by confirmed reference matches or differences. Keep the same scope in the saved view, copy action and export. Flag incomplete checks separately.
+- Compare network types in a purchase report against two local datasets. Distinguish conflicting classifications, identical copies and missing evidence.
+
 ### Gateway limits and recovery after interruption
 
 - Share a daily or monthly byte limit across one provider’s logins in the same store. Show the remaining allowance and stop at the byte limit.

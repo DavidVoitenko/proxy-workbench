@@ -44,6 +44,12 @@ Free proxy lists go stale quickly. Proxy Workbench turns candidates into a list 
 
 The interface and its local API bind to loopback by default. The headless service can be exposed deliberately with a separate API token.
 
+## Compare a response or review a purchase
+
+In **Results**, choose **Matches reference** or **Differs from reference** to filter [saved integrity evidence](integrity.md). A confirmed difference can also come from a change at the service. Equal length alone cannot establish equal content.
+
+For a [purchase review](purchase-history.md), set the optional second local network database using `PROXY_WORKBENCH_PURCHASE_NETWORK_FACTS`. Select the expected network type and build the report. The two classifications describe the entry address. Agreement alone cannot verify the exit or the terms of a purchase.
+
 ## Network filters and saved checks
 
 In **Results → Columns**, enable **Proxy address network**. The matching filter uses a [local dataset](network-facts.md) to classify the saved address. A residential label needs explicit evidence. If the file is absent, filtering for **Unknown** keeps addresses without a classification. A saved view and its fresh download use the same filter. Refresh the table if the file changes before download.
