@@ -96,6 +96,13 @@ Each item contains `id`, `kind`, `state`, `stream`, `profile_id`, `profile_revis
 Pass `compact=true` on subsequent pages along with the cursor. Omit the option for full
 items including `scope` and `input_digest`. Both forms refer to the same jobs.
 
+The optional indexes `job_created` and `job_collection_created` let SQLite
+read a page in order for the full history or a single collection. Offsets,
+counts, multi-collection queries and state filters may require more work.
+The next job creation adds these indexes to an existing database. Listing
+jobs never changes the schema. Order, collection restrictions, totals and
+cursors are the same with and without the indexes.
+
 ## Read progress and decide what to do next
 
 Poll `GET /v1/jobs/{id}?progress=true`. When enabled, `check_as_collected`

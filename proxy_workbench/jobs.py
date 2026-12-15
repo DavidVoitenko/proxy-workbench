@@ -55,6 +55,17 @@ SCHEMA = (
     'job_id TEXT, name TEXT, at REAL, state_json TEXT, PRIMARY KEY(job_id, name))',
 )
 
+#: Optional ordering indexes for job lists. Without them every jobs page sorts
+#: the whole table on each poll; with them a page reads only its own rows. They
+#: are additive: no column, no data migration and no ``user_version`` change.
+#: A file without them stays valid and returns the same rows, only slower, so
+#: they are created only on paths that already write (schema install, creating
+#: a job), never by a read.
+LIST_INDEXES = (
+    'CREATE INDEX IF NOT EXISTS job_created ON job(created_at, id)',
+    'CREATE INDEX IF NOT EXISTS job_collection_created ON job(collection_id, created_at, id)',
+)
+
 _JOB_COLUMNS = ('id', 'kind', 'state', 'scope_json', 'input_digest', 'profile_id',
                 'profile_revision', 'collection_id', 'idempotency_key', 'created_at',
                 'started_at', 'finished_at')
@@ -521,17 +532,36 @@ def install_schema(conn: sqlite3.Connection) -> None:
     """Create the four job tables of migration 6; idempotent and additive.
 
     `db.py` calls this from migration 6 so there is exactly one DDL statement
-    set for these tables.  It writes nothing else and never migrates a column.
+    set for these tables.  Besides them it only adds the optional
+    :data:`LIST_INDEXES`; it never migrates a column or data.
     """
     conn.execute('BEGIN IMMEDIATE')
     try:
         for statement in SCHEMA:
             conn.execute(statement)
+        install_list_indexes(conn)
     except BaseException:
         with contextlib.suppress(sqlite3.Error):
             conn.execute('ROLLBACK')
         raise
     conn.execute('COMMIT')
+
+
+def install_list_indexes(conn: sqlite3.Connection) -> None:
+    """Add the optional job list indexes inside the caller's write transaction.
+
+    A historical ``job`` table that cannot take an index (for example one that
+    lacks a column) keeps working without it: the failed statement is undone on
+    its own and the surrounding transaction continues.
+    """
+    for statement in LIST_INDEXES:
+        try:
+            conn.execute(statement)
+        except sqlite3.OperationalError as exc:
+            # Only tolerate a known legacy schema. A failed write (notably
+            # SQLITE_FULL) can roll back the entire enclosing transaction.
+            if not conn.in_transaction or not str(exc).startswith('no such column:'):
+                raise
 
 
 class WriterGate:
@@ -820,6 +850,10 @@ class JobStore:
             job_id = job_id or new_job_id()
             if conn.execute('SELECT 1 FROM job WHERE id=?', (job_id,)).fetchone() is not None:
                 raise Conflict(f'job {job_id} already exists')
+            # Files migrated by db.py never ran install_schema: the first job
+            # written brings the list indexes along (a no-op once they exist,
+            # and undone together with the job if this transaction fails).
+            install_list_indexes(conn)
             stamp = self._now()
             conn.execute(
                 'INSERT INTO job (id, kind, state, scope_json, input_digest, profile_id,'
@@ -1684,6 +1718,11 @@ class JobStore:
             clauses.append('state=?')
             params.append(state)
         sql = f'SELECT {", ".join(_JOB_COLUMNS)} FROM job'
+        if collection_ids is None and clauses:
+            # A kind/state filter usually matches a few jobs. Walking the list
+            # index would then look up every job row; keep the old plan
+            # (one table scan, sort only the matches) for runner and CLI polls.
+            sql += ' NOT INDEXED'
         if clauses:
             sql += ' WHERE ' + ' AND '.join(clauses)
         sql += ' ORDER BY created_at DESC, id DESC' if newest_first else ' ORDER BY created_at, id'
