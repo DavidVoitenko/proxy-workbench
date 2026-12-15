@@ -120,6 +120,12 @@ origin. For a sequential run they start at the check phase. For an overlapping
 run they include waiting for source batches. A cached pass can give zero.
 `sampled_at` is the Unix timestamp of a live progress sample.
 
+A progress poll reads the job, queue counts, event position and execution
+checkpoint in one committed snapshot. On indexed databases, the query for
+queue counts also reads `progress.last_seq`. Older stores without the
+queue index keep the grouped scan and a separate event lookup within the
+same snapshot. Neither path reuses data from an earlier request.
+
 | `stop_reason` | Next step |
 | --- | --- |
 | `want_reached` | Use the matches. Pending checks may remain. |
