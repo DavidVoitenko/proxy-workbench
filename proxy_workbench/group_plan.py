@@ -2,6 +2,7 @@
 
 Usage::
 
+    python -m proxy_workbench.group_plan check  FILE [--strict]
     python -m proxy_workbench.group_plan export --data DIR
     python -m proxy_workbench.group_plan plan   --data DIR FILE
     python -m proxy_workbench.group_plan apply  --data DIR FILE --confirm PLAN_ID
@@ -14,6 +15,11 @@ use a ``.json``, ``.yaml`` or ``.yml`` name, but YAML-only syntax is refused::
 Integration interface (stable):
 
 * ``read_desired(path) -> dict`` validates a file without touching data.
+* ``check(path) -> dict`` reports every static problem of a file at once for
+  CI. It reads no data folder, config or database. Each finding has a
+  ``code`` and, where known, the group ``index`` and the ``field`` name.
+  Conditions that need the current configuration are listed as
+  ``unverified``. The CLI exits 0 when clean, 1 with findings.
 * ``plan(data, desired) -> dict`` is read-only. Its ``plan_id`` covers the
   data folder, the exact ``group-ports.json`` bytes and the desired settings.
 * ``apply(data, desired, confirm) -> dict`` holds ``gui-instance.lock`` (the
@@ -71,7 +77,7 @@ def _no_constant(_name):
     raise ValueError('invalid_number')
 
 
-def _loads(raw):
+def _loads(raw, hook=route_policy.unique_fields):
     try:
         text = raw.decode('utf-8')
     except UnicodeError:
@@ -80,15 +86,19 @@ def _loads(raw):
         # YAML block syntax, comments or a document marker. Not a parser here.
         raise PlanError('json_subset_required')
     try:
-        return json.loads(text, object_pairs_hook=route_policy.unique_fields, parse_constant=_no_constant)
+        return json.loads(text, object_pairs_hook=hook, parse_constant=_no_constant)
+    except json.JSONDecodeError as exc:
+        # Only the position is kept, never the text around it.
+        error = PlanError('invalid_json')
+        error.position = dict(line=exc.lineno, column=exc.colno)
+        raise error from None
     except ValueError as exc:
         raise PlanError('duplicate_field' if str(exc) == 'duplicate_field' else 'invalid_json') from None
     except RecursionError:
         raise PlanError('invalid_json') from None
 
 
-def read_desired(path):
-    """Return {'groups': [{'id': ..., field: value}, ...]} from a checked local file."""
+def _read_raw(path):
     path = Path(path)
     try:
         if path.is_symlink() or not path.is_file():
@@ -99,36 +109,230 @@ def read_desired(path):
         raise PlanError('invalid_file') from None
     if len(raw) > MAX_BYTES:
         raise PlanError('file_too_large')
-    return parse_desired(_loads(raw))
+    return raw
+
+
+def read_desired(path):
+    """Return {'groups': [{'id': ..., field: value}, ...]} from a checked local file."""
+    return parse_desired(_loads(_read_raw(path)))
+
+
+# Field names that may appear in findings. Any other key is input text.
+_NAMEABLE = frozenset(('schema', 'groups', 'id', *SAFE_FIELDS, *_KEPT, 'members', 'running', 'host', 'reserved'))
+# Codes that plan/apply have always raised with the group index.
+_INDEXED = frozenset(('invalid_group', 'unsupported_field', 'duplicate_group'))
+_TYPES = dict(name=(str,), tag=(str,), pool_id=(str,), protocol=(str,), country=(str,), period=(str,),
+              port=(int,), max_latency=(int,), limit_bytes=(int, type(None)))
+# A valid group the static check changes one field at a time.
+_BASELINE = dict(id='0' * 16, name='check', port=1, protocol='all', country='', max_latency=0, tag='',
+                 pool_id='', limit_bytes=None, period='total', selection=None, used_bytes=0, period_start=None)
+
+
+def _finding(code, index=None, field=None, **extra):
+    result = dict(code=code)
+    if index is not None:
+        result['index'] = index
+    if field is not None:
+        result['field'] = field if field in _NAMEABLE else None
+    result.update(extra)
+    return result
+
+
+def _secrets(doc):
+    """Locate credentials as precisely as possible, without returning them."""
+    found = False
+    for key, value in doc.items():
+        if key != 'groups' and contains_credential({key: value}):
+            found = True
+            yield _finding('secret_in_file', field=key)
+    groups = doc.get('groups')
+    for index, item in enumerate(groups if isinstance(groups, list) else ()):
+        if not contains_credential(item if isinstance(item, dict) else [item]):
+            continue
+        found = True
+        pairs = [key for key, value in item.items() if contains_credential({key: value})] \
+            if isinstance(item, dict) else []
+        for key in pairs:
+            yield _finding('secret_in_file', index, key)
+        if not pairs:
+            yield _finding('secret_in_file', index)
+    if not found:
+        yield _finding('secret_in_file')
+
+
+def _structure(doc):
+    """Findings shared by plan/apply and check, in the order plan has always refused them."""
+    if not isinstance(doc, dict):
+        yield _finding('invalid_document')
+        return
+    for key in ('schema', 'groups'):
+        if key not in doc:
+            yield _finding('invalid_document', field=key, reason='missing')
+    for key in doc:
+        if key not in ('schema', 'groups'):
+            yield _finding('invalid_document', field=key, reason='unsupported')
+    if 'schema' in doc and (type(doc['schema']) is not int or doc['schema'] != SCHEMA):
+        yield _finding('invalid_document', field='schema',
+                       reason='invalid_value' if type(doc['schema']) is int else 'invalid_type')
+    groups = doc.get('groups')
+    if 'groups' in doc and not isinstance(groups, list):
+        yield _finding('invalid_document', field='groups', reason='invalid_type')
+    elif isinstance(groups, list) and len(groups) > MAX_GROUPS:
+        yield _finding('invalid_document', field='groups', reason='too_many', limit=MAX_GROUPS)
+    if contains_credential(doc):
+        yield from _secrets(doc)
+    first = {}
+    for index, item in enumerate(groups if isinstance(groups, list) else ()):
+        if not isinstance(item, dict):
+            yield _finding('invalid_group', index, reason='invalid_type')
+            continue
+        if 'id' not in item:
+            yield _finding('invalid_group', index, 'id', reason='missing')
+            continue
+        for key in item:
+            if key != 'id' and key not in SAFE_FIELDS:
+                # Counters, selections, rules and anything unknown stay with the app.
+                yield _finding('unsupported_field', index, key)
+        identifier = item['id']
+        if not isinstance(identifier, str) or not group_ports._ID.fullmatch(identifier):
+            yield _finding('invalid_group', index, 'id',
+                           reason='invalid_value' if isinstance(identifier, str) else 'invalid_type')
+        elif identifier in first:
+            yield _finding('duplicate_group', index, 'id', first=first[identifier])
+        else:
+            first[identifier] = index
 
 
 def parse_desired(doc):
-    if not isinstance(doc, dict) or set(doc) != {'schema', 'groups'} or doc['schema'] != SCHEMA \
-            or type(doc['schema']) is not int:
-        raise PlanError('invalid_document')
-    groups = doc['groups']
-    if not isinstance(groups, list) or len(groups) > MAX_GROUPS:
-        raise PlanError('invalid_document')
-    if contains_credential(doc):
-        raise PlanError('secret_in_file')
-    seen, result = set(), []
-    for index, item in enumerate(groups):
-        if not isinstance(item, dict) or 'id' not in item:
-            raise PlanError('invalid_group', index)
-        if set(item) - {'id', *SAFE_FIELDS}:
-            # Counters, selections, rules and anything unknown stay with the app.
-            raise PlanError('unsupported_field', index)
-        identifier = item['id']
-        if not isinstance(identifier, str) or not group_ports._ID.fullmatch(identifier):
-            raise PlanError('invalid_group', index)
-        if identifier in seen:
-            raise PlanError('duplicate_group', index)
-        seen.add(identifier)
+    for problem in _structure(doc):
+        code = problem['code']
+        raise PlanError(code, problem.get('index') if code in _INDEXED else None)
+    result = []
+    for item in doc['groups']:
         entry = dict(item)
         if isinstance(entry.get('country'), str):
             entry['country'] = entry['country'].strip().upper()
         result.append(entry)
     return dict(groups=result)
+
+
+class _Pairs(dict):
+    """A JSON object that remembers duplicate keys instead of refusing them."""
+    duplicates = ()
+
+
+def _collect_pairs(pairs):
+    result, duplicates = _Pairs(), []
+    for key, value in pairs:
+        if key in result:
+            duplicates.append(key)
+        else:
+            result[key] = value
+    result.duplicates = duplicates
+    return result
+
+
+def _has_duplicates(value):
+    if isinstance(value, dict):
+        return bool(getattr(value, 'duplicates', ())) or any(_has_duplicates(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_has_duplicates(item) for item in value)
+    return False
+
+
+def _duplicate_keys(doc):
+    if not isinstance(doc, dict):
+        return
+    for key in getattr(doc, 'duplicates', ()):
+        yield _finding('duplicate_field', field=key)
+    for key, value in doc.items():
+        if key != 'groups' and _has_duplicates(value):
+            yield _finding('duplicate_field', field=key, nested=True)
+    groups = doc.get('groups')
+    for index, item in enumerate(groups if isinstance(groups, list) else ()):
+        if not isinstance(item, dict):
+            if _has_duplicates(item):
+                yield _finding('duplicate_field', index)
+            continue
+        for key in getattr(item, 'duplicates', ()):
+            yield _finding('duplicate_field', index, key)
+        for key, value in item.items():
+            if _has_duplicates(value):
+                yield _finding('duplicate_field', index, key, nested=True)
+
+
+def _value_problem(key, value):
+    """'invalid_type', 'invalid_value' or None, judged by the manager's own validator."""
+    if type(value) is bool or not isinstance(value, _TYPES[key]):
+        return 'invalid_type'
+    if key == 'country':
+        value = value.strip().upper()
+    try:
+        group_ports._validate(dict(_BASELINE, **{key: value}))
+    except (group_ports.GroupPortError, ValueError, TypeError, KeyError):
+        return 'invalid_value'
+    return None
+
+
+def _values(groups, skip):
+    """Field values and static port conflicts between the listed groups."""
+    ports = {}
+    for index, item in enumerate(groups):
+        if not isinstance(item, dict):
+            continue
+        for key in SAFE_FIELDS:
+            if key in item:
+                problem = _value_problem(key, item[key])
+                if problem:
+                    yield _finding(problem, index, key)
+        port = item.get('port')
+        if index in skip or 'port' not in item or _value_problem('port', port):
+            continue
+        if port in ports:
+            yield _finding('duplicate_port', index, 'port', first=ports[port])
+        else:
+            ports[port] = index
+
+
+def _unverified(groups, skip):
+    """What only plan can confirm against the current group-ports.json."""
+    listed = [(index, item) for index, item in enumerate(groups)
+              if isinstance(item, dict) and index not in skip]
+    needs = (
+        ('group_exists', 'id', [index for index, _item in listed]),
+        ('port_unique_with_current', 'port', [index for index, item in listed if 'port' in item]),
+        ('budget_usage_after_edit', 'limit_bytes',
+         [index for index, item in listed if {'limit_bytes', 'period'} & set(item)]),
+    )
+    return [dict(code=code, field=field, indexes=indexes) for code, field, indexes in needs if indexes]
+
+
+def check(path):
+    """Static check of a desired settings file. Reads no data folder and changes nothing."""
+    report = dict(format=1, ok=False, groups=0, errors=[], warnings=[], unverified=[])
+    try:
+        doc = _loads(_read_raw(path), hook=_collect_pairs)
+    except PlanError as exc:
+        report['errors'].append(_finding(exc.code, **getattr(exc, 'position', {})))
+        return report
+    errors = report['errors']
+    errors.extend(_duplicate_keys(doc))
+    errors.extend(_structure(doc))
+    groups = doc.get('groups') if isinstance(doc, dict) else None
+    groups = groups if isinstance(groups, list) else []
+    # Groups whose identity is unclear are not compared or promised anything.
+    skip = {problem['index'] for problem in errors if problem['code'] in ('invalid_group', 'duplicate_group')
+            and problem.get('field', 'id') == 'id' and 'index' in problem}
+    errors.extend(_values(groups, skip))
+    report['groups'] = len(groups)
+    if not groups and isinstance(doc, dict) and isinstance(doc.get('groups'), list):
+        report['warnings'].append(_finding('no_groups'))
+    for index, item in enumerate(groups):
+        if isinstance(item, dict) and set(item) == {'id'}:
+            report['warnings'].append(_finding('no_fields', index))
+    report['unverified'] = _unverified(groups, skip)
+    report['ok'] = not errors
+    return report
 
 
 def _check_folder(data):
@@ -418,6 +622,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description='Plan and apply declarative group port settings.',
                                      prog='python -m proxy_workbench.group_plan')
     commands = parser.add_subparsers(dest='command', required=True)
+    checker = commands.add_parser('check', help='Check a settings file offline, without a data folder')
+    checker.add_argument('file', type=Path, help='JSON (YAML-compatible) settings file')
+    checker.add_argument('--strict', action='store_true', help='Also fail on warnings')
     for name in ('export', 'plan', 'apply'):
         command = commands.add_parser(name)
         command.add_argument('--data', type=Path, required=True, help='Data folder of the app')
@@ -429,6 +636,10 @@ def main(argv=None):
         if name == 'apply':
             command.add_argument('--confirm', required=True, help='plan_id printed by plan')
     args = parser.parse_args(argv)
+    if args.command == 'check':
+        report = check(args.file)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0 if report['ok'] and not (args.strict and report['warnings']) else 1
     try:
         if args.command == 'export':
             result = export(args.data, group=args.group, tag=args.tag)
