@@ -816,25 +816,59 @@ def apply_install(db_path: Any, source: InstallSource, *, confirm_sha256: str,
     conn = db.connect(database)
     try:
         conn.execute(f'PRAGMA busy_timeout={int(INSTALL_BUSY_TIMEOUT_MS)}')
-        store = _HeldStore(conn)
-        conn.execute('BEGIN IMMEDIATE')
-        try:
-            action, _ = _install_decision(store, entry, on_conflict)
-            ref = install(store, entry, on_conflict=on_conflict, catalog=catalog)
-            record = store.get(ref.profile_id, ref.revision)
-            if (record.name != entry.name or record.digest != entry.digest
-                    or record.spec.as_dict() != entry.spec.as_dict() or record.archived):
-                raise _fail(E_GALLERY_ROUNDTRIP, 'профиль в базе не совпал с записью; запись отменена')
-            conn.execute('COMMIT')
-        except BaseException:
-            with contextlib.suppress(sqlite3.Error):
-                conn.execute('ROLLBACK')
-            raise
+        action, record, ref = _write_install(conn, entry, on_conflict, catalog)
     finally:
         conn.close()
     plan.update(applied=action == 'create', action=action,
                 result={**ref.as_dict(), 'name': record.name, 'digest': record.digest})
     return plan
+
+
+def _write_install(conn, entry, on_conflict, catalog=None):
+    """Check for conflicts and verify the inserted row under one write lock."""
+    store = _HeldStore(conn)
+    conn.execute('BEGIN IMMEDIATE')
+    try:
+        action, _ = _install_decision(store, entry, on_conflict)
+        ref = install(store, entry, on_conflict=on_conflict, catalog=catalog)
+        record = store.get(ref.profile_id, ref.revision)
+        if (record.name != entry.name or record.digest != entry.digest
+                or record.spec.as_dict() != entry.spec.as_dict() or record.archived):
+            raise _fail(E_GALLERY_ROUNDTRIP, 'профиль в базе не совпал с записью; запись отменена')
+        conn.execute('COMMIT')
+    except BaseException:
+        with contextlib.suppress(sqlite3.Error):
+            conn.execute('ROLLBACK')
+        raise
+    return action, record, ref
+
+
+def desktop(app, payload):
+    """Only bundled IDs can be resolved. Never accept a file or database path."""
+    if payload == {'action': 'list'}:
+        items = []
+        for path in _gallery_files([DEFAULT_GALLERY]):
+            source = read_install_source(path)
+            entry = source.entry
+            if path.name != entry.entry_id + '.json':
+                raise _fail(E_GALLERY_IO, 'gallery filename mismatch')
+            items.append(dict(id=entry.entry_id, title=entry.title, name=entry.name,
+                              summary=entry.summary, kind=entry.entry_class, sha256=source.sha256,
+                              targets=[target.id for target in entry.spec.targets]))
+        return dict(items=items)
+    if (type(payload) is not dict or set(payload) != {'action', 'id', 'sha256', 'confirm'}
+            or payload['action'] != 'install' or payload['confirm'] is not True
+            or type(payload['id']) is not str or not _ENTRY_ID.fullmatch(payload['id'])
+            or type(payload['sha256']) is not str or not _SHA256.fullmatch(payload['sha256'])):
+        raise _fail(E_GALLERY_SCHEMA, 'invalid request')
+    source = read_install_source(DEFAULT_GALLERY / (payload['id'] + '.json'))
+    if source.entry.entry_id != payload['id'] or source.sha256 != payload['sha256']:
+        raise _fail(E_GALLERY_CONFIRM, 'changed')
+    roundtrip(source.entry)
+    with app.collection_write() as conn:
+        profiles.verify_schema(conn)
+        action, _, ref = _write_install(conn, source.entry, 'reuse')
+    return dict(action=action, profile_id=ref.profile_id, revision=ref.revision)
 
 
 def _print_plan(plan: dict[str, Any], argv_entry: str) -> None:

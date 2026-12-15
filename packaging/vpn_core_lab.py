@@ -40,6 +40,47 @@ def owns(process, peer):
     return result.returncode == 0 and process.poll() is None and match in result.stdout.splitlines()
 
 
+def exercise_approved_pool(controller, data):
+    """Run a real provider reload from a private, disposable desk. No upstream network."""
+    from contextlib import closing
+    from proxy_workbench import personal, personal_history
+    from proxy_workbench.vpn_personal import MAX_AGE, PersonalPool
+    from proxy_workbench.vpn_pool_update import PoolStopRequired, refresh
+
+    with closing(personal.PersonalDesk(data, system_vault_factory=lambda: None)) as desk:
+        ticket = desk.handle('preview', dict(text='\n'.join(
+            f'http://user:fixture@local-{n}.invalid:8123' for n in range(3))))['ticket']
+        items = desk.handle('import', dict(ticket=ticket, storage='session'))['items']
+        clock = time.time()
+        pool = PersonalPool(desk, clock=lambda: clock)
+        db = desk._db['session']
+        with desk.lock, db:
+            for item, age in zip(items, (120, 60, 0), strict=True):
+                at = clock - age
+                if not personal_history.record(db, item['id'], item['revision'], 'https://service.invalid/ready',
+                                               'passed', 10, at):
+                    raise VpnError('fixture_not_recorded')
+                db.execute("UPDATE personal SET checked_at=?,status='passed',latency_ms=10 WHERE id=?",
+                           (at, item['id']))
+        pool.approve([{k: item[k] for k in ('id', 'revision', 'storage')} for item in items[:2]], confirm=True)
+        expected = [entry.id for entry in pool.resolve()]
+        refresh(pool, controller)
+        if sorted(controller.provider_ids()) != sorted(expected):
+            raise VpnError('unexpected_initial_membership')
+        clock += MAX_AGE - 90
+        refresh(pool, controller)
+        if list(controller.provider_ids()) != expected[1:]:
+            raise VpnError('unexpected_final_membership')
+        clock += 60
+        try:
+            refresh(pool, controller)
+        except PoolStopRequired:
+            # The caller immediately terminates the child. Never approve the
+            # third entry to keep the process alive after the last grant expires.
+            return dict(approved_counts=[2, 1], stop_on_expiry=True)
+        raise VpnError('expiry_not_enforced')
+
+
 def run(archive, *, relay_test=False):
     from proxy_workbench.vpn_controller import Controller, ControllerError, UpdateStatus
     from vpn_relay_fixture import local_relays
@@ -132,6 +173,10 @@ def run(archive, *, relay_test=False):
             counters = controller.counters()
             if problems or (not relays and (counters.connections or counters.upload_total or counters.download_total)):
                 raise VpnError('unexpected_traffic')
+            if not relays:
+                delivery.update(exercise_approved_pool(controller, data))
+                if problems or child.poll() is not None:
+                    raise VpnError('pool_validation_failed')
         finally:
             if child.poll() is None:
                 child.terminate()

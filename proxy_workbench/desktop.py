@@ -3337,6 +3337,8 @@ class DesktopHost:
             self.observer.native_event(name, body)
 
     def on_sleep(self, source='clock'):
+        from .vpn_wake import interrupt
+        interrupt(self.app, 'sleep')
         with self._wake_lock:
             self.platform_state['last_sleep'] = time.time()
             marked = mark_jobs_suspended(self.layout)
@@ -3347,6 +3349,8 @@ class DesktopHost:
     def on_wake(self, slept_s=0.0, source='clock'):
         """The resume, told to the two layers that have to hear about it."""
         from .gateway_recovery import recover_current
+        from .vpn_wake import interrupt
+        interrupt(self.app, 'wake')
         listener = getattr(self.app, 'gateway', None)
         with self._wake_lock:
             self.platform_state['last_wake'] = time.time()
@@ -3375,7 +3379,7 @@ class DesktopHost:
     def on_network(self, previous=None, current=None, status='', source='address'):
         """A new network path: measurements from the old one are not this one.
 
-        Nothing is invalidated and nothing is deleted.  A result is a fact about
+        Stored results remain unchanged. A result is a fact about
         the network that produced it, so the change is recorded next to the data
         and shown in the menu; rewriting the history here would destroy the very
         evidence that says which network a row came from.
@@ -3394,6 +3398,8 @@ class DesktopHost:
         if status:
             self.platform_state['network_state'] = str(status)
         if not initial and (changed or (status and source == 'system')):
+            from .vpn_wake import interrupt
+            interrupt(self.app, 'network')
             self.platform_state['network_changed_at'] = time.time()
             with contextlib.suppress(ValueError, OSError):
                 recover_current(self.app, listener, getattr(self.app, 'gateway_network_changed', None))

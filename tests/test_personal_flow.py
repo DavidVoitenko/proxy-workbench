@@ -104,6 +104,84 @@ class AccountFlow(unittest.TestCase):
             self.assertEqual(self.api('schedule', action='delete', id=first)['plans'], [])
             self.assertFalse(self.desk.stop.is_set())
 
+    def test_ordinary_exports_logs_diagnostics_and_backups_exclude_credentials(self):
+        from contextlib import closing, redirect_stderr, redirect_stdout
+        from io import StringIO
+        import logging
+        import sqlite3
+        from proxy_workbench import db, diagnostics, file_vault, secrets
+
+        db.migrate(self.home / db.DB_FILENAME)
+        self.enterContext(patch.object(diagnostics, 'local_environment', return_value={'platform':'synthetic'}))
+        self.enterContext(patch.object(diagnostics, 'check_control', side_effect=AssertionError('unexpected probe')))
+        memory = secrets.MemoryVault()
+        self.desk._factory = lambda: memory
+        log = StringIO()
+        handler = logging.StreamHandler(log)
+        root = logging.getLogger()
+        self.addCleanup(root.setLevel, root.level)
+        root.setLevel(logging.INFO)
+        root.addHandler(handler)
+        self.addCleanup(root.removeHandler, handler)
+        self.enterContext(redirect_stderr(log))
+        self.enterContext(redirect_stdout(log))
+        markers = ['mockVaultUnlockWord09876', 'mockProxySecretXYZ0234', 'mockProxySecretXYZ1234',
+                   'mockProxySecretXYZ2234', 'mockRotatedSecretXYZ983']
+
+        def clean(blob):
+            self.assertFalse(any(m.encode(enc) in blob for m in markers for enc in ('utf-8','utf-16le','utf-16be')))
+
+        def record(response):
+            response.read()
+            clean(response.content)
+
+        client = self.server.client
+        client.event_hooks['response'].append(record)
+        self.api('vault-create', password=markers[0], confirm=True)
+        ids = []
+        for i, storage in enumerate(('file', 'system', 'session')):
+            ticket = self.api('preview', text=f'owned{i}.invalid:8080:user{i}:{markers[i+1]}')['ticket']
+            items = self.api('import', ticket=ticket, storage=storage)['items']
+            ids.append(next(x['id'] for x in items if x['storage'] == storage))
+        for i, code in enumerate((200, 407, 200)):
+            self.assertEqual(self.check(ids[i], code)['status'], 'passed' if code == 200 else 'auth_failed')
+        self.api('rotate', ids=[ids[1]], password=markers[-1])
+        self.assertEqual(self.check(ids[1], 200)['status'], 'passed')
+        self.api('vault-lock')
+        self.api('vault-unlock', password=markers[0])
+        self.assertEqual(self.check(ids[0], 200)['status'], 'passed')
+        self.assertEqual([memory.get(ref).password == markers[-1] for ref in memory.refs()], [True])
+        self.api('export', ids=ids, include_credentials=True, code=400)
+        for fmt in ('txt', 'clash', 'sing-box'):
+            exported = self.api('export', ids=ids, format=fmt)
+            self.assertEqual(exported['skipped'], 0)
+            for i in range(3):
+                self.assertIn(f'owned{i}.invalid', exported['content'])
+            clean(exported['content'].encode())
+
+        def post(path, **body):
+            return client.post('/api/' + path, json=body).raise_for_status().json()
+
+        post('settings/export', **client.get('/api/settings').raise_for_status().json())
+        self.assertIn('log', client.get('/api/state').raise_for_status().json())
+        client.get('/api/diagnostics').raise_for_status()
+        preview = post('diagnostics/bundle', action='preview')
+        post('diagnostics/bundle', action='save', text=preview['text'], name='synthetic.json')
+        self.assertTrue(post('maintenance/backup')['verified'])
+        self.assertTrue((self.home / file_vault.FILENAME).is_file())
+        self.assertEqual(set(self.desk._db), {'session','file','system'})
+        for conn in self.desk._db.values():
+            clean('\n'.join(conn.iterdump()).encode())
+        self.assertIn('POST', log.getvalue())
+        clean(log.getvalue().encode())
+        for path in self.home.rglob('*'):
+            if path.is_file():
+                raw = path.read_bytes()
+                clean(raw)
+                if raw.startswith(b'SQLite format'):
+                    with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True)) as conn:
+                        clean('\n'.join(conn.iterdump()).encode())
+
     def test_reopening_vault_does_not_expose_schedule_selection(self):
         schedule = self.desk.schedule
         schedule.background = False

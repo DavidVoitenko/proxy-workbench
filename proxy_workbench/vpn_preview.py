@@ -9,6 +9,7 @@ from .vpn_core import Mihomo
 from .vpn_exits import VpnError
 from .vpn_personal import PersonalPool
 from .vpn_subscription import Subscriptions
+from .vpn_wake import DeliveryGuard
 
 
 def _evidence(value, limit):
@@ -56,8 +57,23 @@ class Preview:
     def __init__(self, desk):
         self.desk = desk
         self.lock = threading.Lock()
-        self.subscriptions = Subscriptions(desk)
+        self.delivery = DeliveryGuard()
+        self.subscriptions = self._new_server()
         self.closed = False
+
+    def _new_server(self):
+        return Subscriptions(self.desk, permits_delivery=self.delivery.permits_delivery)
+
+    def _devices(self, status=None):
+        """Only decorate the authenticated owner's view, never exported profiles."""
+        from .vpn_grants import GrantStore
+        if status is None:
+            status = self.subscriptions.status()
+        if status['served']:
+            labels = GrantStore(self.desk.path.parent, read_only=True).labels()
+            for item in status['served']:
+                item['device_name'] = labels.get(item['grant']['id'], '')
+        return status
 
     def close(self, *, permanent=True):
         # A relock must invalidate any outstanding links, including when
@@ -68,7 +84,7 @@ class Preview:
             self.subscriptions.close()
             self.closed = permanent
             if not permanent:
-                self.subscriptions = Subscriptions(self.desk)
+                self.subscriptions = self._new_server()
 
     def action(self, body):
         if type(body) is not dict:
@@ -78,7 +94,7 @@ class Preview:
         try:
             if self.closed:
                 raise VpnError('unavailable')
-            return self._action(body)
+            return self.delivery.run(body, self._action)
         except VpnError as error:
             raise personal.PersonalError(error.code) from None
         finally:
@@ -86,6 +102,8 @@ class Preview:
 
     def _action(self, body):
         action = body.get('action')
+        if body == {'action':'inventory'}:
+            return vpn_distribution.inventory(self.desk.path.parent)
         if body == {'action':'activity'}:
             return _activity(self.desk.path.parent)
         if action == 'platform-evidence':
@@ -93,18 +111,45 @@ class Preview:
             if set(body) != {'action', 'document'} or body['document'] is None:
                 raise VpnError('invalid_evidence')
             return vpn_platform_evidence.evaluate_json(_evidence(body['document'], vpn_platform_evidence.MAX_BYTES))
+        if action == 'paired-evidence':
+            from . import vpn_leaks, vpn_readiness
+            names = ('before', 'after', 'policy')
+            if set(body) != {'action', *names} or any(body[k] is None for k in names):
+                raise VpnError('invalid_evidence')
+            report = vpn_leaks.evaluate_pair(*(_evidence(body[k], vpn_leaks.MAX_BYTES) for k in names))
+            return dict(version=1, can_enable_tunnel=False, checks={'leaks': vpn_readiness.leak_check(report)})
         if action == 'evidence':
-            from . import vpn_readiness
+            from . import vpn_conflicts, vpn_readiness
             if set(body) != {'action', 'leaks', 'conflicts'} or body['leaks'] is body['conflicts'] is None:
                 raise VpnError('invalid_evidence')
             checks = vpn_readiness.evidence_checks(leaks=_evidence(body['leaks'], 64 * 1024),
                                                     conflicts=_evidence(body['conflicts'], 512 * 1024))
+            for entry in checks['conflicts']['findings']:
+                entry['help'] = {language: vpn_conflicts.guidance(entry['code'], language)
+                                 for language in vpn_conflicts.LANGUAGES}
             return dict(version=1, can_enable_tunnel=False, checks=checks)
         pool = PersonalPool(self.desk)
         data = self.desk.path.parent
         if body == {'action':'status'}:
             return dict(running=False, tunnel=False, core=vpn_distribution.status(data),
-                        candidates=pool.candidates(), devices=self.subscriptions.status())
+                        candidates=pool.candidates(), devices=self._devices())
+        if action == 'label':
+            from .vpn_grants import GrantStore
+            if set(body) != {'action', 'id', 'name', 'confirm'}:
+                raise VpnError('invalid_request')
+            served = self.subscriptions.status()['served']
+            if not any(item['grant']['id'] == body['id'] for item in served):
+                raise VpnError('unknown_grant')
+            GrantStore(data).set_label(body['id'], body['name'], confirm=body['confirm'])
+            return self._devices()
+        if action == 'renew':
+            if set(body) != {'action', 'id', 'minutes', 'confirm'}:
+                raise VpnError('invalid_request')
+            if type(body['minutes']) is not int or not 1 <= body['minutes'] <= 1440:
+                raise VpnError('invalid_lifetime')
+            if self.desk.running or self.desk.sync.busy:
+                raise VpnError('busy')
+            return self._devices(self.subscriptions.renew(body['id'], ttl=body['minutes'] * 60, confirm=body['confirm']))
         if action in ('revoke','revoke-all'):
             if body.get('confirm') is not True:
                 raise VpnError('confirmation_required')
@@ -112,19 +157,21 @@ class Preview:
                 self.subscriptions.revoke(body['id'])
                 if not self.subscriptions.status()['served']:
                     self.subscriptions.close()
-                    self.subscriptions = Subscriptions(self.desk)
+                    self.subscriptions = self._new_server()
             elif action == 'revoke-all' and set(body) == {'action','confirm'}:
                 self.subscriptions.close()
-                self.subscriptions = Subscriptions(self.desk)
+                self.subscriptions = self._new_server()
             else:
                 raise VpnError('invalid_request')
-            return self.subscriptions.status()
+            return self._devices()
         allowed = {'action', 'selection', 'confirm'}
+        if action == 'formats':
+            allowed.update(('include_credentials', 'confirm_credentials'))
         if action in ('export','issue'):
             allowed.update(('format', 'include_credentials', 'confirm_credentials'))
         if action == 'issue':
             allowed.add('minutes')
-        if action not in ('check','readiness','export','issue') or set(body) != allowed:
+        if action not in ('check','readiness','export','issue','formats') or set(body) != allowed:
             raise VpnError('invalid_request')
         if action in ('export','issue') and (type(body['format']) is not str
                                             or body['format'] not in vpn_devices.RENDERERS):
@@ -142,6 +189,9 @@ class Preview:
                 # The browser can neither choose the binary nor supply a pin.
                 path, pin, version = vpn_distribution.resolve_pinned(data)
             pool.approve(body['selection'], confirm=body['confirm'])
+            if action == 'formats':
+                return vpn_devices.compatibility(pool.resolve(), include_credentials=body['include_credentials'],
+                                                 confirm=body['confirm_credentials'], recheck=pool.resolve)
             if action == 'readiness':
                 from . import vpn_readiness
                 return vpn_readiness.assess(data, exits=pool.resolve())

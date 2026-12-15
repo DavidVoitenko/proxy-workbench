@@ -107,8 +107,9 @@ class _Server(LocalHTTPServer):
 class Subscriptions:
     """One owner-approved delivery point per issue(); see the module header."""
 
-    def __init__(self, desk, *, data=None, clock=time.time, monotonic=time.monotonic):
+    def __init__(self, desk, *, data=None, clock=time.time, monotonic=time.monotonic, permits_delivery=None):
         self._desk = desk
+        self._permits_delivery = permits_delivery if permits_delivery is not None else lambda: True
         self._data = Path(desk.path.parent if data is None else data)
         self._clock = clock
         self._monotonic = monotonic
@@ -313,6 +314,8 @@ class Subscriptions:
             server = self._server
             if self._closed or server is None:
                 return handler._reply(404)
+            if not self._permits_delivery():
+                return handler._reply(404)
             if self._limited():
                 return handler._reply(429)
             hosts = handler.headers.get_all('Host') or []
@@ -337,6 +340,8 @@ class Subscriptions:
                     self._served.pop(_digest(token), None)
                     self._end(served.grant_id)
                 else:
+                    if not self._permits_delivery():
+                        return handler._reply(404)
                     sent = handler._reply(200, body, _TYPES[served.kind])
                     if sent:
                         # The peer may have already read the complete response.

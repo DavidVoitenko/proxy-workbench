@@ -207,11 +207,21 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     const number = value => Number.isFinite(value) && value >= 0 ?
       value.toLocaleString(lang, {maximumFractionDigits:10}) : '—';
 
-    function table(title, rows, target) {
+    const reliability = data.reliability;
+    if (reliability) content.append(hint(label('precision')));
+    function table(title, rows, target, assessments) {
       const {table:grid, metric, outcomes} = comparisonTable(rows);
       metric('observations', row => count(row.observations) + ' / ' + count(target));
       if (rows.some(row => row.insufficient)) metric('shortfall', row => count(row.shortfall));
       outcomes();
+      if (assessments && assessments.length === rows.length) {
+        const percent = new Intl.NumberFormat(lang, {style:'percent', maximumFractionDigits:2});
+        metric('wilson', (_, i) => {
+          const interval = assessments[i].interval;
+          return interval ? percent.format(interval.low) + ' – ' + percent.format(interval.high) : '—';
+        });
+        metric('cautions', (_, i) => assessments[i].warnings.map(label).join(' · ') || '—');
+      }
       metric('median', row => number(row.latency_ms.median));
       metric('p95', row => number(row.latency_ms.p95));
       for (const kind of ['proxy', 'site', 'network', 'other']) {
@@ -226,10 +236,12 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
       if (exporting) grid.setAttribute('border', '1');
       content.append(node('h3', '', title), node('div', 'table-wrap', grid));
     }
-    if (data.profiles.length > 1) table(label('totals'), data.totals, data.sample * data.profiles.length);
-    for (const {profile_id, site} of data.profiles) {
+    if (data.profiles.length > 1) table(label('totals'), data.totals, data.sample * data.profiles.length,
+      reliability?.totals);
+    for (const [index, {profile_id, site}] of data.profiles.entries()) {
       // Only the report carries masked hosts. Never substitute /compare origins.
-      table((site || '—') + ' · ' + profile_id, data.rows.filter(row => row.profile_id === profile_id), data.sample);
+      table((site || '—') + ' · ' + profile_id, data.rows.filter(row => row.profile_id === profile_id), data.sample,
+        reliability?.rows.slice(index * data.totals.length, (index + 1) * data.totals.length));
     }
     return content;
   }

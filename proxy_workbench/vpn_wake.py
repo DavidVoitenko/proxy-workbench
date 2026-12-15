@@ -49,7 +49,7 @@ class DeliveryGuard:
     def run(self, body, dispatch):
         """Called under Preview.lock. Keep revocation available even during a hold."""
         action = body.get('action')
-        if action not in ('status', 'issue', 'renew', 'export', 'check', 'readiness'):
+        if action not in ('status', 'issue', 'renew', 'label', 'export', 'check', 'readiness', 'formats'):
             return dispatch(body)
         with self._lock:
             if self._stopping or self._failed:

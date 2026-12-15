@@ -39,7 +39,7 @@ def _names(stream):
 _LIST_INPUT = '--format= --plain= --except-file= --except-name='
 _TOOLS = {
     'wireguard-profile': '--conf= --stdin',
-    'vpn': '--data= --archive= --repair= --download --status --rollback',
+    'vpn': '--data= --archive= --repair= --download --status --inventory --rollback',
     'vpn-leaks': '--before= --after= --policy=',
     'vpn-grants': '--data=',
     'vpn-grants/status': '',
@@ -53,7 +53,7 @@ _TOOLS = {
     'offline-kit/install': '--kit= --data=',
     'vpn-policy/validate': '--blocklist=',
     'vpn-policy/dry-run': '--file= --app= --exit-id= --answer= --blocklist=',
-    'vpn-conflicts': '--format= --json --data-dir=',
+    'vpn-conflicts': '--format= --json --data-dir= --lang= --guidance',
     'vpn-readiness': '--data= --leaks= --conflicts=',
     'group-plan/export': '--data= --group= --tag=',
     'group-plan/check': '--strict',
@@ -138,6 +138,7 @@ def _grammar(names):
     table['value/group-plan/export/--tag'] = names.get('tags', ())
     table['value/home-metrics/--format'] = home_metrics.OUTPUT_FILES.keys()
     table['value/vpn-conflicts/--format'] = ['auto', 'json', *(k for k in vpn_conflicts.FORMATS if k != 'records')]
+    table['value/vpn-conflicts/--lang'] = vpn_conflicts.LANGUAGES
     for sub in ('inspect', 'compile'):
         table[f'value/domain-blocklist/{sub}/--format'] = domain_blocklist.FORMATS
         table[f'value/domain-blocklist/{sub}/--plain'] = domain_blocklist.PLAIN

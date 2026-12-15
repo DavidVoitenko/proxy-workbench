@@ -2135,6 +2135,9 @@ class App:
         with self.mutex:
             if watcher is not None and watcher is not getattr(self, '_gateway_watch', None):
                 return
+            if watcher is not None and reason == 'network':
+                from .vpn_wake import interrupt
+                interrupt(self, 'network')
             self._gateway_preview = None
             runner = getattr(self, 'gateway', None)
             if runner is None or getattr(self, '_gateway_closing', False):
@@ -7797,7 +7800,7 @@ UI_ASSETS = {
        for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
                     'gateway-traffic', 'gateway-lan', 'client-examples', 'issue-report', 'version-notice', 'glossary',
-                    'group-ports', 'provider-comparison', 'eco', 'vpn-preview')},
+                    'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
@@ -8273,7 +8276,7 @@ class Handler(BaseHTTPRequestHandler):
             if path in _SELECTION_ROUTES:
                 return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
-        if path in ('/api/issue-report', '/api/source-proposal', '/api/version-notice', '/api/eco', '/api/group-ports'):
+        if path in ('/api/issue-report', '/api/source-proposal', '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports'):
             if self.path != path or type(payload) is not dict:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             if path == '/api/source-proposal':
@@ -8285,6 +8288,18 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:
                     # The transport exception can carry a private URL or a path.
                     return self.respond(503, dict(error='Preview unavailable.', code='unavailable'))
+                return self.respond(200, result)
+            if path == '/api/profile-gallery':
+                from . import profile_gallery
+                try:
+                    result = profile_gallery.desktop(self.app, payload)
+                except profile_gallery.GalleryError as exc:
+                    code = {profile_gallery.E_GALLERY_CONFIRM: 'changed',
+                            profile_gallery.E_GALLERY_SHADOW: 'conflict'}.get(exc.code, 'invalid_request')
+                    return self.respond(400 if code == 'invalid_request' else 409,
+                                        dict(error='Profile not installed.', code=code))
+                except (ValueError, sqlite3.Error, schema.DbError, RuntimeError, OSError):
+                    return self.respond(409, dict(error='Profile unavailable.', code='unavailable'))
                 return self.respond(200, result)
             if path == '/api/group-ports':
                 from . import group_ports
@@ -8327,7 +8342,8 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     result = self.app.personal.handle(path.removeprefix('/api/personal/'), payload)
                     if path == '/api/personal/vault-lock' and self.app.vpn_preview is not None:
-                        self.app.vpn_preview.close(permanent=False)
+                        from .vpn_wake import interrupt
+                        interrupt(self.app, 'vault-lock')
             except personal.PersonalError as exc:
                 return self.respond(409 if exc.code in ('busy', 'preview_expired') else 400,
                                     dict(error='Cannot complete this operation.', code=exc.code))
@@ -8387,7 +8403,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             path = urlsplit(self.path).path
             if (path.startswith('/api/personal/') or path in ('/api/issue-report', '/api/source-proposal',
-                    '/api/version-notice', '/api/eco', '/api/group-ports',
+                    '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports',
                     '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
                     or path in _SELECTION_ROUTES):
                 return self._strict_post(path)

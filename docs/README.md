@@ -34,6 +34,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## VPN preview and offline tools
 
+[Review platform evidence](vpn-platform-evidence.md) · [Review wake events](vpn-wake.md) · [Update an approved pool](vpn-pool-update.md) · [Compare response files](integrity-batch.md) · [Transfer templates](export-templates.md)
+
 | Task | Guide |
 | --- | --- |
 | Check a personal profile | [Настройка VPN](vpn-preview.ru.md) · [98 новых предложений](vpn-roadmap.ru.md) · [Trust and preflight](vpn-foundation.md) · [Fresh personal exits](vpn-personal.md) |

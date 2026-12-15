@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Added
 
+- Install a bundled profile from Sources with a verified preview. Compare saved provider samples with confidence intervals and coverage warnings.
+- Name, renew and revoke local subscriptions. Check device formats and compare paired observations. Stop deliveries on sleep, network and vault transitions.
+- Inspect and repair the selected external core from a pinned local archive. Test expiry of one or all previously approved entries in the isolated lab.
+- Recheck quarantined private entries less often, preserve access and quota boundaries, and recover recently missed publication events.
+- Add local diagnostics for recovery, template transfer, grouped integrity checks, network faults, dashboard badges and portable archives.
 - Link a Proxy-Seller account for read-only active-list previews and confirmed refreshes. Inspect seven days of private check gaps and failure series.
 - Reuse possible country matches across result pages, recheck database changes and stream ranked CSV and JSON together. Count a single job queue with fewer SQLite operations.
 - Preserve collection and check spending across overlapping CLI commits. Retain the service retry deadline if closing its response was interrupted.

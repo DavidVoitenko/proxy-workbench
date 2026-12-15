@@ -237,6 +237,35 @@ class PoolAlertsTests(unittest.TestCase):
         self.assertEqual(self.saved()['pending'], [])
         self.assertEqual(self.calls, [])
 
+    def test_below_threshold_notifies_once_and_resumes_after_restart(self):
+        self.publish(60, 120, 9000)
+        calls_by_minute = []
+
+        def tick(delay):
+            self.assertEqual(delay, 60)
+            minute = int((self.now - NOW) / 60)
+            calls_by_minute.append(len(self.calls))
+            self.now += delay
+            if minute in (25, 62):
+                raise KeyboardInterrupt
+
+        alerts.time.sleep = tick
+        for _ in range(2):
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(alerts.main(['--data', str(self.home), '--min', '2',
+                                              '--interval', '60', '--send']), 130)
+        self.assertEqual(calls_by_minute, [0, 0] + [1] * 60 + [2])
+        self.assertEqual([body['event'] for _, _, body in self.calls], ['alert', 'reminder'])
+        self.assertEqual([body['at'] - NOW for _, _, body in self.calls], [120, 3720])
+        self.assertEqual(self.saved()['pending'], [])
+        self.publish(9000, 9000)
+        self.cli('--send')
+        self.publish(9000)
+        self.now += 60
+        self.cli('--send')
+        self.assertEqual([body['event'] for _, _, body in self.calls],
+                         ['alert', 'reminder', 'recovered', 'alert'])
+
     def test_watch_reads_unchanged_generation_once_and_tracks_expiry(self):
         self.publish(45, 600, 600)
 

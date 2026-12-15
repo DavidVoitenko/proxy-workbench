@@ -110,8 +110,8 @@
         for (const item of data.entries) {
           const state = title('grant_' + item.state);
           const row = node('details', '', node('summary','',item.label + ' · ' + state +
-            ' · ' + title('downloads') + ' ' + item.sent + ' · ' + title('refusals') + ' ' + item.denied));
-          row.append(hint(title('lastDownload') + ' · ' + time(item.last_sent_at)));
+            ' · ' + title('sentCount') + ' ' + item.sent + ' · ' + title('refusals') + ' ' + item.denied));
+          row.append(hint(title('sentTime') + ' · ' + time(item.last_sent_at)));
           if (item.last_denial) row.append(hint(title('lastRefusal') + ' · ' +
             time(item.last_denied_at) + ' · ' + title('grant_' + item.last_denial)));
           if (!item.history_complete && !data.truncated) row.append(hint(title('logTruncated')));
@@ -124,11 +124,11 @@
       }
     });
     return node('details', 'advanced-accordion', node('summary','',title('activity')),
-      hint(title('activityNote')), show, output);
+      hint(title('logNote')), show, output);
   }
-  function evidencePanel(owner) {
-    const box = node('details', 'advanced-accordion', node('summary', '', evidence('title')),
-      hint(evidence('description')));
+  function evidencePanel(owner, paired = false) {
+    const box = node('details', 'advanced-accordion', node('summary', '', evidence(paired ? 'pair' : 'title')),
+      hint(evidence(paired ? 'bound' : 'description')));
     const output = node('div');
     output.setAttribute('role','status');
     const messages = {incomplete:'unknown', review_needed:'unknown', not_supplied:'unknown',
@@ -142,35 +142,51 @@
       input.addEventListener('change', () => {
         revision++;
         output.replaceChildren();
-        analyze.disabled = !(leaks.files.length || conflicts.files.length);
+        analyze.disabled = paired ? !parts.every(part => part.files.length) :
+          !(leaks.files.length || conflicts.files.length);
       });
       box.append(node('label', '', node('span', '', evidence(key)), input));
       return input;
     }
-    const leaks = file('leaks', '.json'), conflicts = file('conflicts', '.txt,.json,.log');
+    const parts = paired ? ['before','after','policy'].map(key => file(key,'.json')) : [];
+    const leaks = paired ? null : file('leaks', '.json');
+    const conflicts = paired ? null : file('conflicts', '.txt,.json,.log');
     const analyze = button(evidence('read'), async () => {
       const ticket = ++revision;
       analyze.disabled = true;
       output.replaceChildren(hint(uiLabel('personal.working')));
       try {
-        const [left,right] = await Promise.all([read(leaks,65536),read(conflicts,524288)]);
+        const [left,right,policy] = await Promise.all(paired ? parts.map(part => read(part,65536)) :
+          [read(leaks,65536),read(conflicts,524288)]);
         if (owner !== generation || ticket !== revision) return;
-        const report = await post({action:'evidence',leaks:left,conflicts:right});
+        const report = await post(paired ? {action:'paired-evidence',before:left,after:right,policy} :
+          {action:'evidence',leaks:left,conflicts:right});
         if (ticket !== revision || owner !== generation) return;
         const checks = report.checks;
         output.replaceChildren();
-        for (const [key, supplied] of [['leaks', left], ['conflicts', right]]) {
+        for (const [key, supplied] of [['leaks', left], ['conflicts', !paired && right]]) {
           if (!supplied) continue;
           const item = checks[key];
           output.append(node('strong','',evidence(key)));
           if (item.address_kind === 'documentation_only') output.append(hint(evidence('demo')));
           output.append(hint(evidence(messages[item.code] || 'unknown')));
+          if (item.reason) output.append(hint(item.reason));
           for (const [name, check] of Object.entries(item.channels || {})) {
             const label = {ipv4:'IPv4',ipv6:'IPv6',dns:'DNS',webrtc:'WebRTC'}[name];
             const state = {passed:'success',failed:'failure',unknown:'unknown'}[check.state];
             output.append(hint(label + ' · ' + evidence(state) + ' · ' + check.code));
           }
-          for (const finding of item.findings || []) output.append(hint(finding.code + ' × ' + finding.count));
+          for (const finding of item.findings || []) {
+            const info = finding.help?.[lang];
+            const count = finding.code + ' × ' + finding.count;
+            if (!info) {
+              output.append(hint(count));
+              continue;
+            }
+            const steps = node('ol');
+            for (const step of info.steps) steps.append(node('li','',step));
+            output.append(node('details','',node('summary','',info.title + ' · ' + count),hint(info.cause),steps));
+          }
         }
         output.append(hint(evidence('noTunnel')),button(evidence('download'), async () => {
           if (owner !== generation || ticket !== revision) return;
@@ -211,7 +227,39 @@
     }
     if (current !== generation) return;
     message.textContent = '';
+    if (status.delivery?.reason) {
+      details.append(hint(title(status.delivery.sleeping ? 'sleeping' : 'interrupted')));
+    }
+    function confirmed(body) {
+      if (status.delivery?.revision) body.delivery_revision = status.delivery.revision;
+      return body;
+    }
     details.append(hint(title('core') + ' · ' + (status.core.ok ? status.core.version : title('notInstalled'))));
+    const inventory = node('div');
+    inventory.setAttribute('role','status');
+    const review = button(title('reviewCore'), async () => {
+      review.disabled = true;
+      inventory.replaceChildren(hint(uiLabel('personal.working')));
+      try {
+        const report = await post({action:'inventory'});
+        if (current !== generation) return;
+        inventory.replaceChildren();
+        for (const [label, item] of [['activeVersion',report.active], ['previousVersion',report.previous]]) {
+          inventory.append(hint(title(label) + ' · ' + (item.version || '—') + ' · ' +
+            (item.verified ? title('verified') : item.code)));
+        }
+        if (report.repair_available) inventory.append(hint(title('repair')));
+        if (report.rollback_available) inventory.append(hint(title('rollback')));
+        if (!report.ok && !report.repair_available && !report.rollback_available) {
+          inventory.append(hint(title(report.code === 'not_installed' ? 'notInstalled' : 'storageProblem')));
+        }
+      } catch {
+        if (current === generation) inventory.replaceChildren(hint(title('storageProblem')));
+      } finally {
+        review.disabled = false;
+      }
+    });
+    details.append(review, inventory);
     const devices = node('div'), secretLink = node('div');
     let removing = false;
     async function revoke(id) {
@@ -227,22 +275,73 @@
         removing = false;
       }
     }
+    async function renew(grant, field) {
+      if (removing || current !== generation || !field.reportValidity() ||
+          !Number.isInteger(field.valueAsNumber) || !confirm(title('renewConsent'))) return;
+      removing = true;
+      message.textContent = uiLabel('personal.working');
+      try {
+        const remaining = await post(confirmed({action:'renew', id:grant.id,
+          minutes:field.valueAsNumber, confirm:true}));
+        if (current !== generation) return;
+        drawDevices(remaining);
+        message.textContent = title('updated');
+      } catch (error) {
+        if (current === generation) {
+          secretLink.replaceChildren();
+          message.textContent = title(error?.code === 'preview_expired' ? 'interrupted' : 'failed');
+        }
+      } finally {
+        removing = false;
+      }
+    }
+    async function rename(grant, field) {
+      if (removing || current !== generation || !field.reportValidity()) return;
+      removing = true;
+      message.textContent = uiLabel('personal.working');
+      try {
+        const remaining = await post(confirmed({action:'label', id:grant.id, name:field.value.trim(), confirm:true}));
+        if (current !== generation) return;
+        drawDevices(remaining);
+        message.textContent = title('nameSaved');
+      } catch (error) {
+        if (current === generation) message.textContent =
+          title(error?.code === 'invalid_label' ? 'invalidName' : error?.code === 'preview_expired' ? 'interrupted' : 'failed');
+      } finally {
+        removing = false;
+      }
+    }
     function drawDevices(data) {
       devices.replaceChildren(node('h3', '', title('devices')), hint(title('localNote')));
       const active = data.served.filter(item => item.grant.state === 'active');
       if (!active.length) devices.append(hint(title('noDevices')));
-      for (const {grant, kind} of active) {
+      if (active.length) devices.append(hint(title('nameHint')));
+      for (const {grant, kind, device_name} of active) {
         const expires = new Date(grant.expires_at * 1000).toLocaleString(lang);
         const cut = grant.id.slice(-8);
+        const ttl = node('input');
+        Object.assign(ttl, {type:'number', min:'1', max:'1440', step:'1', required:true});
+        ttl.value = String(Math.max(1, Math.min(1440, Math.ceil((grant.expires_at-Date.now()/1000)/60))));
+        ttl.setAttribute('aria-label', title('renewMinutes') + ' · ' + cut);
+        const name = node('input');
+        name.maxLength = 40;
+        name.autocomplete = 'off';
+        name.value = device_name || '';
+        name.setAttribute('aria-label', title('deviceName') + ' · ' + cut);
         devices.append(node('div', 'button-row', node('code', '', cut),
+          node('label', '', node('span', '', title('deviceName')), name),
+          button(title('saveName') + ' · ' + cut, () => rename(grant, name)),
           hint(kind + ' · ' + title('expires') + ' ' + expires),
+          node('label', '', node('span', '', title('renewMinutes')), ttl),
+          button(title('renew') + ' · ' + cut, () => renew(grant, ttl)),
           button(title('revoke') + ' · ' + cut, () => revoke(grant.id))));
       }
       if (data.listening) devices.append(button(title('revokeAll'), () => revoke(null)));
       devices.append(activityPanel(current));
     }
     drawDevices(status.devices);
-    details.append(evidencePanel(current), platformPanel(current), devices, secretLink);
+    details.append(evidencePanel(current), evidencePanel(current, true), platformPanel(current), devices, secretLink);
+    if (status.delivery?.sleeping) return;
     if (!status.candidates.length) {
       details.append(hint(title('noEntries')));
       return;
@@ -253,6 +352,9 @@
       new Option(title('links'), 'links'), new Option(title('links') + ' · Base64', 'base64'));
     const check = button(title('check'), () => submit('check'));
     const download = button(title('download'), () => submit('export'));
+    const formats = button(title('checkFormats'), () => submit('formats'));
+    const report = node('div');
+    report.setAttribute('role','status');
     const issue = button(title('issue'), () => submit('issue'));
     const minutes = node('input');
     minutes.type = 'number';
@@ -263,7 +365,7 @@
     const choices = node('div','imp-counters');
     function update() {
       const confirmed = trust.input.checked && selected.size && selected.size <= 30;
-      download.disabled = issue.disabled = !confirmed;
+      download.disabled = issue.disabled = formats.disabled = !confirmed;
       check.disabled = !confirmed || !status.core.ok;
       count.textContent = uiLabel('personal.selected') + ' ' + selected.size + ' / 30';
     }
@@ -274,6 +376,7 @@
         Number.isFinite(latency_ms) ? Math.round(latency_ms) + ' ' + t('unit.ms') : ''].filter(Boolean).join(' · ');
       const entry = checkbox(label);
       entry.input.addEventListener('change', () => {
+        report.replaceChildren();
         if (entry.input.checked) selected.set(id, {id, revision, storage});
         else selected.delete(id);
         trust.input.checked = include.input.checked = false;
@@ -285,10 +388,16 @@
       choices.append(entry.label);
     }
     trust.input.addEventListener('change', update);
-    output.addEventListener('change', () => { include.input.checked = false; });
+    include.input.addEventListener('change', () => report.replaceChildren());
+    output.addEventListener('change', () => { include.input.checked = false; report.replaceChildren(); });
     async function submit(action) {
       if (current !== generation || controls.inert || !trust.input.checked || !selected.size || selected.size > 30) return;
       const body = {action, selection:[...selected.values()], confirm:true};
+      if (action === 'formats') {
+        const credentials = include.input.checked;
+        if (credentials && !confirm(title('passwordWarning'))) return;
+        Object.assign(body, {include_credentials:credentials, confirm_credentials:credentials});
+      }
       if (action === 'export' || action === 'issue') {
         if (action === 'issue') {
           if (!minutes.reportValidity() || !Number.isInteger(minutes.valueAsNumber)) return;
@@ -300,15 +409,27 @@
         Object.assign(body, {format:output.value, include_credentials:credentials, confirm_credentials:credentials});
       }
       controls.inert = true;
-      secretLink.replaceChildren();
+      if (action !== 'formats') secretLink.replaceChildren();
+      report.replaceChildren();
       message.textContent = uiLabel('personal.working');
       try {
-        const result = await post(body);
+        const result = await post(confirmed(body));
         if (current !== generation) {
           if (action === 'issue') post({action:'revoke',id:result.grant.id,confirm:true}).catch(() => {});
           return;
         }
-        if (action === 'check') {
+        if (action === 'formats') {
+          report.append(hint(title('formatNote')));
+          for (const option of output.options) {
+            const info = result.formats[option.value];
+            report.append(node('strong','',option.textContent), hint(title('supported') + ' ' + info.included +
+              ' · ' + title('skipped') + ' ' + info.skipped + (info.refusal ? ' · ' + info.refusal : '')));
+            if (info.credentials_omitted) report.append(hint(uiLabel('personal.includePasswords') +
+              ' · ' + info.credentials_omitted + ' (credentials_omitted)'));
+            for (const [reason,n] of Object.entries(info.reasons)) report.append(hint(reason + ' × ' + n));
+          }
+          message.textContent = '';
+        } else if (action === 'check') {
           message.textContent = result.ok ? title('checked') : title('failed') + ' · ' + result.code;
         } else if (action === 'issue') {
           const field = node('input');
@@ -338,8 +459,8 @@
           await saveAsFallback(new Blob([result.content], {type:'application/octet-stream'}), result.filename);
           message.textContent = '';
         }
-      } catch {
-        message.textContent = title('failed');
+      } catch (error) {
+        message.textContent = title(error?.code === 'preview_expired' ? 'interrupted' : 'failed');
       } finally {
         controls.inert = false;
         trust.input.checked = include.input.checked = false;
@@ -347,7 +468,7 @@
       }
     }
     controls.append(hint(title('trust')), choices, count, trust.label, check, hint(title('note')),
-      node('label', '', node('span', '', title('format')), output), include.label, download,
+      node('label', '', node('span', '', title('format')), output), include.label, formats, report, download,
       node('label', '', node('span', '', title('duration')), minutes), issue);
     details.append(controls);
     update();

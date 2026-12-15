@@ -69,7 +69,11 @@ def _selection(exits):
 def _leaks(raw):
     if raw is None:
         return _item('unknown', 'not_supplied', channels={}, complete=False)
-    report = vpn_leaks.evaluate_json(raw)
+    return leak_check(vpn_leaks.evaluate_json(raw))
+
+
+def leak_check(report):
+    """Project the local evaluator's result onto the redacted desktop fields."""
     verdict = report['verdict']
     if verdict == 'invalid_input':
         return _item('failed', verdict, reason=report['reason'], channels={}, complete=False)

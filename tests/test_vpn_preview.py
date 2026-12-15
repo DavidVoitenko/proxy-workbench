@@ -137,6 +137,20 @@ class DesktopPreview(unittest.TestCase):
         self.assertFalse((self.home / 'vpn-grants').exists())
         self.assertEqual(client.post(URL, json={'action': 'activity', 'data': '/tmp'}).status_code, 400)
 
+    def test_device_format_preview_never_includes_the_rendered_profile(self):
+        client = self.start()
+        selection = self.grant()
+        body = dict(action='formats', selection=selection, confirm=True, include_credentials=True,
+                    confirm_credentials=False)
+        self.assertEqual(client.post(URL, json=body).status_code, 400)
+        for enabled in (True, False):
+            reply = client.post(URL, json=dict(body, include_credentials=enabled, confirm_credentials=enabled))
+            self.assertEqual(reply.status_code, 200)
+            self.assertFalse(reply.json()['device_tested'])
+            self.assertEqual(len(reply.json()['formats']), 4)
+            for marker in (SECRET, USER, HOST, selection[0]['id'], 'pwg_'):
+                self.assertNotIn(marker, reply.text)
+
     def test_platform_review_only_accepts_original_bounded_evidence(self):
         from tests.test_vpn_platform_evidence import document, run
         client = self.start()

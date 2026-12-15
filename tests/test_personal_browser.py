@@ -4,6 +4,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -43,6 +44,104 @@ class PersonalBrowser(unittest.TestCase):
     @staticmethod
     def button(root, name):
         return root.get_by_role('button', name=name, exact=True)
+
+    def test_gallery_import_and_safe_reuse(self):
+        from playwright.sync_api import expect
+        from proxy_workbench import profiles
+        area = self.page.locator('#profile-gallery')
+        self.button(area, 'Browse profiles').click()
+        area.get_by_label('Bundled profile').select_option('demo-status-page')
+        expect(area).to_contain_text('Example with test addresses')
+        self.page.once('dialog', lambda dialog: dialog.dismiss())
+        self.button(area, 'Import profile').click()
+        expect(area.get_by_role('status')).to_be_empty()
+        self.page.on('dialog', lambda dialog: dialog.accept())
+        self.button(area, 'Import profile').click()
+        expect(area.get_by_role('status')).to_contain_text('Profile saved')
+        identifier = area.get_by_role('status').locator('code').inner_text()
+        self.button(area, 'Import profile').click()
+        expect(area.get_by_role('status')).to_contain_text('An identical profile is already installed')
+        store = profiles.open_store(self.home)
+        try:
+            self.assertEqual(len(store.list()), 1)
+            self.assertEqual(store.get(identifier).revision, 1)
+        finally:
+            store.close()
+
+    def test_renew_and_label_an_existing_local_subscription(self):
+        from playwright.sync_api import expect
+        from proxy_workbench import personal_history
+        import httpx
+        desk = self.server.app.personal
+        ticket = desk.handle('preview', dict(text='http://owner.invalid:8123'))['ticket']
+        row = desk.handle('import', dict(ticket=ticket, storage='session', provider='Local'))['items'][0]
+        conn = desk._db['session']
+        stamp = time.time()
+        self.assertTrue(personal_history.record(conn, row['id'], row['revision'],
+                                                'https://service.invalid/ready','passed',10,stamp))
+        conn.execute("UPDATE personal SET checked_at=?,status='passed',latency_ms=10 WHERE id=?", (stamp,row['id']))
+        panel = self.page.locator('#vpn-preview')
+        self.button(panel, 'VPN setup').click()
+        self.button(panel, 'Check component files').click()
+        expect(panel).to_contain_text('Selected version')
+        panel.locator('input[type=checkbox]').first.check()
+        panel.get_by_label('I trust these personal proxies for this operation.').check()
+        self.button(panel, 'Check export formats').click()
+        expect(panel).to_contain_text('Compatible entries 1')
+        expect(panel).to_contain_text('Skipped entries 0')
+        expect(panel).to_contain_text('These counts describe profile compatibility.')
+        panel.get_by_label('I trust these personal proxies for this operation.').check()
+        self.page.on('dialog', lambda dialog: dialog.accept())
+        self.button(panel, 'Create local subscription').click()
+        link = panel.get_by_label('Copy this link now. It will not be shown again.')
+        expect(link).to_be_visible()
+        original = link.input_value()
+        panel.get_by_label('Device name ·').fill('Kitchen tablet')
+        panel.get_by_role('button', name='Save name ·').click()
+        expect(panel).to_contain_text('Device name saved')
+        panel.get_by_label('Minutes from now ·').fill('75')
+        panel.get_by_role('button', name='Change lifetime ·').click()
+        expect(panel).to_contain_text('Lifetime updated')
+        self.assertEqual(link.input_value(), original)
+        state = self.server.client.post('/api/personal/vpn-preview', json={'action':'status'}).json()
+        served, = state['devices']['served']
+        self.assertEqual(served['device_name'], 'Kitchen tablet')
+        self.assertGreater(served['grant']['expires_at'], stamp + 74 * 60)
+        with httpx.Client(timeout=3, trust_env=False) as reader:
+            delivery = reader.get(original)
+            self.assertEqual(delivery.status_code, 200)
+            self.assertNotIn('Kitchen tablet', delivery.text)
+        history = panel.locator('details').filter(has_text='Subscription activity').last
+        history.locator('summary').first.click()
+        self.button(history, 'Read activity').click()
+        expect(history).to_contain_text('Profiles sent 1')
+        self.button(panel, 'Revoke all subscriptions').click()
+        expect(link).to_have_count(0)
+        expect(panel).to_contain_text('No active subscriptions.')
+
+    def test_separate_leak_files_require_one_observation_pair_and_policy(self):
+        from playwright.sync_api import expect
+        from tests.test_vpn_leak_pair import documents
+        panel = self.page.locator('#vpn-preview')
+        self.button(panel, 'VPN setup').click()
+        area = panel.locator('details').filter(has_text='Compare two separate snapshots').last
+        area.locator('summary').first.click()
+        files = area.locator('input[type=file]')
+        analyze = self.button(area, 'Analyze selected files')
+        for i, doc in enumerate(documents(time.time())):
+            expect(analyze).to_be_disabled()
+            files.nth(i).set_input_files(dict(name=f'{i}.json', mimeType='application/json',
+                                              buffer=json.dumps(doc).encode()))
+        analyze.click()
+        expect(area).to_contain_text('Synthetic observations only')
+        with self.page.expect_download() as downloading:
+            self.button(area, 'Download redacted checks').click()
+        report = downloading.value.path().read_text()
+        self.assertNotIn('PRIVATE', report)
+        self.assertFalse(json.loads(report)['can_enable_tunnel'])
+        files.first.set_input_files([])
+        expect(analyze).to_be_disabled()
+        expect(self.button(area, 'Download redacted checks')).to_have_count(0)
 
     def test_redacted_export_is_invalidated_by_a_new_file(self):
         from playwright.sync_api import expect
