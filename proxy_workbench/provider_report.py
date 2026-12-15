@@ -93,7 +93,7 @@ def _provider_label(value):
     if not isinstance(value, str):
         raise ReportError('invalid_providers')
     label = value.strip()
-    if (not 1 <= len(label) <= 80 or '://' in label or re.search(r'[@\x00-\x1f\x7f]|:\d+:[^:]+:', label)
+    if (not 1 <= len(label) <= 80 or '://' in label or re.search(r'[@\x00-\x1f\x7f\ud800-\udfff]|:\d+:[^:]+:', label)
             or _has_address(label)):
         raise ReportError('invalid_providers')
     return label
@@ -237,7 +237,8 @@ def build(connections, request, now=None):
     found = {}
     origins = {}
     for store, conn in enumerate(dict.fromkeys(connections)):
-        for key, _, provider, _, _, _, trimmed_at, events in history._rows(conn, now):
+        selected = history._rows(conn, now, providers=providers)
+        for key, _, provider, _, _, _, trimmed_at, events in selected:
             if provider not in wanted_providers:
                 continue
             for position, event in enumerate(events):

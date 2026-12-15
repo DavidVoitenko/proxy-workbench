@@ -62,6 +62,12 @@ that provider label count, across every open store, including logins with
 different credentials. Observations from older installations without a
 profile are never assigned to a profile.
 
+The report filters by provider in each open store before decoding check
+histories. Leading and trailing spaces, including Unicode spaces, are
+ignored. Letter case, internal spacing and Unicode spelling must match.
+For example, `Alpha West` and `Alpha  West` are separate labels. A damaged
+history for an unrelated provider does not prevent the report from loading.
+
 A cell with fewer than N observations has `insufficient: true` and a
 `shortfall`. The report's `comparable` flag is true only when every cell reached
 N. Each login keeps at most 128 observations, so a single login cannot supply
