@@ -102,6 +102,70 @@ rejected. For example, 300,000 bytes at 3 USD per GB with six successes cost
 0.0009 USD, or 0.00015 USD per success. The estimate excludes headers,
 connection overhead, minimum charges and other billing rules.
 
+## Reliability
+
+The `reliability` field (`provider-reliability/1`) shows how much the
+success rates can be trusted. It is computed from the same cells, adds no
+labels, IDs, sites or raw events, and refers to the rest of the report by
+index only. Readers of `provider-report/1` that do not know it ignore it, and
+the [provider audit](provider-audit.md) gives the same result with or without it.
+
+```
+reliability = {schema: 'provider-reliability/1', method: 'wilson', confidence: 0.95,
+  metric: 'success_rate', denominator: 'checks', independence: 'assumed_not_verified',
+  thresholds: {min_checks: 30, unknown_share: 0.2, unknown_gap: 0.2,
+               dominant_access_share: 0.5, short_span_seconds: 3600},
+  rows:   [assessment, ...],   # rows[i] describes report.rows[i]
+  totals: [assessment, ...],   # totals[i] describes report.totals[i]
+  comparisons: [{profile, a, b, status, higher, reasons, cautions}, ...]}
+
+assessment = {checks, passed, interval: {low, high} | null, warnings: [...]}
+```
+
+`interval` is the 95% Wilson score interval for `passed / checks`, the same
+denominator as `success_rate`. Inconclusive outcomes stay out of it. Bounds are
+rounded outward to four decimals and are `null` without conclusive checks.
+Smaller samples get wider intervals, so cells with different sizes can be
+shown side by side without extra correction.
+
+Cell `warnings`, in this order:
+
+| Code | Meaning |
+| --- | --- |
+| `no_checks` | No conclusive checks, no interval |
+| `few_checks` | Fewer than 30 conclusive checks |
+| `many_unknown` | More than 20% of the observations are inconclusive |
+| `single_access` | One login supplied every observation: the interval describes that login, not the provider |
+| `dominant_access` | One login supplied more than half of the observations |
+| `short_span` | The whole sample falls within one hour |
+| `pooled_profiles` | Totals only: the provider's checks come from more than one profile |
+
+The interval assumes independent checks. Repeated checks through one login or
+in one burst are correlated, so the real uncertainty can be larger; the last
+three warnings above flag that case. The report does not combine logins or
+sites into a single unit and does not try to correct for the correlation.
+
+`comparisons` holds one entry per profile (`profile` indexes `profiles`) and
+unordered provider pair (`a < b` index `providers`). Totals are never compared,
+because they mix sites. `cautions` is the sorted union of both cells' warnings.
+
+| `status` | `higher` | Meaning |
+| --- | --- | --- |
+| `no_data` | `null` | At least one side has no conclusive checks (`reasons: ['no_checks']`) |
+| `not_comparable` | `null` | `reasons` holds `periods_disjoint` (the samples' time ranges do not overlap) and/or `unknown_share_differs` (inconclusive shares differ by more than 20 points) |
+| `overlap` | `null` | The intervals overlap; no difference is shown. This does not mean the rates are equal |
+| `tentative` | `a` or `b` | The intervals do not overlap, but at least one cell has warnings |
+| `separated` | `a` or `b` | The intervals do not overlap and neither cell has warnings |
+
+`higher` is the index of the provider whose interval lies entirely above the
+other one. It is a description of this sample, not a significance test, not a
+ranking and not a recommendation. There is no overall winner field.
+
+Suggested UI: show each cell's interval as `low–high` next to its success
+rate, list warnings as short notes, and for comparisons print only `status`
+with the provider names from `providers[a]` and `providers[b]`. Show `higher`
+only for `separated` and `tentative`, and label `tentative` as preliminary.
+
 ## Privacy
 
 The result contains the requested provider labels, profile IDs, counts,

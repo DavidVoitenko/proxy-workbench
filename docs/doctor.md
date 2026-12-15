@@ -30,6 +30,43 @@ Pass only the code. Command arguments can appear in shell history. Keep credenti
 
 With [port details](port-diagnostics.md), matching saved assignments and requested ports appear in the report. Conflicting assignments produce exit code 1. The check does not identify other processes.
 
+## Leftovers after an interrupted write or restore
+
+After a crash, power loss or a killed process, ask for a count of files left by unfinished operations. The option needs an explicit data folder and never uses the default installation.
+
+```sh
+proxy-workbench doctor --data ./data --recovery
+proxy-workbench doctor --data ./data --recovery --json
+```
+
+The check lists names and file metadata inside that folder, up to four levels deep and 20,000 entries. It never opens file contents, never follows a symbolic link and skips the `vault` folder. A data folder that is itself a symbolic link is refused. Nothing is deleted, moved or repaired. The only lock activity is a non-blocking shared probe on existing `*.lock` files, released at once.
+
+Types reported, each with a count and advice:
+
+| Type | Typical cause | Advice |
+| --- | --- | --- |
+| `sqlite_journal` | `-journal`, `-wal` or `-shm` next to a SQLite file | Keep it. Close all copies, start the app once, check again |
+| `temporary_file` | `*.tmp` or staging file of an atomic write | The target was not replaced. Repeat the operation |
+| `restore_temp` | `*.restore-tmp` from a file restore | Repeat the restore |
+| `backup_snapshot` | `.pwb-snapshot-*` folder from a backup or restore | Repeat the backup or restore |
+| `backup_unverified` | A database backup in `backups` without its manifest | Do not restore from it. Create a new backup |
+| `interrupted_update` | `update-state.json.pending` without a receipt | Keep it for the update rollback |
+| `system_proxy_journal` | An unfinished system proxy change | Keep it and accept recovery in the app |
+
+Each file is classified as `active`, `recent` or `stale`. A held Workbench lock marks SQLite sidecars as active, because an open WAL database keeps them while idle. Files changed in the last 15 minutes, or stamped in the future, count as recent. Everything else is stale.
+
+The `outcome` field summarizes the result:
+
+- `clean`: nothing found. The check passes.
+- `in_progress`: only active or recent files. An operation may still be running. The check passes. Retry later with the app closed.
+- `interrupted`: at least one stale file. The check fails with exit code 1. Follow the advice per type.
+- `incomplete`: the entry limit was reached and nothing stale was found. The check fails.
+- `unavailable`: the folder is missing or a symbolic link. The check fails.
+
+JSON output adds a `recovery` object with `outcome`, `ok`, `active`, `total`, `stale`, `recent`, `bytes`, `skipped`, `truncated`, `action` and `types`, plus `removed` (always 0). `skipped` counts symbolic links and unreadable entries. No names, paths or contents are printed. `--recovery` without `--data` is a syntax error with exit code 2.
+
+A file can look stale if another program wrote it with an old timestamp, or if a Workbench command was paused for over 15 minutes without a lock. Treat the report as advice. Make a copy of the data folder before removing anything by hand.
+
 ## What the checks cover
 
 - Python must be 3.11 or newer. The dependency check looks for installed modules and distribution metadata without calling keyring. It compares pinned versions from the checkout or installed wheel. Frozen packages can omit metadata, so a bundled module may have no reported version. Discovery does not test every module's runtime behaviour.

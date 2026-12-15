@@ -45,9 +45,17 @@ credentials, paths, response content or exit IPs::
 Costs are ``traffic_bytes * rate / 1e9`` and that divided by ``passed``, both
 rounded half-up to 10 decimals; they are ``None`` without a rate, recorded
 bytes or (per success) a success.
+
+The optional top-level ``reliability`` block (``provider-reliability/1``, see
+:func:`reliability`) adds a 95% Wilson interval for ``success_rate`` on the
+same ``passed / checks`` denominator, cautions and per-profile pairwise
+comparisons. It refers to ``rows``, ``totals``, ``providers`` and ``profiles``
+by index only and never names a winner. Older ``provider-report/1`` readers
+ignore it.
 """
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 import heapq
@@ -70,6 +78,15 @@ NETWORK_FAILURES = frozenset({'timeout', 'dns_error', 'network_down'})
 _PROFILE = re.compile('[a-f0-9]{24}')
 _RATE_TEXT = re.compile(r'[0-9]{1,6}(?:\.[0-9]{1,12})?')
 _ADDRESS_LIKE = re.compile(r'[0-9a-fA-F:.]*[:.][0-9a-fA-F:.]*')
+
+RELIABILITY_SCHEMA = 'provider-reliability/1'
+WILSON_Z = 1.959963984540054        # two-sided 95%
+INTERVAL_STEP = 10_000              # four decimals, rounded outward
+MIN_CHECKS = 30                     # fewer conclusive checks: "few_checks"
+UNKNOWN_SHARE = 0.2                 # unknown / observations above this: "many_unknown"
+UNKNOWN_GAP = 0.2                   # larger difference between two cells: not comparable
+DOMINANT_SHARE = 0.5                # one login supplies more than this share: "dominant_access"
+SHORT_SPAN_SECONDS = 3600           # whole sample inside one hour: "short_span"
 
 
 class ReportError(ValueError):
@@ -224,6 +241,112 @@ def _cell(picked, sample, rate):
                 cost_per_success_usd=_cost(totals.traffic, rate, totals.passed))
 
 
+def wilson(passed, checks):
+    """95% Wilson score interval for passed/checks, rounded outward to 4 decimals.
+
+    Returns ``None`` without conclusive checks. Assumes independent checks;
+    callers flag the situations where that assumption is doubtful.
+    """
+    if not checks:
+        return None
+    z2 = WILSON_Z * WILSON_Z
+    share = passed / checks
+    scale = 1 + z2 / checks
+    centre = (share + z2 / (2 * checks)) / scale
+    half = WILSON_Z / scale * math.sqrt(share * (1 - share) / checks + z2 / (4 * checks * checks))
+    low = 0.0 if passed == 0 else max(0.0, math.floor((centre - half) * INTERVAL_STEP) / INTERVAL_STEP)
+    high = 1.0 if passed == checks else min(1.0, math.ceil((centre + half) * INTERVAL_STEP) / INTERVAL_STEP)
+    return dict(low=low, high=high)
+
+
+def _largest_share(picked):
+    """Share of the sample supplied by the most active login (store and access kept apart)."""
+    if not picked:
+        return 0.0
+    return max(Counter(access for _, access, _ in picked).values()) / len(picked)
+
+
+def _assess(cell, largest):
+    """Interval and cautions for one cell. Only counters and ratios, never labels."""
+    checks, count = cell['checks'], cell['observations']
+    warnings = []
+    if not checks:
+        warnings.append('no_checks')
+    elif checks < MIN_CHECKS:
+        warnings.append('few_checks')
+    if count and cell['unknown'] / count > UNKNOWN_SHARE:
+        warnings.append('many_unknown')
+    if checks:
+        if cell['accesses'] == 1:
+            warnings.append('single_access')
+        elif largest > DOMINANT_SHARE:
+            warnings.append('dominant_access')
+        if count > 1 and cell['newest_at'] - cell['oldest_at'] < SHORT_SPAN_SECONDS:
+            warnings.append('short_span')
+    return dict(checks=checks, passed=cell['passed'], interval=wilson(cell['passed'], checks), warnings=warnings)
+
+
+def _pair(profile, a, b, left, right, cells):
+    first, second = cells[left], cells[right]
+    result = dict(profile=profile, a=a, b=b, status='no_data', higher=None, reasons=[],
+                  cautions=sorted(set(first['warnings']) | set(second['warnings'])))
+    if first['interval'] is None or second['interval'] is None:
+        result['reasons'].append('no_checks')
+        return result
+    one, two = first['source'], second['source']
+    if one['newest_at'] < two['oldest_at'] or two['newest_at'] < one['oldest_at']:
+        result['reasons'].append('periods_disjoint')
+    if abs(one['unknown'] / one['observations'] - two['unknown'] / two['observations']) > UNKNOWN_GAP:
+        result['reasons'].append('unknown_share_differs')
+    if result['reasons']:
+        result['status'] = 'not_comparable'
+        return result
+    x, y = first['interval'], second['interval']
+    if x['low'] > y['high']:
+        result['higher'] = a
+    elif y['low'] > x['high']:
+        result['higher'] = b
+    else:
+        result['status'] = 'overlap'
+        return result
+    result['status'] = 'tentative' if result['cautions'] else 'separated'
+    return result
+
+
+def reliability(rows, totals, row_shares, total_shares, providers, profiles):
+    """``provider-reliability/1`` block for an already built report.
+
+    ``rows``/``totals`` are the report cells, ``*_shares`` the largest
+    single-login share of each cell. Comparisons are made only within one
+    profile; pooled totals mix different sites and are never compared.
+    """
+    assessed = []
+    for cell, share in zip(rows, row_shares):
+        item = _assess(cell, share)
+        item['source'] = cell
+        assessed.append(item)
+    pooled = []
+    for provider, (cell, share) in enumerate(zip(totals, total_shares)):
+        item = _assess(cell, share)
+        cells = rows[provider::len(providers)]
+        if sum(1 for row in cells if row['checks']) > 1:
+            item['warnings'].append('pooled_profiles')
+        pooled.append(item)
+    comparisons = []
+    width = len(providers)
+    for p in range(len(profiles)):
+        for a in range(width):
+            for b in range(a + 1, width):
+                comparisons.append(_pair(p, a, b, p * width + a, p * width + b, assessed))
+    for item in assessed:
+        del item['source']
+    return dict(schema=RELIABILITY_SCHEMA, method='wilson', confidence=0.95, metric='success_rate',
+                denominator='checks', independence='assumed_not_verified',
+                thresholds=dict(min_checks=MIN_CHECKS, unknown_share=UNKNOWN_SHARE, unknown_gap=UNKNOWN_GAP,
+                                dominant_access_share=DOMINANT_SHARE, short_span_seconds=SHORT_SPAN_SECONDS),
+                rows=assessed, totals=pooled, comparisons=comparisons)
+
+
 def build(connections, request, now=None):
     """One table of the newest N saved observations per provider and profile."""
     providers, profiles, sample, rates = parse_request(request)
@@ -253,7 +376,7 @@ def build(connections, request, now=None):
                     heapq.heappush(bucket, item)
                 elif item > bucket[0]:
                     heapq.heapreplace(bucket, item)
-    rows, pooled = [], {provider: [] for provider in providers}
+    rows, row_shares, pooled = [], [], {provider: [] for provider in providers}
     for profile in profiles:
         for provider in providers:
             events = found.get((profile, provider), [])
@@ -262,14 +385,17 @@ def build(connections, request, now=None):
                       for _, access, _, event, truncated in sorted(events, reverse=True)]
             pooled[provider].extend(picked)
             rows.append(dict(profile_id=profile, provider=provider, **_cell(picked, sample, rates.get(provider))))
+            row_shares.append(_largest_share(picked))
     totals = []
     for provider in providers:
         cell = _cell(pooled[provider], sample * len(profiles), rates.get(provider))
         cell['insufficient'] = any(row['insufficient'] for row in rows if row['provider'] == provider)
         totals.append(dict(provider=provider, **cell))
+    total_shares = [_largest_share(pooled[provider]) for provider in providers]
     short = sum(row['insufficient'] for row in rows)
     return dict(schema=SCHEMA, generated_at=now, window=dict(days=history.WEEK // history.DAY, since=since, until=now),
                 sample=sample, providers=providers, comparable=not short, insufficient_cells=short,
                 profiles=[dict(profile_id=profile, site=_site(origins[profile]) if profile in origins else None)
                           for profile in profiles],
-                rows=rows, totals=totals)
+                rows=rows, totals=totals,
+                reliability=reliability(rows, totals, row_shares, total_shares, providers, profiles))
