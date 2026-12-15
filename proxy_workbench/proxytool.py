@@ -5241,8 +5241,14 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             if proxy in finished_candidates and selected(proxy) and counts_as_passed(row):
                 passed += 1
                 seeded += counted(row)
-    prior = _scoped_measurements(db, profile, scope, access, admission_policy,
-                                 frozen=frozen_candidates, compact=True, window=window)
+    # Explicit rechecks do not use old verdicts to select or skip items.
+    # A short search can start before loading history. An ordinary
+    # continuation and a passing-only watch still need existing verdicts.
+    short_search = ((find.enabled and find.n - seeded <= CANDIDATE_PAGE)
+                    or (max_requests is not None and max_requests <= CANDIDATE_PAGE))
+    defer_recheck = recheck and not recheck_passing and short_search
+    prior = () if defer_recheck else _scoped_measurements(
+        db, profile, scope, access, admission_policy, frozen=frozen_candidates, compact=True, window=window)
     for proxy, row, endpoint_id, prior_observation in prior:
         if recheck_passing:
             if not (selected(proxy) and counts_as_passed(row)):
@@ -5343,7 +5349,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # Other profiles only influence the order of pending probes. When
     # stored measurements already meet the goal, never read their payloads.
     proven = set()
-    paged_priority = find.enabled and total > CANDIDATE_PAGE and find.n - seeded <= CANDIDATE_PAGE
+    paged_priority = short_search and total > CANDIDATE_PAGE
     if initial < total and needs_more:
         # A small search often stops inside the first page. First establish
         # whether a priority pass is needed at all, preserving shuffle order.
@@ -5379,6 +5385,19 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # done" is one number throughout the run and not one that jumps when the
     # first new verdict is written.
     completed = initial
+    deferred_history = defer_recheck and pending_count > 0 and db.execute(
+        'SELECT 1 FROM results WHERE profile_id=? AND profile_revision=? '
+        'AND access_id=? AND access_revision=? LIMIT 1',
+        (profile, scope.profile_revision, access.access_id, access.access_revision)).fetchone() is not None
+    # _scoped_measurements binds six fixed values before the endpoint IDs.
+    lookup_size = min(500, max(1, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 6))
+
+    def load_history(endpoints):
+        marks = ','.join('?' * len(endpoints))
+        history = _scoped_measurements(db, profile, scope, access, admission_policy,
+                                       frozen=frozen_candidates, compact=True, window=(marks, endpoints))
+        for name, old, _, _ in history:
+            previous[name] = core.measurement_context(old)
 
     def store(proxy, row, passed_ok):
         """Write one measurement, and count it.
@@ -5407,6 +5426,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             endpoint_id=endpoint, checked_at=row.get('checked_at'), verdict=row,
             error=row.get('error'), job_id=job_id, network_id=network_id,
             ok=result_allowed(row, min_success))
+        if deferred_history and proxy not in previous:
+            load_history((endpoint,))
         merged = core.apply_measurement(previous.get(proxy), measurement, admission_policy,
                                         access=access, collection_id=collection_id,
                                         profile=(profile, int(profile_revision or 1)))
@@ -5456,6 +5477,15 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
 
     # -- the chain's own source, stages and result stream --------------------
 
+    def candidate_chunk(batch):
+        # If a goal needs several batches, amortize history reads over
+        # the next queue window, including misses for unseen addresses.
+        if deferred_history and completed > initial:
+            previous.update(dict.fromkeys(batch))
+            for start in range(0, len(batch), lookup_size):
+                load_history([schema.endpoint_id(proxy) for proxy in batch[start:start + lookup_size]])
+        return ('\n'.join(batch) + '\n').encode('utf-8')
+
     async def candidates():
         """The scope as a bounded byte stream, one page at a time.
 
@@ -5487,8 +5517,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                 if phase and paged_priority:
                     # Restrict lookups by the indexed endpoint key. Retain the
                     # matches for the second pass so no address is sent twice.
-                    for start in range(0, len(page), 500):
-                        part = page[start:start + 500]
+                    for start in range(0, len(page), lookup_size):
+                        part = page[start:start + lookup_size]
                         marks = ','.join('?' * len(part))
                         ids = f'SELECT id FROM endpoints WHERE canonical IN ({marks})'
                         proven.update(_prior_successes(db, profile, (ids, part)))
@@ -5511,10 +5541,10 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     if spread.admit(proxy):
                         body.append(proxy)
                         if len(body) == chunk_size:
-                            yield ('\n'.join(body) + '\n').encode('utf-8')
+                            yield candidate_chunk(body)
                             body.clear()
                 if body:
-                    yield ('\n'.join(body) + '\n').encode('utf-8')
+                    yield candidate_chunk(body)
                 # With many ports of one host a page may enqueue just one
                 # address, or none. Give workers a turn and let the stream
                 # reader check its stop flags before fetching another page.
@@ -5523,7 +5553,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     return
                 yield b''
             for batch in spread.rounds(page_size=chunk_size):
-                yield ('\n'.join(batch) + '\n').encode('utf-8')
+                yield candidate_chunk(batch)
 
     rows: dict[str, dict] = {}
     store_failures: list[str] = []
