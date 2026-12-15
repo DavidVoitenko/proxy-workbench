@@ -5339,71 +5339,95 @@ class App:
 
     # -- bulk scope -------------------------------------------------------
 
-    def _action_row(self, payload):
-        """Resolve the clicked measurement again, including its page and filters."""
+    def _action_rows(self, payload):
+        """Resolve only signed measurements in the current filtered view."""
         changed = 'Область изменилась: обновите таблицу и повторите действие.'
-        values, token = payload.get('proxies'), payload.get('detail_token')
-        query = payload.get('query')
-        if (payload.get('scope') != 'selected' or not isinstance(query, dict)
-                or not isinstance(values, list) or len(values) != 1
-                or not isinstance(token, str) or not re.fullmatch('[0-9a-f]{64}', token)):
+        values, scope, query = payload.get('proxies'), payload.get('scope'), payload.get('query')
+        batch = 'detail_tokens' in payload
+        if (scope not in BULK_SCOPES or not isinstance(query, dict) or not isinstance(values, list)
+                or not values or (batch and (payload['op'] != 'recheck' or 'detail_token' in payload))
+                or (not batch and (scope != 'selected' or len(values) != 1))):
             raise ValueError(changed)
-        proxy = values[0]
+        if len(values) > PAGE_SIZE:
+            raise ValueError(tr(f'Не более {PAGE_SIZE} адресов за одну перепроверку.',
+                                f'Re-check up to {PAGE_SIZE} addresses at a time.'))
+        tokens = payload['detail_tokens'] if batch else [payload.get('detail_token')]
+        if (not isinstance(tokens, list) or len(tokens) != len(values)
+                or any(not isinstance(t, str) or not re.fullmatch('[0-9a-f]{64}', t) for t in tokens)):
+            raise ValueError(changed)
         normalize = core.normalize_custom if payload['op'] == 'copy' else core.normalize
-        if not isinstance(proxy, str) or normalize(proxy) != proxy:
+        if any(not isinstance(p, str) or normalize(p) != p for p in values):
             raise ValueError('Нужен публичный IP-адрес, порт и протокол без логина или пароля.')
+        selected = dict(zip(values, tokens))
         plan = self.result_plan(self.query_of(query))
-        if not plan['profile'] or plan['digest'] != payload.get('scope_digest'):
+        if len(selected) != len(values) or not plan['profile'] or plan['digest'] != payload.get('scope_digest'):
             raise ValueError(changed)
-        rows, _, _, cfg = self.scoped_rows(plan, offset=plan['offset'], limit=plan['limit'], detail_tokens=True)
-        row = next((item for item in rows if item['proxy'] == proxy and item.get('detail_token') == token), None)
-        if row is None:
+        offset, limit = plan['offset'], plan['limit']
+        if batch and scope == 'selected':
+            # Explicit selections can span pages. Never widen publication
+            # visibility or fetch an unbounded page just to verify 50 rows.
+            if plan['visible'] is not None and not selected.keys() <= plan['visible']:
+                raise ValueError(changed)
+            plan = dict(plan, visible=frozenset(selected))
+            offset, limit = 0, PAGE_SIZE_MAX
+        elif scope == 'all_matching':
+            offset, limit = 0, PAGE_SIZE
+        page, total, _, cfg = self.scoped_rows(plan, offset=offset, limit=limit, detail_tokens=True)
+        rows = {r['proxy']: r for r in page if r['proxy'] in selected
+                and hmac.compare_digest(r['detail_token'], selected[r['proxy']])}
+        if (rows.keys() != selected.keys() or (scope != 'selected' and len(page) != len(rows))
+                or (scope == 'all_matching' and len(rows) != total)):
             raise ValueError(changed)
-        return plan, row, cfg
+        return plan, rows, cfg
 
-    def _recheck_row(self, plan, row, cfg):
-        """Run one frozen queue immediately. Leave the published pool untouched."""
+    def _recheck_rows(self, plan, rows, cfg, scope):
+        """Run one bounded, frozen queue immediately without publishing an export."""
         from . import jobrunner, jobs
         changed = 'Область изменилась: обновите таблицу и повторите действие.'
-        proxy, profile = row['proxy'], plan['profile']
-        collection = row.get('collection_id')
+        first = next(iter(rows.values()))
+        collection, revision, profile = first.get('collection_id'), first.get('profile_revision'), plan['profile']
         if (not collection or profile == 'unprofiled' or plan['collection'] not in ('', collection)
                 or plan['measured_collection'] not in ('', collection)
-                or row.get('profile_id') != profile or row.get('access_id') != core.PUBLIC_ACCESS_ID
-                or row.get('access_revision') != 1 or row.get('access_ref')
-                or row.get('credentials_state') == 'reference' or row.get('network_id') != core.snapshot_network(cfg)):
+                or any(row.get('collection_id') != collection or row.get('profile_revision') != revision
+                       or row.get('profile_id') != profile or row.get('access_id') != core.PUBLIC_ACCESS_ID
+                       or row.get('access_revision') != 1 or row.get('access_ref')
+                       or row.get('credentials_state') == 'reference' or row.get('network_id') != core.snapshot_network(cfg)
+                       for row in rows.values())):
             raise ValueError(changed)
         # A standalone refresh must not launch direct judge or DNSBL calls or
         # replace a service-specific verdict with an unrelated HTTP verdict.
         if (not cfg.get('targets') or cfg.get('anonymity') or cfg.get('capabilities')
+                or cfg.get('mode') not in (None, 'services')
                 or not all(isinstance(item, dict) and item.get('url') for item in cfg['targets'])
                 or (cfg.get('reputation') or {}).get('dnsbl_enabled')):
             raise ValueError(tr('Для этого профиля запустите полную проверку.',
                                 'Run a full check for this profile.'))
         with core.Workbench(self.data) as workbench:
             conn, store = workbench.conn, workbench.jobs()
-            revision = row.get('profile_revision')
-            endpoint = schema.endpoint_id(proxy)
 
-            def unchanged():
+            def unchanged(proxy):
+                endpoint = schema.endpoint_id(proxy)
                 active = jobrunner.resolve_profile(workbench, profile, active=True)
                 return (active == (profile, revision, cfg)
                         and revision == (plan['status'].get('profile_revision') or 1)
                         and conn.execute('SELECT 1 FROM membership m JOIN collections c ON c.id=m.collection_id '
                                          'JOIN endpoints e ON e.id=m.endpoint_id '
+                                         'JOIN results r ON r.endpoint_id=e.id AND r.proxy=e.canonical '
                                          'WHERE m.collection_id=? AND m.endpoint_id=? AND e.canonical=? '
-                                         'AND c.archived_at IS NULL', (collection, endpoint, proxy)).fetchone()
+                                         'AND c.archived_at IS NULL AND r.profile_id=? AND r.profile_revision=? '
+                                         'AND r.access_id=? AND r.access_revision=1',
+                                         (collection, endpoint, proxy, profile, revision, core.PUBLIC_ACCESS_ID)).fetchone()
                         and not conn.execute('SELECT 1 FROM results WHERE profile_id=? AND endpoint_id=? '
                                              'AND access_id=? AND (profile_revision>? OR access_revision>1)',
                                              (profile, endpoint, core.PUBLIC_ACCESS_ID, revision)).fetchone()
-                        and self._verified_detail_record(conn, plan, cfg, proxy, row['detail_token']))
+                        and self._verified_detail_record(conn, plan, cfg, proxy, rows[proxy]['detail_token']))
 
-            if not unchanged():
+            if not all(unchanged(proxy) for proxy in rows):
                 raise ValueError(changed)
             if store.jobs(state='running', limit=1):
                 raise jobs.Busy()
             denylist = core.load_local_denylist(self.data)
-            if denylist.error or denylist.match(proxy):
+            if denylist.error or any(denylist.match(proxy) for proxy in rows):
                 raise ValueError(tr('Проверьте локальный denylist.', 'Check the local denylist.'))
             config = dict(cfg)
             args = argparse.Namespace(attempts=cfg['attempts'], timeout=cfg['timeout'], max_bytes=cfg['max_bytes'])
@@ -5413,50 +5437,62 @@ class App:
             core.validate_speedtest(config.get('speedtest'))
             minimum = jobrunner._saved_min_success(cfg)
             deadline = QUICK_TEST_DEADLINE_S
+            settings = self._read_settings()[0]
+            workers = min(4, settings['workers'], len(rows))
             job_id = core.submit_scan_job(workbench, conn, 'recheck', profile=profile, profile_revision=revision,
-                                          collection_id=collection, candidates=[proxy],
-                                          budgets={'workers': 1, 'max_seconds': deadline})
+                                          collection_id=collection, candidates=rows,
+                                          filters={'interactive_recheck': True},
+                                          budgets={'workers': workers, 'max_seconds': deadline, 'rate': settings['rate']})
             state = {}
 
-            async def probe(address, config, limiter):
-                result = await core.check_proxy(address, config, limiter)
+            def require_current(address, *, writing=False):
                 # Another client can edit a profile or remove a member during
                 # I/O. Pin the final validation to the engine's write transaction.
                 try:
-                    if not conn.in_transaction:
+                    if writing and not conn.in_transaction:
                         conn.execute('BEGIN IMMEDIATE')
-                    valid = store.job(job_id).state == 'running' and unchanged()
-                except (jobs.JobError, ValueError, sqlite3.Error):
+                    rules = core.load_local_denylist(self.data)
+                    valid = (address in rows and not rules.error and not rules.match(address)
+                             and store.job(job_id).state == 'running' and unchanged(address))
+                except (jobs.JobError, ValueError, sqlite3.Error, OSError):
                     valid = False
                 if not valid:
                     raise core.MeasurementDeferred('E_CONFLICT_REVISION', changed)
+
+            async def probe(address, config, limiter):
+                require_current(address)
+                result = await core.check_proxy(address, config, limiter)
+                require_current(address, writing=True)
                 return result
 
             async def screen(address, config):
                 return await core.screen_proxy(address, config.get('reputation') or {}, denylist)
 
             try:
-                asyncio.run(core.scan(conn, config, workers=1, progress=False, recheck=True,
+                asyncio.run(core.scan(conn, config, workers=workers, rate=settings['rate'], progress=False, recheck=True,
                                       probe=probe, screen=screen,
                                       profile_id=profile, profile_revision=revision, collection_id=collection,
                                       job_id=job_id, job_store=store, min_success=minimum, denylist=denylist,
                                       max_age_seconds=self.status_max_age(plan['status']),
                                       deadline_s=deadline, run_state=state))
-                if state.get('checked') != 1 or state.get('store_failures') or state.get('job_item_failures'):
+                if state.get('checked') != len(rows) or state.get('store_failures') or state.get('job_item_failures'):
                     state['state'] = 'partial'
                 job = store.record_execution(job_id, state)
             except Exception:
                 conn.rollback()
                 store.fail(job_id, reason_code=jobs.CODE_INTERRUPTED)
                 raise ValueError(tr('Проверка прервана.', 'Check interrupted.')) from None
-        return dict(op='recheck', scope='selected', count=1, job=dict(id=job_id, state=job.state),
-                    stored=job.state == 'succeeded', passed=bool(state.get('passed')))
+        return dict(op='recheck', scope=scope, count=len(rows), job=dict(id=job_id, state=job.state),
+                    stored=job.state == 'succeeded', passed=state.get('passed') == len(rows),
+                    checked=state.get('checked', 0), passed_count=state.get('passed', 0),
+                    stop_reason=state.get('stop_reason'))
 
     def _row_action(self, payload):
         from . import jobs
         op = payload['op']
         if op == 'copy':
-            plan, row, _ = self._action_row(payload)
+            plan, rows, _ = self._action_rows(payload)
+            row = next(iter(rows.values()))
             proxy = row['proxy']
             if (row['freshness'] != FRESHNESS_FRESH or payload.get('format') not in ('uri', 'hostport')
                     or (plan['published'] and proxy not in plan['snapshot'].admitted)):
@@ -5470,12 +5506,12 @@ class App:
             raise ValueError(busy)
         try:
             with exclusive_lock(self.data / 'workbench.lock'):
-                plan, row, cfg = self._action_row(payload)
+                plan, rows, cfg = self._action_rows(payload)
                 if self.running():
                     raise ValueError(busy)
                 if op == 'recheck':
-                    return self._recheck_row(plan, row, cfg)
-                proxy = row['proxy']
+                    return self._recheck_rows(plan, rows, cfg, payload['scope'])
+                proxy = next(iter(rows))
                 with self.mutex, self.history.lock, _settings_lock(self.data):
                     (settings, side), _, _ = self._restored_denylist({'removed': []})
                     if not settings['reputation']['local_enabled']:
@@ -5546,7 +5582,7 @@ class App:
         op = payload.get('op')
         if op not in BULK_OPS:
             raise ValueError('Неизвестная массовая операция.')
-        if 'detail_token' in payload:
+        if 'detail_token' in payload or 'detail_tokens' in payload:
             return self._row_action(payload)
         scope = payload.get('scope', 'selected')
         if scope not in BULK_SCOPES:
@@ -7354,6 +7390,8 @@ class App:
         with core.Workbench(self.data) as workbench:
             store = self.job_store(workbench)
             try:
+                if action in ('resume', 'retry') and store.job(job_id).scope.filters.get('interactive_recheck'):
+                    raise ValueError('Область изменилась: обновите таблицу и повторите действие.')
                 if action == 'pause':
                     job = store.pause(job_id, reason_code=str(payload.get('reason') or '') or None)
                 elif action == 'resume':

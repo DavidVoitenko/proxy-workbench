@@ -1,6 +1,7 @@
 """Exercise the actual local GUI with synthetic credentials and non-forwarding fixtures."""
 import asyncio
 import base64
+import gzip
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -14,7 +15,7 @@ from unittest.mock import patch
 
 import httpx
 
-from proxy_workbench import personal, personal_check, secrets
+from proxy_workbench import geoip, personal, personal_check, secrets
 from tests.web_support import ServerFixture
 
 
@@ -255,6 +256,38 @@ class PersonalTest(unittest.TestCase):
         self.assertEqual(stopped['progress']['error'], 'target_unavailable')
         self.assertEqual(stopped['items'], result['items'])
 
+    def test_opt_in_exit_country_uses_existing_response_and_only_local_data(self):
+        country_db = geoip.default_path(self.home)
+        country_db.parent.mkdir()
+        with gzip.open(country_db, 'wt') as stream:
+            stream.write('11.22.33.44,11.22.33.44,DE\n')
+        item = self.add(storage='system')['items'][0]
+        with self.assertRaisesRegex(personal.PersonalError, 'invalid_echo'):
+            self.call('check', ids=[item['id']], target='http://service.invalid/', exit_lookup=True)
+        for payload, enabled, expected in (
+                (b'{"ip":"11.22.33.44"}', False, None),
+                (b'{"origin":"11.22.33.44"}', True, 'DE'),
+                (b'11.22.33.44\n', True, 'DE'),
+                (b'{"ip":"11.22.33.44","origin":"11.22.33.44"}', True, None),
+                (b'{"ip":"11.22.33.44","ip":"11.22.33.44"}', True, None),
+                (b'<div>11.22.33.44</div>', True, None)):
+            calls = []
+
+            def echo(request):
+                calls.append(str(request.url))
+                return httpx.Response(200, content=payload)
+
+            with patch.object(personal_check, 'resolve_address', return_value='192.0.2.1'), \
+                    patch.object(personal_check, 'private_client', return_value=httpx.AsyncClient(
+                        transport=httpx.MockTransport(echo))):
+                self.call('check', ids=[item['id']], target=TARGET, exit_lookup=enabled)
+                self.desk.worker.join(3)
+            self.assertEqual(calls, [TARGET])
+            result = self.call('list')['items'][0]
+            self.assertEqual((result['status'], result['country']), ('passed', expected))
+            self.assertNotIn('11.22.33.44', str(result))
+            self.assertNotIn(b'11.22.33.44', self.desk.path.read_bytes())
+
     def test_no_local_egress_denylist_and_mixed_resolution(self):
         for url in ('file:///etc/hosts', 'https://u:p@some.invalid', 'http://localhost', 'http://127.1',
                     'http://[::1]:8000/', 'https://a.invalid/#abc', 'https://a.invalid:0/'):
@@ -342,8 +375,15 @@ class PersonalTest(unittest.TestCase):
                 self.home.joinpath('denylist.txt').write_text('127.0.0.1\n')
                 self.assertEqual(client.get(target).status_code, 502)
                 self.assertEqual(len(seen), 2)
+            live = self.call('list')['items'][1]['traffic_bytes']
+            self.assertGreater(live, 0)
             self.assertIsNone(self.call('disconnect')['listener'])
             self.assertFalse(listener.thread.is_alive())
+            self.desk.close()
+            self.start()
+            stopped = self.call('list')['items']
+            self.assertEqual(stopped[1]['traffic_bytes'], live)
+            self.assertEqual(stopped[0]['traffic_bytes'], 0)
             self.assertFalse(self.call('delete', ids=selected)['failed'])
 
 

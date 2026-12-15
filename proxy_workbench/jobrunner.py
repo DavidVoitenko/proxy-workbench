@@ -505,6 +505,11 @@ class JobRunner:
         if store.job(job.id).state != 'queued':
             return {'job_id': job.id, 'state': store.job(job.id).state}
         filters, limits = dict(job.scope.filters), dict(job.scope.budgets)
+        if job.kind == 'recheck' and filters.get('interactive_recheck'):
+            # Signed GUI selections run synchronously under the writer lock.
+            # A recovered or retried job has no live proof of that selection.
+            stopped = store.cancel(job.id, reason_code='E_CONFLICT_REVISION')
+            return {'job_id': job.id, 'state': stopped.state}
         previous_cost = (store.checkpoint(job.id, 'execution') or {}).get('state') or {}
         checking = job.kind in _CHECK_KINDS
         collecting = job.kind in ('collect', 'source')

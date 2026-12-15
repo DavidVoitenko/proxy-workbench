@@ -164,6 +164,7 @@
   }
 
   function resetOutput() {
+    if (output.contains?.(document.activeElement)) status.focus();
     output.hidden = true;
     list.value = '';
   }
@@ -183,6 +184,10 @@
       if (task !== job || !currentPublication(task, latest) || task.generation !== latest.export.generation) return;
       list.value = text.trim().split(/\r?\n/).slice(0, task.want).join('\n');
       output.hidden = !list.value;
+      // Only follow the operation while the user is still waiting here.
+      if (!output.hidden && panel.open && currentTab === 'scan' && document.activeElement === status) {
+        $('quick-copy').focus();
+      }
     } catch {
       if (task === job) toast(t('error.fileNotReady'), true);
     }
@@ -190,7 +195,9 @@
 
   function update() {
     $('quick-run').disabled = $('quick-customize').disabled = !initialized || submitting || state.running;
-    $('quick-stop').hidden = !job || state.job?.id !== job.id || !state.running;
+    const hideStop = !job || state.job?.id !== job.id || !state.running;
+    if (hideStop && document.activeElement === $('quick-stop')) status.focus();
+    $('quick-stop').hidden = hideStop;
     if (!job) return;
     if (state.job?.id !== job.id) {
       if (job.seen) { resetOutput(); job = null; status.textContent = ''; }
@@ -223,6 +230,7 @@
     resetOutput();
     job = null;
     status.textContent = t('phase.starting');
+    if (document.activeElement === $('quick-run')) status.focus();
     update();
     try {
       const profile = configure();

@@ -76,3 +76,7 @@ class PersonalListener(gateway.Background):
 
     def info(self):
         return dict(id=self.access_id, url=f'http://127.0.0.1:{self.port}')
+
+    def total_bytes(self):
+        counters = self.gateway.traffic_snapshot()['total']
+        return counters['bytes_up'] + counters['bytes_down']

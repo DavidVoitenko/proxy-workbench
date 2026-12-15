@@ -19,7 +19,7 @@ import sqlite3
 import threading
 import time
 
-from . import db, file_vault, proxytool as engine, secrets as vaults
+from . import db, file_vault, geoip, proxytool as engine, secrets as vaults
 
 
 MAX_ROWS = 1000
@@ -323,9 +323,17 @@ class PersonalDesk:
             if storage == 'system' and storage not in self._db and self.path.exists():
                 self._db[storage] = _connect(self.path)
             if storage in self._db:
-                managed = linked(self._db[storage])
-                for row in _records(self._db[storage]):
+                conn = self._db[storage]
+                managed = linked(conn)
+                usage = {}
+                if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_traffic'").fetchone():
+                    usage = dict(conn.execute('SELECT id,bytes FROM private_traffic'))
+                for row in _records(conn):
                     result = _public(row, storage)
+                    used = usage.get(row['id'], 0)
+                    if self.listener and self.listener.access_id == row['id']:
+                        used += self.listener.total_bytes()
+                    result.update(traffic_bytes=used, over_limit=bool(row['limit_mb'] and used >= row['limit_mb']*1_000_000))
                     if row['id'] in managed:
                         result.update(managed=True, provider_country=managed[row['id']])
                     yield result
@@ -473,6 +481,10 @@ class PersonalDesk:
             config = personal_check.check_config(body.get('target'))
         except (ValueError, TypeError, KeyError):
             raise PersonalError('invalid_target') from None
+        lookup = body.get('exit_lookup', False)
+        if type(lookup) is not bool or (lookup and not body['target'].lower().startswith('https://')):
+            raise PersonalError('invalid_echo')
+        config['exit_lookup'] = lookup
         rules = engine.load_local_denylist(self.path.parent)
         engine._require_readable_denylist(rules)
         if any(item['status'] in ('expired', 'delete_pending') for item in items):
@@ -502,6 +514,13 @@ class PersonalDesk:
         from . import personal_check
         limiter = engine._CheckRun(10, config)
         queue = iter(items)
+        countries = None
+        if config.get('exit_lookup'):
+            with suppress(ValueError, UnicodeError, OSError, EOFError):
+                countries = geoip.CountryDB.load_optional(geoip.default_path(self.path.parent))
+            if countries is None:
+                with self.lock:
+                    self.progress['error'] = 'geo_unavailable'
 
         async def consume():
             while not self.stop.is_set() and not limiter.backoff:
@@ -515,9 +534,11 @@ class PersonalDesk:
                         store = self._store(item['storage'])
                         access = self._access(store, item)
                     endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
-                    status, latency = await personal_check.check_one(store, access, endpoint, config, limiter, rules)
+                    options = {'countries': countries} if countries else {}
+                    status, latency, country = await personal_check.check_one(
+                        store, access, endpoint, config, limiter, rules, **options)
                 except (PersonalError, vaults.SecretError):
-                    status, latency = 'vault_locked', None
+                    status, latency, country = 'vault_locked', None, None
                 with self.lock:
                     if self.closed or self.stop.is_set():
                         return
@@ -526,8 +547,9 @@ class PersonalDesk:
                         if limiter.backoff:
                             return
                     dbconn = self._db[item['storage']]
-                    dbconn.execute('UPDATE personal SET checked_at=?,latency_ms=?,status=? WHERE id=? AND revision=?',
-                                   (time.time(), latency, status, item['id'], item['revision']))
+                    dbconn.execute('UPDATE personal SET checked_at=?,latency_ms=?,status=?,country=? '
+                                   'WHERE id=? AND revision=?',
+                                   (time.time(), latency, status, country, item['id'], item['revision']))
                     self.progress['checked'] += 1
 
         async with asyncio.TaskGroup() as group:
@@ -552,8 +574,11 @@ class PersonalDesk:
         rules = engine.load_local_denylist(self.path.parent)
         if rules.error or rules.match(endpoint.canonical):
             raise PersonalError('blocked')
+        store.conn.execute('CREATE TABLE IF NOT EXISTS private_traffic('
+                           'id TEXT PRIMARY KEY REFERENCES personal(id) ON DELETE CASCADE, bytes INTEGER NOT NULL)')
         with store.resolve(access.id, access_revision=item['revision']):
             self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'])
+            self.listener.storage = item['storage']
         return self.listing()
 
     def _close_listener(self):
@@ -561,7 +586,11 @@ class PersonalDesk:
             self.listener.close()
             if self.listener.thread.is_alive():
                 raise PersonalError('busy')
-            self.listener = None
+            listener, self.listener = self.listener, None
+            conn = self._db[listener.storage]
+            conn.execute('INSERT INTO private_traffic(id,bytes) VALUES(?,?) '
+                         'ON CONFLICT(id) DO UPDATE SET bytes=bytes+excluded.bytes',
+                         (listener.access_id, listener.total_bytes()))
 
     def _file_status(self):
         return dict(supported=file_vault.supported(), exists=self.path.with_name(file_vault.FILENAME).exists(),
@@ -628,7 +657,7 @@ class PersonalDesk:
             return self.sync.handle(action, body)
         with self.lock:
             result = self._dispatch(action, body)
-            if action in ('import', 'update', 'delete', 'rotate'):
+            if action in ('import', 'update', 'delete', 'rotate', 'disconnect'):
                 self._save_file()
             return result
 

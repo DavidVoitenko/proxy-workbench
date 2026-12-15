@@ -1,5 +1,7 @@
 """One explicit private access per request, isolated from public discovery."""
 import asyncio
+import ipaddress
+import json
 import socket
 from types import SimpleNamespace
 
@@ -66,19 +68,47 @@ def private_client(endpoint, address, auth, config):
                              trust_env=False, follow_redirects=False)
 
 
-async def check_one(store, access, endpoint, config, limiter, rules):
+def echo_country(body, countries):
+    """Only an unambiguous HTTPS echo is evidence. Never persist its IP or body."""
+    if countries is None or len(body) > 4096:
+        return None
+    try:
+        text = body.decode('utf-8').strip()
+        if text.startswith('{'):
+            data = json.loads(text, object_pairs_hook=lambda pairs: pairs)
+            addresses = [val for key, val in data if key in ('ip', 'origin')]
+            if len(addresses) != 1 or not isinstance(addresses[0], str):
+                return None
+            text = addresses[0]
+        if '%' in text:
+            return None
+        ip = ipaddress.ip_address(text)
+        if not engine._is_blocked_source_ip(ip):
+            return countries.lookup(str(ip))
+    except (ValueError, RecursionError, TypeError):
+        pass
+    return None
+
+
+async def check_one(store, access, endpoint, config, limiter, rules, *, countries=None):
+    country = None
+
+    def observe(body):
+        nonlocal country
+        country = echo_country(body, countries)
+
     if rules.match(endpoint.canonical):
-        return 'blocked', None
+        return 'blocked', None, None
     try:
         async with asyncio.timeout(config['connect_timeout']):
             address = await resolve_address(endpoint)
         numeric = f'[{address}]' if ':' in address else address
         if rules.match(f'{endpoint.scheme}://{numeric}:{endpoint.port}'):
-            return 'blocked', None
+            return 'blocked', None, None
     except (socket.gaierror, TimeoutError, OSError):
-        return 'dns_error', None
+        return 'dns_error', None, None
     except ValueError:
-        return 'blocked', None
+        return 'blocked', None, None
     try:
         with store.resolve(access.id, access_revision=access.access_revision) as resolved:
             def client(proxy, settings):
@@ -88,12 +118,13 @@ async def check_one(store, access, endpoint, config, limiter, rules):
                 return private_client(endpoint, address, auth, settings)
 
             sample = await engine.request_once(endpoint.canonical, config['targets'][0], config,
-                                               limiter, client_factory=client)
+                                               limiter, client_factory=client,
+                                               body_observer=observe if countries else None)
     except vaults.SecretError:
-        return 'vault_locked', None
+        return 'vault_locked', None, None
     except engine.MeasurementDeferred:
         return ('network_down' if limiter.backoff.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE'
-                else 'target_unavailable'), None
+                else 'target_unavailable'), None, None
     if sample['ok']:
         status = 'passed'
     elif sample.get('status') == 407 or sample.get('proxy_status') == 407 or sample.get('outcome') == 'proxy_auth':
@@ -106,4 +137,4 @@ async def check_one(store, access, endpoint, config, limiter, rules):
         status = 'timeout'
     else:
         status = 'failed'
-    return status, sample.get('ms')
+    return status, sample.get('ms'), country

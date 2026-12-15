@@ -4242,6 +4242,7 @@ function buildLangMenu() {
     btn.className = 'lang-menu-item' + (item.code === lang ? ' active' : '');
     btn.setAttribute('role', 'menuitemradio');
     btn.setAttribute('aria-checked', String(item.code === lang));
+    btn.tabIndex = item.code === lang ? 0 : -1;
     btn.dataset.code = item.code;
     const name = document.createElement('span');
     name.className = 'lang-menu-name';
@@ -4255,9 +4256,12 @@ function buildLangMenu() {
   }
 }
 
+let languageOpener;
 function openLangMenu(anchor) {
   const menu = $('lang-menu');
   if (!menu) return;
+  languageOpener = anchor;
+  anchor.setAttribute('aria-expanded', 'true');
   buildLangMenu();
   menu.classList.remove('hidden');
   const rect = anchor.getBoundingClientRect();
@@ -4272,7 +4276,12 @@ function openLangMenu(anchor) {
 
 function closeLangMenu() {
   const menu = $('lang-menu');
-  if (menu) menu.classList.add('hidden');
+  if (!menu || menu.classList.contains('hidden')) return;
+  const restore = menu.contains(document.activeElement);
+  menu.classList.add('hidden');
+  languageOpener?.setAttribute('aria-expanded', 'false');
+  if (restore) languageOpener?.focus();
+  languageOpener = null;
 }
 
 function bindLangMenu() {
@@ -4295,8 +4304,22 @@ function bindLangMenu() {
         event.target === side || (side && side.contains(event.target)))) return;
     closeLangMenu();
   });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') closeLangMenu();
+  $('lang-menu')?.addEventListener('keydown', event => {
+    if (event.key === 'Escape' || event.key === 'Tab') {
+      if (event.key === 'Escape') event.preventDefault();
+      closeLangMenu();
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    const items = [...event.currentTarget.querySelectorAll('.lang-menu-item')];
+    const current = items.indexOf(document.activeElement);
+    if (current < 0) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+      : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    items[current].tabIndex = -1;
+    items[next].tabIndex = 0;
+    items[next].focus();
   });
 }
 
@@ -4692,10 +4715,18 @@ async function requestApi(path, body, opts) {
 }
 
 function showTab(name) {
+  const fromKeyboard = document.activeElement?.matches?.(':focus-visible');
   // Record the departure before switching pages so the browser can restore scroll.
   if (tabFromLocation() !== name) history.pushState(null, '', '#' + name);
   else if (window.location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
   renderTab(name);
+  if (fromKeyboard) {
+    const title = $('page-' + name)?.querySelector('h1');
+    if (title) {
+      title.tabIndex = -1;
+      title.focus({preventScroll: true});
+    }
+  }
   window.scrollTo({top: 0, behavior: 'instant'});
 }
 
@@ -5169,18 +5200,6 @@ class SmartCountryCombobox {
           }
         }
       };
-      this.comboboxBox.onkeydown = (e) => {
-        // Keyboard path: Enter/ArrowDown opens and moves focus into the search field.
-        if ((e.key === 'Enter' || e.key === 'ArrowDown') && document.activeElement === this.comboboxBox) {
-          e.preventDefault();
-          if (!this.isOpen) {
-            this.open();
-            if (this.typeaheadInput) this.typeaheadInput.focus();
-          }
-        } else if (e.key === 'Escape' && this.isOpen) {
-          this.close();
-        }
-      };
     }
 
     if (this.toggleBtn) {
@@ -5213,10 +5232,6 @@ class SmartCountryCombobox {
     }
 
     if (this.typeaheadInput) {
-      this.typeaheadInput.onfocus = () => {
-        if (!this.isOpen) this.open();
-      };
-
       this.typeaheadInput.oninput = () => {
         const val = this.typeaheadInput.value;
         if (val.includes(',') || val.includes(';') || (val.length === 2 && /^[A-Za-z]{2}$/.test(val) && val.includes(' '))) {
@@ -5322,10 +5337,11 @@ class SmartCountryCombobox {
       }
     });
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.isOpen) {
-        this.close();
-      }
+    this.root.addEventListener('focusout', event => {
+      if (event.relatedTarget && !this.root.contains(event.relatedTarget)) this.close();
+    });
+    this.root.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && this.isOpen) this.close();
     });
 
     if (this.targetInput) {
@@ -5415,29 +5431,29 @@ class SmartCountryCombobox {
     SmartCountryCombobox.instances.forEach(inst => { if (inst !== this) inst.close(); });
     this.isOpen = true;
     if (this.dropdown) this.dropdown.classList.remove('hidden');
-    if (this.comboboxBox) {
-      this.comboboxBox.classList.add('focused');
-      this.comboboxBox.setAttribute('aria-expanded', 'true');
-    }
+    this.comboboxBox?.classList.add('focused');
+    this.typeaheadInput?.setAttribute('aria-expanded', 'true');
+    this.toggleBtn?.setAttribute('aria-expanded', 'true');
     this.renderList();
-    setTimeout(() => {
-      if (this.searchInput && this.isOpen) this.searchInput.focus();
-    }, 50);
   }
 
   close() {
     if (!this.isOpen) return;
     this.isOpen = false;
+    const restore = this.dropdown?.contains(document.activeElement);
     if (this.dropdown) this.dropdown.classList.add('hidden');
-    if (this.comboboxBox) {
-      this.comboboxBox.classList.remove('focused');
-      this.comboboxBox.setAttribute('aria-expanded', 'false');
-    }
+    this.comboboxBox?.classList.remove('focused');
+    this.typeaheadInput?.setAttribute('aria-expanded', 'false');
+    this.toggleBtn?.setAttribute('aria-expanded', 'false');
+    if (restore) this.typeaheadInput?.focus();
   }
 
   toggle() {
     if (this.isOpen) this.close();
-    else this.open();
+    else {
+      this.open();
+      this.searchInput?.focus();
+    }
   }
 
   update(triggerEvent = true) {
@@ -5533,6 +5549,8 @@ class SmartCountryCombobox {
 
   renderList() {
     if (!this.listScroll) return;
+    const focused = this.listScroll.contains(document.activeElement)
+      ? [...this.listScroll.querySelectorAll('.country-item')].indexOf(document.activeElement) : -1;
     this.listScroll.setAttribute('role', 'listbox');
     this.listScroll.setAttribute('aria-multiselectable', 'true');
     this.listScroll.setAttribute('aria-label', t('geo.selectTitle'));
@@ -5576,6 +5594,13 @@ class SmartCountryCombobox {
     } else {
       filtered.forEach(c => this.listScroll.appendChild(this.createCountryRow(c)));
     }
+    // Keep a single tab stop in the multiselect, even with hundreds of options.
+    const options = this.listScroll.querySelectorAll('.country-item');
+    const active = options[focused] || this.listScroll.querySelector('[aria-selected="true"]') || options[0];
+    if (active) {
+      active.tabIndex = 0;
+      if (focused >= 0) active.focus({preventScroll:true});
+    }
   }
 
   createCountryRow(c) {
@@ -5600,12 +5625,25 @@ class SmartCountryCombobox {
 
     row.setAttribute('role', 'option');
     row.setAttribute('aria-selected', String(isSelected));
-    row.tabIndex = 0;
+    row.tabIndex = -1;
     row.onclick = (e) => {
       e.stopPropagation();
       this.toggleCode(c.code);
     };
     row.onkeydown = (e) => {
+      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+        e.preventDefault();
+        const options = [...this.listScroll.querySelectorAll('.country-item')];
+        const index = options.indexOf(row);
+        const next = e.key === 'Home' ? options[0] : e.key === 'End' ? options.at(-1)
+          : options[index + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (next) {
+          row.tabIndex = -1;
+          next.tabIndex = 0;
+          next.focus();
+        }
+        return;
+      }
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         e.stopPropagation();
@@ -5755,7 +5793,7 @@ function addTarget(target={}) {
           <option value="https://"${proto === 'https://' ? ' selected' : ''}>https://</option>
           <option value="http://"${proto === 'http://' ? ' selected' : ''}>http://</option>
         </select>
-        <input data-field="url" class="mono-input target-url-input" type="text" placeholder="domain.com/path" value="${esc(cleanUrl)}">
+        <input data-field="url" ${attr('aria-label', 'target.url')} class="mono-input target-url-input" type="text" placeholder="domain.com/path" value="${esc(cleanUrl)}">
       </div>
 
       <div class="target-col-method" title="${esc(t('target.method'))}">
@@ -5767,11 +5805,11 @@ function addTarget(target={}) {
 
       <div class="target-col-status" title="${esc(t('target.statuses'))}">
         <span class="target-status-label">HTTP</span>
-        <input data-field="statuses" type="text" class="mono-input target-status-input" ${attr('placeholder', 'target.statusesPlaceholder')} value="${esc(target.statuses ? (target.statuses.length === 100 && target.statuses.every((code,i) => code === 200+i) ? '200-299' : target.statuses.join(', ')) : '200')}">
+        <input data-field="statuses" ${attr('aria-label', 'target.statuses')} type="text" class="mono-input target-status-input" ${attr('placeholder', 'target.statusesPlaceholder')} value="${esc(target.statuses ? (target.statuses.length === 100 && target.statuses.every((code,i) => code === 200+i) ? '200-299' : target.statuses.join(', ')) : '200')}">
       </div>
 
       <div class="target-col-actions">
-        <button type="button" class="target-btn-advanced" data-toggle-advanced title="${esc(t('target.advanced'))}">
+        <button type="button" class="target-btn-advanced" data-toggle-advanced aria-expanded="false" ${attr('aria-label', 'target.advanced')} ${attr('title', 'target.advanced')}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
         <button type="button" data-remove class="target-remove-btn" ${attr('title', 'target.remove')} ${attr('aria-label', 'target.remove')}>
@@ -5811,6 +5849,7 @@ function addTarget(target={}) {
     advBtn.onclick = () => {
       drawer.classList.toggle('hidden');
       advBtn.classList.toggle('active', !drawer.classList.contains('hidden'));
+      advBtn.setAttribute('aria-expanded', String(!drawer.classList.contains('hidden')));
     };
     // Keep target card compact by default!
     const hasCustomRules = Boolean(target.contains || target.sha256 || (target.headers && Object.keys(target.headers).length));
@@ -6884,7 +6923,8 @@ function renderState(value) {
   const currentPhase = snapshotPhase || progressPhase;
   const phaseEl = $('phase');
   if (phaseEl) {
-    phaseEl.textContent = currentPhase === 'stopping' ? t('phase.stopping') : phases.includes(currentPhase) ? t('phase.' + currentPhase) : t('phase.ready');
+    const message = currentPhase === 'stopping' ? t('phase.stopping') : phases.includes(currentPhase) ? t('phase.' + currentPhase) : t('phase.ready');
+    if (phaseEl.textContent !== message) phaseEl.textContent = message;
     phaseEl.dataset.phase = currentPhase;
   }
   const isScanning = value.running && (progress.phase === 'scanning' || progress.phase === 'starting' || progress.phase === 'collecting');
@@ -7327,7 +7367,8 @@ async function poll() {
 
     const phaseEl = $('phase');
     if (phaseEl) {
-      phaseEl.textContent = t(error?.code === 'session_required' ? 'error.session' : 'phase.offline');
+      const message = t(error?.code === 'session_required' ? 'error.session' : 'phase.offline');
+      if (phaseEl.textContent !== message) phaseEl.textContent = message;
       phaseEl.dataset.phase = 'offline';
     }
     const monitorCard = document.querySelector('.monitor');
@@ -11406,10 +11447,53 @@ async function reviewBulkMarks(body) {
   return preview();
 }
 
+async function recheckResults(scope, query, button) {
+  const page = resultData;
+  if (state.running || rowCheckRunning) { toast(t('common.busy'), true); return; }
+  if (!page || resultState.loading || !page.scope_digest || page.scope_digest !== resultState.digest) {
+    toast(t('toast.scopeChanged'), true);
+    return;
+  }
+  const selected = scope === 'selected';
+  const all = scope === 'all_matching';
+  const count = selected ? selectedProxies.size : all ? page.total : page.rows.length;
+  const label = t('results.bulkRecheck');
+  const limits = '≤ ' + fmt(resultPageSize) + ' ' + t('pool.unit.endpoint') + ' · ≤ 45 ' + t('unit.sec');
+  if (count > resultPageSize) { toast(label + ' · ' + limits, true); return; }
+  const rows = selected ? Array.from(selectedProxies, selectedMeasurement) : page.rows;
+  if (!count || count !== rows.length || (selected && resultState.selectionScope !== page.scope_digest)
+      || rows.some(row => !row?.detail_token || !row.proxy || row.proxy.includes('@'))
+      || new Set(rows.map(row => row.proxy)).size !== count) {
+    toast(t('picked.changed'), true);
+    return;
+  }
+  const where = t(all ? 'scope.allMatching' : 'scope.' + scope);
+  if (!confirm(label + ' · ' + where + ' · ' + fmt(count) + '\n' + limits)) return;
+  const body = {op:'recheck', scope, query, scope_digest:page.scope_digest,
+    proxies:rows.map(row => row.proxy), detail_tokens:rows.map(row => row.detail_token)};
+  rowCheckRunning = true;
+  if (button) button.disabled = true;
+  try {
+    // The scan's 45-second deadline leaves time to settle the job and reply.
+    const result = await api('/api/results/bulk', body, {timeoutMs:90000});
+    const completed = fmt(result.checked) + ' / ' + fmt(result.count);
+    const suffix = result.stored ? '' : ' · ' + t('cat.partial');
+    toast(t('results.bulkDone', {op:label, count:completed}) + suffix, !result.stored);
+    if (result.history) pushHistory(result.history);
+    loadResults();
+  } catch (error) {
+    toast(error.message || t('toast.scopeChanged'), true);
+  } finally {
+    rowCheckRunning = false;
+    if (button) button.disabled = false;
+  }
+}
+
 async function bulkAction(op, extra={}) {
   if (resultState.loading || !resultState.digest) return;
   const query = resultQuery();
   const scope = extra.scope || resultState.scope;
+  if (op === 'recheck' && !extra.proxies) return recheckResults(scope, query, extra.button);
   const body = {op, scope, query};
   // The server's bulk export reads these at the top level (export flags).
   if (op === 'export' || op === 'recheck') {

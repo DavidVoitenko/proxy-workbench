@@ -4300,7 +4300,7 @@ def _budgeted_transport(transport, rate=None):
     return _BudgetedProbeTransport(transport, rate)
 
 
-async def request_once(proxy, target, config, rate, *, client_factory=None):
+async def request_once(proxy, target, config, rate, *, client_factory=None, body_observer=None):
     from . import http_outcomes, pipeline as chain
     start = None
     adaptive = isinstance(rate, _CheckRun) and config.get('adaptive_timeout')
@@ -4364,6 +4364,8 @@ async def request_once(proxy, target, config, rate, *, client_factory=None):
                         result.update(error='CONTENT_MISMATCH', outcome='verification_required')
                     else:
                         result['ok'] = True
+                    if body_observer is not None and result['ok']:
+                        body_observer(body)
     except (chain.BudgetExhausted, MeasurementDeferred):
         raise
     except Exception as exc:

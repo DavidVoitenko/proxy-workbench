@@ -14,6 +14,8 @@
     target_unavailable: ['Target unavailable', 'Сайт недоступен'], network_down: ['Network down', 'Нет сети'],
     vault_locked: ['Password store locked', 'Хранилище паролей заблокировано'],
     delete_pending: ['Password deletion pending', 'Пароль ещё не удалён'],
+    geo_unavailable: ['Local country database unavailable. Exit country was not measured.',
+      'Локальная база стран недоступна. Страна выхода не определена.'],
   };
   const reasons = {
     invalid_address: ['Invalid address', 'Некорректный адрес'],
@@ -271,7 +273,7 @@
   }
 
   function list(area, status, run) {
-    const selected = new Set(), target = input('url');
+    const selected = new Set(), target = input('url'), echo = input('checkbox');
     target.required = true;
     target.placeholder = 'https://example.org/';
     const refresh = () => run(() => post('list', {}), render);
@@ -328,7 +330,8 @@
       const all = input('checkbox'), rows = node('tbody'), boxes = [];
       const head = node('tr', '', node('th', '', label(tr('All', 'Все'), all)));
       for (const title of [tr('Address', 'Адрес'), providerTitle(), tr('Exit country', 'Страна выхода'), tr('Status', 'Статус'),
-        tr('Latency', 'Задержка'), tr('Checked', 'Проверен'), expiryTitle(), limitTitle(), noteTitle()]) {
+        tr('Latency', 'Задержка'), tr('Checked', 'Проверен'), expiryTitle(),
+        tr('Gateway usage / limit (MB)', 'Через шлюз / лимит (МБ)'), noteTitle()]) {
         head.append(node('th', '', title));
       }
       items.forEach((item, index) => {
@@ -353,9 +356,12 @@
         const delay = Number.isFinite(item.latency_ms) ? Math.round(item.latency_ms) + tr(' ms', ' мс') : '—';
         const expiry = node('td', '', item.expires || '—');
         if (item.expiring) expiry.append(node('span', 'badge warn', tr('Due soon', 'Скоро истекает')));
+        const usage = node('td', '', ((item.traffic_bytes || 0) / 1000000).toLocaleString(lang,
+          {maximumFractionDigits:3}) + ' / ' + String(item.limit_mb || '—'));
+        if (item.over_limit) usage.append(node('span', 'badge warn', tr('Limit reached', 'Лимит достигнут')));
         row.append(address, node('td', '', item.provider || '—'), node('td', '', item.country || '—'),
           node('td', '', node('span', 'badge ' + badge, tr(...statuses[state]))), node('td', '', delay),
-          node('td', '', date), expiry, node('td', '', String(item.limit_mb || '—')), node('td', '', item.note || '—'));
+          node('td', '', date), expiry, usage, node('td', '', item.note || '—'));
         rows.append(row);
       });
       all.addEventListener('change', () => {
@@ -373,7 +379,11 @@
           target.value = '';
           return;
         }
-        run(() => post('check', {ids:chosen, target:target.value}), result => {
+        if (echo.checked && url.protocol !== 'https:') {
+          status.textContent = tr('Exit lookup requires an HTTPS echo service.', 'Для страны выхода нужен HTTPS-сервис, возвращающий IP.');
+          return;
+        }
+        run(() => post('check', {ids:chosen, target:target.value, ...(echo.checked ? {exit_lookup:true} : {})}), result => {
           if (!result.started) throw new Error();
           status.textContent = tr('Checking proxies…', 'Идёт проверка прокси…');
           timer = setTimeout(refresh, 500);
@@ -452,7 +462,7 @@
       }
       function renderBusy() {
         edit.replaceChildren(stop);
-        for (const control of [all, ...boxes, target, checkAll, checkChosen, change, rotate, download, remove, connect]) control.disabled = true;
+        for (const control of [all, ...boxes, target, echo, checkAll, checkChosen, change, rotate, download, remove, connect]) control.disabled = true;
       }
       if (ids.length !== checkable.length) area.append(hint(tr('Checks skip the active gateway, expired proxies and pending deletions.',
         'Проверка пропускает активный шлюз, просроченные прокси и ожидающие удаления.')));
@@ -460,7 +470,11 @@
         'Для Chrome, Playwright или PAC выберите один проверенный рабочий прокси с паролем.')), connect);
       area.append(hint(warning()), label(tr('Site to check', 'Сайт для проверки'), target),
         node('div', 'button-row', checkAll, checkChosen), count, node('div', 'imp-counters', change, rotate, download, remove),
-        edit, node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)));
+        edit, node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)),
+        label(tr('Use this HTTPS target as an IP echo for local exit-country lookup',
+          'Определять страну выхода локально по IP из ответа этого HTTPS-сервиса'), echo),
+        hint(tr('Accepts a single public address or an ip or origin JSON field. No extra request. Traffic totals cover this gateway only and do not enforce a cap.',
+          'Нужен один публичный IP или поле ip либо origin в JSON. Дополнительных запросов нет. Счётчик учитывает только личный шлюз и не останавливает трафик.')));
       sync();
       if (running) renderBusy();
     }

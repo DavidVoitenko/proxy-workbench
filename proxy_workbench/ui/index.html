@@ -39,7 +39,7 @@
 
     <div class="nav-label" data-i18n="nav.workspace">WORKSPACE</div>
     <nav>
-      <button class="nav active" data-tab="scan" aria-current="page">
+      <button class="nav active" data-tab="scan" aria-controls="page-scan" aria-current="page">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/>
@@ -53,7 +53,7 @@
         <span data-i18n="nav.scan">Scan</span>
       </button>
 
-      <button class="nav" data-tab="results">
+      <button class="nav" data-tab="results" aria-controls="page-results">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 3v18h18"/>
@@ -64,7 +64,7 @@
         <small id="nav-count">0</small>
       </button>
 
-      <button class="nav" data-tab="gateway">
+      <button class="nav" data-tab="gateway" aria-controls="page-gateway">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/>
@@ -77,7 +77,7 @@
         <small id="gateway-lan-badge" hidden>LAN</small>
       </button>
 
-      <button class="nav" data-tab="mobile">
+      <button class="nav" data-tab="mobile" aria-controls="page-mobile">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
@@ -87,7 +87,7 @@
         <span data-i18n="nav.mobile">Mobile &amp; Clients</span>
       </button>
 
-      <button class="nav" data-tab="sources">
+      <button class="nav" data-tab="sources" aria-controls="page-sources">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <ellipse cx="12" cy="5" rx="9" ry="3"/>
@@ -98,7 +98,7 @@
         <span data-i18n="nav.sources">Sources</span>
       </button>
 
-      <button class="nav" data-tab="pools">
+      <button class="nav" data-tab="pools" aria-controls="page-pools">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/>
@@ -111,7 +111,7 @@
         <small id="nav-pool-count">0</small>
       </button>
 
-      <button class="nav" data-tab="keys">
+      <button class="nav" data-tab="keys" aria-controls="page-keys">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="7.5" cy="15.5" r="4.5"/>
@@ -124,7 +124,7 @@
         <small id="nav-key-count">0</small>
       </button>
 
-      <button class="nav" data-tab="help">
+      <button class="nav" data-tab="help" aria-controls="page-help">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/>
@@ -143,7 +143,7 @@
       </div>
       <p data-i18n-html="sidebar.data">Data and results are stored<br>in the local data folder.</p>
       <div class="sidebar-lang-box">
-        <button type="button" class="sidebar-lang-btn" id="sidebar-lang-toggle" aria-label="Switch interface language">
+        <button type="button" class="sidebar-lang-btn" id="sidebar-lang-toggle" aria-haspopup="menu" aria-controls="lang-menu" aria-expanded="false" aria-label="Switch interface language">
           <span class="sidebar-lang-globe">🌐</span>
           <span id="sidebar-lang-label" data-i18n="lang.currentName">Russian</span>
         </button>
@@ -169,7 +169,7 @@
           <kbd class="tool-finder-label text-muted" id="tool-finder-shortcut" aria-hidden="true">Ctrl+K</kbd>
         </button>
         <button class="button light" id="theme-toggle" aria-label="Switch to light theme">☀ Light theme</button>
-        <button class="button light" id="lang-toggle" aria-label="Switch interface to Russian">RU</button>
+        <button class="button light" id="lang-toggle" aria-haspopup="menu" aria-controls="lang-menu" aria-expanded="false" aria-label="Switch interface to Russian">RU</button>
         <div class="local-badge"><span class="dot"></span> <span data-i18n="header.localBadge">LOCAL APP</span></div>
       </div>
     </header>
@@ -199,7 +199,7 @@
         <form id="quick-form">
           <div class="field-grid">
             <label><span id="quick-purpose">What do you need?</span>
-              <select id="quick-goal" required>
+              <select id="quick-goal" aria-describedby="quick-hint" required>
                 <option value="">—</option>
                 <option value="telegram" data-i18n="scenario.telegram">Telegram web page</option>
                 <option value="youtube">YouTube</option>
@@ -216,21 +216,21 @@
             </label>
           </div>
           <label id="quick-address" hidden><span data-i18n="target.url">URL to check</span>
-            <input id="quick-url" type="url" autocomplete="off" spellcheck="false" maxlength="2048">
+            <input id="quick-url" aria-describedby="quick-hint" type="url" autocomplete="off" spellcheck="false" maxlength="2048">
           </label>
           <p class="hint" id="quick-hint"></p>
           <label class="check-label"><input type="checkbox" id="quick-all"><span id="quick-all-label">Use all enabled sources</span></label>
           <div class="button-row">
-            <button type="submit" class="button primary" id="quick-run" data-i18n="monitor.start" disabled>Find and check</button>
+            <button type="submit" class="button primary" id="quick-run" aria-controls="quick-output" data-i18n="monitor.start" disabled>Find and check</button>
             <button type="button" class="button light" id="quick-customize">Configure in Scan</button>
             <button type="button" class="button danger" id="quick-stop" data-i18n="monitor.stop" hidden>Stop</button>
           </div>
         </form>
-        <p id="quick-status" class="hint" role="status" aria-atomic="true"></p>
+        <p id="quick-status" class="hint" role="status" aria-atomic="true" tabindex="-1"></p>
         <div id="quick-output" hidden>
           <textarea id="quick-list" rows="5" readonly spellcheck="false" aria-labelledby="quick-status"></textarea>
           <div class="button-row">
-            <button type="button" class="button light" id="quick-copy" data-i18n="api.copy">Copy</button>
+            <button type="button" class="button light" id="quick-copy" aria-describedby="quick-status" data-i18n="api.copy">Copy</button>
             <button type="button" class="button light" id="quick-connect">Clash</button>
             <button type="button" class="button light" id="quick-results" data-i18n="nav.results">Results</button>
           </div>
@@ -301,7 +301,7 @@
               </h2>
               <div class="targets-header-actions">
                 <span class="badge condition-badge" data-i18n="targets.badge">Condition: all services</span>
-                <select id="target-preset" class="preset-select" aria-label="Add popular service">
+                <select id="target-preset" data-i18n-aria-label="presets.choose" class="preset-select" aria-label="Add popular service">
                   <option value="" data-i18n="presets.choose">Add popular service…</option>
                 </select>
                 <button type="button" class="button primary chip add-target-btn" id="add-target">
@@ -493,25 +493,25 @@
                   <span class="country-badge-count hidden" id="countries-count-badge"></span>
                 </div>
                 <div class="smart-country-combobox" id="countries-combobox-wrap" data-target="countries">
-                  <input id="countries" class="country-native-input" type="text" spellcheck="false" autocomplete="off" placeholder="DE, NL, US">
-                  <div class="country-input-box scan-country-input" id="countries-box" tabindex="0" role="combobox" aria-haspopup="dialog" aria-expanded="false">
+                  <input id="countries" class="country-native-input" type="hidden" spellcheck="false" autocomplete="off" placeholder="DE, NL, US">
+                  <div class="country-input-box scan-country-input" id="countries-box">
                     <div class="country-chips-list" id="countries-chips"></div>
-                    <input type="text" class="country-typeahead-input" id="countries-typeahead" placeholder="DE, NL, US or select…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
+                    <input type="text" class="country-typeahead-input" id="countries-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="countries-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="DE, NL, US or select…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
                     <div class="country-input-actions">
-                      <button type="button" class="country-clear-btn hidden" id="countries-clear-btn" title="Clear all" aria-label="Clear all" data-i18n-title="geo.clearAll">✕</button>
-                      <button type="button" class="country-toggle-btn" id="countries-toggle-btn" title="Open country list" aria-label="Open country list" data-i18n-title="geo.openDropdown">
+                      <button type="button" class="country-clear-btn hidden" id="countries-clear-btn" data-i18n-aria-label="geo.clearAll" title="Clear all" aria-label="Clear all" data-i18n-title="geo.clearAll">✕</button>
+                      <button type="button" class="country-toggle-btn" id="countries-toggle-btn" aria-controls="countries-dropdown" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria-label="geo.openDropdown" title="Open country list" aria-label="Open country list" data-i18n-title="geo.openDropdown">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                       </button>
                     </div>
                   </div>
 
                   <!-- Floating Dropdown Popover Menu -->
-                  <div class="country-dropdown hidden" id="countries-dropdown" role="dialog" aria-modal="false">
+                  <div class="country-dropdown hidden" id="countries-dropdown" aria-label="Select or type countries" data-i18n-aria-label="geo.selectTitle" role="dialog" aria-modal="false">
                     <div class="country-dropdown-header">
                       <div class="country-search-field">
                         <span class="country-search-icon">🔍</span>
-                        <input type="search" class="country-search-input" id="countries-search" placeholder="Search country by name or ISO code…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.searchPlaceholder">
-                        <button type="button" class="country-search-clear hidden" id="countries-search-clear">✕</button>
+                        <input type="search" class="country-search-input" id="countries-search" aria-label="Search country by name or ISO code" data-i18n-aria-label="geo.searchPlaceholder" placeholder="Search country by name or ISO code…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.searchPlaceholder">
+                        <button type="button" class="country-search-clear hidden" id="countries-search-clear" aria-label="Clear" data-i18n-aria-label="chip.clear">✕</button>
                       </div>
                       <div class="country-dropdown-stats">
                         <span class="country-count-label" id="countries-stat-label">0</span>
@@ -660,7 +660,7 @@
                   <span class="line-count-badge" id="dnsbl-lines-count">0 lines</span>
                 </div>
                 <div id="dnsbl-fields" class="dnsbl-fields-wrap">
-                  <textarea id="dnsbl-zones" class="mono-textarea" rows="2" spellcheck="false" placeholder="zen.spamhaus.org&#10;bl.spamcop.net"></textarea>
+                  <textarea id="dnsbl-zones" aria-label="DNSBL zones" data-i18n-aria-label="identity.zones" class="mono-textarea" rows="2" spellcheck="false" placeholder="zen.spamhaus.org&#10;bl.spamcop.net"></textarea>
                   <div class="clean-sub-controls">
                     <label class="dnsbl-timeout-label">
                       <span data-i18n="identity.dnsblTimeout">Timeout:</span>
@@ -685,8 +685,8 @@
                   <span class="line-count-badge" id="denylist-lines-count">0 lines</span>
                 </div>
                 <div class="denylist-fields-wrap">
-                  <textarea id="denylist" class="mono-textarea" rows="2" spellcheck="false" placeholder="192.0.2.1&#10;198.51.100.0/24"></textarea>
-                  <small class="denylist-hint-text" data-i18n="identity.localHint">IPs or CIDR blocks permanently excluded from tests and exports.</small>
+                  <textarea id="denylist" aria-label="Local denylist" data-i18n-aria-label="identity.local" aria-describedby="denylist-hint" class="mono-textarea" rows="2" spellcheck="false" placeholder="192.0.2.1&#10;198.51.100.0/24"></textarea>
+                  <small class="denylist-hint-text" id="denylist-hint" data-i18n="identity.localHint">IPs or CIDR blocks permanently excluded from tests and exports.</small>
                 </div>
               </div>
             </div>
@@ -702,7 +702,7 @@
                 <span class="radar-dot" aria-hidden="true"></span>
                 <span class="eyebrow" data-i18n="monitor.eyebrow">MISSION CONTROL</span>
               </div>
-              <span id="phase" class="phase" data-phase="ready">Ready to start</span>
+              <span id="phase" role="status" class="phase" data-phase="ready">Ready to start</span>
             </div>
 
             <!-- Radial Speedometer Gauge -->
@@ -840,7 +840,7 @@
           <p id="result-context">Matching addresses will appear here after a check.</p>
         </div>
         <div class="results-compact-actions">
-          <div class="view-tabs" id="results-view-tabs" role="tablist" data-i18n-aria-label="view.label" aria-label="View">
+          <div class="view-tabs" id="results-view-tabs" role="group" data-i18n-aria-label="view.label" aria-label="View">
             <button type="button" class="view-tab active" data-view="fresh" aria-pressed="true"><span data-i18n="view.fresh">Fresh</span> <span class="view-count">0</span></button>
             <button type="button" class="view-tab" data-view="stale" aria-pressed="false"><span data-i18n="view.stale">Expired</span> <span class="view-count">0</span></button>
             <button type="button" class="view-tab" data-view="failed" aria-pressed="false"><span data-i18n="view.failed">Failed</span> <span class="view-count">0</span></button>
@@ -873,7 +873,7 @@
           <!-- Search box -->
           <div class="results-tb-search">
             <span class="search-icon">🔍</span>
-            <input type="search" id="result-search" data-i18n-placeholder="filter.searchPlaceholder" placeholder="Search address or port…" spellcheck="false">
+            <input type="search" id="result-search" aria-label="Search by address or port" data-i18n-aria-label="filter.searchPlaceholder" data-i18n-placeholder="filter.searchPlaceholder" placeholder="Search address or port…" spellcheck="false">
           </div>
 
           <!-- Quick Filter Chips -->
@@ -897,25 +897,25 @@
           <div class="results-tb-country">
             <span class="country-badge-count hidden" id="result-countries-count-badge"></span>
             <div class="smart-country-combobox" id="result-country-combobox-wrap" data-target="result-country">
-              <input id="result-country" class="country-native-input" type="text" spellcheck="false" autocomplete="off" placeholder="Country">
-              <div class="country-input-box" id="result-country-box" tabindex="0" role="combobox" aria-haspopup="dialog" aria-expanded="false">
+              <input id="result-country" class="country-native-input" type="hidden" spellcheck="false" autocomplete="off" placeholder="Country">
+              <div class="country-input-box" id="result-country-box">
                 <div class="country-chips-list" id="result-country-chips"></div>
-                <input type="text" class="country-typeahead-input" id="result-country-typeahead" placeholder="Countries…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
+                <input type="text" class="country-typeahead-input" id="result-country-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="result-country-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="Countries…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
                 <div class="country-input-actions">
-                  <button type="button" class="country-clear-btn hidden" id="result-country-clear-btn" title="Clear all" aria-label="Clear all">✕</button>
-                  <button type="button" class="country-toggle-btn" id="result-country-toggle-btn" title="Open country list" aria-label="Open country list">
+                  <button type="button" class="country-clear-btn hidden" id="result-country-clear-btn" data-i18n-aria-label="geo.clearAll" title="Clear all" aria-label="Clear all">✕</button>
+                  <button type="button" class="country-toggle-btn" id="result-country-toggle-btn" aria-controls="result-country-dropdown" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria-label="geo.openDropdown" title="Open country list" aria-label="Open country list">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
                   </button>
                 </div>
               </div>
 
               <!-- Country Popover -->
-              <div class="country-dropdown hidden" id="result-country-dropdown" role="dialog" aria-modal="false">
+              <div class="country-dropdown hidden" id="result-country-dropdown" aria-label="Select or type countries" data-i18n-aria-label="geo.selectTitle" role="dialog" aria-modal="false">
                 <div class="country-dropdown-header">
                   <div class="country-search-field">
                     <span class="country-search-icon">🔍</span>
-                    <input type="search" class="country-search-input" id="result-country-search" placeholder="Search country…" autocomplete="off" spellcheck="false">
-                    <button type="button" class="country-search-clear hidden" id="result-country-search-clear">✕</button>
+                    <input type="search" class="country-search-input" id="result-country-search" aria-label="Search country by name or ISO code" data-i18n-aria-label="geo.searchPlaceholder" placeholder="Search country…" autocomplete="off" spellcheck="false">
+                    <button type="button" class="country-search-clear hidden" id="result-country-search-clear" aria-label="Clear" data-i18n-aria-label="chip.clear">✕</button>
                   </div>
                   <div class="country-dropdown-stats">
                     <span class="country-count-label" id="result-country-stat-label">0</span>
@@ -1221,7 +1221,7 @@
       <!-- Main Results Table (Sticky thead, 38px compact rows) -->
       <section class="card results-card table-focus-card">
         <div class="table-wrap">
-          <table class="results-table" id="result-table">
+          <table class="results-table" id="result-table" data-i18n-aria-label="results.title" aria-label="Proxy ranking">
             <thead>
               <tr>
                 <th class="th-check" data-col="col-check"><input type="checkbox" id="select-all-proxies" title="Select all proxies on this page" data-i18n-title="results.selectAll" aria-label="Select all proxies on this page" data-i18n-aria-label="results.selectAll"></th>
@@ -1333,7 +1333,7 @@
             </div>
             <div class="gw-endpoint-box">
               <code id="gateway-address">—</code>
-              <button type="button" class="button light chip copy-action-btn" id="copy-gateway-hero" title="Copy endpoint" disabled>
+              <button type="button" class="button light chip copy-action-btn" id="copy-gateway-hero" title="Copy endpoint" disabled aria-label="Copy gateway address" data-i18n-aria-label="gateway.copy" data-i18n-title="gateway.copy">
                 <span class="btn-icon">📋</span>
                 <span class="btn-text" data-i18n="api.copy">Copy</span>
               </button>
@@ -1656,13 +1656,13 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             <div class="code-editor-header">
               <div class="code-editor-title-wrap">
                 <span class="code-editor-badge">SOURCES</span>
-                <span class="code-editor-title" data-i18n="sources.list">Sources: URL or protocol + URL, one per line</span>
+                <span class="code-editor-title" id="sources-label" data-i18n="sources.list">Sources: URL or protocol + URL, one per line</span>
               </div>
               <span class="code-editor-meta" id="sources-line-count">0 lines</span>
             </div>
             <div class="code-editor-body">
               <div class="code-editor-gutter" id="sources-gutter" aria-hidden="true">1</div>
-              <textarea id="sources" rows="14" spellcheck="false" placeholder="https://example.org/proxies.txt" class="code-editor-input"></textarea>
+              <textarea id="sources" aria-labelledby="sources-label" rows="14" spellcheck="false" placeholder="https://example.org/proxies.txt" class="code-editor-input"></textarea>
             </div>
           </div>
           <div class="field-grid">
@@ -1699,13 +1699,13 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             <div class="code-editor-header">
               <div class="code-editor-title-wrap">
                 <span class="code-editor-badge">PROXIES</span>
-                <span class="code-editor-title" data-i18n="own.list">One proxy per line</span>
+                <span class="code-editor-title" id="proxies-label" data-i18n="own.list">One proxy per line</span>
               </div>
               <span class="code-editor-meta" id="proxies-line-count">0 lines</span>
             </div>
             <div class="code-editor-body">
               <div class="code-editor-gutter" id="proxies-gutter" aria-hidden="true">1</div>
-              <textarea id="proxies" rows="12" spellcheck="false" placeholder="192.0.2.10:8080&#10;socks5://198.51.100.20:1080" class="code-editor-input"></textarea>
+              <textarea id="proxies" aria-labelledby="proxies-label" rows="12" spellcheck="false" placeholder="192.0.2.10:8080&#10;socks5://198.51.100.20:1080" class="code-editor-input"></textarea>
             </div>
           </div>
           <label class="check-label">
@@ -1771,8 +1771,8 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </div>
 
         <details class="advanced-accordion" id="import-paste-box">
-          <summary data-i18n="imp.pasteTitle">Or paste the text</summary>
-          <textarea id="import-text" rows="6" spellcheck="false" class="mono-textarea" placeholder="198.51.100.7:8080&#10;socks5://198.51.100.8:1080"></textarea>
+          <summary id="import-text-label" data-i18n="imp.pasteTitle">Or paste the text</summary>
+          <textarea id="import-text" aria-labelledby="import-text-label" rows="6" spellcheck="false" class="mono-textarea" placeholder="198.51.100.7:8080&#10;socks5://198.51.100.8:1080"></textarea>
         </details>
 
         <div class="button-row">
@@ -2223,7 +2223,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <button type="button" class="button light chip" id="jobs-next" data-i18n="jobs.older" disabled>Older</button>
           <span id="jobs-list-status" class="hint" role="status"></span>
         </div>
-        <div class="catalog-list" id="jobs-list" aria-live="polite"></div>
+        <div class="catalog-list" id="jobs-list"></div>
 
         <details class="advanced-accordion" id="jobs-detail-box">
           <summary data-i18n="jobs.detailTitle">Progress and events of the selected job</summary>
@@ -2685,7 +2685,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
                     data-i18n="settings.import" data-i18n-title="settings.importHint"
                     data-tool-aliases="settings.importHint settings.importPreviewApply views.importPreviewApply"
                     title="Review changes before importing settings or saved views from a JSON file.">Import settings or views</button>
-            <input type="file" id="import-settings" data-action="import-settings" accept=".json,application/json" hidden>
+            <input type="file" id="import-settings" aria-labelledby="open-settings-import" data-action="import-settings" accept=".json,application/json" hidden>
           </div>
           <div class="maint-block" id="marks-transfer">
             <h3 data-i18n="marksFile.title">Back up personal marks</h3>
@@ -2697,7 +2697,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             <div class="button-row storage-btn-row">
               <button type="button" class="button light" id="marks-export" data-tool-destination data-i18n="marksFile.export">Save marks to JSON</button>
               <button type="button" class="button light" id="marks-open" data-tool-destination data-i18n="marksFile.open">Restore marks</button>
-              <input type="file" id="marks-file" accept=".json,application/json" hidden>
+              <input type="file" id="marks-file" aria-labelledby="marks-open" accept=".json,application/json" hidden>
             </div>
             <p class="hint" role="status" id="marks-message"></p>
           </div>
@@ -2857,8 +2857,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </div>
 
         <div class="catalog-list" id="diag-funnel" role="table"
-             aria-label="Funnel: how many addresses entered each stage and what was lost"
-             aria-live="polite">
+             aria-label="Funnel: how many addresses entered each stage and what was lost">
           <p class="hint" data-i18n="diag.loading">Reading the last run…</p>
         </div>
 
@@ -3553,7 +3552,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
   </dialog>
 
   <!-- Modal Dialog: Source scope exclusions -->
-  <dialog id="scope-dialog">
+  <dialog id="scope-dialog" aria-labelledby="scope-title">
     <div class="dialog-heading">
       <h2 id="scope-title"></h2>
       <button class="button light" id="close-scope" aria-label="Close" data-i18n-aria-label="common.close">✕</button>
