@@ -50,6 +50,9 @@ VERDICTS = ('positive', 'negative', 'undetermined')
 OWNERS = ('proxy', 'network', 'site', 'proxy_or_site', 'local', 'unknown')
 STAGES = ('dns', 'connect', 'handshake', 'tls', 'response', 'transfer', 'checks')
 STAGE_STATES = ('passed', 'failed', 'stopped', 'skipped', 'not_reached', 'unknown')
+ATTEMPT_KINDS = ('passed', 'proxy_auth', 'proxy_rejected', 'rate_limit', 'target_unavailable',
+                 'latency', 'blocked', 'budget', 'size_rule', 'format', 'http_status', 'incomplete',
+                 'device_network', 'dns', 'tcp', 'handshake', 'protocol', 'tls', 'timeout', 'other')
 
 _PROXY_SCHEMES = frozenset({'http', 'https', 'socks4', 'socks5', 'socks5h'})
 _TARGET_SCHEMES = frozenset({'http', 'https'})
@@ -114,7 +117,7 @@ def _status(value):
 def _ms(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    if not math.isfinite(value) or not 0 <= value <= 10_000_000:
+    if not 0 <= value <= 10_000_000:
         return None
     return round(float(value), 2)
 
@@ -343,9 +346,20 @@ def _attempt(sample, index, target_scheme, known, timings):
 
 # --- whole check -------------------------------------------------------------
 
+def _row_attempt(sample, number, targets, single, known):
+    target = sample.get('target')
+    details = targets[target] if type(target) is int and 0 <= target < len(targets) else None
+    scheme = _scheme(details.get('url'), _TARGET_SCHEMES) if isinstance(details, dict) else None
+    timings = {'total_ms': _ms(sample.get('ms'))}
+    if single and isinstance(details, dict):
+        # Per-target timings belong to this attempt only if it was the only one.
+        for key in ('ttfb_ms', 'transfer_ms', 'connect_ms', 'handshake_ms'):
+            timings[key] = _ms(details.get(key))
+    return _attempt(sample, number, scheme, known, timings)
+
+
 def _row_attempts(row, known):
-    targets = [item for item in row.get('probe_targets') or [] if isinstance(item, dict)]
-    schemes = [_scheme(item.get('url'), _TARGET_SCHEMES) for item in targets]
+    targets = row.get('probe_targets') or []
     per_target = {}
     for sample in row.get('samples') or ():
         target = sample.get('target')
@@ -354,14 +368,43 @@ def _row_attempts(row, known):
     attempts = []
     for number, sample in enumerate(row.get('samples') or (), 1):
         target = sample.get('target')
-        scheme = schemes[target] if type(target) is int and 0 <= target < len(schemes) else None
-        timings = {'total_ms': _ms(sample.get('ms'))}
-        if type(target) is int and 0 <= target < len(targets) and per_target.get(target) == 1:
-            # Per-target timings belong to this attempt only if it was the only one.
-            for key in ('ttfb_ms', 'transfer_ms', 'connect_ms', 'handshake_ms'):
-                timings[key] = _ms(targets[target].get(key))
-        attempts.append(_attempt(sample, number, scheme, known, timings))
+        single = type(target) is int and per_target.get(target) == 1
+        attempts.append(_row_attempt(sample, number, targets, single, known))
     return attempts
+
+
+def attempt_summary(row, number):
+    """Project one validated position onto the local UI's fixed vocabulary."""
+    samples = row.get('samples')
+    if not isinstance(samples, list) or type(number) is not int or not 1 <= number <= len(samples):
+        raise ReportFormatError('attempt_out_of_range')
+    sample = samples[number - 1]
+    if type(sample) is not dict or type(sample.get('ok')) is not bool:
+        raise ReportFormatError('invalid_sample')
+    target = sample.get('target')
+    targets = row.get('probe_targets')
+    if type(targets) is not list:
+        targets = []
+    # Missing or damaged siblings could be other attempts at the same target.
+    # Never renumber samples or shift a target into an empty slot.
+    requests = row.get('requests', len(samples))
+    single = (type(requests) is int and requests == len(samples)
+              and all(isinstance(s, dict) and type(s.get('target')) is int and type(s.get('ok')) is bool
+                      for s in samples)
+              and sum(s['target'] == target for s in samples) == 1)
+    if single and 0 <= target < len(targets) and isinstance(targets[target], dict):
+        count = targets[target].get('attempts', 1)
+        single = type(count) is int and count == 1
+    item = _row_attempt(sample, number, targets, single, _known_codes())
+    if (item['kind'] not in ATTEMPT_KINDS or item['verdict'] not in VERDICTS
+            or item['owner'] not in (None, *OWNERS)
+            or tuple(step['stage'] for step in item['stages']) != STAGES
+            or any(step['status'] not in STAGE_STATES for step in item['stages'])):
+        raise ReportFormatError('invalid_sample')
+    result = {k: item[k] for k in ('verdict', 'owner', 'kind', 'status', 'proxy_status', 'total_ms')}
+    result['stages'] = [{k: step[k] for k in ('stage', 'status', 'elapsed_ms', 'duration_ms')}
+                        for step in item['stages']]
+    return result
 
 
 def _plan_attempts(plan, known):

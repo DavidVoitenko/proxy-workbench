@@ -1,9 +1,10 @@
 """Read-only, anonymous view of failures from one completed public job."""
 import json
+from itertools import islice
 import re
 import sqlite3
 
-from . import db, http_outcomes, jobrunner, jobs, quality
+from . import check_explanation, db, http_outcomes, jobrunner, jobs, quality
 
 
 FILTERS = (*http_outcomes.ATTEMPT_FILTERS, 'other', 'unavailable')
@@ -16,10 +17,7 @@ class LocalFailureError(ValueError):
         self.code = code
 
 
-def recent(conn):
-    """Use a GUI read snapshot. Never expose labels, custom IDs or live jobs."""
-    if conn is None:
-        return {'jobs': []}
+def _recent_query():
     kinds = jobrunner._CHECK_KINDS
     states = sorted(jobs.TERMINAL_JOB_STATES)
     query = f"""SELECT id,kind,state,created_at FROM job j
@@ -30,8 +28,15 @@ def recent(conn):
         AND NOT EXISTS (SELECT 1 FROM job_item i WHERE i.job_id=j.id
                         AND (i.access_id IS NOT ? OR i.access_revision IS NOT 1))
         ORDER BY created_at DESC,id DESC LIMIT 20"""
+    return query, (_PATTERN, db.PUBLIC_COLLECTION_ID, *kinds, *states, db.PUBLIC_ACCESS_ID)
+
+
+def recent(conn):
+    """Use a GUI read snapshot. Never expose labels, custom IDs or live jobs."""
+    if conn is None:
+        return {'jobs': []}
     try:
-        rows = conn.execute(query, (_PATTERN, db.PUBLIC_COLLECTION_ID, *kinds, *states, db.PUBLIC_ACCESS_ID))
+        rows = conn.execute(*_recent_query())
         return dict(jobs=[dict(job_id=key, kind=kind, state=state, created_at=at) for key, kind, state, at in rows])
     except sqlite3.Error:
         raise LocalFailureError('job_unavailable') from None
@@ -50,6 +55,26 @@ def _rate_limited(conn, key):
     except (ValueError, RecursionError):
         return False
     return isinstance(state, dict) and state.get('stop_reason') == 'RATE_LIMITED'
+
+
+def _eligible(sample):
+    """A missing entry never shifts the positions of later attempts."""
+    if type(sample) is not dict or type(sample.get('ok')) is not bool:
+        return False
+    if any(sample.get(field) is not None and check_explanation._status(sample[field]) is None
+           for field in ('status', 'proxy_status')):
+        return False
+    if http_outcomes._conflicting_statuses(sample):
+        return False
+    status = sample.get('proxy_status') or sample.get('status')
+    expected = {'proxy_auth': 407, 'rate_limit': 429, 'forbidden': 403}
+    outcome = http_outcomes._saved_outcome(sample)
+    if outcome in expected and status is not None and status != expected[outcome]:
+        return False
+    if sample['ok']:
+        return (sample.get('outcome') in (None, 'passed') and not sample.get('error')
+                and not sample.get('error_code') and sample.get('proxy_status') is None)
+    return bool(outcome and outcome != 'passed')
 
 
 def _attempts(row):
@@ -84,42 +109,77 @@ def _attempts(row):
     return attempts, reasons
 
 
-def _items(conn, key):
+def _observations(conn, key, position=None):
     # job_item.rowid is the order used by JobStore.items. A different job
     # may already have replaced results for this endpoint. Never fall back to it.
-    sql = """SELECT i.endpoint_id,j.profile_id,j.profile_revision,o.started_at,
+    source = 'job j JOIN job_item i ON i.job_id=j.id'
+    args = ()
+    if position is not None:
+        # Authorize and pin just this queue position in one SQLite statement.
+        # A missing position still returns the job with no usable observation.
+        recent_sql, params = _recent_query()
+        source = f"""({recent_sql}) allowed JOIN job j ON j.id=allowed.id
+            LEFT JOIN job_item i ON i.job_id=j.id AND i.rowid=(
+                SELECT rowid FROM job_item WHERE job_id=? ORDER BY rowid LIMIT 1 OFFSET ?)"""
+        args = (*params, key, position - 1)
+    sql = f"""SELECT i.endpoint_id,j.profile_id,j.profile_revision,o.started_at,
+        CASE WHEN length(CAST(e.canonical AS BLOB)) <= 512 THEN e.canonical END,
         CASE WHEN i.state IN ('done','unreachable') AND a.mode='none' AND a.secret_ref IS NULL
                   AND length(CAST(o.verdict AS BLOB))<=? THEN CAST(o.verdict AS BLOB) END
-        FROM job_item i JOIN job j ON j.id=i.job_id
+        FROM {source}
         LEFT JOIN observations o ON o.id=i.observation_id AND o.job_id=i.job_id
             AND o.endpoint_id=i.endpoint_id AND o.profile_id=j.profile_id AND o.profile_revision=j.profile_revision
         LEFT JOIN accesses a ON a.id=o.access_id AND a.endpoint_id=o.endpoint_id
             AND a.access_revision=o.access_revision
-        WHERE i.job_id=? ORDER BY i.rowid"""
+        LEFT JOIN endpoints e ON e.id=i.endpoint_id
+        WHERE j.id=? ORDER BY i.rowid"""
     scope = dict(job_id=key, collection_id=db.PUBLIC_COLLECTION_ID, access_id=db.PUBLIC_ACCESS_ID, access_revision=1)
-    for index, (endpoint, profile, revision, at, raw) in enumerate(conn.execute(sql, (quality.VERDICT_LIMIT, key)), 1):
+    for endpoint, profile, revision, at, canonical, raw in conn.execute(sql, (quality.VERDICT_LIMIT, *args, key)):
         scope.update(profile_id=profile, profile_revision=revision)
         observed = None
-        if raw and type(at) in (float, int) and 0 < at < 8640000000000:
+        if (raw and type(at) in (float, int) and 0 < at < 8640000000000
+                and type(profile) is str and profile and type(revision) is int and revision > 0):
             observed = quality._observation(raw, scope, endpoint, at)
-        if not observed or observed[0].get('last_observation_state') != 'measured':
-            yield dict(item=index, checked_at=None, attempts=0, reasons=['unavailable'])
-            continue
-        attempts, reasons = _attempts(observed[0])
-        if reasons:
-            yield dict(item=index, checked_at=at, attempts=attempts, reasons=reasons)
+        if observed and observed[0]['proxy'] == canonical and observed[0].get('last_observation_state') == 'measured':
+            yield observed[0]
+        else:
+            yield None
+
+
+def explain(conn, body):
+    """Read one original saved attempt in a recent public failure row."""
+    if type(body) is not dict or set(body) != {'job_id', 'item', 'attempt'}:
+        raise LocalFailureError('invalid_request')
+    key, position, number = body['job_id'], body['item'], body['attempt']
+    if (type(key) is not str or not re.fullmatch('job-[0-9a-f]{16}', key)
+            or any(type(n) is not int or not 1 <= n < 2**53 for n in (position, number))):
+        raise LocalFailureError('invalid_request')
+    if conn is None:
+        raise LocalFailureError('job_unavailable')
+    try:
+        row = next(_observations(conn, key, position))
+    except (StopIteration, sqlite3.Error, UnicodeError):
+        raise LocalFailureError('job_unavailable') from None
+    try:
+        if (row is not None and isinstance(row.get('samples'), list) and number <= len(row['samples'])
+                and _eligible(row['samples'][number - 1]) and _attempts(row)[1]):
+            return check_explanation.attempt_summary(row, number)
+    except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
+        pass
+    raise LocalFailureError('attempt_unavailable')
 
 
 def build(conn, body):
     """Return one page and per-filter counts. An item can match multiple categories."""
-    if type(body) is not dict or set(body) - {'job_id', 'quick', 'offset', 'limit'}:
+    if type(body) is not dict or set(body) - {'job_id', 'quick', 'offset', 'limit', 'include_attempts'}:
         raise LocalFailureError('invalid_request')
     key, quick = body.get('job_id'), body.get('quick', '')
     offset, limit = body.get('offset', 0), body.get('limit', 25)
+    include = body.get('include_attempts', False)
     if (type(key) is not str or not re.fullmatch('job-[0-9a-f]{16}', key)
             or type(quick) is not str or quick not in ('', *FILTERS)
             or type(offset) is not int or not 0 <= offset <= 2**53-1
-            or type(limit) is not int or not 1 <= limit <= 50):
+            or type(limit) is not int or not 1 <= limit <= 50 or type(include) is not bool):
         raise LocalFailureError('invalid_request')
     job = next((entry for entry in recent(conn)['jobs'] if entry['job_id'] == key), None)
     if job is None:
@@ -127,12 +187,21 @@ def build(conn, body):
     counts, rows, total = dict.fromkeys(FILTERS, 0), [], 0
     try:
         limited = _rate_limited(conn, key)
-        for row in _items(conn, key):
-            for reason in row['reasons']:
+        for index, saved in enumerate(_observations(conn, key), 1):
+            attempts, reasons = _attempts(saved) if saved is not None else (0, ['unavailable'])
+            if not reasons:
+                continue
+            for reason in reasons:
                 counts[reason] += 1
-            if quick and quick not in row['reasons']:
+            if quick and quick not in reasons:
                 continue
             if offset <= total < offset + limit:
+                row = dict(item=index, checked_at=saved['checked_at'] if saved else None,
+                           attempts=attempts, reasons=reasons)
+                if include:
+                    samples = saved['samples'] if attempts else ()
+                    numbers = (n for n, sample in enumerate(samples, 1) if _eligible(sample))
+                    row['attempt_numbers'] = list(islice(numbers, check_explanation.MAX_ATTEMPTS_SHOWN))
                 rows.append(row)
             total += 1
     except (sqlite3.Error, UnicodeError):
