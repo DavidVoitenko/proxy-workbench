@@ -82,6 +82,9 @@ class FileVault(vaults.MemoryVault):
 
     def __init__(self, path, conn, password, *, create):
         super().__init__()
+        # A restored copy can repeat account IDs, revision counters and
+        # timestamps. Grants for a previous unlock must never become valid.
+        self.unlock_id = secrets.token_bytes(32)
         self.path = Path(path)
         self.stamp = _stamp(self.path)
         self._changes = -1

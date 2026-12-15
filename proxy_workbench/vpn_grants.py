@@ -7,8 +7,7 @@ HTTP adapter (everything below raises only VpnError with a fixed code):
     store = GrantStore(data_dir)              # clock=time.time may be injected
     issued = store.issue(selection, available=pool.candidates(), ttl=..., confirm=True)
     token = issued.take()                     # plaintext exists only here, once
-    grant = store.authorize(token, available=pool.candidates())   # every request
-    pool.approve(grant.rows(), confirm=True); exits = pool.resolve()
+    exits = pool.resolve_grant(store, token)  # isolated, every request
     store.status()                            # JSON-safe, no token, no addresses
     store.renew(grant_id, available=pool.candidates(), ttl=...)
     store.revoke(grant_id); store.revoke_all(); store.journal(limit)
@@ -108,15 +107,21 @@ def _grant_id(value):
 
 
 def _current(available):
-    """Map access ID to (revision, storage) from the caller's live candidates."""
-    if type(available) not in (list, tuple) or len(available) > MAX_AVAILABLE:
+    """Live snapshots carry an extra opaque proof outside the JSON rows."""
+    if type(available) not in (list, tuple, vpn_personal._Candidates) or len(available) > MAX_AVAILABLE:
         raise VpnError('invalid_selection')
     current = {}
     for row in available:
         if type(row) is not dict or not row.keys() >= set(_FIELDS):
             raise VpnError('invalid_selection')
         ((key, revision, storage),) = vpn_personal._selection([{name: row[name] for name in _FIELDS}])
-        if current.setdefault(key, (revision, storage)) != (revision, storage):
+        binding = (revision, storage)
+        if isinstance(available, vpn_personal._Candidates):
+            identity = available.identities.get((key, revision, storage))
+            if not identity:
+                raise VpnError('invalid_selection')
+            binding += (identity,)
+        if current.setdefault(key, binding) != binding:
             raise VpnError('invalid_selection')
     return current
 
@@ -124,12 +129,13 @@ def _current(available):
 def _binding(keys, current):
     """None when every bound access is live, else 'stale' or 'unavailable'."""
     missing = False
-    for key, revision, storage in keys:
-        found = current.get(key)
+    for entry in keys:
+        found = current.get(entry[0])
         if found is None:
             missing = True
-        elif found != (revision, storage):
-            # A rotated password or moved access never re-enables this grant.
+        elif found != entry[1:]:
+            # Also reject old, unbound grants against a live personal pool.
+            # Restoring a vault can reuse the same integer revision.
             return 'stale'
     return 'unavailable' if missing else None
 
@@ -319,8 +325,10 @@ class GrantStore:
             raise VpnError('confirmation_required')
         keys = vpn_personal._selection(selection)
         ttl = _ttl(ttl)
-        if _binding(keys, _current(available)) is not None:
+        current = _current(available)
+        if any(key not in current or current[key][:2] != (rev, storage) for key, rev, storage in keys):
             raise VpnError('invalid_selection')
+        keys = [(key, *current[key]) for key, _, _ in keys]
         token = _PREFIX + secrets.token_urlsafe(TOKEN_BYTES)
         grant_id = 'grt_' + secrets.token_hex(12)
         error = None
@@ -379,6 +387,14 @@ class GrantStore:
         if result is None:
             raise VpnError('denied')
         return result
+
+    def _still_active(self, grant: Authorization) -> bool:
+        """Check the exact authorization again without recording another use."""
+        with self._transaction(write=False) as conn:
+            now, _ = self._tick(conn, write=False)
+            row = conn.execute("SELECT selection FROM grants WHERE id=? AND state='active' AND expires_at>?",
+                               (grant.grant_id, now)).fetchone()
+            return row is not None and tuple(_keys(row['selection'])) == grant._keys
 
     def renew(self, grant_id, *, available, ttl=DEFAULT_TTL) -> dict:
         """Extend an active, unexpired grant to now + ttl. Refused after a clock rollback."""

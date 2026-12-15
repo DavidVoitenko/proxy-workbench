@@ -35,6 +35,8 @@ They share the desk lock with imports, edits and vault transitions.
 
 ## Eligibility and invalidation
 
+Each unlock of an encrypted file gets a new in-memory identity. A device grant from the previous unlock no longer works, even if a restored backup repeats the same record, revision and timestamp. Confirm the new selection before issuing another grant. This check uses no password or password-derived value.
+
 An access must have a successful latest check less than 900 seconds old
 (the application admission default), with no future timestamp, expiration,
 quarantine, exhausted traffic limit or local denylist match. Local clock
