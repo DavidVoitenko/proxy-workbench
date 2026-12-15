@@ -69,6 +69,21 @@ class ProviderBudget(unittest.TestCase):
         self.add('Beta', 'third')
         self.assertEqual(labels('session')['providers'], ['Alpha West', 'Beta'])
 
+    def test_live_status_is_limited_to_the_running_listener(self):
+        def read():
+            with patch.object(self.desk, 'listing', side_effect=AssertionError('unexpected full list')):
+                return self.desk.handle('listener-status', {})
+        self.assertEqual(read(), dict(listener=None))
+        with self.assertRaisesRegex(personal.PersonalError, 'invalid_request'):
+            self.desk.handle('listener-status', dict(provider=LABEL))
+        self.set_limit()
+        self.connect()
+        self.assertEqual(read(), dict(listener=self.listener.info()))
+        for marker in ('Alpha', 'private-password', 'private.invalid', 'items', 'media_domains'):
+            self.assertNotIn(marker, json.dumps(read()))
+        self.disconnect()
+        self.assertEqual(read(), dict(listener=None))
+
     def test_explicit_settings_only_and_no_read_side_effects(self):
         self.assertEqual(self.action(), dict(storage='session', enabled=False, running=False, budget=None))
         self.assertNotIn('provider_budget', self.connect())
@@ -297,6 +312,11 @@ class ProviderBudget(unittest.TestCase):
         self.desk.close()
         with patch.object(version_notice.VersionNotice, 'start'):
             server = self.enterContext(closing(ServerFixture(self.home)))
+        status = '/api/personal/listener-status'
+        self.assertEqual(server.client.post(status, json={}, headers={'X-Workbench-Token': ''}).status_code, 403)
+        snapshot = server.client.post(status, json={})
+        self.assertEqual(snapshot.headers['cache-control'], 'no-store')
+        self.assertEqual(snapshot.json(), dict(listener=None))
         endpoint = '/api/personal/provider-budget'
         body = dict(provider=LABEL, storage='system')
         self.assertEqual(server.client.post(endpoint, json=body, headers={'X-Workbench-Token': ''}).status_code, 403)

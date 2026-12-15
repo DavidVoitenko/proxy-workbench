@@ -1102,6 +1102,10 @@ class PersonalDesk:
             raise PersonalError('unavailable')
         if action == 'vault-status':
             return self._file_status()
+        if action == 'listener-status':
+            if body:
+                raise PersonalError('invalid_request')
+            return dict(listener=self.listener.info() if self.listener else None)
         if action == 'list':
             return self.listing()
         if action in ('provider-usage', 'provider-budget'):

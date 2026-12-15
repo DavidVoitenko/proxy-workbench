@@ -101,11 +101,12 @@
   }
 
   // A new panel owns each visit. Late responses cannot repopulate a closed view.
-  let panel, timer, ticket;
+  let panel, timer, ticket, usageTimer;
   function discard(token) {
     if (token) post('discard', {ticket:token}).catch(() => {});
   }
   function reset() {
+    clearTimeout(usageTimer);
     clearTimeout(timer);
     discard(ticket);
     ticket = null;
@@ -469,6 +470,7 @@
       return box;
     }
     function render(data) {
+      clearTimeout(usageTimer);
       const {summary, running, progress} = data;
       const tasks = new Map();
       for (const item of data.items) {
@@ -533,25 +535,59 @@
       if (data.listener && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(data.listener.url)) {
         const url = data.listener.url;
         const queue = data.listener.provider_queue;
-        if (queue?.limit != null) {
+        if (queue?.limit != null || data.listener.save_traffic || data.listener.provider_budget) {
           const usage = node('div', 'imp-counters');
-          function showUsage(value) {
-            usage.replaceChildren(counter(uiLabel('personal.connectionLimit'), value.limit),
-              counter(uiLabel('personal.connectedClients'), value.active),
-              counter(uiLabel('personal.sharedChecks'), value.checks),
-              counter(uiLabel('personal.waitingClients'), value.queued),
-              counter(uiLabel('personal.clientTimeouts'), value.timed_out));
+          const notice = hint('');
+          notice.setAttribute('role', 'status');
+          function showUsage(listener) {
+            const value = listener.provider_queue, cap = listener.provider_budget;
+            usage.replaceChildren();
+            if (value?.limit != null) {
+              usage.append(counter(uiLabel('personal.connectionLimit'), value.limit),
+                counter(uiLabel('personal.connectedClients'), value.active),
+                counter(uiLabel('personal.sharedChecks'), value.checks),
+                counter(uiLabel('personal.waitingClients'), value.queued),
+                counter(uiLabel('personal.clientTimeouts'), value.timed_out));
+            }
+            if (listener.save_traffic) {
+              usage.append(hint(uiLabel('media.active')), counter(uiLabel('media.hosts'), listener.media_domain_count),
+                counter(uiLabel('media.count'), listener.media_blocked));
+            }
+            if (cap) {
+              usage.append(hint(uiLabel('allowance.title')), counter(uiLabel('allowance.remaining'), humanBytes(cap.remaining_bytes)));
+            }
+            const message = (cap?.exhausted || listener.budget?.exhausted) ? uiLabel('personal.budgetExceeded') : '';
+            if (notice.textContent !== message) notice.textContent = message;
           }
-          showUsage(queue);
-          const update = button(uiLabel('traffic.refresh'), () => run(() => post('list', {}), latest => {
-            if (latest.listener?.id !== activeId || latest.listener.url !== url ||
-                latest.listener.provider_queue?.limit == null) render(latest);
-            else showUsage(latest.listener.provider_queue);
-          }));
+          showUsage(data.listener);
+          // Read the active listener only. Avoid loading the account list and
+          // its history on every tick, and discard replies after a restart.
+          const visible = () => panel === area && area.contains(usage);
+          let sequence = 0;
+          async function readUsage(manual) {
+            clearTimeout(usageTimer);
+            const id = ++sequence;
+            try {
+              if (!visible() || (!manual && (document.hidden || area.inert))) return;
+              const latest = await api('/api/personal/listener-status', {}, {timeoutMs:5000});
+              if (!visible() || sequence !== id || area.inert) return;
+              if (latest.listener?.id !== activeId || latest.listener.url !== url) {
+                refresh();
+                return;
+              }
+              showUsage(latest.listener);
+            } catch {
+              if (visible() && sequence === id) notice.textContent = uiLabel('allowance.failed');
+            } finally {
+              if (visible() && sequence === id && !running && data.listener.provider_budget)
+                usageTimer = setTimeout(() => readUsage(false), 2500);
+            }
+          }
+          const update = button(uiLabel('traffic.refresh'), () => readUsage(true));
           update.disabled = Boolean(running);
-          area.append(usage, update);
-        }
-        if (data.listener.budget?.exhausted) area.append(hint(uiLabel('personal.budgetExceeded')));
+          area.append(usage, notice, update);
+          if (!running && data.listener.provider_budget) usageTimer = setTimeout(() => readUsage(false), 2500);
+        } else if (data.listener.budget?.exhausted) area.append(hint(uiLabel('personal.budgetExceeded')));
         const copy = (title, text) => button(title, async () => {
           try {
             await navigator.clipboard.writeText(text);
@@ -653,11 +689,36 @@
         () => check(checkable.filter(id => selected.has(id)), true), 'primary');
       checkAll.disabled = !checkable.length;
       const save = (action, fields) => run(() => post(action, {ids:[...selected], ...fields}), render);
+      const saver = input('checkbox'), domains = node('textarea');
+      domains.rows = 3;
+      domains.autocomplete = 'off';
+      domains.spellcheck = false;
+      domains.maxLength = 25600;
+      const media = node('div', '', hint(uiLabel('media.explain')), label(uiLabel('media.domains'), domains),
+        hint(uiLabel('media.format')));
+      media.hidden = true;
+      saver.onchange = () => {
+        media.hidden = !saver.checked;
+        if (!saver.checked) domains.value = '';
+      };
       const connect = button(uiLabel('personal.startPrivateGateway'), () => {
-        if (confirm(uiLabel('personal.allowEveryAppOnThisComputer'))) {
-          const item = items.find(row => selected.has(row.id));
-          save('connect', {confirm:true, ...(item?.limit_mb ? {hard_limit:hardLimit.checked} : {})});
+        const item = items.find(row => selected.has(row.id));
+        const options = {confirm:true, ...(item?.limit_mb ? {hard_limit:hardLimit.checked} : {})};
+        if (saver.checked) {
+          const names = domains.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+          const normalized = names.map(name => name.toLowerCase().replace(/\.$/, ''));
+          if (names.length > 100 || new Set(normalized).size !== names.length ||
+              names.some(name => /[^a-zA-Z0-9.-]/.test(name)) ||
+              normalized.some(host => host.length > 253 || !host.includes('.') || /^[0-9.]+$/.test(host) ||
+                host.split('.').some(part => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(part)))) {
+            status.textContent = uiLabel('media.format');
+            domains.focus();
+            return;
+          }
+          options.save_traffic = true;
+          options.media_domains = normalized;
         }
+        if (confirm(uiLabel('personal.allowEveryAppOnThisComputer'))) save('connect', options);
       });
       const change = button(uiLabel('personal.editDetails'), () => {
         const details = metadata(selected.size === 1 ? items.find(row => selected.has(row.id)) : {});
@@ -862,10 +923,11 @@
       function renderBusy() {
         edit.replaceChildren(stop);
         for (const control of [all, ...boxes, target, echo, expected, contains, interval, hardLimit, checkAll,
-          checkChosen, change, rotate, download, remove, connect]) control.disabled = true;
+          checkChosen, change, rotate, download, remove, saver, domains, connect]) control.disabled = true;
       }
       if (ids.length !== checkable.length) area.append(hint(uiLabel('personal.checksSkipTheActiveGatewayExpired')));
-      if (!data.listener) area.append(hint(uiLabel('personal.forChromePlaywrightOrPacSelect')), connect);
+      if (!data.listener) area.append(hint(uiLabel('personal.forChromePlaywrightOrPacSelect')),
+        label(uiLabel('media.save'), saver), media, connect);
       area.append(hint(warning()), label(uiLabel('personal.siteToCheck'), target),
         node('div', 'button-row', checkAll, checkChosen), count, node('div', 'imp-counters', change, rotate, download, remove),
         edit, node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)),
