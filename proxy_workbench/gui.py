@@ -40,6 +40,7 @@ from . import annotation_transfer
 from . import bulk_marks
 from . import check_plan
 from . import http_outcomes
+from . import network_facts
 from . import mark_scope
 from .local_network import LocalHTTPServer
 from . import api
@@ -165,6 +166,7 @@ VIEWS_FILE = 'gui-views.json'
 VIEWS_KIND = 'proxy-workbench-saved-views'
 INVALID_VIEWS_FILE = 'Некорректный файл представлений.'
 VIEW_FILTERS = frozenset({'sort', 'view', 'min_success', 'min_anonymity', 'protocol', 'quick', 'filter_chip', 'mark', 'tag',
+                          'network_type',
                           'max_latency', 'q', 'country', 'country_basis', 'country_unknown', 'hosting', 'collection'})
 HISTORY_FILE = 'gui-history.json'
 HISTORY_LIMIT = 50
@@ -979,7 +981,7 @@ class _CountryPages:
         visible = plan.get('visible')
         return (counts is not None and not current_file and limit and 0 < limit <= PAGE_SIZE_MAX
                 and plan['sort'] == 'recommended' and plan['country_basis'] == 'endpoint'
-                and plan['countries'] and not plan['search'] and not plan['quick']
+                and plan['countries'] and not plan['search'] and not plan['quick'] and not plan.get('network_type')
                 and 'annotation_entries' not in plan and not plan['collection']
                 and isinstance(visible, frozenset) and self.minimum <= len(visible) <= MAX_INDEXED_RESULTS
                 and self.lock.acquire(blocking=False))
@@ -2475,7 +2477,10 @@ class App:
             export_hosting = ''
             export_quick = ''
             if action == 'export':
-                # The worker does not read personal notes. Resolve the matching
+                if any(isinstance(source, dict) and source.get('network_type')
+                       for source in (payload, payload.get('settings'), payload.get('query'))):
+                    raise ValueError('Передайте тип сети в условиях текущей выборки.')
+                # The worker does not read notes or network facts. Resolve the matching
                 # addresses locally, before creating any job or writing files.
                 if 'result_query' in payload:
                     if 'selection' in payload or not payload.get('scope_digest'):
@@ -2768,7 +2773,8 @@ class App:
         """The offline provider (ASN) database, reloaded when the file changes."""
         path = geoip.asn_path(self.data)
         try:
-            stamp = path.stat().st_mtime_ns
+            info = path.stat()
+            stamp = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
         except OSError:
             return None
         if self.asn_cache[0] != stamp:
@@ -3474,6 +3480,8 @@ class App:
             raise ValueError('Некорректные условия выборки.')
         out = {}
         for key, value in raw.items():
+            if key == 'network_type' and not isinstance(value, str):
+                raise ValueError('Некорректный тип сети.')
             if isinstance(value, (list, tuple)):
                 out[key] = [str(item) for item in value]
             elif value is None:
@@ -3487,6 +3495,9 @@ class App:
         sort = query.get('sort', ['quality'])[0]
         order = RESULT_ORDERS.get(sort)
         view = query.get('view', [FRESHNESS_FRESH])[0]
+        kinds = query.get('network_type', [''])
+        if not isinstance(kinds, (tuple, list)) or len(kinds) != 1 or kinds[0] not in ('', *network_facts.TYPES):
+            raise ValueError('Некорректный тип сети.')
         personal = {}
         for key, maximum in (('mark', 10), ('tag', 40), ('note_q', 200)):
             values = query.get(key, [''])
@@ -3538,6 +3549,7 @@ class App:
         return dict(sort=sort, order=order, view=view, min_success=threshold, offset=offset, limit=limit,
                     min_anonymity=min_anonymity, protocol=protocol, quick=quick, max_latency=max_latency,
                     search=search, countries=countries, hide_hosting=hide_hosting, collection=collection,
+                    network_type=kinds[0],
                     country_basis=country_basis, country_unknown=country_unknown,
                     mark=personal['mark'], tag=personal['tag'].casefold(), note_q=personal['note_q'].casefold())
 
@@ -3583,6 +3595,9 @@ class App:
             entries, _, revision = self._annotation_snapshot()
             parsed.update(annotation_entries=entries, annotation_revision=revision)
             digest = digest_of(digest, parsed['mark'], parsed['tag'], parsed['note_q'], revision)
+        if parsed['network_type'] or os.environ.get(network_facts.ENV_NAME):
+            parsed.update(self._network_snapshot())
+            digest = digest_of(digest, 'network_type', parsed['network_type'], parsed['network_revision'])
         parsed.update(profile=profile, generation=snapshot.generation, snapshot=snapshot, status=status,
                       published=published, visible=visible, digest=digest,
                       measured_collection=(status.get('collection_id') or ''),
@@ -3591,6 +3606,28 @@ class App:
 
     def provider_resolver(self):
         return core.provider_resolver(self.asn())
+
+    def _network_snapshot(self):
+        """Pin the two local indexes once per query. Raw file identities stay private."""
+        from functools import lru_cache
+        facts, error = network_facts.configured()
+        asn = self.asn() if facts and facts.with_asn else None
+        revision = (getattr(facts, 'revision', None), error, self.asn_cache[0] if asn else None)
+        lookup = asn.lookup if asn else None
+
+        @lru_cache(maxsize=4096)
+        def classify(ip):
+            return network_facts.network_type(ip, facts, asn_lookup=lookup)
+
+        def by_endpoint(proxy):
+            return classify(network_facts.endpoint_ip(proxy)) if facts else 'unknown'
+
+        return dict(network_facts=network_facts.status(facts, error), network_revision=revision,
+                    network_lookup=by_endpoint)
+
+    def _network_changed(self, plan):
+        return bool(plan.get('network_type')
+                    and plan['network_revision'] != self._network_snapshot()['network_revision'])
 
     def _result_country_lookup(self, geo=_MISSING):
         """Bounded per-read cache, including misses for repeated exit IPs."""
@@ -3796,6 +3833,11 @@ class App:
                     summary['source_keys'] = list(dict.fromkeys(source_keys.get(proxy, ())))
                     summary.pop('recommendation', None)
                 summary['provider'] = provider_of(proxy) if provider_of else None
+                # Even a stored payload from another device cannot provide
+                # this local label. Unfiltered reads classify only this page.
+                summary.pop('network_type', None)
+                if 'network_lookup' in plan:
+                    summary['network_type'] = plan['network_lookup'](proxy)
                 annotation = entries.get(proxy) or {}
                 summary['tags'] = list(annotation.get('tags') or [])
                 summary['favorite'] = bool(annotation.get('favorite'))
@@ -4181,6 +4223,10 @@ class App:
                     row['country_match'] = 'endpoint' if endpoint in criterion.include else 'exit'
             else:
                 row['country_match'] = criterion.basis
+        if plan.get('network_type') and plan['network_lookup'](proxy) != plan['network_type']:
+            if hidden is not None:
+                hidden['network_type'] += 1
+            return False
         return True
 
     def source_keys(self, conn, profile=None, *, proxies=None):
@@ -4193,6 +4239,8 @@ class App:
         """One page of the current scope, with a digest the client must reuse."""
         plan = self.result_plan(query)
         scope = dict(collection=plan['collection'], measured_collection=plan.get('measured_collection') or '')
+        if 'network_facts' in plan:
+            scope['network_facts'] = plan['network_facts']
         regions = {} if query.get('regions') == ['1'] else None
         if query.get('fresh_file') == ['1'] and plan['view'] == FRESHNESS_FRESH and plan['published']:
             scope['fresh_file'] = dict(rows=0, limit=MAX_BULK_COPY)
@@ -4200,7 +4248,7 @@ class App:
             scope['filter_stats'] = dict(
                 in_scope=0, hidden=dict(q=0, quick=0, country=0),
                 rejected=dict(protocol=0, hosting=0, min_anonymity=0, max_latency=0, min_success=0, other=0))
-            for key in ('mark', 'tag', 'note_q'):
+            for key in ('mark', 'tag', 'note_q', 'network_type'):
                 if plan[key]:
                     scope['filter_stats']['hidden'][key] = 0
         if not plan['profile'] or not plan['available']:
@@ -4262,6 +4310,7 @@ class App:
         publication, _ = self._publication()
         if (publication.generation != plan['generation'] or publication.state != plan['snapshot'].state
                 or publication.admitted != plan['snapshot'].admitted
+                or self._network_changed(plan)
                 or ('annotation_revision' in plan and self._annotation_snapshot()[2] != plan['annotation_revision'])
                 or min(row['valid_until'] for row in rows) <= time.time()):
             raise CurrentResultsChanged('Срок действия или публикация изменились. Обновите результаты.')
@@ -4298,13 +4347,18 @@ class App:
                                   ms=ms, error=sample.get('error')))
             rows.append(dict(proxy=row.get('proxy'), cells=cells, error=row.get('error'),
                              reliability=row.get('min_target_reliability')))
+            if 'network_type' in row:
+                rows[-1]['network_type'] = row['network_type']
         return rows
 
     def matrix(self, query):
         """Compatibility route using the same scope, window and sample projection as Results."""
         data = self.results(dict(query, matrix=['1'], detail_tokens=['0']))
-        return dict(rows=data.get('matrix', []), targets=data['targets'], generation=data['generation'],
-                    scope_digest=data['scope_digest'], profile=data['profile'])
+        matrix = dict(rows=data.get('matrix', []), targets=data['targets'], generation=data['generation'],
+                      scope_digest=data['scope_digest'], profile=data['profile'])
+        if 'network_facts' in data:
+            matrix['network_facts'] = data['network_facts']
+        return matrix
 
     @staticmethod
     def recent_checks(conn, row):
@@ -4477,6 +4531,9 @@ class App:
             # Keep diagnostics available when a damaged sidecar cannot be edited.
             annotation, editable = {}, False
         payload = dict(row)
+        payload.pop('network_type', None)
+        if 'network_lookup' in plan:
+            payload['network_type'] = plan['network_lookup'](proxy)
         payload.update(verdict.as_dict())
         payload['freshness'] = freshness_of(verdict, row)
         fields = self._annotation_fields(annotation)
@@ -4805,6 +4862,12 @@ class App:
         # apply, including annotation filters, before signing its current values.
         with self.history.lock, self.annotations.lock:
             proxies = mark_scope.resolve(self, payload)
+            if payload['query'].get('network_type'):
+                plan = self.result_plan(self.query_of(payload['query']))
+                if (plan['digest'] != payload['scope_digest']
+                        or (scope == 'selected' and any(plan['network_lookup'](p) != plan['network_type']
+                                                        for p in proxies))):
+                    raise mark_scope.ScopeChanged()
             original = self._annotations_document()
             counts, token, updated, undo = bulk_marks.plan(self, payload, proxies, original['entries'], apply=apply)
             if not apply:
@@ -5584,10 +5647,14 @@ class App:
                 entries = None
                 if any(p['mark'] or p['tag'] or p['note_q'] for p in (left, right)):
                     entries = self._annotation_snapshot()[0]
+                if (left['network_type'] or right['network_type']) and 'network_lookup' not in base:
+                    base.update(self._network_snapshot())
                 addresses = {}
 
                 def measure(filters, side):
                     plan = dict(filters, profile=base['profile'], visible=base['visible'], status=base['status'])
+                    if filters['network_type']:
+                        plan['network_lookup'] = base['network_lookup']
                     if filters['mark'] or filters['tag'] or filters['note_q']:
                         plan['annotation_entries'] = entries
                     return self._view_metrics(matches(plan), addresses, side)
@@ -5908,7 +5975,7 @@ class App:
             if not isinstance(values, list) or not 1 <= len(values) <= MAX_SELECTION:
                 raise ValueError(f'Выберите от 1 до {MAX_SELECTION} прокси.')
             query = payload.get('query') or {}
-            if any(query.get(key) for key in ('mark', 'tag', 'note_q')):
+            if any(query.get(key) for key in ('mark', 'tag', 'note_q', 'network_type')):
                 current = self.result_plan(self.query_of(query))
                 if current['digest'] != payload.get('scope_digest'):
                     raise ValueError('Область изменилась: обновите таблицу и повторите действие.')
@@ -5921,17 +5988,20 @@ class App:
                     proxies.append(normalized)
             if not proxies:
                 raise ValueError('Выбранные адреса не распознаны.')
+            if query.get('network_type') and any(current['network_lookup'](p) != current['network_type'] for p in proxies):
+                raise ValueError('Область изменилась: обновите таблицу и повторите действие.')
             return proxies
         plan = self.result_plan(self.query_of((payload or {}).get('query') or {}))
         expected = (payload or {}).get('scope_digest')
-        if expected and expected != plan['digest']:
+        if (expected or plan.get('network_type')) and expected != plan['digest']:
             # F19: a selection or an "all matching" action must not silently
             # move to another scope after filters or generation changed.
             raise ValueError('Область изменилась: обновите таблицу и повторите действие.')
         page = scope == 'page'
         rows, _, _, _ = self.scoped_rows(plan, offset=plan['offset'] if page else 0,
                                          limit=plan['limit'] if page else None)
-        if 'annotation_revision' in plan and self._annotation_snapshot()[2] != plan['annotation_revision']:
+        if (self._network_changed(plan)
+                or ('annotation_revision' in plan and self._annotation_snapshot()[2] != plan['annotation_revision'])):
             raise ValueError('Область изменилась: обновите таблицу и повторите действие.')
         proxies = [row['proxy'] for row in rows if row.get('proxy')]
         if len(proxies) > MAX_BULK_SELECTION:
@@ -5945,6 +6015,8 @@ class App:
         op = payload.get('op')
         if op not in BULK_OPS:
             raise ValueError('Неизвестная массовая операция.')
+        if payload.get('network_type'):
+            raise ValueError('Передайте тип сети в условиях текущей выборки.')
         if 'detail_token' in payload or 'detail_tokens' in payload:
             return self._row_action(payload)
         scope = payload.get('scope', 'selected')
@@ -8147,6 +8219,8 @@ class Handler(BaseHTTPRequestHandler):
                 etag, payload = gui_live.encode_state(self.app.state())
                 return self.respond(200, payload, etag=etag)
             query = parse_qs(path.query)
+            if path.path in ('/api/results', '/api/results/matrix') and 'network_type' in query:
+                query['network_type'] = parse_qs(path.query, keep_blank_values=True)['network_type']
             if path.path == '/api/quality':
                 return self.respond(200, quality.dashboard(self.app, query))
             if path.path == '/api/results':
