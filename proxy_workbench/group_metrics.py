@@ -25,6 +25,11 @@ Integration interface
     Atomically replace the files in ``OUTPUT_FILES`` and append the history.
 ``pseudonym(group_id, key=b'')``
     The irreversible label used instead of the group's identifier.
+``trends(history, *, now=None) -> dict``
+    Usage over the last ``TREND_WINDOW`` seconds and the moment the limit of
+    the current fixed window runs out, from an already written history.
+    Groups are never mixed across pseudonyms. A forecast is ``unknown`` with
+    a ``reason`` from ``TREND_REASONS`` when the history cannot support it.
 
 Trust rules
 -----------
@@ -274,6 +279,132 @@ def series(history, field, group=None):
     return [(item['t'], item['groups'].get(group, {}).get(field)) for item in history]
 
 
+# Trends over the written history. Only exact, settled counters of one
+# pseudonym under unchanged conditions in one fixed window are compared.
+TREND_SCHEMA = 1
+TREND_WINDOW = 86400       # Usage is measured over at most the last day.
+TREND_MIN_POINTS = 3       # Exact samples needed for a rate.
+TREND_MIN_SPAN = 1800      # Seconds the exact samples must cover.
+TREND_GAP_FLOOR = 300      # A pause is a gap above 3 typical intervals, at least this long.
+TREND_MIN_COVERAGE = 50    # Percent of the span that must be free of gaps.
+TREND_KEYS = ('period', 'limited', 'limit_bytes', 'remaining_bytes', 'reset_at', 'points',
+              'span_seconds', 'used_bytes_in_span', 'rate_bytes_per_hour', 'gaps', 'coverage_percent',
+              'segment_start', 'forecast', 'reason', 'exhaust_at')
+# Why the counted samples start where they do.
+SEGMENT_STARTS = ('history_start', 'window_start', 'group_absent', 'conditions_changed',
+                  'period_reset', 'counter_reset', 'reservation')
+FORECASTS = ('exhaust_at', 'not_before_reset', 'no_usage', 'exhausted', 'unlimited', 'unknown')
+TREND_REASONS = ('latest_unusable', 'reservation_open', 'stale', 'too_few_points', 'too_short', 'gaps')
+
+
+def _gap_limit(history):
+    times = sorted({item['t'] for item in history})
+    steps = sorted(later - earlier for earlier, later in zip(times, times[1:]))
+    typical = steps[len(steps) // 2] if steps else 0
+    return max(TREND_GAP_FLOOR, 3 * typical)
+
+
+def _segment(usable, name, entry, as_of, gap):
+    """Exact ``(t, used)`` points, newest first, comparable with the latest one."""
+    points, start = [], 'history_start'
+    for item in reversed(usable):
+        if item['t'] < as_of - TREND_WINDOW:
+            start = 'window_start'
+            break
+        other = item['groups'].get(name)
+        if other is None:
+            start = 'group_absent'
+            break
+        if any(other[key] != entry[key] for key in ('period', 'limited', 'limit_bytes')):
+            start = 'conditions_changed'
+            break
+        if other['reset_at'] != entry['reset_at']:
+            start = 'period_reset'
+            break
+        if other['reservation_open'] or other['used_bytes'] is None:
+            # A held balance may be charged in full later, so a rise across
+            # a reservation is not proven traffic.
+            start = 'reservation'
+            break
+        if points and other['used_bytes'] > points[-1][1]:
+            start = 'counter_reset'
+            break
+        points.append((item['t'], other['used_bytes']))
+    gaps = [newer - older for (newer, _), (older, _) in zip(points, points[1:]) if newer - older > gap]
+    return points, start, len(gaps), sum(gaps)
+
+
+def _group_trend(usable, name, as_of, gap, latest_ok, now):
+    entry = usable[-1]['groups'][name]
+    result = dict.fromkeys(TREND_KEYS)
+    result.update({key: entry[key] for key in ('period', 'limited', 'limit_bytes', 'remaining_bytes',
+                                               'reset_at')})
+    result['forecast'] = 'unknown'
+    if not entry['limited']:
+        result['forecast'] = 'unlimited'
+        return result
+    if entry['reservation_open'] or entry['used_bytes'] is None:
+        result['reason'] = 'reservation_open'
+        return result
+    points, start, gaps, gap_seconds = _segment(usable, name, entry, as_of, gap)
+    span = points[0][0] - points[-1][0]
+    used = points[0][1] - points[-1][1]
+    result.update(points=len(points), span_seconds=span, gaps=gaps, segment_start=start)
+    if span > 0:
+        result.update(used_bytes_in_span=used, rate_bytes_per_hour=used * 3600 // span,
+                      coverage_percent=100 * (span - gap_seconds) // span)
+    if not latest_ok:
+        result['reason'] = 'latest_unusable'
+    elif now - as_of > gap:
+        # The window may have reset or the group changed since.
+        result['reason'] = 'stale'
+    elif entry['remaining_bytes'] == 0:
+        result['forecast'] = 'exhausted'
+    elif len(points) < TREND_MIN_POINTS:
+        result['reason'] = 'too_few_points'
+    elif span < TREND_MIN_SPAN:
+        result['reason'] = 'too_short'
+    elif result['coverage_percent'] < TREND_MIN_COVERAGE:
+        result['reason'] = 'gaps'
+    if result['reason'] is not None or result['forecast'] == 'exhausted':
+        return result
+    if used == 0:
+        result['forecast'] = 'no_usage' if entry['reset_at'] is None else 'not_before_reset'
+        return result
+    # Ceiling division: the limit is reached no earlier than this second.
+    eta = as_of + -(-entry['remaining_bytes'] * span // used)
+    if entry['reset_at'] is not None and eta >= entry['reset_at']:
+        result['forecast'] = 'not_before_reset'
+    else:
+        result.update(forecast='exhaust_at', exhaust_at=eta)
+    return result
+
+
+def trends(history, *, now=None):
+    """Usage rate and limit forecast for each group of the latest usable sample."""
+    now = int(time.time() if now is None else now)
+    usable = [item for item in history if item['snapshot'] in (OK, ABSENT)]
+    result = dict(schema=TREND_SCHEMA, generated=now, as_of=None, window_seconds=TREND_WINDOW,
+                  gap_seconds=_gap_limit(history), samples=len(history), unusable_samples=None,
+                  other_pseudonyms=None, groups={})
+    if not usable:
+        return result
+    as_of = usable[-1]['t']
+    recent = [item for item in history if item['t'] >= as_of - TREND_WINDOW]
+    current = usable[-1]['groups']
+    # Samples taken after the latest usable one could not be read.
+    latest_ok = history[-1]['t'] <= as_of
+    result.update(as_of=as_of, unusable_samples=sum(item['snapshot'] not in (OK, ABSENT) for item in recent),
+                  other_pseudonyms=len({name for item in recent for name in item['groups']} - set(current)),
+                  groups={name: _group_trend(usable, name, as_of, result['gap_seconds'], latest_ok, now)
+                          for name in sorted(current)})
+    return result
+
+
+def render_trends(data):
+    return json.dumps(data, sort_keys=True) + '\n'
+
+
 def _replace(target, data):
     handle, temporary = tempfile.mkstemp(prefix='.group-metrics-', suffix='.tmp', dir=target.parent)
     try:
@@ -366,17 +497,35 @@ def _keep(value):
 def _parser():
     parser = _Parser(prog='python -m proxy_workbench.group_metrics', description=__doc__.split('\n\n')[0],
                      allow_abbrev=False)
-    parser.add_argument('--data', type=Path, required=True, help='existing Workbench data directory')
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--data', type=Path, help='existing Workbench data directory')
+    source.add_argument('--history', type=Path, metavar='PATH',
+                        help='print usage trends and limit forecasts from a written history file')
     parser.add_argument('--key-file', type=Path,
                         help='private pseudonym key, created with 32 random bytes if missing')
     output = parser.add_mutually_exclusive_group()
-    output.add_argument('--format', choices=tuple(OUTPUT_FILES), default='json',
+    output.add_argument('--format', choices=tuple(OUTPUT_FILES),
                         help='print one document to stdout (default json)')
     output.add_argument('--write', type=Path, metavar='DIR',
                         help='replace both files and append the history in this dedicated folder')
-    parser.add_argument('--keep', type=_keep, default=DEFAULT_KEEP,
+    parser.add_argument('--keep', type=_keep,
                         help=f'samples kept in the history (default {DEFAULT_KEEP})')
     return parser
+
+
+def _print_trends(path):
+    # The history is only read. Errors never echo the path.
+    if path.is_symlink() or not path.is_file():
+        _log('history_unavailable')
+        return 2
+    try:
+        history = read_history(path)
+    except (OSError, ValueError):
+        _log('history_unavailable')
+        return 2
+    sys.stdout.write(render_trends(trends(history)))
+    sys.stdout.flush()
+    return 0
 
 
 def main(argv=None):
@@ -385,6 +534,17 @@ def main(argv=None):
         args = parser.parse_args(argv)
     except SystemExit as stop:
         return stop.code
+    if args.history is not None:
+        if any(value is not None for value in (args.key_file, args.format, args.write, args.keep)):
+            # The trend report takes no other options; say so like the parser does.
+            sys.stderr.write('{"error": "invalid_arguments"}\n')
+            return 2
+        try:
+            return _print_trends(args.history)
+        except KeyboardInterrupt:
+            return 130
+    args.format = args.format or 'json'
+    args.keep = DEFAULT_KEEP if args.keep is None else args.keep
     try:
         try:
             key = b'' if args.key_file is None else load_key(args.key_file)
