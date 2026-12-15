@@ -67,8 +67,20 @@ class _Grant:
     def capture(cls, item, store, access):
         # Also bind the endpoint and opaque vault reference, without retaining
         # an Access, a secret handle, credentials, or the unlocked vault.
-        identity = hashlib.sha256(repr(access.as_row()).encode()).digest()
+        identity = hashlib.sha256(repr(access.as_row()).encode() +
+                                  getattr(store.vault, 'unlock_id', b'')).digest()
         return cls(_key(item), weakref.ref(store.vault), id(store.conn), identity)
+
+
+class _Candidates(list):
+    """JSON shows only the usual chooser rows. Retain private identity proofs
+    for the local grant store, independent of mutable labels or check times.
+    """
+    __slots__ = ('identities',)
+
+    def __init__(self, available):
+        super().__init__(_safe_fields(item) for _, item in available.values())
+        self.identities = {key: grant.identity.hex() for key, (grant, _) in available.items()}
 
 
 class PersonalPool:
@@ -121,7 +133,7 @@ class PersonalPool:
                 available = self._available()
                 if any(grant.key not in available or available[grant.key][0] != grant for grant in self._approved):
                     self._approved = ()
-                return [_safe_fields(item) for _, item in available.values()]
+                return _Candidates(available)
             except Exception:
                 self._approved = ()
                 raise VpnError('unavailable') from None
@@ -147,9 +159,11 @@ class PersonalPool:
             if not self._approved:
                 raise VpnError('approval_required')
             try:
-                available = self._available({item.key for item in self._approved})
+                approval = self._approved
+                selected = {item.key for item in approval}
+                available = self._available(selected)
                 exits = []
-                for approved in self._approved:
+                for approved in approval:
                     grant, item = available[approved.key]
                     if grant != approved:
                         raise VpnError('approval_expired')
@@ -161,9 +175,11 @@ class PersonalPool:
                         user, password = resolved.auth if item['auth'] else (None, None)
                         exits.append(from_personal(personal.Entry(endpoint, user, password),
                                                    source=Source.OWNER_APPROVED))
-                # A password-store prompt may outlast the remaining freshness.
-                now = self._clock()
-                if any(not 0 <= now - item['checked_at'] < MAX_AGE for _, item in available.values()):
+                # An external password prompt can outlast the approval, a
+                # vault session, or the selected account. Recheck the whole
+                # group before releasing even the first credential.
+                current = self._available(selected)
+                if self._approved is not approval or any(current[g.key][0] != g for g in approval):
                     raise VpnError('approval_expired')
                 if len({item.id for item in exits}) != len(exits):
                     raise VpnError('approval_expired')
@@ -173,6 +189,25 @@ class PersonalPool:
                 # the same endpoint or return the already resolved prefix.
                 self._approved = ()
                 raise VpnError('approval_expired') from None
+
+    def resolve_grant(self, store, token: str) -> list[Exit]:
+        """Resolve exactly one device request, isolated from manual approvals."""
+        request = PersonalPool(self._desk, clock=self._clock)
+        with self._desk.lock:
+            try:
+                grant = store.authorize(token, available=request.candidates())
+                rows = grant.rows()
+                request.approve(rows, confirm=True)
+                exits = request.resolve()
+                # Another process can revoke a token while a vault prompt is
+                # open. Check the same grant without charging a second use.
+                if not store._still_active(grant):
+                    raise VpnError('denied')
+                return exits
+            except Exception:
+                raise VpnError('denied') from None
+            finally:
+                request.revoke()
 
     def revoke(self) -> None:
         with self._desk.lock:
