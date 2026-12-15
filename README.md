@@ -199,6 +199,16 @@ so a proxy has to be both reliable _for every service_ and fast to rank high.
 
 `proxy-workbench <command>` (pipx or the `.exe`), `./run.sh <command>` in a source folder on macOS/Linux, or `.venv\Scripts\python proxytool.py <command>` in a source folder on Windows. Messages follow your system language (English or Russian); set `PROXY_WORKBENCH_LANG=en` or `ru` to choose. `--help` lists every option with examples.
 
+**Check your own list once without writing a database.** Use a UTF-8 file with one proxy per line and your service targets in `service.json`.
+
+```sh
+./run.sh test --input my-list.txt --config service.json --workers 8 --max-per-host 2 --deadline 30 --json
+```
+
+You can combine addresses and multiple `--input` files. The checker measures each distinct address once, keeps first-seen order and leaves the published list untouched. Use `--allow-private-endpoints` for your own hostnames or non-public IPs. Credentials in URLs are rejected. Set `--max-requests` and `--run-max-bytes` to bound the entire run. For early stopping, use `--want` with `--count-what endpoint` or `ip`. Confirmed exit addresses require `scan` with a judge.
+
+JSON marks each item as `passed`, `failed` or `pending` and includes per-service outcomes under `items[].targets` in configuration order. Exit code 0 means every valid address passed or the requested goal was met. Exit code 1 means a failed or incomplete check, and 2 means invalid input.
+
 ```sh
 # Collect from all sources and check every candidate against example.com
 ./run.sh run

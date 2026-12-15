@@ -1,0 +1,162 @@
+"""Public CLI test command, explicit synthetic addresses and no live sockets."""
+import asyncio
+from contextlib import redirect_stderr, redirect_stdout
+import io
+import json
+import os
+from pathlib import Path
+import socket
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import httpx
+
+from proxy_workbench import proxytool as p
+
+
+ADDRESSES = [f'http://192.0.2.{i}:8080' for i in range(1, 7)]
+TARGETS = ['https://one.invalid/check', 'https://two.invalid/check']
+
+
+class CountedBody(httpx.AsyncByteStream):
+    """Expose the bytes actually consumed, including reads stopped mid-body."""
+
+    def __init__(self, received):
+        self.received = received
+
+    async def __aiter__(self):
+        for chunk in (b'o', b'k'):
+            self.received.extend(chunk)
+            yield chunk
+
+
+class DirectCheckLimits(unittest.TestCase):
+    def setUp(self):
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.addCleanup(os.umask, os.umask(0o077))
+        self.enterContext(patch.object(p, 'normalize', p.normalize_custom))
+        self.enterContext(patch.object(p, 'proxy_client', self.client))
+        for owner, name in ((socket.socket, 'connect'), (socket.socket, 'connect_ex'), (socket, 'getaddrinfo')):
+            guard = self.enterContext(patch.object(owner, name, side_effect=AssertionError('unexpected network')))
+            self.addCleanup(guard.assert_not_called)
+        self.calls = []
+        self.finished = []
+        self.cancelled = []
+        self.received = bytearray()
+        self.active = self.peak = 0
+
+    def client(self, proxy, config):
+        async def handler(request):
+            self.calls.append((proxy, str(request.url)))
+            self.active += 1
+            self.peak = max(self.peak, self.active)
+            try:
+                status = await self.reply(proxy)
+                self.finished.append(proxy)
+                return httpx.Response(status, headers={'Content-Length': '2'}, stream=CountedBody(self.received))
+            except asyncio.CancelledError:
+                self.cancelled.append(proxy)
+                raise
+            finally:
+                self.active -= 1
+        return httpx.AsyncClient(transport=httpx.MockTransport(handler), trust_env=False)
+
+    async def reply(self, proxy):
+        await asyncio.sleep(.01)  # let the other admitted requests enter the transport
+        return 200
+
+    def check_cli(self, proxies, *options, workers=4, attempts=1, targets=None):
+        data = self.home / 'data'
+        args = ['test', *proxies, '--data', str(data), '--rate', '0',
+                '--workers', str(workers), '--attempts', str(attempts), *options]
+        if targets:
+            path = self.home / 'targets.json'
+            path.write_text(json.dumps({'targets': [{'url': url} for url in targets]}), encoding='utf-8')
+            args.extend(['--config', str(path)])
+        else:
+            args.extend(['--url', TARGETS[0]])
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = p.main(args)
+        self.assertEqual(self.active, 0)
+        self.assertFalse((data / 'proxies.sqlite3').exists())
+        self.output = out.getvalue() + err.getvalue()
+        self.verdicts = [line.split()[:2] for line in out.getvalue().splitlines()
+                         if line.startswith(('OK ', 'FAIL '))]
+        return code
+
+    def test_worker_limit_bounds_actual_overlap_between_addresses(self):
+        code = self.check_cli(ADDRESSES, workers=2)
+        self.assertEqual(self.peak, 2)
+        self.assertCountEqual([proxy for proxy, url in self.calls], ADDRESSES)
+        self.assertEqual(code, 0, self.output)
+
+    def test_multiple_ports_share_one_host_limit(self):
+        ports = [f'http://198.51.100.1:{port}' for port in range(8080, 8085)]
+        code = self.check_cli(ports, '--max-per-host', '2', workers=5)
+        self.assertEqual(self.peak, 2)
+        self.assertCountEqual([proxy for proxy, url in self.calls], ports)
+        self.assertEqual(code, 0, self.output)
+
+    def test_single_address_can_use_two_slots_for_independent_targets(self):
+        code = self.check_cli(ADDRESSES[:1], '--max-per-host', '2', '--no-fail-fast', targets=TARGETS)
+        self.assertEqual(self.peak, 2)
+        self.assertCountEqual(self.calls, [(ADDRESSES[0], url) for url in TARGETS])
+        self.assertEqual(code, 0, self.output)
+
+    def test_request_limit_is_shared_between_concurrent_addresses(self):
+        code = self.check_cli(ADDRESSES, '--max-requests', '2')
+        self.assertEqual(len(self.calls), 2)
+        self.assertCountEqual([proxy for status, proxy in self.verdicts if status == 'OK'], self.finished)
+        self.assertEqual(code, 1, self.output)
+
+    def test_one_success_before_request_limit_is_not_a_completed_check(self):
+        code = self.check_cli(ADDRESSES[:1], '--max-requests', '1', '--no-fail-fast', attempts=2)
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(self.finished, ADDRESSES[:1])
+        self.assertNotIn(['OK', ADDRESSES[0]], self.verdicts, self.output)
+        self.assertEqual(code, 1, self.output)
+
+    def test_run_byte_limit_stops_inside_the_second_body(self):
+        code = self.check_cli(ADDRESSES[:1], '--run-max-bytes', '3', '--no-fail-fast', attempts=3)
+        self.assertEqual(self.received, b'oko')
+        self.assertEqual(len(self.calls), 2)
+        self.assertNotIn(['OK', ADDRESSES[0]], self.verdicts, self.output)
+        self.assertEqual(code, 1, self.output)
+
+    def test_concurrent_addresses_share_one_byte_budget(self):
+        code = self.check_cli(ADDRESSES, '--max-bytes', '2', '--run-max-bytes', '5')
+        self.assertGreater(self.peak, 1)
+        self.assertEqual(len(self.received), 5)
+        self.assertEqual(len(self.calls), 3)
+        self.assertEqual(sum(status == 'OK' for status, proxy in self.verdicts), 2, self.output)
+        self.assertEqual(code, 1, self.output)
+
+    def test_deadline_cancels_running_requests_without_any_success(self):
+        async def delayed(proxy):
+            await asyncio.sleep(.5)
+            return 200
+
+        self.reply = delayed
+        code = self.check_cli(ADDRESSES[:2], '--deadline', '0.1', workers=2)
+        self.assertCountEqual(self.cancelled, ADDRESSES[:2])
+        self.assertFalse(self.finished)
+        self.assertFalse(any(status == 'OK' for status, proxy in self.verdicts), self.output)
+        self.assertEqual(code, 1, self.output)
+
+    def test_output_retains_input_order_when_second_address_finishes_first(self):
+        second = asyncio.Event()
+
+        async def reverse(proxy):
+            if proxy == ADDRESSES[0]:
+                await asyncio.wait_for(second.wait(), timeout=1)
+                return 200
+            second.set()
+            return 503
+
+        self.reply = reverse
+        code = self.check_cli(ADDRESSES[:2], workers=2)
+        self.assertEqual(self.finished, ADDRESSES[:2][::-1])
+        self.assertEqual(self.verdicts, [['OK', ADDRESSES[0]], ['FAIL', ADDRESSES[1]]], self.output)
+        self.assertEqual(code, 1, self.output)

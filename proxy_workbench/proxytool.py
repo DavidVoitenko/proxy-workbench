@@ -1991,20 +1991,46 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             flush_local()
         return 'accepted'
 
+    known_members = set()
+
+    def prefetch_members(rows, index, *, replay=False):
+        # A long known prefix can precede a one-item refill. Look ahead only
+        # within the current write transaction, without accepting any rows.
+        if len(pending) + len(rows) - index <= max_items - collection_budget['items']:
+            return
+        known_members.clear()
+        batch = rows[index:index + LOCAL_ITEM_WINDOW]
+        ids = [row[0] if replay else schema.endpoint_id(row) for row in batch]
+        if not db.in_transaction:
+            db.execute('BEGIN')
+        size = max(1, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 1)
+        for start in range(0, len(ids), size):
+            chunk = ids[start:start + size]
+            marks = ','.join('?' * len(chunk))
+            known_members.update(row[0] for row in db.execute(
+                f'SELECT endpoint_id FROM membership WHERE collection_id=? AND endpoint_id IN ({marks})',
+                (collection_id, *chunk)))
+
     def queue_candidate(proxy, country=None, source=None, seen=None):
         nonlocal pending_writes
-        if max_items is not None and collection_budget['items'] >= max_items:
-            member = db.execute('SELECT 1 FROM membership WHERE collection_id=? AND endpoint_id=?',
-                                (collection_id, schema.endpoint_id(proxy))).fetchone()
-            if member is None:
+        endpoint = schema.endpoint_id(proxy)
+        # Until the batch could fill the remaining slots, every row fits
+        # even if all of them are new. Beyond that point only known members
+        # can join it without first settling the actual cost of its prefix.
+        if (max_items is not None and len(pending) >= max_items - collection_budget['items']
+                and endpoint not in known_members):
+            flush()
+            # The prefix itself may have added this address.
+            if collection_budget['items'] >= max_items and not db.execute(
+                    'SELECT 1 FROM membership WHERE collection_id=? AND endpoint_id=?',
+                    (collection_id, endpoint)).fetchone():
                 _collection_budget_error(collection_budget, 'SOURCE_ITEM_BUDGET')
         if not (isinstance(country, str) and geoip.COUNTRY_CODE.fullmatch(country.upper())):
             country = None
-        pending.append((proxy, schema.endpoint_id(proxy), country and country.upper(), source,
+        pending.append((proxy, endpoint, country and country.upper(), source,
                         seen if source else None))
         pending_writes += 1
-        # An item budget is decided per address, so it is written at once.
-        if max_items is not None or len(pending) >= COLLECT_WRITE_BATCH:
+        if len(pending) >= COLLECT_WRITE_BATCH:
             flush()
         if pending_writes >= COLLECT_WRITE_BATCH:
             commit()
@@ -2058,8 +2084,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         rows, pending = pending, []
         ids = list(dict.fromkeys(row[1] for row in rows))
         existing = set()
-        for start in range(0, len(ids), 500):
-            chunk = ids[start:start + 500]
+        size = 500 if max_items is None else min(500, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER))
+        for start in range(0, len(ids), size):
+            chunk = ids[start:start + size]
             existing.update(row[0] for row in db.execute(
                 f'SELECT id FROM endpoints WHERE id IN ({",".join("?" * len(chunk))})', chunk))
         for _proxy, endpoint, _country, source, seen in rows:
@@ -2067,6 +2094,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 existing.add(endpoint)
                 if seen is not None:
                     seen['new'] = seen.get('new', 0) + 1
+        # Keep capped observations in arrival order even when writes are sorted.
+        stamps = {endpoint: clock() for endpoint in ids} if max_items is not None else {}
         # Key order keeps the B-tree writes local; the conflict rules do not
         # depend on the order within one batch.
         rows.sort(key=lambda row: row[1])
@@ -2074,7 +2103,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         # per batch keeps the write lock short for other GUI writers.
         if not db.in_transaction:
             db.execute('BEGIN')
-        stamp = clock()
+        stamp = clock() if max_items is None else None
         # One endpoint entity per canonical address; the collection membership
         # is the scope, and the legacy ``candidates`` row keeps the old readers
         # working.
@@ -2093,7 +2122,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         before_membership = db.total_changes
         # ``db.add_member``, set-based.
         db.executemany('INSERT OR IGNORE INTO membership(collection_id, endpoint_id, added_at, origin)'
-                       ' VALUES (?,?,?,?)', [(collection_id, endpoint, stamp, origin)
+                       ' VALUES (?,?,?,?)', [(collection_id, endpoint, stamps.get(endpoint, stamp), origin)
                                              for _proxy, endpoint, *_ in rows])
         collection_budget['items'] += db.total_changes - before_membership
         sourced = [row for row in rows if row[3]]
@@ -2101,20 +2130,21 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             # How many lists offer an address: rare ones are less crowded and tend to live longer.
             db.executemany('INSERT OR IGNORE INTO candidate_seen(proxy, source, endpoint_id) VALUES (?, ?, ?)',
                            [(proxy, source, endpoint) for proxy, endpoint, _country, source, _seen in sourced])
+
+            def source_links(replay):
+                for _proxy, endpoint, _country, source, seen in sourced:
+                    if bool((seen or {}).get('replay')) == replay:
+                        observed = stamps.get(endpoint, stamp)
+                        yield collection_id, endpoint, source, origin, observed, observed
+
             db.executemany('INSERT OR REPLACE INTO membership_source(collection_id, endpoint_id, source_id,'
                            ' origin, added_at, last_seen_at) VALUES (?,?,?,?,?,?)'
                            ' ON CONFLICT(collection_id, endpoint_id, source_id) DO UPDATE SET'
-                           ' last_seen_at=excluded.last_seen_at',
-                           [(collection_id, endpoint, source, origin, stamp, stamp)
-                            for _proxy, endpoint, _country, source, seen in sourced
-                            if not (seen or {}).get('replay')])
+                           ' last_seen_at=excluded.last_seen_at', source_links(False))
             # A replayed generation (a 304) restores what is missing and leaves
             # the rest as it was: nothing was seen again, so nothing is dated.
             db.executemany('INSERT OR IGNORE INTO membership_source(collection_id, endpoint_id, source_id,'
-                           ' origin, added_at, last_seen_at) VALUES (?,?,?,?,?,?)',
-                           [(collection_id, endpoint, source, origin, stamp, stamp)
-                            for _proxy, endpoint, _country, source, seen in sourced
-                            if (seen or {}).get('replay')])
+                           ' origin, added_at, last_seen_at) VALUES (?,?,?,?,?,?)', source_links(True))
         # ``record_candidate_meta``, set-based.
         if meta_has_source:
             db.executemany('''INSERT INTO candidate_meta(proxy, country, source) VALUES (?, ?, ?)
@@ -2133,6 +2163,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         close_local()
         flush()
         db.commit()
+        known_members.clear()
         pending_writes = 0
 
 
@@ -2289,7 +2320,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     if not rows:
                         return
                     after = rows[-1][0]
-                    for _endpoint, canonical in rows:
+                    for index, (_endpoint, canonical) in enumerate(rows):
+                        if max_items is not None and index % LOCAL_ITEM_WINDOW == 0:
+                            prefetch_members(rows, index, replay=True)
                         add(canonical, source=key, seen=replay)
 
             def attempt_checkpoint():
@@ -2321,6 +2354,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 index = 0
                 try:
                     for index, proxy in enumerate(staged):
+                        if max_items is not None and index % LOCAL_ITEM_WINDOW == 0:
+                            prefetch_members(staged, index)
                         queue_candidate(proxy, seen['staged_country'].get(proxy), key, seen)
                 except SourceFetchError:
                     # An item budget may stop publication halfway through.
@@ -3602,6 +3637,12 @@ async def request_once(proxy, target, config, rate):
                         return result
                     try:
                         body = await _read_probe_body(response, usage)
+                    except ValueError as exc:
+                        if str(exc) == 'BODY_TOO_LARGE' and usage['max_bytes'] < cap:
+                            # The run cut the response short. This does not
+                            # establish that the target's size rule failed.
+                            result['budget_limited'] = True
+                        raise
                     finally:
                         result['bytes'] = usage['bytes']
                     if profile is not None:
@@ -3862,6 +3903,8 @@ async def check_proxy(proxy, config, rate, own_ips=None):
                 async with budget.target_slots(end - index, config['max_bytes']) as width:
                     batch = await _check_target_batch(proxy, config, rate, index, width)
             for sample in batch:
+                if sample.get('budget_limited'):
+                    raise chain.BudgetExhausted(chain.E_LIMIT_BUDGET, 'Response cut short by the byte budget.')
                 samples.append(dict(sample, target=index, attempt=attempt + 1))
                 failures[index] += not sample['ok']
                 if limit is not None and failures[index] > limit:
@@ -4229,6 +4272,19 @@ def scan_ram_budget(workers, ram_per_inflight):
     """
     wanted = max(DEFAULT_MAX_RAM_BYTES, ram_per_inflight * max(1, int(workers)))
     return min(wanted, max(MAX_SCAN_RAM_BYTES, ram_per_inflight))
+
+
+def _check_budgets(config, workers, *, source_bytes, max_requests, max_bytes, deadline_s,
+                   max_stored_results=4096):
+    """Direct tests and database scans share one set of resource limits."""
+    from . import pipeline as chain
+    ram = max(int(config.get('max_bytes') or 0), DEFAULT_RAM_PER_INFLIGHT)
+    return chain.Budgets(
+        max_inflight=max(1, int(workers)), max_open_fds=open_fd_budget(workers),
+        fds_per_request=FDS_PER_REQUEST, max_ram_bytes=scan_ram_budget(workers, ram),
+        ram_per_inflight_bytes=ram, max_queue_items=max(2 * max(1, int(workers)), 64),
+        max_results_pending=64, max_stored_results=max_stored_results, max_source_bytes=source_bytes,
+        max_requests=max_requests, max_bytes=max_bytes, deadline_s=deadline_s)
 
 
 def _number(value):
@@ -4854,19 +4910,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
     # and moves that number with the observed success rate.  ``--max-requests``
     # and ``--run-max-bytes`` are the totals a stage is charged against, and the
     # probes reserve every request and its body allowance before I/O.
-    ram_per_inflight = max(int(config.get('max_bytes') or 0), DEFAULT_RAM_PER_INFLIGHT)
-    budgets = chain.Budgets(
-        max_inflight=max(1, int(workers)),
-        max_open_fds=open_fd_budget(workers),
-        fds_per_request=FDS_PER_REQUEST,
-        max_ram_bytes=scan_ram_budget(workers, ram_per_inflight),
-        ram_per_inflight_bytes=ram_per_inflight,
-        max_queue_items=max(2 * max(1, int(workers)), 64),
-        max_results_pending=64,
-        # The source is the scope itself, so the byte cap follows the scope
-        # instead of a constant that a large collection would silently overrun.
-        max_source_bytes=(total + 16) * 80,
-        max_requests=max_requests, max_bytes=max_bytes, deadline_s=deadline_s)
+    budgets = _check_budgets(config, workers, source_bytes=(total + 16) * 80,
+                             max_requests=max_requests, max_bytes=max_bytes, deadline_s=deadline_s)
     # One target: the expensive stage's.  The judge is somebody else's service
     # and the bandwidth test reads a body, so the share it may take is bounded
     # separately from the run's own total.
@@ -6974,7 +7019,7 @@ def parser():
     p.add_argument('items', nargs='*', metavar='PROXY',
                    help=tr('test: прокси для проверки, например socks5://1.2.3.4:1080', 'test: proxies to check, e.g. socks5://1.2.3.4:1080'))
     p.add_argument('--format', choices=['txt', 'hostport', 'json'], default='txt',
-                   help=tr('get: формат вывода', 'get: output format'))
+                   help=tr('формат get, для test доступны txt и json', 'get format, test supports txt and json'))
     p.add_argument('--random', action='store_true', help=tr('get: в случайном порядке', 'get: in random order'))
     p.add_argument('--yes', action='store_true', help=tr('подтвердить удаление локальных результатов', 'confirm deleting local results'))
     p.add_argument('--progress-file', type=Path, help=argparse.SUPPRESS)
@@ -7212,9 +7257,9 @@ def parser():
     p.add_argument('--allow-partial', action='store_true',
                    help=tr('import: принять список, часть строк которого отклонена', 'import: accept a list where some rows were rejected'))
     p.add_argument('--allow-private-endpoints', action='store_true',
-                   help=tr('collect/import: ваш локальный список может называть имя хоста или непубличный адрес; '
+                   help=tr('collect/import/test: ваш локальный список может называть имя хоста или непубличный адрес; '
                         'удалённые источники остаются строго публичными, а логин и пароль в URL не принимаются никогда',
-                        'collect/import: your local list may name a hostname or a non-public address; remote '
+                           'collect/import/test: your local list may name a hostname or a non-public address; remote '
                         'sources stay public-only, and credentials in a URL are never accepted'))
     p.add_argument('--commit', action='store_true', help=tr('import: применить предпросмотр', 'import: commit the preview'))
     p.add_argument('--count-what', choices=['endpoint', 'ip', 'exit'], default='endpoint',
@@ -7453,35 +7498,159 @@ def print_proxies(args, countries):
     return 0
 
 
-def test_proxies(args):
-    """Check proxies given on the command line against the usual targets; nothing is stored."""
-    proxies = []
-    for value in args.items:
-        proxy = normalize(value)
-        if not proxy:
-            print(tr(f'Пропущено: {value} (нужен публичный IP и порт)', f'Skipped: {value} (a public IP and port are needed)'),
-                  file=sys.stderr)
-            continue
-        proxies.append(proxy)
-    if not proxies:
-        print(tr('Укажите прокси, например: test socks5://203.0.113.7:1080', 'Give proxies, e.g.: test socks5://203.0.113.7:1080'),
-              file=sys.stderr)
-        return 2
-    config = target_config(args)
+def _direct_inputs(args):
+    """Read only explicitly named inputs. Never echo a rejected line."""
+    yield from args.items
+    for filename in args.input:
+        size = count = 0
+        with Path(filename).open('rb') as stream:
+            while raw := stream.readline(args.source_max_line_bytes + 1):
+                size += len(raw)
+                if size > args.source_max_bytes or len(raw) > args.source_max_line_bytes:
+                    raise ValueError('input size')
+                value = raw.decode('utf-8-sig' if size == len(raw) else 'utf-8').strip()
+                if not value or value.startswith('#'):
+                    continue
+                count += 1
+                if count > args.source_max_candidates:
+                    raise ValueError('input count')
+                yield INLINE_COMMENT.split(value, 1)[0].strip()
 
-    async def run():
-        rate = Rate(args.rate)
-        return await asyncio.gather(*(check_proxy(proxy, config, rate) for proxy in proxies))
-    passed = 0
-    for row in asyncio.run(run()):
-        ok = result_allowed(row, args.min_success)
-        passed += ok
-        latency = f"{row['latency_ms']:.0f} ms" if row.get('latency_ms') is not None else '—'
-        errors = sorted({sample['error'] for sample in row['samples'] if sample.get('error')})
-        speed = f"; {row['speed']['mbps']} Mbit/s" if (row.get('speed') or {}).get('mbps') else ''
-        print(f"{'OK  ' if ok else 'FAIL'} {row['proxy']}  {row['successes']}/{row['requests']}  {latency}{speed}"
-              + (f"  {', '.join(errors)}" if errors else ''))
-    return 0 if passed == len(proxies) else 1
+
+def _direct_result(proxy, row, args):
+    """Keep only measurement fields. Target URLs, headers and response bodies stay private."""
+    ok = result_allowed(row, args.min_success)
+    errors = {sample['error'] for sample in row.get('samples', ()) if sample.get('error')}
+    if ok and not matches_selection(row, max_latency=args.max_latency or None):
+        ok = False
+        errors.add('E_STATE_LATENCY')
+    targets = []
+    for index, target in enumerate(row.get('probe_targets', ())):
+        fields = {name: target.get(name) for name in (
+            'ok', 'code', 'stage', 'status', 'attempts', 'successes', 'reliability', 'skipped', 'bytes', 'total_ms')}
+        targets.append(dict(index=index, **fields))
+    return dict(proxy=proxy, state='passed' if ok else 'failed', ok=ok,
+                successes=row.get('successes', 0), requests=measurement_requests(row),
+                bytes=measurement_bytes(row), latency_ms=row.get('latency_ms'),
+                jitter_ms=row.get('jitter_ms'), min_target_reliability=row.get('min_target_reliability'),
+                mbps=(row.get('speed') or {}).get('mbps'), aborted=bool(row.get('aborted')),
+                errors=sorted(errors), targets=targets)
+
+
+async def _direct_checks(proxies, config, args):
+    """Use the scan pipeline without opening a database or creating jobs."""
+    from . import pipeline as chain
+    workers = fit_workers(min(args.workers, len(proxies) * min(args.max_per_host, len(config['targets']))))
+    rate = Rate(args.rate)
+    results = {}
+    interrupted = {}
+
+    async def source():
+        for start in range(0, len(proxies), CANDIDATE_PAGE):
+            yield ('\n'.join(proxies[start:start + CANDIDATE_PAGE]) + '\n').encode('utf-8')
+
+    async def measure(item, *, stage, limit):
+        with limit.budget:
+            row = await check_proxy(item.endpoint, config, rate)
+            limit.budget.check()
+        report = _direct_result(item.endpoint, row, args)
+        results[item.endpoint] = report
+        return chain.StageOutcome(stage, report['ok'], requests=report['requests'], bytes=report['bytes'],
+                                  latency_ms=report['latency_ms'], exit_ip=exit_address_of(row) or None,
+                                  failed_stage=None if report['ok'] else 'target')
+
+    def observe(result):
+        if result.endpoint not in results:
+            interrupted[result.endpoint] = result.reason_code or 'INCOMPLETE'
+
+    budgets = _check_budgets(config, workers, source_bytes=sum(len(p.encode('utf-8')) + 1 for p in proxies),
+                             max_requests=args.max_requests or None, max_bytes=args.run_max_bytes or None,
+                             deadline_s=args.deadline or None, max_stored_results=1)
+    plan = chain.PipelineConfig(
+        sources=(chain.SourceSpec(source_id='direct', fetch=source),),
+        budgets=budgets, limits=chain.Limits(max_per_host=args.max_per_host,
+                                            min_host_interval_s=args.min_host_interval),
+        find=chain.FindPolicy(n=args.want, what=args.count_what),
+        runners=chain.Runners(basic=measure), normalize=_already_canonical,
+        run_cheap=False, run_expensive=False, on_result=observe)
+    concurrency = EndpointConcurrency(minimum=1, maximum=budgets.worker_ceiling(),
+                                      target_success=0.8, window=16, increase=2, decrease_factor=0.5)
+    run = await chain.Pipeline(plan, concurrency=concurrency).run()
+    items = []
+    for proxy in proxies:
+        if proxy in results:
+            items.append(results[proxy])
+        else:
+            reason = interrupted.get(proxy) or (run.reason if run.reason != 'items_exhausted' else 'INCOMPLETE')
+            items.append(dict(proxy=proxy, state='pending', ok=None, errors=[reason]))
+    passed = sum(row['ok'] for row in results.values())
+    checked = len(results)
+    reason = run.reason
+    if args.want and not run.find.satisfied and reason == 'items_exhausted':
+        reason = 'want_short_' + args.count_what
+    return dict(state=run.state, stop_reason=reason, unique=len(proxies), checked=checked,
+                passed=passed, failed=checked - passed, pending=len(proxies) - checked,
+                requests=run.counters.requests, bytes=run.counters.bytes,
+                peak_inflight=run.metrics.peak_inflight, found=run.find.met if args.want else passed,
+                requested=args.want, goal_met=run.find.satisfied if args.want else None,
+                count_what=args.count_what if args.want else 'endpoint', items=items)
+
+
+def test_proxies(args):
+    """Check user-supplied addresses, preserving first-seen order and storing nothing."""
+    from . import pipeline as chain
+    json_output = args.json or args.format == 'json'
+
+    def invalid(code, ru, en):
+        if json_output:
+            print(json.dumps(dict(state='error', error=code, items=[])))
+        print(tr(ru, en), file=sys.stderr)
+        return 2
+
+    addresses = {}
+    bad = duplicates = 0
+    normalizer = normalize_custom if args.allow_private_endpoints else normalize
+    try:
+        for value in _direct_inputs(args):
+            proxy = normalizer(value)
+            if not proxy:
+                bad += 1
+            elif proxy in addresses:
+                duplicates += 1
+            else:
+                addresses[proxy] = None
+    except (OSError, ValueError):
+        return invalid('INVALID_INPUT', 'Проверьте файл адресов, кодировку UTF-8 и лимиты.',
+                       'Check the address list file, UTF-8 encoding and size limits.')
+    if bad:
+        print(tr(f'Пропущено недопустимых адресов: {bad}', f'Invalid addresses skipped: {bad}'), file=sys.stderr)
+    if not addresses:
+        return invalid('NO_VALID_ADDRESSES', 'Укажите адреса прокси или файл через --input.',
+                       'Supply proxy addresses or a list with --input.')
+    if args.want and args.count_what == 'exit':
+        return invalid('JUDGE_REQUIRED', 'Для подтверждения выходных IP используйте scan с --judge-url.',
+                       'Use scan with --judge-url to confirm exit IPs.')
+    try:
+        config = target_config(args)
+        result = asyncio.run(_direct_checks(list(addresses), config, args))
+    except (ValueError, OSError, chain.ValidationError):
+        return invalid('INVALID_CHECK', 'Проверьте конфигурацию и параметры проверки.',
+                       'Check the target configuration and measurement options.')
+    result.update(invalid=bad, duplicates=duplicates)
+    if json_output:
+        print(json.dumps(result, ensure_ascii=False))
+    else:
+        for row in result['items']:
+            if row['state'] == 'pending':
+                print(f"PENDING {row['proxy']}  {row['errors'][0]}")
+                continue
+            latency = f"{row['latency_ms']:.0f} ms" if row['latency_ms'] is not None else '—'
+            speed = f"; {row['mbps']} Mbit/s" if row['mbps'] else ''
+            errors = ', '.join(row['errors'])
+            print(f"{'OK  ' if row['ok'] else 'FAIL'} {row['proxy']}  {row['successes']}/{row['requests']}  "
+                  f"{latency}{speed}" + (f"  {errors}" if errors else ''))
+    success = result['goal_met'] if args.want else result['passed'] == result['unique']
+    return 0 if success else 1
 
 
 #: Commands that talk to the modules through :class:`Workbench` instead of
@@ -9076,6 +9245,8 @@ def main(argv=None):
             allowed_proxies = read_selection_file(args.selection_file)
         except ValueError as exc:
             p.error(str(exc))
+    if args.command == 'test':
+        return test_proxies(args)
     os.umask(0o077)
     args.data.mkdir(parents=True, exist_ok=True)
     if args.command == 'serve':
@@ -9084,8 +9255,6 @@ def main(argv=None):
         return run_gateway(args, countries)
     if args.command == 'get':
         return print_proxies(args, countries)
-    if args.command == 'test':
-        return test_proxies(args)
     if args.command == 'bench':
         return bench_chain(args)
     denylist_path = args.denylist_file or args.data / 'denylist.txt'
