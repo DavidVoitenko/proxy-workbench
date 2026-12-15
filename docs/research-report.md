@@ -108,6 +108,30 @@ The **Month over month** section of `report.html` uses only released rows and re
 
 Repeated checks of the same hosts are correlated, so the report gives no confidence interval or significance test. Profiles, targets and how often checks ran can change between months. The cutoff always falls on a month boundary and checks that finished on or after it are excluded, so the last month is complete. The earliest month may still cover only part of the month if history began mid-month. Treat a change as a description of two released samples, not as a trend in availability.
 
+## Verify an existing report
+
+Use the closed snapshot and the same cutoff and options you used for the export. For the private CSV example above, run
+
+```sh
+python -m proxy_workbench research-report --verify \
+  --db ./proxies.sqlite3 \
+  --before 2026-01-01 \
+  --output ./research-private \
+  --measurements
+```
+
+The equivalent module command starts with `python -m proxy_workbench.research_report --verify`. Include `--sqlite` if you originally requested it. Omit both optional flags for a report with just the three standard files. In verification mode, `--output` identifies the existing report directory. Keep other files outside it, including hidden files and the input database.
+
+Verification checks the exact set of filenames and recomputes all expected files using the export rules above. The tool reads only the expected regular files and compares their bytes in blocks of up to 64 KiB. It never runs the saved HTML, opens the supplied dataset as a database or executes a command from the saved methodology. The original report stays untouched. Allow temporary disk space for a recomputed measurement CSV when using `--measurements`.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | All expected files match byte for byte. |
+| 1 | The set of files or their contents differ. Check the original cutoff, flags, snapshot and software versions. Keep the original and make any new export in a different directory. |
+| 2 | Verification could not complete. Check the command, permissions, input database and report directory. Links, special files and changes during the read can prevent verification. |
+
+Messages omit file contents, paths, record numbers and measurements. Even a single edited byte or deleted CSV line can cause a mismatch. A match establishes only that these outputs can be reproduced. It cannot authenticate the snapshot or prove that the underlying history is identical. For example, removing a check hidden by aggregate suppression can leave an aggregate report unchanged. Use `--measurements` at export and verification time to check the individual rows as well.
+
 ## Reproduce the result
 
 Keep the input backup private. Use the same backup, UTC cutoff, Workbench release and Python version with a new output directory. Aggregate rows are ordered by month then protocol. Files contain no generation timestamp, random identifiers or paths. `dataset.sqlite` is byte-identical between runs with the same SQLite library. The command reads a closed SQLite snapshot in read-only immutable mode, checks its metadata again before writing and runs no migrations.
