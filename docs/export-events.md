@@ -33,13 +33,38 @@ Use the body’s `exported` count in an n8n condition, for example to flag a pub
 ## Delivery rules
 
 - The command follows `exports/current.json` and verifies the matching generation’s status, file sizes and checksums. It ignores loose files, diagnostic pointers and selections. Completed sweeps, including empty results, and runs that reached their goal qualify. Stopped or budget-limited runs are skipped. Invalid local state fails closed.
-- The active pointer is a snapshot, not an event queue. Intermediate publications can be missed while the watcher is stopped, polling or busy. There is no replay of archived generations.
+- A continuous `--send` watcher delivers retained publications in commit order, including ones that arrived between polls or while the receiver was unavailable. Equal publication timestamps are allowed. The first opt-in starts with the active publication. Preview and `--send --once` always inspect only the active publication.
 - One sender can hold `export-events.lock` per data directory. Each generation has a receipt in `export-events.sqlite3` after an attempt. It records a hash of the generation name, timestamps, attempt number, HTTP status (0 for a transport failure) and successful delivery time when applicable. Successful receipts apply across restarts and changes of destination. A success receipt is never overwritten.
 - The journal also keeps the **last confirmed summary**: the body of the newest delivery that got a 2xx. A failed or superseded later publication never replaces it, and it survives restarts.
-- One delivery cycle makes up to three attempts with one- and two-second delays after a dropped connection or 5xx. Socket operations time out after five seconds. A redirect, 429 or another non-retryable response ends the cycle immediately. A superseded generation is not retried.
+- One delivery cycle makes up to three attempts with one- and two-second delays after a dropped connection or 5xx. Socket operations time out after five seconds. A redirect, 429 or another non-retryable response ends the cycle immediately. A new publication does not reset the attempt limit for a retained predecessor.
 - After a failed cycle the journal stores a receiver backoff: 60 seconds, doubling to one hour. A 429 with `Retry-After` in seconds waits at least that long, at most one day. The watcher keeps running and resumes on its own when the delay ends. After a restart it honors the stored delay. A new publication during an outage waits for the same delay, so frequent publications cannot cause a burst of requests. A success clears the backoff.
 - `--send --once` is an explicit manual attempt. It ignores the stored delay but still records the result. For scheduled or supervised use run the watcher instead of repeated `--once`.
 - The receiver can accept a request before the sender records success. Every attempt for a generation, including after a restart, uses the same `Idempotency-Key` header. Deduplicate on it before triggering downstream actions. Exactly-once delivery is not guaranteed.
+
+## What the watcher can recover
+
+The exporter commits `recent_publications` in the same atomic replacement of
+`current.json` that activates a generation. Each entry contains a generation
+name and a SHA-256 digest of the event fields, eligibility fields and file
+manifest. A failed switch, staging directory or diagnostic publication cannot
+add an entry. Keep the export directory writable only by trusted publishers.
+The digests check consistency and do not authenticate a local writer.
+
+The window follows file retention, normally three publications including
+the current one, with a hard limit of 64. Republishing a generation in the
+window starts a new window. Older pointers without this field support only
+the active publication. The watcher checks the pointer and the generation
+again before retrying. It skips missing or damaged historical files and
+cancels pending deliveries when the pointer is withdrawn. It never searches
+directories to infer what was published.
+
+While running, the watcher keeps an undelivered predecessor for up to one
+hour from observation. It continues retrying the active publication under
+the receiver backoff. On restart it resumes from the most recent attempted
+generation in the window if the attempt was within the last hour. Without
+such a receipt it starts with the active publication. Older, pruned or
+withdrawn releases can be missed. The outcome log uses `superseded` for a
+pending release that is dropped.
 
 ## Delivery status and outcome log
 

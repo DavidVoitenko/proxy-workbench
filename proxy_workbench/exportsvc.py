@@ -82,6 +82,9 @@ GENERATION_PREFIX = '.generation-'
 GENERATION_PATTERN = re.compile(r'^\.generation-[A-Za-z0-9-]{8,}$')
 POINTER_NAME = 'current.json'
 DIAGNOSTIC_POINTER_NAME = 'diagnostic.json'
+# Ordered publication proofs share the atomic pointer switch. Independently
+# cap metadata even when an application requests longer file retention.
+_PUBLICATION_LIMIT = 64
 
 ARTIFACT_KINDS = ('published', 'selection', 'diagnostic')
 # F27: how a refresh of a bound feed is expected to interact with a
@@ -1914,6 +1917,49 @@ def _compatibility(facts, options: ExportOptions,
             'client_target_required': options.client_target is None and client.source == 'unconfigured'}
 
 
+def _publication_digest(status):
+    """Bind the event fields and every file checksum, without copying private metadata."""
+    return _digest({key: status.get(key) for key in (
+        'generation', 'kind', 'state', 'published_at', 'expires_at', 'schema_version', 'manifest',
+        'stop_reason', 'selection_requested', 'scope_candidates', 'checked', 'passed', 'exported')})
+
+
+def _publication_window(pointer):
+    """Oldest first. Older exporters commit only the current generation."""
+    if 'recent_publications' not in pointer:
+        return {}
+    entries = pointer['recent_publications']
+    if (pointer.get('kind') != 'published' or not isinstance(entries, list)
+            or not 1 <= len(entries) <= _PUBLICATION_LIMIT):
+        raise ValueError
+    result = {}
+    for pair in entries:
+        if (not isinstance(pair, list) or len(pair) != 2 or not valid_generation_name(pair[0])
+                or len(pair[0]) > 128 or pair[0] in result
+                or not isinstance(pair[1], str) or not _REPORT_CHECKSUM.fullmatch(pair[1])):
+            raise ValueError
+        result[pair[0]] = pair[1]
+    if entries[-1][0] != pointer.get('generation'):
+        raise ValueError
+    return result
+
+
+def _publication_entries(root, artifact):
+    try:
+        previous = _report_json(root / POINTER_NAME)
+        recent = _publication_window(previous) if isinstance(previous, dict) else {}
+    except (OSError, ValueError, RecursionError):
+        recent = {}
+    # Republish / rollback starts a new chain. Do not retain later releases.
+    if artifact.generation in recent:
+        recent.clear()
+    report = artifact.status.as_dict()
+    report['manifest'] = artifact.manifest
+    recent[artifact.generation] = _publication_digest(report)
+    keep = max(1, min(int(artifact.status.options.keep_generations), _PUBLICATION_LIMIT))
+    return list(recent.items())[-keep:]
+
+
 def publish(artifact: Artifact, directory: Any, *, confirm: bool = False,
             pointer_name: str = POINTER_NAME) -> Pointer:
     """Switch the active pointer.  The only act that changes the active pool.
@@ -1945,7 +1991,10 @@ def publish(artifact: Artifact, directory: Any, *, confirm: bool = False,
                       profile_id=artifact.status.scope.identity.profile_id,
                       profile_revision=artifact.status.scope.identity.profile_revision,
                       collection_id=artifact.status.scope.identity.collection_id)
-    _atomic_write(root / pointer_name, json.dumps(pointer.as_dict(), ensure_ascii=False, default=str) + '\n')
+    document = pointer.as_dict()
+    if pointer_name == POINTER_NAME and artifact.kind == 'published':
+        document['recent_publications'] = _publication_entries(root, artifact)
+    _atomic_write(root / pointer_name, json.dumps(document, ensure_ascii=False, default=str) + '\n')
     prune_generations(root, keep=artifact.status.options.keep_generations, current=artifact.generation)
     return pointer
 
