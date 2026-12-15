@@ -8109,9 +8109,10 @@ class WorkbenchError(RuntimeError):
 EPILOG_EN = """examples:
   run --want 20 --country DE,NL --protocol socks5   20 working German/Dutch SOCKS5 proxies, fast
   run --url https://example.org/health              check against your own service
+  run --check-as-collected --want 5 --confirm-passed   confirm five matches while collecting
   run --want 50 --watch 30                          find 50 and re-check them every 30 minutes
   get --protocol socks5 --country DE --top 5        print 5 working German SOCKS5 proxies
-  test socks5://203.0.113.7:1080 --url https://example.org/   check your own proxies
+  test --input my-list.txt --url https://example.org/   check your own proxies
   serve                                             API on http://127.0.0.1:8765
   gateway --protocol socks5 --country DE            rotating proxy on 127.0.0.1:8899 (HTTP and SOCKS5)
 
@@ -8119,9 +8120,10 @@ set PROXY_WORKBENCH_LANG=ru for Russian messages."""
 EPILOG_RU = """примеры:
   run --want 20 --country DE,NL --protocol socks5   быстро найти 20 рабочих SOCKS5 из Германии/Нидерландов
   run --url https://example.org/health              проверить на своём сервисе
+  run --check-as-collected --want 5 --confirm-passed   подтвердить пять адресов во время сбора
   run --want 50 --watch 30                          найти 50 и перепроверять их каждые 30 минут
   get --protocol socks5 --country DE --top 5        вывести 5 рабочих SOCKS5 из Германии
-  test socks5://203.0.113.7:1080 --url https://example.org/   проверить свои прокси
+  test --input my-list.txt --url https://example.org/   проверить свои прокси
   serve                                             API на http://127.0.0.1:8765
   gateway --protocol socks5 --country DE            ротирующий прокси на 127.0.0.1:8899 (HTTP и SOCKS5)
 
@@ -8155,7 +8157,7 @@ def parser():
                            'backup: database backups; geo: country database state; '
                            'clear-data: delete results'))
     p.add_argument('items', nargs='*', metavar='PROXY',
-                   help=tr('test: прокси для проверки, например socks5://1.2.3.4:1080', 'test: proxies to check, e.g. socks5://1.2.3.4:1080'))
+                   help=tr('test — адреса для проверки в формате схема://хост:порт', 'test — addresses to check in scheme://host:port format'))
     p.add_argument('--format', choices=['txt', 'hostport', 'json'], default='txt',
                    help=tr('формат get и test, hostport для test требует --passed-only',
                            'get and test format, use hostport with test --passed-only'))

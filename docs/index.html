@@ -4,22 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b121b">
-  <meta name="description" content="Proxy Workbench collects public HTTP and SOCKS proxies, checks them against your services, and turns verified results into exports, a rotating gateway, and a local API. Open source for macOS, Windows, Linux, and Docker.">
-  <title>Proxy Workbench — find and verify public proxies</title>
+  <meta name="description" content="Check HTTP and SOCKS proxies with Proxy Workbench 3.1.0. Test your URLs as lists load, confirm matches and stream results from the local API.">
+  <title>Proxy Workbench 3.1.0 — HTTP and SOCKS proxy checker</title>
   <link rel="canonical" href="https://davidvoitenko.github.io/proxy-workbench/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Proxy Workbench">
   <meta property="og:url" content="https://davidvoitenko.github.io/proxy-workbench/">
-  <meta property="og:title" content="Proxy Workbench — find and verify public proxies">
-  <meta property="og:description" content="Check public proxies against the services you choose. Inspect the results, then export, rotate, or use them through a local API.">
-  <meta property="og:image" content="https://davidvoitenko.github.io/proxy-workbench/assets/social-preview.png?v=3.0.3">
+  <meta property="og:title" content="Proxy Workbench 3.1.0 — HTTP and SOCKS proxy checker">
+  <meta property="og:description" content="Start checking proxies while lists load. Confirm matches against your own URLs, inspect each attempt and export the results.">
+  <meta property="og:image" content="https://davidvoitenko.github.io/proxy-workbench/assets/social-preview.png?v=3.1.0">
   <meta property="og:image:alt" content="Proxy Workbench desktop interface and public proxy workflow">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Proxy Workbench — find and verify public proxies">
-  <meta name="twitter:description" content="Collect, check, inspect, and use public proxies on your own machine.">
-  <meta name="twitter:image" content="https://davidvoitenko.github.io/proxy-workbench/assets/social-preview.png?v=3.0.3">
+  <meta name="twitter:title" content="Proxy Workbench 3.1.0 — HTTP and SOCKS proxy checker">
+  <meta name="twitter:description" content="Check HTTP and SOCKS proxies as lists load, confirm matches and follow results through the local API.">
+  <meta name="twitter:image" content="https://davidvoitenko.github.io/proxy-workbench/assets/social-preview.png?v=3.1.0">
   <meta name="twitter:image:alt" content="Proxy Workbench desktop interface and public proxy workflow">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c181e'/%3E%3Cpath d='M15 23 32 14l17 9-17 9-17-9Zm0 9 17 9 17-9M15 41l17 9 17-9' fill='none' stroke='%2339d9ae' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
   <style>
@@ -191,11 +191,11 @@
   <main id="main">
     <div class="shell">
       <section class="hero" aria-labelledby="hero-title">
-        <p class="eyebrow">Open source · Runs on your machine</p>
+        <p class="eyebrow">Version 3.1.0 · Open source · Runs locally</p>
         <h1 id="hero-title">Find public proxies.<br><span>Verify the ones you use.</span></h1>
-        <p class="hero-lead">Collect from supported public sources or bring your own list. Check each proxy against the services you choose, understand the result, then export or connect through a rotating gateway and local API.</p>
+        <p class="hero-lead">Choose public lists or import your own. Test each proxy against the services you use, review individual attempts and export the matches. You can also connect through a local rotating gateway.</p>
         <div class="actions">
-          <a class="button primary" href="https://github.com/DavidVoitenko/proxy-workbench/releases/latest">Download latest release <span aria-hidden="true">↗</span></a>
+          <a class="button primary" href="https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0">Download 3.1.0 <span aria-hidden="true">↗</span></a>
           <a class="button" href="demo.html">Try the offline demo <span aria-hidden="true">→</span></a>
           <a class="button" href="https://github.com/DavidVoitenko/proxy-workbench#-quick-start">Read the quick start <span aria-hidden="true">→</span></a>
         </div>
@@ -212,25 +212,25 @@
 
       <section class="section" id="workflow" aria-labelledby="workflow-title">
         <div class="section-heading">
-          <p class="section-kicker">A clear path to usable results</p>
-          <h2 id="workflow-title">From a public list to a proxy that passes your checks.</h2>
-          <p>You decide what a successful request means. Results keep the evidence behind each decision.</p>
+          <p class="section-kicker">Checking from the command line</p>
+          <h2 id="workflow-title">Check proxies while lists load.</h2>
+          <p>By default, the run command waits for all lists to finish loading. With --check-as-collected, it checks saved addresses in batches as new ones arrive.</p>
         </div>
         <div class="step-grid">
           <article class="card">
             <span class="step-number" aria-hidden="true">01</span>
             <h3>Choose the sources and targets</h3>
-            <p>Use the supported source feeds or import your own lists. Add service URLs and set allowed responses, required text, or a response hash.</p>
+            <p>Choose lists and services you have permission to test. In the project folder, edit service.example.json to set a target URL and the response you expect.</p>
           </article>
           <article class="card">
             <span class="step-number" aria-hidden="true">02</span>
-            <h3>Run real checks</h3>
-            <p>Make repeated requests through candidates, with a threshold for each target. Optional judge and denylist checks add anonymity and IP verdicts.</p>
+            <h3>Look for five matches</h3>
+            <p>./run.sh run --config service.example.json --check-as-collected --want 5 --cancel-on-goal</p>
           </article>
           <article class="card">
             <span class="step-number" aria-hidden="true">03</span>
-            <h3>Inspect and use the results</h3>
-            <p>See individual attempts, filter and rank the working set, then build files, client configs, a gateway pool, or a fresh local API snapshot.</p>
+            <h3>Stop when you reach the goal</h3>
+            <p>Once five proxies pass, this command stops the remaining downloads and checks. Review the saved results to see which attempts succeeded.</p>
           </article>
         </div>
       </section>
@@ -242,11 +242,11 @@
           <p>Eight tabs connect discovery, verification, delivery, and maintenance in the current desktop interface.</p>
         </div>
         <div class="workspace-grid">
-          <article class="card workspace-card"><span class="icon" aria-hidden="true">◎</span><h3>Scan</h3><p>Set service rules and check presets; start, stop, resume, or recheck while watching live progress.</p></article>
+          <article class="card workspace-card"><span class="icon" aria-hidden="true">◎</span><h3>Scan</h3><p>Choose service rules and a preset. Track progress, pause a check or resume from saved results.</p></article>
           <article class="card workspace-card"><span class="icon" aria-hidden="true">▥</span><h3>Results</h3><p>Separate fresh, expired, failed, and unknown results. Search, filter, inspect attempts, and build exports.</p></article>
           <article class="card workspace-card"><span class="icon" aria-hidden="true">↻</span><h3>Rotating Gateway</h3><p>Use one local HTTP or SOCKS5 endpoint for your verified proxies, with connection stats and client setup.</p></article>
           <article class="card workspace-card"><span class="icon" aria-hidden="true">▣</span><h3>Mobile &amp; Clients</h3><p>Copy or download sing-box and Clash configs, or connect Telegram through the gateway.</p></article>
-          <article class="card workspace-card"><span class="icon" aria-hidden="true">◇</span><h3>Sources</h3><p>Browse 150 catalog entries. Fresh installs select 106 supported feeds; you can add your own lists and manage their scope.</p></article>
+          <article class="card workspace-card"><span class="icon" aria-hidden="true">◇</span><h3>Sources</h3><p>Browse the source catalog and choose your feeds. New installations start with 106 supported lists.</p></article>
           <article class="card workspace-card"><span class="icon" aria-hidden="true">◷</span><h3>Pools &amp; Schedules</h3><p>Keep a chosen number of working proxies for a profile and schedule checks with time and budget limits.</p></article>
           <article class="card workspace-card"><span class="icon" aria-hidden="true">⚿</span><h3>API Keys</h3><p>Create scoped keys for the control API, with permissions, limits, rotation, and an audit trail.</p></article>
           <article class="card workspace-card"><span class="icon" aria-hidden="true">?</span><h3>How it works</h3><p>Follow the built-in guide, review diagnostics, and manage settings, backups, and local data.</p></article>
@@ -257,7 +257,7 @@
         <div class="section-heading">
           <p class="section-kicker">Inside the interface</p>
           <h2 id="screenshots-title">See the check. See the reason.</h2>
-          <p>Current screens show ranking, source selection, gateway setup, pools, keys, and the evidence behind each check. All examples use synthetic documentation data.</p>
+          <p>Explore ranking, source selection, gateway setup, pools and API keys. The screenshots use synthetic data.</p>
         </div>
         <div class="preview-grid">
           <figure><img src="assets/screenshots/results-dark.png" alt="Results screen with synthetic ranked proxies, status groups, filters, and export controls" width="1440" height="900" loading="lazy" decoding="async"><figcaption>Results · filter and export the verified set</figcaption></figure>
@@ -267,7 +267,7 @@
           <figure><img src="assets/screenshots/pools-dark.png" alt="Pools and Schedules screen showing pool configuration and a scheduled check" width="1440" height="900" loading="lazy" decoding="async"><figcaption>Pools &amp; Schedules · keep a working set fresh</figcaption></figure>
           <figure><img src="assets/screenshots/keys-dark.png" alt="API Keys screen with scoped permissions and key management" width="1440" height="900" loading="lazy" decoding="async"><figcaption>API Keys · control access to automation</figcaption></figure>
         </div>
-        <p class="fine-print">The pictured addresses come from reserved documentation ranges (RFC 5737); they are examples, not usable public proxies. Availability of real public proxies and feeds changes over time.</p>
+        <p class="fine-print">The screenshots use reserved example addresses (RFC 5737). A passing result applies to the target and time tested. Keep passwords and other secrets out of public proxy traffic.</p>
       </section>
 
       <section class="section" aria-labelledby="delivery-title">
@@ -289,49 +289,54 @@
         <div class="section-heading">
           <p class="section-kicker">Get started</p>
           <h2 id="install-title">Pick the way you want to run it.</h2>
-          <p>Desktop builds open the local browser interface. The Python package works across platforms; Docker runs the checker and services without the browser GUI.</p>
+          <p>Desktop builds open the interface in your browser. The Python package includes the CLI. Docker runs the checker and services without the desktop interface.</p>
         </div>
         <div class="install-grid">
-          <article class="card install-card"><span class="platform">Desktop</span><h3>macOS</h3><p>Download the DMG for Apple Silicon or Intel and move the app into Applications.</p><a href="https://github.com/DavidVoitenko/proxy-workbench/releases/latest">Get the macOS build ↗</a></article>
-          <article class="card install-card"><span class="platform">Desktop</span><h3>Windows</h3><p>Choose the installer or portable ZIP. A separate CLI executable is also available.</p><a href="https://github.com/DavidVoitenko/proxy-workbench/releases/latest">Get the Windows build ↗</a></article>
-          <article class="card install-card"><span class="platform">Python 3.11+</span><h3>Linux &amp; other systems</h3><p>Install with <code>pipx</code> or run from a source checkout; the command opens the local interface.</p><a href="https://github.com/DavidVoitenko/proxy-workbench#-quick-start">Read install steps ↗</a></article>
+          <article class="card install-card"><span class="platform">Desktop</span><h3>macOS</h3><p>Download the DMG for Apple Silicon or Intel and move the app into Applications.</p><a href="https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0">Get the macOS build ↗</a></article>
+          <article class="card install-card"><span class="platform">Desktop</span><h3>Windows</h3><p>Choose the installer or portable ZIP. A separate CLI executable is also available.</p><a href="https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0">Get the Windows build ↗</a></article>
+          <article class="card install-card"><span class="platform">Python 3.11+</span><h3>Linux &amp; other systems</h3><p>Install with <code>pipx</code> or run from a source checkout. Start proxy-workbench without arguments to open the interface.</p><a href="https://github.com/DavidVoitenko/proxy-workbench#-quick-start">Read install steps ↗</a></article>
           <article class="card install-card"><span class="platform">Server &amp; NAS</span><h3>Docker</h3><p>Use the bundled Compose setup for the checker, API, and rotating gateway.</p><a href="https://github.com/DavidVoitenko/proxy-workbench#-docker-headless-cli">Read Docker steps ↗</a></article>
         </div>
-        <p class="fine-print" style="margin-top:18px">Desktop installers are currently unsigned; macOS or Windows may ask you to confirm the first launch. Published release checksums let you verify a download.</p>
+        <p class="fine-print" style="margin-top:18px">The desktop installers are unsigned. macOS or Windows may prompt you on first launch. Compare your download’s SHA-256 checksum with the one published for that file.</p>
       </section>
 
       <section class="section" id="api" aria-labelledby="api-title">
         <div class="section-heading">
-          <p class="section-kicker">For scripts and services</p>
-          <h2 id="api-title">Take a working proxy with one request.</h2>
-          <p>The read-only API serves the most recent export on your computer. The separate <code>/v1</code> control API uses scoped keys for jobs, results, and administration.</p>
+          <p class="section-kicker">Local control API</p>
+          <h2 id="api-title">Collect and check under one job ID.</h2>
+          <p><code>POST /v1/checks/run</code> collects from your configured lists, then checks the selected collection. It reuses fresh results by default. Use the returned job ID to stream saved checks with GET /v1/jobs/{id}/results.</p>
         </div>
         <div class="code-panel">
           <div>
-            <h3>Local by default</h3>
-            <p>While the GUI is open, the read-only endpoint listens on <code>127.0.0.1:8765</code>. Filter by protocol, country, latency, or anonymity. A network-facing deployment requires a token.</p>
-            <a href="https://github.com/DavidVoitenko/proxy-workbench#-local-api-use-the-proxies-from-your-own-code">Explore the API documentation →</a>
+            <h3>Submit a job from your terminal</h3>
+            <p>With the desktop app running, use <code>127.0.0.1:8765</code>. Set PROXY_WORKBENCH_KEY to your scoped API key and REQUEST_ID to a unique value for this job. Replace “work” and “office” with your saved collection and profile IDs.</p>
+            <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md">Read the API guide →</a>
           </div>
-          <pre><code>curl "http://127.0.0.1:8765/random?protocol=socks5&amp;country=DE&amp;format=txt"</code></pre>
+          <pre><code>curl http://127.0.0.1:8765/v1/checks/run \
+  -H "Authorization: Bearer $PROXY_WORKBENCH_KEY" \
+  -H "Idempotency-Key: $REQUEST_ID" \
+  -H "Content-Type: application/json" \
+  -d '{"collection_id":"work",
+       "profile_id":"office","want":5}'</code></pre>
         </div>
       </section>
 
       <section class="section" aria-labelledby="trust-title">
         <div class="section-heading">
-          <p class="section-kicker">Control and clarity</p>
-          <h2 id="trust-title">Know what was measured.</h2>
+          <p class="section-kicker">Command-line options</p>
+          <h2 id="trust-title">Fine-tune a run.</h2>
         </div>
         <div class="benefit-grid">
-          <article class="card"><h3>Checks you define</h3><p>Set target URLs, response rules, attempts, and success thresholds. A reachable proxy is not automatically a match for your service.</p></article>
-          <article class="card"><h3>Evidence you can inspect</h3><p>View per-attempt outcomes, latency, quality, and optional anonymity or DNSBL verdicts before you export.</p></article>
-          <article class="card"><h3>Data kept local</h3><p>The GUI runs on loopback, with no account or telemetry. Public proxies can still see your traffic, so avoid sending secrets through them.</p></article>
+          <article class="card"><h3>Confirm passing results</h3><p>For URL profiles, add --confirm-passed to require one more successful request per URL. Confirmation uses the same budget. An unfinished confirmation leaves the address pending.</p></article>
+          <article class="card"><h3>Adapt to response times</h3><p>After five successes, --adaptive-timeout uses recent response times to adjust each target’s timeout to 50–100% of the configured value. An error resets the estimate.</p></article>
+          <article class="card"><h3>Prioritize useful sources</h3><p>Use run --prioritize-sources to favor lists with more unique matches per second of download time. Ranking requires at least 20 conclusive checks per list.</p></article>
         </div>
       </section>
 
     </div>
   </main>
   <footer class="site-footer shell">
-    <p>Proxy Workbench · MIT License · <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/README.ru.md">Документация на русском</a></p>
+    <p>Proxy Workbench 3.1.0 · MIT License · <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/README.ru.md">Документация на русском</a></p>
     <div class="footer-links">
       <a href="https://github.com/DavidVoitenko/proxy-workbench">Repository</a>
       <a href="https://github.com/DavidVoitenko/proxy-workbench/releases">Releases</a>

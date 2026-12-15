@@ -68,17 +68,20 @@ jobs:
       - name: Smoke test the console CLI executable
         run: python packaging/smoke.py dist/proxy-workbench-cli.exe
 
-      # Local mocks cannot show whether real HTTPS downloads verify in the
-      # frozen build, so collect the quick source set from the internet.
-      - name: Collect real sources over HTTPS with the built CLI
+      # Exercise the same TLS checks as the macOS package. The fixture
+      # accepts only a local connection with a disposable test certificate.
+      - name: Verify the bundled trust store and HTTPS source collection
         shell: bash
         run: |
-          data="$RUNNER_TEMP/pw-https-check"
-          dist/proxy-workbench-cli.exe source set quick --data "$data"
-          dist/proxy-workbench-cli.exe collect --data "$data" | tee "$RUNNER_TEMP/collect.log"
-          count=$(sed -n 's/^Unique candidates in the database: \([0-9]*\).*/\1/p' "$RUNNER_TEMP/collect.log")
-          echo "collected: ${count:-0}"
-          test "${count:-0}" -gt 0
+          python - <<'PY'
+          from PyInstaller.archive.readers import CArchiveReader
+          import ssl
+          archive = CArchiveReader('dist/proxy-workbench-cli.exe')
+          name = next(k for k in archive.toc if k.replace(chr(92), '/').endswith('certifi/cacert.pem'))
+          roots = ssl.create_default_context(cadata=archive.extract(name).decode('ascii'))
+          assert roots.cert_store_stats()['x509_ca'] > 50
+          PY
+          python packaging/verify_https.py dist/proxy-workbench-cli.exe
 
       # The GUI executable is windowed, so it has nowhere to print: what it
       # prints is the log the build already produced.

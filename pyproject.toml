@@ -7,7 +7,7 @@ name = "proxy-workbench"
 # Must equal proxy_workbench.branding.PRODUCT_VERSION: the binary advertised one
 # number and the wheel another.
 version = "3.1.0"
-description = "Collect free public proxies and keep only the ones that work for your services: local GUI + CLI checker for HTTP, HTTPS and SOCKS5"
+description = "Local HTTP and SOCKS proxy checks against your services, with a desktop app, CLI, streaming API, scheduled rechecks and exports"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
@@ -35,6 +35,8 @@ dependencies = [
 ]
 
 [project.urls]
+Documentation = "https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md"
+Releases = "https://github.com/DavidVoitenko/proxy-workbench/releases"
 Homepage = "https://davidvoitenko.github.io/proxy-workbench/"
 Source = "https://github.com/DavidVoitenko/proxy-workbench"
 Changelog = "https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md"

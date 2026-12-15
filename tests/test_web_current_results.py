@@ -68,7 +68,7 @@ class CurrentResultsDownloadTests(unittest.TestCase):
     def files(self):
         # The request must not publish a new export, rewrite the database or
         # leave a job, report or standalone output behind in the data folder.
-        return {p.relative_to(self.home): (p.stat().st_mtime_ns, p.read_bytes())
+        return {p.relative_to(self.home): ws.file_snapshot(p, digest=False)
                 for p in self.home.rglob('*') if p.is_file() and not p.name.endswith(('-wal', '-shm'))}
 
     def test_all_formats_include_every_matching_page_in_table_order_without_writes(self):

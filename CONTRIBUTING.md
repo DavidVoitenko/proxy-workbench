@@ -11,19 +11,29 @@ Thanks for helping. Bug reports, new public proxy sources, translations, documen
 
 ## Development setup
 
-Python 3.11 or newer.
+Use Python 3.11 or newer and Git. The [API guide](docs/api.md) covers job submission, progress, results and retries.
 
 ```sh
-git clone https://github.com/DavidVoitenko/proxy-workbench
+git clone https://github.com/DavidVoitenko/proxy-workbench.git
 cd proxy-workbench
-./run.sh            # macOS/Linux; use Start.bat on Windows
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m proxy_workbench --version
 ```
 
-The tests use temporary databases and local mock proxies, so they never touch external services:
+On Windows, activate the environment in PowerShell with `.venv\Scripts\Activate.ps1`. Run `python -m proxy_workbench` to open the desktop interface.
+
+## Verification
+
+Run the same local tests as CI from the repository root. Tests use synthetic inputs, local fixtures and temporary databases.
 
 ```sh
-python -m unittest discover -s tests -v
+python packaging/run_tests.py
+node --check proxy_workbench/ui/app.js
 ```
+
+For changes to the control API, update the corresponding routes and the packaged [OpenAPI document](proxy_workbench/openapi.json) together. Verify the API with `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. The optional API soak test runs on macOS and Linux with `python -m tests.soak_api --seconds 900`.
 
 ## Pull requests
 

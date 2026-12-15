@@ -28,7 +28,7 @@ class HistoryPreviewTests(unittest.TestCase):
         self.app, self.client = server.app, server.client
 
     def files(self):
-        return {p.name: (p.stat().st_mtime_ns, p.read_bytes())
+        return {p.name: ws.file_snapshot(p, digest=False)
                 for p in self.home.iterdir() if p.is_file() and not p.name.startswith('proxies.sqlite3')}
 
     def public(self, data):

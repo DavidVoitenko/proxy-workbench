@@ -1,5 +1,5 @@
 {
-  "description": "Find free proxies that actually work for your sites: collect from 100+ public lists, check them against your own URLs, and use the survivors through a local rotating gateway. Windows and macOS app, CLI, Docker, API.",
+  "description": "Check HTTP and SOCKS proxies against your own services. Import lists, confirm matches, track reliability and stream results from a local API. Desktop apps for macOS and Windows, plus a Python CLI and Docker.",
   "homepage_from_pages": true,
   "has_discussions": true,
   "has_issues": true,

@@ -1,6 +1,5 @@
 """Opt-in threshold analysis on the same saved rows as target health."""
 from contextlib import closing
-import hashlib
 import json
 import shutil
 import sqlite3
@@ -216,7 +215,7 @@ class WebThresholdTests(unittest.TestCase):
             return conn
 
         def files():
-            return {p.relative_to(self.home): (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
+            return {p.relative_to(self.home): ws.file_snapshot(p)
                     for p in self.home.rglob('*') if p.is_file() and not p.name.endswith('-shm')}
 
         with closing(sqlite3.connect(self.path.as_uri() + '?mode=ro', uri=True)) as observer, \

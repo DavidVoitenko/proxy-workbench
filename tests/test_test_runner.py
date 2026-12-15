@@ -1,10 +1,13 @@
-"""CI shards must preserve the full suite and unittest fixture lifecycle."""
+"""CI runner, network isolation and unittest fixture lifecycle."""
+import asyncio
 import importlib.util
 import io
 from pathlib import Path
+import socket
 import sys
 import types
 import unittest
+from unittest.mock import patch
 
 
 spec = importlib.util.spec_from_file_location(
@@ -19,6 +22,35 @@ def cases(suite):
             yield from cases(test)
         else:
             yield test
+
+
+class RunnerSocketTests(unittest.TestCase):
+    def test_only_asyncio_wakeup_pair_can_connect_under_network_guards(self):
+        pair = socket.socketpair
+        method = asyncio.SelectorEventLoop._make_self_pipe
+        with runner.windows_self_pipe(), \
+                patch.object(socket.socket, 'connect', side_effect=AssertionError('connect')) as connect, \
+                patch.object(socket.socket, 'connect_ex', side_effect=AssertionError('connect_ex')) as connect_ex, \
+                patch.object(socket, 'getaddrinfo', side_effect=AssertionError('DNS')) as dns:
+            async def check():
+                loop = asyncio.get_running_loop()
+                if hasattr(socket, '_fallback_socketpair') or sys.platform == 'win32':
+                    self.assertEqual(loop._csock.getpeername()[0], '127.0.0.1')
+                self.assertIs(socket.socketpair, pair)
+                for guard in (connect, connect_ex, dns):
+                    guard.assert_not_called()
+                with socket.socket() as client:
+                    with self.assertRaisesRegex(AssertionError, 'connect'):
+                        client.connect(('127.0.0.1', 12345))
+                    with self.assertRaisesRegex(AssertionError, 'connect_ex'):
+                        client.connect_ex(('127.0.0.1', 12345))
+                with self.assertRaisesRegex(AssertionError, 'DNS'):
+                    socket.getaddrinfo('service.invalid', 80)
+
+            asyncio.run(check())
+            for guard in (connect, connect_ex, dns):
+                guard.assert_called_once()
+        self.assertIs(asyncio.SelectorEventLoop._make_self_pipe, method)
 
 
 class RunnerShardingTests(unittest.TestCase):

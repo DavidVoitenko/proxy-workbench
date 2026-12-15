@@ -1,6 +1,5 @@
 """Repeated loopback reads of the same publication, with a controllable clock."""
 from contextlib import closing
-import shutil
 import threading
 import unittest
 from unittest.mock import patch
@@ -28,8 +27,7 @@ class HotReadTests(unittest.TestCase):
                 for proxy, ttl, latency, country, score in (
                     (D, 40, 300, 'DE', 60), (B, 20, 150, 'NL', 80),
                     (A, 10, 900, 'DE', 95), (C, 20, 100, 'DE', 75))]
-        self.home = ws.build_data(rows, now=NOW, publish=False)
-        self.addCleanup(shutil.rmtree, self.home)
+        self.home = ws.build_data(rows, now=NOW, publish=False, case=self)
         self.exports = self.home / 'exports'
         self.publish()
         readers = FakeKeys([apiv1.Principal('reader', permissions=frozenset({'read.results'})),

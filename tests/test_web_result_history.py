@@ -1,6 +1,5 @@
 """Private, bounded observation history for an exact local result."""
 from contextlib import closing
-import hashlib
 import json
 import shutil
 import sqlite3
@@ -230,7 +229,7 @@ class ResultHistoryTests(unittest.TestCase):
         version = self.conn.execute('PRAGMA data_version').fetchone()[0]
 
         def files():
-            return {p.relative_to(self.home): (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
+            return {p.relative_to(self.home): ws.file_snapshot(p)
                     for p in self.home.rglob('*') if p.is_file() and not p.name.endswith('-shm')}
 
         before = files()

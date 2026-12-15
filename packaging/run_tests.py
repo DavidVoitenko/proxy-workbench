@@ -1,11 +1,44 @@
 """Run local mocks, optionally sharded, retaining tracebacks if CI times out."""
 import argparse
+from contextlib import ExitStack, contextmanager, nullcontext
 import hashlib
+import socket
 import sys
 import unittest
 from pathlib import Path
+from types import FunctionType, SimpleNamespace
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+
+@contextmanager
+def windows_self_pipe():
+    """Keep asyncio's wakeup pair independent of application socket guards."""
+    from asyncio import proactor_events, selector_events
+
+    # Windows implements socketpair with a TCP loopback connect. Bind the
+    # stdlib implementation to its own socket class before tests patch
+    # connect. Never unpatch application sockets, even briefly or in a thread.
+    connect = socket.socket.connect
+
+    class PairSocket(socket.socket):
+        def connect(self, address):
+            if address[0] != '127.0.0.1':
+                raise AssertionError('Expected an IPv4 loopback wakeup pair')
+            return connect(self, address)
+
+    def bind(function, **names):
+        return FunctionType(function.__code__, {**function.__globals__, **names},
+                            function.__name__, function.__defaults__, function.__closure__)
+
+    pair = getattr(socket, '_fallback_socketpair', socket.socketpair)
+    wakeup = SimpleNamespace(socketpair=bind(pair, socket=PairSocket))
+    with ExitStack() as stack:
+        for loop in (proactor_events.BaseProactorEventLoop, selector_events.BaseSelectorEventLoop):
+            make_pipe = bind(loop._make_self_pipe, socket=wakeup)
+            stack.enter_context(patch.object(loop, '_make_self_pipe', make_pipe))
+        yield
 
 
 class ImmediateResult(unittest.TextTestResult):
@@ -69,7 +102,8 @@ def main(argv=None):
     if args.shard_count > 1:
         print(f'Running shard {args.shard_index + 1}/{args.shard_count}: '
               f'{suite.countTestCases()} of {total} tests', flush=True)
-    result = ImmediateRunner(verbosity=2).run(suite)
+    with windows_self_pipe() if sys.platform == 'win32' else nullcontext():
+        result = ImmediateRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 
 

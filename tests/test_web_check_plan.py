@@ -1,6 +1,5 @@
 """Private, read-only previews of a draft check through the loopback HTTP API."""
 from contextlib import closing
-import hashlib
 import json
 import shutil
 import sqlite3
@@ -146,7 +145,7 @@ class CheckPlanTests(unittest.TestCase):
 
     def test_success_and_failure_do_not_start_probe_or_change_local_state(self):
         def files():
-            return {p.relative_to(self.home): (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
+            return {p.relative_to(self.home): ws.file_snapshot(p)
                     for p in self.home.rglob('*') if p.is_file() and not p.name.endswith('-shm')}
 
         # A check draft must work independently of the stored settings and publication.

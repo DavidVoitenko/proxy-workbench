@@ -227,7 +227,7 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           docker build \
             --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
-            --label "org.opencontainers.image.description=Proxy Workbench CLI: collect and check public proxies" \
+            --label "org.opencontainers.image.description=Proxy Workbench CLI and local API for checking HTTP and SOCKS proxies against your services, streaming results and maintaining pools" \
             --label "org.opencontainers.image.licenses=MIT" \
             --label "org.opencontainers.image.version=${TAG#v}" \
             --tag "$image:${TAG#v}" --tag "$image:latest" .

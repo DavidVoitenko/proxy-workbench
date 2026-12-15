@@ -2,7 +2,6 @@
 from collections import Counter
 from contextlib import closing
 import gc
-import hashlib
 import json
 import math
 import shutil
@@ -163,7 +162,7 @@ class RecommendationTests(unittest.TestCase):
             self.assertNotIn('proxy', explanation)
 
     def files(self):
-        return {p.relative_to(self.home): (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
+        return {p.relative_to(self.home): ws.file_snapshot(p)
                 for p in self.home.rglob('*') if p.is_file() and not p.name.endswith('-shm')}
 
     def test_exact_rank_and_explanation_across_batches_pages_ties_and_revisions(self):

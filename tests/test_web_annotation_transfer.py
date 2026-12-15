@@ -1,5 +1,4 @@
 """Portable annotations, preview binding and grouped undo over loopback HTTP."""
-import hashlib
 import json
 import shutil
 import unittest
@@ -33,7 +32,7 @@ class AnnotationTransferTests(unittest.TestCase):
 
     def files(self, *, skip=()):
         excluded = {p.resolve() for p in skip}
-        return {p.relative_to(self.home): (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
+        return {p.relative_to(self.home): ws.file_snapshot(p)
                 for p in self.home.rglob('*') if p.is_file() and p.resolve() not in excluded
                 and not p.name.endswith(('-wal', '-shm'))}
 

@@ -8,6 +8,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Added
 
+- A one-command installation guide, a [contribution guide](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CONTRIBUTING.md), and [API examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md) for running checks and reading results as they arrive.
+
 - Start checks while configured lists are loading with `run --check-as-collected`. Use `--want` and `--cancel-on-goal` to stop after the requested matches. Direct checks support `--passed-only`.
 - Confirm passing HTTP results with `--confirm-passed`, adjust per-target response timeouts with `--adaptive-timeout`, and prefer lists with fresh exclusive matches using `--prioritize-sources`.
 - Collect and check under one job ID with `POST /v1/checks/run`. Follow committed measurements with `GET /v1/jobs/{id}/results`, resume from a cursor and request optional historical recheck hints.

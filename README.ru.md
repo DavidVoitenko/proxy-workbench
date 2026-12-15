@@ -27,16 +27,16 @@
 
 </div>
 
-**Почему не взять готовый список прокси?** Список говорит только, что адрес когда-то кому-то ответил. Proxy Workbench проверяет каждый адрес на **ваших** сайтах и по вашим условиям, перепроверяет по расписанию и отдаёт рабочие через локальный ротирующий шлюз.
+**Почему стоит проверить список?** Адрес может отвечать, но возвращать ошибку или не тот контент. Proxy Workbench проверит ответ по коду, тексту или хешу на выбранных вами сервисах.
 
-- **Проверка на нужных сайтах:** реальные запросы к вашим URL, условия по коду, тексту или хешу ответа, несколько попыток.
-- **На компьютере Python не нужен:** установщики для Windows и macOS, а для серверов и скриптов есть CLI, Docker и API `/v1`.
-- **Сразу в работу:** ротирующий HTTP/SOCKS5 на `127.0.0.1:8899` и экспорт в TXT, CSV, JSON, PAC, Clash и sing-box.
+- Начинайте проверку, пока остальные списки ещё загружаются. Включите повторное подтверждение для адресов, которые прошли первую проверку.
+- Получайте результаты по мере готовности через [локальный API](docs/api.md), выгружайте их в TXT, CSV, JSON, PAC, Clash или sing-box либо используйте локальный шлюз на `127.0.0.1:8899`.
+- Сравнивайте источники и смотрите, сколько адресов прошли повторную проверку через 5, 15 и 60 минут.
 
-**Попробовать за минуту:** [скачайте установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) для Windows или macOS или выполните
+[Скачайте установщик 3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0) для Windows или macOS. Если уже установлены Python 3.11+, Git и pipx, выполните одну команду.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench && proxy-workbench
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && proxy-workbench
 ```
 
 ---
@@ -157,7 +157,7 @@ pipx install git+https://github.com/DavidVoitenko/proxy-workbench && proxy-workb
 | **macOS, Apple Silicon** | Скачайте `proxy-workbench-3.1.0-macos-arm64.dmg` и перетащите приложение в «Программы». | Python не нужен |
 | **macOS, Intel** | Скачайте `proxy-workbench-3.1.0-macos-x86_64.dmg` и перетащите приложение в «Программы». | Python не нужен |
 | **Windows x64** | Запустите `proxy-workbench-3.1.0-windows-x64-setup.exe`. Есть portable ZIP и отдельный CLI `.exe`. | Python не нужен |
-| **Linux или любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench`, затем `proxy-workbench`. | Python 3.11+ и [pipx](https://pypa.io/pipx/) |
+| **Linux или любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0`, затем `proxy-workbench`. | Python 3.11+, Git и [pipx](https://pypa.io/pipx/) |
 | **Папка с исходниками** | `Start.bat` на Windows, `Start.command` на macOS или `./run.sh` на Linux. | Python 3.11+ |
 | **Сервер/NAS с Docker** | Задайте `PROXY_WORKBENCH_API_TOKEN` и выполните `docker compose up -d` с готовым [`compose.yml`](compose.yml). | Docker; CLI/API/шлюз без GUI |
 
@@ -235,7 +235,7 @@ proxy-workbench --print-paths    # выбранные папки данных, �
 ./run.sh run --workers 256 --rate 100          # потолок и скорость
 ./run.sh run --max-requests 500000             # потолок запросов на один прогон
 ./run.sh run --run-max-bytes 2147483648        # потолок байт на один прогон
-./run.sh run --want 20 --count-what exit       # что именно считает --want
+./run.sh run --want 20 --count-what ip       # что именно считает --want
 ```
 
 - `--rate N` — частота запуска запросов при проверке, включая проверку анонимности, скорости и дополнительных возможностей. После ожидания лимита трафика запросы стартуют с заданным интервалом. Получение ответов остаётся параллельным в пределах лимитов.
@@ -442,7 +442,7 @@ python -m venv .venv
 - `proxies.txt`: отсортированные рабочие адреса;
 - `ranked.csv`: рейтинг, задержка, разброс и доля успешных запросов;
 - `ranked.json`: то же с деталями каждой попытки;
-- `http.txt`, `https.txt`, `socks5.txt`: адреса по протоколам в формате `host:port` для других программ;
+- `http.txt`, `https.txt`, `socks4.txt`, `socks5.txt`: адреса по протоколам в формате `host:port` для других программ;
 - `hostport.txt`: все адреса в формате `host:port`; `proxychains.txt`: строки для раздела `[ProxyList]` в proxychains.conf;
 - `status.json`: сколько кандидатов, проверено, осталось и сохранено.
 
@@ -531,7 +531,7 @@ URL, содержимое, заголовки, request-профиль, поли�
 
 ## Ротирующий прокси-шлюз
 
-Пока открыт GUI, адрес `127.0.0.1:8899` работает как локальный прокси, который по очереди использует все рабочие прокси из последнего экспорта. По умолчанию GUI также поднимает защищённый LAN-шлюз, чтобы телефон в той же сети мог использовать QR для Telegram: QR содержит адрес компьютера в сети и пароль текущей сессии. Разрешите порт в локальном брандмауэре. Если LAN не нужен, запустите `gui --gateway-host 127.0.0.1`.
+Шлюз использует подходящие адреса из последнего экспорта. По умолчанию он доступен только на этом компьютере по адресу `127.0.0.1:8899`. Для доступа с другого устройства в доверенной локальной сети явно включите LAN через `./run.sh gui --lan`. QR-код содержит адрес компьютера и пароль сеанса. Храните его как пароль.
 
 Локальный шлюз поддерживает только **HTTP/SOCKS5 TCP**. SOCKS5 UDP ASSOCIATE, звонки Telegram и игры, которым нужен UDP, здесь не реализованы; для них нужен отдельный VPN/туннель.
 
@@ -552,45 +552,50 @@ curl -x socks5h://127.0.0.1:8899 https://example.org/
 
 ## API и ключи: `/v1`
 
-Read-only адреса ниже ключа не требуют: они отвечают только на loopback. Всё, что под `/v1`, — управляющий API, и ключ ему нужен.
+В GUI и при запуске `./run.sh serve` адрес по умолчанию — `http://127.0.0.1:8765`. Отдельный сервер `make_control_api` использует порт 8766. Если порт изменён, берите адрес из сообщения при запуске. На этом компьютере `/v1/health` и `/v1/version` доступны без ключа. Для защищённых маршрутов нужен ключ с соответствующими правами.
 
-**Первый ключ выдаёт сама машина.** Bootstrap — локальная операция: панель Help в GUI или CLI на этом компьютере. Секрет показывается один раз.
+Выпустите первый административный ключ на вкладке **API Keys** или локальной командой `./run.sh api-key bootstrap`. Секрет показывается один раз. Для управления ключами передайте его через переменную окружения `PROXY_WORKBENCH_ADMIN_KEY`. Для просмотра результатов используйте отдельный ключ с правами чтения.
 
 ```sh
-./run.sh api-key bootstrap                       # первый административный секрет
+# Сначала задайте PROXY_WORKBENCH_ADMIN_KEY
 ./run.sh api-key list
-./run.sh api-key add reader --permission read.results
-./run.sh api-key rotate <key-id>
-./run.sh api-key revoke <key-id>
+./run.sh api-key create --name reader --permission read.results --permission read.status
+# Задайте KEY_ID для нужного ключа и выберите только одну операцию.
+# ./run.sh api-key rotate --key-id "$KEY_ID"
+# ./run.sh api-key revoke --key-id "$KEY_ID"
 ```
 
-**Ключ передаётся как bearer-токен.** Машиночитаемое описание всех операций — `proxy_workbench/openapi.json`; работающая служба отдаёт его же на `GET /v1`.
+Для примеров ниже поместите ключ чтения в `PROXY_WORKBENCH_KEY`. См. [руководство по API](docs/api.md) и [схему OpenAPI](proxy_workbench/openapi.json).
 
 ```sh
-curl -H "Authorization: Bearer $PROXY_WORKBENCH_KEY" http://127.0.0.1:8766/v1/status
-curl -H "Authorization: Bearer $PROXY_WORKBENCH_KEY" http://127.0.0.1:8766/v1/results
+curl -H "Authorization: Bearer $PROXY_WORKBENCH_KEY" http://127.0.0.1:8765/v1/service
+curl -H "Authorization: Bearer $PROXY_WORKBENCH_KEY" http://127.0.0.1:8765/v1/results
 ```
 
 ```python
+import os
 import httpx
 
-key = open("/path/to/key").read().strip()
-r = httpx.get("http://127.0.0.1:8766/v1/results",
+key = os.environ["PROXY_WORKBENCH_KEY"]
+r = httpx.get("http://127.0.0.1:8765/v1/results",
               headers={"Authorization": f"Bearer {key}"}, timeout=10)
-print(r.json()["items"][0]["proxy"])
+r.raise_for_status()
+for item in r.json()["items"]:
+    print(item["proxy"])
 ```
 
 ```js
 const key = process.env.PROXY_WORKBENCH_KEY;
-const r = await fetch("http://127.0.0.1:8766/v1/results", {
+const r = await fetch("http://127.0.0.1:8765/v1/results", {
   headers: { Authorization: `Bearer ${key}` },
 });
-console.log((await r.json()).items[0].proxy);
+if (!r.ok) throw new Error(String(r.status));
+for (const item of (await r.json()).items) console.log(item.proxy);
 ```
 
 **Что разрешено ключу.** Права (`read.results`, `jobs.submit`, `export.create`, `admin.keys`, …) говорят, *какие* операции доступны; resource scope — *над чем*: ключ, ограниченный одной коллекцией, не видит результаты, задания, артефакты экспорта и пулы другой коллекции, а объект вне scope отвечает ровно так же, как отсутствующий. Учётные данные прокси не покидают хранилище: чувствительный экспорт пишет ссылку на запись хранилища, а сам запрос — отдельное право (`export.secret`).
 
-`./run.sh diagnose zero` (и `GET /v1/diagnostics/zero`) отвечает на вопрос «почему 0 результатов» кодом, стадией, счётчиками и действием — без чтения traceback.
+Если подходящих адресов нет, команда `./run.sh diagnose zero` покажет этап, счётчики и рекомендации.
 
 ## Локальное API: прокси в своих программах
 
@@ -604,7 +609,7 @@ console.log((await r.json()).items[0].proxy);
 | `GET /clash` | конфиг Clash / Mihomo с группой автоматического выбора |
 | `GET /status` | сколько доступно, когда собран экспорт, на каких сервисах проверено |
 
-Фильтры для `/random` и `/proxies`: `protocol=http\|https\|socks5`, `country=DE,NL`, `max_latency=800` (мс), `anonymity=anonymous\|elite`, `limit=N`, `format=json\|txt\|hostport`.
+Фильтры для `/random` и `/proxies`: `protocol=http\|https\|socks4\|socks5`, `country=DE,NL`, `max_latency=800` (мс), `anonymity=anonymous\|elite`, `limit=N`, `format=json\|txt\|hostport`.
 
 ```sh
 curl "http://127.0.0.1:8765/random?protocol=socks5&country=DE&format=txt"
@@ -636,14 +641,15 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/data:/app/data" \
 Раздавать свежие прокси другим контейнерам: один контейнер перепроверяет, второй отвечает на запросы API из той же папки данных.
 
 ```sh
+# Задайте разные значения PROXY_WORKBENCH_API_TOKEN и PROXY_WORKBENCH_GATEWAY_TOKEN.
 docker run -d --name pw-check --user "$(id -u):$(id -g)" -v "$PWD/data:/app/data" proxy-workbench run --want 50 --watch 30
-docker run -d --name pw-api --user "$(id -u):$(id -g)" -p 127.0.0.1:8765:8765 -e PROXY_WORKBENCH_API_TOKEN=change-me \
+docker run -d --name pw-api --user "$(id -u):$(id -g)" -p 127.0.0.1:8765:8765 -e PROXY_WORKBENCH_API_TOKEN \
   -v "$PWD/data:/app/data" proxy-workbench serve --host 0.0.0.0
-docker run -d --name pw-gateway --user "$(id -u):$(id -g)" -p 127.0.0.1:8899:8899 -e PROXY_WORKBENCH_GATEWAY_TOKEN=another-secret \
+docker run -d --name pw-gateway --user "$(id -u):$(id -g)" -p 127.0.0.1:8899:8899 -e PROXY_WORKBENCH_GATEWAY_TOKEN \
   -v "$PWD/data:/app/data" proxy-workbench gateway --host 0.0.0.0 --lan
 ```
 
-Каждый релиз также публикует готовый образ в GitHub Container Registry. Он появляется в разделе **Packages** на странице репозитория как `ghcr.io/<owner>/proxy-workbench:<версия>` и `:latest`. Результаты сохраняются в подключённую папку `data/`, как при обычной установке.
+Готовый образ из [GitHub Container Registry](https://github.com/DavidVoitenko/proxy-workbench/pkgs/container/proxy-workbench) доступен как `ghcr.io/davidvoitenko/proxy-workbench:3.1.0` и `ghcr.io/davidvoitenko/proxy-workbench:latest`.
 
 ## Очистка локальных данных
 
@@ -740,6 +746,8 @@ IP нет в вашем локальном denylist и (если включен�
 Есть идея? Создайте [запрос функции](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) или откройте [обсуждение](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
 ## 🤝 Участие
+
+[Как предложить изменение](CONTRIBUTING.md)
 
 Рады сообщениям об ошибках, новым источникам, переводам и коду — откройте [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) или pull request. Об уязвимостях сообщайте приватно через [GitHub security advisories](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), а не в публичном issue.
 

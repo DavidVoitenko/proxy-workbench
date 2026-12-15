@@ -2715,7 +2715,7 @@ def openapi_document():
         'info': {
             'title': f'{PRODUCT_NAME} control API',
             'version': API_VERSION,
-            'summary': 'Versioned control API with key management, jobs and events.',
+            'summary': 'Collect and check proxy lists, manage jobs and stream committed measurements.',
             'description': (
                 'Every route lives under /v1. Keys travel in the Authorization header; '
                 'a query token is a deprecated read-only compatibility path. Long operations '
@@ -2725,9 +2725,10 @@ def openapi_document():
                 'reverse proxy, and a Bearer token is not encryption.'),
             'license': {'name': 'MIT', 'identifier': 'MIT'},
         },
-        'servers': [{'url': f'http://127.0.0.1:{DEFAULT_PORT}',
-                     'description': 'loopback default; a remote bind needs keys and TLS '
-                                    'or a supported reverse proxy setup'}],
+        'servers': [
+            {'url': 'http://127.0.0.1:8765', 'description': 'GUI and serve command on loopback'},
+            {'url': f'http://127.0.0.1:{DEFAULT_PORT}', 'description': 'Standalone control API on loopback'},
+        ],
         'security': [{'bearerKey': []}],
         'tags': [{'name': name} for name in
                  ('service', 'keys', 'collections', 'sources', 'profiles', 'checks', 'jobs',

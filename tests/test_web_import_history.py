@@ -197,7 +197,7 @@ class ImportHistoryTests(unittest.TestCase):
 
     def test_authentication_read_only_storage_and_legacy_compatibility(self):
         def files():
-            return {p.relative_to(self.home): (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
+            return {p.relative_to(self.home): ws.file_snapshot(p)
                     for p in self.home.rglob('*') if p.is_file() and not p.name.endswith('-shm')}
 
         batch = self.report.batch_id

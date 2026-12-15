@@ -1,7 +1,6 @@
 """Authenticated, read-only endpoint changes across adjacent quality windows."""
 from collections import Counter
 from contextlib import closing
-import hashlib
 import json
 import math
 import shutil
@@ -229,7 +228,7 @@ class QualityChangesTests(unittest.TestCase):
         body = dict(days=1, collection='')
 
         def files():
-            return {p.relative_to(self.home): (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
+            return {p.relative_to(self.home): ws.file_snapshot(p)
                     for p in self.home.rglob('*') if p.is_file() and not p.name.endswith('-shm')}
 
         version = self.conn.execute('PRAGMA data_version').fetchone()[0]

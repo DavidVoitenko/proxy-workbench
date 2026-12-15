@@ -1,6 +1,5 @@
 """Read-only comparison of two collection memberships through the loopback GUI."""
 from contextlib import closing
-import hashlib
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -184,7 +183,7 @@ class CollectionCompareTests(unittest.TestCase):
     def test_comparison_does_not_change_storage_or_initialize_a_missing_database(self):
         def files(folder):
             # SQLite readers use shared memory for their read marks.
-            return {p.relative_to(folder): (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
+            return {p.relative_to(folder): ws.file_snapshot(p)
                     for p in folder.rglob('*') if p.is_file() and not p.name.endswith('-shm')}
 
         with closing(sqlite3.connect(self.path.as_uri() + '?mode=ro', uri=True)) as observer:

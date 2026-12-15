@@ -1,6 +1,5 @@
 """Saved target diagnostics through the authenticated loopback Results API."""
 from contextlib import closing
-import hashlib
 import json
 import shutil
 import sqlite3
@@ -83,7 +82,7 @@ class TargetHealthTests(unittest.TestCase):
         return data
 
     def files(self):
-        return {p.relative_to(self.home): (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
+        return {p.relative_to(self.home): ws.file_snapshot(p)
                 for p in self.home.rglob('*') if p.is_file() and not p.name.endswith('-shm')}
 
     def issues(self, body, status=200, code=None, **options):

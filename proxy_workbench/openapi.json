@@ -3,7 +3,7 @@
   "info": {
     "title": "Proxy Workbench control API",
     "version": "1.0.0",
-    "summary": "Versioned control API with key management, jobs and events.",
+    "summary": "Collect and check proxy lists, manage jobs and stream committed measurements.",
     "description": "Every route lives under /v1. Keys travel in the Authorization header; a query token is a deprecated read-only compatibility path. Long operations answer 202 with a job id and never hold the request. Mutations require an Idempotency-Key. Errors use stable E_* codes with a recovery action. The default bind is loopback; a remote bind needs keys and TLS or a reverse proxy, and a Bearer token is not encryption.",
     "license": {
       "name": "MIT",
@@ -12,8 +12,12 @@
   },
   "servers": [
     {
+      "url": "http://127.0.0.1:8765",
+      "description": "GUI and serve command on loopback"
+    },
+    {
       "url": "http://127.0.0.1:8766",
-      "description": "loopback default; a remote bind needs keys and TLS or a supported reverse proxy setup"
+      "description": "Standalone control API on loopback"
     }
   ],
   "security": [

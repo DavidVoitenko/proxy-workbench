@@ -1,6 +1,5 @@
 """Saved-view comparisons against the actual paged table, on local fixtures."""
 from contextlib import closing
-import hashlib
 import json
 import math
 import shutil
@@ -95,7 +94,7 @@ class ViewComparisonTests(unittest.TestCase):
             self.assertTrue(page['rows'] and len(rows) < page['total'])
 
     def files(self):
-        return {p.relative_to(self.home): (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
+        return {p.relative_to(self.home): ws.file_snapshot(p)
                 for p in self.home.rglob('*') if p.is_file() and not p.name.endswith('-shm')}
 
     def test_comparison_matches_every_page_and_counts_distinct_addresses(self):

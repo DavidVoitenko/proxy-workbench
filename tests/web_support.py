@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -89,10 +90,23 @@ def measurement(proxy, *, latency=120.0, reliability=1.0, age=60.0, now=None, er
     return body
 
 
-def build_data(rows, *, now=None, config=None, publish=True, profile=None, extra_status=None):
+def file_snapshot(path, *, digest=True):
+    """Keep the live GUI lock in read-only checks without reading its locked byte."""
+    info = path.stat()
+    if os.name == 'nt' and path.name == 'gui-instance.lock':
+        return info.st_mtime_ns, info.st_size, info.st_ino
+    data = path.read_bytes()
+    return info.st_mtime_ns, hashlib.sha256(data).digest() if digest else data
+
+
+def build_data(rows, *, now=None, config=None, publish=True, profile=None, extra_status=None, case=None):
     """A temporary data folder with rows for the active profile."""
     now = time.time() if now is None else now
-    home = Path(tempfile.mkdtemp(prefix='webtest-'))
+    if case is None:
+        home = Path(tempfile.mkdtemp(prefix='webtest-'))
+    else:
+        # TemporaryDirectory retries read-only export cleanup on Windows.
+        home = Path(case.enterContext(tempfile.TemporaryDirectory(prefix='webtest-')))
     config = config or PROFILE_CONFIG
     pid = profile or profile_id(config)
     conn = core.open_db(home / 'proxies.sqlite3')

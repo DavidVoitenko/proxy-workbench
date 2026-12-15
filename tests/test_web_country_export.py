@@ -1,6 +1,5 @@
 """Country rules must survive local export, snapshot reload and transient commands."""
 from contextlib import closing
-import shutil
 import threading
 import time
 import unittest
@@ -19,8 +18,7 @@ class CountryExportTests(unittest.TestCase):
             dict(ws.measurement('http://192.0.2.3:8000', country='FR', now=now), exit_country='NL'),
             ws.measurement('http://192.0.2.4:8000', country='DE', now=now),
         ]
-        self.home = ws.build_data(self.rows, now=now, publish=False)
-        self.addCleanup(shutil.rmtree, self.home)
+        self.home = ws.build_data(self.rows, now=now, publish=False, case=self)
         self.app = gui.App(self.home)
         self.addCleanup(self.app.close)
 
