@@ -4,6 +4,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- Address collection shows its progress, completion count and errors beside the collection button. Unfinished target URL or header edits no longer prevent address-only collection; checks still validate those fields.
+
 ## [3.1.0] — 2026-12-15
 
 ### Added

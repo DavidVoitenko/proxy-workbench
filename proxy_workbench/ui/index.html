@@ -1672,6 +1672,8 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </label>
           <p class="hint" data-i18n="own.note">HTTP / CONNECT, SOCKS4 and SOCKS5. Public IPs only, without login or password. The database accumulates: disabling sources does not remove previously collected addresses.</p>
           <button class="button primary" id="collect" data-i18n="own.collect">Collect addresses only</button>
+          <p class="hint collect-status" id="collect-status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+          <button type="button" class="button text" id="collect-report" data-i18n="collect.report" hidden>Show source report</button>
         </section>
       </div>
 
@@ -2029,7 +2031,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </section>
 
       <!-- Source Report -->
-      <section class="card">
+      <section class="card" id="source-report">
         <div class="card-title">
           <h2 data-i18n="report.title">Source report</h2>
           <span id="sources-status" class="badge subtle">No downloads yet</span>

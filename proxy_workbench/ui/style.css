@@ -24872,3 +24872,10 @@ pre#log,
     display: none;
   }
 }
+#collect-status {
+  margin-top: 12px;
+  line-height: 1.5;
+}
+#collect-status.collect-status-error {
+  color: var(--rose, #fb7185);
+}
