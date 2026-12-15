@@ -8,6 +8,41 @@ The service summary, issue pages and attempt details use the same failure catego
 
 The existing repeated-failure warning compares distinct addresses where another service succeeded in the same measurement. It needs at least five comparable addresses and at least 80% without a success for this service. This pattern alone cannot locate a fault.
 
+## Review a local file
+
+Run the command from the repository root with an existing diagnostic bundle or an evidence file containing one original profile and measurement.
+
+```sh
+python -m proxy_workbench service-evidence --file ./data/diagnostics/bundle.json
+python -m proxy_workbench service-evidence --file ./evidence.json
+```
+
+The JSON output gives the total row count, the number sampled and a `measurements` array. Each entry is an array of service reports for that row, in target index order. Two measurements of the same address stay separate. No input text, addresses, service names or timestamps are copied to the report.
+
+**Diagnostic bundle.** The command reads the sampled `rows.items` from a version 1 Workbench bundle, including older attempts identified only by service number. A measurement without attempts or identifiable services produces an empty array. The bundle records work performed. It lacks the original attempt budget and an independent timestamp for a direct control. Counts are available, `planned` is null, `complete` is false and attribution stays unknown. The file creation time cannot establish when a control ran.
+
+**Paired evidence.** Use this version 1 envelope when you have the original profile and one result. These synthetic failures show the shape without including credentials.
+
+```json
+{
+  "version": 1,
+  "config": {"attempts": 2, "targets": [{"url": "https://service.invalid/health"}]},
+  "row": {
+    "checked_at": 1765800000,
+    "samples": [
+      {"target": 0, "attempt": 1, "ok": false, "status": 503},
+      {"target": 0, "attempt": 2, "ok": false, "status": 503}
+    ]
+  }
+}
+```
+
+This example reports `http_503` twice with unknown attribution. Use the actual profile configuration as `config` and the saved result payload with its original `samples` as `row`. When present, `row.probe_targets` must match the profile URLs in order and its attempt counts must agree with the samples. A summary containing only final statuses cannot replace the samples.
+
+If an independent control was already saved, include two additional top-level fields together. Set `control` to the JSON object from the existing control diagnostic (`ControlVerdict.to_dict()`) and `control_at` to its original Unix timestamp in seconds. Omit both when the time or origin is uncertain. Only an exact URL match can corroborate a response. The command evaluates freshness against the current clock. An input file cannot set the review time. It cannot prove the authenticity of supplied evidence.
+
+Use one local UTF-8 JSON file up to 2 MiB. The command rejects final symlinks, duplicate keys, nonfinite numbers and invalid record shapes. It accepts up to 25 sampled measurements, 20 services per measurement and 100 planned attempts per service. The extra confirmation round can appear in the saved data. Exit 0 means analysis completed, including an inconclusive finding. Exit 2 reports a fixed argument, file or evidence error on standard error.
+
 ## Review a single series in Python
 
 `assess_series` is an additional offline analysis for one target within one saved measurement. It leaves the Results response format unchanged. Pass the original profile, the zero-based target index and the Unix timestamp of the assessment. If an independent control was already recorded, supply its `diagnostics.ControlVerdict` or `to_dict()` value and its original Unix timestamp.
