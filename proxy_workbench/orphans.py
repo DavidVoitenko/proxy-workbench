@@ -1,21 +1,25 @@
-"""Count unlisted endpoints in a stopped Workbench database. No deletion."""
+"""Inspect stale public entries and reversibly move membership in a stopped offline copy."""
 from __future__ import annotations
 
 import argparse
-from contextlib import ExitStack, closing
+import hashlib
+import hmac
 import json
+import math
 import os
-from pathlib import Path
 import sqlite3
 import sys
 import time
+from contextlib import ExitStack, closing
+from pathlib import Path
 
-from . import db
-
+from . import db, orphan_evidence
 
 DAY = 86400
 LOCKS = ('workbench.lock', 'gui-instance.lock', 'desktop-instance.lock', 'schedule-runtime.lock')
 ANNOTATIONS = 'gui-annotations.json'
+SIDECARS = (ANNOTATIONS, 'gui-settings.json', 'source-catalog.json', 'sources.json',
+            'personal.sqlite3', 'personal.pwv', 'gui-scope-exclusions.json')
 BUSY = 'Close Workbench and its workers before inspecting this database.'
 
 
@@ -23,13 +27,13 @@ class ReportError(Exception):
     """The selected folder does not provide a stable, known snapshot."""
 
 
-def _snapshot(data):
+def _snapshot(data, *, writing=False):
     path = data / db.DB_FILENAME
-    for suffix in ('-wal', '-shm', '-journal'):
+    for suffix in (() if writing else ('-wal', '-shm', '-journal')):
         if os.path.lexists(str(path) + suffix):
             raise ReportError(BUSY)
     stamps = []
-    for file in (path, data / ANNOTATIONS, *(data / name for name in LOCKS)):
+    for file in (path, *(data / name for name in (*SIDECARS, *LOCKS))):
         if file.is_symlink():
             raise ReportError('Database, annotation and lock files must not be symbolic links.')
         if not file.exists():
@@ -66,8 +70,10 @@ def _guard_existing_locks(data, stack):
 def _marked(path):
     if not path.exists():
         return set()
+    if path.stat().st_size > 64 * 1024**2:
+        raise ReportError('Annotation index is too large to inspect.')
     try:
-        document = json.loads(path.read_text(encoding='utf-8'))
+        document = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=orphan_evidence.unique_fields)
     except (ValueError, RecursionError):
         raise ReportError('Cannot read the annotation index.') from None
     if not isinstance(document, dict) or not isinstance(document.get('entries'), dict):
@@ -123,12 +129,21 @@ SELECT reason, count(*) FROM classified GROUP BY reason
 """
 
 
+def _token(data, stamps, action, rows):
+    if not rows:
+        return None
+    content = json.dumps([str(data), stamps, action, rows], separators=(',', ':'))
+    return hashlib.sha256(content.encode('utf-8')).hexdigest()
+
+
 def report(directory, *, now=None):
     """Aggregate only. A missing measurement is never evidence of failure."""
     data = Path(directory).absolute()
     if data.is_symlink() or not data.is_dir():
         raise ReportError('Select an existing data directory without a symbolic link.')
     when = time.time() if now is None else now
+    if type(when) not in (int, float) or not 0 < when < 2**53 or not math.isfinite(when):
+        raise ReportError('Invalid review time.')
     cutoff = when - 30 * DAY
     before = _snapshot(data)
     with ExitStack() as stack:
@@ -150,16 +165,63 @@ def report(directory, *, now=None):
                 UNION ALL
                 SELECT max(finished_at) FROM observations WHERE finished_at BETWEEN 1 AND ?
             )""", (when, when)).fetchone()[0]
+        evidence, eligible, restore = orphan_evidence.evaluate(data, conn, when)
         if _snapshot(data) != before:
             raise ReportError(BUSY)
 
-    blockers = ['no_independent_proof_of_14_days_offline', 'original_ownership_unknown']
+    blockers = evidence['blockers']
     if latest is None or latest < cutoff:
         blockers.append('no_recorded_check_in_last_30_days')
     total = sum(groups.values())
-    return dict(mode='report_only', total=total, outside_collections=total - groups.get('collection', 0),
-                groups=groups, latest_measurement_at=latest, last_seen_cutoff=cutoff, blockers=blockers,
-                eligible=0, deleted=0)
+    return dict(evidence, mode='report_only', total=total, outside_collections=total - groups.get('collection', 0),
+                groups=groups, latest_measurement_at=latest, last_seen_cutoff=cutoff,
+                eligible=len(eligible), restorable=len(restore), deleted=0,
+                archive_preview=_token(data, before, 'archive', eligible),
+                restore_preview=_token(data, before, 'restore', restore))
+
+
+def _move(directory, action, confirmation):
+    """Revalidate in a write transaction. Membership is the only data moved."""
+    data = Path(directory).absolute()
+    before = _snapshot(data)
+    expected = report(data)[action + '_preview']
+    changed = 'No matching preview. Inspect the offline copy again.'
+    if not expected or not confirmation.isascii() or not hmac.compare_digest(expected, confirmation):
+        raise ReportError(changed)
+    path = data / db.DB_FILENAME
+    if path.stat().st_nlink != 1:
+        raise ReportError('Use an independent database copy.')
+    with ExitStack() as stack:
+        _guard_existing_locks(data, stack)
+        if _snapshot(data) != before:
+            raise ReportError(changed)
+        conn = stack.enter_context(closing(sqlite3.connect(path.as_uri() + '?mode=rw', uri=True, timeout=0)))
+        conn.execute('PRAGMA trusted_schema=OFF')
+        conn.execute('PRAGMA foreign_keys=ON')
+        conn.execute('BEGIN IMMEDIATE')
+        if (db.read_header(conn) != (20, db.APPLICATION_ID)
+                or conn.execute("SELECT 1 FROM sqlite_master WHERE type='trigger' LIMIT 1").fetchone()):
+            raise ReportError('Unsupported database structure.')
+        marked = _marked(data / ANNOTATIONS)
+        conn.create_function('marked', 1, marked.__contains__)
+        now = time.time()
+        _, candidates, restore = orphan_evidence.evaluate(data, conn, now)
+        rows = candidates if action == 'archive' else restore
+        if _token(data, before, action, rows) != confirmation:
+            raise ReportError(changed)
+        source, target = db.PUBLIC_COLLECTION_ID, orphan_evidence.ARCHIVE
+        if action == 'restore':
+            source, target = target, source
+        elif not conn.execute('SELECT 1 FROM collections WHERE id=?', (target,)).fetchone():
+            db.create_collection(conn, orphan_evidence.NAME, collection_id=target, now=now)
+            db.archive_collection(conn, target, now=now)
+        moved = conn.executemany("""UPDATE membership SET collection_id=? WHERE collection_id=?
+            AND endpoint_id=? AND origin='public' AND added_at=?""",
+            ((target,source,key,added) for key,added in rows)).rowcount
+        if moved != len(rows) or _snapshot(data, writing=True) != before:
+            raise ReportError(changed)
+        conn.commit()
+        return {'mode': action, 'moved': moved, 'deleted': 0}
 
 
 def main(argv=None):
@@ -167,18 +229,27 @@ def main(argv=None):
     parser.add_argument('--data', required=True, help='explicit path to a stopped Workbench data directory')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--dry-run', action='store_true', help='print aggregate counts (default)')
-    mode.add_argument('--apply', action='store_true', help='refused because schema v20 cannot prove eligibility')
+    mode.add_argument('--apply', action='store_true', help='unsupported, requests must specify archive or restore')
+    mode.add_argument('--archive', action='store_true', help='move reviewed public membership to the archive')
+    mode.add_argument('--restore', action='store_true', help='restore archived membership still absent from the base')
+    parser.add_argument('--offline-copy', action='store_true', help='confirm this is a stopped, independent copy')
+    parser.add_argument('--confirm', help='matching preview token from the same copy')
     args = parser.parse_args(argv)
     if not args.data.strip():
         parser.error('--data cannot be empty')
     if args.apply:
-        parser.error('Report only. Schema v20 cannot prove prior ownership and 14 days of failure.')
+        parser.error('Use an explicit archive or restore operation with a matching preview.')
+    action = 'archive' if args.archive else 'restore' if args.restore else None
+    if action and not (args.offline_copy and args.confirm):
+        parser.error('A stopped offline copy and a matching preview token are required.')
+    if not action and (args.offline_copy or args.confirm is not None):
+        parser.error('Choose an explicit operation for the confirmation.')
     try:
-        result = report(args.data)
+        result = _move(args.data, action, args.confirm) if action else report(args.data)
     except ReportError as exc:
         print(exc, file=sys.stderr)
         return 2
-    except (OSError, sqlite3.Error):
+    except (OSError, sqlite3.Error, ValueError, TypeError, RecursionError, OverflowError):
         print('Cannot inspect the selected database and annotations safely.', file=sys.stderr)
         return 2
     print(json.dumps(result, indent=2, sort_keys=True))
