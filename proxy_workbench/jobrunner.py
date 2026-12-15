@@ -10,6 +10,7 @@ import contextlib
 import hashlib
 import json
 from pathlib import Path
+import re
 import threading
 import time
 from types import SimpleNamespace
@@ -366,6 +367,17 @@ class JobRunner:
                 limits[key] = max(0, limits[key] - previous_cost.get(field, 0))
         state, started = {}, time.monotonic()
         failure_detail = None
+        completed_feeds = set()
+        if collecting and self.collect is None:
+            saved = previous_cost.get('completed_feeds')
+            if isinstance(saved, list):
+                completed_feeds.update(value for value in saved
+                                       if isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value))
+
+        def with_feeds(counters):
+            # Keep the resume cursor in the same commit as the costs and
+            # memberships, but out of the result returned to the caller.
+            return dict(counters, completed_feeds=sorted(completed_feeds)) if completed_feeds else counters
 
         def save_cost(counters):
             # Keep the segment separately for normal completion or a
@@ -376,7 +388,7 @@ class JobRunner:
                 counters['min_success'] = minimum
             counters['queue_seq'] = store.last_seq(job.id)
             _account_segment(counters, previous_cost, started, limits, collecting=collecting)
-            store.save_checkpoint(job.id, 'execution', counters, emit=False)
+            store.save_checkpoint(job.id, 'execution', with_feeds(counters), emit=False)
 
         try:
             if not checking and job.kind not in ('collect', 'source', 'pool_refill', 'export'):
@@ -453,6 +465,7 @@ class JobRunner:
                 kwargs = {'quiet': True, 'denylist': denylist}
                 if self.collect is None:
                     kwargs['on_checkpoint'] = save_cost
+                    kwargs['_completed_feeds'] = completed_feeds
                 for key in ('max_requests', 'max_bytes', 'max_items'):
                     if limits.get(key) is not None:
                         kwargs[key] = int(limits[key])
@@ -591,7 +604,7 @@ class JobRunner:
             state['error'] = getattr(exc, 'code', None) or jobs.CODE_INTERRUPTED
         budget = limits if (checking or collecting) and not failure_detail else None
         _account_segment(state, previous_cost, started, budget, collecting=collecting)
-        checkpoint = state
+        checkpoint = with_feeds(state)
         if job.kind == 'export':
             # The full report includes nested credential policies, target
             # metadata and local paths. Only progress belongs in the journal.

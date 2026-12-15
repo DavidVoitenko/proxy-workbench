@@ -1812,7 +1812,8 @@ def record_source_generation(db, plan, observation_id, endpoints, *, state, now,
 
 def record_source_state(db, plan, endpoint_url, *, now, etag=None, last_modified=None,
                         final_url=None, success=False, error=None, retry_after=None,
-                        previous=None, generation=None, not_modified=False, limited=False):
+                        previous=None, generation=None, not_modified=False, limited=False,
+                        feed_digest=None):
     """Cache validators, backoff and quarantine of one source.
 
     A successful fetch clears the backoff and the quarantine; three failures in
@@ -1857,13 +1858,14 @@ def record_source_state(db, plan, endpoint_url, *, now, etag=None, last_modified
               now if success else previous.get('last_body_at'),
               now if not_modified else previous.get('last_304_at'),
               current, last_good, failures, backoff_until, quarantine_until,
-              None if healthy else retry_after, error)
+              None if healthy else retry_after, error,
+              feed_digest if success else previous.get('profile_digest'))
     db.execute(
         'INSERT INTO source_state(source_id, endpoint_id, final_url, etag, last_modified,'
         ' last_attempt_at, last_success_at, last_body_at, last_304_at, current_generation,'
         ' last_good_generation, consecutive_failures, backoff_until, quarantine_until, retry_after,'
-        ' last_error)'
-        ' VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+        ' last_error, profile_digest)'
+        ' VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
         ' ON CONFLICT(source_id, endpoint_id) DO UPDATE SET'
         ' final_url=excluded.final_url, etag=excluded.etag, last_modified=excluded.last_modified,'
         ' last_attempt_at=excluded.last_attempt_at,'
@@ -1872,7 +1874,7 @@ def record_source_state(db, plan, endpoint_url, *, now, etag=None, last_modified
         ' last_good_generation=excluded.last_good_generation,'
         ' consecutive_failures=excluded.consecutive_failures, backoff_until=excluded.backoff_until,'
         ' quarantine_until=excluded.quarantine_until, retry_after=excluded.retry_after,'
-        ' last_error=excluded.last_error',
+        ' last_error=excluded.last_error, profile_digest=excluded.profile_digest',
         values)
 
 
@@ -1930,7 +1932,8 @@ def _write_source_provenance(db, run_id, plan, url, *, started_at, clock, http_s
                              outcome, status, attempts, pages, nbytes, received, recognized,
                              accepted, rejected, duplicate, blocked, new_endpoints, partial,
                              error, body_sha256, delivered, values, previous, final_url, not_modified,
-                             etag=None, last_modified=None, stale=False, metadata=None, retry_after=None):
+                             etag=None, last_modified=None, stale=False, metadata=None, retry_after=None,
+                             feed_digest=None):
     """Observation, generation and cache state of one fetch, in that order.
 
     The order matters and is the whole of "last good": the observation is
@@ -1964,7 +1967,7 @@ def _write_source_provenance(db, run_id, plan, url, *, started_at, clock, http_s
         record_source_state(db, plan, url, now=ended, etag=etag, last_modified=last_modified,
                             final_url=final_url, success=delivered, error=error, previous=previous,
                             generation=generation, not_modified=not_modified, retry_after=retry_after,
-                            limited=error in SOURCE_LIMIT_ERRORS)
+                            limited=error in SOURCE_LIMIT_ERRORS, feed_digest=feed_digest)
     return {'observation_id': observation_id, 'generation_id': generation,
             'cache_state': cache_state, 'outcome': outcome}
 
@@ -2076,6 +2079,14 @@ def _collection_specs(urls, plans):
     return specs
 
 
+def _feed_digest(plan, denylist):
+    # A stable catalog ID can acquire a different URL, mirror or parser.
+    # Include the effective local rules, never persist the plan itself.
+    fields = {name: getattr(plan, name) for name in SourcePlan.__slots__}
+    encoded = json.dumps([denylist.digest, fields], sort_keys=True, separators=(',', ':'))
+    return hashlib.sha256(encoded.encode()).hexdigest()
+
+
 class _LocalGoalReached(Exception):
     """Stop a refill even in the middle of expanding one line into protocols."""
 
@@ -2090,7 +2101,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                   plans=None, now=None, record_provenance=True,
                   *, preview=False, bounded_prefix=False, max_pages=DEFAULT_SOURCE_PAGES,
                   sleep=None, sample_limit=50, quiet=False,
-                  max_requests=None, max_items=None, max_bytes=None, _refill_sources=None, on_checkpoint=None):
+                  max_requests=None, max_items=None, max_bytes=None, _refill_sources=None, on_checkpoint=None,
+                  _completed_feeds=None, _batches=None):
     """Download every source and put the addresses into one collection.
 
     ``urls`` is the flat ``--sources`` list; ``plans`` is the same thing after
@@ -2198,6 +2210,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
     local_transaction = None
     goal_reached = False
     tasks = []
+    if _batches is not None:
+        _batches.readers = tasks
 
     def close_local(*, rollback=False):
         nonlocal local_transaction
@@ -2495,7 +2509,11 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         flush()
         if on_checkpoint is not None:
             save_cost()
+        if _batches is not None:
+            _batches.before_commit()
         db.commit()
+        if _batches is not None and pending_writes:
+            _batches.ready.set()
         known_members.clear()
         pending_writes = 0
         # Only committed new memberships count. Stop siblings before they
@@ -2595,6 +2613,11 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
     if refill and not goal_reached and not collection_budget['exhausted']:
         specs = _collection_specs(_refill_sources(), plans)
         publish()
+    if _completed_feeds is not None:
+        # Only the durable worker passes this set. Retire obsolete plans,
+        # and count exact matches without touching source health or HTTP.
+        digests = [_feed_digest(plan, denylist) for _, _, plan in specs]
+        _completed_feeds.intersection_update(digests)
     gate = asyncio.Semaphore(8)
     transport = (httpx.AsyncClient(trust_env=False, verify=TLS, follow_redirects=False, timeout=15)
                  if specs else contextlib.nullcontext())
@@ -2626,6 +2649,11 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             error = None
             started_at = clock()
             state = _source_state_row(db, key) if record_provenance else None
+            # The worker must refetch after a plan or local rule changes.
+            # Legacy collectors share validators by catalog ID.
+            feed_digest = digests[index - 1] if _completed_feeds is not None else None
+            previous_digest = (state or {}).get('profile_digest')
+            changed_plan = feed_digest and previous_digest and previous_digest != feed_digest
             seen = {'values': set(), 'new': 0, 'duplicate': 0, 'metadata': {},
                     'defer': False, 'staged': [], 'staged_country': {}}
             received = recognized = status_code = 0
@@ -2633,6 +2661,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             body_digest = None
             final_url = url
             not_modified = False
+            whole_feed = True
             fallback_used = False
             retry_after = None
             parse_state = 'pending'
@@ -2912,6 +2941,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         response_etag = response.headers.get('etag')
                         response_modified = response.headers.get('last-modified')
                         if status == 304:
+                            if changed_plan:
+                                raise SourceFetchError('SOURCE_HTTP_ERROR')
                             # A 304 is a validation of the transport, not an
                             # answer: nothing is parsed and, further down, no
                             # new generation is written.
@@ -2985,7 +3016,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 raise SourceFetchError('SOURCE_REDIRECT_TOO_MANY')
 
             async def read_pages():
-                nonlocal active_requests
+                nonlocal active_requests, whole_feed
                 nonlocal pages, error, fallback_used, final_url, http_state, parse_state
                 nonlocal received, status_code, body_digest
                 page = 1
@@ -2998,7 +3029,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     # The stored validators describe page one only: sending
                     # them on page two would ask a provider whether *that* URL
                     # changed, which it never said anything about.
-                    headers = _source_headers(plan, state) if (record_provenance and page == 1) else {}
+                    headers = _source_headers(plan, state) if (page == 1 and not changed_plan) else {}
                     if kind == 'geonode':
                         parsed = urlsplit(page_url)
                         query = dict(parse_qsl(parsed.query))
@@ -3072,6 +3103,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             restore_attempt(checkpoint)
                         break
                     pages += 1
+                    # The last page's status alone cannot certify the whole
+                    # feed for a resumed job. Keep partial pages retryable.
+                    if status_code == 206 or (not_modified and pages > 1):
+                        whole_feed = False
                     if not_modified:
                         # 304: nothing was parsed and nothing changed.  The run
                         # ends here so a "not modified" answer can never be
@@ -3129,6 +3164,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             error, parse_state = 'SOURCE_ADAPTER_ERROR', 'invalid'
                             break
                         parse_state = str(result.get('state') or 'complete')
+                        if parse_state != 'complete':
+                            whole_feed = False
                         try:
                             consume_adapter_records(result)
                         except SourceFetchError as exc:
@@ -3156,6 +3193,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         except (source_adapters.AdapterError, UnicodeDecodeError, ValueError, RecursionError):
                             info = {}
                         if max_pages is not None and pages >= max_pages:
+                            if info.get('has_more') or info.get('next'):
+                                whole_feed = False
                             if info.get('total') is not None and count < int(info['total']):
                                 error = 'SOURCE_PAGE_LIMIT'
                             break
@@ -3329,12 +3368,15 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     retry_after=retry_after,
                     etag=response_etag, last_modified=response_modified,
                     previous=state, final_url=final_url, not_modified=not_modified,
-                    stale=served_after_failure)
+                    stale=served_after_failure, feed_digest=feed_digest)
                 report.update(observation)
             # Last, because the observation above is what names the outcome the
             # source views filter on and it must agree with the error.
             report['outcome'] = source_outcome(report)
             reports.append(report)
+            if (_completed_feeds is not None and whole_feed and report['complete'] and not report['truncated']
+                    and ((delivered and parse_state == 'complete') or served is not None)):
+                _completed_feeds.add(digests[index - 1])
             commit()
             if record_provenance:
                 # Right after the new generation is committed, the ones past the
@@ -3351,6 +3393,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 for index, (kind, url, plan) in enumerate(specs, 1):
                     if goal_reached:
                         break
+                    if _completed_feeds is not None and digests[index - 1] in _completed_feeds:
+                        reports.append(dict(source=index, rows=0, attempts=0, bytes=0, complete=True, resumed=True))
+                        continue
                     tasks.append(group.create_task(fetch(index, kind, url, plan)))
                 if on_checkpoint is not None:
                     # Long first reads and retry delays may have no writes
@@ -5216,7 +5261,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                access=None, job_id=None, job_store=None, deadline_s=None,
                max_requests=None, max_bytes=None, count_what='endpoint', cancel_on_goal=False,
                max_per_host=1, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
-               open_job=None, service_limits=None, include_finished=False, on_checkpoint=None):
+               open_job=None, service_limits=None, include_finished=False, on_checkpoint=None,
+               _batches=None):
     """Check every pending candidate of the profile.
 
     The run *is* the chain of ``pipeline.py`` — the same ``Pipeline``,
@@ -5261,8 +5307,12 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     The durable worker saves on_checkpoint counters on this connection
     before the transaction containing the corresponding results commits.
     """
-    limiter = _CheckRun(rate, config, prepare_plan=probe is _HTTP_CHECKER or service_limits is not None,
-                        min_success=min_success, service_limits=service_limits, cancel_on_goal=cancel_on_goal)
+    limiter = _batches.limiter if _batches is not None else None
+    if limiter is None:
+        limiter = _CheckRun(rate, config, prepare_plan=probe is _HTTP_CHECKER or service_limits is not None,
+                            min_success=min_success, service_limits=service_limits, cancel_on_goal=cancel_on_goal)
+        if _batches is not None:
+            _batches.limiter = limiter
     denylist = denylist or Denylist.empty()
     policy = config.get('reputation', {})
     strict = bool(policy.get('strict', False))
@@ -5359,8 +5409,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # arithmetic of the three units; what this function does is fill the other
     # two so the report can show them beside the one that was asked for.
     find = chain.FindPolicy(n=want, what=count_what)
-    unique_ips: set = set()
-    unique_exits: set = set()
+    unique_ips = set() if _batches is None else _batches.ips
+    unique_exits = set() if _batches is None else _batches.exits
     passed = 0
     status_counts = {'clean': 0, 'listed': 0, 'unknown': 0, 'local_denied': 0}
 
@@ -5397,7 +5447,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # a scan must not do.
     previous = {}
     only = None
-    seeded = 0
+    seeded = _batches.summary.get('found', 0) if _batches is not None else 0
     done = set()
     now = time.time()
     scope = core.Scope(collection_id, profile, int(profile_revision or 1), network_id)
@@ -5598,6 +5648,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     targets = ()
     if expensive_probe is not None:
         judge_requests = max_requests if max_requests is None else max(1, max_requests // 2)
+        if _batches is not None and _batches.request_limit is not None:
+            judge_requests = max(0, max(1, _batches.request_limit // 2) - _batches.expensive_requests)
         targets = (chain.TargetPolicy(EXPENSIVE_TARGET, max_inflight=max(1, int(target_inflight)),
                                       max_requests=judge_requests),)
     limits = chain.Limits(max_per_host=max(1, int(max_per_host)),
@@ -6068,7 +6120,13 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         # which is the honest state; it does not leave them with a wrong one.
         expensive_policy=chain.EXPENSIVE_ALL_PASSING,
         carry_fresh_prior=False)
+    if _batches is not None:
+        if _batches.hosts is None:
+            _batches.hosts = chain.HostLimiter(max_per_host=limits.max_per_host,
+                                              min_interval_s=limits.min_host_interval_s)
+        _batches.flush_items = flush_items
     engine = chain.Pipeline(config_chain, clock=chain.SystemClock(), control=limiter.control,
+                            hosts=_batches.hosts if _batches is not None else None,
                             concurrency=EndpointConcurrency(
                                 minimum=1, maximum=budgets.worker_ceiling(),
                                 target_success=0.8, window=16, increase=2, decrease_factor=0.5))
@@ -6216,6 +6274,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             raise
         finally:
             rows.clear()
+            if _batches is not None:
+                _batches.flush_items = None
+                _batches.expensive_requests += engine.target_used(EXPENSIVE_TARGET)
             publish()
     if incomplete_probes and run_state is not None:
         run_state['incomplete_probes'] = incomplete_probes
@@ -6353,7 +6414,8 @@ def submit_scan_job(workbench, db, kind, *, profile, profile_revision, collectio
     if candidates is None:
         items = collection_queue(db, collection_id, protocol=scope.filters.get('protocol') or 'all')
     else:
-        items = [jobs.QueueItem(endpoint_id=schema.upsert_endpoint(db, value),
+        items = [value if isinstance(value, jobs.QueueItem) else
+                 jobs.QueueItem(endpoint_id=schema.upsert_endpoint(db, value),
                                 access_id=PUBLIC_ACCESS_ID, access_revision=1)
                  for value in candidates]
     db.commit()
@@ -6476,9 +6538,17 @@ def row_country(row, country_of=None):
     return row.get('country') or (country_of(row.get('proxy', '')) if country_of else None)
 
 
-def country_resolver(db, geo=None):
+def country_resolver(db, geo=None, *, job_id=None):
     """Country from source metadata first, then the offline GeoIP database."""
-    meta = dict(db.execute('SELECT proxy, country FROM candidate_meta WHERE country IS NOT NULL'))
+    if job_id is None:
+        meta = dict(db.execute('SELECT proxy, country FROM candidate_meta WHERE country IS NOT NULL'))
+    else:
+        # A late list may add only a handful of addresses. Do not copy
+        # every collection's metadata at the start of every such batch.
+        meta = dict(db.execute(
+            'SELECT c.proxy,c.country FROM job_item j CROSS JOIN endpoints e ON e.id=j.endpoint_id '
+            'CROSS JOIN candidate_meta c ON c.proxy=e.canonical WHERE j.job_id=? AND c.country IS NOT NULL',
+            (job_id,)))
     cache = {}
 
     def country_of(proxy):
@@ -8007,6 +8077,9 @@ def parser():
     p.add_argument('--cancel-on-goal', action='store_true',
                    help=tr('test, scan, run — отменить незавершённые проверки при достижении --want',
                            'test, scan, run — cancel unfinished checks once --want is reached'))
+    p.add_argument('--check-as-collected', action='store_true',
+                   help=tr('run — проверять сохранённые адреса, пока загружаются следующие списки',
+                           'run — check committed addresses while the next lists are loading'))
     p.add_argument('--max-items', '--collect-max-items', dest='collect_max_items', type=int,
                    help=tr('collect/run: сколько новых адресов добавить в выбранную коллекцию',
                            'collect/run: maximum new members to add to the selected collection'))
@@ -10163,6 +10236,8 @@ def main(argv=None):
     if args.cancel_on_goal and (args.command not in ('test', 'scan', 'run') or args.want <= 0):
         p.error(tr('--cancel-on-goal требует --want больше нуля в test, scan или run.',
                    '--cancel-on-goal requires a positive --want in test, scan or run.'))
+    if args.check_as_collected and args.command != 'run':
+        p.error(tr('--check-as-collected доступен только для run.', '--check-as-collected requires run.'))
     collect_limits = (args.collect_max_items, args.collect_max_requests, args.collect_max_bytes)
     if any(n is not None for n in collect_limits) and args.command not in ('collect', 'run'):
         p.error(tr('Лимиты сбора доступны в collect и run.', 'Collection limits apply to collect and run.'))
@@ -10386,32 +10461,38 @@ def main(argv=None):
                     return min(explicit, check_limit) if explicit is not None else check_limit
                 return explicit
 
-            report = asyncio.run(stoppable(collect_to_size(
-                db, args.collection, lambda: resolve_collect_sources(args, data=args.data), args.input,
-                want=args.want if args.command == 'collect' else 0,
-                max_items=args.collect_max_items,
-                max_requests=source_limit(args.collect_max_requests, args.max_requests),
-                max_bytes=source_limit(args.collect_max_bytes, args.run_max_bytes),
-                timeout=args.source_timeout, on_progress=update_progress, denylist=collect_denylist,
-                quiet=args.json and args.command == 'collect',
-                allow_private_sources=args.allow_private_sources, detect_protocols=args.detect_protocols,
-                max_source_bytes=args.source_max_bytes,
-                max_source_line_bytes=args.source_max_line_bytes,
-                max_source_candidates=args.source_max_candidates,
-                max_source_redirects=args.source_max_redirects,
-                allow_private_endpoints=args.allow_private_endpoints), args.stop_file))
-            atomic(args.data / 'sources-report.json', json.dumps(report, indent=2) + '\n')
-            summary = {k: report[k] for k in ('collection_id', 'collection_before', 'collection_size',
-                       'added', 'raw_rows', 'blocked', 'sources_total', 'budget', 'budget_exhausted',
-                       'requested', 'goal_met', 'stop_reason') if k in report}
-            update_progress(dict(summary, candidates=report['collection_size'], phase='collecting'))
-            if args.json and args.command == 'collect':
-                print(json.dumps(summary, ensure_ascii=False))
-            else:
-                print(tr(f'В выбранной коллекции {report["collection_size"]} адресов, добавлено {report["added"]}.',
-                         f'Selected collection has {report["collection_size"]} addresses, {report["added"]} added.'),
-                      flush=True)
-        if args.command in ('scan', 'run', 'export'):
+            def collect_inputs(batches=None):
+                return collect_to_size(
+                    db, args.collection, lambda: resolve_collect_sources(args, data=args.data), args.input,
+                    want=args.want if args.command == 'collect' else 0,
+                    max_items=args.collect_max_items,
+                    max_requests=source_limit(args.collect_max_requests, args.max_requests),
+                    max_bytes=source_limit(args.collect_max_bytes, args.run_max_bytes),
+                    timeout=args.source_timeout, on_progress=update_progress, denylist=collect_denylist,
+                    quiet=args.json and args.command == 'collect',
+                    allow_private_sources=args.allow_private_sources, detect_protocols=args.detect_protocols,
+                    max_source_bytes=args.source_max_bytes,
+                    max_source_line_bytes=args.source_max_line_bytes,
+                    max_source_candidates=args.source_max_candidates,
+                    max_source_redirects=args.source_max_redirects,
+                    allow_private_endpoints=args.allow_private_endpoints, _batches=batches)
+
+            def save_collection(report):
+                atomic(args.data / 'sources-report.json', json.dumps(report, indent=2) + '\n')
+                summary = {k: report[k] for k in ('collection_id', 'collection_before', 'collection_size',
+                           'added', 'raw_rows', 'blocked', 'sources_total', 'budget', 'budget_exhausted',
+                           'requested', 'goal_met', 'stop_reason') if k in report}
+                update_progress(dict(summary, candidates=report['collection_size'], phase='collecting'))
+                if args.json and args.command == 'collect':
+                    print(json.dumps(summary, ensure_ascii=False))
+                else:
+                    print(tr(f'В выбранной коллекции {report["collection_size"]} адресов, добавлено {report["added"]}.',
+                             f'Selected collection has {report["collection_size"]} addresses, {report["added"]} added.'),
+                          flush=True)
+
+            if not args.check_as_collected or scan_workbench is None:
+                save_collection(asyncio.run(stoppable(collect_inputs(), args.stop_file)))
+        if args.command in ('scan', 'run', 'export') and (not args.check_as_collected or scan_workbench is None):
             # Include country metadata just received during this very run.
             country_of = country_resolver(db, geo)
         if args.command in ('scan', 'run'):
@@ -10472,35 +10553,41 @@ def main(argv=None):
             # like everything else (F12, resources not workers).
             prefilter = fit_prefilter(workers, args.prefilter)
 
-            def run_scan(**options):
+            async def run_scan(*, batches=None, limits=None, **options):
                 nonlocal last_scan_state, scan_in_progress, scan_interrupted
                 state = {}
+                limits = job_budgets if limits is None else limits
+                report_progress = update_progress
+                if batches is not None:
+                    def report_progress(values):
+                        update_progress(batches.combined(values))
+                    options['_batches'] = batches
                 scan_interrupted = False
                 scan_in_progress = True
                 try:
-                    asyncio.run(stoppable(scan(db, config, workers=workers, rate=args.rate,
-                                               probe=probe, on_progress=update_progress, min_success=args.min_success,
-                                               screen=reputation_check, denylist=denylist,
-                                               min_anonymity=args.min_anonymity, protocol=args.protocol,
-                                               max_latency=args.max_latency or None, countries=countries,
-                                               country_exclude=country_exclude,
-                                               country_basis=country_basis,
-                                               country_unknown=country_unknown,
-                                               country_of=country_of, prefilter=prefilter,
-                                               exclude_hosting=args.no_hosting, provider_of=provider_of,
-                                               prefilter_timeout=min(args.prefilter_timeout, args.connect_timeout),
-                                               collection_id=args.collection or None,
-                                               deadline_s=args.deadline or None,
-                                               max_requests=args.max_requests or None,
-                                               max_bytes=args.run_max_bytes or None,
-                                               count_what=args.count_what,
-                                               max_per_host=args.max_per_host,
-                                               min_host_interval_s=args.min_host_interval,
-                                               target_inflight=args.judge_concurrency,
-                                               expensive_probe=expensive_probe,
-                                               job_store=scan_workbench.jobs() if scan_workbench else None,
-                                               job_id=current_job_id[0] or None,
-                                               run_state=state, **options), args.stop_file))
+                    await scan(db, config, workers=workers, rate=args.rate,
+                               probe=probe, on_progress=report_progress, min_success=args.min_success,
+                               screen=reputation_check, denylist=denylist,
+                               min_anonymity=args.min_anonymity, protocol=args.protocol,
+                               max_latency=args.max_latency or None, countries=countries,
+                               country_exclude=country_exclude,
+                               country_basis=country_basis,
+                               country_unknown=country_unknown,
+                               country_of=country_of, prefilter=prefilter,
+                               exclude_hosting=args.no_hosting, provider_of=provider_of,
+                               prefilter_timeout=min(args.prefilter_timeout, args.connect_timeout),
+                               collection_id=args.collection or None,
+                               deadline_s=limits.get('deadline_s'),
+                               max_requests=limits.get('max_requests'),
+                               max_bytes=limits.get('max_bytes'),
+                               count_what=args.count_what,
+                               max_per_host=args.max_per_host,
+                               min_host_interval_s=args.min_host_interval,
+                               target_inflight=args.judge_concurrency,
+                               expensive_probe=expensive_probe,
+                               job_store=scan_workbench.jobs() if scan_workbench else None,
+                               job_id=current_job_id[0] or None,
+                               run_state=state, **options)
                 except (KeyboardInterrupt, asyncio.CancelledError):
                     scan_interrupted = True
                     state.update(state='partial', stop_reason='stopped')
@@ -10532,12 +10619,13 @@ def main(argv=None):
                                max_requests=args.max_requests or None,
                                max_bytes=args.run_max_bytes or None)
 
-            def open_job(candidates, **extra):
+            def open_job(candidates, *, limits=None, **extra):
                 current_job_id[0] = submit_scan_job(
                     scan_workbench, db, 'check', profile=profile, profile_revision=1,
                     collection_id=ensure_collection(db, args.collection or None),
                     candidates=candidates, filters=dict(job_filters, **extra),
-                    budgets=job_budgets, continue_interrupted=not extra)
+                    budgets=job_budgets if limits is None else limits,
+                    continue_interrupted=not extra.get('watch_round'))
                 print(tr(f'Задание: {current_job_id[0]}', f'job: {current_job_id[0]}'), flush=True)
                 return current_job_id[0]
 
@@ -10559,22 +10647,51 @@ def main(argv=None):
                 if state_now.get('target_status'):
                     scan_workbench.jobs().save_checkpoint(current_job_id[0], 'execution', state_now)
 
+            async def check_as_collected():
+                nonlocal country_of
+                from .overlap import CheckBatches
+                batches = CheckBatches(**job_budgets)
+
+                async def check_batch(queue, limits):
+                    nonlocal country_of
+                    open_job(queue, limits=limits, check_as_collected=True)
+                    country_of = country_resolver(db, geo, job_id=current_job_id[0]
+                                                  if country_basis == 'endpoint' else None)
+                    state = await run_scan(batches=batches, limits=limits, recheck=args.recheck,
+                                           recheck_passing=args.recheck_passing, want=args.want,
+                                           cancel_on_goal=args.cancel_on_goal)
+                    close_job()
+                    current_job_id[0] = ''
+                    return state
+
+                def take_queue():
+                    return batches.take_queue(db, args.collection, args.protocol)
+
+                report, summary = await batches.run(collect_inputs, take_queue, check_batch, args.want)
+                save_collection(report)
+                country_of = country_resolver(db, geo)
+                update_progress(dict(summary, candidates=summary['scope_candidates'], phase='scanning'))
+                return summary
+
             first_pass = True
             while True:
-                # Each run gets a fresh queue. A deferred initial sweep has
-                # no complete passing set to use for a watch round yet.
+                # A watch round rechecks only the passing set after the initial sweep.
                 current_job_id[0] = ''
-                if first_pass:
-                    if scan_workbench is not None:
-                        open_job(None)
-                    last_scan_state = run_scan(recheck=args.recheck, recheck_passing=args.recheck_passing,
-                                               want=args.want, cancel_on_goal=args.cancel_on_goal)
+                if first_pass and args.check_as_collected and scan_workbench is not None:
+                    last_scan_state = asyncio.run(stoppable(check_as_collected(), args.stop_file))
                 else:
-                    last_scan_state = run_scan(
-                        recheck_passing=True,
-                        open_job=(lambda queue: open_job(queue, watch_round=True))
-                        if scan_workbench is not None else None)
-                close_job()
+                    if first_pass:
+                        if scan_workbench is not None:
+                            open_job(None)
+                        request = run_scan(recheck=args.recheck, recheck_passing=args.recheck_passing,
+                                           want=args.want, cancel_on_goal=args.cancel_on_goal)
+                    else:
+                        request = run_scan(
+                            recheck_passing=True,
+                            open_job=(lambda queue: open_job(queue, watch_round=True))
+                            if scan_workbench is not None else None)
+                    last_scan_state = asyncio.run(stoppable(request, args.stop_file))
+                    close_job()
                 deferred = bool(last_scan_state.get('target_status'))
                 last_report = export_now(run_state=last_scan_state, diagnostic=deferred)
                 current_published = not deferred

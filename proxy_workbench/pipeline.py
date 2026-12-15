@@ -1712,6 +1712,7 @@ class Pipeline:
 
     def __init__(self, config: PipelineConfig, *, clock: PipelineClock | None = None,
                  control: PipelineControl | None = None,
+                 hosts: HostLimiter | None = None,
                  concurrency: AdaptiveConcurrency | None = None):
         self.config = config
         self.clock = clock or SystemClock()
@@ -1734,8 +1735,8 @@ class Pipeline:
         #: only case in which a hand-off may be abandoned.
         self._abandoned = asyncio.Event()
         self._gate: ResourceGate | None = None
-        self._hosts = HostLimiter(max_per_host=config.limits.max_per_host,
-                                  min_interval_s=config.limits.min_host_interval_s, clock=self.clock)
+        self._hosts = hosts or HostLimiter(max_per_host=config.limits.max_per_host,
+                                           min_interval_s=config.limits.min_host_interval_s, clock=self.clock)
         #: Items set aside because their host was busy, per host (``_park``).
         self._parked: dict[str, deque] = {}
         self._parked_count = 0
