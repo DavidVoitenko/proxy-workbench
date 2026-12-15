@@ -2,7 +2,7 @@
 
 Use this optional Python command to export a small health summary of the active publication. It writes three local files: JSON for a home dashboard, a Prometheus textfile and a shields.io endpoint. It runs separately from the GUI, scheduler and exporter. It doesn't send, publish or serve anything, open a listener or run new proxy checks.
 
-The command reads `exports/current.json` and verifies the matching generation, as [pool alerts](pool-alerts.md) does. It counts rows whose `valid_until` is still in the future. For live gateway traffic, scrape the gateway's authenticated `/metrics` instead. See [gateway traffic](gateway-stats.md).
+The command reads `exports/current.json` and verifies the matching generation, as [pool alerts](pool-alerts.md) does. It counts rows with recorded times satisfying `checked_at <= now < valid_until`. For live gateway traffic, scrape the gateway's authenticated `/metrics` instead. See [gateway traffic](gateway-stats.md).
 
 ## Print a summary
 
@@ -28,6 +28,19 @@ Use `--format prometheus` or `--format shields` to print another document.
 | `unpublished` | No active publication exists, or it can't be read. Counts and times are `null`. |
 
 The output contains only the state, counts, thresholds and Unix timestamps in seconds. `age_seconds` and `available` describe the moment the summary was written. The output never contains addresses, URLs, countries, devices, names, file paths or error details.
+
+## Compare the four readings
+
+| Reader | When it updates | Meaning |
+| --- | --- | --- |
+| `GET /v1/health` | On request | `ok` means the reader has no snapshot error. `available` counts fresh rows and can be zero. The API can infer a two-hour lifetime from `checked_at` on legacy rows without a deadline. |
+| [Pool alerts](pool-alerts.md) | Every 30 seconds by default, or once | Applies the configured minimum to rows with explicit measurement and expiry times. The publication's own deadline also caps availability. |
+| Home metrics | Each invocation | Uses the same count as pool alerts and also checks publication age. The threshold uses the full elapsed time even though the displayed age is in whole seconds. |
+| [Export events](export-events.md) | Watches for a new generation every three seconds by default, or once | Reports the original counts for a finished sweep or a reached goal. A later expiry never revises an event. |
+
+For example, after one of three rows expires, the monitors can report two available while the completion event still reports three exported. If the publication expires before the remaining rows, the disk monitors count zero. The API can still count those rows until their individual deadlines.
+
+The disk commands check that the pointer and status agree on the publication deadline and that the declared export count matches the verified address file. Pool alerts and home metrics also compare it with the ranked row count. A discrepancy makes the affected monitor report `corrupt` with no count. The health endpoint counts the rows it reads and can still return `ok` when a declared count is wrong. A completion event also rejects more passes than checks.
 
 ## Save the files
 

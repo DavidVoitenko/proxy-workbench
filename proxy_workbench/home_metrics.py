@@ -91,7 +91,8 @@ def summary(data_dir, *, minimum=1, max_age=DEFAULT_MAX_AGE, now=None, publicati
     age = now - published
     result.update(available=available, published_at=int(published),
                   age_seconds=None if age < -CLOCK_SKEW else max(0, int(age)))
-    fresh = result['age_seconds'] is not None and result['age_seconds'] <= max_age
+    # Round only the displayed age. The threshold applies to elapsed time.
+    fresh = -CLOCK_SKEW <= age <= max_age
     result['state'] = HEALTHY if fresh and available >= minimum else STALE
     return result
 

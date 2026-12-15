@@ -60,8 +60,10 @@ def _status(root, pointer):
     status = exportsvc._report_json(folder / 'status.json')
     if (not isinstance(status, dict) or type(status.get('schema_version')) is not int
             or status['schema_version'] not in exportsvc.SUPPORTED_SCHEMA_VERSIONS
+            or type(status.get('exported')) is not int or not 0 <= status['exported'] < 2**53
+            or type(status.get('published_at')) not in (int, float) or not 0 < status['published_at'] < 8.64e12
             or any(status.get(k) != pointer.get(k) for k in
-                   ('generation', 'kind', 'state', 'published_at', 'schema_version', 'manifest'))):
+                   ('generation', 'kind', 'state', 'published_at', 'expires_at', 'schema_version', 'manifest'))):
         raise ValueError
     return folder, status
 
@@ -81,7 +83,22 @@ def _verify_files(folder, status):
                 or type(entry.get('bytes')) is not int or info.st_size != entry['bytes']):
             raise ValueError
         with path.open('rb') as handle:
-            if hashlib.file_digest(handle, 'sha256').hexdigest() != entry.get('sha256'):
+            if name == 'proxies.txt':
+                # status.json is outside its own manifest. Check exported
+                # against the exact bytes being hashed, one address per line.
+                digest = hashlib.sha256()
+                lines, at_start = 0, True
+                while block := handle.read(256 * 1024):
+                    if (at_start and block.startswith(b'\n')) or b'\n\n' in block:
+                        raise ValueError
+                    digest.update(block)
+                    lines += block.count(b'\n')
+                    at_start = block.endswith(b'\n')
+                if not at_start or lines != status['exported']:
+                    raise ValueError
+            else:
+                digest = hashlib.file_digest(handle, 'sha256')
+            if digest.hexdigest() != entry.get('sha256'):
                 raise ValueError
 
 
@@ -94,8 +111,8 @@ def _event(root, pointer):
         return None
     counts = {name: status.get(name) for name in ('checked', 'passed', 'exported', 'scope_candidates')}
     at = status['published_at']
-    if (type(at) not in (int, float) or not 0 < at < 8.64e12
-            or any(type(v) is not int or not 0 <= v < 2**53 for v in counts.values())):
+    if (any(type(v) is not int or not 0 <= v < 2**53 for v in counts.values())
+            or counts['passed'] > counts['checked']):
         raise ValueError
     if reason != 'want_reached' and counts['checked'] < counts['scope_candidates']:
         return None
