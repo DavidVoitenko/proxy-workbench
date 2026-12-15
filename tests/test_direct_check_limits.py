@@ -269,6 +269,42 @@ class DirectCheckLimits(unittest.TestCase):
         self.assertEqual(self.cancelled, [])
         self.assertEqual((report['passed'], report['found'], report['pending']), (3, 3, 3))
 
+    def test_goal_cancels_stalled_response_but_counts_its_received_prefix(self):
+        started = asyncio.Event()
+        closed = []
+
+        class IncompleteBody(httpx.AsyncByteStream):
+            async def __aiter__(self):
+                yield b'abc'
+                started.set()
+                await asyncio.Future()
+
+            async def aclose(self):
+                closed.append(True)
+
+        def client(proxy, config):
+            async def answer(request):
+                if proxy == ADDRESSES[0]:
+                    return httpx.Response(200, stream=IncompleteBody())
+                await started.wait()
+                return httpx.Response(200, content=b'ok')
+            return httpx.AsyncClient(transport=httpx.MockTransport(answer), trust_env=False)
+
+        with patch.object(p, 'proxy_client', client):
+            code = self.check_cli(ADDRESSES, '--want', '1', '--cancel-on-goal', '--json',
+                                  '--deadline', '2', workers=2)
+        report = json.loads(self.output)
+        self.assertEqual((code, report['stop_reason'], report['found']), (0, 'want_reached', 1))
+        self.assertEqual((report['requests'], report['bytes'], report['failed']), (2, 5, 0))
+        self.assertEqual([row['state'] for row in report['items']], ['pending', 'passed'] + ['pending'] * 4)
+        self.assertEqual(closed, [True])
+
+    def test_goal_cancellation_requires_check_command_and_positive_want(self):
+        for options in (['test'], ['scan', '--want', '0'], ['collect', '--want', '2']):
+            with self.subTest(options=options), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                p.main([*options, '--cancel-on-goal', '--data', str(self.home)])
+            self.assertEqual(exc.exception.code, 2)
+
     def test_deadline_cancels_running_requests_without_any_success(self):
         async def delayed(proxy):
             await asyncio.sleep(.5)

@@ -106,6 +106,47 @@ class ThreeNTests(unittest.TestCase):
 
 
 class FindNStopTests(unittest.TestCase):
+    def test_cancel_on_goal_closes_stalled_feed_and_preserves_every_completed_result(self):
+        async def scenario():
+            endpoints = corpus(5)
+            started = asyncio.Event()
+            closed = set()
+
+            async def source():
+                yield ('\n'.join(endpoints) + '\n').encode()
+                try:
+                    await asyncio.Future()
+                finally:
+                    closed.add('source')
+
+            async def runner(item, *, stage, limit):
+                if item.endpoint == endpoints[-1]:
+                    started.set()
+                    try:
+                        await asyncio.Future()
+                    finally:
+                        closed.add(item.endpoint)
+                await started.wait()
+                return pl.StageOutcome(stage, True, requests=1)
+
+            engine = pl.Pipeline(support.config(
+                [pl.SourceSpec(source_id='stalled', fetch=source)], pl.Runners(basic=runner),
+                budgets=pl.Budgets(max_inflight=5, max_results_pending=1),
+                find=pl.FindPolicy(n=4, what='endpoint'), cancel_on_goal=True))
+            delivered = []
+            async for result in engine.stream():
+                await asyncio.sleep(.01)
+                delivered.append(result.endpoint)
+            self.assertCountEqual(delivered, endpoints[:-1])
+            self.assertEqual(closed, {'source', endpoints[-1]})
+            self.assertEqual(engine.last_result.reason, 'want_reached')
+            self.assertEqual(engine.last_result.remaining, (endpoints[-1],))
+            self.assertEqual(engine.last_result.find.met, 4)
+            self.assertFalse(engine.last_result.feed_complete)
+            self.assertEqual(engine.resources().inflight, 0)
+
+        run(asyncio.wait_for(scenario(), 2))
+
     def test_satisfied_n_stops_the_chain_and_reports_what_it_left(self):
         seen = []
         runners = pl.Runners(cheap=support.exit_runner(['203.0.113.1'], calls=seen),

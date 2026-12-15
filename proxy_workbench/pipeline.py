@@ -1615,8 +1615,12 @@ class PipelineConfig:
     #: Scheduling estimate for a complete measurement after the cheap stage.
     #: Only actual transport calls consume the run's request budget.
     requests_per_item: int = 1
+    #: End unfinished measurements when the requested number has passed.
+    cancel_on_goal: bool = False
 
     def __post_init__(self):
+        if not isinstance(self.cancel_on_goal, bool) or (self.cancel_on_goal and not self.find.enabled):
+            raise ValidationError(E_VALIDATION_FIELD, 'cancel_on_goal requires a boolean and an active search goal.')
         if type(self.requests_per_item) is not int or self.requests_per_item < 1:
             raise ValidationError(E_VALIDATION_FIELD, 'config.requests_per_item: целое >= 1.')
         if self.expensive_policy not in EXPENSIVE_POLICIES:
@@ -1672,6 +1676,7 @@ class PipelineConfig:
         return {'sources': [item.source_id for item in self.sources], 'budgets': self.budgets.to_public(),
                 'limits': self.limits.to_public(), 'find': self.find.to_public(),
                 'initial_met': self.initial_met,
+                'cancel_on_goal': self.cancel_on_goal,
                 'run_cheap': self.cheap_required, 'run_basic': self.basic_required,
                 'run_expensive': self.expensive_required, 'expensive_policy': self.expensive_policy,
                 'carry_fresh_prior': self.carry_fresh_prior, 'parse_streaming': self.parse_streaming,
@@ -1716,6 +1721,9 @@ class Pipeline:
             minimum=1, maximum=max(1, config.budgets.worker_ceiling()),
             target_success=0.8, window=16, increase=2, decrease_factor=0.5)
         self.last_result: RunResult | None = None
+        # A worker delivering an already-completed result to a slow consumer
+        # must never be interrupted with the unfinished measurements.
+        self._interruptible = set() if config.cancel_on_goal else None
         self._stopped = asyncio.Event()
         self._reason: str | None = None
         self._state: str | None = None
@@ -1990,7 +1998,10 @@ class Pipeline:
 
     async def _supervise(self, workers: int, emit) -> None:
         async with asyncio.TaskGroup() as group:
-            group.create_task(self._feeder(emit))
+            feeder = group.create_task(self._feeder(emit))
+            if self._interruptible is not None:
+                self._interruptible.add(feeder)
+                feeder.add_done_callback(self._interruptible.discard)
             for _ in range(workers):
                 group.create_task(self._worker(emit))
 
@@ -2316,7 +2327,11 @@ class Pipeline:
             # Keep any I/O already charged, but there is no completed item
             # to emit, mark failed or skip on a later resume.
             self.ledger.release(item.endpoint)
-        except (asyncio.CancelledError, BudgetExhausted):
+        except asyncio.CancelledError:
+            if self._find_satisfied and item.endpoint not in self.ledger.finished:
+                self.ledger.release(item.endpoint)
+            raise
+        except BudgetExhausted:
             raise
         except Exception as exc:  # one item must never take a worker down
             self._counters.stage_failures.setdefault('worker', type(exc).__name__)
@@ -2470,9 +2485,17 @@ class Pipeline:
                 return StageOutcome(stage, False, code=E_LIMIT_BUDGET, failed_stage='target',
                                     detail='Лимит запросов целей исчерпан.')
         target_meter = {'requests': 0}
+        active = self._interruptible
+        task = asyncio.current_task() if active is not None else None
         try:
+            if active is not None:
+                if self._find_satisfied:
+                    raise MeasurementDeferred('want_reached', 'Search goal reached.')
+                active.add(task)
             return await self._measure(item, stage, runner, gate, target_id, target_meter)
         finally:
+            if active is not None:
+                active.discard(task)
             if taken:
                 await self._target_release(target_id, target_meter)
 
@@ -2660,10 +2683,14 @@ class Pipeline:
                 self._passed_exit_ips.add(result.exit_ip)
                 counters.passed_exit_ips = len(self._passed_exit_ips)
                 counters.confirmed_exit_ips = len(self._passed_exit_ips)
-            # Wake request waiters after counting N, before a slow consumer
-            # can block the hand-off. In-flight replies can still add results.
-            if self._find_satisfied and not already_satisfied and self.config.on_want_reached is not None:
-                self._call_hook(self.config.on_want_reached)
+            # Stop before handing the result to a possibly slow consumer.
+            # By default in-flight replies can still add results.
+            if self._find_satisfied and not already_satisfied:
+                if self.config.on_want_reached is not None:
+                    self._call_hook(self.config.on_want_reached)
+                if self._interruptible is not None:
+                    for task in self._interruptible:
+                        task.cancel()
         if len(self._results) < self.config.budgets.max_stored_results:
             self._results.append(result)
         if result.ok and len(self._passed) < self.config.budgets.max_stored_results:

@@ -6833,6 +6833,9 @@
                     ],
                     "maxLength": 4096
                   },
+                  "cancel_on_goal": {
+                    "type": "boolean"
+                  },
                   "min_host_interval_s": {
                     "type": "number",
                     "minimum": 0,
@@ -7054,6 +7057,9 @@
                       "ip"
                     ],
                     "maxLength": 4096
+                  },
+                  "cancel_on_goal": {
+                    "type": "boolean"
                   },
                   "min_host_interval_s": {
                     "type": "number",

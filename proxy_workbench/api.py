@@ -2358,6 +2358,8 @@ class WorkbenchService(apiv1.Service):
             raise apiv1.field_error('mode', 'use collect_only for collection or full for checks')
         if 'count_what' in body and 'want' not in body:
             raise apiv1.field_error('count_what', 'set want to the required number of matches')
+        if body.get('cancel_on_goal') and 'want' not in body:
+            raise apiv1.field_error('cancel_on_goal', 'set want to the required number of matches')
         for name in ('workers', 'rate'):
             if name in body:
                 budgets[name] = body[name]
@@ -2391,7 +2393,7 @@ class WorkbenchService(apiv1.Service):
                 workbench, body.get('profile_id') or self.published_profile_id(),
                 body.get('profile_revision'))
             filters = {'protocol': protocol, 'want': int(body.get('want') or 0)}
-            for name in ('max_per_host', 'min_host_interval_s', 'count_what'):
+            for name in ('max_per_host', 'min_host_interval_s', 'count_what', 'cancel_on_goal'):
                 if name in body:
                     filters[name] = body[name]
             scope = jobs_module.Scope(collection_id=collection,

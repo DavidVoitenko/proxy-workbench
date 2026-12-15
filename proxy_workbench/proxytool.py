@@ -3505,9 +3505,11 @@ class _CheckRun(Rate):
     their own targets, even if they reuse the same URLs or profile name.
     """
 
-    def __init__(self, rate, config, *, prepare_plan=True, min_success=1.0, service_limits=None):
+    def __init__(self, rate, config, *, prepare_plan=True, min_success=1.0, service_limits=None,
+                 cancel_on_goal=False):
         targets = config.get('targets') or ()
         super().__init__(rate, targets=targets)
+        self.cancel_on_goal = cancel_on_goal
         self.profiles = {}
         self.plan = None
         self.failure_limits = None
@@ -4004,7 +4006,8 @@ async def _probe_io(max_bytes, rate=None):
             budget.exhausted = exc
         raise
     cap = reservation.bytes if reservation is not None else max_bytes
-    usage = {'max_bytes': cap, 'bytes': 0}
+    usage = {'max_bytes': cap, 'bytes': 0,
+             'cancel_on_goal': isinstance(rate, _CheckRun) and rate.cancel_on_goal}
     try:
         yield usage
     finally:
@@ -4022,7 +4025,14 @@ async def _read_probe_body(response, usage):
     body = bytearray()
     if cap <= 0:
         raise ValueError('BODY_TOO_LARGE')
-    async for chunk in response.aiter_bytes(chunk_size=cap):
+    # HTTPX buffers until chunk_size or EOF. A cancelled check must still
+    # account for every decoded prefix already delivered by the transport.
+    chunk_size = None if usage.get('cancel_on_goal') else cap
+    async for chunk in response.aiter_bytes(chunk_size=chunk_size):
+        remaining = cap - len(body)
+        if len(chunk) > remaining:
+            usage['bytes'] = cap
+            raise ValueError('BODY_TOO_LARGE')
         body.extend(chunk)
         usage['bytes'] = len(body)
         if len(body) >= cap:
@@ -5204,7 +5214,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                exclude_hosting=False, provider_of=None, run_state=None,
                collection_id=None, profile_revision=1, max_age_seconds=None, profile_id=None,
                access=None, job_id=None, job_store=None, deadline_s=None,
-               max_requests=None, max_bytes=None, count_what='endpoint',
+               max_requests=None, max_bytes=None, count_what='endpoint', cancel_on_goal=False,
                max_per_host=1, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
                open_job=None, service_limits=None, include_finished=False, on_checkpoint=None):
     """Check every pending candidate of the profile.
@@ -5252,7 +5262,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     before the transaction containing the corresponding results commits.
     """
     limiter = _CheckRun(rate, config, prepare_plan=probe is _HTTP_CHECKER or service_limits is not None,
-                        min_success=min_success, service_limits=service_limits)
+                        min_success=min_success, service_limits=service_limits, cancel_on_goal=cancel_on_goal)
     denylist = denylist or Denylist.empty()
     policy = config.get('reputation', {})
     strict = bool(policy.get('strict', False))
@@ -6024,6 +6034,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     config_chain = chain.PipelineConfig(
         sources=(chain.SourceSpec(source_id=f'collection:{collection_id}', fetch=candidates),),
         budgets=budgets, limits=limits, find=find, on_want_reached=limiter.want_reached,
+        cancel_on_goal=cancel_on_goal,
         requests_per_item=planned_requests,
         # What the store already proves in the requested unit.  Those verdicts are
         # not measured again, so the chain cannot count them a second time.
@@ -7993,6 +8004,9 @@ def parser():
     p.add_argument('--want', type=int, default=0,
                    help=tr('collect: пополнить коллекцию до N адресов. При проверке найти N подходящих прокси. 0 — без ограничения',
                            'collect: fill the collection to N addresses. During checks find N matches. 0 means no limit'))
+    p.add_argument('--cancel-on-goal', action='store_true',
+                   help=tr('test, scan, run — отменить незавершённые проверки при достижении --want',
+                           'test, scan, run — cancel unfinished checks once --want is reached'))
     p.add_argument('--max-items', '--collect-max-items', dest='collect_max_items', type=int,
                    help=tr('collect/run: сколько новых адресов добавить в выбранную коллекцию',
                            'collect/run: maximum new members to add to the selected collection'))
@@ -8407,7 +8421,7 @@ async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=F
     from . import pipeline as chain
     workers = fit_workers(_check_workers(args.workers, len(proxies), config['targets'],
                                          args.max_per_host, args.min_host_interval))
-    rate = _CheckRun(args.rate, config, min_success=args.min_success)
+    rate = _CheckRun(args.rate, config, min_success=args.min_success, cancel_on_goal=args.cancel_on_goal)
     policy = config.get('reputation') or {}
     if policy.get('local_enabled', True):
         _require_readable_denylist(denylist)
@@ -8460,6 +8474,7 @@ async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=F
         budgets=budgets, limits=chain.Limits(max_per_host=args.max_per_host,
                                             min_host_interval_s=args.min_host_interval),
         find=chain.FindPolicy(n=args.want, what=args.count_what),
+        cancel_on_goal=args.cancel_on_goal,
         runners=chain.Runners(basic=measure), normalize=_already_canonical,
         run_cheap=False, run_expensive=False, on_result=None if passed_only else observe,
         on_want_reached=rate.want_reached)
@@ -10145,6 +10160,9 @@ def main(argv=None):
         p.error('--lan is available only for gateway')
     if args.passed_only and args.command != 'test':
         p.error(tr('--passed-only доступен только для test.', '--passed-only is only available for test.'))
+    if args.cancel_on_goal and (args.command not in ('test', 'scan', 'run') or args.want <= 0):
+        p.error(tr('--cancel-on-goal требует --want больше нуля в test, scan или run.',
+                   '--cancel-on-goal requires a positive --want in test, scan or run.'))
     collect_limits = (args.collect_max_items, args.collect_max_requests, args.collect_max_bytes)
     if any(n is not None for n in collect_limits) and args.command not in ('collect', 'run'):
         p.error(tr('Лимиты сбора доступны в collect и run.', 'Collection limits apply to collect and run.'))
@@ -10508,6 +10526,8 @@ def main(argv=None):
             job_filters = dict(protocol=args.protocol, countries=sorted(countries),
                                min_anonymity=args.min_anonymity, want=args.want,
                                count_what=args.count_what)
+            if args.cancel_on_goal:
+                job_filters['cancel_on_goal'] = True
             job_budgets = dict(deadline_s=args.deadline or None,
                                max_requests=args.max_requests or None,
                                max_bytes=args.run_max_bytes or None)
@@ -10548,7 +10568,7 @@ def main(argv=None):
                     if scan_workbench is not None:
                         open_job(None)
                     last_scan_state = run_scan(recheck=args.recheck, recheck_passing=args.recheck_passing,
-                                               want=args.want)
+                                               want=args.want, cancel_on_goal=args.cancel_on_goal)
                 else:
                     last_scan_state = run_scan(
                         recheck_passing=True,

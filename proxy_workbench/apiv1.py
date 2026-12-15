@@ -1222,6 +1222,7 @@ CHECK_BODY = (COLLECTION_FIELD,
 CHECK_SEARCH_BODY = CHECK_BODY + CHECK_LIMITS + (
     Field('protocol', 'string', choices=canon_protocols()),
     Field('count_what', choices=('endpoint', 'ip')),
+    Field('cancel_on_goal', 'bool'),
     Field('min_host_interval_s', 'float', minimum=0, maximum=86400),
 )
 #: One cohort of F21: a window, one profile revision and one admission

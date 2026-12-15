@@ -564,6 +564,8 @@ class JobRunner:
                     kwargs['min_host_interval_s'] = float(filters['min_host_interval_s'])
                 if 'count_what' in filters:
                     kwargs['count_what'] = filters['count_what']
+                if 'cancel_on_goal' in filters:
+                    kwargs['cancel_on_goal'] = filters['cancel_on_goal']
                 if self.scan is None:
                     kwargs['on_checkpoint'] = save_cost
                     kwargs['provider_of'] = proxytool.local_provider_resolver(self.data)
