@@ -126,6 +126,42 @@
     return node('details', 'advanced-accordion', node('summary','',title('activity')),
       hint(title('logNote')), show, output);
   }
+  function localRoutesPanel(owner) {
+    const output = node('div');
+    output.setAttribute('role', 'status');
+    const check = button(title('localRoutes'), async () => {
+      if (owner !== generation || check.disabled || !confirm(title('localRoutesConfirm'))) return;
+      check.disabled = true;
+      output.replaceChildren(hint(uiLabel('personal.working')));
+      try {
+        const report = await post({action:'local-routes', confirm:true});
+        if (owner !== generation) return;
+        const status = {conflict_signal:evidence('conflict'), review_needed:title('localRoutesReview'),
+          incomplete:evidence('unknown')};
+        if (report.version !== 1 || report.can_enable_tunnel !== false || report.complete !== false ||
+            !Object.hasOwn(status, report.verdict)) {
+          output.replaceChildren(hint(title('localRoutesFailed')));
+          return;
+        }
+        const counts = report.counts;
+        output.replaceChildren(node('strong', '', status[report.verdict]),
+          hint('IPv4 · ' + fmt(counts.ipv4_routes) + ' · IPv6 · ' + fmt(counts.ipv6_routes)));
+        for (const finding of report.findings) {
+          const info = finding.help?.[lang] || finding.help.en;
+          const steps = node('ol');
+          for (const step of info.steps) steps.append(node('li', '', step));
+          const suffix = finding.count == null ? '' : ' × ' + fmt(finding.count);
+          output.append(node('details', '', node('summary', '', info.title + suffix), hint(info.cause), steps));
+        }
+      } catch {
+        if (owner === generation) output.replaceChildren(hint(title('localRoutesFailed')));
+      } finally {
+        check.disabled = false;
+      }
+    });
+    check.id = 'vpn-local-routes';
+    return node('div', '', check, hint(title('localRoutesScope')), output);
+  }
   function evidencePanel(owner, paired = false) {
     const box = node('details', 'advanced-accordion', node('summary', '', evidence(paired ? 'pair' : 'title')),
       hint(evidence(paired ? 'bound' : 'description')));
@@ -259,7 +295,7 @@
         review.disabled = false;
       }
     });
-    details.append(review, inventory);
+    details.append(review, inventory, localRoutesPanel(current));
     const devices = node('div'), secretLink = node('div');
     let removing = false;
     async function revoke(id) {
