@@ -9,13 +9,15 @@ The application's HTTP adapter calls it for every subscription request.
 
 The grants are kept in a dedicated SQLite file,
 `<data>/vpn-grants/grants.sqlite3`. This file is separate from the shared
-database and has no migrations. The directory has mode `0700` and the file
-`0600`. A symbolic link, hard link, foreign owner or broader mode stops the
+database. Opening an older v1 file for writing adds a private device name
+table without rebuilding the grants or journal. A read-only open leaves the
+file untouched. The directory has mode `0700` and the file `0600`.
+A symbolic link, hard link, foreign owner or broader mode stops the
 call with `unsafe_path` or `unsafe_permissions`. On Windows, Python 3.13 or
 later is required.
 
 The store never writes a token. It keeps a SHA-256 verifier with a domain
-prefix. Each call runs in its own `BEGIN IMMEDIATE` transaction on a fresh
+prefix. Each write runs in its own `BEGIN IMMEDIATE` transaction on a fresh
 connection. As a result, a revocation from another thread or process, or from
 an earlier run, applies to the next request.
 
@@ -75,6 +77,35 @@ in `repr`. `IssuedGrant` and `GrantStore` cannot be pickled.
   from `vpn_grants.EVENTS` and a repeat count. Entries never contain a token,
   URL, address, access ID or name. Consecutive repeats are combined into one
   entry, and the journal keeps at most 256 entries.
+
+## Device names for the local owner
+
+Give a grant an optional nickname to help identify the right device before
+revoking access. The local interface can read names separately from reports.
+
+```python
+grant_id = issued.grant['id']
+store.set_label(grant_id, 'Family tablet', confirm=True)
+names = store.labels()          # {grant_id: 'Family tablet'}
+store.set_label(grant_id, '', confirm=True)
+```
+
+- `set_label()` requires explicit confirmation and returns `None`. It accepts
+  the ID of any retained grant. A missing grant raises `unknown_grant`.
+  Renaming a device never changes the token, selection, lifetime or state.
+- Choose up to 40 characters, including at least one letter. Unicode letters,
+  decimal digits, spaces, hyphens and parentheses are allowed. Outer spaces
+  are trimmed. Only the empty string clears a name. Address and URL syntax,
+  control characters, common credential markers and long token-like strings
+  raise `invalid_label`. Use a nickname you can safely display. A short
+  password can look like an ordinary name.
+- `labels()` returns a fresh mapping of IDs to nonempty names. Two devices
+  may have the same nickname. Use the ID for all actions. On an older file
+  without names a read-only store returns `{}`.
+- Names stay in the private SQLite file and the local owner's view. They are
+  omitted from `status()`, `activity()`, the journal and CLI output. Revoked,
+  stale and expired grants keep their names until the owner clears them or
+  the store removes the grant during retention cleanup.
 
 ## Device activity
 

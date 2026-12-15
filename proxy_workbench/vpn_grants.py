@@ -12,6 +12,8 @@ HTTP adapter (everything below raises only VpnError with a fixed code):
     store.renew(grant_id, available=pool.candidates(), ttl=...)
     store.revoke(grant_id); store.revoke_all(); store.journal(limit)
     store.activity()                          # per-grant summary, read-only
+    store.set_label(grant_id, label, confirm=True)  # local owner only, '' clears
+    store.labels()                            # private {grant_id: label}, never log
     store.reset_clock(confirm=True)           # revokes every grant after a clock fault
 
 `selection` uses the vpn_personal shape: [{'id', 'revision', 'storage'}].
@@ -48,6 +50,7 @@ DEFAULT_TTL = 30 * DAY
 MIN_TTL = 60
 MAX_TTL = 90 * DAY
 MAX_ACTIVE = 32
+MAX_LABEL = 40
 MAX_AVAILABLE = 10_000
 JOURNAL_MAX = 256
 RETAIN = 30 * DAY
@@ -63,6 +66,10 @@ _PREFIX = 'pwg_'
 _DOMAIN = b'pwb-vpn-grant-v1\0'
 _TOKEN = re.compile(r'pwg_[A-Za-z0-9_-]{43}')
 _GRANT_ID = re.compile('grt_[0-9a-f]{24}')
+# Exclude credential hints and opaque keys even if they use only name characters.
+_PRIVATE_LABEL = re.compile(
+    r'[a-z0-9-]{24,}|\b(?:localhost|bearer|basic|pwd|sk-)|api[ -]?key|password|passwd|secret|token|парол|токен',
+    re.IGNORECASE)
 _FIELDS = ('id', 'revision', 'storage')
 _REPARSE = getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0x400)
 _DDL = (
@@ -78,6 +85,9 @@ _DDL = (
         renewals INTEGER NOT NULL DEFAULT 0,
         uses INTEGER NOT NULL DEFAULT 0,
         last_used_at REAL)""",
+    """CREATE TABLE IF NOT EXISTS grant_labels(
+        grant_id TEXT PRIMARY KEY NOT NULL REFERENCES grants(id) ON DELETE CASCADE,
+        label TEXT NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS journal(
         seq INTEGER PRIMARY KEY AUTOINCREMENT,
         at INTEGER NOT NULL,
@@ -113,6 +123,14 @@ def _grant_id(value):
     if type(value) is not str or not _GRANT_ID.fullmatch(value):
         raise VpnError('unknown_grant')
     return value
+
+
+def _valid_label(value):
+    # No URL, IP, email, token separators, controls or invisible formatting.
+    return (type(value) is str and 1 <= len(value) <= MAX_LABEL
+            and any(c.isalpha() for c in value)
+            and all(c.isalpha() or c.isdecimal() or c in ' ()-' for c in value)
+            and not _PRIVATE_LABEL.search(value))
 
 
 def _current(available):
@@ -289,6 +307,7 @@ class GrantStore:
                 conn.row_factory = sqlite3.Row
                 conn.execute('PRAGMA synchronous=FULL')
                 conn.execute('PRAGMA trusted_schema=OFF')
+                conn.execute('PRAGMA foreign_keys=ON')
                 conn.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
                 try:
                     if self._read_only:
@@ -498,6 +517,32 @@ class GrantStore:
             conn.execute("UPDATE meta SET value=? WHERE key='clock_high'", (now,))
             self._log(conn, now, None, 'clock_reset')
         return count
+
+    def set_label(self, grant_id, label, *, confirm) -> None:
+        """Name a retained grant for the local owner. An empty string clears its name."""
+        if confirm is not True:
+            raise VpnError('confirmation_required')
+        grant_id = _grant_id(grant_id)
+        if type(label) is not str or (label and not _valid_label(label)):
+            raise VpnError('invalid_label')
+        with self._transaction() as conn:
+            if not conn.execute('SELECT 1 FROM grants WHERE id=?', (grant_id,)).fetchone():
+                raise VpnError('unknown_grant')
+            if label:
+                conn.execute('INSERT INTO grant_labels(grant_id, label) VALUES (?, ?) '
+                             'ON CONFLICT(grant_id) DO UPDATE SET label=excluded.label', (grant_id, label.strip(' ')))
+            else:
+                conn.execute('DELETE FROM grant_labels WHERE grant_id=?', (grant_id,))
+
+    def labels(self) -> dict[str, str]:
+        """Private names for the local owner only, including retained inactive grants."""
+        with self._transaction(write=False) as conn:
+            # Read-only access to an older v1 store must not create a table.
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='grant_labels'").fetchone():
+                return {}
+            rows = conn.execute('SELECT id, label FROM grants JOIN grant_labels ON id=grant_id')
+            return {key: label for key, label in rows
+                    if type(key) is str and _GRANT_ID.fullmatch(key) and _valid_label(label)}
 
     def status(self) -> dict:
         """Ready-made, JSON-safe status: no token, verifier, address or name."""
