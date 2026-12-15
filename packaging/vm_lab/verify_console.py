@@ -23,7 +23,7 @@ _FIELDS = (
     (b'provider_before', b'1'), (b'provider_after', b'1'),
     (b'if_after_provider', None), (b'pid_after_provider', None),
     (b'if_after_reload', None), (b'pid_after_reload', None),
-    (b'cleanup', b'1'), (b'done', b'1'),
+    (b'delivered', b'3'), (b'cleanup', b'1'), (b'done', b'1'),
 )
 
 

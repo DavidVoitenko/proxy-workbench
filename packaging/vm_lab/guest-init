@@ -1,0 +1,119 @@
+#!/bin/sh
+# PID 1 on the disposable guest. Never source or run on a host.
+[ "$$" = 1 ] && [ -f /run/pwb/nonce ] && [ -x /run/pwb/core ] || exit 64
+export PATH=/usr/bin:/usr/sbin:/bin:/sbin HOME=/run/pwb
+umask 077
+cd /run/pwb || exit 1
+/bin/busybox --install -s >/dev/null 2>&1
+nonce=$(cat nonce)
+note() { printf 'PWBTEST/1 %s %s %s\n' "$nonce" "$1" "$2"; }
+stop() { poweroff -f; exit 1; }
+fail() { note fail "$1"; stop; }
+mount -t proc proc /proc || fail proc
+mount -t sysfs sys /sys || fail sys
+mount -t devtmpfs dev /dev || fail dev
+echo 1 >/proc/sys/kernel/printk
+note arch "$(uname -m)"
+note kernel "$(uname -r)"
+[ "$(ls /sys/class/net)" = lo ] || fail not_isolated
+note offline 1
+ip link set lo up || fail loopback
+if [ ! -c /dev/net/tun ]; then
+    modprobe loop && modprobe squashfs || fail drivers
+    mkdir /mod
+    mount -t squashfs -o ro,loop modloop /mod || fail modules
+    insmod /mod/modules/"$(uname -r)"/kernel/drivers/net/tun.ko* || fail tun_driver
+fi
+[ -c /dev/net/tun ] || fail tun_dev
+note tun_dev 1
+auth=$(cat token)
+cp provider-a.json approved.json || fail install
+./core -d "$HOME" -f "$HOME/config.json" >private.log 2>&1 &
+pid=$!
+sample() {
+    kill -0 "$pid" && [ "$(readlink /proc/"$pid"/exe)" = "$HOME/core" ] || fail process
+    idx=$(cat /sys/class/net/pwbtest0/ifindex) || fail interface
+    if [ "$1" = start ]; then
+        note pid_start "$pid"
+        note if_start "$idx"
+    else
+        note "if_after_$1" "$idx"
+        note "pid_after_$1" "$pid"
+    fi
+}
+api() {
+    body=$4
+    {
+        printf '%s %s HTTP/1.1\r\nHost: 127.0.0.1:19871\r\nConnection: close\r\n' "$1" "$2"
+        [ "$3" = 401 ] || printf 'Authorization: Bearer %s\r\n' "$auth"
+        printf 'Content-Type: application/json\r\nContent-Length: %s\r\n\r\n%s' "${#body}" "$body"
+    } | timeout 4 nc 127.0.0.1 19871 >response 2>/dev/null
+    grep -q "^HTTP/1[.]1 $3 " response
+}
+# Read a single CONNECT header and return one local marker. There is no
+# connection to a destination. Each responder binds only to guest loopback.
+respond() {
+    tag=$1
+    fifo="response-$tag"
+    mkfifo "$fifo" || return 1
+    nc -n -l -w 5 -s 127.0.0.1 -p "$2" <"$fifo" 2>/dev/null | (
+        cr=$(printf '\r')
+        IFS= read -r line && [ "$line" = "CONNECT 192.0.2.1:80 HTTP/1.1$cr" ] || exit 1
+        found=no
+        while IFS= read -r line; do
+            [ "$line" != "$cr" ] || break
+            if [ "$line" = "Proxy-Authorization: Basic $(cat basic)$cr" ]; then found=yes; fi
+        done
+        [ "$found" = yes ] || exit 1
+        printf 'HTTP/1.1 200 Connection established\r\n\r\n'
+        IFS= read -r line && [ "$line" = "GET /$tag HTTP/1.1$cr" ] || exit 1
+        while IFS= read -r line; do [ "$line" != "$cr" ] || break; done
+        printf 'HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\n%s' "$tag"
+    ) >"$fifo"
+}
+deliver() {
+    before=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
+    respond "$1" "$2" &
+    fixture=$!
+    sleep 0.1
+    printf 'GET /%s HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' "$1" |
+        timeout 6 nc -n -w 4 192.0.2.1 80 >receipt 2>/dev/null
+    grep -q '^HTTP/1[.]1 200 OK' receipt && [ "$(tail -c 1 receipt)" = "$1" ] ||
+        fail "delivery_$1"
+    wait "$fixture" || fail fixture
+    after=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
+    [ "$after" -gt "$before" ] || fail no_tun_packets
+}
+members=/providers/proxies/Approved
+check_member() {
+    api GET "$members" 200 && grep -q '"name":"lab-'"$1"'"' response &&
+        ! grep -q '"name":"lab-'"$2"'"' response
+}
+for n in $(seq 1 50); do
+    kill -0 "$pid" || fail exited
+    [ -f /sys/class/net/pwbtest0/ifindex ] && api GET /version 200 && break
+    sleep 0.1
+done
+sample start
+grep -q '"version":"v\?1[.]19[.]35"' response || fail version
+api GET /version 401 || fail auth
+note auth 401
+check_member a b || fail first
+deliver A 19881
+note provider_before 1
+mv provider-b.json approved.json || fail replace
+api PUT "$members" 204 && check_member b a || fail update
+deliver B 19882
+note provider_after 1
+sample provider
+api PUT /configs 204 '{"path":"/run/pwb/config.json"}' || fail reload
+check_member b a || fail after_reload
+deliver C 19882
+sample reload
+note delivered 3
+kill -TERM "$pid" || fail shutdown
+wait "$pid" || fail exit_code
+[ ! -e /sys/class/net/pwbtest0 ] && [ "$(ls /sys/class/net)" = lo ] || fail cleanup
+note cleanup 1
+note done 1
+stop

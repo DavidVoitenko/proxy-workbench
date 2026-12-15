@@ -25,8 +25,7 @@ private directory. The caller owns the executable, input files and output.
 ## Boot contract
 
 Supply exactly these options in order, with absolute local paths and an
-integer timeout from 1 to 3600 seconds. A real boot requires a separate
-decision to run the approved tests.
+integer timeout from 1 to 3600 seconds. Use only verified test inputs.
 
 ```sh
 "$lab/IsolatedLinux" --kernel "$kernel" --initramfs "$initramfs" --timeout 120 \
@@ -70,3 +69,26 @@ allows up to five more seconds before exiting. It saves no guest state.
 
 Require both normal shutdown and the expected success record in the serial
 log. A clean shutdown alone cannot establish that the tests passed.
+
+## Repeat the offline TUN experiment
+
+Use the aarch64 [Alpine Virt 3.25.1 ISO](https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/aarch64/) and the Linux ARM64 archive listed in [the core manifest](../proxy_workbench/vpn-cores.json). The files are separate test inputs. No guest binary is bundled in Workbench. Set `iso` and `archive` to their local paths and run the build above first.
+
+```sh
+set -eu
+umask 077
+test "$(shasum -a 256 "$iso" | cut -d' ' -f1)" = cf1d3e11b10a910f56c09f5c72209f895ad568cc1bf05518958c3d1675bd4ebd
+mkdir "$lab/boot"
+for f in vmlinuz-virt initramfs-virt modloop-virt; do
+  /usr/bin/bsdtar -xOf "$iso" "boot/$f" > "$lab/boot/$f"
+done
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" --parent "$lab")
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" --timeout 65 > "$guest/serial"
+python3 packaging/vm_lab/verify_console.py --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+Preparation verifies the three boot files, unpacked kernel and both representations of the core. It creates a private directory with one-use synthetic credentials in its ramdisk. Keep that folder private. Run the guest only through this launcher. Never run `guest-init` on a host.
+
+The guest first checks for loopback only. It starts the core on a single documentation address route and checks that a controller call without its bearer token returns 401. A local fixture accepts a single authenticated CONNECT and replies itself. The test requires a specific response and an increase in the TUN transmit counter for each of three requests. It uses provider A, replaces it with B via the provider API, then reloads the same configuration via `PUT /configs` and expects B again. Finally it stops the process and checks that only loopback remains.
+
+The verifier rejects incomplete, stale and mixed captures. Exit 0 means matching PID and interface index at the three observation points. Exit 1 means the experiment ran and identifiers changed. Exit 2 means invalid evidence. Matching samples cannot exclude an interruption between observations. The experiment covers Linux ARM64 only, with no external network, physical adapters, DNS service, host routes or firewall changes. It does not validate whole-device VPN operation.

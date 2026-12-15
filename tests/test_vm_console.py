@@ -21,7 +21,7 @@ RECORDS = (
     b'arch aarch64', b'kernel 6.12.31-PRIVATE-virt', b'offline 1', b'tun_dev 1',
     b'pid_start 43702', b'if_start 107', b'auth 401', b'provider_before 1', b'provider_after 1',
     b'if_after_provider 107', b'pid_after_provider 43702', b'if_after_reload 107',
-    b'pid_after_reload 43702', b'cleanup 1', b'done 1',
+    b'pid_after_reload 43702', b'delivered 3', b'cleanup 1', b'done 1',
 )
 
 
