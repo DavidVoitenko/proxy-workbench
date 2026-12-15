@@ -9,6 +9,21 @@ proxies or sites and never changes admission, sorting, or the published list.
   starting instant. A dash means there are no confirmed checks in that window.
 - **Last confirmed success** is the newest qualifying pass in the available
   log. It can predate both windows.
+- **First seen** is the earliest confirmed check in the comparable local
+  history. It can be a failure. The app leaves this date blank if it reached
+  a read limit, the lifetime counters show missing records, or no check
+  qualifies. It cannot establish when a provider first listed the address.
+- **Mean latency** is calculated separately for 24 hours and seven days. Each
+  confirmed pass contributes at most one saved measurement in milliseconds.
+  The number beside each mean is its sample count. Missing, negative, nonfinite
+  and nonnumeric values, and timings above the saved request timeout, are
+  excluded. A measured zero is valid. An empty sample has no mean.
+- **Consecutive failures** counts confirmed proxy failures back to the last
+  confirmed success or the start of the available history, even beyond the
+  most recent ten checks. Site errors and ambiguous network failures neither
+  add to nor reset the count. A success resets it to zero. A dash means the
+  count cannot be established, for example after a read limit or when a
+  failure and the latest success share a timestamp.
 - **Score out of 100** is the rounded success percentage for the latest ten
   confirmed checks, or fewer if the log is shorter. The counts in parentheses
   show how many passed and how many contributed. For example, 75 (3 / 4)
@@ -31,6 +46,13 @@ revision, network, and consumer access revision. The measurement must match
 the published scope. Newer observations than the selected result are ignored.
 A missing log, an unverifiable scope, or a cumulative pass count alone cannot
 supply this history.
+
+The local detail response adds `first_seen` (Unix seconds), `failure_streak`,
+`avg_latency_ms_24h`, `avg_latency_ms_7d`, `latency_samples_24h` and
+`latency_samples_7d` under `stability`. Missing dates, means and streaks are
+`null`. Means are rounded to two decimal places. The chart and summary use
+one history read. Refresh the table after a new publication to obtain a
+current detail token.
 
 The chart displays 20 observations and the separate check log displays up to
 200. For the summary, the same indexed read can examine up to 4,096 candidates

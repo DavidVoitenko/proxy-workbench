@@ -49,6 +49,15 @@ class StabilityTests(unittest.TestCase):
         self.assertNotIn('PRIVATE-', response.text)
         return response.json()
 
+    def select_history(self, history):
+        """Use a fresh detail token after changing the selected row's lifetime counters."""
+        with self.conn:
+            self.conn.execute("UPDATE results SET payload=json_set(payload,'$.history',json(?))",
+                              (json.dumps(history),))
+        page = self.client.get('/api/results', params=dict(view='all', detail_tokens=1))
+        self.assertEqual(page.status_code, 200)
+        self.ticket['detail_token'] = page.json()['rows'][0]['detail_token']
+
     def test_windows_and_ten_confirmed_checks_are_independent_of_the_chart(self):
         with self.conn:
             for age in range(2, 26):
@@ -64,13 +73,103 @@ class StabilityTests(unittest.TestCase):
         self.assertFalse(any(c['passed'] for c in data['recent_checks']))
         self.assertEqual(data['stability'], dict(checks_24h=11, passed_24h=7, checks_7d=13, passed_7d=9,
                                                  last_ok=NOW - 28, recent_checks=10, recent_passed=7,
-                                                 score=70, limited=False))
+                                                 score=70, limited=False, first_seen=None, failure_streak=2,
+                                                 avg_latency_ms_24h=120, latency_samples_24h=7,
+                                                 avg_latency_ms_7d=120, latency_samples_7d=9))
         self.assertEqual(data['history'], self.row['history'])
         history = self.client.post('/api/result-history', json=self.ticket).json()
         self.assertEqual(set(history), {'checks', 'has_more', 'limited'})
         self.assertEqual(len(history['checks']), 38)
         legacy = self.client.get('/api/result-detail', params={'proxy': PROXY}).json()
         self.assertEqual(legacy['stability'], data['stability'])
+
+    def test_latency_denominators_first_seen_and_streak_share_one_history_read(self):
+        with self.conn:
+            self.save(9 * DAY, REFUSED, latency_ms=3000)
+            self.save(7 * DAY + 1, latency_ms=3000)
+            self.save(7 * DAY, latency_ms=70)
+            self.save(DAY + 1, latency_ms=31.1)
+            self.save(DAY, latency_ms=12.25)
+            self.save(90, latency_ms=0)
+            self.save(80, latency_ms=None)
+            self.save(70, REFUSED)
+            self.save(60, dict(REFUSED, error_code='DEVICE_NETWORK_DOWN'))
+            self.save(50, AUTH)
+            self.save(40, dict(REFUSED, error_code='HTTP_503', status=503))
+            self.save(30, REFUSED)
+            self.save(20, dict(REFUSED, error_code='TIMEOUT'))
+            self.save(10, dict(REFUSED, error_code='HTTP_429', status=429))
+            self.save(1, latency_ms=77)  # newer than the displayed measurement
+            self.save(15, profile='another', latency_ms=77)
+            self.save(15, generation='PRIVATE-old', latency_ms=77)
+        self.select_history(dict(checks=14, passes=6, first_checked=NOW-9*DAY, last_ok=NOW-80))
+        reads = []
+        original = self.server.app.read_connection
+
+        def trace():
+            conn = original()
+            conn.set_trace_callback(lambda sql: reads.append(sql) if 'FROM observations' in sql else None)
+            return conn
+
+        with patch.object(self.server.app, 'read_connection', side_effect=trace):
+            report = self.detail()['stability']
+        self.assertEqual(len(reads), 1)
+        self.assertEqual(report['first_seen'], NOW - 9*DAY)
+        self.assertEqual((report['failure_streak'], report['last_ok']), (3, NOW - 80))
+        self.assertEqual((report['passed_24h'], report['latency_samples_24h'], report['avg_latency_ms_24h']),
+                         (3, 2, 6.12))
+        self.assertEqual((report['passed_7d'], report['latency_samples_7d'], report['avg_latency_ms_7d']),
+                         (5, 4, 28.34))
+
+    def test_measurement_counts_once_and_excludes_invalid_durations_and_unverified_attempts(self):
+        with self.conn:
+            for age, invalid in enumerate((True, False, None, '65', -1, 10**300, 8001), 5):
+                self.save(age, latency_ms=invalid)
+            self.save(15, samples=[PASS, dict(PASS, attempt=2)], latency_ms=37.125)
+            for changes in (dict(confirmed=False), dict(aborted=True), dict(evidence='tcp_open'),
+                            dict(is_working=False), dict(samples=[dict(PASS, attempt=4)]),
+                            dict(samples=[dict(PASS, proxy_status=407)])):
+                self.save(13, latency_ms=200, **changes)
+            self.save(4, dict(AUTH, error_code='TLS_ERROR'))
+            self.save(3, REFUSED, aborted=True)
+            self.save(2, dict(AUTH, error='HTTP_503'))
+            self.save(2, dict(REFUSED, error='DNS_TIMEOUT'))
+            self.save(2, dict(REFUSED, outcome='forbidden'))
+        self.select_history(dict(checks=19, passes=8, last_ok=NOW-5))
+        report = self.detail()['stability']
+        self.assertEqual((report['failure_streak'], report['first_seen']), (0, NOW-15))
+        for suffix in ('24h', '7d'):
+            self.assertEqual(report['checks_' + suffix], 8)
+            self.assertEqual(report['latency_samples_' + suffix], 1)
+            self.assertEqual(report['avg_latency_ms_' + suffix], 37.12)
+
+    def test_unknown_start_and_missing_or_ambiguous_streak_are_not_zero(self):
+        empty = self.detail()['stability']
+        self.assertIsNone(empty['first_seen'])
+        self.assertIsNone(empty['failure_streak'])
+        for suffix in ('24h', '7d'):
+            self.assertIsNone(empty['avg_latency_ms_' + suffix])
+            self.assertEqual(empty['latency_samples_' + suffix], 0)
+        with self.conn:
+            for age in range(2, 15):
+                self.save(age, REFUSED)
+        self.select_history(dict(checks=13, passes=0, first_checked=NOW - 14, last_ok=None))
+        full = self.detail()['stability']
+        self.assertEqual((full['first_seen'], full['failure_streak']), (NOW - 14, 13))
+        self.assertEqual(full['recent_checks'], 10)
+        self.select_history(dict(checks=13, first_checked=NOW - 3600, last_ok=None))
+        missing = self.detail()['stability']
+        self.assertIsNone(missing['first_seen'])
+        self.assertIsNone(missing['failure_streak'])
+        with self.conn:
+            self.save(10)
+        self.assertIsNone(self.detail()['stability']['failure_streak'])
+
+    def test_generation_change_invalidates_the_selected_measurement(self):
+        with self.conn:
+            self.save(3)
+        ws.publish_generation(self.home, [self.row], self.row['profile_id'], name='.generation-new', now=NOW)
+        self.assertEqual(self.client.post('/api/result-detail', json=dict(self.ticket, query={})).status_code, 409)
 
     def test_only_confirmed_observations_in_the_exact_scope_count(self):
         with self.conn:
@@ -122,9 +221,13 @@ class StabilityTests(unittest.TestCase):
         data = self.detail()['stability']
         self.assertEqual((data['checks_7d'], data['passed_7d'], data['last_ok']), (1, 0, NOW - 9 * DAY))
         self.assertTrue(data['limited'])
+        self.assertIsNone(data['first_seen'])
+        self.assertIsNone(data['failure_streak'])
         with patch.object(quality, 'HISTORY_CANDIDATES', 2):
             short = self.detail()['stability']
         self.assertEqual((short['limited'], short['score'], short['last_ok']), (True, 0, None))
+        self.assertIsNone(short['first_seen'])
+        self.assertIsNone(short['failure_streak'])
         with self.conn:
             self.conn.execute('DROP TABLE observations')
         empty = self.detail()['stability']
