@@ -26,6 +26,7 @@ from . import db, file_vault, geoip, personal_history, proxytool as engine, secr
 
 MAX_ROWS = 1000
 CHECK_WORKERS = 8
+CHECK_SLOT_TIMEOUT = 15
 MAX_INPUT = 2 * 1024 * 1024
 PREVIEW_SECONDS = 120
 PRIVATE_DB = 'personal.sqlite3'
@@ -292,12 +293,19 @@ def _effective_limits(session, stored):
     return limits
 
 
+def _skip_checks(progress, reason, count=1):
+    progress['skipped'] += count
+    progress['total'] -= count
+    progress[reason] = progress.get(reason, 0) + count
+
+
 class _CheckQueue:
     """One finite selection. All mutations and status reads hold the desk lock."""
 
     def __init__(self, items, limits, slots=None):
         self.limits = limits
         self.slots = slots
+        self.blocked_since = None
         self.active = Counter()
         self.pending = defaultdict(deque)
         keys = [_provider_name(item['provider']).casefold() for item in items]
@@ -307,12 +315,24 @@ class _CheckQueue:
         # Without an applicable limit preserve the exact input order.
         self.ready = deque(self.pending if self.fair else keys)
 
-    def take(self):
+    def take(self, progress):
         for _ in range(len(self.ready)):
             key = self.ready.popleft()
-            if self.slots is None or self.slots.key != key or self.slots.take_check():
+            if self.slots is None or self.slots.key != key:
                 break
-            # A gateway client holds the slot. Keep other providers runnable.
+            if self.slots.take_check():
+                self.blocked_since = None
+                break
+            # One listener can block only its own provider. Give that provider
+            # a single wait budget, never one timeout per worker or entry.
+            if not self.active[key]:
+                now = time.monotonic()
+                if self.blocked_since is None:
+                    self.blocked_since = now
+                elif now - self.blocked_since >= CHECK_SLOT_TIMEOUT:
+                    _skip_checks(progress, 'gateway_wait_skipped', len(self.pending[key]))
+                    self.pending[key].clear()
+                    continue
             self.ready.append(key)
         else:
             return None
@@ -775,6 +795,9 @@ class PersonalDesk:
         items = list(personal_profiles.eligible(items, task, minutes, retry, time.time()))
         if not items:
             raise PersonalError('interval_active')
+        # File labels may have expired since the last listener update.
+        # Validate its own provider even when the selection is unrelated.
+        self._refresh_listener_limit()
         limits = self._admission_limits(items)
         self.stop.clear()
         self.progress = dict(checked=0, total=len(items), skipped=count - len(items))
@@ -823,7 +846,7 @@ class PersonalDesk:
                 with self.lock:
                     if self.closed or self.stop.is_set() or limiter.backoff:
                         return
-                    selected = queue.take()
+                    selected = queue.take(self.progress)
                     if selected is None and not queue.ready:
                         return
                 if selected is None:
@@ -834,6 +857,9 @@ class PersonalDesk:
                     with self.lock:
                         if self.closed or self.stop.is_set():
                             return
+                        if item['expires'] and date.fromisoformat(item['expires']) < date.today():
+                            _skip_checks(self.progress, 'expired_skipped')
+                            continue
                         store = self._store(item['storage'])
                         access = self._access(store, item)
                     endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)

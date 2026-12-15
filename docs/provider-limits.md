@@ -22,8 +22,8 @@ its settings and leaves only session limits active. If both stores set a
 limit for the same provider, the smaller one applies across all matching
 entries. For example, a saved limit of 2 and a session limit of 5 allow
 two simultaneous checks, two gateway connections or one of each. Resetting
-the session limit leaves the saved 2 in
-effect. To remove both, reset each storage choice separately.
+the session limit leaves the saved 2 in effect. To remove both, reset each
+storage choice separately.
 
 The saved table inside `personal.pwv` contains a digest of each normalized
 label and an integer ceiling. It uses the existing encrypted file format.
@@ -54,6 +54,18 @@ site. With a limit of 1, an open tunnel keeps another gateway client and
 checks of other logins from the same provider waiting. Checks for other
 providers can still run. The existing ceiling of eight checks stays in force.
 
+If gateway clients occupy or are waiting for all available slots for 15
+seconds with no check running for that provider, the current run skips the
+remaining checks of that provider together. The wait restarts after a check
+gets a slot. A slow check already running for that provider does not count
+toward this wait. The desk also rechecks the local calendar date before
+opening the credential store and skips entries that expired in the queue.
+Both cases preserve prior results and record no proxy failure. In the
+personal list response, `progress.skipped` includes these entries and
+`progress.total` excludes them. The counters `progress.gateway_wait_skipped`
+and `progress.expired_skipped` appear when applicable. Scheduled runs
+include these entries in their skipped count.
+
 Clients wait in arrival order for up to 15 seconds within the existing
 30-second handshake deadline. They count toward the listener's 24-client
 ceiling. The per-proxy ceiling remains 16. With no provider limit, the
@@ -65,10 +77,17 @@ or times out releases its place. A queue timeout returns HTTP 502 or a SOCKS
 failure without contacting the provider. Disconnecting the listener cancels
 queued and active clients.
 
+While waiting, closing the connection or shutting down its sending side
+cancels a request, even if its body is still buffered. A large upload can
+pause transport reads and hide a disconnect. The listener declines a queued
+request in this state without buffering more data. Clients that need to
+send a large body should wait for provider capacity before uploading.
+
 Changes to limits or the unlocked file affect new admissions. Reducing the
 limit leaves existing connections open and blocks new admissions until
-capacity returns. A damaged saved setting blocks new connections for the
-affected provider until the setting is repaired or the file is locked.
+capacity returns. Each check run refreshes the listener's allowance from
+the current provider labels. A damaged saved setting blocks new connections
+for affected providers while the damaged file and matching labels apply.
 
 In responses to `POST /api/personal/connect` and `POST /api/personal/list`,
 `listener.provider_queue` reports the effective `limit` (null when unset,

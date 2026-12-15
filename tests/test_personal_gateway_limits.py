@@ -34,11 +34,12 @@ class ListenerLimits(unittest.TestCase):
         self.assertFalse(self.desk.running)
 
     def add(self, provider, login, storage='session'):
+        previous = {item['id'] for item in self.desk.handle('list', {})['items']}
         port = self.upstream.getsockname()[1]
         entry = f'http://{login}:private-password@private.invalid:{port}'
         ticket = self.desk.handle('preview', dict(text=entry))['ticket']
         result = self.desk.handle('import', dict(ticket=ticket, storage=storage, provider=provider))
-        return next(row['id'] for row in result['items'] if row['provider'] == provider and row['storage'] == storage)
+        return next(row['id'] for row in result['items'] if row['id'] not in previous)
 
     def check(self, *ids):
         self.desk.handle('check', dict(ids=list(ids), target=TARGET))
@@ -85,6 +86,16 @@ class ListenerLimits(unittest.TestCase):
             time.sleep(.01)
         self.fail(f'Expected {expected}, got {info}')
 
+    def wait_for_blocked_check(self):
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            with self.desk.lock:
+                queue = self.desk._check_queue
+                if queue and queue.blocked_since is not None:
+                    return
+            time.sleep(.01)
+        self.fail('No check waiting for the listener')
+
     def test_fifo_holds_until_relay_ends_and_reports_only_counts(self):
         self.connect(1)
         first = self.client(1)
@@ -129,6 +140,40 @@ class ListenerLimits(unittest.TestCase):
         self.assertIn(b' 502 ', waiting.recv(4096))
         self.assertEqual(self.resolve.await_count, 1)
         self.wait(active=0, queued=0)
+
+    def test_queued_fin_with_or_without_unread_request_body_never_dials(self):
+        self.connect(1)
+        first = self.client(1)
+        incoming = self.upstream_request(1)
+        for verb, body in ((b'GET', b''), (b'GET', b'abcd'), (b'POST', b'abcd')):
+            with self.subTest(verb=verb, body_size=len(body)):
+                with socket.create_connection(('127.0.0.1', self.listener.port), timeout=3) as sock:
+                    sock.sendall(verb + b' http://service.invalid/blocked HTTP/1.1\r\n'
+                                 b'Host: service.invalid\r\nContent-Length: %d\r\n\r\n' % len(body) + body)
+                    self.wait(queued=1)
+                    sock.shutdown(socket.SHUT_WR)
+                    self.wait(queued=0, active=1, timed_out=0)
+                    self.assertIn(b' 502 ', sock.recv(4096))
+        self.finish(incoming, first)
+        last = self.client(2)
+        self.finish(self.upstream_request(2), last)
+        self.wait(active=0)
+        self.assertEqual(self.resolve.await_count, 2)
+
+    def test_paused_reads_do_not_hide_a_disconnect_behind_a_large_queued_body(self):
+        self.connect(1)
+        first = self.client(1)
+        incoming = self.upstream_request(1)
+        with socket.create_connection(('127.0.0.1', self.listener.port), timeout=3) as sock:
+            size = 2 * personal_gateway.gateway.MAX_HEAD + 1
+            sock.sendall(b'POST http://service.invalid/blocked HTTP/1.1\r\n'
+                         b'Host: service.invalid\r\nContent-Length: %d\r\n\r\n' % size)
+            self.wait(queued=1)
+            sock.sendall(b'x' * size)
+            self.wait(queued=0, active=1, timed_out=0)
+        self.finish(incoming, first)
+        self.wait(active=0)
+        self.assertEqual(self.resolve.await_count, 1)
 
     def test_disconnect_cancels_active_and_waiting_clients(self):
         self.connect(1)
@@ -201,6 +246,120 @@ class ListenerLimits(unittest.TestCase):
             self.desk.worker.join(3)
             self.finish(self.upstream_request(2), next_client)
         self.wait(active=0, checks=0, queued=0)
+
+    def test_busy_gateway_skips_remaining_checks_once_and_allows_next_plan(self):
+        others = [self.add('Alpha West', user) for user in ('other', 'third')]
+        beta = self.add('Beta', 'beta')
+        self.connect(1)
+        first = self.client(1)
+        incoming = self.upstream_request(1)
+        schedule = self.desk.schedule
+        schedule.background = False
+        now = 10000
+        schedule.clock = lambda: now
+        profile = self.desk.handle('profile-save', dict(storage='session', target=TARGET, name='test'))['profiles'][0]
+        plan = self.desk.handle('schedule', dict(action='create', confirm=True, storage='session', ids=others,
+                                                profile_id=profile['id'], interval_min=15))['created']
+        now += 900
+        with patch.object(personal, 'CHECK_SLOT_TIMEOUT', .15), patch.object(
+                personal_check, 'check_one', return_value=PASSED) as check:
+            self.assertEqual(schedule.action({'action': 'run-due'})['started'], plan)
+            self.desk.worker.join(3)
+            self.assertFalse(self.desk.running)
+            self.assertEqual(schedule.action({'action': 'run-due'})['finished'], plan)
+            summary = schedule.action({'action': 'list'})['plans'][0]['last']
+            self.assertEqual((summary['checked'], summary['failed'], summary['skipped']), (0, 0, 2))
+            state = self.desk.handle('list', {})
+            self.assertEqual(state['progress'], dict(checked=0, total=0, skipped=2, gateway_wait_skipped=2))
+            self.assertTrue(all(item['checked_at'] is None for item in state['items'] if item['id'] in others))
+            check.assert_not_called()
+            self.check(beta)
+            self.desk.worker.join(3)
+            self.assertEqual(self.desk.progress['checked'], 1)
+        self.finish(incoming, first)
+
+    def test_active_check_of_same_provider_keeps_queue_alive_beyond_gateway_wait(self):
+        others = [self.add('Alpha West', user) for user in ('other', 'third')]
+        self.connect(2)
+        first = self.client(1)
+        incoming = self.upstream_request(1)
+        checks = Checks(dict.fromkeys(others, 'alpha'), 1)
+        with patch.object(personal, 'CHECK_SLOT_TIMEOUT', .1), patch.object(personal_check, 'check_one', checks):
+            self.check(*others)
+            self.assertTrue(checks.ready.wait(3))
+            try:
+                time.sleep(.25)
+                self.assertEqual(self.desk.handle('provider-limits', {})['queued'], {'Alpha West': 1})
+            finally:
+                checks.release.set()
+            self.desk.worker.join(3)
+        self.assertEqual(checks.calls, others)
+        self.assertEqual(self.desk.progress, dict(checked=2, total=2, skipped=0))
+        self.finish(incoming, first)
+
+    def test_check_expiry_during_gateway_wait_is_rechecked_before_vault_access(self):
+        class Calendar(date):
+            current = date(2030, 1, 1)
+
+            @classmethod
+            def today(cls):
+                return cls.current
+
+        with patch.object(personal, 'date', Calendar):
+            other = self.add('Alpha West', 'other')
+            self.desk.handle('update', dict(ids=[other], provider='Alpha West', expires=Calendar.current.isoformat()))
+            self.connect(1)
+            first = self.client(1)
+            incoming = self.upstream_request(1)
+            with patch.object(self.desk, '_store', wraps=self.desk._store) as store, patch.object(
+                    personal_check, 'check_one', return_value=PASSED) as check:
+                self.check(other)
+                self.wait_for_blocked_check()
+                Calendar.current += timedelta(days=1)
+                self.finish(incoming, first)
+                self.desk.worker.join(3)
+                store.assert_not_called()
+                check.assert_not_called()
+            self.wait(active=0, checks=0)
+            self.assertEqual(self.desk.progress, dict(checked=0, total=0, skipped=1, expired_skipped=1))
+            self.assertFalse(self.desk.outcomes)
+
+    def test_disconnect_releases_waiting_checks_even_with_a_stale_gate(self):
+        other = self.add('Alpha West', 'other')
+        self.connect(1)
+        self.client(1)
+        self.upstream_request(1)
+        with patch.object(personal_check, 'check_one', return_value=PASSED):
+            self.check(other)
+            self.wait_for_blocked_check()
+            self.listener.slots.set_limit(0)
+            self.desk.handle('disconnect', {})
+            self.desk.worker.join(3)
+        self.assertFalse(self.desk.running)
+        self.assertEqual(self.desk.progress, dict(checked=1, total=1, skipped=0))
+
+    @unittest.skipUnless(file_vault.supported(), 'encrypted file unavailable on this build')
+    def test_expired_file_label_no_longer_blocks_session_checks_after_damaged_limits(self):
+        other = self.add('alpha west', 'other')
+        beta = self.add('Beta', 'beta')
+        self.desk.handle('vault-create', dict(password=PASSWORD, confirm=True))
+        self.add('Alpha West', 'file-entry', 'file')
+        self.limit(2, 'file')
+        self.connect(3)
+        conn = self.desk._db['file']
+        conn.execute('UPDATE private_provider_limits SET ceiling=0')
+        with patch.object(personal_check, 'check_one', return_value=PASSED) as check:
+            self.check(beta)
+            self.desk.worker.join(3)
+            self.wait(limit=0)
+            with self.assertRaisesRegex(personal.PersonalError, 'invalid_limits'):
+                self.check(other)
+            self.assertEqual(check.await_count, 1)
+            conn.execute("UPDATE personal SET expires='2000-01-01'")
+            self.check(other)
+            self.desk.worker.join(3)
+            self.assertEqual(check.await_count, 2)
+            self.wait(limit=3, checks=0)
 
     @unittest.skipUnless(file_vault.supported(), 'encrypted file unavailable on this build')
     def test_saved_and_session_limits_apply_across_normalized_names(self):
