@@ -27,6 +27,18 @@ Collect addresses from public lists or your own files, check them against your s
 
 </div>
 
+**Why not just download a proxy list?** A list says an address answered *someone's* ping. Proxy Workbench checks every candidate against **your** sites and success rules, keeps checking on a schedule, and serves the survivors through a local rotating gateway.
+
+- **Checks what matters to you:** real requests to your target URLs, with status, body text or hash rules and repeated attempts.
+- **No Python needed on the desktop:** installers for Windows and macOS, plus CLI, Docker and a `/v1` API for servers and scripts.
+- **Ready to use:** a rotating HTTP/SOCKS5 endpoint at `127.0.0.1:8899`, and exports for TXT, CSV, JSON, PAC, Clash and sing-box.
+
+**Try it in a minute:** [download the installer](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) for Windows or macOS, or run
+
+```sh
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench && proxy-workbench
+```
+
 ---
 
 ## What it does

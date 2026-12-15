@@ -1,5 +1,5 @@
 {
-  "description": "Desktop proxy workbench for macOS and Windows, plus CLI and Docker. Browse 150 cataloged sources, collect 106 supported feeds, verify proxies against your own services, then use ranked exports, pools, a rotating gateway and a local API.",
+  "description": "Find free proxies that actually work for your sites: collect from 100+ public lists, check them against your own URLs, and use the survivors through a local rotating gateway. Windows and macOS app, CLI, Docker, API.",
   "homepage_from_pages": true,
   "has_discussions": true,
   "has_issues": true,
