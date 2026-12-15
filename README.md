@@ -339,7 +339,8 @@ Run `./run.sh --help` for the complete list: `--input`, `--sources`, `--no-sourc
 | `--rate N` | Requests per second across the whole run. With a rate set, concurrency is reduced to whatever the rate allows, so `--workers` stops being the binding constraint. |
 | `--max-requests N` | Request budget for one run. `0` means no ceiling. When the budget is spent the run **stops**; it does not go on recording the addresses it never got to as failed. |
 | `--run-max-bytes N` | Byte budget for one run, counted over what the run actually transferred. `0` means no ceiling. Same rule as above. |
-| `--want N` | Stop once N usable proxies are found; `0` (default) checks everything. |
+| `--want N` | In `test`, `scan` and `run`, stop starting requests as soon as N matches are confirmed. Responses already in flight can yield extra matches. Incomplete checks stay pending. The default `0` checks everything. |
+| `--min-host-interval S` | Wait S seconds after a check finishes before checking another port on the same host. A positive pause serializes that host even with multiple slots. Different hosts can still run in parallel. The default `0` uses only the per-host concurrency limit. |
 | `--count-what endpoint\|ip\|exit` | What `--want` counts: candidate endpoints, unique IPs behind them, or IPs a check confirmed as the exit address. These are three different numbers, and the default (`endpoint`) is the one that is easiest to reach. |
 | `bench` | Runs the pipeline against a **local synthetic fixture** and prints throughput, time to first result and time to N. No sockets, no DNS, no public proxies — a number from `bench` is a measurement of the pipeline, not of the internet. |
 

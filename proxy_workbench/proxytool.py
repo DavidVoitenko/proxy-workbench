@@ -44,7 +44,7 @@ from . import tls
 from . import formats
 from .i18n import tr, utf8_output
 from . import paths
-from .pipeline import AdaptiveConcurrency, PipelineControl, PipelineError
+from .pipeline import AdaptiveConcurrency, MeasurementDeferred, PipelineControl
 
 # ``exportsvc`` imports a handful of constants from this module, so it is
 # imported where it is used instead of here.  One contract, one implementation:
@@ -962,10 +962,6 @@ def source_key(entry):
     return hashlib.sha256(str(entry).strip().encode()).hexdigest()[:16]
 
 
-class _TargetDeferred(PipelineError):
-    """The service asked this run to stop. No proxy verdict was obtained."""
-
-
 def _target_pause_message(state):
     index = state.get('target_index')
     label = str(index + 1) if isinstance(index, int) else '?'
@@ -991,7 +987,13 @@ class Rate:
 
     def check(self):
         if self.backoff:
-            raise _TargetDeferred(self.backoff['stop_reason'], 'Target requested a delay.')
+            raise MeasurementDeferred(self.backoff['stop_reason'], 'Target requested a delay.')
+        if self._interrupted.is_set():
+            raise MeasurementDeferred('want_reached', 'Search goal reached.')
+
+    def want_reached(self):
+        """Stop new attempts without cancelling responses already in flight."""
+        self._interrupted.set()
 
     def defer(self, target, status, headers):
         """Stop the batch on a rate limit or an explicit service cooldown."""
@@ -3753,7 +3755,7 @@ async def request_once(proxy, target, config, rate):
                         result['error'] = 'HASH_MISMATCH'
                     else:
                         result['ok'] = True
-    except (chain.BudgetExhausted, _TargetDeferred):
+    except (chain.BudgetExhausted, MeasurementDeferred):
         raise
     except Exception as exc:
         if local_os_error(exc) is not None:
@@ -4133,7 +4135,7 @@ async def judge_proxy(proxy, config, rate, own_ips):
                     if not 200 <= response.status_code < 300:
                         raise ValueError(f'HTTP_{response.status_code}')
                     body = await _read_probe_body(response, usage)
-    except chain.BudgetExhausted:
+    except (chain.BudgetExhausted, MeasurementDeferred):
         raise
     except ValueError as exc:
         return anonymity.result('unknown', error=str(exc), started=started)
@@ -5250,7 +5252,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
                 with limit.budget:
                     verdict = await screen(proxy, config)
                     limit.budget.check()
-            except chain.BudgetExhausted:
+            except (chain.BudgetExhausted, MeasurementDeferred):
                 raise
             except Exception:
                 verdict = {'status': 'unknown', 'checked_at': time.time(), 'error': 'SCREEN_ERROR',
@@ -5264,11 +5266,12 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
                 return chain.StageOutcome(stage, False,
                                           code=str(verdict.get('status') or 'BLOCKED').upper(),
                                           failed_stage='reputation')
+            limiter.check()
         try:
             with limit.budget:
                 row = await probe(proxy, config, limiter)
                 limit.budget.check()
-        except (chain.BudgetExhausted, _TargetDeferred):
+        except (chain.BudgetExhausted, MeasurementDeferred):
             raise
         except Exception as exc:
             if local_os_error(exc) is not None:
@@ -5310,7 +5313,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             with limit.budget:
                 row = await expensive_probe(proxy, config, limiter, row)
                 limit.budget.check()
-        except (chain.BudgetExhausted, _TargetDeferred):
+        except (chain.BudgetExhausted, MeasurementDeferred):
             raise
         except Exception as exc:
             # A judge that failed is unknown, never a pass, and it must not throw
@@ -5330,7 +5333,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
 
     config_chain = chain.PipelineConfig(
         sources=(chain.SourceSpec(source_id=f'collection:{collection_id}', fetch=candidates),),
-        budgets=budgets, limits=limits, find=find,
+        budgets=budgets, limits=limits, find=find, on_want_reached=limiter.want_reached,
         # What the store already proves in the requested unit.  Those verdicts are
         # not measured again, so the chain cannot count them a second time.
         initial_met=seeded,
@@ -7704,7 +7707,7 @@ async def _direct_checks(proxies, config, args):
                                             min_host_interval_s=args.min_host_interval),
         find=chain.FindPolicy(n=args.want, what=args.count_what),
         runners=chain.Runners(basic=measure), normalize=_already_canonical,
-        run_cheap=False, run_expensive=False, on_result=observe)
+        run_cheap=False, run_expensive=False, on_result=observe, on_want_reached=rate.want_reached)
     concurrency = EndpointConcurrency(minimum=1, maximum=budgets.worker_ceiling(),
                                       target_success=0.8, window=16, increase=2, decrease_factor=0.5)
     run = await chain.Pipeline(plan, concurrency=concurrency, control=rate.control).run()

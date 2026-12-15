@@ -305,6 +305,63 @@ class AdaptiveConcurrencyTests(unittest.TestCase):
 
 
 class HostLimitTests(unittest.TestCase):
+    def test_waiting_host_does_not_hold_other_workers_while_its_interval_runs(self):
+        async def scenario():
+            ports = [f'http://192.0.2.1:{port}' for port in range(8000, 8005)]
+            other = 'http://192.0.2.2:8080'
+            calls = []
+
+            async def runner(item, *, stage, limit):
+                # The first response can finish synchronously, before any
+                # other worker even enters the queue.
+                calls.append(item.endpoint)
+                return pl.StageOutcome(stage, item.endpoint == other, requests=1)
+
+            engine = pl.Pipeline(support.config(
+                [support.chunk_source('ports', ports + [other])], pl.Runners(basic=runner),
+                budgets=pl.Budgets(max_inflight=2), limits=pl.Limits(min_host_interval_s=60),
+                find=pl.FindPolicy(1, 'endpoint')))
+            result = await asyncio.wait_for(engine.run(), timeout=1)
+            self.assertEqual(calls, [ports[0], other])
+            self.assertEqual((result.reason, result.metrics.measured), ('want_reached', 2))
+            self.assertCountEqual(result.remaining, ports[1:])
+            self.assertEqual(engine.ledger.finished, {ports[0], other})
+
+        run(scenario())
+
+    def test_pause_or_cancel_interrupts_host_timer_and_pause_can_resume(self):
+        async def scenario(action):
+            clock = support.FakeClock()
+            ports = ['http://192.0.2.1:8080', 'http://192.0.2.1:8081']
+            calls = []
+            control = pl.PipelineControl()
+
+            async def runner(item, *, stage, limit):
+                calls.append(item.endpoint)
+                if len(calls) == 1:
+                    asyncio.get_running_loop().call_soon(getattr(control, action))
+                return pl.StageOutcome(stage, True, requests=1)
+
+            engine = pl.Pipeline(support.config(
+                [support.chunk_source('ports', ports)], pl.Runners(basic=runner),
+                budgets=pl.Budgets(max_inflight=1), limits=pl.Limits(min_host_interval_s=60)),
+                clock=clock, control=control)
+            result = await asyncio.wait_for(engine.run(), timeout=1)
+            self.assertEqual(result.reason, 'paused' if action == 'pause' else 'cancelled')
+            self.assertEqual(calls, ports[:1])
+            self.assertEqual(result.remaining, tuple(ports[1:]))
+            self.assertFalse(engine._hosts.has_worker('192.0.2.1'))
+            if action == 'pause':
+                clock.advance(60)
+                control.resume()
+                resumed = await asyncio.wait_for(engine.run(), timeout=1)
+                self.assertEqual((resumed.reason, resumed.remaining), ('items_exhausted', ()))
+                self.assertEqual(calls, ports)
+
+        for action in ('pause', 'cancel'):
+            with self.subTest(action=action):
+                run(scenario(action))
+
     def test_one_measurement_per_host_at_a_time(self):
         concurrent = {'now': 0, 'peak': 0}
 

@@ -59,7 +59,7 @@ __all__ = [
     'ITEM_STATES', 'EMITTED_ITEM_STATES', 'DEADLINE_EXCEEDED',
     'E_LIMIT_BUDGET', 'E_LIMIT_BODY', 'E_VALIDATION_FIELD', 'E_VALIDATION_SCHEMA',
     # errors
-    'PipelineError', 'ValidationError', 'BudgetExhausted', 'TargetBudgetExhausted',
+    'PipelineError', 'ValidationError', 'BudgetExhausted', 'TargetBudgetExhausted', 'MeasurementDeferred',
     # budgets and governance
     'Budgets', 'Limits', 'TargetPolicy', 'ResourceGate', 'ResourceSnapshot', 'Reservation',
     'AdaptiveConcurrency', 'ConcurrencySample', 'HostLimiter',
@@ -163,6 +163,10 @@ class PipelineError(Exception):
 
 class ValidationError(PipelineError):
     code = E_VALIDATION_FIELD
+
+
+class MeasurementDeferred(PipelineError):
+    """The run stopped admitting requests before the item had a verdict."""
 
 
 class BudgetExhausted(PipelineError):
@@ -582,7 +586,7 @@ class RequestBudget:
         self.active = False
         self.requests = 0
         self.bytes = 0
-        self.exhausted: BudgetExhausted | None = None
+        self.exhausted: BudgetExhausted | MeasurementDeferred | None = None
         self.before_request: Callable[[], None] | None = None
 
     def __enter__(self):
@@ -637,14 +641,16 @@ class RequestBudget:
         gate = self.gate
         async with gate._cond:
             while True:
-                # Another in-flight request may have paused the target while
-                # this one was waiting for a byte reservation.
-                if self.before_request is not None:
-                    self.before_request()
                 try:
                     self.check()
+                    # A peer may have satisfied the search or paused the target
+                    # while this request was waiting for a byte reservation.
+                    if self.before_request is not None:
+                        self.before_request()
                     gate.check_totals()
-                except BudgetExhausted as exc:
+                except (BudgetExhausted, MeasurementDeferred) as exc:
+                    # Some probe adapters translate transport errors to a
+                    # result. Keep the interruption visible to the stage too.
                     self.exhausted = exc
                     raise
                 available = gate.remaining_bytes()
@@ -772,20 +778,25 @@ class HostLimiter:
         self.clock = clock or SystemClock()
         self._cond = asyncio.Condition()
         self._busy: dict[str, int] = {}
+        self._waiting: dict[str, int] = {}
         self._last: dict[str, float] = {}
         self.waits = 0
 
     def free_now(self, host: str) -> bool:
-        if self._busy.get(host, 0) >= self.max_per_host:
-            return False
+        # A nonzero pause starts at completion, so this host cannot overlap
+        # with itself even if the caller also allows multiple host slots.
         if self.min_interval_s <= 0:
-            return True
+            return self._busy.get(host, 0) < self.max_per_host
         last = self._last.get(host)
-        return last is None or self.clock.monotonic() - last >= self.min_interval_s
+        return not self.held(host) and (last is None or self.clock.monotonic() >= last + self.min_interval_s)
 
     def held(self, host: str) -> bool:
         """Whether a measurement of ``host`` is in flight right now."""
         return self._busy.get(host, 0) > 0
+
+    def has_worker(self, host: str) -> bool:
+        """A worker measuring this host or waiting out its pause can drain its queue."""
+        return self.held(host) or host in self._waiting
 
     def try_acquire(self, host: str) -> bool:
         """Take a slot without waiting; False when the host is not free now."""
@@ -794,24 +805,39 @@ class HostLimiter:
         self._busy[host] = self._busy.get(host, 0) + 1
         return True
 
-    async def acquire(self, host: str) -> None:
-        waited = False
-        async with self._cond:
-            while not self.free_now(host):
-                if not waited:
-                    waited = True
-                    self.waits += 1
-                await self._cond.wait()
-            self._busy[host] = self._busy.get(host, 0) + 1
+    async def acquire(self, host: str, *, wait_interval: Callable[[float], Awaitable] = asyncio.sleep) -> None:
+        if self.try_acquire(host):
+            return
+        self.waits += 1
+        self._waiting[host] = self._waiting.get(host, 0) + 1
+        try:
+            while True:
+                async with self._cond:
+                    if self.try_acquire(host):
+                        return
+                    if self.held(host):
+                        await self._cond.wait()
+                        continue
+                    # The last release has already happened. No future release
+                    # is guaranteed to wake us when the pause expires.
+                    delay = self._last[host] + self.min_interval_s - self.clock.monotonic()
+                if delay > 0:
+                    await wait_interval(delay)
+        finally:
+            self._waiting[host] -= 1
+            if not self._waiting[host]:
+                del self._waiting[host]
 
     async def release(self, host: str) -> None:
         async with self._cond:
-            self._busy[host] = max(0, self._busy.get(host, 0) - 1)
-            if self._busy[host] == 0 and self.min_interval_s > 0:
-                # Only a limiter that has to space two measurements of a host
-                # needs to remember when the last one was; without an interval
-                # this would be one clock reading per address kept for nothing.
-                self._last[host] = self.clock.monotonic()
+            remaining = self._busy.get(host, 0) - 1
+            if remaining > 0:
+                self._busy[host] = remaining
+            else:
+                # The default path needs only active hosts, even for long lists.
+                self._busy.pop(host, None)
+                if self.min_interval_s > 0:
+                    self._last[host] = self.clock.monotonic()
             self._cond.notify_all()
 
 
@@ -1323,6 +1349,16 @@ class PipelineControl:
         self._paused.clear()
         self._cancelled.clear()
 
+    async def wait_interval(self, delay: float, stopped: asyncio.Event) -> None:
+        """Only a host pause needs a timer interruptible by both the run and its caller."""
+        waits = [asyncio.create_task(event.wait()) for event in (stopped, self._paused, self._cancelled)]
+        try:
+            await asyncio.wait(waits, timeout=delay, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for task in waits:
+                task.cancel()
+            await asyncio.gather(*waits, return_exceptions=True)
+
     def to_public(self) -> dict:
         return {'paused': self.paused, 'cancelled': self.cancelled}
 
@@ -1557,6 +1593,7 @@ class PipelineConfig:
     expensive_policy: str = EXPENSIVE_UNTIL_N
     carry_fresh_prior: bool = True
     on_result: Callable[[ItemResult], Any] | None = None
+    on_want_reached: Callable[[], Any] | None = None
 
     def __post_init__(self):
         if self.expensive_policy not in EXPENSIVE_POLICIES:
@@ -1592,6 +1629,8 @@ class PipelineConfig:
             raise ValidationError(E_VALIDATION_FIELD, 'config.priors: PriorIndex или None.')
         if self.on_result is not None and not callable(self.on_result):
             raise ValidationError(E_VALIDATION_FIELD, 'config.on_result: нужен вызываемый объект.')
+        if self.on_want_reached is not None and not callable(self.on_want_reached):
+            raise ValidationError(E_VALIDATION_FIELD, 'config.on_want_reached: нужен вызываемый объект.')
 
     @property
     def cheap_required(self) -> bool:
@@ -2189,6 +2228,12 @@ class Pipeline:
                 host = item.address
                 item = self._unpark(host) if await self._measure_item(item, emit) else None
 
+    async def _wait_host_interval(self, delay: float) -> None:
+        """A host pause must not outlive a satisfied search or a user stop."""
+        await self.control.wait_interval(delay, self._stopped)
+        if not self._check_control():
+            raise MeasurementDeferred(self._reason, 'Stopped while waiting for a host.')
+
     async def _measure_item(self, item: Item, emit) -> bool:
         """Measure one item under its host limit; False when it was parked.
 
@@ -2208,7 +2253,7 @@ class Pipeline:
                 if self._park(item):
                     parked = True
                     return False
-                await self._hosts.acquire(item.address)
+                await self._hosts.acquire(item.address, wait_interval=self._wait_host_interval)
             try:
                 # The wait for the host may have outlived the run: an N that was
                 # reached or a budget that ran out meanwhile must not be followed
@@ -2219,9 +2264,11 @@ class Pipeline:
                 await self._check(item, emit)
             finally:
                 await self._hosts.release(item.address)
-        except asyncio.CancelledError:
-            raise
-        except BudgetExhausted:
+        except MeasurementDeferred:
+            # Keep any I/O already charged, but there is no completed item
+            # to emit, mark failed or skip on a later resume.
+            self.ledger.release(item.endpoint)
+        except (asyncio.CancelledError, BudgetExhausted):
             raise
         except Exception as exc:  # one item must never take a worker down
             self._counters.stage_failures.setdefault('worker', type(exc).__name__)
@@ -2232,10 +2279,8 @@ class Pipeline:
         return True
 
     def _park(self, item: Item) -> bool:
-        """Set an item aside until its host is free.  Only while somebody holds
-        the host (so somebody will come back for it) and only up to the queue's
-        own bound."""
-        if not self._hosts.held(item.address) or self._parked_count >= self.config.budgets.max_queue_items:
+        """Park only behind a worker that will come back for this host."""
+        if not self._hosts.has_worker(item.address) or self._parked_count >= self.config.budgets.max_queue_items:
             return False
         self._parked.setdefault(item.address, deque()).append(item)
         self._parked_count += 1
@@ -2392,7 +2437,7 @@ class Pipeline:
             try:
                 outcome = _coerce_outcome(await runner(item, stage=stage, limit=limit), stage)
                 budget.check()
-            except asyncio.CancelledError:
+            except (asyncio.CancelledError, MeasurementDeferred):
                 raise
             except TargetBudgetExhausted as exc:
                 outcome = StageOutcome(stage, False, code=exc.code, failed_stage='target', detail=exc.message)
@@ -2526,6 +2571,7 @@ class Pipeline:
             # advances.  Advancing ``passed_endpoints`` first broke that for the
             # endpoint unit only, and made N endpoints arrive one item early.
             address_ip = _ip_of(result.address)
+            already_satisfied = self._find_satisfied
             self._advance_find(result, address_ip)
             counters.passed_endpoints += 1
             if address_ip and address_ip not in self._passed_ips:
@@ -2535,6 +2581,10 @@ class Pipeline:
                 self._passed_exit_ips.add(result.exit_ip)
                 counters.passed_exit_ips = len(self._passed_exit_ips)
                 counters.confirmed_exit_ips = len(self._passed_exit_ips)
+            # Wake request waiters after counting N, before a slow consumer
+            # can block the hand-off. In-flight replies can still add results.
+            if self._find_satisfied and not already_satisfied and self.config.on_want_reached is not None:
+                self._call_hook(self.config.on_want_reached)
         if len(self._results) < self.config.budgets.max_stored_results:
             self._results.append(result)
         if result.ok and len(self._passed) < self.config.budgets.max_stored_results:

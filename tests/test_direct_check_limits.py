@@ -133,6 +133,26 @@ class DirectCheckLimits(unittest.TestCase):
         self.assertEqual(sum(status == 'OK' for status, proxy in self.verdicts), 2, self.output)
         self.assertEqual(code, 1, self.output)
 
+    def test_find_stops_waiting_for_new_requests_but_counts_the_selected_unit(self):
+        addresses = [ADDRESSES[0], ADDRESSES[0].replace(':8080', ':8181'), *ADDRESSES[1:]]
+        code = self.check_cli(addresses, '--json', '--count-what', 'ip', '--want', '2',
+                              '--max-per-host', '2', '--rate', '10', '--deadline', '2')
+        report = json.loads(self.output)
+        self.assertEqual((code, report['stop_reason'], report['found']), (0, 'want_reached', 2))
+        self.assertEqual(self.finished, addresses[:3])
+        self.assertEqual((len(self.calls), report['requests'], report['bytes']), (3, 3, 6))
+        self.assertEqual((report['passed'], report['failed'], report['pending']), (3, 0, 4))
+        for item in report['items'][3:]:
+            self.assertEqual((item['state'], item['ok'], item['errors']), ('pending', None, ['want_reached']))
+
+    def test_find_keeps_other_complete_measurements_already_in_flight(self):
+        code = self.check_cli(ADDRESSES, '--want', '1', '--json', workers=3)
+        report = json.loads(self.output)
+        self.assertEqual((code, self.peak, len(self.calls)), (0, 3, 3))
+        self.assertCountEqual(self.finished, ADDRESSES[:3])
+        self.assertEqual(self.cancelled, [])
+        self.assertEqual((report['passed'], report['found'], report['pending']), (3, 3, 3))
+
     def test_deadline_cancels_running_requests_without_any_success(self):
         async def delayed(proxy):
             await asyncio.sleep(.5)
