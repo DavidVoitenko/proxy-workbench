@@ -11,14 +11,15 @@ HTTP adapter (everything below raises only VpnError with a fixed code):
     store.status()                            # JSON-safe, no token, no addresses
     store.renew(grant_id, available=pool.candidates(), ttl=...)
     store.revoke(grant_id); store.revoke_all(); store.journal(limit)
+    store.activity()                          # per-grant summary, read-only
     store.reset_clock(confirm=True)           # revokes every grant after a clock fault
 
 `selection` uses the vpn_personal shape: [{'id', 'revision', 'storage'}].
 `available` is the current candidate list (extra keys ignored). authorize()
 raises VpnError('denied') for every refusal; the reason goes to the journal
 only. The adapter must rate-limit failed requests and never log the token or
-the request URL. CLI: status, journal, revoke and revoke-all only; no token
-is accepted on or printed to the command line.
+the request URL. CLI: status, activity, journal, revoke and revoke-all only;
+no token is accepted on or printed to the command line.
 """
 from __future__ import annotations
 
@@ -53,6 +54,7 @@ RETAIN = 30 * DAY
 CLOCK_SKEW = 5.0
 BUSY_TIMEOUT = 10.0
 TOKEN_BYTES = 32
+QUIET_AFTER = 3 * DAY
 
 _SCHEMA = 1
 _DIR = 'vpn-grants'
@@ -88,6 +90,13 @@ EVENTS = frozenset({
     'issued', 'renewed', 'revoked', 'revoked_all', 'used', 'stale', 'clock_rollback', 'clock_reset',
     'denied_unknown', 'denied_revoked', 'denied_stale', 'denied_expired', 'denied_unavailable',
 })
+
+# Journal codes that mean a device request was refused, with the reported reason.
+# 'stale' is logged once, by the request or renewal that saw the changed access.
+_DENIALS = {
+    'denied_revoked': 'revoked', 'denied_stale': 'stale', 'denied_expired': 'expired',
+    'denied_unavailable': 'unavailable', 'stale': 'access_changed',
+}
 
 
 def _verifier(token: str) -> bytes:
@@ -487,6 +496,55 @@ class GrantStore:
                                 (limit,)).fetchall()
         return [dict(at=row['at'], grant=row['grant_id'], event=row['event'], count=row['count']) for row in rows]
 
+    def activity(self, *, quiet_after=QUIET_AFTER) -> dict:
+        """Read-only, JSON-safe summary per grant: last success, refusals by reason,
+        expiry and whether the bounded journal still covers the whole grant.
+        No token, verifier, access ID, revision, storage or address is returned."""
+        if type(quiet_after) not in (int, float) or not MIN_TTL <= quiet_after <= MAX_TTL:
+            raise VpnError('invalid_threshold')
+        with self._transaction(write=False) as conn:
+            now, rolled = self._tick(conn, write=False)
+            grants = conn.execute('SELECT id, state, created_at, expires_at, ended_at, renewals, uses, last_used_at '
+                                  'FROM grants ORDER BY created_at, id').fetchall()
+            journal = conn.execute('SELECT seq, at, grant_id, event, count FROM journal ORDER BY seq').fetchall()
+        seen = {}
+        unknown = dict(count=0, last_at=None)
+        for entry in journal:
+            if entry['grant_id'] is None:
+                if entry['event'] == 'denied_unknown':
+                    unknown['count'] += entry['count']
+                    unknown['last_at'] = entry['at']
+                continue
+            history = seen.setdefault(entry['grant_id'], dict(issued=False, denials={}, last_at=None, last=None))
+            if entry['event'] == 'issued':
+                history['issued'] = True
+            reason = _DENIALS.get(entry['event'])
+            if reason:
+                history['denials'][reason] = history['denials'].get(reason, 0) + entry['count']
+                # Later sequence numbers are later events, even across a clock reset.
+                history['last_at'], history['last'] = entry['at'], reason
+        report = []
+        for row in grants:
+            history = seen.get(row['id'], dict(issued=False, denials={}, last_at=None, last=None))
+            expired = now >= row['expires_at']
+            state = 'expired' if row['state'] == 'active' and expired else row['state']
+            last_used = row['last_used_at']
+            idle = int(now - (row['created_at'] if last_used is None else last_used))
+            report.append(dict(
+                id=row['id'], state=state, created_at=int(row['created_at']), expires_at=int(row['expires_at']),
+                ended_at=None if row['ended_at'] is None else int(row['ended_at']), expired=expired,
+                renewals=row['renewals'], uses=row['uses'],
+                last_success_at=None if last_used is None else int(last_used), idle_for=idle,
+                quiet=state == 'active' and idle >= quiet_after,
+                denials=dict(sorted(history['denials'].items())), denied=sum(history['denials'].values()),
+                last_denied_at=history['last_at'], last_denial=history['last'],
+                history_complete=history['issued']))
+        window = dict(since=journal[0]['at'] if journal else None, entries=len(journal), limit=JOURNAL_MAX,
+                      truncated=bool(journal) and journal[0]['seq'] > 1)
+        return dict(at=int(now), grants=report, unknown_denials=unknown['count'],
+                    last_unknown_denial_at=unknown['last_at'], quiet_after=int(quiet_after),
+                    window=window, clock_rollback=rolled)
+
 
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
@@ -494,11 +552,12 @@ class _Parser(argparse.ArgumentParser):
 
 
 def main(argv=None):
-    """Owner maintenance without the app: status, journal, revoke, revoke-all."""
+    """Owner maintenance without the app: status, activity, journal, revoke, revoke-all."""
     parser = _Parser(description='Device grant maintenance', allow_abbrev=False)
     parser.add_argument('--data', required=True, type=Path)
     commands = parser.add_subparsers(dest='command', required=True, parser_class=_Parser)
     commands.add_parser('status')
+    commands.add_parser('activity')
     commands.add_parser('journal')
     commands.add_parser('revoke').add_argument('grant_id')
     commands.add_parser('revoke-all')
@@ -507,6 +566,8 @@ def main(argv=None):
         store = GrantStore(args.data)
         if args.command == 'status':
             result = dict(ok=True, **store.status())
+        elif args.command == 'activity':
+            result = dict(ok=True, **store.activity())
         elif args.command == 'journal':
             result = dict(ok=True, journal=store.journal(JOURNAL_MAX))
         elif args.command == 'revoke':
