@@ -122,8 +122,10 @@ class SubscriptionRotationTests(unittest.TestCase):
                 with self.assertRaises(http.client.IncompleteRead):
                     fetch(answer)
                 self.assertIs(results.get(timeout=3), False)
+                self.assertEqual(self.store.activity(deliveries=True)['grants'][0]['sent'], 0)
             self.assertEqual(fetch(answer)[0], 200)
             self.assertIs(results.get(timeout=3), True)
+            self.assertEqual(self.store.activity(deliveries=True)['grants'][0]['sent'], 1)
             self.subs.revoke(answer['grant']['id'])
             self.assertEqual(fetch(answer), (404, b''))
             self.assertIs(results.get(timeout=3), False)

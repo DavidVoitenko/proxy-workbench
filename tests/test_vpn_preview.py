@@ -106,8 +106,9 @@ class DesktopPreview(unittest.TestCase):
             served = reader.get(one['url'])
             self.assertEqual(served.status_code,200)
             self.assertIn(SECRET,served.text)
-            self.assertEqual(reader.get(two['url']).status_code,200)
-            self.assertNotIn(SECRET,reader.get(two['url']).text)
+            second_response = reader.get(two['url'])
+            self.assertEqual(second_response.status_code, 200)
+            self.assertNotIn(SECRET, second_response.text)
             state = client.post(URL,json={'action':'status'})
             self.assertEqual(len(state.json()['devices']['served']),2)
             for marker in (SECRET,USER,HOST,one['url'],two['url'],'pwg_'):
@@ -120,6 +121,42 @@ class DesktopPreview(unittest.TestCase):
             self.assertFalse(reply.json()['listening'])
             with self.assertRaises(httpx.ConnectError):
                 reader.get(two['url'])
+            activity = client.post(URL, json={'action': 'activity'})
+            self.assertEqual(activity.status_code, 200)
+            self.assertIn('no-store', activity.headers['cache-control'])
+            entries = activity.json()['entries']
+            self.assertEqual(sorted(row['sent'] for row in entries), [1, 2])
+            self.assertTrue(all(row['state'] == 'revoked' for row in entries))
+            for marker in (SECRET, USER, HOST, one['url'], two['url'], 'pwg_', 'grt_', selected[0]['id']):
+                self.assertNotIn(marker, activity.text)
+
+    def test_activity_is_read_only_without_a_subscription(self):
+        client = self.start()
+        self.assertFalse((self.home / 'vpn-grants').exists())
+        self.assertEqual(client.post(URL, json={'action': 'activity'}).json()['entries'], [])
+        self.assertFalse((self.home / 'vpn-grants').exists())
+        self.assertEqual(client.post(URL, json={'action': 'activity', 'data': '/tmp'}).status_code, 400)
+
+    def test_platform_review_only_accepts_original_bounded_evidence(self):
+        from tests.test_vpn_platform_evidence import document, run
+        client = self.start()
+        def encoded(data):
+            return base64.b64encode(json.dumps(data).encode()).decode('ascii')
+        value = document([run('macos', 'route_conflicts')])
+        request = {'action': 'platform-evidence', 'document': encoded(value)}
+        with patch.object(self.desk, '_items', side_effect=AssertionError('unexpected personal access')):
+            result = client.post(URL, json=request)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()['verdict'], 'gaps')
+        self.assertFalse(result.json()['can_enable_tunnel'])
+        self.assertFalse(result.json()['protection_confirmed'])
+        self.assertEqual(set(result.json()['baseline']), {'windows', 'linux', 'macos'})
+        for marker in ('iface-private', 'build-private', '12.1.', value['subject']['app_revision']):
+            self.assertNotIn(marker, result.text)
+        bad = client.post(URL, json=dict(request, document=encoded(result.json())))
+        self.assertEqual(bad.json()['verdict'], 'invalid_input')
+        for params in (dict(path='/tmp'), dict(document=None), dict(document='a' * 1_400_000)):
+            self.assertEqual(client.post(URL, json=dict(request, **params)).status_code, 400)
 
     def test_approval_is_not_system_tunnel_authorization(self):
         client = self.start()

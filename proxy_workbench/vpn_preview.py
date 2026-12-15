@@ -25,6 +25,33 @@ def _evidence(value, limit):
     raise VpnError('invalid_evidence')
 
 
+def _activity(data):
+    """Keep retained device history available even after the last listener closed."""
+    from .vpn_grants import GrantStore, _GRANT_ID
+    try:
+        report = GrantStore(data, read_only=True).activity(deliveries=True)
+        entries = []
+        for row in reversed(report['grants']):
+            if not _GRANT_ID.fullmatch(row['id']) or row['state'] not in ('active', 'revoked', 'expired', 'stale'):
+                raise VpnError('store_unavailable')
+            # The activity view cannot identify or revoke an access. Revocation
+            # is a separate action on the full IDs of currently served grants.
+            denied_at = row['last_denied_at']
+            entries.append(dict(label=row['id'][-8:], state=row['state'], sent=row['sent'],
+                                last_sent_at=row['last_sent_at'], denied=int(row['denied']),
+                                last_denied_at=None if denied_at is None else int(denied_at),
+                                last_denial=row['last_denial'],
+                                history_complete=row['history_complete']))
+        return dict(entries=entries, unknown_denials=report['unknown_denials'],
+                    truncated=report['window']['truncated'], clock_rollback=report['clock_rollback'])
+    except VpnError as error:
+        if error.code == 'not_created':
+            return dict(entries=[], unknown_denials=0, truncated=False, clock_rollback=False)
+        raise
+    except (OSError, ValueError, TypeError, KeyError, OverflowError):
+        raise VpnError('store_unavailable') from None
+
+
 class Preview:
     def __init__(self, desk):
         self.desk = desk
@@ -59,6 +86,13 @@ class Preview:
 
     def _action(self, body):
         action = body.get('action')
+        if body == {'action':'activity'}:
+            return _activity(self.desk.path.parent)
+        if action == 'platform-evidence':
+            from . import vpn_platform_evidence
+            if set(body) != {'action', 'document'} or body['document'] is None:
+                raise VpnError('invalid_evidence')
+            return vpn_platform_evidence.evaluate_json(_evidence(body['document'], vpn_platform_evidence.MAX_BYTES))
         if action == 'evidence':
             from . import vpn_readiness
             if set(body) != {'action', 'leaks', 'conflicts'} or body['leaks'] is body['conflicts'] is None:

@@ -87,7 +87,7 @@ _DDL = (
 )
 # Journal rows hold only a time, an opaque grant ID and one of these codes.
 EVENTS = frozenset({
-    'issued', 'renewed', 'revoked', 'revoked_all', 'used', 'stale', 'clock_rollback', 'clock_reset',
+    'issued', 'renewed', 'revoked', 'revoked_all', 'used', 'sent', 'stale', 'clock_rollback', 'clock_reset',
     'denied_unknown', 'denied_revoked', 'denied_stale', 'denied_expired', 'denied_unavailable',
 })
 
@@ -219,7 +219,7 @@ class GrantStore:
     SQLite transaction, so revocation by any thread, process or earlier run is
     seen by the very next authorize()."""
 
-    def __init__(self, data, *, clock=time.time):
+    def __init__(self, data, *, clock=time.time, read_only=False):
         if os.name == 'nt' and sys.version_info < (3, 13):
             # Older Windows builds ignore the private directory mode.
             raise VpnError('private_storage_unavailable')
@@ -227,6 +227,19 @@ class GrantStore:
         if '..' in data.parts or str(data).startswith(('//', '\\\\')):
             raise VpnError('unsafe_path')
         self._clock = clock
+        self._read_only = read_only
+        if read_only:
+            root = data / _DIR
+            try:
+                _check_dir(data, private=False)
+                _check_dir(root, private=True)
+                self._path = root / _FILE
+                _check_file(self._path)
+            except FileNotFoundError:
+                raise VpnError('not_created') from None
+            except OSError:
+                raise VpnError('store_unavailable') from None
+            return
         try:
             data.mkdir(mode=0o700, parents=True, exist_ok=True)
             _check_dir(data, private=False)
@@ -262,9 +275,12 @@ class GrantStore:
 
     @contextmanager
     def _transaction(self, *, write=True):
+        if self._read_only and write:
+            raise VpnError('read_only')
         _check_file(self._path)
         try:
-            conn = sqlite3.connect(self._path.as_uri() + '?mode=rw', uri=True, timeout=BUSY_TIMEOUT,
+            mode = '?mode=ro' if self._read_only else '?mode=rw'
+            conn = sqlite3.connect(self._path.as_uri() + mode, uri=True, timeout=BUSY_TIMEOUT,
                                    isolation_level=None)
         except sqlite3.Error:
             raise VpnError('store_unavailable') from None
@@ -275,6 +291,10 @@ class GrantStore:
                 conn.execute('PRAGMA trusted_schema=OFF')
                 conn.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
                 try:
+                    if self._read_only:
+                        version = conn.execute("SELECT value FROM meta WHERE key='schema'").fetchone()
+                        if version is None or version[0] != _SCHEMA:
+                            raise VpnError('unsupported_store')
                     yield conn
                 except BaseException:
                     conn.execute('ROLLBACK')
@@ -496,7 +516,17 @@ class GrantStore:
                                 (limit,)).fetchall()
         return [dict(at=row['at'], grant=row['grant_id'], event=row['event'], count=row['count']) for row in rows]
 
-    def activity(self, *, quiet_after=QUIET_AFTER) -> dict:
+    def record_delivery(self, grant_id):
+        """Record a full HTTP write. Authorization alone is not a delivery."""
+        if not isinstance(grant_id, str) or not _GRANT_ID.fullmatch(grant_id):
+            raise VpnError('invalid_grant')
+        with self._transaction() as conn:
+            if not conn.execute('SELECT 1 FROM grants WHERE id=? AND uses>0', (grant_id,)).fetchone():
+                raise VpnError('invalid_grant')
+            now, _ = self._tick(conn)
+            self._log(conn, now, grant_id, 'sent')
+
+    def activity(self, *, quiet_after=QUIET_AFTER, deliveries=False) -> dict:
         """Read-only, JSON-safe summary per grant: last success, refusals by reason,
         expiry and whether the bounded journal still covers the whole grant.
         No token, verifier, access ID, revision, storage or address is returned."""
@@ -518,6 +548,9 @@ class GrantStore:
             history = seen.setdefault(entry['grant_id'], dict(issued=False, denials={}, last_at=None, last=None))
             if entry['event'] == 'issued':
                 history['issued'] = True
+            if entry['event'] == 'sent':
+                history['sent'] = history.get('sent', 0) + entry['count']
+                history['sent_at'] = entry['at']
             reason = _DENIALS.get(entry['event'])
             if reason:
                 history['denials'][reason] = history['denials'].get(reason, 0) + entry['count']
@@ -539,6 +572,11 @@ class GrantStore:
                 denials=dict(sorted(history['denials'].items())), denied=sum(history['denials'].values()),
                 last_denied_at=history['last_at'], last_denial=history['last'],
                 history_complete=history['issued']))
+            if deliveries:
+                # The retained log is bounded. An old grant's lifetime uses
+                # must never be shown as completed transfers.
+                at = history.get('sent_at')
+                report[-1].update(sent=int(history.get('sent', 0)), last_sent_at=None if at is None else int(at))
         window = dict(since=journal[0]['at'] if journal else None, entries=len(journal), limit=JOURNAL_MAX,
                       truncated=bool(journal) and journal[0]['seq'] > 1)
         return dict(at=int(now), grants=report, unknown_denials=unknown['count'],

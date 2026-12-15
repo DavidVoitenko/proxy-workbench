@@ -40,6 +40,7 @@ Rules:
 from __future__ import annotations
 
 from collections import deque
+from contextlib import suppress
 import hashlib
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
@@ -296,7 +297,13 @@ class Subscriptions:
                     self._served.pop(_digest(token), None)
                     self._end(served.grant_id)
                 else:
-                    return handler._reply(200, body, _TYPES[served.kind])
+                    sent = handler._reply(200, body, _TYPES[served.kind])
+                    if sent:
+                        # The peer may have already read the complete response.
+                        # A journal failure must not trigger a second HTTP reply.
+                        with suppress(VpnError):
+                            self._store.record_delivery(served.grant_id)
+                    return sent
             if self._desk.closed:
                 self.close()
             return handler._reply(404)

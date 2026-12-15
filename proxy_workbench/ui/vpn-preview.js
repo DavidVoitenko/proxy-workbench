@@ -28,6 +28,104 @@
   }
   const hint = text => node('p', 'hint', text);
   const evidence = key => uiLabel('evidence.' + key);
+  async function read(input, maximum) {
+    const selected = input.files[0];
+    if (!selected) return null;
+    if (selected.size === 0 || selected.size > maximum) throw new RangeError();
+    const data = new Uint8Array(await selected.arrayBuffer());
+    let raw = '';
+    for (let i=0; i<data.length; i+=8192) raw += String.fromCharCode(...data.subarray(i,i+8192));
+    return btoa(raw);
+  }
+  function platformPanel(owner) {
+    const input = node('input'), output = node('div');
+    input.type = 'file';
+    input.accept = '.json';
+    output.setAttribute('role','status');
+    let revision = 0;
+    const analyze = button(evidence('read'), async () => {
+      const ticket = ++revision;
+      const current = () => owner === generation && ticket === revision;
+      analyze.disabled = true;
+      output.replaceChildren(hint(uiLabel('personal.working')));
+      try {
+        const document = await read(input, 1024 * 1024);
+        if (!current()) return;
+        const report = await post({action:'platform-evidence', document});
+        if (!current()) return;
+        if (report.verdict === 'invalid_input') {
+          output.replaceChildren(hint(evidence('invalid')));
+          return;
+        }
+        const result = {failure_signal:'platformProblem', baseline_closed:'platformOK', gaps:'platformGaps'};
+        output.replaceChildren(node('strong','',title(result[report.verdict])), hint(title('testTotals')));
+        for (const [platform, name] of [['windows','Windows'],['macos','macOS'],['linux','Linux']]) {
+          const row = report.baseline[platform];
+          output.append(hint(name + ' · ' + row.closed + ' / ' + row.total));
+        }
+        if (report.gaps.length) {
+          const gaps = node('details', '', node('summary', '', title('missingTests') + ' · ' + report.gaps.length));
+          for (const row of report.gaps) gaps.append(hint(row.os + ' · ' + row.condition + ' · ' + row.reason));
+          output.append(gaps);
+        }
+        output.append(hint(evidence('noTunnel')), button(evidence('download'), async () => {
+          if (!current()) return;
+          try {
+            const file = new Blob([JSON.stringify(report, null, 2)], {type:'application/json'});
+            await saveAsFallback(file, 'vpn-platform-checks.json');
+          } catch {
+            if (current()) output.append(hint(uiLabel('comparison.saveFailed')));
+          }
+        }));
+      } catch {
+        if (current()) output.replaceChildren(hint(evidence('invalid')));
+      } finally {
+        if (current()) analyze.disabled = false;
+      }
+    });
+    analyze.disabled = true;
+    input.addEventListener('change', () => {
+      revision++;
+      output.replaceChildren();
+      analyze.disabled = !input.files.length;
+    });
+    return node('details', 'advanced-accordion', node('summary','',title('platformReview')),
+      hint(title('platformHint')), node('label','',node('span','',title('platformFile')), input), analyze, output);
+  }
+  function activityPanel(owner) {
+    const output = node('div');
+    output.setAttribute('role','status');
+    const time = stamp => stamp === null ? '—' : new Date(1000 * stamp).toLocaleString(lang);
+    const show = button(title('showActivity'), async () => {
+      show.disabled = true;
+      output.replaceChildren(hint(uiLabel('personal.working')));
+      try {
+        const data = await post({action:'activity'});
+        if (owner !== generation || !output.isConnected) return;
+        output.replaceChildren();
+        if (data.clock_rollback) output.append(hint(title('clockWarning')));
+        if (data.truncated) output.append(hint(title('logTruncated')));
+        if (data.unknown_denials) output.append(hint(title('otherRefusals') + ' · ' + data.unknown_denials));
+        if (!data.entries.length) output.append(hint(title('noActivity')));
+        for (const item of data.entries) {
+          const state = title('grant_' + item.state);
+          const row = node('details', '', node('summary','',item.label + ' · ' + state +
+            ' · ' + title('downloads') + ' ' + item.sent + ' · ' + title('refusals') + ' ' + item.denied));
+          row.append(hint(title('lastDownload') + ' · ' + time(item.last_sent_at)));
+          if (item.last_denial) row.append(hint(title('lastRefusal') + ' · ' +
+            time(item.last_denied_at) + ' · ' + title('grant_' + item.last_denial)));
+          if (!item.history_complete && !data.truncated) row.append(hint(title('logTruncated')));
+          output.append(row);
+        }
+      } catch {
+        if (owner === generation) output.replaceChildren(hint(title('failed')));
+      } finally {
+        show.disabled = false;
+      }
+    });
+    return node('details', 'advanced-accordion', node('summary','',title('activity')),
+      hint(title('activityNote')), show, output);
+  }
   function evidencePanel(owner) {
     const box = node('details', 'advanced-accordion', node('summary', '', evidence('title')),
       hint(evidence('description')));
@@ -50,15 +148,6 @@
       return input;
     }
     const leaks = file('leaks', '.json'), conflicts = file('conflicts', '.txt,.json,.log');
-    async function read(input, maximum) {
-      const selected = input.files[0];
-      if (!selected) return null;
-      if (selected.size === 0 || selected.size > maximum) throw new RangeError();
-      const data = new Uint8Array(await selected.arrayBuffer());
-      let raw = '';
-      for (let i=0; i<data.length; i+=8192) raw += String.fromCharCode(...data.subarray(i,i+8192));
-      return btoa(raw);
-    }
     const analyze = button(evidence('read'), async () => {
       const ticket = ++revision;
       analyze.disabled = true;
@@ -150,9 +239,10 @@
           button(title('revoke') + ' · ' + cut, () => revoke(grant.id))));
       }
       if (data.listening) devices.append(button(title('revokeAll'), () => revoke(null)));
+      devices.append(activityPanel(current));
     }
     drawDevices(status.devices);
-    details.append(evidencePanel(current), devices, secretLink);
+    details.append(evidencePanel(current), platformPanel(current), devices, secretLink);
     if (!status.candidates.length) {
       details.append(hint(title('noEntries')));
       return;

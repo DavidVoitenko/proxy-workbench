@@ -75,6 +75,38 @@ class PersonalBrowser(unittest.TestCase):
         files.last.set_input_files([])
         expect(analyze).to_be_disabled()
 
+    def test_device_log_and_platform_review_never_enable_a_tunnel(self):
+        from playwright.sync_api import expect
+        from tests.test_vpn_platform_evidence import document, run
+        panel = self.page.locator('#vpn-preview')
+        self.button(panel, 'VPN setup').click()
+        history = panel.locator('details').filter(has_text='Subscription activity').last
+        history.locator('summary').first.click()
+        self.button(history, 'Read activity').click()
+        expect(history).to_contain_text('No recorded subscriptions.')
+        self.assertFalse((self.home / 'vpn-grants').exists())
+        area = panel.locator('details').filter(has_text='Review platform tests').last
+        area.locator('summary').first.click()
+        analyze = self.button(area, 'Analyze selected files')
+        expect(analyze).to_be_disabled()
+        payload = document([run('macos', 'route_conflicts')])
+        file = area.locator('input[type=file]')
+        file.set_input_files(dict(name='evidence.json', mimeType='application/json', buffer=json.dumps(payload).encode()))
+        analyze.click()
+        expect(area).to_contain_text('Required observations are missing')
+        expect(area).to_contain_text('Windows')
+        expect(area).to_contain_text('macOS')
+        expect(area).to_contain_text('Linux')
+        download = self.button(area, 'Download redacted checks')
+        with self.page.expect_download() as downloading:
+            download.click()
+        report = downloading.value.path().read_text()
+        self.assertFalse(json.loads(report)['can_enable_tunnel'])
+        self.assertNotIn('iface-private', report)
+        self.assertNotIn(payload['subject']['app_revision'], report)
+        file.set_input_files([])
+        expect(download).to_have_count(0)
+
     def test_seller_preview_sync_and_removal_review_from_sources(self):
         import httpx
         from playwright.sync_api import expect
