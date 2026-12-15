@@ -1794,7 +1794,7 @@ class Gateway:
             # A bounded number of client connections; the rest are told why.
             self.pool.stats['rejected'] += 1
             with contextlib.suppress(OSError, RuntimeError):
-                writer.write(b'HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\n\r\n')
+                writer.write(b'HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
                 await writer.drain()
                 writer.close()
                 await writer.wait_closed()
@@ -1826,7 +1826,9 @@ class Gateway:
                 self.tasks.discard(task)
 
     def _refuse(self, writer, code, body):
-        writer.write(code + b'Content-Type: text/plain; charset=utf-8\r\n'
+        # handle() closes this writer after one request. A persistent HTTP/1.1
+        # client must not lease it again while the FIN is still in flight.
+        writer.write(code + b'Connection: close\r\nContent-Type: text/plain; charset=utf-8\r\n'
                      b'Content-Length: %d\r\n\r\n' % len(body) + body)
         return writer.drain()
 
@@ -1861,7 +1863,7 @@ class Gateway:
                     raise ValueError('invalid body size')
                 body_size = int(length)
         except ValueError:
-            writer.write(b'HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n')
+            writer.write(b'HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
             return await writer.drain()
         metrics = method == b'GET' and target.split(b'?')[0] == b'/metrics'
         if metrics and b'proxy-authorization' not in headers:
@@ -1871,7 +1873,7 @@ class Gateway:
         if not self.password_ok(password, writer):
             self.auth_backoff.failed(peer)
             writer.write(b'HTTP/1.1 407 Proxy Authentication Required\r\n'
-                         b'Proxy-Authenticate: Basic realm="proxy-workbench"\r\nContent-Length: 0\r\n\r\n')
+                         b'Proxy-Authenticate: Basic realm="proxy-workbench"\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
             return await writer.drain()
         if metrics:
             body = self._traffic.prometheus(self.pool)
@@ -1899,12 +1901,12 @@ class Gateway:
                 path = '/' + rest
                 absolute = url
         except (ValueError, UnicodeError, KeyError):
-            writer.write(b'HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n')
+            writer.write(b'HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
             return await writer.drain()
         policy = getattr(self.pool, 'route_policy', None)
         if policy is not None and not policy.allows_http(
                 target.decode('ascii') if path is None else authority, fields, host, port, 443 if path is None else 80):
-            return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\nConnection: close\r\n',
+            return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
                                       tr('Адрес запрещён правилами группы.', 'Destination blocked by group policy.').encode())
         sticky = 'strict' if (session and binding.option('sticky') == 'strict') else None
         try:
@@ -1912,7 +1914,7 @@ class Gateway:
                                                           request=request, session=session, binding=binding,
                                                           sticky=sticky)
         except TrafficLimit:
-            return await self._refuse(writer, b'HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n',
+            return await self._refuse(writer, b'HTTP/1.1 429 Too Many Requests\r\n',
                                       tr('Лимит трафика исчерпан.', 'Traffic limit reached.').encode())
         except UpstreamError as exc:
             body = tr('Нет рабочих прокси: запустите проверку.', 'No working proxies: run a check first.') \
