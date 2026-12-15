@@ -149,6 +149,7 @@ def read_snapshot(data_dir):
         ids, ports = set(), set()
         for group in doc['groups']:
             group_ports._validate(group)
+            group_ports._validate_window(group)
             if group['id'] in ids or group['port'] in ports:
                 raise ValueError
             ids.add(group['id'])
@@ -171,7 +172,7 @@ def _group_sample(group, held, now):
     stored = group['period_start']
     # The same window arithmetic and reset rule as the live budget.
     window = TrafficBudget(limit, used_bytes=group['used_bytes'], period=period, period_start=stored,
-                           clock=lambda: now).snapshot()
+                           spent_until=group_ports._spent_until(group), clock=lambda: now).snapshot()
     entry['reset_at'] = window['reset_at']
     _, end = _window(now if stored is None else stored, period)
     expired = end is not None and now >= end
