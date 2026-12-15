@@ -60,7 +60,8 @@ class Heartbeat:
             return 'stalled' if self.misses >= 2 else None
         # A late reply permits an orderly close. Never try to steal a port
         # or abandon active clients while the old loop cannot run shutdown.
-        if self.misses >= 2 or not getattr(runner.server, 'is_serving', lambda: True)():
+        if (self.misses >= 2 or getattr(runner, '_owner_stopping', False)
+                or not getattr(runner.server, 'is_serving', lambda: True)()):
             return 'failure'
         self.misses = 0
         self.reply.clear()

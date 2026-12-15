@@ -2155,9 +2155,13 @@ class App:
             if recent and not runner.lan and reason != 'failure':
                 return
             try:
-                self.stop_gateway()
+                self.stop_gateway(recovering=True)
             except ValueError:
                 self._gateway_notice('stalled', runner.port)
+                return
+            # Stop can arrive while shutdown is draining under this lock,
+            # or have timed out earlier while the loop was unresponsive.
+            if getattr(runner, '_owner_stopping', False):
                 return
             if runner.lan:
                 self._gateway_network_reset = True
@@ -2378,12 +2382,21 @@ class App:
                 self._open_gateway()
             return self.gateway_state()
 
-    def stop_gateway(self):
+    def stop_gateway(self, *, recovering=False):
         """A stop revokes LAN approval. Restarting never reopens a shared socket."""
+        # Publish manual intent before waiting behind an in-progress recovery.
+        # The marker belongs to this listener only. A new Start is independent.
+        requested = None if recovering else getattr(self, 'gateway', None)
+        if requested is not None:
+            requested._owner_stopping = True
         with self.mutex:
             runner = getattr(self, 'gateway', None)
             if runner is None:
+                if requested is not None and getattr(requested, '_closed', False):
+                    return dict(stopped=True, address=None)
                 raise ValueError('Ротирующий прокси не запущен.')
+            if not recovering:
+                runner._owner_stopping = True
             self._gateway_preview = None
             try:
                 gateway_recovery.close_runner(runner)
