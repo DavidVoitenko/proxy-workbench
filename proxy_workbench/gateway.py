@@ -92,6 +92,7 @@ CACHE_LIMIT = 256
 SESSIONS_LIMIT = 10_000
 MAX_CLIENTS = 512
 LIVE_CONTROL_TIMEOUT = 2.0
+BACKGROUND_CLOSE_TIMEOUT = 5.0
 #: The one word recorded for an upstream the gateway could not use.
 #:
 #: A refused connection, a handshake that answered with garbage, a ``407`` and a
@@ -2350,9 +2351,16 @@ class Background:
         self.lan = bind.lan
         self.port = self.server.sockets[0].getsockname()[1]
         self.thread = threading.Thread(target=self.loop.run_forever, daemon=True)
-        self.thread.start()
         self._closed = False
         self.shutdown_report = None
+        try:
+            self.thread.start()
+        except RuntimeError:
+            # Binding and the refresh task precede Thread.start(). Retire both
+            # on our own loop so a failed replacement cannot occupy its port.
+            from .gateway_recovery import close_runner
+            close_runner(self)
+            raise
 
     @property
     def gateway(self):
@@ -2430,7 +2438,7 @@ class Background:
 
         stopped = False
         try:
-            self.shutdown_report = asyncio.run_coroutine_threadsafe(stop(), self.loop).result(5)
+            self.shutdown_report = asyncio.run_coroutine_threadsafe(stop(), self.loop).result(BACKGROUND_CLOSE_TIMEOUT)
             stopped = True
         except (TimeoutError, RuntimeError):
             # A misbehaving client must not make us close an event loop with
@@ -2439,7 +2447,7 @@ class Background:
             pass
         if stopped and not self.loop.is_closed():
             self.loop.call_soon_threadsafe(self.loop.stop)
-        self.thread.join(5)
+        self.thread.join(BACKGROUND_CLOSE_TIMEOUT)
         if stopped and not self.thread.is_alive():
             if not self.loop.is_closed():
                 self.loop.close()
