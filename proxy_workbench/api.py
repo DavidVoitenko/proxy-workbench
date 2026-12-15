@@ -1795,10 +1795,12 @@ class WorkbenchService(apiv1.Service):
             if progress is not None:
                 answer['progress'] = progress
             check = job.kind in ('check', 'recheck', 'quick_test')
-            target = job.scope.filters.get('want') if check else None
+            collecting = job.kind in ('collect', 'source')
+            tracked = check or collecting
+            target = job.scope.filters.get('want') if tracked else None
             searching = type(target) is int and target > 0
-            live = check and job.state == 'running' and progress is not None
-            if live or job.state == 'partial' or (check and job.state in ('succeeded', 'paused', 'cancelled')):
+            live = tracked and job.state == 'running' and progress is not None
+            if live or job.state == 'partial' or (tracked and job.state in ('succeeded', 'paused', 'cancelled')):
                 checkpoint = store.checkpoint(job.id, 'execution') or {}
                 execution = checkpoint.get('state') or {}
                 if live:
@@ -1814,20 +1816,24 @@ class WorkbenchService(apiv1.Service):
                     active = execution.get('active_requests')
                     if type(active) is int and active >= 0:
                         answer['active_requests'] = active
-                if check:
+                if tracked:
                     # The checkpoint also contains internal details. Expose
-                    # only measured counters, never transport or target data.
-                    for field in ('checked', 'pending', 'passed', 'unique_ips', 'requests', 'bytes',
-                                  'local_denied', 'workers', 'rate', 'peak_inflight', 'peak_requests'):
-                        if type(execution.get(field)) is int:
+                    # only scoped counts, never feed URLs or global totals.
+                    fields = (('added', 'collection_before', 'collection_size', 'raw_rows', 'blocked',
+                               'sources_total', 'sources_done') if collecting else
+                              ('checked', 'pending', 'passed', 'unique_ips', 'local_denied', 'workers',
+                               'rate', 'peak_inflight', 'peak_requests'))
+                    for field in ('requests', 'bytes', *fields):
+                        if type(execution.get(field)) is int and execution[field] >= 0:
                             answer[field] = execution[field]
                     minimum = execution.get('min_success')
-                    if type(minimum) in (int, float) and 0 <= minimum <= 1:
+                    if check and type(minimum) in (int, float) and 0 <= minimum <= 1:
                         answer['min_success'] = minimum
                     remaining = execution.get('budget_remaining')
                     if isinstance(remaining, dict):
                         balance = {}
-                        for field in ('requests', 'bytes', 'seconds'):
+                        units = ('requests', 'bytes', 'seconds', 'items') if collecting else ('requests', 'bytes', 'seconds')
+                        for field in units:
                             value = remaining.get(field)
                             if type(value) is int and value >= 0:
                                 balance[field] = value
@@ -1840,6 +1846,12 @@ class WorkbenchService(apiv1.Service):
                 reason = execution.get('stop_reason') if job.state in ('partial', 'succeeded') else None
                 if check and (job.state == 'partial' or searching) and reason in _CHECK_STOP_REASONS:
                     answer['stop_reason'] = reason
+                if collecting:
+                    if searching and 'collection_size' in answer:
+                        answer.update(requested=target, goal_met=answer['collection_size'] >= target)
+                    if reason in ('E_LIMIT_BUDGET', 'DEADLINE_EXCEEDED', 'want_reached', 'want_short_endpoint'):
+                        answer['stop_reason'] = reason
+                    return answer
                 if searching and type(execution.get('found')) is int:
                     answer.update(requested=target, count_what=job.scope.filters.get('count_what', 'endpoint'),
                                   found=execution['found'], goal_met=execution['found'] >= target)

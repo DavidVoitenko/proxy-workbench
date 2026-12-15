@@ -174,7 +174,7 @@ def _budget_spent(limits):
                for key in ('max_requests', 'max_bytes', 'max_seconds'))
 
 
-def _remaining_check_budget(limits, segment, previous):
+def _remaining_budget(limits, segment, previous):
     """Report only finite ceilings, before segment costs become cumulative."""
     remaining = {}
     # When a job limit was already spent we did not reload the profile.
@@ -192,13 +192,21 @@ def _remaining_check_budget(limits, segment, previous):
 _CHECK_KINDS = ('check', 'scan', 'quick_test', 'recheck', 'pool_recheck')
 
 
-def _account_segment(state, previous, started, limits=None):
+def _account_segment(state, previous, started, limits=None, *, collecting=False):
     """Combine this segment with the fixed starting totals, never an intermediate save."""
     state['seconds'] = time.monotonic() - started
     if limits is not None:
-        remaining = _remaining_check_budget(limits, state, previous)
+        remaining = _remaining_budget(limits, state, previous)
+        if collecting and limits.get('max_items') is not None:
+            remaining['items'] = max(0, limits['max_items'] - state.get('added', 0))
         if remaining:
             state['budget_remaining'] = remaining
+    if collecting:
+        # Manual changes during a pause affect size but never this job's cost.
+        for field in ('added', 'raw_rows', 'blocked'):
+            state[field] = state.get(field, 0) + previous.get(field, 0)
+        if 'collection_before' in previous:
+            state['collection_before'] = previous['collection_before']
     for field in ('requests', 'bytes', 'seconds'):
         state[field] = state.get(field, 0) + previous.get(field, 0)
     for field in ('workers', 'peak_inflight', 'peak_requests'):
@@ -344,6 +352,9 @@ class JobRunner:
         filters, limits = dict(job.scope.filters), dict(job.scope.budgets)
         previous_cost = (store.checkpoint(job.id, 'execution') or {}).get('state') or {}
         checking = job.kind in _CHECK_KINDS
+        collecting = job.kind in ('collect', 'source')
+        if collecting and limits.get('max_items') is not None:
+            limits['max_items'] = max(0, limits['max_items'] - previous_cost.get('added', 0))
         if checking:
             # CLI and legacy jobs may have recorded the deadline under
             # another name. Resolve it before charging the previous run.
@@ -355,6 +366,18 @@ class JobRunner:
                 limits[key] = max(0, limits[key] - previous_cost.get(field, 0))
         state, started = {}, time.monotonic()
         failure_detail = None
+
+        def save_cost(counters):
+            # Keep the segment separately for normal completion or a
+            # control action. The journal always holds cumulative costs.
+            if collecting:
+                state.update(counters)
+            elif named is None:
+                counters['min_success'] = minimum
+            counters['queue_seq'] = store.last_seq(job.id)
+            _account_segment(counters, previous_cost, started, limits, collecting=collecting)
+            store.save_checkpoint(job.id, 'execution', counters, emit=False)
+
         try:
             if not checking and job.kind not in ('collect', 'source', 'pool_refill', 'export'):
                 raise jobs.Validation('unsupported queued job kind: ' + job.kind)
@@ -398,7 +421,8 @@ class JobRunner:
                         if cap is not None:
                             key = 'max_' + field
                             limits[key] = _minimum(limits.get(key), max(0, cap - previous_cost.get(field, 0)))
-            if _budget_spent(limits):
+            if _budget_spent(limits) or (collecting and limits.get('max_items') == 0):
+                state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
                 if checking:
                     # There is no new scan to recreate the counters. Do
                     # not copy the costs that will be accumulated below.
@@ -408,36 +432,57 @@ class JobRunner:
                             state[field] = previous_cost[field]
                     if type(previous_cost.get('min_success')) in (int, float):
                         state['min_success'] = previous_cost['min_success']
-                state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
-            elif job.kind in ('collect', 'source'):
+                elif collecting:
+                    size = workbench.conn.execute('SELECT count(*) FROM membership WHERE collection_id=?',
+                                                  (job.scope.collection_id,)).fetchone()[0]
+                    state.update(collection_size=size, collection_before=size)
+                    for field in ('sources_total', 'sources_done'):
+                        if type(previous_cost.get(field)) is int:
+                            state[field] = previous_cost[field]
+                    want = int(filters.get('want') or 0)
+                    if want:
+                        state.update(requested=want, goal_met=size >= want)
+                        if size >= want:
+                            state.update(state='complete', stop_reason='want_reached')
+            elif collecting:
                 def sources():
                     return proxytool.resolve_collect_sources(SimpleNamespace(data=self.data, sources=None,
                                                                               no_sources=False))
 
                 denylist = proxytool.load_local_denylist(self.data)
                 kwargs = {'quiet': True, 'denylist': denylist}
+                if self.collect is None:
+                    kwargs['on_checkpoint'] = save_cost
                 for key in ('max_requests', 'max_bytes', 'max_items'):
                     if limits.get(key) is not None:
                         kwargs[key] = int(limits[key])
                 want = int(filters.get('want') or 0)
                 async def collect_once():
-                    operation = proxytool.collect_to_size(workbench.conn, job.scope.collection_id, sources, [],
-                                                          want=want, collector=self.collect, **kwargs)
-                    if limits.get('max_seconds') is not None:
-                        return await asyncio.wait_for(operation, limits['max_seconds'])
-                    return await operation
+                    deadline = asyncio.timeout(limits.get('max_seconds'))
+                    try:
+                        async with deadline:
+                            return await proxytool.collect_to_size(
+                                workbench.conn, job.scope.collection_id, sources, [],
+                                want=want, collector=self.collect, **kwargs)
+                    except TimeoutError:
+                        if not deadline.expired():
+                            raise
+                        state.update(state='partial', stop_reason='DEADLINE_EXCEEDED')
+                        return None
                 result = asyncio.run(self._controlled(workbench, job, collect_once()))
                 if result is not None:
-                    state.update({key: result[key] for key in ('raw_rows', 'unique', 'blocked', 'sources_total',
+                    state.update({key: result[key] for key in ('raw_rows', 'blocked', 'sources_total',
                                   'collection_before', 'collection_size', 'added', 'requested', 'goal_met')
                                   if key in result})
+                    state['sources_done'] = len(result.get('sources') or ())
                     spent = result.get('budget') or {}
                     state['requests'] = spent.get('requests', sum(item.get('attempts', 0)
                                                                   for item in result.get('sources', ())))
                     state['bytes'] = spent.get('bytes', sum(item.get('bytes', 0)
                                                             for item in result.get('sources', ())))
-                    if result.get('budget_exhausted') or (result.get('sources') and
-                            all(item.get('error') for item in result['sources'])):
+                    if result.get('budget_exhausted'):
+                        state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
+                    elif result.get('sources') and all(item.get('error') for item in result['sources']):
                         state['state'] = 'partial'
                     if want:
                         if result['goal_met']:
@@ -520,16 +565,6 @@ class JobRunner:
                 if 'count_what' in filters:
                     kwargs['count_what'] = filters['count_what']
                 if self.scan is None:
-                    def save_cost(counters):
-                        # Every control transition advances the event
-                        # sequence. A resumed run cannot reuse an old
-                        # snapshot as its current in-flight activity.
-                        counters['queue_seq'] = store.last_seq(job.id)
-                        if named is None:
-                            counters['min_success'] = minimum
-                        _account_segment(counters, previous_cost, started, limits)
-                        store.save_checkpoint(job.id, 'execution', counters, emit=False)
-
                     kwargs['on_checkpoint'] = save_cost
                     kwargs['provider_of'] = proxytool.local_provider_resolver(self.data)
                 asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))
@@ -552,7 +587,8 @@ class JobRunner:
             workbench.conn.rollback()
             failure_detail = type(exc).__name__
             state['error'] = getattr(exc, 'code', None) or jobs.CODE_INTERRUPTED
-        _account_segment(state, previous_cost, started, limits if checking and not failure_detail else None)
+        budget = limits if (checking or collecting) and not failure_detail else None
+        _account_segment(state, previous_cost, started, budget, collecting=collecting)
         checkpoint = state
         if job.kind == 'export':
             # The full report includes nested credential policies, target

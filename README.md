@@ -223,6 +223,8 @@ With `--json`, this option filters `items` and sets `passed_only` to `true`. Cou
 
 **Refill an existing collection.** `collect --collection "Work" --want 20 --no-sources --input my-list.txt --json` fills Work to 20 members. If it already has 20, no file or feed is opened. Use a collection ID or a unique active name. Without `--collection` the destination is the public base. The JSON summary includes `collection_before`, `collection_size`, `added` and, for a requested size, `goal_met`.
 
+For `POST /v1/checks/collect`, poll `GET /v1/jobs/{id}?progress=true` to see `sources_done`, `sources_total`, `active_requests`, `requests`, `bytes`, `added` and `collection_size` at the top level. Source counts describe the current pass. Resuming the job deducts saved costs from its limits. If you set `budget.max_items`, `budget_remaining.items` counts how many more members this job may add. An address added manually during a pause changes the collection size without spending that allowance.
+
 When a local file supplies the last needed address, `collect --want` skips the remaining files and feeds. Its report counts through the matching line, including any comments and duplicates before it. The current file gets `stop_reason: want_reached`. A separate `--max-items` below the number still needed remains a hard limit and reports the first excess address.
 
 In `run`, `--want` counts successful checks. Use `--max-items` to cap new collection members separately. Both commands accept `--collect-max-requests` and `--collect-max-bytes` for the whole collection phase. In `collect` alone, `--max-requests` and `--run-max-bytes` also apply to collection. In `run` they remain check budgets.

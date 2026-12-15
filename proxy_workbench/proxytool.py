@@ -2011,7 +2011,7 @@ def _write_local_candidates(db, batch, collection_id, origin, stamp, meta_has_so
 
 
 async def collect_to_size(db, collection_id, sources, inputs, *, want=0, max_items=None,
-                          collector=None, **options):
+                          collector=None, on_checkpoint=None, **options):
     """Top up an existing collection. Resolve feeds only if more members are needed."""
     collection_id = ensure_collection(db, collection_id)
 
@@ -2032,6 +2032,14 @@ async def collect_to_size(db, collection_id, sources, inputs, *, want=0, max_ite
                       denylist_error=getattr(options.get('denylist'), 'error', None), budget_exhausted=False)
     else:
         _require_readable_denylist(options.get('denylist'))
+        if on_checkpoint is not None:
+            def save_progress(counters):
+                counters.update(collection_before=before, collection_size=before + counters['added'])
+                if want:
+                    counters.update(requested=want, goal_met=counters['collection_size'] >= want)
+                on_checkpoint(counters)
+
+            options['on_checkpoint'] = save_progress
         if max_items is not None:
             options['max_items'] = max_items
         if inputs and want and max_items == missing and (collector is None or collector is collect):
@@ -2080,7 +2088,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                   plans=None, now=None, record_provenance=True,
                   *, preview=False, bounded_prefix=False, max_pages=DEFAULT_SOURCE_PAGES,
                   sleep=None, sample_limit=50, quiet=False,
-                  max_requests=None, max_items=None, max_bytes=None, _refill_sources=None):
+                  max_requests=None, max_items=None, max_bytes=None, _refill_sources=None, on_checkpoint=None):
     """Download every source and put the addresses into one collection.
 
     ``urls`` is the flat ``--sources`` list; ``plans`` is the same thing after
@@ -2158,6 +2166,21 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
     if origin not in schema.COLLECTION_ORIGINS:
         raise ValueError('origin: неизвестное происхождение членства коллекции')
     pending_writes = 0
+    active_requests = saved_reports = saved_sources = saved_blocked = 0
+
+    def save_cost():
+        nonlocal saved_reports, saved_sources, saved_blocked
+        # Source URLs, response content and per-source diagnostics never
+        # belong in a worker checkpoint. Include attempts still in flight.
+        while saved_reports < len(reports):
+            report = reports[saved_reports]
+            saved_sources += int('source' in report)
+            saved_blocked += report.get('blocked', 0)
+            saved_reports += 1
+        on_checkpoint(dict(requests=collection_budget['requests'], bytes=collection_budget['bytes'],
+                           active_requests=active_requests, added=collection_budget['items'],
+                           raw_rows=total_rows, blocked=saved_blocked,
+                           sources_done=saved_sources, sources_total=len(specs)))
 
     def publish():
         if on_progress:
@@ -2464,6 +2487,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         flush_local()
         close_local()
         flush()
+        if on_checkpoint is not None:
+            save_cost()
         db.commit()
         known_members.clear()
         pending_writes = 0
@@ -2946,6 +2971,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 raise SourceFetchError('SOURCE_REDIRECT_TOO_MANY')
 
             async def read_pages():
+                nonlocal active_requests
                 nonlocal pages, error, fallback_used, final_url, http_state, parse_state
                 nonlocal received, status_code, body_digest
                 page = 1
@@ -2992,7 +3018,11 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                     # One slot per active attempt, including its redirects.
                                     # Neither backoff nor page pacing holds a slot.
                                     async with gate, asyncio.timeout(timeout):
-                                        data = await request_source(candidate, page, headers)
+                                        active_requests += 1
+                                        try:
+                                            data = await request_source(candidate, page, headers)
+                                        finally:
+                                            active_requests -= 1
                                 finally:
                                     seen['defer'] = False
                                 publish_staged()
@@ -3285,8 +3315,19 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                          f'Source {index}: rows {count}, blocked {blocked}, pages {pages}, error {error or "none"}'), flush=True)
         try:
             async with asyncio.TaskGroup() as group:
+                tasks = []
                 for index, (kind, url, plan) in enumerate(specs, 1):
-                    group.create_task(fetch(index, kind, url, plan))
+                    tasks.append(group.create_task(fetch(index, kind, url, plan)))
+                if on_checkpoint is not None:
+                    # Long first reads and retry delays may have no writes
+                    # to commit yet. Sample the shared budget at most once
+                    # per interval without waiting for any particular feed.
+                    interval = SCAN_IDLE_COMMIT_S
+                    while tasks:
+                        _, tasks = await asyncio.wait(tasks, timeout=interval)
+                        if tasks and not db.in_transaction:
+                            save_cost()
+                        interval = SCAN_CHECKPOINT_S
         except BaseException:
             # A stopped run keeps the addresses it already read, as it did
             # when every batch was committed on its own.
