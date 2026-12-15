@@ -30,10 +30,12 @@ def render_lab(secret: str, password: str) -> dict[str, bytes]:
         'external-controller': '127.0.0.1:19871', 'secret': secret,
         # The guest checks per-flow rule decisions in its private RAM log.
         'log-level': 'info', 'geo-auto-update': False, 'profile': {'store-selected': False},
-        'ipv6': False, 'dns': {'enable': False}, 'sniffer': {'enable': False},
+        # Route just one documentation IPv6 address to test an explicit denial.
+        'ipv6': True, 'dns': {'enable': False}, 'sniffer': {'enable': False},
         'tun': {
             'enable': True, 'device': 'pwbtest0', 'stack': 'gvisor',
-            'auto-route': True, 'route-address': [destination],
+            'auto-route': True, 'route-address': [destination, '2001:db8::1/128'],
+            'inet6-address': ['fd00:7777::1/126'],
             'auto-detect-interface': False, 'auto-redirect': False, 'dns-hijack': [],
         },
         'proxy-providers': {
@@ -42,6 +44,7 @@ def render_lab(secret: str, password: str) -> dict[str, bytes]:
         'proxy-groups': [{'name': 'Personal', 'type': 'select', 'use': ['Approved']}],
         'rules': [
             'NETWORK,UDP,REJECT', 'DST-PORT,53,REJECT',
+            'IP-CIDR6,2001:db8::1/128,REJECT,no-resolve',
             f'IP-CIDR,{destination},Personal,no-resolve', 'MATCH,REJECT',
         ],
     }

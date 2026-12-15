@@ -24,7 +24,7 @@ _FIELDS = (
     (b'if_after_provider', None), (b'pid_after_provider', None),
     (b'if_after_reload', None), (b'pid_after_reload', None),
     (b'udp_dns_reject', b'1'), (b'udp_443_reject', b'1'), (b'tcp_dns_reject', b'1'),
-    (b'provider_attempts', b'0'), (b'ipv6', b'untested'),
+    (b'provider_attempts', b'0'), (b'ipv6', b'rejected'),
     (b'delivered', b'3'), (b'cleanup', b'1'), (b'done', b'1'),
 )
 

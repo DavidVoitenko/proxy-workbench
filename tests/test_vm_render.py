@@ -42,12 +42,15 @@ class VmRenderTests(unittest.TestCase):
         self.assertEqual(config['mode'], 'rule')
         self.assertEqual(config['tun'], {
             'enable': True, 'device': 'pwbtest0', 'stack': 'gvisor',
-            'auto-route': True, 'route-address': ['192.0.2.1/32'],
+            'auto-route': True, 'route-address': ['192.0.2.1/32', '2001:db8::1/128'],
+            'inet6-address': ['fd00:7777::1/126'],
             'auto-detect-interface': False, 'auto-redirect': False, 'dns-hijack': [],
         })
-        self.assertFalse(config['ipv6'] or config['dns']['enable'] or config['sniffer']['enable'])
+        self.assertTrue(config['ipv6'])
+        self.assertFalse(config['dns']['enable'] or config['sniffer']['enable'])
         self.assertEqual(config['rules'], [
             'NETWORK,UDP,REJECT', 'DST-PORT,53,REJECT',
+            'IP-CIDR6,2001:db8::1/128,REJECT,no-resolve',
             'IP-CIDR,192.0.2.1/32,Personal,no-resolve', 'MATCH,REJECT',
         ])
 
@@ -105,18 +108,21 @@ class VmRenderTests(unittest.TestCase):
         deliver = script.split('deliver() {', 1)[1].split('\n}', 1)[0]
         self.assertEqual(deliver.count('respond '), 1)
         ordered = ['respond "$1" "$2" &', 'probe udp_dns UDP 53', 'probe udp_443 UDP 443',
-                   'probe tcp_dns TCP 53', '192.0.2.1 80 >receipt', 'wait "$fixture"']
+                   'probe tcp_dns TCP 53', 'probe tcp_v6 TCP 80 v6', '192.0.2.1 80 >receipt', 'wait "$fixture"']
         offsets = [deliver.index(item) for item in ordered]
         self.assertEqual(offsets, sorted(offsets))
         probe = script.split('probe() {', 1)[1].split('\n}', 1)[0]
         self.assertEqual(probe.count('listening || fail'), 2)
-        self.assertIn('rejected "$2" "$3" && fail stale_verdict', probe)
+        self.assertIn('ip -6 route replace 2001:db8::1/128 dev pwbtest0 || fail', probe)
+        self.assertIn('ip -6 route get 2001:db8::1', probe)
+        self.assertIn('nc -n -w 1 2001:db8::1 80', probe)
+        self.assertIn('rejected "$2" "$3" "$family" && fail stale_verdict', probe)
         self.assertIn('[ "$end_tx" -gt "$start_tx" ] || fail', probe)
-        self.assertIn('rejected "$2" "$3" || fail', probe)
+        self.assertIn('rejected "$2" "$3" "$family" || fail', probe)
         self.assertIn('[ ! -s probe_reply ] || fail', probe)
         self.assertIn(f'0100007F:{19882:04X} ', script)
         self.assertNotIn('cat private.log', script)
         after = script.split('deliver C 19882\n', 1)[1]
         self.assertEqual([line for line in after.splitlines() if line.startswith('note ')][:6],
                          ['note udp_dns_reject 1', 'note udp_443_reject 1', 'note tcp_dns_reject 1',
-                          'note provider_attempts 0', 'note ipv6 untested', 'note delivered 3'])
+                          'note provider_attempts 0', 'note ipv6 rejected', 'note delivered 3'])

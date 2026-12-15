@@ -79,13 +79,29 @@ listening() {
 rejected() {
     # A timeout alone, or the HTTP adapter lacking UDP support, proves nothing.
     # Require the core's own matching rule verdict for this protocol and port.
-    grep -Eiq "\\[$1\\].*192[.]0[.]2[.]1:$2 .*match .*using REJECT" private.log
+    if [ "$3" = v6 ]; then
+        grep -Eiq "\\[TCP\\].*\\[2001:db8::1\\]:80 .*match .*using REJECT" private.log
+    else
+        grep -Eiq "\\[$1\\].*192[.]0[.]2[.]1:$2 .*match .*using REJECT" private.log
+    fi
 }
 probe() {
+    family=${4:-v4}
     listening || fail listener
-    rejected "$2" "$3" && fail stale_verdict
+    rejected "$2" "$3" "$family" && fail stale_verdict
     start_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
-    if [ "$2" = UDP ]; then
+    if [ "$family" = v6 ]; then
+        [ -e /proc/net/if_inet6 ] || fail v6_not_loaded
+        grep -q 'pwbtest0' /proc/net/if_inet6 || fail v6_no_address
+        # Bind only the guest's one IPv6 documentation destination to
+        # TUN. This tests the verdict, independently of automatic routing.
+        ip -6 route replace 2001:db8::1/128 dev pwbtest0 || fail v6_route
+        ip -6 route get 2001:db8::1 2>/dev/null | grep -q pwbtest0 || fail v6_no_route
+        printf 'GET /ipv6 HTTP/1.1\r\nHost: [2001:db8::1]\r\n\r\n' |
+            timeout 3 nc -n -w 1 2001:db8::1 80 >probe_reply 2>nc_err
+        if grep -qi 'bad address' nc_err; then fail v6_bad_address; fi
+        if grep -qi 'unreachable' nc_err; then fail v6_unreachable; fi
+    elif [ "$2" = UDP ]; then
         timeout 3 nc -n -u -w 1 192.0.2.1 "$3" <"$1" >probe_reply 2>/dev/null
     else
         timeout 3 nc -n -w 1 192.0.2.1 "$3" <"$1" >probe_reply 2>/dev/null
@@ -94,11 +110,11 @@ probe() {
     end_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
     [ "$end_tx" -gt "$start_tx" ] || fail "tx_$1"
     for i in $(seq 1 10); do
-        rejected "$2" "$3" && break
+        rejected "$2" "$3" "$family" && break
         sleep 0.1
     done
     listening || fail provider_contact
-    rejected "$2" "$3" || fail "rule_$1"
+    rejected "$2" "$3" "$family" || fail "rule_$1"
 }
 deliver() {
     respond "$1" "$2" &
@@ -110,6 +126,7 @@ deliver() {
         probe udp_dns UDP 53
         probe udp_443 UDP 443
         probe tcp_dns TCP 53
+        probe tcp_v6 TCP 80 v6
     fi
     before=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
     printf 'GET /%s HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' "$1" |
@@ -150,8 +167,7 @@ note udp_dns_reject 1
 note udp_443_reject 1
 note tcp_dns_reject 1
 note provider_attempts 0
-# No IPv6 route to a test target. An unreachable address would prove nothing.
-note ipv6 untested
+note ipv6 rejected
 note delivered 3
 kill -TERM "$pid" || fail shutdown
 wait "$pid" || fail exit_code

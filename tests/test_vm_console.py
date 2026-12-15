@@ -22,7 +22,7 @@ RECORDS = (
     b'pid_start 43702', b'if_start 107', b'auth 401', b'provider_before 1', b'provider_after 1',
     b'if_after_provider 107', b'pid_after_provider 43702', b'if_after_reload 107',
     b'pid_after_reload 43702', b'udp_dns_reject 1', b'udp_443_reject 1',
-    b'tcp_dns_reject 1', b'provider_attempts 0', b'ipv6 untested', b'delivered 3', b'cleanup 1', b'done 1',
+    b'tcp_dns_reject 1', b'provider_attempts 0', b'ipv6 rejected', b'delivered 3', b'cleanup 1', b'done 1',
 )
 
 
