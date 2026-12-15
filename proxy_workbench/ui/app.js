@@ -15083,7 +15083,7 @@ function renderTheme() {
   const themeBtn = $('theme-toggle');
   if (themeBtn) {
     themeBtn.textContent = dark ? t('theme.light') : t('theme.dark');
-    themeBtn.setAttribute('aria-label', dark ? t('theme.toLight') : t('theme.toDark'));
+    themeBtn.title = dark ? t('theme.toLight') : t('theme.toDark');
   }
 }
 const themeBtn = $('theme-toggle');
@@ -15110,8 +15110,8 @@ function renderLang() {
   const langBtn = $('lang-toggle');
   if (langBtn) {
     langBtn.textContent = String(lang).toUpperCase();
-    langBtn.setAttribute('aria-label', t('lang.label'));
-    langBtn.title = t('lang.label');
+    langBtn.setAttribute('aria-label', langBtn.textContent + ' · ' + t('lang.currentName'));
+    langBtn.title = t('lang.currentName');
   }
   const sidebarLabel = $('sidebar-lang-label');
   if (sidebarLabel) {

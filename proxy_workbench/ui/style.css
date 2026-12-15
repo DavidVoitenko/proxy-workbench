@@ -6983,7 +6983,7 @@ details[open] .target-accordion-chevron {
   margin-top: 2px;
 }
 .clean-pane-dnsbl.dnsbl-disabled .dnsbl-fields-wrap {
-  opacity: 0.42;
+  opacity: 0.92;
   pointer-events: none;
   filter: grayscale(0.5);
   transition: opacity 0.2s ease;
@@ -24904,4 +24904,49 @@ body .section-heading-flat { margin:0; }
 }
 #collect-status.collect-status-error {
   color: var(--rose, #fb7185);
+}
+
+/* Keep text readable on tinted surfaces in both themes. */
+footer, .ticker-code, .connect-step .connect-step-note {
+  color: var(--ink-secondary) !important;
+}
+
+#source-compare-card .table-wrap:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+/* Light text tokens need matching light surfaces in the editors and sticky header. */
+html[data-theme="light"] .code-editor-frame,
+html[data-theme="light"] .code-editor-body,
+html[data-theme="light"] .code-editor-input {
+  background: var(--bg-input) !important;
+}
+html[data-theme="light"] .code-editor-header,
+html[data-theme="light"] .code-editor-gutter,
+html[data-theme="light"] .results-table thead th {
+  background: var(--bg-surface) !important;
+}
+
+html[data-theme="light"] :is(
+  #tool-finder-shortcut, .target-method-select, .clean-pane label span, .line-count-badge,
+  .denylist-hint-text, .ticker-idle-badge, .ticker-text, .mac-terminal-card summary,
+  .filter-chip, .download-chip, .tb-mini-field > span, .scope-select > span, .results-table thead th,
+  .proto-http, .proto-https, #result-total, .gateway-status-badge, .telegram-qr-caption,
+  .file-drop-hint, .code-editor-meta, .catalog-id, .catalog-group-date, .catalog-group-count,
+  .badge.subtle, #page-sources th
+) {
+  color: var(--ink-secondary) !important;
+}
+
+html[data-theme="light"] :is(
+  .local-badge, .code-editor-badge, .segmented-btn.active, .ticker-item.pass .ticker-badge,
+  .lat-fast .lat-val, .filter-chip.active, .freshness-fresh, .connect-step-title,
+  .gw-tab-btn.active, .badge.pass, .catalog-set-main strong, .catalog-terms, [data-i18n="geo.attribution"]
+) {
+  color: var(--accent-text) !important;
+}
+
+html[data-theme="light"] :is(.score.med, .badge.warn, .text-muted-warn) {
+  color: var(--warning-hover) !important;
 }

@@ -3,6 +3,15 @@
   const card = document.getElementById('source-compare-card');
   if (!card) return;
   const rows = document.getElementById('source-compare-rows');
+  // Let keyboard users scroll the wide comparison table horizontally.
+  const region = rows.closest?.('.table-wrap');
+  if (region) {
+    const heading = card.querySelector('h2');
+    heading.id = 'source-compare-heading';
+    region.tabIndex = 0;
+    region.setAttribute('role', 'region');
+    region.setAttribute('aria-labelledby', heading.id);
+  }
   const badge = document.getElementById('source-compare-status');
   const detail = document.getElementById('source-compare-detail');
   const esc = (v) => String(v === null || v === undefined ? '' : v)
@@ -23,7 +32,7 @@
 
   function table(headers, body) {
     if (!body.length) return '';
-    return '<div class="table-wrap"><table><thead><tr>' +
+    return '<div class="table-wrap" tabindex="0"><table><thead><tr>' +
       headers.map((h) => '<th>' + esc(h) + '</th>').join('') +
       '</tr></thead><tbody>' + body.join('') + '</tbody></table></div>';
   }
