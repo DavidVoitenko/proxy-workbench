@@ -49,6 +49,15 @@ port can cross midnight without consuming the new allowance. Checking its
 status does not reserve it either. If the reservation cannot be saved, the
 gateway stops the affected transfer. Retry after restoring write access.
 
+If the UTC window changes while the reservation is being saved, the gateway
+refuses that write before forwarding any bytes. A new request can reserve
+the current window. Viewing a new period does not discard the running
+listener's previous charge. If the clock moves back into an earlier period
+that this listener already spent from, writes can be refused even when the
+newer balance shows bytes remaining. Check the clock before retrying.
+This protection uses the running budget's history. A restart restores only
+the saved period and counters.
+
 Stopping the port saves both directions together and releases the unused
 balance. If saving fails, retry the stop while the app still has the final
 counters. After a crash, the exact usage is unknown. The group treats the
@@ -76,7 +85,14 @@ finally:
 `Gateway`, `gateway.start` and `Background` accept `traffic_budget`.
 Omitting it or passing `None` preserves unlimited operation. A budget with
 zero bytes permits no transfer. To share an allowance across listeners in
-one process, pass the same object to each.
+one process, pass the same object to each. The relay measures contiguous
+buffers in bytes, including buffers with multi-byte elements.
+
+A custom `reserve_period(start)` callback runs synchronously under the shared
+budget lock before the first nonempty write in a later window. It must save
+the reservation before returning. Raise `TrafficLimit` or return `False` on
+refusal. A normal return of `None` indicates success. Do not call the same
+budget from inside the callback.
 
 `budget.snapshot()` and `listener.gateway.traffic_snapshot()["budget"]`
 report `limit_bytes`, `used_bytes`, `remaining_bytes`, `exhausted`, `period`,
