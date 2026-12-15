@@ -57,6 +57,18 @@ class ProviderBudget(unittest.TestCase):
     def disconnect(self):
         self.desk.handle('disconnect', {})
 
+    def test_only_active_provider_names_in_one_store(self):
+        def labels(storage):
+            return self.desk.handle('provider-budget', dict(storage=storage))
+        self.assertEqual(labels('session'), dict(storage='session', providers=['Alpha West']))
+        self.assertEqual(labels('system'), dict(storage='system', providers=[]))
+        with self.assertRaisesRegex(personal.PersonalError, 'vault_locked'):
+            labels('file')
+        self.assertFalse(list(self.home.iterdir()))
+        self.add('alpha west', 'other')
+        self.add('Beta', 'third')
+        self.assertEqual(labels('session')['providers'], ['Alpha West', 'Beta'])
+
     def test_explicit_settings_only_and_no_read_side_effects(self):
         self.assertEqual(self.action(), dict(storage='session', enabled=False, running=False, budget=None))
         self.assertNotIn('provider_budget', self.connect())

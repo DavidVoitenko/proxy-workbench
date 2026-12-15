@@ -40,11 +40,22 @@ traffic or the billing period is already underway.
   period reset. Setting `hard_limit: false` on a connection only affects the
   account's own limit. Connection concurrency limits remain independent.
 
+## From Sources
+
+Open **My proxies → Provider traffic budget** in Sources. Choose a store and
+an active provider, select the UTC billing period and enter a decimal GB
+amount. You can use a dot or comma and up to nine fractional digits.
+A limit of 0 blocks traffic. Use **Disable traffic budget** to remove a cap.
+Review the label, store and value before confirming. Stop a running private
+gateway for that provider before editing. Refresh to see the latest usage.
+
 ## Local API
 
 Use the authenticated local route `POST /api/personal/provider-budget` or
-`PersonalDesk.handle('provider-budget', body)`. All operations require
-`provider` and `storage`. Read the current setting with those two fields alone.
+`PersonalDesk.handle('provider-budget', body)`. Send just `{"storage":"session"}` to list
+available provider labels in that store. The response has only `storage`
+and `providers`. Unlock an encrypted store first. Send `provider` and `storage`
+together to read the current setting.
 
 ```json
 {"provider":"Alpha West","storage":"file"}

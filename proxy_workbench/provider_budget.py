@@ -89,6 +89,12 @@ def _edit(conn, digest, body):
 def action(desk, body):
     """Called under the desk lock. Never read credentials to inspect settings."""
     storage, label = body.get('storage'), body.get('provider')
+    if set(body) == {'storage'} and storage in ('session', 'system', 'file'):
+        conn = desk._db.get(storage)
+        if storage == 'file' and conn is None:
+            raise PersonalError('vault_locked')
+        labels = sorted(_provider_labels(conn).values(), key=str.casefold) if conn is not None else []
+        return dict(storage=storage, providers=labels)
     if (storage not in ('session', 'system', 'file') or type(label) is not str
             or not 1 <= len(label) <= 80 or not label.isprintable() or not label.strip()):
         raise PersonalError('invalid_request')
