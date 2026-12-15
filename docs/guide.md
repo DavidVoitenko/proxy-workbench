@@ -20,7 +20,11 @@ The opt-in [VPN preview](vpn-foundation.md) checks personal profiles and saved e
 
 Use **Sources** to manage [private accounts](personal.md). The **?** controls explain the judge, DNS blocklists, anonymity ratings, PAC and session settings. In **Results**, copy a fresh address as a URI or host and port, add a local deny rule or recheck the selected records. The history lets you undo a deny rule.
 
-The interactive recheck accepts a selection, page or all matches, up to 50 distinct public addresses from one collection and profile. It uses up to four workers with a 45-second group deadline. The browser confirms the exact measurements and an outdated selection is refused. When the worker is busy, retry later. On timeout, completed measurements are saved and other rows retain their prior result. The public export stays unchanged. Use a full run for judge, DNSBL or specialized profiles.
+The recheck button on one row can queue that address while a desktop scan or collection is running. Repeated clicks on one address count once. Up to 50 distinct rows from the same collection and profile can wait in memory. Cancel them from **Results** without stopping the scan. After a successful run the worker checks the saved measurements again and skips changed, removed or newly denied entries. Stopping the scan or closing the app cancels pending work. A request already on the wire may still finish.
+
+For a fresh row, choose a client in the copy menu to get a connection setting for curl, Requests, HTTPX, Playwright or Scrapy where the protocol is supported. These snippets include the selected proxy address only. Use them with a service you control. They do not include a destination or credentials.
+
+The interactive recheck accepts a selection, page or all matches, up to 50 distinct public addresses from one collection and profile. It uses up to four workers with a 45-second group deadline. The browser confirms the exact measurements and an outdated selection is refused. Batch requests require an idle worker. On timeout, completed measurements are saved and other rows retain their prior result. The public export stays unchanged. Use a full run for judge, DNSBL or specialized profiles.
 
 **Gateway** starts on this computer. The LAN switch asks you to confirm a specific private address and closes current connections. The gateway issues a separate password and returns to local mode on a detected network change. Two networks with the same local addressing can look identical without a system event. Disable sharing before leaving a trusted network.
 

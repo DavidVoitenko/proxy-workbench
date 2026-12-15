@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Added
 
+- Queue a result row while a desktop scan is running. Cancel pending rows separately and copy compatible client settings from a fresh result.
+- Save PAC and Clash profiles for the active local gateway. The files omit the gateway password and cannot be requested for an old port.
+- Show a count and explanation when the gateway removes sign-in headers from plain HTTP. Include built-in connection destinations and optional links in both privacy guides.
+- Exercise TCP and UDP DNS refusal, a UDP/443 datagram and an explicitly routed IPv6 denial in a disposable Linux guest.
+
 - Share the personal provider limit across checks and private gateway clients. Show queued connections, timeouts and skipped checks without marking waiting proxies as failed.
 - Review expiring accesses against the last 24 hours of saved checks. Reject mismatched renewal periods before display or download.
 - Save the active pool as a self-contained HTML report with `pool-report`. Verify the publication before calculating aggregate charts.
@@ -64,6 +69,9 @@ The format follows Keep a Changelog and semantic versioning.
 - Read HTTP response counts, distinct transport, authentication and service outcomes, and explicit SHA-256 comparison results in measurement reports.
 
 ### Changed
+
+- Read indexed queue counts and the event position together for API polling.
+- Enforce eco limits for new background checks and preserve stricter owner limits. Retain the last charged traffic window through a restart and clock rollback.
 
 - Speed up backup checks on sparse databases by skipping empty cells and classifying numeric fields once per table. Text and binary data are still inspected regardless of the declared column type.
 
