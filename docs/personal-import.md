@@ -43,7 +43,34 @@ https://secure.example:8443|demo|literal%40
 | relay.example | 8081 | demo | example-password |
 ```
 
-Use `host` or `ip` plus `port`, or put a complete address and port in `proxy`. The optional scheme column accepts `http`, `https`, `socks5` and `socks5h`. Supply both a login and password or omit both columns. Separate credential cells are literal text, including percent signs. Do not mix credentials embedded in a URL and separate login columns. Remove unrelated columns and duplicate headings.
+Use `host` or `ip` plus `port`, or put a complete address and port in `proxy`. The optional scheme column accepts `http`, `https`, `socks5` and `socks5h`. Supply both a login and password or omit both columns. Separate credential cells are literal text, including percent signs, spaces and doubled quotes inside a quoted cell. Do not mix credentials embedded in a URL and separate login columns.
+
+### Localized headings
+
+Headings are matched without regard to case, `ё`, underscores, hyphens, extra spaces, a trailing colon or the style of apostrophe. Examples:
+
+| Column | Russian | Ukrainian | German | Spanish |
+| --- | --- | --- | --- | --- |
+| Address | Хост, Адрес, IP-адрес, Прокси | Хост, Адреса, Проксі | Host, Adresse, IP-Adresse | Servidor, Dirección IP |
+| Port | Порт, Порт прокси | Порт, Порт проксі | Port | Puerto |
+| Scheme | Протокол, Тип, Схема | Протокол, Тип | Protokoll, Typ | Protocolo, Tipo |
+| Login | Логин, Пользователь, Имя пользователя | Логін, Користувач, Ім'я користувача | Benutzer, Benutzername | Usuario, Nombre de usuario |
+| Password | Пароль, Пароль прокси | Пароль, Пароль проксі | Passwort, Kennwort | Contraseña |
+
+The same field names work in labeled messages when the name contains only letters, digits and spaces.
+
+A few descriptive columns are ignored: country, region, city, comment or note, label or name, number or ID, expiry date, provider and status, in the same languages. Their values are not imported. Every other heading rejects the table. This applies to a token or key column, a second login or password column, a combined `login:password` column and an empty heading between columns. Two headings for one field, for example `IP` and `Host`, are also rejected. The preview reports the header line as a table error and does not guess the rows below it. A heading named only `Имя` or `Nombre` is not accepted because it can mean either a label or a login.
+
+Spreadsheet exports are accepted with these details:
+
+- Empty headings after the last named column are ignored. Their cells must be empty.
+- A line such as `sep=;` names the delimiter of the tables that follow. It is not reported as an issue.
+
+```text
+sep=;
+№;Страна;Хост;Порт;Логин;Пароль;Комментарий;;
+1;DE;edge.example;8080;demo;"example;password";office;;
+```
 
 Without a header, an address and port separated into two cells are accepted for dotted hosts and bracketed IPv6. Three or four unlabeled columns require an explicit choice.
 
@@ -53,7 +80,7 @@ Without a header, an address and port separated into two cells are accepted for 
 
 ## Labeled provider messages
 
-Copy complete records. Start each block with its proxy address or host, then include the login and password together. Separate records with a blank line. English and Russian field names are accepted. Use a colon or equals sign after a label. A two-column block can use a tab or vertical bar between each label and its value.
+Copy complete records. Start each block with its proxy address or host, then include the login and password together. Separate records with a blank line. English, Russian, Ukrainian, German and Spanish field names are accepted. Use a colon or equals sign after a label. A two-column block can use a tab or vertical bar between each label and its value.
 
 ```text
 Proxy: https://edge.example:8443
