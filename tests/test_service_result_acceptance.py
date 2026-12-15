@@ -50,6 +50,8 @@ class ServiceResults(unittest.TestCase):
             value = self.replies[proxy]
             if isinstance(value, Exception):
                 raise value
+            if isinstance(value, httpx.Response):
+                return value
             if isinstance(value, int):
                 return httpx.Response(value)
             return httpx.Response(200, content=value, headers={'Content-Type':'text/html'})

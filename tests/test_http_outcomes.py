@@ -75,6 +75,23 @@ class HttpOutcomes(unittest.TestCase):
         self.assertEqual(row['samples'][2]['proxy_status'], 403)
         self.assertFalse(row['is_working'])
 
+    def test_status_only_verification_response_is_not_a_success_or_a_transport_error(self):
+        headers = {'Content-Type': 'text/html; charset=utf-8', 'Cf-Mitigated': 'challenge',
+                   'Set-Cookie': PRIVATE}
+        reply = httpx.Response(200, headers=headers, content=PRIVATE.encode() * 200)
+        row = self.check(reply)
+        self.assertEqual(row['outcomes'], {'verification_required': 1})
+        self.assertFalse(row['is_working'])
+        self.assertEqual(row['samples'][0]['bytes'], 0)
+        self.assertEqual(row['http_responses'], 1)
+        self.assertNotIn('cf-mitigated', json.dumps(row).lower())
+        for fields in ({'Content-Type':'text/html'}, dict(headers, **{'Cf-Mitigated':'unrelated'}),
+                       dict(headers, **{'Content-Type':'application/json'})):
+            self.assertTrue(self.check(httpx.Response(200, headers=fields, content=b'ok'))['is_working'])
+        # Explicit body rules remain authoritative.
+        self.assertTrue(self.check(httpx.Response(200, headers=headers, content=b'expected'),
+                                   contains='expected')['is_working'])
+
     def test_only_explicit_html_forms_change_a_status_only_check(self):
         for body, media, ok in (
                 (FORM, 'text/html; charset=utf-8', False),

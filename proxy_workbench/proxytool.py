@@ -4387,6 +4387,15 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                         result['error'] = f'HTTP_{response.status_code}'
                         result['error_stage'] = {407: 'auth', 429: 'rate_limit'}.get(response.status_code, 'target')
                         return result
+                    # A status-only success may be a request for human
+                    # verification. Record the refusal without keeping the
+                    # headers or reading an unrelated challenge body.
+                    status_only = (profile is None and response.status_code == 200 and target['method'] == 'GET'
+                                   and not target['contains'] and not target['sha256'])
+                    if (status_only and response.headers.get('cf-mitigated') == 'challenge'
+                            and response.headers.get('content-type', '').partition(';')[0].strip().lower() == 'text/html'):
+                        result.update(error='CONTENT_MISMATCH', outcome='verification_required')
+                        return result
                     try:
                         body = await _read_probe_body(response, usage)
                     except ValueError as exc:
@@ -4414,9 +4423,7 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                         result['error'] = 'CONTENT_MISMATCH'
                     elif target['sha256'] and hashlib.sha256(body).hexdigest() != target['sha256'].lower():
                         result['error'] = 'HASH_MISMATCH'
-                    elif (response.status_code == 200 and target['method'] == 'GET'
-                          and not target['contains'] and not target['sha256']
-                          and http_outcomes.verification_form(body, response.headers.get('content-type', ''))):
+                    elif status_only and http_outcomes.verification_form(body, response.headers.get('content-type', '')):
                         result.update(error='CONTENT_MISMATCH', outcome='verification_required')
                     else:
                         result['ok'] = True
