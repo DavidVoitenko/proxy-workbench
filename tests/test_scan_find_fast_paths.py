@@ -9,8 +9,8 @@ import time
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import db, jobs, proxytool
-from tests.test_scan_reuse_performance import CONFIG, PROFILE, database, saved
+from proxy_workbench import db, jobs, pipeline, proxytool
+from tests.test_scan_reuse_performance import CONFIG, PROFILE, database, resume, saved, tracked_job
 from tests.workbench_support import add_candidate, store_result
 
 
@@ -18,6 +18,69 @@ class FindScanTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.object(socket.socket, 'connect', side_effect=AssertionError('unexpected network')))
         self.enterContext(patch.object(socket, 'getaddrinfo', side_effect=AssertionError('unexpected DNS')))
+
+    def test_find_one_stops_parsing_and_fetching_pages_on_the_first_match(self):
+        for repeated_host in (False, True):
+            with self.subTest(repeated_host=repeated_host), database(0) as (conn, _):
+                for i in range(300):
+                    host = 'one' if repeated_host else f'h{i:03}'
+                    add_candidate(conn, f'http://{host}.invalid:{8000+i}')
+                conn.commit()
+                original_pages = proxytool._candidate_batches
+                original_line = pipeline.Pipeline._feed_line
+                pages, extra = [], []
+
+                def batches(*args, **kwargs):
+                    for page in original_pages(*args, **kwargs):
+                        if 'job_window' in kwargs:  # exclude the initial scope count
+                            pages.append(len(page))
+                        yield page
+
+                async def line(engine, data, source, emit):
+                    if engine.progress().satisfied:
+                        extra.append(data)
+                    return await original_line(engine, data, source, emit)
+
+                with patch.object(proxytool, 'CANDIDATE_PAGE', 128), \
+                        patch.object(proxytool.random, 'shuffle', lambda page: None), \
+                        patch.object(proxytool, '_candidate_batches', batches), \
+                        patch.object(pipeline.Pipeline, '_feed_line', line):
+                    calls, state = resume(conn, want=1)
+                self.assertEqual((len(calls), state['stop_reason']), (1, 'want_reached'))
+                self.assertEqual(extra, [])
+                self.assertEqual(pages, [128])
+
+    def test_long_addresses_use_exact_pending_bytes_across_priority_passes_and_resume(self):
+        with database(0) as (conn, _):
+            suffix = '.'.join(['a' * 58, 'b' * 58, 'c' * 58, 'invalid'])
+            addresses = [f'http://h{i % 5}.{suffix}:{8100+i}' for i in range(80)]
+            for proxy in addresses:
+                add_candidate(conn, proxy)
+            for proxy in addresses[::7]:
+                store_result(conn, ('prior', proxy, saved(proxy, time.time())))
+            conn.commit()
+            job = tracked_job(conn, addresses)
+            with patch.object(proxytool, 'CANDIDATE_PAGE', 9), \
+                    patch.object(proxytool, '_check_budgets', wraps=proxytool._check_budgets) as budgets:
+                first, partial = resume(conn, recheck=True, max_requests=17, **job)
+                self.assertEqual((len(first), partial['stop_reason']), (17, 'E_LIMIT_BUDGET'))
+                self.assertEqual(budgets.call_args.kwargs['source_bytes'],
+                                 sum(len(p.encode('utf-8')) + 1 for p in addresses))
+                self.assertCountEqual(first[:len(addresses[::7])], addresses[::7])
+                store, job_id = job['job_store'], job['job_id']
+                store.pause(job_id)
+                store.resume(job_id)
+                store.start(job_id)
+                remaining, final = resume(conn, recheck=True, **job)
+                self.assertEqual(budgets.call_args.kwargs['source_bytes'],
+                                 sum(len(p.encode('utf-8')) + 1 for p in remaining))
+            self.assertCountEqual(first + remaining, addresses)
+            self.assertEqual((final['checked'], final['pending'], final['stop_reason']), (80, 0, 'complete'))
+            self.assertEqual(store.progress(job_id).finished, 80)
+
+    def test_candidate_budget_counts_encoded_bytes_including_the_newline(self):
+        for text in ('http://host.invalid:80', 'http://[fe80::1%локальный]:8080'):
+            self.assertEqual(proxytool._candidate_line_bytes(text), len((text + '\n').encode('utf-8')))
 
     def test_priority_looks_at_only_the_pages_needed_and_preserves_old_order(self):
         with database(96) as (conn, proxies), patch.object(proxytool, 'CANDIDATE_PAGE', 8), \

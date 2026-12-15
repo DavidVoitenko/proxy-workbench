@@ -4566,6 +4566,11 @@ def _candidate_host(proxy):
     return rest.rpartition(':')[0] or rest
 
 
+def _candidate_line_bytes(proxy):
+    """UTF-8 length of one canonical address, including its line terminator."""
+    return (len(proxy) if proxy.isascii() else len(proxy.encode('utf-8'))) + 1
+
+
 class HostSpread:
     """First port of every host at once, further ports of a host in later rounds."""
 
@@ -5260,6 +5265,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # half-million addresses has to have a denominator before the first probe.
     total = 0
     initial = 0
+    source_bytes = 0
     queue = [] if open_job is not None and job_id is None else None
     # Tracked jobs already have the exact live membership in memory.
     scope_addresses = frozen_candidates if frozen_candidates is not None else candidate_pages(db, collection_id)
@@ -5269,7 +5275,11 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         total += 1
         if proxy in done:
             initial += 1
-        elif queue is not None:
+            continue
+        # Size the internal source while already counting the scope. A
+        # valid hostname alone can exceed the old 80-byte row estimate.
+        source_bytes += _candidate_line_bytes(proxy)
+        if queue is not None:
             queue.append(proxy)
     if queue is not None:
         job_id = open_job(queue)
@@ -5324,7 +5334,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # probes reserve every request and its body allowance before I/O.
     pending_count = total - initial if needs_more else 0
     workers = _check_workers(workers, pending_count, config.get('targets') or (), max_per_host, min_host_interval_s)
-    budgets = _check_budgets(config, workers, source_bytes=(total + 16) * 80,
+    budgets = _check_budgets(config, workers, source_bytes=source_bytes,
                              max_requests=max_requests, max_bytes=max_bytes, deadline_s=deadline_s)
     # One target: the expensive stage's.  The judge is somebody else's service
     # and the bandwidth test reads a body, so the share it may take is bounded
@@ -5432,6 +5442,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         """
         if initial == total:
             return
+        # A small search only needs enough input to fill the queue and
+        # yield to its workers. Preserve the full page's selection order.
+        chunk_size = min(CANDIDATE_PAGE, budgets.max_queue_items + 1) if want else CANDIDATE_PAGE
         # Proven addresses first, so the first results of a run are the ones
         # most likely to work.  With an empty known-good index the order is the
         # address order, which is also the cheapest order to insert into SQLite.
@@ -5471,12 +5484,21 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                         continue
                     if spread.admit(proxy):
                         body.append(proxy)
-                if not body:
-                    continue
-                yield ''.join(f'{proxy}\n' for proxy in body).encode('utf-8')
+                        if len(body) == chunk_size:
+                            yield ('\n'.join(body) + '\n').encode('utf-8')
+                            body.clear()
+                if body:
+                    yield ('\n'.join(body) + '\n').encode('utf-8')
+                if want:
+                    # A page with many ports of a single host can put only
+                    # one item on the queue. Give it a turn before walking
+                    # more pages that may already be unnecessary.
+                    await asyncio.sleep(0)
+                    if limiter._interrupted.is_set():
+                        return
             for batch in spread.rounds():
-                for start in range(0, len(batch), CANDIDATE_PAGE):
-                    yield ''.join(f'{proxy}\n' for proxy in batch[start:start + CANDIDATE_PAGE]).encode('utf-8')
+                for start in range(0, len(batch), chunk_size):
+                    yield ('\n'.join(batch[start:start + chunk_size]) + '\n').encode('utf-8')
 
     rows: dict[str, dict] = {}
     store_failures: list[str] = []
@@ -8038,7 +8060,7 @@ async def _direct_checks(proxies, config, args, *, denylist=None):
         if result.endpoint not in results:
             interrupted[result.endpoint] = result.reason_code or 'INCOMPLETE'
 
-    budgets = _check_budgets(config, workers, source_bytes=sum(len(p.encode('utf-8')) + 1 for p in proxies),
+    budgets = _check_budgets(config, workers, source_bytes=sum(map(_candidate_line_bytes, proxies)),
                              max_requests=args.max_requests or None, max_bytes=args.run_max_bytes or None,
                              deadline_s=args.deadline or None, max_stored_results=1)
     plan = chain.PipelineConfig(

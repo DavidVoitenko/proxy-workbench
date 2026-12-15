@@ -2080,8 +2080,15 @@ class Pipeline:
                     if not discarding_line:
                         part = chunk[start:index]
                         if len(buffer) + len(part) <= budgets.max_line_bytes:
-                            buffer.extend(part)
-                            await self._feed_line(bytes(buffer), source, emit)
+                            if buffer:
+                                buffer.extend(part)
+                                part = buffer
+                            await self._feed_line(bytes(part), source, emit)
+                            # A worker may have finished the search while
+                            # enqueueing this line waited for queue space.
+                            # Don't parse the tail or ask for another page.
+                            if self._stopped.is_set():
+                                return False
                         else:
                             self._reject_long_line()
                         buffer.clear()
