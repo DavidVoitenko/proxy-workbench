@@ -1,8 +1,100 @@
 """An explicitly enabled loopback listener for one checked private access."""
 import asyncio
+from collections import deque
+from contextvars import ContextVar
+from dataclasses import dataclass
 from datetime import date
+import threading
 
 from . import gateway, personal_check, proxytool as engine, secrets as vaults
+
+
+QUEUE_TIMEOUT = 15
+
+
+@dataclass(eq=False, repr=False)
+class _Client:
+    reader: asyncio.StreamReader
+    writer: asyncio.StreamWriter
+    admitted: bool = False
+
+
+class _ProviderSlots:
+    """One listener, shared with checks of the same provider on a separate loop."""
+
+    def __init__(self, key, limit):
+        self.key = key
+        self._lock = threading.Lock()
+        self._limit = limit
+        self._clients = self._checks = self._timeouts = 0
+        self._waiting = deque()
+        self._closed = False
+
+    def set_limit(self, limit):
+        with self._lock:
+            self._limit = limit
+
+    def close(self):
+        with self._lock:
+            self._closed = True
+
+    def _full(self):
+        return self._limit is not None and self._clients + self._checks >= self._limit
+
+    def snapshot(self):
+        with self._lock:
+            return dict(limit=self._limit, active=self._clients, checks=self._checks,
+                        queued=len(self._waiting), limited=self._full(), timed_out=self._timeouts)
+
+    def take_check(self):
+        with self._lock:
+            # A finishing check must not immediately take a slot owed to a
+            # waiting client. Other free slots remain available to checks.
+            if self._limit is not None and self._clients + self._checks + len(self._waiting) >= self._limit:
+                return False
+            self._checks += 1
+            return True
+
+    def release_check(self):
+        with self._lock:
+            self._checks -= 1
+
+    async def admit(self, client, maximum):
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + QUEUE_TIMEOUT
+        with self._lock:
+            if self._closed or self._limit == 0 or len(self._waiting) >= maximum:
+                raise gateway.UpstreamError('NO_PROXIES')
+            if not self._waiting and not self._full():
+                self._clients += 1
+                client.admitted = True
+                return
+            self._waiting.append(client)
+        try:
+            while True:
+                with self._lock:
+                    if (self._closed or self._limit == 0 or client.reader.at_eof()
+                            or client.reader.exception() or client.writer.is_closing()):
+                        raise gateway.UpstreamError('NO_PROXIES')
+                    remaining = deadline - loop.time()
+                    if remaining <= 0:
+                        self._timeouts += 1
+                        raise gateway.UpstreamError('NO_PROXIES')
+                    if self._waiting[0] is client and not self._full():
+                        self._clients += 1
+                        client.admitted = True
+                        return
+                # Check peer closure without consuming any request body.
+                await asyncio.sleep(min(.05, remaining))
+        finally:
+            with self._lock:
+                self._waiting.remove(client)
+
+    def release(self, client):
+        with self._lock:
+            if client.admitted:
+                client.admitted = False
+                self._clients -= 1
 
 
 class _PrivatePool(gateway.Pool):
@@ -25,11 +117,34 @@ class _PrivatePool(gateway.Pool):
 
 
 class _PrivateGateway(gateway.Gateway):
-    def __init__(self, data, bind, endpoint, access, vault, expires, traffic_budget=None):
+    _client = ContextVar('personal_gateway_client')
+
+    def __init__(self, data, bind, endpoint, access, vault, expires, slots, traffic_budget=None):
         super().__init__(_PrivatePool(data, endpoint), bind=bind, attempts=1, max_clients=24, private=True,
                          drain_timeout=0, idle_timeout=90, traffic_budget=traffic_budget)
         self.endpoint, self.access, self.vault = endpoint, access, vault
         self.expires = date.fromisoformat(expires) if expires else None
+        self.slots = slots
+
+    async def handle(self, reader, writer):
+        # The handshake may run in a wait_for child task. Hold the same slot
+        # through relay, including a failed or cancelled client acknowledgement.
+        client = _Client(reader, writer)
+        token = self._client.set(client)
+        try:
+            await super().handle(reader, writer)
+        finally:
+            self._client.reset(token)
+            self.slots.release(client)
+
+    async def connect(self, *args, **kwargs):
+        client = self._client.get(None)
+        if client is None or client.admitted or self.shutting_down:
+            raise gateway.UpstreamError('NO_PROXIES')
+        await self.slots.admit(client, self.max_clients)
+        if self.shutting_down:
+            raise gateway.UpstreamError('NO_PROXIES')
+        return await super().connect(*args, **kwargs)
 
     def _read_access(self):
         # Keep SQLite on the GUI side. Edits to this access require stopping
@@ -67,10 +182,17 @@ class _PrivateGateway(gateway.Gateway):
 
 
 class PersonalListener(gateway.Background):
-    def __init__(self, data, endpoint, access, vault, expires, *, traffic_budget=None):
+    def __init__(self, data, endpoint, access, vault, expires, *, traffic_budget=None,
+                 provider_key='', provider_limit=None):
         self.access_id = access.id
+        self.slots = _ProviderSlots(provider_key, provider_limit)
         super().__init__(data, host='127.0.0.1', port=0, lan=False, endpoint=endpoint,
-                         access=access, vault=vault, expires=expires, traffic_budget=traffic_budget)
+                         access=access, vault=vault, expires=expires, traffic_budget=traffic_budget,
+                         slots=self.slots)
+
+    def close(self):
+        self.slots.close()
+        super().close()
 
     async def _listen(self, data, *, bind, token, **options):
         server_gateway = _PrivateGateway(data, bind, **options)
@@ -79,7 +201,8 @@ class PersonalListener(gateway.Background):
         return server
 
     def info(self):
-        result = dict(id=self.access_id, url=f'http://127.0.0.1:{self.port}')
+        result = dict(id=self.access_id, url=f'http://127.0.0.1:{self.port}',
+                      provider_queue=self.slots.snapshot())
         if self.gateway.traffic_budget:
             result['budget'] = self.gateway.traffic_budget.snapshot()
         return result
