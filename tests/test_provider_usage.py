@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import file_vault, personal, personal_check, personal_gateway, personal_usage, provider_audit, secrets
+from proxy_workbench import file_vault, gateway_stats, personal, personal_check, personal_gateway, personal_usage, provider_audit, secrets
 from tests import test_personal_gateway_limits as fixture
 from tests import test_provider_audit as audit
 from tests.test_provider_limits import PASSED
@@ -258,11 +258,17 @@ class ProviderUsage(unittest.TestCase):
                 self.report(**data)
 
     def test_all_failures_count_even_after_recent_activity_is_cleared(self):
-        stats = personal_gateway._PrivateStats()
+        stats = gateway_stats.GatewayStats(private=True)
         for _ in range(205):
             exchange = stats.begin('forward')
             exchange.transfer('bytes_up', 10)
             exchange.finish('error')
         stats.clear_recent()
-        self.assertEqual(stats.failed_bytes, 2050)
         self.assertEqual(stats.snapshot()['recent'], [])
+        self.assertEqual(stats.billing_counts()['failed_bytes'], 2050)
+        self.assertTrue(stats.billing_counts()['verified'])
+        exchange = stats.begin('forward')
+        self.assertFalse(stats.billing_counts()['verified'])
+        exchange.finish('stopped')
+        self.assertTrue(stats.billing_counts()['verified'])
+        self.assertEqual(stats.billing_counts()['failed_bytes'], 2050)

@@ -66,6 +66,7 @@ class GatewayStats:
         self._lock = threading.Lock()
         self._total = _counters()
         self._filtered_http_requests = 0
+        self._completed = self._failed_bytes = 0
         self._windows = ((60, [None] * 60), (3600, [None] * 24))
         self._proxies = {}
         self._recent = deque(maxlen=200)
@@ -178,6 +179,13 @@ class GatewayStats:
                 report['filtered_http_requests'] = self._filtered_http_requests
             return report
 
+    def billing_counts(self):
+        """One consistent lifetime total, separate from public and time-window metrics."""
+        with self._lock:
+            self._checked_now()
+            return dict(**self._total, failed_bytes=self._failed_bytes,
+                        verified=not self._clock_resets and self._completed == self._total['requests'])
+
     def prometheus(self, pool):
         """Aggregate metrics only. Never use client or upstream labels."""
         with self._lock:
@@ -258,6 +266,8 @@ class Exchange:
             if outcome not in ('ok', 'empty', 'stopped'):
                 outcome = 'error'
                 self.stats._add(now, 'errors', 1, self.row)
+                self.stats._failed_bytes += self.bytes['bytes_up'] + self.bytes['bytes_down']
+            self.stats._completed += 1
             self.stats._count_quality(self.cause() if outcome == 'error' else outcome)
             self.stats._recent.appendleft(dict(at=now, kind=self.kind, outcome=outcome, **self.bytes))
 
