@@ -909,7 +909,7 @@ class PersonalDesk:
                 _, workers = await asyncio.wait(workers, timeout=.1)
 
     def _open_listener(self, items, body):
-        from . import personal_usage
+        from . import personal_usage, provider_budget
         from .personal_gateway import PersonalListener
         if self.listener or len(items) != 1 or body.get('confirm') is not True:
             raise PersonalError('confirmation_required')
@@ -941,6 +941,7 @@ class PersonalDesk:
         with store.resolve(access.id, access_revision=item['revision']):
             with store.conn:
                 store.conn.execute('BEGIN IMMEDIATE')
+                reservation = provider_budget.reserve(self, item['storage'], provider_key, budget)
                 usage_id = personal_usage.begin(store.conn, item['provider'])
                 if budget:
                     # Reservations are liabilities, not observed traffic.
@@ -950,12 +951,14 @@ class PersonalDesk:
                 self._save_file()
             try:
                 self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'],
-                                                 traffic_budget=budget, provider_key=provider_key,
+                                                 traffic_budget=budget, provider_budget=reservation, provider_key=provider_key,
                                                  provider_limit=provider_limit)
             except Exception:
                 with store.conn:
                     store.conn.execute('BEGIN IMMEDIATE')
                     personal_usage.cancel(store.conn, usage_id)
+                    if reservation is not None:
+                        reservation.settle()
                     if budget:
                         self._settle_hold(store.conn, access.id, item.get('reserved_bytes'))
                 if item['storage'] == 'file':
@@ -996,6 +999,8 @@ class PersonalDesk:
                              'ON CONFLICT(id) DO UPDATE SET bytes=bytes+excluded.bytes',
                              (listener.access_id, delta))
                 if stopped:
+                    if listener.provider_budget is not None:
+                        listener.provider_budget.settle()
                     if listener.usage_id is not None:
                         from . import personal_usage
                         personal_usage.settle(conn, listener.usage_id, listener.final_usage(), observed)
@@ -1078,7 +1083,7 @@ class PersonalDesk:
         if action == 'provider-limits':
             with self.lock:
                 return self._limits(body)
-        if action.startswith('provider-') and action not in ('provider-report', 'provider-usage'):
+        if action.startswith('provider-') and action not in ('provider-report', 'provider-usage', 'provider-budget'):
             return self.sync.handle(action, body)
         with self.lock:
             if action == 'purchase-history':
@@ -1095,13 +1100,16 @@ class PersonalDesk:
             return self._file_status()
         if action == 'list':
             return self.listing()
-        if action == 'provider-usage':
-            from . import personal_usage
+        if action in ('provider-usage', 'provider-budget'):
             storage = body.get('storage')
             if storage not in ('session', 'system', 'file'):
                 raise PersonalError('invalid_request')
             if storage == 'system' and storage not in self._db and self.path.exists():
                 self._db[storage] = _connect(self.path)
+            if action == 'provider-budget':
+                from . import provider_budget
+                return provider_budget.action(self, body)
+            from . import personal_usage
             return personal_usage.summary(self._db.get(storage), body)
         if action in ('compare', 'provider-report', 'purchase-history', 'purchase-providers'):
             if action in ('compare', 'purchase-providers') and body:
