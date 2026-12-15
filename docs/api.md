@@ -98,7 +98,9 @@ items including `scope` and `input_digest`. Both forms refer to the same jobs.
 
 The optional indexes `job_created` and `job_collection_created` let SQLite
 read a page in order for the full history or a single collection. Offsets,
-counts, multi-collection queries and state filters may require more work.
+counts and multi-collection queries may require more work. The runner
+uses `job_state_created` to find jobs in a given state without sorting
+the history of completed jobs on every poll.
 The next job creation adds these indexes to an existing database. Listing
 jobs never changes the schema. Order, collection restrictions, totals and
 cursors are the same with and without the indexes.

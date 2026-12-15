@@ -64,6 +64,7 @@ SCHEMA = (
 LIST_INDEXES = (
     'CREATE INDEX IF NOT EXISTS job_created ON job(created_at, id)',
     'CREATE INDEX IF NOT EXISTS job_collection_created ON job(collection_id, created_at, id)',
+    'CREATE INDEX IF NOT EXISTS job_state_created ON job(state, created_at, id)',
 )
 
 _JOB_COLUMNS = ('id', 'kind', 'state', 'scope_json', 'input_digest', 'profile_id',
@@ -1718,10 +1719,9 @@ class JobStore:
             clauses.append('state=?')
             params.append(state)
         sql = f'SELECT {", ".join(_JOB_COLUMNS)} FROM job'
-        if collection_ids is None and clauses:
-            # A kind/state filter usually matches a few jobs. Walking the list
-            # index would then look up every job row; keep the old plan
-            # (one table scan, sort only the matches) for runner and CLI polls.
+        if collection_ids is None and state is None and kind is not None:
+            # A kind-only filter has no matching ordering index. State polls
+            # can instead seek directly to the running or queued range.
             sql += ' NOT INDEXED'
         if clauses:
             sql += ' WHERE ' + ' AND '.join(clauses)

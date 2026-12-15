@@ -14,7 +14,7 @@ from proxy_workbench import api, apiv1, db, jobs
 from tests.offline_guard import offline_network
 from tests.test_apiv1_resilience import Keys, request
 
-LIST_INDEXES = {'job_created', 'job_collection_created'}
+LIST_INDEXES = {'job_created', 'job_collection_created', 'job_state_created'}
 HISTORY = 2400
 COLLECTIONS = 12
 NOTE = 'synthetic-filter-' * 40
@@ -189,17 +189,27 @@ class JobListCost(unittest.TestCase):
         for name in calls:
             self.assertLess(grown[name], new[name] * 1.25, (name, new[name], grown[name]))
 
-    def test_filtered_runner_polls_keep_their_old_table_scan(self):
+    def test_runner_seeks_active_jobs_even_when_every_older_job_has_finished(self):
         store = jobs.JobStore(self.conn)
+        with self.conn:
+            self.conn.execute("UPDATE job SET state='succeeded'")
+            self.conn.execute("UPDATE job SET state='queued' WHERE rowid % 100 = 0")
         calls = (lambda s: s.jobs(state='queued', limit=8, newest_first=True),
                  lambda s: s.jobs(state='running', limit=1),
                  lambda s: s.jobs(kind='scan', state='paused', newest_first=True))
-        old = [(self.plan(call), self.steps(lambda c=call: [j.id for j in c(store)])) for call in calls]
+        before = [self.steps(lambda c=c: [j.id for j in c(store)]) for c in calls]
         self.add_indexes()
-        new = [(self.plan(call), self.steps(lambda c=call: [j.id for j in c(store)])) for call in calls]
-        self.assertEqual(new, old)
-        for plan, _ in new:
-            self.assertFalse(any('INDEX' in step for step in plan), plan)
+        for call, (cost, ids) in zip(calls, before):
+            plan = self.plan(call)
+            self.assertTrue(any('job_state_created' in step for step in plan), plan)
+            self.assertNotIn('USE TEMP B-TREE FOR ORDER BY', plan)
+            steps, actual = self.steps(lambda: [j.id for j in call(store)])
+            self.assertEqual(actual, ids)
+            self.assertLess(steps * 5, cost)
+        with self.conn:
+            self.conn.execute("UPDATE job SET state='running' WHERE id=?", (before[0][1][0],))
+        self.assertEqual([j.id for j in calls[1](store)], before[0][1][:1])
+        self.assertEqual([j.id for j in calls[0](store)][:7], before[0][1][1:])
 
     def test_reads_never_create_the_indexes(self):
         version = self.conn.execute('PRAGMA user_version').fetchone()[0]
@@ -277,7 +287,7 @@ class HistoricalJobTables(unittest.TestCase):
 
     def test_a_table_that_cannot_take_an_index_keeps_working(self):
         for columns, expected in (('id TEXT PRIMARY KEY, kind TEXT, state TEXT, created_at REAL',
-                                   {'job_created'}),
+                                   {'job_created', 'job_state_created'}),
                                   ('id TEXT PRIMARY KEY, kind TEXT, state TEXT', set())):
             with self.subTest(columns=columns):
                 conn = sqlite3.connect(':memory:', isolation_level=None)
