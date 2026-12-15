@@ -1,0 +1,51 @@
+"""Private, in-memory fixture documents for the disposable NIC-less Linux guest only.
+
+No sockets, subprocesses or file access. The guest harness is responsible for
+isolation and for running only non-forwarding responders on the two local ports.
+"""
+import json
+import re
+
+
+def _encode(document):
+    return (json.dumps(document, sort_keys=True, separators=(',', ':')) + '\n').encode('ascii')
+
+
+def render_lab(secret: str, password: str) -> dict[str, bytes]:
+    """Return private guest files. Only the two synthetic credentials are variable."""
+    if any(type(value) is not str or not re.fullmatch('[0-9a-f]{32}', value) for value in (secret, password)):
+        raise ValueError('invalid_lab_credentials')
+
+    # The guest places one provider at a time beside /run/pwb/config.json
+    # as approved.json. No subscription endpoint, health probe or direct exit.
+    def provider(name, port):
+        return _encode({'proxies': [{
+            'name': name, 'type': 'http', 'server': '127.0.0.1', 'port': port,
+            'username': 'fixture', 'password': password, 'tls': False,
+        }]})
+
+    destination = '192.0.2.1/32'
+    config = {
+        'mode': 'rule', 'allow-lan': False, 'bind-address': '127.0.0.1',
+        'external-controller': '127.0.0.1:19871', 'secret': secret,
+        'log-level': 'silent', 'geo-auto-update': False, 'profile': {'store-selected': False},
+        'ipv6': False, 'dns': {'enable': False}, 'sniffer': {'enable': False},
+        'tun': {
+            'enable': True, 'device': 'pwbtest0', 'stack': 'gvisor',
+            'auto-route': True, 'route-address': [destination],
+            'auto-detect-interface': False, 'auto-redirect': False, 'dns-hijack': [],
+        },
+        'proxy-providers': {
+            'Approved': {'type': 'file', 'path': './approved.json', 'health-check': {'enable': False}},
+        },
+        'proxy-groups': [{'name': 'Personal', 'type': 'select', 'use': ['Approved']}],
+        'rules': [
+            'NETWORK,UDP,REJECT', 'DST-PORT,53,REJECT',
+            f'IP-CIDR,{destination},Personal,no-resolve', 'MATCH,REJECT',
+        ],
+    }
+    return {
+        'config.json': _encode(config),
+        'provider-a.json': provider('lab-a', 19881),
+        'provider-b.json': provider('lab-b', 19882),
+    }
