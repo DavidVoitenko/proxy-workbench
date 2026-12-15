@@ -58,6 +58,8 @@ SCHEMA = (
 _JOB_COLUMNS = ('id', 'kind', 'state', 'scope_json', 'input_digest', 'profile_id',
                 'profile_revision', 'collection_id', 'idempotency_key', 'created_at',
                 'started_at', 'finished_at')
+_SUMMARY_COLUMNS = ('id', 'kind', 'state', 'profile_id', 'profile_revision', 'collection_id',
+                    'created_at', 'started_at', 'finished_at')
 _ITEM_COLUMNS = ('job_id', 'item_id', 'endpoint_id', 'access_id', 'access_revision',
                  'state', 'observation_id', 'error_code')
 _EVENT_COLUMNS = ('job_id', 'seq', 'at', 'type', 'code', 'data_json')
@@ -1520,9 +1522,20 @@ class JobStore:
 
     def checkpoint(self, job_id: str, name: str | None = None) -> dict | None:
         """One checkpoint, or every checkpoint of the job when ``name`` is None."""
-        self.job(job_id)
         if name is not None:
-            return self._get_checkpoint(self._conn, job_id, name)
+            # A progress poll has already loaded the authorized job. Check
+            # existence by primary key without decoding its scope again.
+            _text(job_id, 'job_id', max_length=256)
+            row = self._conn.execute(
+                'SELECT c.name, c.at, c.state_json FROM job j '
+                'LEFT JOIN checkpoint c ON c.job_id=j.id AND c.name=? WHERE j.id=?',
+                (name, job_id)).fetchone()
+            if row is None:
+                raise JobNotFound(job_id)
+            if row[0] is None:
+                return None
+            return {'name': row[0], 'at': row[1], 'state': json.loads(row[2] or '{}')}
+        self.job(job_id)
         found = {}
         for row in self._conn.execute(
                 f'SELECT {", ".join(_CHECKPOINT_COLUMNS)} FROM checkpoint WHERE job_id=? ORDER BY name',
@@ -1674,6 +1687,21 @@ class JobStore:
             sql += ' OFFSET ?'
             params.append(max(0, int(offset)))
         return [self._job_from_row(row) for row in self._conn.execute(sql, params).fetchall()]
+
+    def job_summaries(self, *, collection_ids: Sequence[str] | None = None,
+                      limit: int | None = 50, offset: int = 0) -> list[dict]:
+        """Page operator-visible fields in the default jobs() order."""
+        sql = f'SELECT {", ".join(_SUMMARY_COLUMNS)} FROM job'
+        params = []
+        if collection_ids is not None:
+            if not collection_ids:
+                return []
+            sql += f' WHERE collection_id IN ({",".join("?" * len(collection_ids))})'
+            params.extend(collection_ids)
+        sql += ' ORDER BY created_at, id LIMIT ? OFFSET ?'
+        params.extend((-1 if limit is None else int(limit), max(0, int(offset))))
+        return [dict(zip(_SUMMARY_COLUMNS, row), stream=stream_id(row[0]))
+                for row in self._conn.execute(sql, params)]
 
     def count_jobs(self, *, collection_ids: Sequence[str] | None = None) -> int:
         if collection_ids is None:
