@@ -278,6 +278,36 @@ class PersonalBrowser(unittest.TestCase):
         area.get_by_label('Expected country code, optional').fill('DE')
         expect(save).to_have_count(0)
 
+    def test_multiline_provider_paste_uses_one_private_ticket_and_clears_the_field(self):
+        from playwright.sync_api import expect
+        from tests.test_personal_import_blocks import BOTH, CREDENTIALS
+
+        root = self.page.locator('#personal-proxies')
+        self.button(root, 'Add my proxies').click()
+        paste = root.locator('textarea')
+        # Exercise the paste listener with fixture text only, leaving the OS
+        # clipboard untouched. The page consumes it before inserting any text.
+        paste.evaluate('''(field, text) => {
+            const transfer = new DataTransfer();
+            transfer.setData('text/plain', text);
+            field.dispatchEvent(new ClipboardEvent('paste', {clipboardData:transfer, cancelable:true}));
+        }''', BOTH)
+        expect(root.locator('.imp-counter b')).to_have_text(['2', '2', '0', '0'])
+        expect(paste).to_have_value('')
+        for login, password in CREDENTIALS:
+            self.assertNotIn(password, root.inner_html())
+            self.assertNotIn(login, root.inner_html())
+        root.locator('select:has(option[value=session])').select_option('session')
+        with self.page.expect_response(lambda r:r.url.endswith('/api/personal/import')) as done:
+            self.button(root, 'Import valid lines').click()
+        result = done.value.json()
+        self.assertEqual(result['added'], 2)
+        expect(root.get_by_role('status')).to_contain_text('Added 2')
+        for index, row in enumerate(result['items']):
+            with self.server.app.personal._store('session').resolve(row['id']) as access:
+                self.assertEqual(access.auth, CREDENTIALS[index])
+            self.assertNotIn(CREDENTIALS[index][1], root.inner_html())
+
     def test_encrypted_limits_survive_lock_without_leaving_names_visible(self):
         from playwright.sync_api import expect
         root = self.page.locator('#personal-proxies')
