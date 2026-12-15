@@ -3,8 +3,10 @@ import asyncio
 import ipaddress
 import json
 import socket
+import ssl
 from types import SimpleNamespace
 
+import httpcore
 import httpx
 
 from . import proxytool as engine, secrets as vaults
@@ -99,8 +101,75 @@ def echo_facts(body, countries):
     return None, None
 
 
+def _tcp_failure(exc):
+    """Only a refusal or a timeout during the proxy TCP dial is conclusive."""
+    seen = set()
+    timed_out = False
+    while isinstance(exc, BaseException) and id(exc) not in seen:
+        seen.add(id(exc))
+        if isinstance(exc, socket.gaierror):
+            return 'dns_error'
+        if isinstance(exc, ssl.SSLError):
+            return 'unknown'
+        if isinstance(exc, ConnectionRefusedError) or getattr(exc, 'winerror', None) == 10061:
+            return 'proxy_error'
+        if isinstance(exc, (TimeoutError, httpcore.ConnectTimeout, httpx.ConnectTimeout)):
+            timed_out = True
+        elif isinstance(exc, OSError) and exc.errno is not None:
+            # Route and device errors do not establish that the proxy failed.
+            return 'unknown'
+        exc = exc.__cause__ or exc.__context__
+    return 'proxy_timeout' if timed_out else 'unknown'
+
+
+def _outcome(sample, mode, target, tcp_failure):
+    """Return the existing desk status and the evidence to use for scoring."""
+    status, proxy_status = sample.get('status'), sample.get('proxy_status')
+    error, kind = sample.get('error'), sample.get('outcome')
+    if (status == 407 or proxy_status == 407
+            or (status is None and proxy_status is None and kind == 'proxy_auth')):
+        auth = 'auth_required' if mode == vaults.MODE_NONE else 'auth_failed'
+        return auth, auth
+    if status in (429, 503) or proxy_status in (429, 503):
+        return 'target_unavailable', 'target_unavailable'
+    if proxy_status is not None:
+        return 'failed', 'unknown'
+    if kind == 'verification_required':
+        return 'blocked', 'verification_required'
+    if status == 403 or kind == 'forbidden':
+        return 'blocked', 'blocked'
+    if (sample.get('ok') is True and not error and not sample.get('error_code')
+            and kind in (None, 'passed') and type(status) is int and 200 <= status < 400
+            and status in target['statuses']):
+        return 'passed', 'passed'
+    if error in ('CONTENT_MISMATCH', 'HASH_MISMATCH'):
+        return 'failed', error.lower()
+    if type(status) is int and (400 <= status < 600 or error == f'HTTP_{status}'):
+        return 'failed', 'service_error'
+    if sample.get('error_stage') == 'dns' or tcp_failure == 'dns_error':
+        return 'dns_error', 'dns_error'
+    if status is None and tcp_failure in ('proxy_error', 'proxy_timeout'):
+        return ('timeout' if tcp_failure == 'proxy_timeout' else 'failed'), tcp_failure
+    if error in ('TimeoutError', 'ConnectTimeout', 'ReadTimeout', 'WriteTimeout', 'PoolTimeout'):
+        return 'timeout', 'unknown'
+    # A reset, truncated body or TLS failure can occur after a valid status
+    # or inside a tunnel. Neither proves an endpoint or service failure.
+    return 'failed', 'unknown'
+
+
+def _network_down(limiter):
+    if isinstance(limiter, engine.Rate):
+        try:
+            limiter.network_down()
+        except engine.MeasurementDeferred:
+            pass
+    return 'network_down', None, None, 'network_down', 0, None
+
+
 async def check_one(store, access, endpoint, config, limiter, rules, *, countries=None):
     country = family = None
+    target = config['targets'][0]
+    observe_exit = config.get('exit_lookup') is True and target['url'].lower().startswith('https://')
 
     def observe(body):
         nonlocal country, family
@@ -114,46 +183,57 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
         numeric = f'[{address}]' if ':' in address else address
         if rules.match(f'{endpoint.scheme}://{numeric}:{endpoint.port}'):
             return 'blocked', None, None, 'local_denied', 0, None
-    except (socket.gaierror, TimeoutError, OSError):
+    except OSError as exc:
+        if engine._network_down(exc):
+            return _network_down(limiter)
         return 'dns_error', None, None, 'dns_error', 0, None
     except ValueError:
         return 'blocked', None, None, 'local_denied', 0, None
+    # HTTPX uses ConnectError and ConnectTimeout for TLS as well as TCP.
+    # Track just this request's proxy dial. Never retain trace payloads,
+    # which can include credentials during SOCKS negotiation.
+    connecting = False
+    tcp_failure = None
+
+    async def trace(event, info):
+        nonlocal connecting, tcp_failure
+        if event.endswith('.connect_tcp.started'):
+            connecting = info.get('host') in (endpoint.host, address) and info.get('port') == endpoint.port
+            tcp_failure = None
+        elif event.endswith('.connect_tcp.complete'):
+            connecting = False
+        elif connecting and event.endswith('.connect_tcp.failed'):
+            tcp_failure = _tcp_failure(info.get('exception'))
+            connecting = False
+
+    async def watch(request):
+        request.extensions.setdefault('trace', trace)
+
     try:
         with store.resolve(access.id, access_revision=access.access_revision) as resolved:
             def client(proxy, settings):
                 if proxy != endpoint.canonical:
                     raise ValueError('unexpected endpoint')
                 auth = resolved.auth if access.mode != vaults.MODE_NONE else None
-                return private_client(endpoint, address, auth, settings)
+                instance = private_client(endpoint, address, auth, settings)
+                instance.event_hooks['request'].append(watch)
+                return instance
 
-            sample = await engine.request_once(endpoint.canonical, config['targets'][0], config,
+            sample = await engine.request_once(endpoint.canonical, target, config,
                                                limiter, client_factory=client,
-                                               body_observer=observe if config.get("exit_lookup") else None)
+                                               body_observer=observe if observe_exit else None)
     except vaults.SecretError:
         return 'vault_locked', None, None, 'vault_locked', 0, None
     except engine.MeasurementDeferred:
         reason = ('network_down' if limiter.backoff.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE'
                   else 'target_unavailable')
         return reason, None, None, reason, 0, None
-    if sample['ok']:
-        status = 'passed'
-    elif sample.get('status') == 407 or sample.get('proxy_status') == 407 or sample.get('outcome') == 'proxy_auth':
-        status = 'auth_required' if access.mode == vaults.MODE_NONE else 'auth_failed'
-    elif sample.get('status') in (429, 503):
-        status = 'target_unavailable'
-    elif sample.get('outcome') in ('forbidden', 'verification_required'):
-        status = 'blocked'
-    elif 'Timeout' in (sample.get('error') or ''):
-        status = 'timeout'
-    else:
-        status = 'failed'
-    observation = status
-    if sample.get('outcome') == 'verification_required':
-        observation = 'verification_required'
-    elif status == 'failed' and sample.get('error') == 'CONTENT_MISMATCH':
-        observation = 'content_mismatch'
-    elif status == 'failed' and sample.get('status') is not None:
-        observation = 'service_error'
-    elif sample.get('error_stage') == 'tcp' and sample.get('error') in ('ConnectError', 'ConnectTimeout'):
-        observation = 'proxy_error' if sample['error'] == 'ConnectError' else 'proxy_timeout'
+    except (OSError, httpx.TransportError) as exc:
+        local = engine.local_os_error(exc)
+        if local is not None and engine._network_down(local):
+            return _network_down(limiter)
+        raise
+    status, observation = _outcome(sample, access.mode, target, tcp_failure)
+    if status != 'passed':
+        country = family = None
     return status, sample.get('ms'), country, observation, sample.get('bytes') or 0, family

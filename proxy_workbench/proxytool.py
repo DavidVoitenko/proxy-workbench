@@ -1710,6 +1710,9 @@ def _source_backoff_seconds(failures):
 def _source_headers(plan, state):
     """Conditional-request headers from the stored state (F13: 304 matters)."""
     headers = {}
+    if (state or {}).get('generation_status') == 206:
+        # Older stores could mark a byte range as the last good list.
+        return headers
     etag = (state or {}).get('etag')
     modified = (state or {}).get('last_modified')
     if etag:
@@ -1726,7 +1729,10 @@ def _source_state_row(db, source_id, endpoint_id=''):
     same connection is handed in by the CLI, the API and the tests and each of
     them configures ``row_factory`` its own way.
     """
-    cursor = db.execute('SELECT * FROM source_state WHERE source_id=? AND endpoint_id=?',
+    cursor = db.execute('SELECT s.*, o.status AS generation_status FROM source_state s '
+                        'LEFT JOIN source_generation g ON g.id=s.last_good_generation '
+                        'LEFT JOIN source_observation o ON o.id=g.observation_id '
+                        'WHERE s.source_id=? AND s.endpoint_id=?',
                         (source_id, endpoint_id or ''))
     row = cursor.fetchone()
     if row is None:
@@ -1777,12 +1783,16 @@ def stored_generation(db, source_id, now=None, endpoint_id=''):
     clock = now or time.time
     try:
         state = _source_state_row(db, source_id, endpoint_id)
+        if state is not None and state.get('generation_status') == 206:
+            return None
         if state is not None and state.get('last_good_generation'):
             row = db.execute('SELECT id, record_count, created_at FROM source_generation WHERE id=?',
                              (state['last_good_generation'],)).fetchone()
         else:
-            row = db.execute('SELECT id, record_count, created_at FROM source_generation'
-                             ' WHERE source_id=? AND last_good=1 ORDER BY id DESC LIMIT 1',
+            row = db.execute('SELECT g.id, g.record_count, g.created_at FROM source_generation g'
+                             ' LEFT JOIN source_observation o ON o.id=g.observation_id'
+                             ' WHERE g.source_id=? AND g.last_good=1 AND o.status IS NOT 206'
+                             ' ORDER BY g.id DESC LIMIT 1',
                              (source_id,)).fetchone()
     except sqlite3.Error:
         return None
@@ -2525,10 +2535,12 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         flush_local()
         close_local()
         flush()
+        if _batches is not None:
+            # Drain pending verdicts alongside their observations before
+            # a failed collection checkpoint can roll both back.
+            _batches.before_commit()
         if on_checkpoint is not None:
             save_cost()
-        if _batches is not None:
-            _batches.before_commit()
         db.commit()
         if _batches is not None and pending_writes:
             _batches.ready.set()
@@ -2632,7 +2644,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         specs = _collection_specs(_refill_sources(), plans)
         publish()
     if _completed_feeds is not None:
-        # Only the durable worker passes this set. Retire obsolete plans,
+        # The worker and CLI pass this set. Retire obsolete plans,
         # and count exact matches without touching source health or HTTP.
         digests = [_feed_digest(plan, denylist) for _, _, plan in specs]
         _completed_feeds.intersection_update(digests)
@@ -2956,6 +2968,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         # is a different thing and would never match.
                         nonlocal response_etag, response_modified, status_code, retry_after
                         status_code = status
+                        if status == 206:
+                            budget['partial_content'] = True
                         response_etag = response.headers.get('etag')
                         response_modified = response.headers.get('last-modified')
                         if status == 304:
@@ -3283,10 +3297,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 # waited between pages. Its completed pages still count.
                 error = 'SOURCE_ITEM_BUDGET'
             total_rows += count
-            if bounded_prefix and budget.get('truncated'):
-                # A streaming read the check's own bound cut short.  The lines
-                # already recognised stay, and the list is reported as partial
-                # rather than complete.
+            if (bounded_prefix and budget.get('truncated')) or (
+                    budget.get('partial_content') and error is None and not not_modified):
+                # Keep recognised lines, but never let a byte range replace
+                # a complete generation or supply validators for a later 304.
                 error, parse_state = 'SOURCE_TRUNCATED', 'partial'
             elif not not_modified and error is None and parse_state == 'pending':
                 parse_state = 'complete'
@@ -5520,7 +5534,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                max_requests=None, max_bytes=None, count_what='endpoint', cancel_on_goal=False,
                max_per_host=1, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
                open_job=None, service_limits=None, include_finished=False, on_checkpoint=None,
-               _batches=None, _gui_progress=False):
+               _batches=None, _gui_progress=False, _finished_only=False):
     """Check every pending candidate of the profile.
 
     The run *is* the chain of ``pipeline.py`` — the same ``Pipeline``,
@@ -5620,6 +5634,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                 'LEFT JOIN endpoints e ON e.id=j.endpoint_id '
                 'LEFT JOIN membership m ON m.endpoint_id=j.endpoint_id AND m.collection_id=? '
                 'WHERE j.job_id=?', (collection_id, job_id)):
+            if _finished_only and item_state not in TERMINAL_ITEM_STATES:
+                continue
             if not canonical or member is None:
                 removed |= item_state not in TERMINAL_ITEM_STATES
                 continue
@@ -5927,6 +5943,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         nonlocal last_commit, committed
         flush_items()
         if counters is not None:
+            if _batches is not None:
+                counters['expensive'] = engine.target_used(EXPENSIVE_TARGET)
             on_checkpoint(counters)
         db.commit()
         committed = completed
@@ -5945,7 +5963,10 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     await dirty_batch.wait()
             except TimeoutError:
                 if not dirty_batch.is_set():
-                    on_checkpoint(run_counters())
+                    counters = run_counters()
+                    if _batches is not None:
+                        counters['expensive'] = engine.target_used(EXPENSIVE_TARGET)
+                    on_checkpoint(counters)
             if on_checkpoint is not None:
                 interval = SCAN_CHECKPOINT_S
             if not dirty_batch.is_set():
@@ -6726,8 +6747,9 @@ def submit_scan_job(workbench, db, kind, *, profile, profile_revision, collectio
                  for value in candidates]
     db.commit()
     if continue_interrupted:
-        for stale in store.jobs(kind=kind, state='running'):
-            store.pause(stale.id, reason_code=jobs.CODE_INTERRUPTED)
+        for stale in store.jobs(state='running'):
+            if stale.kind == kind or (stale.kind == 'run' and stale.scope.filters.get('cli_run')):
+                store.pause(stale.id, reason_code=jobs.CODE_INTERRUPTED)
         paused_jobs = store.jobs(kind=kind, state='paused', newest_first=True)
         if paused_jobs:
             digest = jobs._input_digest(kind, scope, items)
@@ -10800,6 +10822,7 @@ def main(argv=None):
     # restart keeps the last completed result and the queue of unfinished items.
     # It is optional, so a read-only run still works.
     scan_workbench = None
+    collection_run = None
     current_job_id = ['']
     try:
         scan_workbench = Workbench(args.data, db_path=args.data / 'proxies.sqlite3', conn=db)
@@ -10852,6 +10875,18 @@ def main(argv=None):
             profile = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()[:20]
         if args.command in ('run', 'scan'):
             _require_readable_denylist(collect_denylist)
+            job_filters = dict(protocol=args.protocol, countries=sorted(countries),
+                               min_anonymity=args.min_anonymity, want=args.want,
+                               count_what=args.count_what)
+            if args.cancel_on_goal:
+                job_filters['cancel_on_goal'] = True
+            job_budgets = dict(deadline_s=args.deadline or None,
+                               max_requests=args.max_requests or None,
+                               max_bytes=args.run_max_bytes or None)
+
+            if args.command == 'run' and scan_workbench is not None:
+                from .cli_resume import CollectionRun
+                collection_run = CollectionRun(scan_workbench, args, profile, job_filters, job_budgets)
         if args.command in ('collect', 'run'):
             # F13: without an explicit `--sources` the collection follows the
             # user's *selection* in the source catalog, not the bundled flat
@@ -10873,12 +10908,18 @@ def main(argv=None):
                 return sources
 
             def collect_inputs(batches=None):
+                options = {}
+                limits = dict(max_items=args.collect_max_items,
+                              max_requests=source_limit(args.collect_max_requests, args.max_requests),
+                              max_bytes=source_limit(args.collect_max_bytes, args.run_max_bytes))
+                if collection_run is not None:
+                    options.update(_completed_feeds=collection_run.completed, on_checkpoint=collection_run.checkpoint)
+                    for key, counter in (('max_requests', 'requests'), ('max_bytes', 'bytes'), ('max_items', 'added')):
+                        limits[key] = collection_run.remaining(counter, limits[key])
                 return collect_to_size(
                     db, args.collection, selected_sources, args.input,
                     want=args.want if args.command == 'collect' else 0,
-                    max_items=args.collect_max_items,
-                    max_requests=source_limit(args.collect_max_requests, args.max_requests),
-                    max_bytes=source_limit(args.collect_max_bytes, args.run_max_bytes),
+                    **limits, **options,
                     timeout=args.source_timeout, on_progress=update_progress, denylist=collect_denylist,
                     quiet=args.json and args.command == 'collect',
                     allow_private_sources=args.allow_private_sources, detect_protocols=args.detect_protocols,
@@ -10902,7 +10943,8 @@ def main(argv=None):
                           flush=True)
 
             if not args.check_as_collected or scan_workbench is None:
-                save_collection(asyncio.run(stoppable(collect_inputs(), args.stop_file)))
+                collected = asyncio.run(stoppable(collect_inputs(), args.stop_file))
+                save_collection(collected)
         if args.command in ('scan', 'run', 'export') and (not args.check_as_collected or scan_workbench is None):
             # Include country metadata just received during this very run.
             country_of = country_resolver(db, geo)
@@ -11025,15 +11067,6 @@ def main(argv=None):
                 last_scan_state = state
                 return state
 
-            job_filters = dict(protocol=args.protocol, countries=sorted(countries),
-                               min_anonymity=args.min_anonymity, want=args.want,
-                               count_what=args.count_what)
-            if args.cancel_on_goal:
-                job_filters['cancel_on_goal'] = True
-            job_budgets = dict(deadline_s=args.deadline or None,
-                               max_requests=args.max_requests or None,
-                               max_bytes=args.run_max_bytes or None)
-
             def open_job(candidates, *, limits=None, **extra):
                 current_job_id[0] = submit_scan_job(
                     scan_workbench, db, 'check', profile=profile, profile_revision=1,
@@ -11064,17 +11097,31 @@ def main(argv=None):
 
             async def check_as_collected():
                 nonlocal country_of
+                from . import jobs
                 from .overlap import CheckBatches
                 batches = CheckBatches(**job_budgets)
+                collection_run.restore_checks(batches)
 
-                async def check_batch(queue, limits):
+                async def check_batch(queue, limits, *, exhausted=None):
                     nonlocal country_of
-                    open_job(queue, limits=limits, check_as_collected=True)
+                    finished = isinstance(queue, jobs.Job) and queue.terminal
+                    current_job_id[0] = collection_run.open(queue, limits)
+                    print(tr(f'Задание: {current_job_id[0]}', f'job: {current_job_id[0]}'), flush=True)
                     country_of = country_resolver(db, geo, job_id=current_job_id[0]
                                                   if country_basis == 'endpoint' else None)
-                    state = await run_scan(batches=batches, limits=limits, recheck=args.recheck,
+
+                    state = await run_scan(batches=batches, limits={} if exhausted else limits, recheck=args.recheck,
                                            recheck_passing=args.recheck_passing, want=args.want,
-                                           cancel_on_goal=args.cancel_on_goal)
+                                           cancel_on_goal=args.cancel_on_goal, include_finished=True,
+                                           on_checkpoint=collection_run.save_checks if any(job_budgets.values()) else None,
+                                           _finished_only=finished or bool(exhausted))
+                    if exhausted and not finished:
+                        count = collection_run.store.unfinished(queue.id)
+                        state.update(state='partial', stop_reason=exhausted, pending=count,
+                                     scope_candidates=state['scope_candidates'] + count)
+                    if finished:
+                        current_job_id[0] = ''
+                        return state
                     if current_job_id[0] in batches.journals:
                         scan_workbench.jobs().pause(current_job_id[0], reason_code='awaiting_target_evidence')
                     else:
@@ -11082,11 +11129,15 @@ def main(argv=None):
                     current_job_id[0] = ''
                     return state
 
-                def take_queue():
-                    return batches.take_queue(db, args.collection, args.protocol)
+                async def produce(active):
+                    if args.check_as_collected:
+                        return await collect_inputs(active)
+                    return collected
 
-                report, summary = await batches.run(collect_inputs, take_queue, check_batch, args.want)
-                save_collection(report)
+                report, summary = await batches.run(produce, collection_run.take_queue, check_batch, args.want)
+                collection_run.finish(summary)
+                if args.check_as_collected:
+                    save_collection(report)
                 country_of = country_resolver(db, geo)
                 update_progress(dict(summary, candidates=summary['scope_candidates'], phase='scanning'))
                 return summary
@@ -11095,8 +11146,9 @@ def main(argv=None):
             while True:
                 # A watch round rechecks only the passing set after the initial sweep.
                 current_job_id[0] = ''
-                if first_pass and args.check_as_collected and scan_workbench is not None:
+                if first_pass and collection_run is not None:
                     last_scan_state = asyncio.run(stoppable(check_as_collected(), args.stop_file))
+                    collection_run = None
                 else:
                     if first_pass:
                         if scan_workbench is not None:
@@ -11146,14 +11198,26 @@ def main(argv=None):
         print(str(exc), file=sys.stderr)
         code = 2
     except (KeyboardInterrupt, asyncio.CancelledError):
-        print(tr('Остановлено. Завершённые проверки сохранены; scan продолжит проход.', 'Stopped. Finished checks are saved; the next scan continues where this one stopped.'), flush=True)
+        if collection_run is not None:
+            print(tr('Остановлено. Для продолжения повторите ту же команду run.',
+                     'Stopped. Repeat the same run command to continue.'), flush=True)
+        else:
+            print(tr('Остановлено. Завершённые проверки сохранены; scan продолжит проход.', 'Stopped. Finished checks are saved; the next scan continues where this one stopped.'), flush=True)
         code = 130
     except Exception as exc:
-        print(tr(f'Ошибка: {type(exc).__name__}: проверьте файлы и параметры.', f'Error: {type(exc).__name__}: check the files and options.'), file=sys.stderr)
+        if collection_run is not None and collection_run.failed_cost is not None:
+            print(tr('E_DATA_WRITE. Не удалось сохранить сбор. Проверьте доступ к базе и повторите команду run.',
+                     'E_DATA_WRITE. Could not save collection progress. Check database access and repeat run.'),
+                  file=sys.stderr)
+        else:
+            print(tr(f'Ошибка: {type(exc).__name__}: проверьте файлы и параметры.', f'Error: {type(exc).__name__}: check the files and options.'), file=sys.stderr)
         code = 2
     finally:
         try:
-            db.commit()
+            if collection_run is None or collection_run.failed_cost is None:
+                db.commit()
+            if collection_run is not None:
+                collection_run.interrupt()
             if code and scan_interrupted and last_scan_state and profile \
                     and db.execute('SELECT 1 FROM profiles WHERE id=?', (profile,)).fetchone():
                 update_progress(dict(phase='exporting_diagnostic'))

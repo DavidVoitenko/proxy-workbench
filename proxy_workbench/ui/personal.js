@@ -24,6 +24,9 @@
     too_long: 'personal.lineTooLong',
   };
   const errors = {
+    provider_format: 'provider.theProviderSentAnIncompleteOr',
+    provider_empty: 'provider.noValidEntriesThePreviousList',
+    provider_limit: 'provider.theListExceedsTheTimeSize',
     interval_active: 'personal.waitForCheck',
     budget_exhausted: 'personal.budgetExceeded',
     profile_limit: 'personal.profileLimit',
@@ -187,7 +190,7 @@
 
   function add(area, status, run, active) {
     const file = input('file'), preview = node('div'), paste = node('textarea', 'mono-textarea');
-    file.accept = '.txt,.list,.csv,.tsv,text/plain,text/csv,text/tab-separated-values';
+    file.accept = '.txt,.list,.csv,.tsv,.json,text/plain,text/csv,text/tab-separated-values,application/json';
     let order;
     paste.rows = 2;
     paste.autocomplete = 'off';
@@ -197,9 +200,9 @@
     paste.addEventListener('input', () => { paste.value = ''; });
     paste.placeholder = uiLabel('personal.pasteHereTheOriginalLinesStay');
     const details = metadata();
-    area.append(hint(warning()), hint(uiLabel('personal.mixedImportHint')), label(uiLabel('personal.pasteAList'), paste),
+    area.append(hint(warning()), hint(uiLabel('personal.mixedImportHint') + ' · JSON (Proxy-Seller, Proxy-Cheap)'), label(uiLabel('personal.pasteAList'), paste),
       label(uiLabel('personal.orChooseATextFile'), file), preview);
-    function inspect(read) {
+    function inspect(read, providerJson = false) {
       if (area.inert) return;
       const selectedOrder = order?.value;
       order = null;
@@ -208,7 +211,8 @@
       ticket = null;
       run(async () => {
         const text = await read();
-        if (active() && text.trim()) return post('preview', selectedOrder ? {text, order:selectedOrder} : {text});
+        if (active() && text.trim()) return post('preview', providerJson ? {text, format:'provider-json'} :
+          selectedOrder ? {text, order:selectedOrder} : {text});
         throw new Error();
       }, showPreview);
     }
@@ -227,10 +231,13 @@
         discard(ticket);
         ticket = null;
         status.textContent = uiLabel(errors.invalid_size);
-      } else inspect(() => chosen.text());
+      } else inspect(() => chosen.text(), /\.json$/i.test(chosen.name));
     });
     function showPreview(plan) {
       ticket = plan.ticket;
+      if (plan.provider) {
+        preview.append(hint(uiLabel('personal.provider') + ' · ' + plan.provider));
+      }
       preview.append(node('div', 'imp-counters',
         counter(uiLabel('personal.valid'), plan.valid), counter(uiLabel('personal.withPassword'), plan.authenticated),
         counter(uiLabel('personal.duplicates'), plan.duplicates), counter(uiLabel('personal.rejected'), plan.rejected)));
@@ -267,6 +274,7 @@
       const save = button(uiLabel('personal.importValidLines'), () => {
         const fields = details.values();
         if (!fields || !storage.value) return;
+        if (!fields.provider && plan.provider) fields.provider = plan.provider;
         run(() => post('import', {ticket:plan.ticket, storage:storage.value, ...fields}), result => {
           ticket = null;
           preview.replaceChildren();
@@ -650,16 +658,28 @@
         const sample = {'{scheme}':'https', '{host}':'proxy.example', '{port}':'8443',
           '{username}':'demo', '{password}':'demo@123', '{country}':'DE', '{note}':'test note'};
         function example(source) {
-          if (source.length > 128) return '';
+          if (typeof source !== 'string' || source.length > 128) return '';
           const parts = source.split(/([ :/@,;|]+)/);
           const fields = parts.filter((_, i) => i % 2 === 0);
           if (!fields.every(key => Object.hasOwn(sample, key)) || new Set(fields).size !== fields.length) return '';
           return parts.map((part, i) => i % 2 ? part : encodeURIComponent(sample[part])).join('');
         }
+        function readPattern(source, json) {
+          if (!json && example(source)) return source;  // Legacy TXT.
+          try {
+            const data = JSON.parse(source);
+            if (data?.version !== 1 || !Object.hasOwn(data, 'version') || !Object.hasOwn(data, 'template') ||
+                Object.keys(data).length !== 2 || !example(data.template)) return '';
+            // V1 needs no escapes. Require literal JSON tokens, including both keys
+            // exactly once (JSON.parse by itself silently discards duplicate keys).
+            const compact = source.replace(/"[^"]*"|[ \t\r\n]+/g, token => token.startsWith('"') ? token : '');
+            return compact === JSON.stringify(data) ? data.template : '';
+          } catch { return ''; }
+        }
         const pattern = input('text'), file = input('file'), preview = node('code');
         pattern.value = '{scheme}://{host}:{port}';
         pattern.spellcheck = false;
-        file.accept = '.txt';
+        file.accept = '.txt,.json';
         preview.setAttribute('aria-live', 'polite');
         const fields = node('div', 'button-row');
         for (const key of Object.keys(sample)) {
@@ -673,16 +693,64 @@
         const saveTemplate = button(uiLabel('personal.templateSave'), () => {
           if (example(pattern.value)) saveText(pattern.value, 'proxy-template.txt');
         });
+        const share = button(uiLabel('personal.templateShare'), () => {
+          if (example(pattern.value)) {
+            saveText(JSON.stringify({version:1, template:pattern.value}), 'proxy-template.json');
+          }
+        });
+
+        // Use the pattern itself as the title. No free text, sample values or
+        // selected rows can enter the library, even when importing a file.
+        const library = node('select'), notice = hint(''), libraryLimit = 32;
+        notice.setAttribute('role', 'status');
+        const showLibrary = button(uiLabel('personal.templateLibrary'), () => updateLibrary());
+        const addPattern = button(uiLabel('personal.templateAdd'), () => updateLibrary('add'));
+        const removePattern = button(uiLabel('personal.templateRemove'), () => updateLibrary('remove'));
+        const picker = label(uiLabel('personal.templateChoose'), library);
+        picker.hidden = true;
+        let saved = [];
+        function updateLibrary(action) {
+          include.checked = false;
+          if (action && !example(pattern.value)) return;
+          const body = action ? {action, template:pattern.value} : {};
+          run(() => post('export-templates', body).catch(error => ({error:error?.code})), result => {
+            const entries = result?.templates;
+            if (result?.version !== 1 || !Array.isArray(entries) || entries.length > libraryLimit ||
+                !entries.every(example) || new Set(entries).size !== entries.length) {
+              notice.textContent = result?.error === 'template_limit'
+                ? uiLabel('personal.templateLibraryFull') : uiLabel('personal.templateStorageError');
+              return;
+            }
+            saved = entries;
+            library.replaceChildren(new Option(uiLabel('personal.templateChoose'), ''),
+              ...saved.map(value => new Option(value, value)));
+            picker.hidden = false;
+            library.disabled = !saved.length;
+            notice.textContent = saved.length === libraryLimit ? uiLabel('personal.templateLibraryFull')
+              : uiLabel('personal.templateLibrary') + ' · ' + saved.length;
+            refresh();
+          });
+        }
+        library.addEventListener('change', () => {
+          pattern.value = saved.includes(library.value) ? library.value : '';
+          refresh();
+        });
         const credentials = hint(uiLabel('personal.templateCredentials'));
-        const builder = node('div', '', label(title, pattern), fields,
-          hint(uiLabel('personal.templateExample')), preview, hint(uiLabel('personal.templateEncoding')),
-          credentials, saveTemplate, label(uiLabel('personal.templateLoad'), file));
+        const builder = node('div', '', showLibrary, notice, picker,
+          label(title, pattern), fields, hint(uiLabel('personal.templateExample')), preview,
+          hint(uiLabel('personal.templateEncoding')), credentials,
+          node('div', 'button-row', addPattern, removePattern, saveTemplate, share),
+          label(uiLabel('personal.templateLoad'), file));
         function refresh() {
           include.checked = false;
           builder.hidden = format.value !== 'template';
           const text = example(pattern.value);
           preview.textContent = text || uiLabel('personal.templateInvalid');
-          saveTemplate.disabled = !text;
+          const exists = saved.includes(pattern.value);
+          library.value = exists ? pattern.value : '';
+          addPattern.disabled = !text || exists || saved.length === libraryLimit;
+          removePattern.disabled = !exists;
+          saveTemplate.disabled = share.disabled = !text;
           credentials.hidden = !text || !/\{(?:username|password)\}/.test(pattern.value);
           include.disabled = !builder.hidden && credentials.hidden;
         }
@@ -702,10 +770,14 @@
           if (!chosen) return;
           pattern.value = '';
           refresh();
-          if (chosen.size > 128) return;
+          if (chosen.size > 1024) {
+            preview.textContent = uiLabel('personal.templateFileError');
+            return;
+          }
           run(() => chosen.text(), source => {
-            if (example(source)) pattern.value = source;
+            pattern.value = readPattern(source, /\.json$/i.test(chosen.name));
             refresh();
+            if (!pattern.value) preview.textContent = uiLabel('personal.templateFileError');
           });
         });
         refresh();

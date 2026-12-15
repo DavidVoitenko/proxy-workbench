@@ -7,6 +7,7 @@
     provider_format: 'provider.theProviderSentAnIncompleteOr',
     provider_limit: 'provider.theListExceedsTheTimeSize',
     provider_rate: 'provider.theProviderRequestedAPauseTry',
+    provider_reduced: 'provider.fewer',
     provider_empty: 'provider.noValidEntriesThePreviousList',
     provider_conflict: 'provider.checkExistingAddressesOrDisconnectThe',
     vault_unavailable: 'provider.unlockThePasswordStore',
@@ -14,8 +15,10 @@
     disconnect_first: 'provider.stopThePrivateGatewayBeforeUpdating',
     preview_expired: 'provider.theListChangedOrThePreview',
   };
-  const errorText = code => Object.hasOwn(errors, code) ? uiLabel(errors[code]) :
-    uiLabel('provider.couldNotUpdateWebshareCheckThe');
+  const names = {webshare:'Webshare', proxycheap:'Proxy-Cheap'};
+  const providerText = (key, source) => uiLabel(key).replace('Webshare', names[source]);
+  const errorText = (code, source) => Object.hasOwn(errors, code) ? uiLabel(errors[code]) :
+    providerText('provider.couldNotUpdateWebshareCheckThe', source);
   function el(tag, text) {
     const n = document.createElement(tag);
     if (text !== undefined) n.textContent = text;
@@ -40,7 +43,7 @@
     return box;
   }
   const post = (name, args) => api('/api/personal/provider-' + name, args, {timeoutMs:120000});
-  let turn = 0, pending, storage = 'session';
+  let turn = 0, pending, storage = 'session', selected = 'webshare';
   function discard() {
     if (pending) post('discard', pending).catch(() => {});
     pending = null;
@@ -48,19 +51,23 @@
   function reset() {
     turn++;
     discard();
-    root.replaceChildren(button(uiLabel('provider.providersWebshare'), () => open()));
+    root.replaceChildren(button(uiLabel('provider.providersWebshare') + ' · Proxy-Cheap', () => open()));
   }
   function open() {
-    const current = ++turn;
+    const current = ++turn, source = selected;
     discard();
     const area = el('div'), status = hint(''), select = el('select');
     select.append(new Option(uiLabel('provider.thisSession'), 'session'),
                   new Option(uiLabel('personal.encryptedFile'), 'file'),
                   new Option(uiLabel('provider.systemPasswordStore'), 'system'));
     select.value = storage;
+    const picker = el('select');
+    for (const [id, name] of Object.entries(names)) picker.append(new Option(name, id));
+    picker.value = source;
+    picker.addEventListener('change', () => { selected = picker.value; open(); });
     const bar = el('div');
     bar.className = 'button-row';
-    bar.append(el('h2', 'Webshare'), label(uiLabel('provider.storage'), select),
+    bar.append(label(uiLabel('personal.provider'), picker), label(uiLabel('provider.storage'), select),
                button(uiLabel('personal.close'), reset));
     status.setAttribute('role', 'status');
     root.replaceChildren(bar, status, area);
@@ -74,19 +81,19 @@
     async function run(action, fields, done) {
       if (current !== turn || area.inert) return;
       const mode = storage;
-      select.disabled = area.inert = true;
+      picker.disabled = select.disabled = area.inert = true;
       status.textContent = uiLabel('provider.loading');
       try {
-        const data = await post(action, {storage:mode, ...fields});
+        const data = await post(action, {storage:mode, source, ...fields});
         if (current !== turn) {
-          if (data.ticket) post('discard', {ticket:data.ticket, storage:mode}).catch(() => {});
+          if (data.ticket) post('discard', {ticket:data.ticket, storage:mode, source}).catch(() => {});
           return;
         }
         status.textContent = '';
         done(data);
       } catch (e) {
-        if (current === turn) status.textContent = errorText(e?.code);
-      } finally { select.disabled = area.inert = false; }
+        if (current === turn) status.textContent = errorText(e?.code, source);
+      } finally { picker.disabled = select.disabled = area.inert = false; }
     }
     function changed(data) {
       pending = null;
@@ -115,15 +122,32 @@
       if (data.connected) {
         area.append(hint((uiLabel('provider.managedEntries') + ' ') + data.count +
           (' ' + uiLabel('provider.lastSuccessfulSync') + ' ') + new Date(data.last_sync * 1000).toLocaleString(lang)));
-        if (data.error) area.append(hint(errorText(data.error)));
+        if (data.error) area.append(hint(errorText(data.error, source)));
         auto.addEventListener('change', () => {
           if (auto.checked && !confirm(guard)) { auto.checked = false; return; }
           const enabled = auto.checked;
           auto.checked = !enabled;
           run('configure', {automatic:enabled, confirm:true}, render);
         });
-        area.append(hint(guard), opt,
-          button(uiLabel('provider.refreshWebshare'), () => run('refresh', {}, changed)),
+        const review = el('div');
+        function refresh() {
+          discard();
+          review.replaceChildren();
+          run('refresh', {}, result => {
+            if (!result.review) return changed(result);
+            pending = {ticket:result.ticket, storage, source};
+            const details = counts(result);
+            review.append(hint(uiLabel('provider.fewer')), hint(details),
+              button(uiLabel('provider.apply'), () => {
+                if (confirm(names[source] + '\n' + details + '\n' + guard)) {
+                  run('apply', {ticket:result.ticket, confirm:true}, changed);
+                }
+              }), button(uiLabel('personal.close'), () => { discard(); review.replaceChildren(); }));
+          });
+        }
+        area.append(hint(guard), opt, review,
+          button(data.error === 'provider_reduced' ? uiLabel('provider.review') :
+            providerText('provider.refreshWebshare', source), refresh),
           button(uiLabel('provider.disconnectAccount'), () => {
             if (confirm(uiLabel('provider.removeTheApiKeyAndKeep'))) run('disconnect', {confirm:true}, changed);
           }));
@@ -135,17 +159,32 @@
       input.maxLength = 1024;
       input.required = true;
       input.spellcheck = false;
-      const title = el('label', uiLabel('provider.webshareApiKey'));
+      const title = el('label', providerText('provider.webshareApiKey', source));
       title.append(input);
-      area.append(hint(uiLabel('provider.readTheDirectProxyListFrom')),
-        title, button(uiLabel('provider.previewList'), () => {
-          if (!input.reportValidity()) return;
-          const key = input.value.trim();
+      const secret = source === 'proxycheap' ? input.cloneNode() : null;
+      area.append(hint(uiLabel(secret ? 'provider.cheapHint' : 'provider.readTheDirectProxyListFrom')), title);
+      if (secret) {
+        const secretLabel = el('label', uiLabel('provider.secret'));
+        secretLabel.append(secret);
+        area.append(secretLabel);
+      }
+      function invalidate() {
+        preview.replaceChildren();
+        discard();
+      }
+      input.addEventListener('input', invalidate);
+      secret?.addEventListener('input', invalidate);
+      area.append(button(uiLabel('provider.previewList'), () => {
+          if (!input.reportValidity() || (secret && !secret.reportValidity())) return;
+          const fields = {key:input.value.trim()};
+          if (secret) {
+            fields.secret = secret.value.trim();
+            secret.value = '';
+          }
           input.value = '';
-          preview.replaceChildren();
-          discard();
-          run('preview', {key}, result => {
-            pending = {ticket:result.ticket, storage};
+          invalidate();
+          run('preview', fields, result => {
+            pending = {ticket:result.ticket, storage, source};
             preview.append(hint(counts(result)), hint(guard), opt,
               button(uiLabel('provider.connectAndImport'), () => {
                 if (auto.checked && !confirm(guard)) return;

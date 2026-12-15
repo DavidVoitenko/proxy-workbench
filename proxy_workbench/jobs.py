@@ -393,6 +393,11 @@ class Job:
     def active(self) -> bool:
         return self.state in ACTIVE_JOB_STATES
 
+    @property
+    def cli_owned(self) -> bool:
+        """Only the CLI can reconstruct the collection cursor and batch budgets."""
+        return 'cli_run' in self.scope.filters
+
     def to_json(self) -> dict:
         return {
             'id': self.id, 'kind': self.kind, 'state': self.state, 'stream': stream_id(self.id),

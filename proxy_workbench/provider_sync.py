@@ -1,4 +1,4 @@
-"""One opt-in Webshare account per storage mode. All SQL runs under the desk lock."""
+"""One opt-in account per provider and storage mode. All SQL runs under the desk lock."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -8,12 +8,24 @@ import secrets
 import threading
 import time
 
-from . import db, personal, providers, secrets as vaults
+from . import db, personal, provider_lists, providers, secrets as vaults
 
 
 SOURCE = 'webshare'
+LABELS = {'webshare': 'Webshare', 'proxycheap': 'Proxy-Cheap'}
 INTERVAL = 3600
 STORES = ('session', 'system', 'file')
+_FETCH_CODES = frozenset({
+    'provider_format', 'provider_key', 'provider_limit', 'provider_empty', 'provider_rate',
+    'provider_unavailable', 'provider_conflict', 'invalid_credentials', 'vault_unavailable',
+    'preview_expired', 'disconnect_first', 'busy', 'unavailable', 'provider_reduced',
+})
+
+
+def _failure(exc):
+    if isinstance(exc, personal.PersonalError) and type(exc.code) is str and exc.code in _FETCH_CODES:
+        return exc.code
+    return 'vault_unavailable' if isinstance(exc, vaults.SecretError) else 'provider_unavailable'
 
 
 def _exists(conn):
@@ -36,8 +48,8 @@ def _setup(conn):
         conn.execute('CREATE TABLE provider_cleanup(ref TEXT PRIMARY KEY)')
 
 
-def _account(conn):
-    return conn.execute('SELECT * FROM provider_account WHERE source=?', (SOURCE,)).fetchone() if _exists(conn) else None
+def _account(conn, source=SOURCE):
+    return conn.execute('SELECT * FROM provider_account WHERE source=?', (source,)).fetchone() if _exists(conn) else None
 
 
 def _stamp(conn):
@@ -82,9 +94,37 @@ class _Plan:
                     removed=len(self.remove) - replaced, skipped=self.skipped)
 
 
-def _plan(store, rows):
+def _link_key(source, identity):
+    # Legacy Webshare keys are SHA-256 hex. Other providers use an explicit
+    # prefix so existing vaults need no rewrite or schema migration.
+    return identity if source == SOURCE else f'{source}:{identity}'
+
+
+def _links(conn, source):
+    links = {}
+    for key, access in conn.execute('SELECT row_key,access_id FROM provider_link'):
+        owner, _, identity = key.rpartition(':')
+        if (owner or SOURCE) == source:
+            links[identity] = access
+    return links
+
+
+def _meter_snapshot(conn, plan):
+    """Keep usage and unresolved reservations when a provider rotates credentials."""
+    replaced = {prior['id'] for _, prior in plan.create if prior}
+    if not replaced:
+        return []
+    saved = []
+    for table, field in (('private_traffic', 'bytes'), ('private_holds', 'ceiling')):
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+            saved.append((table, field, {key: value for key, value in conn.execute(
+                f'SELECT id,{field} FROM {table}') if key in replaced}))
+    return saved
+
+
+def _plan(store, rows, source=SOURCE):
     conn = store.conn
-    by_key = dict(conn.execute('SELECT row_key,access_id FROM provider_link'))
+    by_key = _links(conn, source)
     managed = {access: key for key, access in by_key.items()}
     old, manual = {}, set()
     wanted = {row.entry.endpoint.canonical for row in rows}
@@ -114,7 +154,7 @@ def _plan(store, rows):
             plan.skipped += 1
         elif (prior and row.entry.key == prior[1] and
               hmac.compare_digest(prior[2].encode(), row.entry.password.encode())):
-            plan.keep.append((row.country, row.identity))
+            plan.keep.append((row.country, _link_key(source, row.identity)))
             del old[row.identity]
         else:
             plan.create.append((row, prior[0] if prior else None))
@@ -124,10 +164,9 @@ def _plan(store, rows):
     return plan
 
 
-def _apply(store, plan, *, token=None, automatic=False):
+def _apply(store, plan, *, stamp, token=None, automatic=False, credential=None, source=SOURCE):
     """Stage fresh references before replacing any old identity. No in-place rotation."""
     conn, vault = store.conn, store.vault
-    _cleanup(store)
     refs = [vaults.new_reference() for _ in plan.create]
     if token is not None:
         key = vaults.new_reference()
@@ -136,20 +175,32 @@ def _apply(store, plan, *, token=None, automatic=False):
     # entries. On rollback/crash the next operation can collect orphaned refs.
     with conn:
         conn.execute('BEGIN IMMEDIATE')
+        if _stamp(conn) != stamp:
+            raise personal.PersonalError('preview_expired')
         conn.executemany('INSERT INTO provider_cleanup VALUES(?)', ((ref,) for ref in refs))
+        staged_stamp = _stamp(conn)
     pending = vaults.AccessStore(conn, vault, commit=False, ref_factory=iter(refs).__next__)
     now = time.time()
     try:
         with conn:
             conn.execute('BEGIN IMMEDIATE')
+            # A second writer could have committed after the durable intent.
+            # The keychain can also change without touching SQLite at all.
+            if _stamp(conn) != staged_stamp:
+                raise personal.PersonalError('preview_expired')
+            if credential is not None:
+                account = _account(conn, source)
+                if not account or vault.get(account['ref']) != credential:
+                    raise personal.PersonalError('provider_conflict')
             if token is not None:
-                vault.stage(key, vaults.SecretPayload(SOURCE, token, vaults.make_verifier(token)))
+                vault.stage(key, vaults.SecretPayload(source, token, vaults.make_verifier(token)))
                 vault.mark_ready(key)
                 conn.execute('INSERT INTO provider_account(source,ref,automatic,last_sync,next_sync) VALUES(?,?,?,?,?)',
-                             (SOURCE, key, automatic, now, now + INTERVAL))
+                             (source, key, automatic, now, now + INTERVAL))
             else:
                 conn.execute("UPDATE provider_account SET last_sync=?, next_sync=?, failure='' WHERE source=?",
-                             (now, now + INTERVAL, SOURCE))
+                             (now, now + INTERVAL, source))
+            meters = _meter_snapshot(conn, plan)
             for access, ref in plan.remove:
                 conn.execute('INSERT INTO provider_cleanup VALUES(?)', (ref,))
                 conn.execute('DELETE FROM personal WHERE id=?', (access,))
@@ -161,10 +212,15 @@ def _apply(store, plan, *, token=None, automatic=False):
                 access = pending.create(endpoint_id, item.endpoint.scheme, username=item.username,
                                         password=item.password)
                 metadata = ((prior['provider'], prior['note'], prior['expires'], prior['limit_mb'])
-                            if prior else ('Webshare', '', '', 0))
+                            if prior else (LABELS[source], '', '', 0))
                 conn.execute('INSERT INTO personal(id,revision,provider,note,expires,limit_mb) VALUES(?,?,?,?,?,?)',
                              (access.id, access.access_revision, *metadata))
-                conn.execute('INSERT INTO provider_link VALUES(?,?,?)', (record.identity, access.id, record.country))
+                if prior:
+                    for table, field, amounts in meters:
+                        if prior['id'] in amounts:
+                            conn.execute(f'INSERT INTO {table}(id,{field}) VALUES(?,?)',
+                                         (access.id, amounts[prior['id']]))
+                conn.execute('INSERT INTO provider_link VALUES(?,?,?)', (_link_key(source, record.identity), access.id, record.country))
             pending.finish_pending()
             conn.executemany('DELETE FROM provider_cleanup WHERE ref=?', ((ref,) for ref in refs))
             conn.execute('DELETE FROM endpoints WHERE NOT EXISTS (SELECT 1 FROM accesses WHERE endpoint_id=endpoints.id)')
@@ -177,9 +233,11 @@ class _Preview:
     ticket: str
     deadline: float
     storage: str
-    token: str
+    source: str
+    token: str | None
     stamp: tuple
     plan: _Plan
+    credential: vaults.SecretPayload | None = None
 
 class Sync:
     def __init__(self, desk, *, transport=None):
@@ -219,23 +277,24 @@ class Sync:
             return
         due = []
         for storage, conn in self.desk._db.items():
-            account = _account(conn)
-            if account and account['automatic']:
-                due.append((account['next_sync'], storage))
+            for source in LABELS:
+                account = _account(conn, source)
+                if account and account['automatic']:
+                    due.append((account['next_sync'], storage, source))
         if due:
-            at, storage = min(due)
+            at, storage, source = min(due)
             delay = min(INTERVAL, max(2, at - time.time()))
-            self.timer = threading.Timer(delay, self._tick, args=(storage,))
+            self.timer = threading.Timer(delay, self._tick, args=(storage, source))
             self.timer.daemon = True
             self.timer.start()
 
-    def _tick(self, storage):
+    def _tick(self, storage, source=SOURCE):
         with self.desk.lock:
             if self.desk.closed or threading.current_thread() is not self.timer:
                 return
             self.timer = None
         try:
-            self._fetch(storage, None, scheduled=True)
+            self._fetch(storage, None, scheduled=True, source=source)
         except Exception:
             # No exception from the HTTP stack or vault may reach stderr.
             pass
@@ -244,10 +303,10 @@ class Sync:
                 if not self.desk.closed and not self.timer:
                     self._schedule()
 
-    def _status(self, storage):
+    def _status(self, storage, source=SOURCE):
         conn = self.desk._db.get(storage)
-        account = _account(conn)
-        status = dict(storage=storage, connected=bool(account), busy=self.busy,
+        account = _account(conn, source)
+        status = dict(storage=storage, source=source, connected=bool(account), busy=self.busy,
                       file_unlocked=self.desk._file is not None,
                       system_available=self.desk._vault('system') is not None, pending_cleanup=0)
         if _exists(conn):
@@ -255,7 +314,8 @@ class Sync:
         if account:
             status.update(automatic=bool(account['automatic']), last_sync=account['last_sync'],
                           next_sync=account['next_sync'] if account['automatic'] else None,
-                          error=account['failure'], count=conn.execute('SELECT COUNT(*) FROM provider_link').fetchone()[0])
+                          error=account['failure'] if account['failure'] in _FETCH_CODES else '',
+                          count=len(_links(conn, source)))
         return status
 
     def _ready(self, plan):
@@ -264,17 +324,17 @@ class Sync:
         if self.desk.listener and any(k == self.desk.listener.access_id for k, _ in plan.remove):
             raise personal.PersonalError('disconnect_first')
 
-    def _fetch(self, storage, key, *, scheduled=False):
+    def _fetch(self, storage, key, *, scheduled=False, source=SOURCE):
         with self.desk.lock:
             if self.desk.closed:
                 raise personal.PersonalError('unavailable')
             conn = self.desk._db.get(storage)
-            account = _account(conn)
+            account = _account(conn, source)
             if scheduled and (not account or not account['automatic'] or account['next_sync'] > time.time()):
                 return
             if self.busy or self.desk.running:
                 if scheduled:
-                    conn.execute('UPDATE provider_account SET next_sync=?', (time.time() + 60,))
+                    conn.execute('UPDATE provider_account SET next_sync=? WHERE source=?', (time.time() + 60, source))
                 raise personal.PersonalError('busy')
             if bool(account) != (key is None):
                 raise personal.PersonalError('provider_conflict')
@@ -291,32 +351,49 @@ class Sync:
                 _cleanup(store)
                 if account:
                     payload = store.vault.get(account['ref'])
-                    if payload.username != SOURCE:
+                    if payload.username != source or not payload.matches(payload.password):
                         raise personal.PersonalError('provider_conflict')
                     key = payload.password
-                else:
-                    self._forget()
                 stamp = _stamp(conn)
             # Do not keep the GUI lock while waiting for an external service.
-            rows = providers.ADAPTERS[SOURCE](key, transport=self.transport)
+            adapter = providers.ADAPTERS[source]
+            options = {'transport': self.transport}
+            if adapter in (providers.webshare, provider_lists.proxycheap):
+                options['cancelled'] = lambda: self.desk.closed
+            rows = adapter(key, **options)
             with self.desk.lock:
                 if self.desk.closed or _stamp(conn) != stamp:
                     raise personal.PersonalError('preview_expired')
-                plan = _plan(store, rows)
+                plan = _plan(store, rows, source)
                 self._ready(plan)
-                if account:
-                    _apply(store, plan)
-                    return dict(self._status(storage), busy=False, **plan.summary())
+                # Reject stale previews too, before displaying proposed
+                # changes. The in-transaction check in _apply is still needed.
+                if _stamp(conn) != stamp:
+                    raise personal.PersonalError('preview_expired')
+                if account and store.vault.get(account['ref']) != payload:
+                    raise personal.PersonalError('provider_conflict')
+                # The Proxy-Cheap list has no declared count. Even well-formed
+                # JSON can be a partial list. A reduction in either provider
+                # also needs confirmation, including on an automatic refresh.
+                summary = plan.summary()
+                review = account and (summary['removed'] > summary['added'] or
+                                      source == 'proxycheap' and summary['removed'] > 0)
+                if review and scheduled:
+                    raise personal.PersonalError('provider_reduced')
+                if account and not review:
+                    _apply(store, plan, stamp=stamp, credential=payload, source=source)
+                    return dict(self._status(storage, source), busy=False, **plan.summary())
+                self._forget()
                 ticket = secrets.token_urlsafe(32)
                 ttl = personal.PREVIEW_SECONDS
-                self.preview = _Preview(ticket, time.monotonic() + ttl, storage, key, stamp, plan)
+                self.preview = _Preview(ticket, time.monotonic() + ttl, storage, source,
+                                        None if account else key, stamp, plan, payload if account else None)
                 self.expiry = threading.Timer(ttl, self._expire, args=(ticket,))
                 self.expiry.daemon = True
                 self.expiry.start()
-                return dict(ticket=ticket, **plan.summary())
+                return dict(ticket=ticket, review=bool(review), **summary)
         except Exception as exc:
-            code = exc.code if isinstance(exc, personal.PersonalError) else (
-                'vault_unavailable' if isinstance(exc, vaults.SecretError) else 'provider_unavailable')
+            code = _failure(exc)
             with self.desk.lock:
                 if account and not self.desk.closed:
                     conn.execute('UPDATE provider_account SET failure=?,next_sync=? WHERE ref=?',
@@ -330,63 +407,95 @@ class Sync:
                 self._schedule()
 
     def handle(self, action, body):
+        source = body.get('source', SOURCE)
+        if not isinstance(source, str) or source not in LABELS:
+            raise personal.PersonalError('invalid_request')
         storage = body.get('storage')
         if storage not in STORES:
             raise personal.PersonalError('select_storage')
         if action == 'provider-preview':
+            # A replacement preview invalidates the first approval even if
+            # the new key is malformed or its request never succeeds.
+            with self.desk.lock:
+                self._forget()
             if not isinstance(body.get('key'), str):
                 raise personal.PersonalError('provider_key')
-            return self._fetch(storage, body['key'])
+            key = body['key']
+            if source == 'proxycheap':
+                key = provider_lists.credentials(key, body.get('secret'))
+            elif 'secret' in body:
+                raise personal.PersonalError('invalid_request')
+            return self._fetch(storage, key, source=source)
+        if 'key' in body or 'secret' in body:
+            # Confirmation consumes exactly the key bound to its ticket.
+            if action in ('provider-connect', 'provider-apply'):
+                with self.desk.lock:
+                    self._expire(body.get('ticket'))
+            raise personal.PersonalError('invalid_request')
         if action == 'provider-refresh':
-            return self._fetch(storage, None)
+            return self._fetch(storage, None, source=source)
         with self.desk.lock:
             if self.desk.closed:
                 raise personal.PersonalError('unavailable')
             if action == 'provider-status':
-                return self._status(storage)
+                return self._status(storage, source)
             if action == 'provider-discard':
-                self._expire(body.get('ticket'))
+                if self.preview and self.preview.storage == storage and self.preview.source == source:
+                    self._expire(body.get('ticket'))
                 return {}
             if self.busy or self.desk.running:
                 raise personal.PersonalError('busy')
             automatic = body.get('automatic', False)
             if type(automatic) is not bool or body.get('confirm') is not True:
                 raise personal.PersonalError('confirmation_required')
-            if action == 'provider-connect':
+            if action in ('provider-connect', 'provider-apply'):
                 pending, ticket = self.preview, body.get('ticket')
-                if (not pending or storage != pending.storage or not isinstance(ticket, str)
+                updating = action == 'provider-apply'
+                if (not pending or storage != pending.storage or pending.source != source
+                        or updating != (pending.credential is not None)
+                        or not isinstance(ticket, str)
                         or not ticket.isascii() or not hmac.compare_digest(ticket, pending.ticket)):
                     raise personal.PersonalError('preview_expired')
                 self._forget()
                 store = self.desk._store(storage)
                 if (time.monotonic() >= pending.deadline or _stamp(store.conn) != pending.stamp
-                        or _account(store.conn)):
+                        or bool(_account(store.conn, source)) != updating):
                     raise personal.PersonalError('preview_expired')
                 self._ready(pending.plan)
-                _apply(store, pending.plan, token=pending.token, automatic=automatic)
-                self.desk._save_file()
+                try:
+                    _apply(store, pending.plan, stamp=pending.stamp, token=pending.token, automatic=automatic,
+                           source=source, credential=pending.credential)
+                except Exception as exc:
+                    raise personal.PersonalError(_failure(exc)) from None
+                if storage == 'file':
+                    self.desk._save_file()
                 self._schedule()
-                return dict(self._status(storage), **pending.plan.summary())
+                return dict(self._status(storage, source), **pending.plan.summary())
             conn = self.desk._db.get(storage)
-            account = _account(conn)
+            account = _account(conn, source)
             if action == 'provider-cleanup' and _exists(conn):
                 _cleanup(self.desk._store(storage))
-                self.desk._save_file()
-                return self._status(storage)
+                if storage == 'file':
+                    self.desk._save_file()
+                return self._status(storage, source)
             if not account:
                 raise personal.PersonalError('provider_conflict')
             if action == 'provider-disconnect':
                 with conn:
                     conn.execute('BEGIN IMMEDIATE')
+                    if _account(conn, source) != account:
+                        raise personal.PersonalError('provider_conflict')
                     conn.execute('INSERT INTO provider_cleanup VALUES(?)', (account['ref'],))
-                    conn.execute('DELETE FROM provider_link')
-                    conn.execute('DELETE FROM provider_account')
+                    conn.executemany('DELETE FROM provider_link WHERE access_id=?',
+                                     ((access,) for access in _links(conn, source).values()))
+                    conn.execute('DELETE FROM provider_account WHERE source=?', (source,))
                 if self.desk._vault(storage):
                     _cleanup(self.desk._store(storage))
             elif action == 'provider-configure':
-                conn.execute('UPDATE provider_account SET automatic=?', (automatic,))
+                conn.execute('UPDATE provider_account SET automatic=? WHERE source=?', (automatic, source))
             else:
                 raise personal.PersonalError('invalid_request')
-            self.desk._save_file()
+            if storage == 'file':
+                self.desk._save_file()
             self._schedule()
-            return self._status(storage)
+            return self._status(storage, source)

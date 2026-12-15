@@ -410,7 +410,10 @@ class Exports:
     def _view(self):
         """Check the publication on every call, and the clock on every cache hit."""
         with self.lock:
-            manifest = proxytool_export_manifest(self.directory)
+            # A pinned reader verifies its own status.json manifest below.
+            # A different generation's pointer is not part of that snapshot:
+            # including it here forced a full reload on every publication.
+            manifest = None if self.generation else proxytool_export_manifest(self.directory)
             generation = self.generation or (manifest or {}).get('generation')
             if generation:
                 key = (generation, _manifest_digest(manifest), _read_stamp(self.directory, generation))
@@ -2308,7 +2311,7 @@ class WorkbenchService(apiv1.Service):
 
     # -- jobs ---------------------------------------------------------------
 
-    def _job_store_of(self, workbench, call):
+    def _job_store_of(self, workbench, call, *, background=False):
         """Apply the same collection boundary to job control as to job reads."""
         from . import jobs as jobs_module
         store = jobs_module.JobStore(workbench.conn)
@@ -2320,6 +2323,10 @@ class WorkbenchService(apiv1.Service):
                 job = None
             if job is None or job.collection_id not in allowed:
                 raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
+        if background and store.job(call.params.get('id')).cli_owned:
+            raise apiv1.ApiError('E_CONFLICT_REVISION', status=409,
+                                 action=tr('Для продолжения повторите исходную команду run в терминале.',
+                                           'To resume, repeat the original run command in the terminal.'))
         return store
 
     def _op_jobs_pause(self, call):
@@ -2329,7 +2336,8 @@ class WorkbenchService(apiv1.Service):
 
     def _op_jobs_resume(self, call):
         return self._with_workbench(lambda workbench: self._queued_job_dict(
-            self._job_store_of(workbench, call).resume(call.params.get('id'), idempotency_key=call.idempotency_key)))
+            self._job_store_of(workbench, call, background=True).resume(
+                call.params.get('id'), idempotency_key=call.idempotency_key)))
 
     def _queued_job_dict(self, job):
         from . import jobrunner
@@ -2345,7 +2353,7 @@ class WorkbenchService(apiv1.Service):
     def _op_jobs_retry(self, call):
         """Create a new queue from the original job's remaining eligible items."""
         def action(workbench):
-            store = self._job_store_of(workbench, call)
+            store = self._job_store_of(workbench, call, background=True)
             job_id = str(call.params.get('id'))
             retried, excluded = store.retry_in_collection(job_id, idempotency_key=call.idempotency_key)
             if retried is None:

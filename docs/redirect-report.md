@@ -87,3 +87,76 @@ The report contains only status codes, categories, counters, your region labels 
 - HAR `1.2` (and `1.1`) only; up to 200,000 entries per file.
 - Redirects served from the browser cache appear only if the browser wrote them to the HAR file.
 - If the same URL is requested again, each redirect is linked to the first unused later request, so a reloaded page forms a second chain.
+
+## Comparing regions
+
+`proxy_workbench.redirect_compare` compares redirect chains of **your own site** across **2–12 saved HAR files**, one per region, that you recorded beforehand (see [regional-qa.md](regional-qa.md)). It uses the same chain rules as above and works on the same terms: it only reads local files, never sends, repeats or replays a request and never intercepts anything.
+
+```sh
+python -m proxy_workbench.redirect_compare --domain example.test \
+    --region de exports/de.har --region fr exports/fr.har --region pl exports/pl.har \
+    --output reports/compare.json
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--domain HOST` | Required, as for `redirect_report`. |
+| `--region LABEL HAR` | A saved HAR file and your label for its region. Required 2–12 times. Labels follow the rules above and must differ (also by letter case). |
+| `--baseline LABEL` | Region the others are compared with. Default: the first `--region`. |
+| `--max-steps N`, `--max-bytes N` | As for `redirect_report`. |
+| `--max-total-bytes N` | Largest size of all files together, default 256 MiB, at most 1 GiB. |
+| `--show-hosts` | Also name final hosts that are inside `--domain` (host name only). Off by default. |
+| `--format json\|text` | JSON report (default) or one line per start. |
+| `--output FILE` | Write the report to a new local file with owner-only permissions (`0600`). An existing file is never overwritten. |
+
+Input errors (exit `2`, no report): fewer than 2 or more than 12 regions, a repeated label, the same file for two regions, two files with identical recorded entries (the same export saved twice), files over the size limits and every error of `redirect_report`. Messages name the region (`region 2 (fr): ...`), never file contents or paths.
+
+Exit codes: `0` — every start behaves the same in all regions and no chain is broken; `1` — report written with differences, gaps, ambiguous starts or broken chains; `2` — input error.
+
+### How starts are matched
+
+A chain start is the first request of a redirect chain (see above). Starts are matched across regions only when the **request method and the normalized start URL** are equal: scheme, host, port, path and query must match exactly; host case, the default port and the `#fragment` are ignored. So `/a?x=1` and `/a?x=2`, `POST /form` and `GET /form`, `http://` and `https://`, `/a` and `/a/` are always different starts. Query parameters in another order are different starts too. The URL is kept only in memory; the report numbers starts `s1`, `s2`... in the order of first appearance (regions in your order).
+
+- If a start redirects in one region but the same request was answered directly in another region, the other region gets a zero-step result (`"signature": "200"`).
+- If a region has no such request, the region is `not_recorded` and the start is `incomplete` (or `different`, if the recorded regions differ).
+- If a region recorded the start several times with **different** results, the region is `ambiguous`, every variant is listed and the start is not compared at all (`"result": "ambiguous"`, empty `differences` and `step_diff`). Record that region again, for example with a clean browser profile. Repeats with the same result are fine and counted in `occurrences`.
+
+### Compare report
+
+```json
+{
+  "schema": 1, "kind": "redirect_compare", "max_steps": 10, "allowed_domains": 1,
+  "baseline": "de", "host_names_shown": false,
+  "totals": {"regions": 2, "starts": 1, "same": 0, "different": 1, "incomplete": 0, "ambiguous": 0,
+             "final_host_changes": 1, "break_changes": 1, "starts_with_breaks": 1},
+  "regions": {"de": {"entries": 3, "in_scope": 3, "out_of_scope": 0, "not_http": 0, "malformed": 0,
+                     "chains": 1, "broken_chains": 0}},
+  "starts": [{
+    "id": "s1", "method": "GET", "result": "different", "reference": "de",
+    "regions": {
+      "de": {"status": "observed", "occurrences": 1, "steps": 1, "signature": "302>200", "outcome": "final",
+             "final_status": 200, "issues": [], "hops": [{"status": 302, "location": "relative",
+             "host": "same", "scheme": "same"}], "final_host": {"id": "h1", "relation": "start_host"},
+             "final_resource": "t1", "break": null},
+      "fr": {"status": "observed", "occurrences": 1, "steps": 1, "signature": "301>no_response",
+             "outcome": "no_response", "final_status": null, "issues": [], "hops": [...],
+             "final_host": null, "final_resource": null, "break": "no_response"}},
+    "differences": {"fr": {"fields": ["hop_status", "hop_route", "outcome", "final_status", "final_host",
+                                      "final_resource"], "first_different_step": 1}},
+    "not_recorded_in": [], "ambiguous_in": [],
+    "step_diff": [{"step": 1, "regions": {"de": 302, "fr": 301}, "same": false},
+                  {"step": "final", "regions": {"de": 200, "fr": "no_response"}, "same": false}]}]
+}
+```
+
+- `totals` — starts per `result`; `final_host_changes` — starts whose final host differs from the reference in some region; `break_changes` — starts whose outcome differs and at least one region is broken; `starts_with_breaks` — starts broken in at least one region.
+- `result` — `same`, `different`, `incomplete` (no differences, but some regions lack the start) or `ambiguous`.
+- `reference` — the region the others are compared with: the baseline, or the first recorded region if the baseline lacks this start.
+- `differences.<region>.fields` — any of `steps`, `hop_status` (redirect status codes), `hop_route` (location kind, host or scheme change of a hop), `outcome` (including break reasons such as `loop` or `no_response`), `final_status`, `final_host`, `final_resource` (the final page differs, even with equal status codes), `issues`. `first_different_step` is the first differing hop, `steps + 1` when only the ending differs, or `null` when hops and ending match.
+- `break` — the outcome when the chain is broken (one of the problem outcomes above), otherwise `null`.
+- `final_host` — `hN` alias of the host that answered last (for `left_domain`, of the outside target) and its `relation`: `start_host`, `allowed_other` or `outside`. With `--show-hosts` it also has `name` for hosts inside `--domain`; outside hosts are never named. `null` for broken chains.
+- `final_resource` — `tN` alias of the final URL. Equal aliases mean the same final page; the URL itself is never written.
+- `step_diff` — redirect status per step and region (`null` when the region has fewer steps), plus a `final` row with the final status or outcome.
+- Aliases `sN`, `hN` and `tN` are assigned per report and mean nothing in another report.
+
+The compare report contains **no** URL, path, query, header, cookie, body, IP address, timing or file name. Host names appear only with `--show-hosts`, and only for your allowed domains.

@@ -52,8 +52,8 @@ def _pointer(root):
     return pointer
 
 
-def _event(root, pointer):
-    """Read only fixed fields of a committed generation. Never read legacy root files."""
+def _status(root, pointer):
+    """Return the generation folder and its status, which must match the pointer."""
     folder = root / 'generations' / pointer['generation']
     if folder.is_symlink():
         raise ValueError
@@ -63,18 +63,11 @@ def _event(root, pointer):
             or any(status.get(k) != pointer.get(k) for k in
                    ('generation', 'kind', 'state', 'published_at', 'schema_version', 'manifest'))):
         raise ValueError
-    reason = status.get('stop_reason')
-    if (status['state'] not in ('complete', 'partial', 'empty') or reason not in _FINISHED
-            or status.get('selection_requested') != 0):
-        return None
-    counts = {name: status.get(name) for name in ('checked', 'passed', 'exported', 'scope_candidates')}
-    at = status['published_at']
-    if (type(at) not in (int, float) or not 0 < at < 8.64e12
-            or any(type(v) is not int or not 0 <= v < 2**53 for v in counts.values())):
-        raise ValueError
-    if reason != 'want_reached' and counts['checked'] < counts['scope_candidates']:
-        return None
+    return folder, status
 
+
+def _verify_files(folder, status):
+    """Check every manifest file's type, size and checksum. Raise ValueError on a mismatch."""
     # Hash in bounded blocks, only once per new publication. A malformed
     # manifest must not turn a filename into an arbitrary path to read.
     manifest = status['manifest']
@@ -90,6 +83,23 @@ def _event(root, pointer):
         with path.open('rb') as handle:
             if hashlib.file_digest(handle, 'sha256').hexdigest() != entry.get('sha256'):
                 raise ValueError
+
+
+def _event(root, pointer):
+    """Read only fixed fields of a committed generation. Never read legacy root files."""
+    folder, status = _status(root, pointer)
+    reason = status.get('stop_reason')
+    if (status['state'] not in ('complete', 'partial', 'empty') or reason not in _FINISHED
+            or status.get('selection_requested') != 0):
+        return None
+    counts = {name: status.get(name) for name in ('checked', 'passed', 'exported', 'scope_candidates')}
+    at = status['published_at']
+    if (type(at) not in (int, float) or not 0 < at < 8.64e12
+            or any(type(v) is not int or not 0 <= v < 2**53 for v in counts.values())):
+        raise ValueError
+    if reason != 'want_reached' and counts['checked'] < counts['scope_candidates']:
+        return None
+    _verify_files(folder, status)
     return dict(published_at=at, **counts)
 
 

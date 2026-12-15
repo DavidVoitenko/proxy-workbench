@@ -80,7 +80,12 @@ def _event(at, origin, task, status, latency, country, traffic, family=None):
     if (not _number(at) or not isinstance(origin, str) or not isinstance(task, str)
             or ((origin or task) and (not _ORIGIN.fullmatch(origin) or not re.fullmatch('[a-f0-9]{24}', task)))):
         raise ValueError('invalid_history')
-    return _Event(at, origin, task, status if isinstance(status, str) and status in STATUSES else 'unknown',
+    status = status if isinstance(status, str) and status in STATUSES else 'unknown'
+    # A failed or truncated response cannot establish an exit country or IP
+    # family. Apply this to previously stored observations as well as new ones.
+    if status != 'passed' or not origin.startswith('https://'):
+        country = family = None
+    return _Event(at, origin, task, status,
                   latency if _number(latency) else None,
                   country.upper() if isinstance(country, str) and re.fullmatch('[a-zA-Z]{2}', country) else None,
                   traffic if type(traffic) is int and 0 <= traffic <= 2**40 else 0,
@@ -262,7 +267,7 @@ def summary(conn, now=None):
                            success_7d=week_data['success_rate'], avg_latency_ms=week_data['avg_latency_ms'],
                            traffic_bytes_7d=week.traffic, recent_checks=len(recent), recent_passed=sum(recent),
                            score=score, failure_streak=streak, quarantined=streak >= 3,
-                           exit_family=details[0].get("exit_family") if details else None,
+                           exit_family=events[-1].family if events and events[-1].at >= now - WEEK else None,
                            truncated=trimmed_at is not None, trimmed_at=trimmed_at,
                            stable=(len(recent) >= 5 and score >= 80 and streak == 0 and day.passed > 0),
                            sites=details)

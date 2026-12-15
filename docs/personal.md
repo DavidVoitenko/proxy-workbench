@@ -43,10 +43,12 @@ The file contains the private index, notes, credentials and any linked provider 
 
 ## Import a provider list
 
-1. Open **Sources → Providers · Webshare**. Choose storage, enter your API key and select **Preview list**. The first adapter supports [direct lists on the default Webshare plan](https://apidocs.webshare.io/proxy-list/list). It skips entries reported as invalid. Up to 1,000 records can be read across pages. No live proxy check runs during import.
-2. Review the counts and select **Connect and import** within two minutes. An overlapping manual login stays under manual control. The provider-reported endpoint country is separate from the measured exit country.
-3. Use **Refresh Webshare** or enable hourly refresh explicitly. A complete sync can remove missing provider rows. A replacement keeps the note and limits for the same provider ID, clears the previous result and requires a new check. An incomplete list, no valid rows, an authentication error or a failed page leaves the previous list in place. A rate limit pauses updates for an hour. If a replacement affects the current gateway, stop the gateway before retrying.
-4. **Disconnect account** removes the API key and keeps the remaining rows as manual entries. If deletion is pending, unlock the OS vault and retry cleanup. One account can be linked per storage mode. Encrypted entries only sync while the file is open.
+1. Open **Sources → Providers**. Select Webshare or Proxy-Cheap and choose where to store the account. Enter the API key. Proxy-Cheap also requires the API secret. **Preview list** retrieves the list without checking individual proxies.
+2. Review the counts and select **Connect and import** within two minutes. Existing logins from other providers and manual entries are protected.
+3. Refresh manually or enable hourly sync. Each provider has its own setting. A reduction in list size needs manual approval. The previous list stays available on a provider failure. Stop the private gateway before replacing its login.
+4. **Disconnect account** removes the selected provider credential and keeps the remaining rows as manual entries. If deletion is pending, unlock the OS vault and retry cleanup. Encrypted entries only sync while the file is open.
+
+See [provider support and replacement rules](provider-adapters.md), [importing saved Proxy-Seller JSON](personal-import.md) and [comparing equal sample sizes](provider-report.md).
 
 ## Use or remove an account
 

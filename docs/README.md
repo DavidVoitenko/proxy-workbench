@@ -7,7 +7,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Task | Guide |
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
-| Import your own proxies and connect Webshare | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Import your own proxies and connect Webshare or Proxy-Cheap | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
 | Protect credentials and backups | [Storage and recovery](storage.md) · [Provider adapters](provider-adapters.md) |
 | Connect an application | [Python clients](clients.md) · [Gateway traffic and metrics](gateway-stats.md) |
 | Run a scheduled or on-demand check | [Command line](guide.md#-command-line) · [API examples](api.md) · [OpenAPI](../proxy_workbench/openapi.json) |
@@ -23,14 +23,18 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | --- | --- |
 | Review the development lists | [53 требования и 11 идей](roadmap.ru.md) · [34 дополнительных предложения](roadmap-2.ru.md) |
 | Check your own accounts | [Import](personal-import.md) · [History](personal-history.md) · [Schedules](personal-schedule.md) · [Export templates](export-templates.md) |
-| Compare providers | [Report](provider-comparison.md) · [Network overlap](network-overlap.md) · [Local network types](network-facts.md) |
+| Compare providers | [Equal samples](provider-report.md) · [Report](provider-comparison.md) · [Network overlap](network-overlap.md) · [Local network types](network-facts.md) |
 | Connect a client to a group | [Group ports](group-ports.md) · [Destination rules](route-policy.md) · [Traffic limits](traffic-budget.md) · [Launch one program](launch-local.md) |
 | Recover after a restart | [Installation check](doctor.md) · [Gateway recovery](gateway-recovery.md) · [Windows and Linux tray](platform-tray.md) · [Eco mode](eco.md) |
 | Diagnose a check | [Response integrity](integrity.md) · [Speed deadlines](speed-test.md) · [Error messages](error-messages.md) |
 | Test your own service | [Regional QA](regional-qa.md) · [Saved HAR reports](redirect-report.md) · [Network lab](network-lab.md) |
-| Integrate a local tool | [Read-only MCP](mcp-status.md) · [Export events](export-events.md) · [System proxy preview](system-proxy.md) |
+| Integrate a local tool | [Read-only MCP](mcp-status.md) · [Export events](export-events.md) · [n8n](n8n.md) · [Pool alerts](pool-alerts.md) · [System proxy preview](system-proxy.md) |
 | Move lists and settings | [Scrapoxy migration](migration-from-scrapoxy.md) · [Settings transfer](settings-transfer.md) · [Source format](source-bundle.md) · [Suggest a source](source-proposal.md) |
 | Check distribution files | [Download warnings](download-warnings.md) · [Update preflight](update-preflight.md) · [Package managers](package-managers.md) |
+
+## Recover and measure
+
+[Resume the CLI](resume-collection.md) · [Resume an API job](api-checkpoints.md) · [Read API load test](api-soak.md)
 
 ## Find a problem
 

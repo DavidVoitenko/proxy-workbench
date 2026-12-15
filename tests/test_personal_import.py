@@ -124,6 +124,84 @@ class PersonalImportTest(unittest.TestCase):
             with self.assertRaisesRegex(personal.PersonalError, '^' + reason + '$'):
                 personal.parse_list(text)
 
+    def test_provider_message_ticket_import_and_credentials_are_private(self):
+        text = '\r\n'.join([
+            'Dear customer,', 'https://portal.example/renew?token=link-marker',
+            'Host\tedge.example', 'Port\t8100', 'Protocol\tsocks5h',
+            f'Proxy user\t{LOGIN}', f'Proxy password\t{PASSWORD}',
+            'Change IP: https://portal.example:443/action?token=link-marker',
+            'Proxy:https://secure.example:8443', f'Логин:{LOGIN}', f'Пароль:{PASSWORD}',
+            'API_KEY:12345', 'Thank you for using our service.',
+        ])
+        preview = self.desk.handle('preview', {'text': text})
+        self.assertEqual((preview['valid'], preview['authenticated'], preview['rejected']), (2, 2, 0))
+        for marker in ('edge.example', 'secure.example', 'link-marker', LOGIN, PASSWORD):
+            self.assertNotIn(marker, json.dumps(preview))
+        with self.assertRaisesRegex(personal.PersonalError, '^preview_expired$'):
+            self.desk.handle('import', {'ticket': 'wrong-ticket', 'storage': 'session'})
+        request = dict(ticket=preview['ticket'], storage='session')
+        result = self.desk.handle('import', request)
+        self.assertEqual(result['added'], 2)
+        self.assertEqual({row['proxy'] for row in result['items']},
+                         {'socks5h://edge.example:8100', 'https://secure.example:8443'})
+        for row in result['items']:
+            with self.desk._store('session').resolve(row['id']) as access:
+                self.assertEqual(access.auth, (LOGIN, PASSWORD))
+        for marker in ('portal.example', 'link-marker', LOGIN, PASSWORD):
+            self.assertNotIn(marker, json.dumps(result))
+        with self.assertRaisesRegex(personal.PersonalError, '^preview_expired$'):
+            self.desk.handle('import', request)
+        self.assertFalse(list(self.home.iterdir()))
+
+    def test_table_fragments_and_ambiguous_line_numbers(self):
+        text = '\n'.join([
+            'Your proxy access', '| Host | Port | Proxy password | Proxy login |',
+            '| :--- | ---: | :---: | --- |', f'| edge.example | 8000 | {PASSWORD} | {LOGIN} |',
+            '', 'https://billing.example/path?token=marker',
+            'proxy address,proxy user,proxy password', f'https://secure.example:8443/,{LOGIN},{PASSWORD}',
+            '', f'| edge.example | 8100 | {PASSWORD} | {LOGIN} |',
+            '', 'Host | relay.example', 'Port | 9000', 'User | missing-password',
+        ])
+        preview = self.desk.handle('preview', {'text': text})
+        self.assertEqual(preview['authenticated'], 2)
+        self.assertTrue(preview['ambiguous'])
+        self.assertEqual(preview['issues'], [dict(line=10, code='ambiguous_columns'),
+                                              dict(line=12, code='invalid_credentials')])
+        self.assertNotIn(LOGIN, str(preview))
+        self.assertNotIn(PASSWORD, str(preview))
+        rows, summary = personal.parse_list(text, order='host,port,password,user')
+        self.assertFalse(summary['ambiguous'])
+        self.assertEqual(len(rows), 3)
+        self.assertTrue(all((row.username, row.password) == (LOGIN, PASSWORD) for row in rows))
+
+    def test_no_tokens_action_urls_or_credentials_from_prose(self):
+        for line in ('Token:12345', 'OTP:12345', 'API-key:12345', 'Invoice:12345', 'Authorization:12345',
+                     'Refresh_Token:12345', 'Token:demo@edge.example:8080', 'Link:edge.example:80',
+                     'Change IP: https://service.example:443/rotate?token=x',
+                     'Proxy: https://service.example:443/rotate?token=x',
+                     'Login here https://user:pass@edge.example:9000', 'edge.example:8000:u:pass more text',
+                     'Proxy: edge.example:8000:u:https://service.example/action',
+                     'Proxy: edge.example:8000\nUser: demo\nPassword: see your dashboard',
+                     'Host: edge.example\nPort: 8000\nUser: demo\nPassword: Token=1234',
+                     'host,port,user,password\nedge.example,8000,u,https://service.example/action'):
+            preview = self.desk.handle('preview', {'text': line})
+            self.assertEqual(preview['valid'], 0, line)
+            self.assertIsNone(preview['ticket'])
+        rows, _ = personal.parse_list('Login: other\nPassword: other\nProxy: edge.example:9000')
+        self.assertEqual(len(rows), 1)
+        self.assertIsNone(rows[0].username)
+        raw = 'Proxy: edge.example:8000\nUser: demo\nToken:1234\nPassword: example'
+        self.assertFalse(personal.parse_list(raw)[0])
+
+    def test_explicit_userinfo_and_labeled_single_host_still_work(self):
+        raw = ('user:pass@edge.example:8080\nProxy: relay:3128\n'
+               'Host:edge.example;Port:8081;User:demo;Password:literal%40')
+        rows, summary = personal.parse_list(raw)
+        self.assertFalse(summary['issues'])
+        self.assertEqual([row.endpoint.port for row in rows], [8080, 3128, 8081])
+        self.assertEqual((rows[0].username, rows[0].password), ('user', 'pass'))
+        self.assertEqual(rows[2].password, 'literal%40')
+
     @unittest.skipUnless(shutil.which('node'), 'node is required')
     def test_ui_order_is_applied_only_to_the_next_paste(self):
         from tests.test_personal_ui import HARNESS, SCRIPT

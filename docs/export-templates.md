@@ -9,11 +9,23 @@ In **Sources → My proxies**, select rows, choose **Export**, then choose **Exp
 | `{username}:{password}@{host}:{port}` | `demo:demo%40123@proxy.example:8443` |
 | `{host},{port},{country},{note}` | `proxy.example,8443,DE,test%20note` |
 
-## Save or share the pattern
+## Save a pattern for later
 
-**Save template** writes only the pattern to `proxy-template.txt`. Share this file to reuse the format. Choose **Load template** to open it. Loading a template clears the password checkbox and leaves the selected records unchanged.
+Choose **Add to library**. Workbench keeps up to 32 distinct patterns in `export-templates.json` in its data folder. The patterns survive a restart and are shared by sessions using that folder. Each entry is identified by its pattern. The library stores only the version and those patterns. It never includes selected rows, logins, passwords, or the choice to include credentials.
 
-A template is one line of up to 128 ASCII characters without a trailing newline. Use one or more of the seven fields shown above, each at most once. Separate them with spaces or any combination of `:`, `/`, `@`, `,`, `;` and `|`. Literal words, addresses, additional fields and executable expressions are rejected.
+Choose **Saved templates** to open or refresh the list, then select a pattern to preview it. **Remove from library** removes that exact pattern and leaves the editor unchanged. If the library is damaged or inaccessible, Workbench leaves it alone. You can still load and download individual patterns.
+
+## Share one pattern
+
+**Download template as JSON** writes `proxy-template.json`. A version 1 file has exactly two keys and uses literal ASCII characters without escape sequences. It can contain up to 1,024 bytes including JSON whitespace.
+
+```json
+{"version":1,"template":"{scheme}://{username}:{password}@{host}:{port}"}
+```
+
+**Save template** still writes a plain pattern to `proxy-template.txt`. **Load template** opens either format for preview. Check the pattern, then choose **Add to library** if you want to keep it. Loading a file or choosing a saved template clears the password checkbox and leaves the selected records unchanged.
+
+A pattern is one line of up to 128 ASCII characters without a trailing newline. Use one or more of the seven fields shown above, each at most once. Separate them with spaces or any combination of `:`, `/`, `@`, `,`, `;` and `|`. Literal words, addresses, additional fields and executable expressions are rejected.
 
 ## Download the selected records
 

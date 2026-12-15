@@ -10,7 +10,7 @@ import time
 
 import httpx
 
-from . import personal
+from . import personal, provider_lists
 
 
 @dataclass(frozen=True)
@@ -43,7 +43,9 @@ def _record(record):
         return key, None
     address, port = record.get('proxy_address'), record.get('port')
     user, password = record.get('username'), record.get('password')
-    country = record.get('country_code') or None
+    country = record.get('country_code')
+    if country == '':
+        country = None
     if (not isinstance(address, str) or '%' in address or type(port) is not int or not 1 <= port <= 65535
             or (country is not None and (not isinstance(country, str) or not re.fullmatch('[A-Z]{2}', country)))):
         raise _invalid()
@@ -57,7 +59,7 @@ def _record(record):
     return key, Account(key, entry, country)
 
 
-def webshare(token, *, transport=None):
+def webshare(token, *, transport=None, cancelled=None):
     """Load one complete direct-mode list or fail without a partial result."""
     if not isinstance(token, str) or not re.fullmatch(r'[!-~]{1,1024}', token):
         raise personal.PersonalError('provider_key')
@@ -70,6 +72,8 @@ def webshare(token, *, transport=None):
     try:
         with httpx.Client(transport=transport, follow_redirects=False, trust_env=False, timeout=6) as client:
             for page in range(1, 41):
+                if cancelled and cancelled():
+                    raise personal.PersonalError('unavailable')
                 if time.monotonic() >= deadline:
                     raise personal.PersonalError('provider_unavailable')
                 params = dict(mode='direct', page=page, page_size=100)
@@ -82,12 +86,24 @@ def webshare(token, *, transport=None):
                         raise personal.PersonalError('provider_unavailable')
                     if reply.headers.get('content-encoding', 'identity').lower() != 'identity':
                         raise _invalid()
+                    declared = reply.headers.get('content-length')
+                    if declared is not None:
+                        if not re.fullmatch('[0-9]{1,16}', declared):
+                            raise _invalid()
+                        if int(declared) > remaining:
+                            raise personal.PersonalError('provider_limit')
                     raw = bytearray()
                     for chunk in reply.iter_bytes():
+                        if cancelled and cancelled():
+                            raise personal.PersonalError('unavailable')
                         remaining -= len(chunk)
                         if remaining < 0 or time.monotonic() >= deadline:
                             raise personal.PersonalError('provider_limit')
                         raw.extend(chunk)
+                    if declared is not None and len(raw) != int(declared):
+                        raise _invalid()
+                if time.monotonic() >= deadline:
+                    raise personal.PersonalError('provider_limit')
                 result = json.loads(raw.decode('utf-8'), object_pairs_hook=_object)
                 if (not isinstance(result, dict) or type(result.get('count')) is not int
                         or result['count'] < 0 or not isinstance(result.get('results'), list)
@@ -97,7 +113,8 @@ def webshare(token, *, transport=None):
                     expected = result['count']
                 if expected > personal.MAX_ROWS:
                     raise personal.PersonalError('provider_limit')
-                if result['count'] != expected or len(result['results']) > 100:
+                if (result['count'] != expected or len(result['results']) > 100
+                        or len(seen) + len(result['results']) > expected):
                     raise _invalid()
                 for record in result['results']:
                     key, item = _record(record)
@@ -105,6 +122,10 @@ def webshare(token, *, transport=None):
                         raise _invalid()
                     seen.add(key)
                     if item:
+                        # An echoed API credential must never become a proxy
+                        # login that a later check would send to a third party.
+                        if token in (item.entry.username, item.entry.password):
+                            raise _invalid()
                         distinct.add(item.entry.key)
                         accounts.append(item)
                 if result['next'] is None:
@@ -114,7 +135,7 @@ def webshare(token, *, transport=None):
                         raise personal.PersonalError('provider_empty')
                     return accounts
                 # Do not dereference "next". It is only a continuation flag.
-                if (not result['results'] or not isinstance(result['next'], str) or not result['next']
+                if (not result['results'] or not isinstance(result['next'], str) or not result['next'].strip()
                         or len(seen) >= expected):
                     raise _invalid()
             raise personal.PersonalError('provider_limit')
@@ -124,4 +145,4 @@ def webshare(token, *, transport=None):
         raise _invalid() from None
 
 
-ADAPTERS = {'webshare': webshare}
+ADAPTERS = {'webshare': webshare, 'proxycheap': provider_lists.proxycheap}

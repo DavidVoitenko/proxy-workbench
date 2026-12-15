@@ -111,7 +111,7 @@ class CheckBatches:
         for key, maximum in (('requests', self.request_limit), ('bytes', self.byte_limit)):
             if maximum is not None:
                 remaining['max_' + key] = maximum - self.summary.get(key, 0)
-        if self.deadline_s:
+        if self.deadline_s is not None:
             now = time.monotonic()
             if self.deadline is None:
                 self.deadline = now + self.deadline_s
@@ -155,17 +155,21 @@ class CheckBatches:
                 self.ready.clear()
                 if producer.done():
                     producer.result()  # Propagate a failed import before opening a check job.
-                queue = take_queue()
+                queue = take_queue(self)
                 if queue or (producer.done() and not self.batches):
                     limits = self.limits()
+                    exhausted = None
                     if any(value <= 0 for value in limits.values()):
-                        waiting = len(queue)
-                        reason = 'DEADLINE_EXCEEDED' if limits.get('deadline_s', 1) <= 0 else 'E_LIMIT_BUDGET'
-                        self.summary.update(state='partial', stop_reason=reason)
-                        self.stop_readers(reason)
-                        break
+                        exhausted = 'DEADLINE_EXCEEDED' if limits.get('deadline_s', 1) <= 0 else 'E_LIMIT_BUDGET'
+                        if isinstance(queue, list):
+                            waiting = len(queue)
+                            self.summary.update(state='partial', stop_reason=exhausted)
+                            self.stop_readers(exhausted)
+                            break
+                        # A recovered job may already own finished observations.
+                        # Read them without admitting any more probes.
                     self.batch_offset = time.monotonic() - self.started_at
-                    state = await check(queue, limits)
+                    state = await check(queue, limits, exhausted=exhausted)
                     self.summary = self.combined(state)
                     self.batches += 1
                     self.settle()
@@ -191,7 +195,7 @@ class CheckBatches:
         # A committed list can arrive after the final queue was frozen.
         # Its addresses remain available for the next scan.
         if self.stopped:
-            waiting += len(take_queue())
+            waiting += len(take_queue(self))
             if waiting:
                 self.summary['scope_candidates'] += waiting
                 self.summary['pending'] += waiting

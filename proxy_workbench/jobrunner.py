@@ -242,6 +242,69 @@ def _account_segment(state, previous, started, limits=None, *, collecting=False)
             state[field] = max(state.get(field, 0), previous[field])
 
 
+class _LostCheckpoint(Exception):
+    def __init__(self, name, counters):
+        super().__init__('E_DATA_WRITE')
+        self.name = name
+        self.counters = counters
+
+
+@contextlib.contextmanager
+def _batch_checkpoints(conn, store, job_id, name):
+    """Stop a failed batch from being saved again by engine cleanup."""
+    failed = None
+
+    def save(counters):
+        nonlocal failed
+        if failed is not None:
+            # Siblings may have spent more transport before cancellation.
+            failed = failed[0], counters
+            raise failed[0]
+        try:
+            store.save_checkpoint(job_id, name, counters, emit=False)
+        except BaseException as exc:
+            failed = exc, counters
+            raise
+
+    try:
+        yield save
+    except Exception:
+        if failed is None:
+            raise
+    finally:
+        if failed is not None:
+            # SQLite may have rolled back the entire batch, or only the
+            # checkpoint savepoint. Workbench.close commits any open writes.
+            conn.rollback()
+    # The control loop may have consumed the task error during a pause.
+    if failed is not None:
+        exc, counters = failed
+        if isinstance(exc, Exception):
+            raise _LostCheckpoint(name, counters) from exc
+        raise exc
+
+
+def _pause_lost_batch(conn, store, job, failure):
+    """Keep actual transport costs, but only committed members and verdicts."""
+    with conn:
+        conn.execute('BEGIN IMMEDIATE')
+        saved = (store.checkpoint(job.id, failure.name) or {}).get('state') or {}
+        for field in ('requests', 'bytes', 'seconds'):
+            saved[field] = failure.counters[field]
+        saved['active_requests'] = 0
+        balance = dict(failure.counters.get('budget_remaining') or {})
+        if 'items' in balance:
+            limits = job.scope.filters['collect_budget'] if failure.name == 'collection' else job.scope.budgets
+            balance['items'] = max(0, limits['max_items'] - saved.get('added', 0))
+        if balance:
+            saved['budget_remaining'] = balance
+        store.save_checkpoint(job.id, failure.name, saved, emit=False)
+        current = store.job(job.id)
+        if current.state == 'running':
+            current = store.pause(job.id, reason_code='E_DATA_WRITE')
+        return current, saved
+
+
 class JobRunner:
     def __init__(self, data, *, db_path=None, scan=None, collect=None, poll_seconds=1.0):
         self.data = Path(data).resolve()
@@ -393,7 +456,7 @@ class JobRunner:
             state.update(counters)
             counters['queue_seq'] = store.last_seq(job.id)
             _account_segment(counters, previous_cost, started, limits, collecting=True)
-            store.save_checkpoint(job.id, name, with_feeds(counters), emit=False)
+            save_batch(with_feeds(counters))
 
         if _budget_spent(limits) or limits.get('max_items') == 0:
             state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
@@ -441,7 +504,8 @@ class JobRunner:
                         raise
                     state.update(state='partial', stop_reason='DEADLINE_EXCEEDED')
                     return None
-            result = asyncio.run(self._controlled(workbench, job, collect_once()))
+            with _batch_checkpoints(workbench.conn, store, job.id, name) as save_batch:
+                result = asyncio.run(self._controlled(workbench, job, collect_once()))
             if result is not None:
                 state.update({key: result[key] for key in ('raw_rows', 'blocked', 'sources_total',
                               'collection_before', 'collection_size', 'added', 'requested', 'goal_met')
@@ -466,6 +530,7 @@ class JobRunner:
 
     def _prepare_run(self, workbench, job, store, limits, started):
         """Collect under its own transport limits, sharing only the job deadline."""
+        import sqlite3
         from . import proxytool
         if not workbench.conn.execute('SELECT 1 FROM collections WHERE id=? AND archived_at IS NULL',
                                       (job.collection_id,)).fetchone():
@@ -489,12 +554,24 @@ class JobRunner:
                 return proxytool.collection_queue(workbench.conn, job.collection_id, limit=limits.get('max_items'),
                                                   protocol=job.scope.filters.get('protocol', 'all'))
 
-            if saved.get('stop_reason') == 'DEADLINE_EXCEEDED':
-                limits['max_seconds'] = 0
-            elif budget['max_seconds'] != 0:
-                saved = store.freeze_run_queue(job.id, saved, select_items) or saved
-            if not saved.get('queue_ready'):
-                store.save_checkpoint(job.id, 'collection', saved, emit=False)
+            handoff = time.monotonic()
+            try:
+                if saved.get('stop_reason') == 'DEADLINE_EXCEEDED':
+                    limits['max_seconds'] = 0
+                elif budget['max_seconds'] != 0:
+                    saved = store.freeze_run_queue(job.id, saved, select_items) or saved
+                if not saved.get('queue_ready'):
+                    store.save_checkpoint(job.id, 'collection', saved, emit=False)
+            except sqlite3.Error as exc:
+                # The queue and queue_ready share one transaction. Keep the
+                # earlier collection commits and charge time spent sealing it.
+                workbench.conn.rollback()
+                elapsed = time.monotonic() - handoff
+                saved['seconds'] += elapsed
+                balance = saved.get('budget_remaining', {})
+                if 'seconds' in balance:
+                    balance['seconds'] = max(0, balance['seconds'] - elapsed)
+                raise _LostCheckpoint('collection', saved) from exc
         if limits.get('max_seconds') is not None:
             limits['max_seconds'] = max(0, limits['max_seconds'] - saved.get('seconds', 0))
         return collection_summary(saved)
@@ -505,6 +582,11 @@ class JobRunner:
         if store.job(job.id).state != 'queued':
             return {'job_id': job.id, 'state': store.job(job.id).state}
         filters, limits = dict(job.scope.filters), dict(job.scope.budgets)
+        if job.cli_owned:
+            # Older clients could queue a CLI batch. The API execution
+            # checkpoint excludes costs recorded in the CLI run journal.
+            paused = store.pause(job.id, reason_code=jobs.CODE_INTERRUPTED)
+            return {'job_id': job.id, 'state': paused.state, 'reason': 'cli_run'}
         if job.kind == 'recheck' and filters.get('interactive_recheck'):
             # Signed GUI selections run synchronously under the writer lock.
             # A recovered or retried job has no live proof of that selection.
@@ -534,7 +616,7 @@ class JobRunner:
                 counters['min_success'] = minimum
             counters['queue_seq'] = store.last_seq(job.id)
             _account_segment(counters, previous_cost, started, limits)
-            store.save_checkpoint(job.id, 'execution', counters, emit=False)
+            save_batch(counters)
 
         try:
             if not checking and job.kind not in ('collect', 'source', 'pool_refill', 'export'):
@@ -682,7 +764,8 @@ class JobRunner:
                 if self.scan is None:
                     kwargs['on_checkpoint'] = save_cost
                     kwargs['provider_of'] = proxytool.local_provider_resolver(self.data)
-                asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))
+                with _batch_checkpoints(workbench.conn, store, job.id, 'execution') as save_batch:
+                    asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))
                 if named is None:
                     state['min_success'] = minimum
                 if (collected and collected.get('state') == 'partial'
@@ -701,6 +784,10 @@ class JobRunner:
                                      _sample_spans=self._sample_spans,
                                      run_state=state, diagnostic=state.get('state') != 'complete',
                                      active_profile_path=self.data / 'last-profile.txt')
+        except _LostCheckpoint as failure:
+            current, saved = _pause_lost_batch(workbench.conn, store, job, failure)
+            self._record_schedule(workbench, current, saved)
+            return {'job_id': job.id, 'state': current.state, 'result': {'error': 'E_DATA_WRITE'}}
         except jobs.Busy:
             raise
         except Exception as exc:

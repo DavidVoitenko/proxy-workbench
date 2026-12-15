@@ -36,4 +36,10 @@ A launch without a command, `proxy-workbench gui` and `--no-desktop` print a sho
 
 The message never repeats the error text, arguments, paths or credentials. If you launched with `--data`, the suggested command reminds you to pass the same option without printing its value. The exit code is 1, the same as an unhandled error before this change.
 
-Other failures still end with a traceback, because they indicate a defect that needs a report. Help, `--version`, Ctrl+C and the codes returned by the desktop host are unchanged. Command-line verbs (`scan`, `run` and others) and the worker process of packaged builds keep their own messages. Set `PROXY_WORKBENCH_TRACEBACK=1` to see the original traceback for a known cause as well. A windowed build without a console has nowhere to print the message and keeps its previous crash behaviour.
+Other failures still end with a traceback, because they indicate a defect that needs a report. Help, `--version`, Ctrl+C and the codes returned by the desktop host are unchanged. Command-line verbs (`scan`, `run` and others) and the worker process of packaged builds keep their own messages. Set `PROXY_WORKBENCH_TRACEBACK=1` to see the original traceback for a known cause as well. With this setting no alert is shown either.
+
+### Builds without a console
+
+The Windows GUI build (`proxy-workbench-gui.exe`), `pythonw` and the macOS app started from Finder or the Dock have no console. For the known causes above they show the same text in a native alert: a Windows message box, or a macOS alert shown by `/usr/bin/osascript`. The alert includes the title, cause, action, `doctor` command and code. The message is passed to the system as plain data, not as part of a command or script. It is never run through a shell. An unanswered macOS alert closes after two minutes. The macOS app also writes the message to standard error. Launching the macOS executable from a terminal prints the message only.
+
+The exit code stays 1. If the alert cannot be shown, for example on Linux without a console, the launch fails with the original error, as before this change. Unknown errors never produce an alert; they keep the normal crash path and its traceback. Command-line verbs and the worker process never show an alert.

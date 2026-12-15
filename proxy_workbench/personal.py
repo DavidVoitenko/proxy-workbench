@@ -289,7 +289,14 @@ class PersonalDesk:
 
     def preview(self, body):
         self._forget()
-        entries, result = parse_list(body.get('text'), order=body.get('order'))
+        text = body.get('text')
+        # Never pass fragmented provider JSON through the line parser.
+        if (body.get('format') == 'provider-json' or
+                isinstance(text, str) and re.match(r'^\ufeff?\s*(?:\{|\[\s*\{)', text)):
+            from . import provider_lists
+            entries, result = provider_lists.preview(text)
+        else:
+            entries, result = parse_list(text, order=body.get('order'))
         ticket = secrets.token_urlsafe(32)
         if entries:
             self.ticket = (ticket, time.monotonic() + PREVIEW_SECONDS, entries)
@@ -790,7 +797,7 @@ class PersonalDesk:
             if body.get('action') not in ('list', 'create', 'delete'):
                 raise PersonalError('invalid_request')
             return self.schedule.action(body)
-        if action.startswith('provider-'):
+        if action.startswith('provider-') and action != 'provider-report':
             return self.sync.handle(action, body)
         with self.lock:
             result = self._dispatch(action, body)
@@ -805,11 +812,17 @@ class PersonalDesk:
             return self._file_status()
         if action == 'list':
             return self.listing()
-        if action == 'compare':
-            if body:
+        if action in ('compare', 'provider-report'):
+            if action == 'compare' and body:
                 raise PersonalError('invalid_request')
             if 'system' not in self._db and self.path.exists():
                 self._db['system'] = _connect(self.path)
+            if action == 'provider-report':
+                from . import provider_report
+                try:
+                    return provider_report.build(self._db, body)
+                except provider_report.ReportError as exc:
+                    raise PersonalError(exc.code) from None
             return dict(providers=personal_history.compare_many(self._db))
         if action == 'preview':
             return self.preview(body)
@@ -836,6 +849,9 @@ class PersonalDesk:
             return self.listing()
         if action == 'import':
             return self.add(body)
+        if action == 'export-templates':
+            from .export_templates import library
+            return library(self.path.parent, body)
         items = self._selected(body)
         if (action in ('rotate', 'update', 'delete') and any(i['storage'] == 'file' for i in items)
                 and any(i['storage'] != 'file' for i in items)):

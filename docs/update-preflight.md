@@ -40,6 +40,40 @@ The UTF-8 JSON object may be at most 64 KiB. Duplicate or extra keys are rejecte
 
 The signed message starts with the ASCII bytes `proxy-workbench-update-v1` and a single zero byte. Append the UTF-8 encoding of the JSON object without the `signature` field, serialized with Python `json.dumps(fields, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False)`.
 
+## Prepare a signed pointer (maintainers)
+
+`packaging/sign_update.py` writes the pointer described above for one local release file. It works offline: it reads the file to measure its size, SHA-256 and container header. It never downloads, uploads, opens, mounts or installs anything. The project holds no publisher key, and the release workflows do not call this script.
+
+Start with a dry run. It checks the artifact and prints the fields it would sign. It writes nothing and asks for no key.
+
+```sh
+python packaging/sign_update.py \
+  --artifact dist/proxy-workbench-VERSION-macos-arm64.dmg \
+  --min-data-schema 18 --max-data-schema 21 --target-data-schema 21 \
+  --public-key "${PUBLIC_KEY_HEX:?published public key required}"
+```
+
+* The filename must be an official target: `proxy-workbench-VERSION-macos-arm64.dmg`, `-macos-x86_64.dmg` or `-windows-x64-setup.exe`. `VERSION` is three numeric parts without a leading v or leading zeros. The `url` is derived from it, so a renamed file cannot point to another release.
+* `1 <= min_data_schema <= target_data_schema <= max_data_schema` is required. The preview additionally refuses a target above the installed program's schema and a version that is not newer than the installed one. Those checks depend on the user's installation and are not repeated here.
+* The DMG must end with a UDIF `koly` trailer and the EXE must have a PE header. A swapped or empty file is refused.
+
+Add `--sign --output NEW_FILE` to sign. The private key is the raw 32-byte Ed25519 seed as 64 hexadecimal digits. By default the command asks for it at a hidden prompt. With `--key-stdin` it reads only the first line of standard input. There is no option that takes the key as an argument, and unrecognized arguments are rejected without echoing their values. The key is never printed or written.
+
+```sh
+python packaging/sign_update.py ... --sign --output dist/update.json
+```
+
+Before writing, the command refuses to continue if the key does not belong to `--public-key`. It then serializes the manifest, reads it back with the same duplicate-key, field and Ed25519 checks the preview uses, and confirms the artifact did not change after hashing. The file is created atomically. An existing output is never replaced and is checked before the key is requested. On any refusal no manifest is left behind. The command prints JSON. Exit 0 means `dry_run` or `signed`, exit 1 means refused, and exit 2 means invalid syntax.
+
+| Code | Meaning |
+| --- | --- |
+| `unsupported_artifact_name`, `local_file_required`, `unexpected_container`, `file_unavailable` | Use the original, complete release file with its official name. |
+| `invalid_schema_contract` | Correct the schema bounds. |
+| `trusted_public_key_required`, `invalid_private_key`, `private_key_required`, `private_key_mismatch` | Check the key pair. Never publish the private key. |
+| `changed_during_check`, `output_exists` | Rebuild or choose a new output path. |
+
+Before publishing, run the preview above on a copy of real user data with the independently published public key. Signing proves only that the key holder described these bytes. It does not replace Authenticode, Apple notarization or a malware scan.
+
 ## Recovery plan
 
 Before a separate installation, stop all writers. Keep the old program and a verified pre-update database and settings backup until the new version has launched and opened the data successfully. If it fails, set the newer data aside and restore the old program with its matching verified backup. Keep later changes separate for recovery. A preview is time-specific and grants no authorization to install later.

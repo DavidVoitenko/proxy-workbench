@@ -6,6 +6,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Added
 
+- Connect a Proxy-Cheap account alongside Webshare. Import saved Proxy-Seller and Proxy-Cheap JSON, Markdown tables and labelled provider records. Keep reusable export templates in the data folder.
+- Compare the latest saved checks across providers and profiles with sample counts, median and p95 latency, failure categories and estimated costs. Compare saved HAR files from multiple regions offline.
+- Read local counters with the n8n node, receive opt-in pool alerts and run a repeatable read API load test. Show startup advice in windowed builds for supported errors. Prepare signed update metadata offline.
+
 - Give each group its own loopback port and destination rules. Preview a decision offline. Configure a daily, monthly or cumulative traffic budget and review usage after restart.
 - Import private tables, define export templates and see history per login. Compare providers on a common check profile, including costs, subnet overlap and local network facts. Schedule explicitly selected accounts for the current session.
 - Check an installation with `doctor`. Enable optional Windows and Linux tray support, recover a local gateway and use eco mode to reduce parallel checks and defer scheduled work on battery.
@@ -21,6 +25,10 @@ The format follows Keep a Changelog and semantic versioning.
 - Read HTTP response counts, distinct transport, authentication and service outcomes, and explicit SHA-256 comparison results in measurement reports.
 
 ### Changed
+
+- Resume the CLI collection from committed sources, including interleaved checks. Keep incomplete HTTP responses out of the complete-list cache. Recover SQLite checkpoint failures and prevent the background API worker from taking CLI budgets.
+- Preserve gateway usage during provider credential changes. Require confirmation for shrinking lists. Treat ambiguous network or target failures as inconclusive when assessing private proxy stability.
+- Keep a reader pinned to its chosen export while other versions are published. Reduce redundant work for country filtering and searches.
 
 - Speed up publication summaries and country filtering on large result sets. Configure an independent transfer-test deadline. Reuse an opted-in exit lookup for IPv4 or IPv6 evidence.
 - Preserve traffic reservations on interrupted shutdown. Protect manual checks from cancellation by a previous schedule. Restore keyboard focus after editing a group.

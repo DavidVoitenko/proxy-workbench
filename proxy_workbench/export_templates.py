@@ -1,5 +1,10 @@
 """One-line personal TXT exports. Only field names and separators are portable."""
+import json
+import os
+from pathlib import Path
 import re
+import stat
+import tempfile
 import unicodedata
 from urllib.parse import quote
 
@@ -50,3 +55,84 @@ class ExportTemplate:
         # brackets and colons in IPv6 hosts so URL templates remain usable.
         return ''.join(_encode(values[part]) if part in _ENCODED else values.get(part, part)
                        for part in self.parts)
+
+
+_LIBRARY_LIMIT = 32
+_LIBRARY_BYTES = 8192
+
+
+def _unique_keys(pairs):
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise ValueError
+    return data
+
+
+def _read_library(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return []
+    if not stat.S_ISREG(info.st_mode) or info.st_size > _LIBRARY_BYTES:
+        raise ValueError
+    flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+    with os.fdopen(os.open(path, flags), 'rb') as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError
+        raw = stream.read(_LIBRARY_BYTES + 1)
+    if len(raw) > _LIBRARY_BYTES:
+        raise ValueError
+    data = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique_keys)
+    if (type(data) is not dict or set(data) != {'version', 'templates'}
+            or type(data['version']) is not int or data['version'] != 1):
+        raise ValueError
+    entries = data['templates']
+    if type(entries) is not list or len(entries) > _LIBRARY_LIMIT:
+        raise ValueError
+    for entry in entries:
+        ExportTemplate(entry)
+    if len(set(entries)) != len(entries):
+        raise ValueError
+    return entries
+
+
+def _write_library(path, data):
+    # A fresh mode-0600 file beside the destination, never a predictable .tmp.
+    handle = tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=path.parent, prefix='.templates-', delete=False)
+    try:
+        with handle:
+            json.dump(data, handle)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(handle.name, path)
+    except BaseException:
+        Path(handle.name).unlink(missing_ok=True)
+        raise
+
+
+def library(directory, body):
+    """The desk lock covers each read/modify/write. No record or vault access."""
+    action = body.get('action')
+    if body:
+        if set(body) != {'action', 'template'} or action not in ('add', 'remove'):
+            raise PersonalError('invalid_request')
+        ExportTemplate(body['template'])
+    path = directory / 'export-templates.json'
+    try:
+        entries = _read_library(path)
+    except (OSError, ValueError, RecursionError, PersonalError):
+        raise PersonalError('template_storage') from None
+    data = dict(version=1, templates=entries)
+    if action == 'add' and body['template'] not in entries:
+        if len(entries) >= _LIBRARY_LIMIT:
+            raise PersonalError('template_limit')
+        entries.append(body['template'])
+    elif action == 'remove' and body['template'] in entries:
+        entries.remove(body['template'])
+    else:
+        return data
+    try:
+        _write_library(path, data)
+    except OSError:
+        raise PersonalError('template_storage') from None
+    return data

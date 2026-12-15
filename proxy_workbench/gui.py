@@ -3760,8 +3760,11 @@ class App:
         eligibility_sql = '1'
         params = [plan['profile']]
         if plan['view'] == FRESHNESS_FRESH:
-            eligibility_sql = ("json_extract(payload,'$.min_target_reliability')>0 AND "
-                               "json_extract(payload,'$.min_target_reliability')+1e-12>=?")
+            # Above the tolerance, passing the sum already implies a
+            # positive value. Keep both tests at or below the boundary.
+            eligibility_sql = "json_extract(payload,'$.min_target_reliability')+1e-12>=?"
+            if plan['min_success'] <= 1e-12:
+                eligibility_sql = "json_extract(payload,'$.min_target_reliability')>0 AND " + eligibility_sql
             params.insert(0, plan['min_success'])
         # Restrict the SQL sort and payload decoding to members of this list.
         # Read membership in the same transaction as the measurements. Legacy
@@ -3836,22 +3839,23 @@ class App:
                 continue
             if (members is not None and proxy not in members) or proxy in excluded:
                 continue
-            # A search miss needs only the address for the normal filter
-            # order. SQLite takes the first duplicate key, Python the last,
-            # so leave repeated or Unicode-escaped keys to the full decoder.
+            # SQLite takes the first duplicate key, Python the last. Leave
+            # ambiguous keys to the full decoder. The single-character
+            # check avoids a substring scan on ordinary unescaped JSON.
             try:
                 payload = raw.decode('utf-8') if raw is not None else None
                 if (country_first and projected and len(projected) == 2 and projected.isalpha()
                         and projected.upper() not in included_codes
                         and isinstance(proxy, str) and proxy.strip()
                         and payload.count('"proxy"') == 1 and payload.count('"country"') == 1
-                        and '\\u' not in payload and '\0' not in payload):
+                        and ('\\' not in payload or '\\u' not in payload) and '\0' not in payload):
                     if hidden is not None:
                         filter_stats['in_scope'] += 1
                         hidden['country'] += 1
                     continue
                 if (search and projected and isinstance(proxy, str) and search not in proxy.lower()
-                        and payload.count('"proxy"') == 1 and '\\u' not in payload and '\0' not in payload):
+                        and payload.count('"proxy"') == 1
+                        and ('\\' not in payload or '\\u' not in payload) and '\0' not in payload):
                     row = {'proxy': proxy}
                 else:
                     content = short if short and '\0' not in payload else payload
@@ -7469,6 +7473,8 @@ class App:
                                    collection_id=job.collection_id, profile_id=job.profile_id,
                                    profile_revision=job.profile_revision, created_at=job.created_at,
                                    started_at=job.started_at, finished_at=job.finished_at, progress=progress)
+                if job.cli_owned:
+                    summary_row['cli_owned'] = True
                 if timeline == ['']:
                     summary_row.update(idempotency_key=job.idempotency_key, scope=job.scope.to_json())
                 body['jobs'].append(summary_row)
@@ -7513,6 +7519,8 @@ class App:
         with core.Workbench(self.data) as workbench:
             store = self.job_store(workbench)
             try:
+                if action in ('resume', 'retry') and store.job(job_id).cli_owned:
+                    raise ValueError('Для продолжения повторите исходную команду run в терминале.')
                 if action in ('resume', 'retry') and store.job(job_id).scope.filters.get('interactive_recheck'):
                     raise ValueError('Область изменилась: обновите таблицу и повторите действие.')
                 if action == 'pause':

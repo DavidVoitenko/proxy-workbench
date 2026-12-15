@@ -13,6 +13,14 @@ The printed text is fixed: no exception message, argument, path or secret is
 ever echoed. The only variable part is the name of a missing package, and only
 when it is one of the known required packages below.
 
+A windowed build has no console to print to: Windows ``console=False`` and
+``pythonw`` set ``sys.stderr`` to ``None``, and a frozen macOS app started from
+Finder writes to ``/dev/null``. There the same fixed text goes to a native
+alert - ``MessageBoxW`` through ``ctypes`` on Windows, ``/usr/bin/osascript``
+with the text passed as arguments (never spliced into the script) on macOS.
+If the alert cannot be shown, the exception is re-raised as before, so a known
+failure is never turned into a silent exit.
+
 Keep this module free of third-party imports: it runs when they are missing.
 """
 from __future__ import annotations
@@ -20,6 +28,7 @@ from __future__ import annotations
 import errno
 import os
 import sqlite3
+import subprocess
 import sys
 
 from .i18n import tr, utf8_output
@@ -45,6 +54,23 @@ REQUIRED_MODULES = frozenset({
 _IN_USE = ({errno.EADDRINUSE}, {10048})                       # WSAEADDRINUSE
 _DENIED = ({errno.EACCES, errno.EPERM, errno.EROFS}, {5, 10013})  # ERROR_ACCESS_DENIED, WSAEACCES
 _NO_SPACE = ({errno.ENOSPC, getattr(errno, 'EDQUOT', errno.ENOSPC)}, {39, 112})  # HANDLE_DISK_FULL, DISK_FULL
+
+#: An unanswered macOS alert closes itself after this many seconds, and the
+#: helper is killed a little later, so a launch failure never hangs forever.
+ALERT_GIVE_UP_SECONDS = 120
+_ALERT_TIMEOUT = ALERT_GIVE_UP_SECONDS + 15
+
+_OSASCRIPT = '/usr/bin/osascript'
+# The title and the message arrive as ``argv``: no data is ever part of the
+# AppleScript source, so no quoting rule has to be right.
+_MAC_SCRIPT = ('on run argv',
+               'activate',
+               f'display alert (item 1 of argv) message (item 2 of argv) as critical '
+               f'giving up after {ALERT_GIVE_UP_SECONDS}',
+               'end run')
+
+_MB_OK, _MB_ICONERROR, _MB_SETFOREGROUND, _MB_TOPMOST = 0x0, 0x10, 0x10000, 0x40000
+_MESSAGE_BOX_FLAGS = _MB_OK | _MB_ICONERROR | _MB_SETFOREGROUND | _MB_TOPMOST
 
 # A DbError with this code is a programming refusal (unsafe identifier, bad
 # argument), not a property of the user's database.
@@ -173,24 +199,83 @@ def message(advice, argv=()):
     ))
 
 
+def title():
+    return tr('Proxy Workbench не запустился', 'Proxy Workbench did not start')
+
+
+def has_console(stream):
+    """False when nobody can read ``stream``: no stream, or a frozen macOS app off a terminal."""
+    if stream is None:
+        return False
+    if getattr(sys, 'frozen', False) and sys.platform == 'darwin':
+        try:
+            return bool(stream.isatty())
+        except (AttributeError, OSError, ValueError):
+            return False
+    return True
+
+
+def _windows_alert(caption, text, user32=None):
+    if user32 is None:
+        import ctypes
+        user32 = ctypes.WinDLL('user32', use_last_error=True)
+    # MessageBoxW returns 0 only when the box could not be created.
+    return bool(user32.MessageBoxW(None, text, caption, _MESSAGE_BOX_FLAGS))
+
+
+def _mac_alert(caption, text, run=subprocess.run):
+    command = [_OSASCRIPT]
+    for line in _MAC_SCRIPT:
+        command += ['-e', line]
+    command += [caption, text]
+    result = run(command, shell=False, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                 stderr=subprocess.DEVNULL, timeout=_ALERT_TIMEOUT, check=False)
+    return result.returncode == 0
+
+
+#: ``sys.platform`` -> adapter ``(title, text) -> bool``. Linux has no
+#: dependable native alert without third-party packages and keeps the old path.
+NATIVE_ALERTS = {'win32': _windows_alert, 'darwin': _mac_alert}
+
+
+def show_native(caption, text, platform=None):
+    """Show a blocking native alert; ``True`` only if it was actually shown."""
+    adapter = NATIVE_ALERTS.get(sys.platform if platform is None else platform)
+    if adapter is None:
+        return False
+    try:
+        return bool(adapter(caption, text))
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+        return False
+
+
 def report(exc, argv=(), stream=None):
-    """Print advice for ``exc`` and return :data:`EXIT_CODE`, or return ``None``.
+    """Explain ``exc`` and return :data:`EXIT_CODE`, or return ``None``.
 
     ``None`` means the caller must re-raise: the failure is not an expected
-    launch problem, or the user asked for the traceback.
+    launch problem, the user asked for the traceback, or the advice could be
+    shown neither on a console nor in a native alert.
+
+    An explicit ``stream`` is only printed to. Without one the advice goes to
+    ``sys.stderr`` and, when no console can show it, to :func:`show_native`.
     """
     if os.environ.get(TRACEBACK_ENV) == '1':
         return None
     advice = classify(exc)
     if advice is None:
         return None
-    if stream is None:
+    text = message(advice, argv)
+    native = stream is None
+    if native:
         utf8_output()
         stream = sys.stderr
-    if stream is None:
-        return None  # windowless build with no console: let the normal crash path log it
-    try:
-        print(message(advice, argv), file=stream, flush=True)
-    except (OSError, ValueError):
-        return None
-    return EXIT_CODE
+    printed = False
+    if stream is not None:
+        try:
+            print(text, file=stream, flush=True)
+            printed = True
+        except (OSError, ValueError):
+            pass
+    if native and not has_console(stream):
+        return EXIT_CODE if show_native(title(), text) else None
+    return EXIT_CODE if printed else None

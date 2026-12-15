@@ -1,0 +1,15 @@
+# Resume a CLI collection and check
+
+After an interruption, repeat the same `run` command with the same data directory and options. If you used `--stop-file`, remove the stop signal first. This also works with `run --check-as-collected`. The paths of the progress and stop files may change.
+
+The collector skips remote lists that were fully processed and committed. In `sources-report.json`, a skipped list has `"resumed": true` and zero attempts. Failed, incomplete or truncated reads remain eligible for another attempt under the usual source limits and backoff. Changing a list URL, mirror, parser or local exclusion rules invalidates the corresponding match. Local input files are read again.
+
+Each check batch keeps its original queue. When collection and checking overlap, a list may finish while another batch is being checked. On restart, the CLI continues the saved queues and then checks newly committed members in a separate batch. Finished checks keep their journal entries even with `--recheck`.
+
+Collection and check limits remain separate. The CLI subtracts recorded spending from each limit before continuing. The source report describes the current invocation and its remaining allowance. Abrupt process termination can lose costs since the last checkpoint. A normal stop saves the latest counters.
+
+If the CLI reports `E_DATA_WRITE` while saving collection progress, check database access and repeat the same command. A rolled-back batch leaves its lists eligible for retry and its membership slots available. Requests and bytes already spent still count toward the limits.
+
+Once the run finishes, even when it reaches its goal or limit, the next invocation starts a new collection. Unchanged lists can still use the usual HTTP cache validation. A separate `collect` command always starts a new collection.
+
+The recovery journal uses the existing SQLite job tables. It stores fingerprints of the command and source plans, job IDs and counters. It does not store raw command lines, source URLs, list contents or passwords.

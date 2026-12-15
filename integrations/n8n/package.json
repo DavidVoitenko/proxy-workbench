@@ -1,0 +1,28 @@
+{
+  "name": "n8n-nodes-proxy-workbench",
+  "version": "0.1.0",
+  "description": "Read-only n8n node for health and aggregate counters of a local Proxy Workbench instance",
+  "private": true,
+  "license": "MIT",
+  "keywords": [
+    "n8n-community-node-package"
+  ],
+  "main": "nodes/ProxyWorkbench/ProxyWorkbench.node.js",
+  "files": [
+    "nodes",
+    "credentials",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "credentials/ProxyWorkbenchGatewayApi.credentials.js"
+    ],
+    "nodes": [
+      "nodes/ProxyWorkbench/ProxyWorkbench.node.js"
+    ]
+  }
+}

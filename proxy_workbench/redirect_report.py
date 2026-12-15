@@ -275,6 +275,29 @@ def _scheme_relation(source, target_scheme):
 def analyze_entries(entries, domains, max_steps=DEFAULT_MAX_STEPS):
     """Build redirect chains.  Returns a list of chain dicts with private
     ``_start`` keys (normalized start URL) used only for pattern grouping."""
+    chains, related = collect_chains(entries, domains, max_steps)
+    for chain in chains:
+        for key in _DETAIL_KEYS:
+            del chain[key]
+    unrelated = sum(entry.in_scope and entry.order not in related for entry in entries)
+    return chains, unrelated
+
+
+# Private per-chain details kept by ``collect_chains`` for in-process callers
+# such as ``redirect_compare``; ``analyze_entries`` removes them.
+_DETAIL_KEYS = ('_method', '_members', '_final_host', '_final_url')
+
+
+def collect_chains(entries, domains, max_steps=DEFAULT_MAX_STEPS):
+    """Return ``(chains, related_orders)``.
+
+    Each chain additionally carries the private keys ``_start`` (normalized
+    start URL), ``_method`` (start request method), ``_members`` (entry orders
+    of the chain), ``_final_host`` and ``_final_url`` (host and normalized URL
+    of the final response, of the outside target for ``left_domain``, ``None``
+    for broken chains).  These
+    keys never leave the process.  ``related_orders`` holds every entry order
+    that is a chain member or a linked redirect target."""
     redirects = [entry for entry in entries if entry.in_scope and entry.status in REDIRECT_STATUSES]
     # Link each observed redirect to the first later, still unused request
     # for exactly the resolved target.
@@ -298,23 +321,22 @@ def analyze_entries(entries, domains, max_steps=DEFAULT_MAX_STEPS):
         if start.order in used:
             continue
         chain = _walk(start, entries, successor, domains, max_steps)
-        members.update(chain.pop('_members'))
+        members.update(chain['_members'])
         chains.append(chain)
-    related = members | used
-    unrelated = sum(entry.in_scope and entry.order not in related for entry in entries)
-    return chains, unrelated
+    return chains, members | used
 
 
 def _walk(start, entries, successor, domains, max_steps):
     hops, issues, members = [], set(), [start.order]
     visited = {start.url}
-    current, outcome, final_status = start, None, None
+    current, outcome, final_status, final_host, final_url = start, None, None, None, None
     while outcome is None:
         if current.status not in REDIRECT_STATUSES:
             if current.status <= 0:
                 outcome = 'no_response'
             else:
                 outcome, final_status = 'final', current.status
+                final_host, final_url = current.host, current.url
                 if current.status >= 400:
                     issues.add('final_error_status')
             break
@@ -332,7 +354,7 @@ def _walk(start, entries, successor, domains, max_steps):
         if scheme == 'downgrade':
             issues.add('https_downgrade')
         if not host_allowed(target_host, domains):
-            outcome = 'left_domain'
+            outcome, final_host, final_url = 'left_domain', target_host, target_url
         elif target_url in visited:
             outcome = 'loop'
         elif current.order not in successor:
@@ -346,8 +368,15 @@ def _walk(start, entries, successor, domains, max_steps):
             visited.add(target_url)
             members.append(following.order)
             current = following
-    return {'_start': start.url, '_members': members, 'steps': len(hops), 'outcome': outcome,
-            'final_status': final_status, 'issues': [name for name in ISSUES if name in issues], 'hops': hops}
+    return {'_start': start.url, '_method': start.method, '_members': members, '_final_host': final_host,
+            '_final_url': final_url,
+            'steps': len(hops), 'outcome': outcome, 'final_status': final_status,
+            'issues': [name for name in ISSUES if name in issues], 'hops': hops}
+
+
+def chain_signature(chain):
+    """Redirect statuses joined by ``>``, ending with the final status or outcome."""
+    return _signature(chain)
 
 
 def _signature(chain):

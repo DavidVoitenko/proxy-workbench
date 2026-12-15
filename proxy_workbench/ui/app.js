@@ -1962,6 +1962,7 @@ const messages = {
     'jobs.noMatchingEvents': 'No matching events.',
     'jobs.noEvents': 'No events yet.',
     'jobs.action.pause': 'Pause',
+    'jobs.cliResume': 'To resume, repeat the original run command in the terminal.',
     'jobs.action.resume': 'Resume',
     'jobs.action.cancel': 'Cancel',
     'jobs.action.retry': 'Retry',
@@ -2407,6 +2408,39 @@ const messages = {
     'workspace.personal.columnOrder': "Column order for the next paste or file",
     'workspace.personal.autoDetect': "Detect automatically",
     'workspace.personal.invalidTable': "Check the column names, separators and number of fields.",
+    'workspace.comparison.matrix': "Compare by sample size",
+    'workspace.comparison.matrixHint': "Select 2–5 providers and 1–10 profiles. Each pair uses up to N of its latest saved checks in 7 days.",
+    'workspace.comparison.matrixEmpty': "Checks for at least two named providers are needed in the last 7 days.",
+    'workspace.comparison.sample': "Checks per pair, N (1–500)",
+    'workspace.comparison.build': "Build report",
+    'workspace.comparison.badRate': "Enter a rate of 0 or between 0.0000005 and 100000 USD per GB.",
+    'workspace.comparison.complete': "All pairs reached N checks.",
+    'workspace.comparison.incomplete': "Unequal samples possible. Pairs below N",
+    'workspace.comparison.totals': "All selected profiles",
+    'workspace.comparison.observations': "Saved checks / target",
+    'workspace.comparison.shortfall': "Missing checks",
+    'workspace.comparison.median': "Median latency, ms",
+    'workspace.comparison.p95': "P95 latency, ms",
+    'workspace.comparison.proxyErrors': "Proxy errors",
+    'workspace.comparison.siteErrors': "Site errors",
+    'workspace.comparison.networkErrors': "Network errors",
+    'workspace.comparison.otherErrors': "Other failures",
+    'workspace.comparison.totalCost': "Est. cost, USD",
+    'workspace.comparison.sampleHelp': "Success rate excludes inconclusive checks. Latency uses timed successes only. Costs use recorded response bodies only. A dash means no data.",
+    'workspace.comparison.matrixConfirm': "The HTML file includes provider names, sites, profile IDs and any rates entered. Save it?",
+    'workspace.personal.templateLibrary': "Saved templates",
+    'workspace.personal.templateChoose': "Choose a template",
+    'workspace.personal.templateAdd': "Add to library",
+    'workspace.personal.templateRemove': "Remove from library",
+    'workspace.personal.templateShare': "Download template as JSON",
+    'workspace.personal.templateStorageError': "Cannot access saved templates. You can still load and download files.",
+    'workspace.personal.templateLibraryFull': "32 templates saved. Remove one to add another.",
+    'workspace.personal.templateFileError': "Choose a valid TXT pattern or a version 1 JSON template.",
+    'workspace.provider.cheapHint': "Read active proxies from api.proxy-cheap.com. The API key and secret stay in the selected store after confirmation.",
+    'workspace.provider.secret': "API secret",
+    'workspace.provider.fewer': "The provider returned fewer active entries. Review the changes before removing saved proxies.",
+    'workspace.provider.review': "Review changes",
+    'workspace.provider.apply': "Apply changes",
     'workspace.comparison.title': "Compare my providers",
     'workspace.comparison.load': "Load history",
     'workspace.comparison.scope': "Only saved checks from the last 7 days. No new requests to sites.",
@@ -4522,6 +4556,7 @@ const messages = {
     'jobs.noMatchingEvents': 'Нет событий по этому фильтру.',
     'jobs.noEvents': 'Событий пока нет.',
     'jobs.action.pause': 'Пауза',
+    'jobs.cliResume': 'Для продолжения повторите исходную команду run в терминале.',
     'jobs.action.resume': 'Продолжить',
     'jobs.action.cancel': 'Отменить',
     'jobs.action.retry': 'Повторить',
@@ -4967,6 +5002,39 @@ const messages = {
     'workspace.personal.columnOrder': "Порядок столбцов для следующей вставки или файла",
     'workspace.personal.autoDetect': "Определять автоматически",
     'workspace.personal.invalidTable': "Проверьте названия столбцов, разделители и число полей.",
+    'workspace.comparison.matrix': "Сравнить по выборке",
+    'workspace.comparison.matrixHint': "Выберите 2–5 провайдеров и 1–10 профилей. Для каждой пары берём до N последних сохранённых проверок за 7 дней.",
+    'workspace.comparison.matrixEmpty': "За последние 7 дней нужны проверки хотя бы двух провайдеров с указанными именами.",
+    'workspace.comparison.sample': "Проверок на пару, N (1–500)",
+    'workspace.comparison.build': "Составить отчёт",
+    'workspace.comparison.badRate': "Укажите 0 или тариф от 0,0000005 до 100000 USD за ГБ.",
+    'workspace.comparison.complete': "Для каждой пары набралось N проверок.",
+    'workspace.comparison.incomplete': "Выборки могут различаться. Пар с числом проверок меньше N",
+    'workspace.comparison.totals': "Все выбранные профили",
+    'workspace.comparison.observations': "Сохранено проверок / цель",
+    'workspace.comparison.shortfall': "Не хватает проверок",
+    'workspace.comparison.median': "Медианная задержка, мс",
+    'workspace.comparison.p95': "Задержка p95, мс",
+    'workspace.comparison.proxyErrors': "Ошибки прокси",
+    'workspace.comparison.siteErrors': "Ошибки сайта",
+    'workspace.comparison.networkErrors': "Ошибки сети",
+    'workspace.comparison.otherErrors': "Прочие сбои",
+    'workspace.comparison.totalCost': "Оценка стоимости, USD",
+    'workspace.comparison.sampleHelp': "Доля успеха не учитывает проверки без вердикта. Задержка рассчитана по успешным проверкам с замером времени, стоимость по учтённым телам ответов. Прочерк означает отсутствие данных.",
+    'workspace.comparison.matrixConfirm': "В HTML попадут имена провайдеров, сайты, ID профилей и указанные тарифы. Сохранить файл?",
+    'workspace.personal.templateLibrary': "Сохранённые шаблоны",
+    'workspace.personal.templateChoose': "Выберите шаблон",
+    'workspace.personal.templateAdd': "Добавить в библиотеку",
+    'workspace.personal.templateRemove': "Убрать из библиотеки",
+    'workspace.personal.templateShare': "Скачать шаблон в JSON",
+    'workspace.personal.templateStorageError': "Сохранённые шаблоны недоступны. Загрузка и скачивание файлов по-прежнему работают.",
+    'workspace.personal.templateLibraryFull': "Сохранено 32 шаблона. Уберите один, чтобы добавить новый.",
+    'workspace.personal.templateFileError': "Выберите корректный шаблон TXT или шаблон JSON версии 1.",
+    'workspace.provider.cheapHint': "Загрузить активные прокси с api.proxy-cheap.com. После подтверждения ключ и секрет API сохранятся в выбранном хранилище.",
+    'workspace.provider.secret': "Секрет API",
+    'workspace.provider.fewer': "Провайдер вернул меньше активных записей. Проверьте изменения перед удалением сохранённых прокси.",
+    'workspace.provider.review': "Проверить изменения",
+    'workspace.provider.apply': "Применить изменения",
     'workspace.comparison.title': "Сравнить моих провайдеров",
     'workspace.comparison.load': "Загрузить историю",
     'workspace.comparison.scope': "Только сохранённые проверки за 7 дней. Новых запросов к сайтам не будет.",
@@ -17179,10 +17247,12 @@ function jobProgressBar(progress) {
 
 function jobActionButtons(row) {
   return Object.entries(JOB_ACTIONS).map(([action, rule]) => {
-    const legal = rule.from.includes(row.state) &&
+    const cli = row.cli_owned && (action === 'resume' || action === 'retry');
+    const legal = !cli && rule.from.includes(row.state) &&
       (action !== 'resume' || Number.isInteger(row.progress?.last_seq)) &&
       (action !== 'retry' || (row.progress && row.progress.total > (row.progress.by_state?.done || 0)));
-    const title = legal ? t(`jobs.action.${action}`) : t('jobs.actionBlocked', {state: row.state});
+    const title = cli ? t('jobs.cliResume') :
+      legal ? t(`jobs.action.${action}`) : t('jobs.actionBlocked', {state: row.state});
     return `<button class="button chip" data-job-action="${action}" data-job-id="${esc(row.id)}"${
       legal ? '' : ' disabled'} title="${esc(title)}">${esc(t(`jobs.action.${action}`))}</button>`;
   }).join('');
@@ -17429,6 +17499,7 @@ async function loadJobs() {
 async function runJobAction(jobId, action, button) {
   const row = jobsState.view?.jobs.find(job => job.id === jobId);
   if (!row || !JOB_ACTIONS[action]?.from.includes(row.state)) return;
+  if (row.cli_owned && (action === 'resume' || action === 'retry')) return;
   if (action === 'cancel' && !confirm(t('jobs.confirmCancel', {id: jobId}))) return;
   const command = {id: jobId, action};
   if (action === 'resume') {

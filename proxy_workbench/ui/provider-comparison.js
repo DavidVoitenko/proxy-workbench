@@ -19,14 +19,17 @@
     return control;
   }
 
+  function validProfile(row) {
+    return typeof row.profile_id === 'string' && /^[a-f0-9]{24}$/.test(row.profile_id) &&
+      typeof row.origin === 'string' && /^https?:\/\/(?:[a-z0-9._-]+|\[[a-f0-9:.]+\])(?::[0-9]{1,5})?$/.test(row.origin);
+  }
+
   // A site may have several sets of check conditions. Never merge by host alone.
   function profiles(rows) {
     const groups = new Map();
     for (const row of rows) {
       if (!row || typeof row.provider !== 'string' || !row.provider.trim() ||
-          /[@:/\\\x00-\x1f]/.test(row.provider) || typeof row.profile_id !== 'string' ||
-          !/^[a-f0-9]{24}$/.test(row.profile_id) || typeof row.origin !== 'string' ||
-          !/^https?:\/\/(?:[a-z0-9._-]+|\[[a-f0-9:.]+\])(?::[0-9]{1,5})?$/.test(row.origin)) continue;
+          /[@:/\\\x00-\x1f]/.test(row.provider) || !validProfile(row)) continue;
       const key = row.origin + ' · ' + row.profile_id;
       if (!groups.has(key)) groups.set(key, new Map());
       groups.get(key).set(row.provider, row);
@@ -37,8 +40,7 @@
     return groups;
   }
 
-  function report(profile, updated, selected) {
-    const rows = selected.map(item => item.row);
+  function comparisonTable(rows) {
     const heading = node('tr', '', node('th', '', uiLabel('personal.provider')),
       ...rows.map(row => node('th', '', row.provider + (row.truncated ? ' *' : ''))));
     const body = node('tbody');
@@ -47,12 +49,21 @@
       field.setAttribute('scope', 'row');
       body.append(node('tr', '', field, ...rows.map((row, i) => node('td', '', get(row, i)))));
     }
-    metric('accesses', row => count(row.accesses));
-    metric('passed', row => count(row.passed) + ' / ' + count(row.checks));
-    metric('inconclusive', row => count(row.unknown));
-    const rate = new Intl.NumberFormat(lang, {style:'percent', maximumFractionDigits:2});
-    metric('rate', row => row.checks > 0 && Number.isFinite(row.success_rate) &&
-      row.success_rate >= 0 && row.success_rate <= 1 ? rate.format(row.success_rate) : '—');
+    function outcomes() {
+      metric('accesses', row => count(row.accesses));
+      metric('passed', row => count(row.passed) + ' / ' + count(row.checks));
+      metric('inconclusive', row => count(row.unknown));
+      const rate = new Intl.NumberFormat(lang, {style:'percent', maximumFractionDigits:2});
+      metric('rate', row => row.checks > 0 && Number.isFinite(row.success_rate) &&
+        row.success_rate >= 0 && row.success_rate <= 1 ? rate.format(row.success_rate) : '—');
+    }
+    return {table:node('table', 'imp-table', node('thead', '', heading), body), metric, outcomes};
+  }
+
+  function report(profile, updated, selected) {
+    const rows = selected.map(item => item.row);
+    const {table, metric, outcomes} = comparisonTable(rows);
+    outcomes();
     metric('latency', row => Number.isFinite(row.avg_latency_ms) && row.avg_latency_ms >= 0 ?
       row.avg_latency_ms.toLocaleString(lang) : '—');
     metric('countries', row => Array.isArray(row.countries) ?
@@ -70,7 +81,6 @@
         return Number.isFinite(cost) ? cost.toLocaleString(lang, {maximumSignificantDigits:6}) : '—';
       });
     }
-    const table = node('table', 'imp-table', node('thead', '', heading), body);
     const result = node('section', '', node('h3', '', profile),
       hint(uiLabel('traffic.updated') + ' ' + updated.toLocaleString(lang)),
       node('div', 'matrix-wrap', table), hint(label('unknown')), hint(label('metrics')));
@@ -79,18 +89,23 @@
     return result;
   }
 
+  // Serialize a fresh, text-only report. Never copy controls or the source page.
+  function downloadReport(title, content, filename) {
+    const language = /^[a-zA-Z0-9-]+$/.test(lang) ? lang : 'en';
+    const html = `<!doctype html><html lang="${language}"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+${node('title', '', title).outerHTML}</head><body>
+${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.outerHTML}</body></html>`;
+    return saveAsFallback(new Blob([html], {type:'text/html;charset=utf-8'}), filename);
+  }
+
   async function save(profile, updated, selected, status) {
     if (!selected.every(({input}) => input.reportValidity()) || !confirm(label('confirm'))) return;
     try {
-      // Serialize a fresh, text-only report. Never copy controls or the source page.
       const content = report(profile, updated, selected);
       content.querySelector('table').setAttribute('border', '1');
-      const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-${node('title', '', label('title')).outerHTML}</head><body>
-${node('h1', '', label('title')).outerHTML}${hint(label('scope')).outerHTML}${content.outerHTML}</body></html>`;
-      await saveAsFallback(new Blob([html], {type:'text/html;charset=utf-8'}), 'provider-comparison.html');
+      await downloadReport(label('title'), content, 'provider-comparison.html');
     } catch {
       status.textContent = label('saveFailed');
     }
@@ -180,10 +195,184 @@ ${node('h1', '', label('title')).outerHTML}${hint(label('scope')).outerHTML}${co
     }
   }
 
+  function sampleReport(data, exporting = false) {
+    const updated = new Date(data.generated_at * 1000).toLocaleString(lang);
+    const summary = data.comparable ? label('complete') :
+      label('incomplete') + ' · ' + count(data.insufficient_cells) + ' / ' + count(data.rows.length);
+    const content = node('section', '', hint(uiLabel('traffic.updated') + ' ' + updated + ' · N = ' + count(data.sample)),
+      node('p', '', node('strong', '', summary)), hint(label('sampleHelp')));
+    if (data.rows.some(row => row.truncated)) content.append(hint('* ' + label('partial')));
+    const estimate = data.totals.some(row => Number.isFinite(row.rate_usd_per_gb));
+    if (estimate) content.append(hint(label('formula')));
+    const number = value => Number.isFinite(value) && value >= 0 ?
+      value.toLocaleString(lang, {maximumFractionDigits:10}) : '—';
+
+    function table(title, rows, target) {
+      const {table:grid, metric, outcomes} = comparisonTable(rows);
+      metric('observations', row => count(row.observations) + ' / ' + count(target));
+      if (rows.some(row => row.insufficient)) metric('shortfall', row => count(row.shortfall));
+      outcomes();
+      metric('median', row => number(row.latency_ms.median));
+      metric('p95', row => number(row.latency_ms.p95));
+      for (const kind of ['proxy', 'site', 'network', 'other']) {
+        metric(kind + 'Errors', row => count(row.errors[kind]));
+      }
+      metric('traffic', row => count(row.traffic_bytes));
+      if (estimate) {
+        metric('tariff', row => number(row.rate_usd_per_gb));
+        metric('totalCost', row => number(row.cost_usd));
+        metric('cost', row => number(row.cost_per_success_usd));
+      }
+      if (exporting) grid.setAttribute('border', '1');
+      content.append(node('h3', '', title), node('div', 'table-wrap', grid));
+    }
+    if (data.profiles.length > 1) table(label('totals'), data.totals, data.sample * data.profiles.length);
+    for (const {profile_id, site} of data.profiles) {
+      // Only the report carries masked hosts. Never substitute /compare origins.
+      table((site || '—') + ' · ' + profile_id, data.rows.filter(row => row.profile_id === profile_id), data.sample);
+    }
+    return content;
+  }
+
+  function sampleChooser(area, rows) {
+    // Keep profiles seen for only one provider, so missing pairs stay visible.
+    const names = new Map(), ids = new Map();
+    for (const row of rows) {
+      const name = row?.provider;
+      if (typeof name !== 'string' || !name.trim() || name.length > 80 ||
+          /[@\x00-\x1f\x7f]|:\/\/|:\d+:[^:]+:|(?:\d{1,3}\.){3}\d{1,3}|::|(?:[\da-f]{1,4}:){7}/i.test(name) ||
+          !validProfile(row)) continue;
+      names.set(name.trim(), name.trim());
+      ids.set(row.profile_id, row.origin + ' · ' + row.profile_id);
+    }
+    if (names.size < 2) return area.append(hint(label('matrixEmpty')));
+
+    const tariffs = node('div', 'field-grid two'), rates = new Map();
+    const status = hint(''), result = node('div'), build = button(label('build'), submit);
+    status.setAttribute('role', 'status');
+    const sample = node('input');
+    sample.type = 'number';
+    sample.autocomplete = 'off';
+    sample.required = true;
+    sample.min = sample.step = '1';
+    sample.max = '500';
+    sample.value = '100';
+    sample.addEventListener('input', invalidate);
+
+    function choices(title, options, max) {
+      const list = node('div', 'imp-counters'), heading = node('h3');
+      const items = [...options].map(([value, text]) => {
+        const box = node('input');
+        box.type = 'checkbox';
+        box.autocomplete = 'off';
+        box.addEventListener('change', change);
+        list.append(node('label', 'check-label', box, node('span', '', text)));
+        return {box, value};
+      });
+      area.append(heading, node('div', 'matrix-wrap', list));
+      return () => {
+        const selected = items.filter(item => item.box.checked).map(item => item.value);
+        for (const {box} of items) box.disabled = !box.checked && selected.length >= max;
+        heading.textContent = title + ' · ' + selected.length + ' / ' + max;
+        return selected;
+      };
+    }
+    area.append(hint(label('matrixHint')));
+    const providers = choices(uiLabel('personal.provider'), names, 5);
+    const profiles = choices(label('profile'), ids, 10);
+    area.append(node('div', 'field-grid two', node('label', '', node('span', '', label('sample')), sample)),
+      tariffs, node('div', 'button-row', build), status, result);
+    let selected, picked, revision = 0;
+    function change() {
+      selected = providers();
+      picked = profiles();
+      for (const name of rates.keys()) if (!selected.includes(name)) rates.delete(name);
+      tariffs.replaceChildren(...selected.map(name => {
+        if (!rates.has(name)) {
+          const input = node('input');
+          input.type = 'number';
+          input.autocomplete = 'off';
+          input.min = '0';
+          input.max = '100000';
+          input.step = 'any';
+          input.addEventListener('input', invalidate);
+          rates.set(name, input);
+        }
+        return node('label', '', node('span', '', name + ' · ' + label('tariff')), rates.get(name));
+      }));
+      invalidate();
+    }
+    function invalidate() {
+      revision++;
+      result.replaceChildren();
+      status.textContent = '';
+      build.disabled = selected.length < 2 || selected.length > 5 || !picked.length || picked.length > 10;
+    }
+    async function submit() {
+      const n = sample.valueAsNumber;
+      if (!sample.reportValidity() || !Number.isInteger(n) || n < 1 || n > 500) return;
+      const prices = Object.create(null);
+      for (const [name, input] of rates) {
+        const value = input.valueAsNumber;
+        if (!input.reportValidity() || (input.value && value !== 0 && !(value >= 0.0000005 && value <= 100000))) {
+          status.textContent = label('badRate');
+          return;
+        }
+        if (input.value) prices[name] = value;
+      }
+      const request = {providers:selected, profiles:picked, sample:n, rates:prices};
+      const current = revision;
+      result.replaceChildren();
+      build.disabled = true;
+      status.textContent = uiLabel('provider.loading');
+      try {
+        const data = await api('/api/personal/provider-report', request);
+        if (panel !== area || revision !== current) return;
+        if (data.schema !== 'provider-report/1') throw new Error();
+        const save = button(label('save'), async () => {
+          if (!confirm(label('matrixConfirm'))) return;
+          try {
+            await downloadReport(label('matrix'), sampleReport(data, true), 'provider-report.html');
+          } catch {
+            status.textContent = label('saveFailed');
+          }
+        });
+        result.append(save, sampleReport(data));
+        status.textContent = '';
+      } catch (error) {
+        if (panel === area && revision === current) status.textContent =
+          label(error?.code === 'invalid_rates' ? 'badRate' : 'failed');
+      } finally {
+        if (panel === area && revision === current) build.disabled = false;
+      }
+    }
+    change();
+  }
+
+  async function matrix() {
+    const area = node('div'), refresh = button(uiLabel('traffic.refresh'), matrix);
+    panel = area;
+    refresh.disabled = true;
+    area.append(hint(uiLabel('provider.loading')));
+    root.replaceChildren(node('div', 'card-title', node('h2', '', label('matrix')),
+      node('div', 'button-row', refresh, button(uiLabel('personal.close'), reset))), area);
+    try {
+      const data = await api('/api/personal/compare', {});
+      if (panel !== area) return;
+      area.replaceChildren();
+      sampleChooser(area, data.providers);
+    } catch {
+      if (panel === area) area.replaceChildren(hint(label('failed')));
+    } finally {
+      refresh.disabled = false;
+    }
+  }
+
   function reset() {
     panel = null;
     root.replaceChildren(node('div', 'card-title', node('h2', '', label('title')),
-      node('div', 'button-row', button(label('load'), load), button(label('networks'), networks))), hint(label('scope')));
+      node('div', 'button-row', button(label('load'), load), button(label('matrix'), matrix),
+        button(label('networks'), networks))), hint(label('scope')));
   }
   async function load() {
     const area = node('div'), status = hint(uiLabel('provider.loading'));
