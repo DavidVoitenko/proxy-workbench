@@ -11,7 +11,7 @@ import sqlite3
 import threading
 import time
 
-from . import api, db, desktop, gateway, gateway_quarantine, geoip, proxytool, route_policy
+from . import api, db, desktop, gateway, gateway_quarantine, geoip, group_targets, proxytool, route_policy
 from .backup_guard import contains_credential
 from .traffic_budget import TrafficBudget, TrafficLimit, _window, usage_after_edit
 
@@ -40,7 +40,8 @@ def _label(value, limit=80):
 
 def _validate(group):
     if (not isinstance(group, dict)
-            or set(group) - {'route_policy', 'spent_until'} != _FIELDS | {'id', 'selection', 'used_bytes', 'period_start'}
+            or set(group) - {'route_policy', 'spent_until', 'target_id'}
+            != _FIELDS | {'id', 'selection', 'used_bytes', 'period_start'}
             or not isinstance(group['id'], str) or not _ID.fullmatch(group['id'])
             or not _label(group['name'])
             or (group['pool_id'] != '' and not _label(group['pool_id'], 128))
@@ -52,6 +53,9 @@ def _validate(group):
             or type(group['max_latency']) is not int or not 0 <= group['max_latency'] < 2**53
             or group['period'] not in ('total', 'day', 'month')):
         raise GroupPortError('invalid_group')
+    if group.get('target_id', '') != '' and (type(group['target_id']) is not str
+                                            or not group_targets.TARGET_ID.fullmatch(group['target_id'])):
+        raise GroupPortError('invalid_target')
     for field in ('limit_bytes', 'used_bytes', 'period_start'):
         number = group[field]
         if number is None and field != 'used_bytes':
@@ -121,7 +125,8 @@ def _tagged(data, tag):
 class _GroupPool(gateway.Pool):
     """Filter before installing rows so neither client options nor retries can broaden the group."""
 
-    def __init__(self, *args, group, exports, scope, reserved_ports, quarantine_cache=None, **kwargs):
+    def __init__(self, *args, group, exports, scope, reserved_ports, quarantine_cache=None,
+                 target_index=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.exports = exports
         self.group = group
@@ -131,6 +136,7 @@ class _GroupPool(gateway.Pool):
         self._selection = set(group['selection'] or ())
         # Offline publication badges only describe published measurements.
         self._quarantine_cache = quarantine_cache
+        self._target_index = target_index
         self._stamp = None
 
     def _local_loop(self, host, port, reserved):
@@ -171,7 +177,14 @@ class _GroupPool(gateway.Pool):
                     reserved = self._reserved_ports()
                     if self._quarantine_cache is not None:
                         snapshot = self._quarantine_cache.snapshot(status)
-                    stamp = (view, members, tagged, rules.digest, reserved)
+                    target = None
+                    if self.group.get('target_id'):
+                        if self._target_index is None:
+                            raise GroupPortError('invalid_target')
+                        target = self._target_index.matches(view, now, self.group['target_id'])
+                        if target is None:
+                            raise GroupPortError('invalid_target')
+                    stamp = (view, members, tagged, rules.digest, target, reserved)
                     if self._stamp == stamp:
                         with self.lock:
                             self._deferred, self._quarantine_state, self._quarantine_checked_at = snapshot
@@ -184,6 +197,11 @@ class _GroupPool(gateway.Pool):
                     filtered = api.select(candidates, self.filters, now=now)
                     for row in filtered:
                         proxy = row['proxy']
+                        if target is not None:
+                            evidence, bit = target
+                            key = (proxy, row.get('checked_at'), row.get('valid_until'))
+                            if not evidence.get(key, 0) & bit:
+                                continue
                         # An exported address can itself be a local proxy.
                         # Reject direct loops and chains through sibling ports.
                         if self._local_loop(row['host'], row['port'], reserved):
@@ -243,6 +261,7 @@ class GroupPorts:
         self._clock = clock
         self._exports = api.Exports(self.data / 'exports')
         self._quarantine_cache = gateway_quarantine.for_folder(self.data)
+        self._target_index = group_targets.TargetIndex(self.data)
         self._groups = {}
         self._listeners = {}
         # Last private view per listener. Never retain destinations or persist handles.
@@ -313,8 +332,14 @@ class GroupPorts:
                 raise GroupPortError('storage_failed') from None
             self._groups, self._held = groups, held
 
+    def _targets(self):
+        try:
+            return self._target_index.choices(*self._exports._timed_view())
+        except _READ_ERRORS:
+            return []
+
     def _save(self, payload):
-        if set(payload) - _FIELDS - {'action', 'id', 'members'}:
+        if set(payload) - _FIELDS - {'action', 'id', 'members', 'target_id'}:
             raise GroupPortError('invalid_group')
         identifier = payload.get('id')
         if 'id' in payload:
@@ -328,6 +353,15 @@ class GroupPorts:
             group = dict(id=identifier, protocol='all', country='', max_latency=0, pool_id='', tag='',
                          selection=None, limit_bytes=None, period='total', used_bytes=0, period_start=None)
         group.update({key: payload[key] for key in _FIELDS if key in payload})
+        if 'target_id' in payload:
+            target = payload['target_id']
+            if target == '':
+                group.pop('target_id', None)
+            elif (type(target) is not str or not group_targets.TARGET_ID.fullmatch(target)
+                  or target != group.get('target_id') and not any(item['id'] == target for item in self._targets())):
+                raise GroupPortError('invalid_target')
+            else:
+                group['target_id'] = target
         if isinstance(group['country'], str):
             group['country'] = group['country'].strip().upper()
         if 'members' in payload:
@@ -401,7 +435,7 @@ class GroupPorts:
                                   profile_revision=scope[2])
         return _GroupPool(self.data, filters=filters, default_binding=binding, group=group,
                           exports=self._exports, scope=scope, reserved_ports=self._reserved_ports,
-                          quarantine_cache=self._quarantine_cache)
+                          quarantine_cache=self._quarantine_cache, target_index=self._target_index)
 
     def _reserved_ports(self):
         # Edits replace the dictionary as a whole. A gateway refresh must
@@ -579,11 +613,13 @@ class GroupPorts:
                                       quarantine_checked_at=pool._quarantine_checked_at)
                 groups.append(dict({key: group[key] for key in _FIELDS},
                                    id=identifier, host=HOST, running=listener is not None,
+                                   target_id=group.get('target_id', ''),
                                    member_count=len(group['selection'] or ()), available=available,
                                    **quarantine,
                                    rule_count=len(pool.route_policy.rules) if pool.route_policy is not None else None,
                                    budget=counters))
-            return dict(groups=groups, pools=self._pool_ids(), protocols=list(proxytool.PROTOCOLS))
+            return dict(groups=groups, pools=self._pool_ids(), protocols=list(proxytool.PROTOCOLS),
+                        targets=self._targets())
 
     def _policy_action(self, payload):
         identifier = payload.get('id')
