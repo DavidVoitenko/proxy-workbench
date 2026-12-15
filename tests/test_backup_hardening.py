@@ -38,6 +38,22 @@ class BackupHardeningTests(unittest.TestCase):
         with closing(db.connect(self.source)) as conn:
             conn.execute("INSERT OR REPLACE INTO profiles(id, config) VALUES ('p', ?)", (json.dumps(record),))
 
+    def test_sparse_rows_still_detect_zero_valued_keys_and_text_in_numeric_columns(self):
+        with closing(sqlite3.connect(':memory:')) as conn:
+            conn.execute('CREATE TABLE legacy (id INTEGER, password, latency REAL, payload INTEGER)')
+            conn.executemany('INSERT INTO legacy VALUES (?, NULL, ?, NULL)',
+                             [(0, 0.0), (1, 0.25), (2, None)])
+            self.assertFalse(db.database_contains_credentials(conn))
+            for password, payload in ((0, None), (0.0, None), (None, GRANT),
+                                      (None, json.dumps({'password': MARKER}).encode())):
+                with self.subTest(kind=type(password if payload is None else payload).__name__):
+                    conn.execute('UPDATE legacy SET password=?, payload=? WHERE id=2', (password, payload))
+                    self.assertTrue(db.database_contains_credentials(conn))
+            conn.execute('CREATE TABLE provider_account (ref INTEGER)')
+            conn.execute('INSERT INTO provider_account VALUES (0)')
+            conn.execute('UPDATE legacy SET password=NULL, payload=NULL')
+            self.assertTrue(db.database_contains_credentials(conn))
+
     def test_device_material_stops_backup_before_copy_and_restore_before_destination(self):
         for index, record in enumerate((
                 {'url': SUBSCRIPTION}, {GRANT: 'label'}, {'note': quote(SUBSCRIPTION, safe='')},

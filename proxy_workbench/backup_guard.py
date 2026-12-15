@@ -176,8 +176,17 @@ def database_contains_credentials(conn):
         if _key(table) in _PROVIDERS | {'provider', 'provideraccount', 'providercleanup'}:
             # Even a column named ref must actually hold a reference.
             fields = ['providerkey' if field in ('key', 'ref') else field for field in fields]
+        # Most endpoint columns are NULL until they have been measured.
+        # Avoid parsing empty cells. Check runtime types, never declared
+        # affinities: SQLite can store text even in an INTEGER column.
+        numeric_secrets = {name for name in fields if _CREDENTIAL.search(name)}
         for row in cursor:
             for field, value in zip(fields, row):
-                if contains_credential(value, field=field):
+                if value is None:
+                    continue
+                if type(value) is int or type(value) is float:
+                    if field in numeric_secrets:
+                        return True
+                elif contains_credential(value, field=field):
                     return True
     return False

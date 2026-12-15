@@ -65,6 +65,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Changed
 
+- Speed up backup checks on sparse databases by skipping empty cells and classifying numeric fields once per table. Text and binary data are still inspected regardless of the declared column type.
+
 - Preserve charges across traffic limit edits. Reserve a new calendar window only when it is used. Protect replacement listeners from delayed wake events, and keep private schedule pauses during clock changes.
 - Tighten account export, backup and package verification checks. Discard ambiguous network facts and avoid returning raw service exception text.
 
