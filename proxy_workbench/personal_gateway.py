@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 import threading
 
-from . import gateway, personal_check, proxytool as engine, secrets as vaults
+from . import gateway, gateway_stats, personal_check, proxytool as engine, secrets as vaults
 
 
 QUEUE_TIMEOUT = 15
@@ -131,12 +131,34 @@ class _PrivatePool(gateway.Pool):
         return self.snapshot(0)
 
 
+class _MeteredExchange(gateway_stats.Exchange):
+    def finish(self, outcome):
+        super().finish(outcome)
+        # Only the listener loop writes these totals. The desk reads them
+        # after shutdown, when the bounded recent-activity ring is gone.
+        self.stats.finished += 1
+        if outcome == 'error':
+            self.stats.failures += 1
+            self.stats.failed_bytes += sum(self.bytes.values())
+
+
+class _PrivateStats(gateway_stats.GatewayStats):
+    def __init__(self):
+        super().__init__(private=True)
+        self.finished = self.failures = self.failed_bytes = 0
+
+    def begin(self, kind, proxy=None):
+        exchange = super().begin(kind, proxy)
+        return _MeteredExchange(self, exchange.kind, exchange.row, reached=exchange.reached)
+
+
 class _PrivateGateway(gateway.Gateway):
     _client = ContextVar('personal_gateway_client')
 
     def __init__(self, data, bind, endpoint, access, vault, expires, slots, traffic_budget=None):
         super().__init__(_PrivatePool(data, endpoint), bind=bind, attempts=1, max_clients=24, private=True,
                          drain_timeout=0, idle_timeout=90, traffic_budget=traffic_budget)
+        self._traffic = _PrivateStats()
         self.endpoint, self.access, self.vault = endpoint, access, vault
         self.expires = date.fromisoformat(expires) if expires else None
         self.slots = slots
@@ -229,3 +251,11 @@ class PersonalListener(gateway.Background):
     def total_bytes(self):
         counters = self.gateway.traffic_snapshot()['total']
         return counters['bytes_up'] + counters['bytes_down']
+
+    def final_usage(self):
+        snapshot = self.gateway.traffic_snapshot()
+        counts = snapshot['total']
+        stats = self.gateway._traffic
+        verified = (not self.thread.is_alive() and not snapshot['quality']['clock_resets']
+                    and stats.finished == counts['requests'] and stats.failures == counts['errors'])
+        return dict(**counts, failed_bytes=stats.failed_bytes, verified=verified)
