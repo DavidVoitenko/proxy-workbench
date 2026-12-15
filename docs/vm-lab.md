@@ -1,0 +1,72 @@
+# Diskless Linux test guest on Apple Silicon
+
+This launcher runs one pre-approved ARM64 Linux test image with Apple's
+Virtualization.framework on macOS 12 or later. Run as an ordinary user in
+a native arm64 shell with the local Swift compiler and macOS SDK installed.
+It downloads nothing and installs no service.
+
+## Build and probe
+
+From the repository root, use a fresh local output path. The probe checks
+the current user and `VZVirtualMachine.isSupported` without creating a VM.
+
+```sh
+lab=$(/usr/bin/mktemp -d /private/tmp/vm-lab.XXXXXXXX)
+sh packaging/vm_lab/build.sh "$lab/IsolatedLinux"
+"$lab/IsolatedLinux" --help
+"$lab/IsolatedLinux" --check
+```
+
+The build script compiles for arm64, signs the executable ad hoc with
+only `com.apple.security.virtualization`, verifies the signature and removes
+its temporary module cache and entitlement file. Keep the executable in a
+private directory. The caller owns the executable, input files and output.
+
+## Boot contract
+
+Supply exactly these options in order, with absolute local paths and an
+integer timeout from 1 to 3600 seconds. A real boot requires a separate
+decision to run the approved tests.
+
+```sh
+"$lab/IsolatedLinux" --kernel "$kernel" --initramfs "$initramfs" --timeout 120 \
+    > "$lab/serial.log" 2> "$lab/launcher.log"
+```
+
+- `kernel` is an uncompressed arm64 Linux `Image` with built-in support for
+  initramfs, gzip, virtio and the virtio console. Include all drivers the
+  tests need in the kernel or the approved archive.
+- `initramfs` is a gzip-compressed cpio archive containing executable `/init`,
+  the tests, dependencies and any required device nodes. Arrange for
+  `/init` to print a distinct completion record and power off the guest.
+- Verify both artifacts and their hashes before launching and keep them
+  unchanged in a private local directory. The launcher checks local regular
+  files, rejects symbolic links at the final path component and checks the
+  ARM64 and gzip signatures. It cannot attest to archive contents or origin.
+- The kernel command line is fixed at `console=hvc0 rdinit=/init panic=-1`.
+  No additional boot arguments or guest commands are accepted.
+
+The guest gets two virtual CPUs, 1 GiB RAM and an output-only serial port.
+There are no virtual network adapters, disks, host directories, host sockets,
+graphics or input devices. The boot loader reads only the two supplied
+artifacts. Guest console bytes go directly to stdout. Capture them as
+untrusted data in a file. The launcher never interprets these bytes. Its
+own diagnostics go to stderr. There is no guest input channel.
+
+## Shutdown and results
+
+The timeout starts before VM startup. On timeout, SIGINT, SIGTERM or SIGHUP,
+the launcher requests a forced stop as soon as the framework permits it and
+allows up to five more seconds before exiting. It saves no guest state.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Help or probe succeeded, or the guest stopped normally |
+| 1 | Boot input, VM configuration, startup or runtime error |
+| 64 | Invalid arguments |
+| 69 | Unsupported virtualization or privileged account |
+| 124 | Timeout |
+| 128 + signal number | Interrupted |
+
+Require both normal shutdown and the expected success record in the serial
+log. A clean shutdown alone cannot establish that the tests passed.
