@@ -145,9 +145,10 @@ def _sample(home, overlap, goal, delay_ms, check_ms, fast_ms):
             'SELECT endpoint_id FROM observations WHERE job_id=?', (job_id,))]
         jobs = [job.id for job in wb.jobs().jobs()]
     collect, progress = final.get('collect', {}), final.get('progress', {})
-    api_time = final.get('time_to_first_pass_s')
-    if api_time is not None:
-        times['api_first_pass'] = round(api_time * 1000, 3)
+    for metric, field in (('api_first_pass', 'time_to_first_pass_s'),
+                          ('run_first_pass', 'run_time_to_first_pass_s'), ('run_goal', 'run_time_to_n_s')):
+        if final.get(field) is not None:
+            times[metric] = round(final[field] * 1000, 3)
     expected = {proxy for url in delivered for proxy in ROWS[url]}
     actual = dict(list_requests=len(reads), list_bytes=sum(len(BODIES[url]) for url in delivered),
                   check_requests=len(checks), check_bytes=len(replies) * len(REPLY))
