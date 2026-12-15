@@ -12,6 +12,14 @@ Replace the link in your local client. Previously downloaded files and
 credentials stay on the client. A response already being sent can finish
 before the listener closes.
 
+The same rule applies across all open windows. Once the host signals a
+change, the subscription server refuses requests even if another window is
+still creating a link and the listener has yet to close. The server checks
+again after preparing the profile. If interrupted before the final check,
+it returns an empty HTTP 404 and records no completed delivery. A stale
+issue request in one window cannot invalidate a new subscription
+confirmed in another after the transition.
+
 ## Events and limits
 
 The desktop host uses its existing platform observer. The initial native

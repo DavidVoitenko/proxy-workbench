@@ -17,6 +17,15 @@ class DeliveryGuard:
         self._stopping = 0
         self._failed = False
 
+    def permits_delivery(self) -> bool:
+        """Check from a listener holding its own lock, before and after rendering.
+
+        An interrupt marks the transition before waiting for Preview or the
+        listener. It cannot finish until that listener has closed.
+        """
+        with self._lock:
+            return not (self._stopping or self._sleeping or self._failed)
+
     def interrupt(self, reason, close):
         if reason not in ('sleep', 'wake', 'network', 'vault-lock'):
             raise ValueError('invalid delivery event')
