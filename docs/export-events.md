@@ -34,8 +34,25 @@ Use the body’s `exported` count in an n8n condition, for example to flag a pub
 
 - The command follows `exports/current.json` and verifies the matching generation’s status, file sizes and checksums. It ignores loose files, diagnostic pointers and selections. Completed sweeps, including empty results, and runs that reached their goal qualify. Stopped or budget-limited runs are skipped. Invalid local state fails closed.
 - The active pointer is a snapshot, not an event queue. Intermediate publications can be missed while the watcher is stopped, polling or busy. There is no replay of archived generations.
-- One sender can hold `export-events.lock` per data directory. Each generation has a receipt in `export-events.sqlite3` after an attempt. It records a hash of the generation name, timestamps, attempt number, HTTP status (0 for a transport failure) and successful delivery time when applicable. Successful receipts apply across restarts and changes of destination.
-- A dropped connection or 5xx triggers up to three attempts with one- and two-second delays. Socket operations time out after five seconds. A superseded generation is not retried. A redirect, 429 or another non-retryable response stops delivery immediately. After a 429, respect the receiver’s retry policy before restarting.
-- The receiver can accept a request before the sender records success. Deduplicate using the stable `Idempotency-Key` header before triggering downstream actions. Exactly-once delivery is not guaranteed.
+- One sender can hold `export-events.lock` per data directory. Each generation has a receipt in `export-events.sqlite3` after an attempt. It records a hash of the generation name, timestamps, attempt number, HTTP status (0 for a transport failure) and successful delivery time when applicable. Successful receipts apply across restarts and changes of destination. A success receipt is never overwritten.
+- The journal also keeps the **last confirmed summary**: the body of the newest delivery that got a 2xx. A failed or superseded later publication never replaces it, and it survives restarts.
+- One delivery cycle makes up to three attempts with one- and two-second delays after a dropped connection or 5xx. Socket operations time out after five seconds. A redirect, 429 or another non-retryable response ends the cycle immediately. A superseded generation is not retried.
+- After a failed cycle the journal stores a receiver backoff: 60 seconds, doubling to one hour. A 429 with `Retry-After` in seconds waits at least that long, at most one day. The watcher keeps running and resumes on its own when the delay ends. After a restart it honors the stored delay. A new publication during an outage waits for the same delay, so frequent publications cannot cause a burst of requests. A success clears the backoff.
+- `--send --once` is an explicit manual attempt. It ignores the stored delay but still records the result. For scheduled or supervised use run the watcher instead of repeated `--once`.
+- The receiver can accept a request before the sender records success. Every attempt for a generation, including after a restart, uses the same `Idempotency-Key` header. Deduplicate on it before triggering downstream actions. Exactly-once delivery is not guaranteed.
 
-Exit codes are 0 for a successful inspection or delivery, 1 for a failed delivery, 2 for invalid configuration or local state, and 130 for interruption.
+## Delivery status and outcome log
+
+```sh
+python -m proxy_workbench.export_events --data ./data --status [--limit 20]
+```
+
+This prints one JSON line and changes nothing. It opens the journal read-only, takes no lock and needs no webhook setting. `confirmed` holds the last confirmed summary with its `event_id` (the `Idempotency-Key`), delivery time and HTTP status. `backoff` shows consecutive failed cycles, the next allowed attempt time and the last HTTP status, or `null`. `outcomes` lists the newest results, oldest first: time, `event_id`, result (`delivered`, `retry`, `delivery_failed`, `rate_limited`, `superseded`), HTTP status, attempt and planned retry time. `--limit` takes 0–500, default 20. The journal keeps only the newest 500 outcomes. It never stores the webhook URL, query, headers or response content.
+
+## Journal compatibility and damage
+
+- A journal from an older sender (one `delivery` table) is upgraded in place in a single transaction on the next `--send`. Existing receipts keep preventing duplicates. Its newest success becomes the confirmed summary without counts, because older senders did not store them. `--status` reports such an unconverted file as `"journal":"legacy"`.
+- A file that is not a valid SQLite database, fails `PRAGMA quick_check` or has unexpected tables is reported as `journal_corrupt`. A journal from a newer version is `journal_unsupported`. Both exit with code 2 before any request and leave the file untouched. To recover, stop the sender and move the file aside. The next sender starts with an empty journal and sends the current publication once more with the same `Idempotency-Key`.
+- A damaged stored summary shows as `"summary":null,"summary_damaged":true`. A damaged backoff row is ignored. A retry time more than one day ahead, for example after the clock moved backwards, is capped at one day.
+
+Exit codes are 0 for a successful inspection, status or delivery, 1 for a failed `--once` delivery, 2 for invalid configuration or a damaged, unsupported or otherwise invalid local state, and 130 for interruption. A failed delivery in watch mode does not exit.
