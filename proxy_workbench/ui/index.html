@@ -150,8 +150,8 @@
       </div>
       <p data-i18n-html="sidebar.data">Data and results are stored<br>in the local data folder.</p>
       <div class="sidebar-lang-box">
-        <button type="button" class="sidebar-lang-btn" id="sidebar-lang-toggle" aria-haspopup="menu" aria-controls="lang-menu" aria-expanded="false" aria-label="Switch interface language">
-          <span class="sidebar-lang-globe">🌐</span>
+        <button type="button" class="sidebar-lang-btn" id="sidebar-lang-toggle" aria-haspopup="menu" aria-controls="lang-menu" aria-expanded="false" aria-labelledby="sidebar-lang-label">
+          <span class="sidebar-lang-globe" aria-hidden="true">🌐</span>
           <span id="sidebar-lang-label" data-i18n="lang.currentName">Russian</span>
         </button>
       </div>
@@ -170,13 +170,13 @@
         <span id="version-notice" hidden></span>
         <button type="button" class="button light" id="workspace-mode" aria-pressed="false" hidden>Advanced mode</button>
         <button type="button" class="button light" id="open-tool-finder" aria-haspopup="dialog" aria-controls="tool-finder"
-                aria-keyshortcuts="Control+K Meta+K" data-i18n-aria-label="finder.open" aria-label="Find a tool">
+                aria-keyshortcuts="Control+K Meta+K" aria-labelledby="tool-finder-label tool-finder-shortcut">
           <span aria-hidden="true">🔍</span>
-          <span class="tool-finder-label" data-i18n="finder.open">Find a tool</span>
-          <kbd class="tool-finder-label text-muted" id="tool-finder-shortcut" aria-hidden="true">Ctrl+K</kbd>
+          <span id="tool-finder-label" class="tool-finder-label" data-i18n="finder.open">Find a tool</span>
+          <kbd class="tool-finder-label text-muted" id="tool-finder-shortcut">Ctrl+K</kbd>
         </button>
-        <button class="button light" id="theme-toggle" aria-label="Switch to light theme">☀ Light theme</button>
-        <button class="button light" id="lang-toggle" aria-haspopup="menu" aria-controls="lang-menu" aria-expanded="false" aria-label="Switch interface to Russian">RU</button>
+        <button class="button light" id="theme-toggle">☀ Light theme</button>
+        <button class="button light" id="lang-toggle" aria-haspopup="menu" aria-controls="lang-menu" aria-expanded="false">RU</button>
         <div class="local-badge"><span class="dot"></span> <span data-i18n="header.localBadge">LOCAL APP</span></div>
       </div>
     </header>
@@ -1251,7 +1251,7 @@
                 <th class="th-country" data-col="col-country" data-i18n="col.country">Country</th>
                 <th class="th-provider" data-col="col-provider" data-i18n="col.provider">Provider</th>
                 <th class="th-age" data-col="col-age" data-i18n="col.age">Age</th>
-                <th class="th-actions" data-col="col-actions"></th>
+                <th class="th-actions" data-col="col-actions" data-i18n="col.actions">Actions</th>
               </tr>
             </thead>
             <tbody id="result-rows">
