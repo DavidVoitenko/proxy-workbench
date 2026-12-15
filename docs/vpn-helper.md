@@ -48,8 +48,8 @@ or cached crate. Its constants and types match `libc` 0.2.189.
 
 | Platform | Call | Status |
 | --- | --- | --- |
-| macOS | `getpeereid` | Tested on this machine |
-| Linux x86, x86_64, arm, aarch64, riscv64, loongarch64 | `getsockopt(SOL_SOCKET, SO_PEERCRED)`, exact `struct ucred` length | Not yet built or run: no Linux target was available during development |
+| macOS | `getpeereid` | Tested locally on macOS arm64 |
+| Linux x86, x86_64, arm, aarch64, riscv64, loongarch64 | `getsockopt(SOL_SOCKET, SO_PEERCRED)`, exact `struct ucred` length | Linux x86_64 awaits CI. Other Linux targets have no run recorded here |
 | Linux MIPS, PowerPC, SPARC, Android, BSDs, others | none | `PEER_UID_SUPPORTED` is `false`; every connection is denied |
 
 `peer_uid` returns `None` on any error, a short answer, an unconnected socket,
@@ -88,8 +88,9 @@ scans all bytes but has no audited constant-time guarantee.
 
 ## Verification and limits
 
-Run `python3 -m unittest tests.test_vpn_helper` from the repository root.
-It runs `cargo test` and `cargo clippy -D warnings` for the workspace under
+Run `python3 -m unittest tests.test_vpn_helper tests.test_helper_smoke`
+from the repository root. The first module runs `cargo test` and
+`cargo clippy -D warnings` for the workspace under
 `tests.offline_guard.offline_network()`. Cargo runs with `--offline --locked`,
 an empty temporary `CARGO_HOME` and a temporary target directory. The test
 skips if Unix or Cargo is unavailable. It also checks that `Cargo.lock` lists
@@ -101,6 +102,20 @@ in a private `0700` temporary directory. These check the kernel UID through
 with the owner of a freshly created file. The suite also covers simulated peer
 identities, every truncation and a mutation of every byte, unauthorized
 operations, repeated attempts, expiry and missing EOF.
+
+On macOS and Linux x86_64/aarch64, the second module uses the same offline
+build wrapper and links a separate Rust observer against the built library.
+Python sends a status frame over a Unix socket pair. The observer inherits
+one endpoint as standard input and uses `Gate::new`. It must admit the
+correct UID and token, reject a different configured UID and reject a
+one-byte token change. Both processes run under the same account.
+
+The [package job](../.github/workflows/ci.yml) runs
+`cargo test --offline --locked --workspace --release --manifest-path native/vpn-helper/Cargo.toml`
+and the observer test on macOS and Ubuntu before building the wheel.
+Cargo is required in this step. Local verification on macOS arm64 passed
+all 17 release tests and the observer test. Hosted runs, including the
+Linux kernel check, are pending.
 
 A protected confirmation flow, reviewed profile store and Windows transport
 remain unimplemented. Before any privileged
