@@ -18,7 +18,7 @@ Integration interface (v1, stable):
     load_cases_json(raw: bytes) -> tuple[Case, ...]   bounded, rejects duplicate keys
     run_lab(server, cases, *, transport='auto', rounds=1, timeout=1.0, qps=20.0) -> dict
     self_test(rounds=1, transport='auto') -> dict     in-process fixture, no other I/O
-    LoopbackZone(records, *, zones=..., faults=None, delay=0.0)
+    LoopbackZone(records, *, zones=..., faults=None, delay=0.0, tcp=True)
         context manager; ``.port``; authoritative UDP+TCP fixture on 127.0.0.1 only
     Report: {'version': 1, 'verdict': 'pass' | 'fail' | 'invalid_input', ...}
     EXIT_CODES: pass 0, fail 1, invalid_input 2.
@@ -67,7 +67,6 @@ EXIT_CODES = {'pass': 0, 'fail': 1, 'invalid_input': 2}
 
 _QR, _AA, _TC, _RD, _RA = 0x8000, 0x0400, 0x0200, 0x0100, 0x0080
 _LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z')
-_NO_RESPONSE = ('timeout', 'unreachable', 'network_error', 'budget_exhausted')
 
 
 class LabInputError(ValueError):
@@ -273,13 +272,17 @@ def parse_message(data):
 
 # Client -------------------------------------------------------------------
 
+def _remaining(deadline):
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError
+    return remaining
+
+
 def _recv_exact(sock, size, deadline):
     chunks, missing = [], size
     while missing:
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            raise TimeoutError
-        sock.settimeout(remaining)
+        sock.settimeout(_remaining(deadline))
         chunk = sock.recv(missing)
         if not chunk:
             raise Malformed('short_read')
@@ -288,22 +291,24 @@ def _recv_exact(sock, size, deadline):
     return b''.join(chunks)
 
 
-def _exchange_udp(port, payload, timeout):
+def _exchange_udp(port, payload, deadline):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-        sock.settimeout(timeout)
+        sock.settimeout(_remaining(deadline))
         sock.connect((HOST, port))   # connected: only this peer's datagrams arrive
+        sock.settimeout(_remaining(deadline))
         sock.send(payload)
+        sock.settimeout(_remaining(deadline))
         data = sock.recv(UDP_LIMIT + 1)
     if len(data) > UDP_LIMIT:
         raise _Oversized
     return data
 
 
-def _exchange_tcp(port, payload, timeout):
-    deadline = time.monotonic() + timeout
+def _exchange_tcp(port, payload, deadline):
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.settimeout(timeout)
+        sock.settimeout(_remaining(deadline))
         sock.connect((HOST, port))
+        sock.settimeout(_remaining(deadline))
         sock.sendall(struct.pack('!H', len(payload)) + payload)
         size, = struct.unpack('!H', _recv_exact(sock, 2, deadline))
         if size > TCP_LIMIT:
@@ -343,31 +348,39 @@ def judge(case, qid, data):
 
 
 class _Pacer:
-    def __init__(self, qps):
+    def __init__(self, qps, deadline):
         self.interval, self.next = 1.0 / qps, 0.0
+        self.deadline = deadline
 
     def __call__(self):
         now = time.monotonic()
+        if self.next >= self.deadline:
+            return False
         if now < self.next:
             time.sleep(self.next - now)
-            now = self.next
+            now = time.monotonic()
         self.next = now + self.interval
+        return now < self.deadline
 
 
 def _exchange(exchange, port, case, timeout, pace, counters):
     qid = secrets.randbits(16)
     payload = build_query(case.name, case.qtype, qid)
-    pace()
+    if not pace():
+        return 'budget_exhausted', None, None
     counters['sent'] += 1
+    deadline = min(time.monotonic() + timeout, pace.deadline)
     start = time.perf_counter()
     try:
-        data = exchange(port, payload, timeout)
+        data = exchange(port, payload, deadline)
     except (TimeoutError, socket.timeout):
-        return 'timeout', None, None
+        outcome = 'budget_exhausted' if deadline == pace.deadline else 'timeout'
+        return outcome, None, None
     except _Oversized:
         return 'oversized', None, time.perf_counter() - start
     except Malformed:
-        return 'malformed', None, time.perf_counter() - start
+        # EOF before the promised TCP length is not a timed DNS reply.
+        return 'malformed', None, None
     except ConnectionRefusedError:
         return 'unreachable', None, None
     except OSError:
@@ -377,13 +390,16 @@ def _exchange(exchange, port, case, timeout, pace, counters):
     return outcome, flags, elapsed
 
 
-def _attempt(port, case, transport, timeout, pace, counters):
+def _attempt(port, case, transport, timeout, pace, counters, fallback_outcomes):
     """One logical query; ``auto`` retries over TCP only after a valid TC reply."""
     exchange = _exchange_tcp if transport == 'tcp' else _exchange_udp
     outcome, flags, elapsed = _exchange(exchange, port, case, timeout, pace, counters)
     if outcome == 'truncated' and transport == 'auto':
-        counters['tcp_fallbacks'] += 1
+        sent = counters['sent']
         outcome, flags, more = _exchange(_exchange_tcp, port, case, timeout, pace, counters)
+        if counters['sent'] > sent:
+            counters['tcp_fallbacks'] += 1
+            _bump(fallback_outcomes, outcome)
         elapsed = None if more is None else elapsed + more
     return outcome, flags, elapsed
 
@@ -430,17 +446,16 @@ def run_lab(server, cases, *, transport='auto', rounds=1, timeout=1.0, qps=20.0)
         return _invalid(error.code, error.index)
 
     counters = dict(sent=0, tcp_fallbacks=0)
-    pace, deadline = _Pacer(qps), time.monotonic() + RUN_BUDGET_S
+    pace = _Pacer(qps, time.monotonic() + RUN_BUDGET_S)
     rows = [dict(index=index, type=case.qtype, expected_rcode=case.rcode,
                  expected_count=len(case.addresses), attempts=0, matched=0,
-                 outcomes={}, observed_rcodes={}, samples=[]) for index, case in enumerate(cases)]
+                 outcomes={}, tcp_fallback_outcomes={}, observed_rcodes={}, samples=[])
+            for index, case in enumerate(cases)]
     outcomes, warnings = {}, dict(recursion_available=0, not_authoritative=0)
     for _ in range(rounds):
         for case, row in zip(cases, rows):
-            if time.monotonic() >= deadline:
-                outcome, flags, elapsed = 'budget_exhausted', None, None
-            else:
-                outcome, flags, elapsed = _attempt(port, case, transport, timeout, pace, counters)
+            outcome, flags, elapsed = _attempt(port, case, transport, timeout, pace, counters,
+                                               row['tcp_fallback_outcomes'])
             row['attempts'] += 1
             row['matched'] += outcome == 'match'
             _bump(row['outcomes'], outcome)
@@ -465,8 +480,8 @@ def run_lab(server, cases, *, transport='auto', rounds=1, timeout=1.0, qps=20.0)
 
 # In-process authoritative fixture ----------------------------------------
 
-FAULTS = frozenset({'drop', 'drop_udp', 'wrong_id', 'wrong_question', 'servfail', 'no_aa', 'ra',
-                    'tc_tcp', 'oversize_udp', 'delay'})
+FAULTS = frozenset({'drop', 'drop_udp', 'drop_tcp', 'wrong_id', 'wrong_question', 'servfail', 'refuse_tcp',
+                    'no_aa', 'ra', 'tc_udp', 'tc_tcp', 'oversize_udp', 'delay', 'stall_tcp', 'short_tcp'})
 
 
 class LoopbackZone:
@@ -475,10 +490,11 @@ class LoopbackZone:
     ``records``: ``{name: {'A': [...], 'AAAA': [...]}}`` inside ``zones``.
     Unknown names in a zone get NXDOMAIN, names outside every zone REFUSED.
     It never recurses and never forwards. ``faults`` maps a name to a set of
-    ``FAULTS`` tokens to simulate misbehaving servers in tests.
+    ``FAULTS`` tokens to simulate misbehaving servers in tests. With ``tcp=False``
+    the TCP port stays reserved but does not listen.
     """
 
-    def __init__(self, records, *, zones=('lab.test', 'lab.invalid'), faults=None, delay=0.0):
+    def __init__(self, records, *, zones=('lab.test', 'lab.invalid'), faults=None, delay=0.0, tcp=True):
         self.zones = tuple(normalize_name(zone) for zone in zones)
         self.records = {}
         for name, rrsets in records.items():
@@ -491,6 +507,7 @@ class LoopbackZone:
         if any(tokens - FAULTS for tokens in self.faults.values()):
             raise LabInputError('invalid_fixture')
         self.delay = float(delay)
+        self._listen_tcp = tcp
         self.queries = dict(udp=0, tcp=0)
         self.port = None
         self._stop = threading.Event()
@@ -520,12 +537,12 @@ class LoopbackZone:
             return struct.pack('!6H', query.id, flags | RCODES['FORMERR'], 0, 0, 0, 0)
         name, qtype, qclass = query.question
         faults = self.faults.get(name, frozenset())
-        if 'drop' in faults or ('drop_udp' in faults and transport == 'udp'):
+        if 'drop' in faults or f'drop_{transport}' in faults:
             return None
-        if 'delay' in faults:
-            time.sleep(self.delay)
+        if 'delay' in faults and self._stop.wait(self.delay):
+            return None
         answers, records = (), self.records.get(name)
-        if qclass != CLASS_IN or not self._in_zone(name):
+        if qclass != CLASS_IN or not self._in_zone(name) or ('refuse_tcp' in faults and transport == 'tcp'):
             rcode, flags = RCODES['REFUSED'], flags & ~_AA
         elif records is None:
             rcode = RCODES['NXDOMAIN']
@@ -546,7 +563,7 @@ class LoopbackZone:
                         for rdata in answers)
         reply = struct.pack('!6H', qid, flags | rcode, 1, len(answers), 0, 0) + question + body
         too_big = transport == 'udp' and len(reply) > UDP_LIMIT and 'oversize_udp' not in faults
-        if too_big or ('tc_tcp' in faults and transport == 'tcp'):
+        if too_big or f'tc_{transport}' in faults:
             reply = struct.pack('!6H', qid, flags | _TC | rcode, 1, 0, 0, 0) + question
         return reply
 
@@ -563,12 +580,14 @@ class LoopbackZone:
                 tcp.close()
         else:
             raise OSError('no free loopback port for the DNS fixture')
-        tcp.listen(8)
+        if self._listen_tcp:
+            tcp.listen(8)
         udp.settimeout(0.05)
         tcp.settimeout(0.05)
         self._udp, self._tcp, self.port = udp, tcp, udp.getsockname()[1]
-        self._threads = [threading.Thread(target=self._serve_udp, daemon=True),
-                         threading.Thread(target=self._serve_tcp, daemon=True)]
+        self._threads = [threading.Thread(target=self._serve_udp, daemon=True)]
+        if self._listen_tcp:
+            self._threads.append(threading.Thread(target=self._serve_tcp, daemon=True))
         for thread in self._threads:
             thread.start()
         return self
@@ -598,6 +617,38 @@ class LoopbackZone:
                 except OSError:
                     pass
 
+    def _stay_silent(self, conn):
+        # A silent peer must not turn a client timeout into an early EOF.
+        deadline = time.monotonic() + TIMEOUT_RANGE[1]
+        conn.settimeout(0.05)
+        while not self._stop.is_set() and time.monotonic() < deadline:
+            try:
+                conn.recv(1)
+                return
+            except (TimeoutError, socket.timeout):
+                continue
+
+    def _send_tcp_reply(self, conn, data):
+        reply = self.answer(data, 'tcp')
+        if reply is None:
+            self._stay_silent(conn)
+            return False
+        prefix = struct.pack('!H', len(reply))
+        if self.faults:
+            try:
+                question = parse_message(data).question
+            except Malformed:
+                question = None
+            faults = self.faults.get(question[0], ()) if question else ()
+            if 'stall_tcp' in faults or 'short_tcp' in faults:
+                # Promise the entire response, but deliver only its DNS header.
+                conn.sendall(prefix + reply[:12])
+                if 'stall_tcp' in faults:
+                    self._stay_silent(conn)
+                return False
+        conn.sendall(prefix + reply)
+        return True
+
     def _serve_tcp(self):
         while not self._stop.is_set():
             try:
@@ -614,9 +665,8 @@ class LoopbackZone:
                             break
                         data = _recv_exact(conn, size, time.monotonic() + 1.0)
                         self.queries['tcp'] += 1
-                        reply = self.answer(data, 'tcp')
-                        if reply is not None:
-                            conn.sendall(struct.pack('!H', len(reply)) + reply)
+                        if not self._send_tcp_reply(conn, data):
+                            break
                 except (OSError, Malformed):
                     pass
 
