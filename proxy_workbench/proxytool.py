@@ -757,18 +757,51 @@ def collection_candidates(conn, collection_id):
         'WHERE m.collection_id = ? ORDER BY e.canonical', (collection_id,)).fetchall()
 
 
+def _prefer_protocol_index(conn, collection_id, patterns):
+    """Keep protocol scans proportional to the collection being checked."""
+    if not patterns or not conn.execute(
+            'SELECT 1 FROM membership WHERE collection_id=? LIMIT 1 OFFSET ?',
+            (collection_id, CANDIDATE_PAGE)).fetchone():
+        return False
+
+    def broad_range(size):
+        # Probe only the canonical index. A range full of other collections
+        # would otherwise require a separate membership lookup for every URL.
+        return any(conn.execute('SELECT 1 FROM endpoints WHERE canonical GLOB ? LIMIT 1 OFFSET ?',
+                                (pattern, 2 * size)).fetchone() for pattern in patterns)
+
+    if not broad_range(CANDIDATE_PAGE):
+        return True
+    size = conn.execute('SELECT count(*) FROM membership WHERE collection_id=?', (collection_id,)).fetchone()[0]
+    return not broad_range(size)
+
+
 def collection_queue(conn, collection_id, *, limit=None, protocol='all'):
     """Freeze matching IDs in canonical order, applying the limit after selection."""
     from .jobs import QueueItem
     maximum = -1 if limit is None else min(limit, 2**63 - 1)
     if protocol not in PROTOCOLS:
         raise ValueError('unsupported protocol')
+    if maximum == 0:
+        return []
     patterns = []
     if protocol != 'all':
         patterns = [protocol + '://*']
         patterns.extend(alias + '://*' for alias, group in PROTOCOL_ALIASES.items() if group == protocol)
-    if patterns and conn.execute('SELECT 1 FROM membership WHERE collection_id=? LIMIT 1 OFFSET ?',
-                                 (collection_id, CANDIDATE_PAGE)).fetchone():
+    if 0 < maximum <= CANDIDATE_PAGE:
+        # A dense prefix can fill a short queue without sorting the whole
+        # collection. Never return an incomplete prefix as the final queue.
+        prefix = 'SELECT id, canonical FROM endpoints'
+        if patterns:
+            prefix = ' UNION ALL '.join([prefix + ' WHERE canonical GLOB ?'] * len(patterns))
+        rows = conn.execute(
+            f'SELECT e.id FROM ({prefix} ORDER BY canonical LIMIT ?) e '
+            'CROSS JOIN membership m ON m.endpoint_id=e.id WHERE m.collection_id=? '
+            'ORDER BY e.canonical LIMIT ?', (*patterns, max(32, maximum * 2), collection_id, maximum)).fetchall()
+        if len(rows) == maximum:
+            return [QueueItem(row[0], row[0], PUBLIC_ACCESS_ID, 1) for row in rows]
+
+    if _prefer_protocol_index(conn, collection_id, patterns):
         # A large collection can seek directly to each scheme in the
         # canonical index. Merge the ordered ranges before applying LIMIT.
         part = ('SELECT e.id, e.canonical FROM endpoints e WHERE e.canonical GLOB ? '
@@ -783,7 +816,7 @@ def collection_queue(conn, collection_id, *, limit=None, protocol='all'):
             query += ' AND (' + ' OR '.join(['e.canonical GLOB ?'] * len(patterns)) + ')'
         query += ' ORDER BY e.canonical LIMIT ?'
         params = [collection_id, *patterns]
-    return [QueueItem(endpoint_id=row[0], access_id=PUBLIC_ACCESS_ID, access_revision=1)
+    return [QueueItem(row[0], row[0], PUBLIC_ACCESS_ID, 1)
             for row in conn.execute(query, (*params, maximum))]
 
 

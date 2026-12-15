@@ -3836,9 +3836,6 @@ def collection_check_queue(conn, collection, *, endpoint=None, limit=None, proto
     """Freeze only the requested endpoint IDs, in canonical address order."""
     from .jobs import QueueItem
 
-    def item(identifier):
-        return QueueItem(endpoint_id=identifier, access_id=proxytool.PUBLIC_ACCESS_ID, access_revision=1)
-
     if endpoint is not None:
         row = conn.execute(
             'SELECT e.id FROM endpoints e WHERE e.canonical=? AND EXISTS '
@@ -3846,24 +3843,9 @@ def collection_check_queue(conn, collection, *, endpoint=None, limit=None, proto
             (endpoint, collection)).fetchone()
         if row is None:
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
-        return [item(row[0])]
+        return [QueueItem(endpoint_id=row[0], access_id=proxytool.PUBLIC_ACCESS_ID, access_revision=1)]
 
-    if protocol != 'all':
-        return proxytool.collection_queue(conn, collection, limit=limit, protocol=protocol)
-
-    if limit is not None and 0 < limit <= proxytool.CANDIDATE_PAGE:
-        # A dense collection usually fills a small request from the first
-        # few addresses. Bound this probe even if the collection is sparse.
-        rows = conn.execute(
-            'SELECT e.id FROM (SELECT id, canonical FROM endpoints ORDER BY canonical LIMIT ?) e '
-            'CROSS JOIN membership m ON m.endpoint_id=e.id WHERE m.collection_id=? '
-            'ORDER BY e.canonical LIMIT ?', (max(32, limit * 2), collection, limit)).fetchall()
-        if len(rows) == limit:
-            return [item(row[0]) for row in rows]
-
-    # Sparse or full list: start from its membership key. Never upsert
-    # existing endpoints merely to read the IDs the database already has.
-    return proxytool.collection_queue(conn, collection, limit=limit)
+    return proxytool.collection_queue(conn, collection, limit=limit, protocol=protocol)
 
 
 def schema_endpoint_id(conn, canonical):

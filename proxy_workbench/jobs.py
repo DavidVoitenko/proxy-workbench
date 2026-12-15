@@ -327,7 +327,8 @@ class Scope:
 
 def _validate_queue_identity(item_id, endpoint_id, access_revision):
     _text(endpoint_id, 'endpoint_id', max_length=256)
-    _text(item_id, 'item_id', max_length=256)
+    if item_id is not endpoint_id:
+        _text(item_id, 'item_id', max_length=256)
     if access_revision is not None and (not isinstance(access_revision, int) or isinstance(access_revision, bool)):
         raise Validation('access_revision must be an integer')
 
@@ -342,7 +343,8 @@ class QueueItem:
     access_revision: int | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, 'item_id', self.item_id or self.endpoint_id)
+        if not self.item_id:
+            object.__setattr__(self, 'item_id', self.endpoint_id)
         _validate_queue_identity(self.item_id, self.endpoint_id, self.access_revision)
 
     def to_json(self) -> dict:
