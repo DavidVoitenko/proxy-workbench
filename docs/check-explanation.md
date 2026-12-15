@@ -73,6 +73,52 @@ The output contains only fixed codes, numbers and translated sentences. It keeps
 
 From Python, call `check_explanation.explain(report, lang='en')` with a decoded report and `check_explanation.render(result)` for the text.
 
+## One attempt in a local failure report
+
+Use the desktop's read-only SQLite snapshot. Choose a job from
+`local_failures.recent(conn)` and request attempt numbers only for the
+displayed page.
+
+```python
+from proxy_workbench import local_failures
+
+page = local_failures.build(conn, {"job_id": job_id, "include_attempts": True})
+for row in page["rows"]:
+    if row["attempt_numbers"]:
+        summary = local_failures.explain(conn, {
+            "job_id": job_id, "item": row["item"], "attempt": row["attempt_numbers"][0]
+        })
+        break
+```
+
+`item` counts from 1 in the original job queue, before filtering and
+pagination. `attempt` counts from 1 in the observation's saved `samples`
+array, across all targets. The optional `attempt_numbers` lists the first
+32 eligible positions. A missing or contradictory sample leaves a gap.
+For example, `[2, 4]` selects the second and fourth original samples. An
+explicit request can select a later valid position. Omitting
+`include_attempts` preserves the usual report format.
+
+The reader checks eligibility again against the 20 most recent terminal
+public jobs. It follows the queue item's original observation and checks
+the job, endpoint, anonymous access, profile revision and measurement time.
+A later check of the same address cannot supply a missing result. A job
+paused for a rate limit may have no saved attempt. In a row with failures
+or missing evidence, a successful sibling can be inspected separately.
+
+The response describes the selected attempt only. It contains `verdict`,
+`owner` (null on success), `kind`, `status`, `proxy_status`, `total_ms` and
+seven `stages`. Each stage contains only `stage`, `status`, `elapsed_ms` and
+`duration_ms`. Missing HTTP codes or timings are null. The reader withholds
+per-target timings when another attempt could share them. No addresses,
+target labels, credentials, headers, raw error text or packet bytes leave
+this interface. It never repeats a request.
+
+`LocalFailureError.code` is `invalid_request` for malformed input,
+`job_unavailable` for an inaccessible or ineligible job, and
+`attempt_unavailable` when the selected position lacks usable evidence
+in the failure report.
+
 ## Comparing two saved checks
 
 `--compare PATH` compares the report with a second saved report of an accepted format. The first file is "first" (`before`), the `--compare` file is "second" (`after`). Both go through the same rules and the same privacy filter as a single walkthrough. Nothing is measured again, nothing is written, and no new fields are read. One of the two paths may be `-` for stdin. Without `--compare` the command and its output are unchanged.
