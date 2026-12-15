@@ -1278,7 +1278,8 @@ class WorkbenchService(apiv1.Service):
                                  action=tr('откройте папку данных программы',
                                            'open the program data folder first'))
         try:
-            if not conn.execute('SELECT 1 FROM collections WHERE id=?', (collection_id,)).fetchone():
+            if not conn.execute('SELECT 1 FROM collections WHERE id=? AND archived_at IS NULL',
+                                (collection_id,)).fetchone():
                 raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
             scope = jobs_module.Scope(collection_id=collection_id, profile_id=profile_id,
                                       profile_revision=revision,
@@ -2325,7 +2326,8 @@ class WorkbenchService(apiv1.Service):
             collection = str(body.get('collection_id') or schema_public_collection())
             apiv1.require_scope(call.principal, 'collection', collection)
             conn = workbench.conn
-            if not conn.execute('SELECT 1 FROM collections WHERE id=?', (collection,)).fetchone():
+            if not conn.execute('SELECT 1 FROM collections WHERE id=? AND archived_at IS NULL',
+                                (collection,)).fetchone():
                 raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
             endpoint = None
             if kind == 'quick_test':

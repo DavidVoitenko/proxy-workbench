@@ -307,26 +307,25 @@ class JobRunner:
                    for key in ('max_requests', 'max_bytes', 'max_seconds')):
                 state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
             elif job.kind in ('collect', 'source'):
-                urls = proxytool.resolve_collect_sources(SimpleNamespace(data=self.data, sources=None,
-                                                                         no_sources=False))
-                collector = self.collect or proxytool.collect
-                kwargs = {'collection_id': job.scope.collection_id, 'quiet': True}
+                def sources():
+                    return proxytool.resolve_collect_sources(SimpleNamespace(data=self.data, sources=None,
+                                                                              no_sources=False))
+
+                kwargs = {'quiet': True}
                 for key in ('max_requests', 'max_bytes', 'max_items'):
                     if limits.get(key) is not None:
                         kwargs[key] = int(limits[key])
                 want = int(filters.get('want') or 0)
-                if want:
-                    existing = workbench.conn.execute('SELECT count(*) FROM membership WHERE collection_id=?',
-                                                       (job.scope.collection_id,)).fetchone()[0]
-                    kwargs['max_items'] = _minimum(kwargs.get('max_items'), max(0, want - existing))
                 async def collect_once():
-                    operation = collector(workbench.conn, urls, [], **kwargs)
+                    operation = proxytool.collect_to_size(workbench.conn, job.scope.collection_id, sources, [],
+                                                          want=want, collector=self.collect, **kwargs)
                     if limits.get('max_seconds') is not None:
                         return await asyncio.wait_for(operation, limits['max_seconds'])
                     return await operation
                 result = asyncio.run(self._controlled(workbench, job, collect_once()))
                 if result is not None:
-                    state.update({key: result[key] for key in ('raw_rows', 'unique', 'blocked', 'sources_total')
+                    state.update({key: result[key] for key in ('raw_rows', 'unique', 'blocked', 'sources_total',
+                                  'collection_before', 'collection_size', 'added', 'requested', 'goal_met')
                                   if key in result})
                     spent = result.get('budget') or {}
                     state['requests'] = spent.get('requests', sum(item.get('attempts', 0)
@@ -337,9 +336,7 @@ class JobRunner:
                             all(item.get('error') for item in result['sources'])):
                         state['state'] = 'partial'
                     if want:
-                        available = workbench.conn.execute('SELECT count(*) FROM membership WHERE collection_id=?',
-                                                           (job.scope.collection_id,)).fetchone()[0]
-                        if available >= want:
+                        if result['goal_met']:
                             state.update(state='complete', stop_reason='want_reached')
                         else:
                             state.update(state='partial', stop_reason='want_short_endpoint')

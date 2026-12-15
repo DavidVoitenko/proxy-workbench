@@ -1858,6 +1858,39 @@ def _write_local_candidates(db, batch, collection_id, origin, stamp, meta_has_so
     return added
 
 
+async def collect_to_size(db, collection_id, sources, inputs, *, want=0, max_items=None,
+                          collector=None, **options):
+    """Top up an existing collection. Resolve feeds only if more members are needed."""
+    collection_id = ensure_collection(db, collection_id)
+
+    def size():
+        return db.execute('SELECT COUNT(*) FROM membership WHERE collection_id=?',
+                          (collection_id,)).fetchone()[0]
+
+    before = size()
+    if want:
+        missing = max(0, want - before)
+        max_items = min(max_items, missing) if max_items is not None else missing
+    if max_items == 0:
+        # Do not even open a list, resolve the catalogue or touch source health.
+        budget = dict(max_items=0, max_requests=options.get('max_requests'),
+                      max_bytes=options.get('max_bytes'), requests=0, bytes=0, items=0, exhausted=[])
+        result = dict(raw_rows=0, blocked=0, sources_total=0, sources=[], budget=budget,
+                      unique=db.execute('SELECT COUNT(*) FROM candidates').fetchone()[0],
+                      denylist_error=getattr(options.get('denylist'), 'error', None), budget_exhausted=False)
+    else:
+        if max_items is not None:
+            options['max_items'] = max_items
+        result = await (collector or collect)(db, sources(), inputs, collection_id=collection_id, **options)
+    after = size()
+    result.update(collection_id=collection_id, collection_size=after, collection_before=before,
+                  added=result.get('budget', {}).get('items', max(0, after - before)))
+    if want:
+        result.update(requested=want, goal_met=after >= want,
+                      stop_reason='want_reached' if after >= want else 'want_short_endpoint')
+    return result
+
+
 async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                   allow_private_sources=False, detect_protocols=False,
                   max_source_bytes=DEFAULT_SOURCE_MAX_BYTES,
@@ -7233,7 +7266,17 @@ def parser():
                    help=tr('что делать с адресом, чья страна неизвестна',
                            'what to do with an address whose country is unknown'))
     p.add_argument('--want', type=int, default=0,
-                   help=tr('остановиться, когда найдено столько подходящих прокси; 0 — проверить все', 'stop once this many matching proxies are found; 0 = check everything'))
+                   help=tr('collect: пополнить коллекцию до N адресов. При проверке найти N подходящих прокси. 0 — без ограничения',
+                           'collect: fill the collection to N addresses. During checks find N matches. 0 means no limit'))
+    p.add_argument('--max-items', '--collect-max-items', dest='collect_max_items', type=int,
+                   help=tr('collect/run: сколько новых адресов добавить в выбранную коллекцию',
+                           'collect/run: maximum new members to add to the selected collection'))
+    p.add_argument('--collect-max-requests', type=int,
+                   help=tr('collect/run: общий лимит запросов к источникам',
+                           'collect/run: total request limit for source collection'))
+    p.add_argument('--collect-max-bytes', type=int,
+                   help=tr('collect/run: общий лимит байтов из файлов и источников',
+                           'collect/run: total bytes from files and sources'))
     p.add_argument('--geoip-db', type=Path, default=None,
                    help=tr('CSV-база DB-IP Country Lite; по умолчанию data/geoip/' + geoip.DB_NAME, 'DB-IP Country Lite CSV; default data/geoip/' + geoip.DB_NAME))
     p.add_argument('--min-success', type=float, default=2/3, help=tr('минимальная доля успехов КАЖДОГО target, 0..1', 'minimum success share for EACH target, 0..1'))
@@ -7302,9 +7345,8 @@ def parser():
     # built on: an import, a source, a key, a pool, a schedule, a profile, a
     # preset, a backup, the country database state.  Without them those modules
     # would be reachable only from their own tests.
-    p.add_argument('--collection', default='', help=tr('import/pool/profile: имя или id своей коллекции; '
-                   'по умолчанию публичная база', 'import/pool/profile: name or id of your collection; '
-                   'default is the public base'))
+    p.add_argument('--collection', default='', help=tr('имя или id коллекции для сбора и проверки. По умолчанию публичная база',
+                                                       'collection name or ID for collection and checks. Defaults to the public base'))
     p.add_argument('--name', default='', help=tr('своё имя объекта: коллекции, ключа, пула, расписания, профиля',
                                                  'your name for a collection, key, pool, schedule or profile'))
     p.add_argument('--permission', action='append', default=[],
@@ -7884,20 +7926,28 @@ def _resolve_collection(workbench, name, create=False):
     not copied into it, because a personal list that silently starts as the
     public list is defect 11.
     """
+    return _cli_collection_id(workbench.conn, name, create=create)
+
+
+def _cli_collection_id(conn, name, *, create=False):
     if not name:
-        return ensure_public_collection(workbench.conn)
-    row = workbench.conn.execute(
-        'SELECT id FROM collections WHERE id=? OR name=? AND archived_at IS NULL',
-        (name, name)).fetchone()
-    if row is None:
-        row = workbench.conn.execute(
-            'SELECT id FROM collections WHERE name=? AND archived_at IS NULL', (name,)).fetchone()
-    if row is None:
-        if not create:
-            raise WorkbenchError(tr(f'Коллекция не найдена: {name}', f'collection not found: {name}'))
-        from . import importer
-        return importer.create_collection(workbench.conn, name, kind='private')
-    return row['id'] if isinstance(row, sqlite3.Row) else row[0]
+        return ensure_public_collection(conn)
+    # Exact IDs take precedence over a display name, including for archived IDs.
+    row = conn.execute('SELECT id, archived_at FROM collections WHERE id=?', (name,)).fetchone()
+    if row is not None:
+        if row[1] is not None:
+            raise WorkbenchError(tr('Коллекция в архиве.', 'The collection is archived.'))
+        return row[0]
+    matches = conn.execute('SELECT id FROM collections WHERE name=? AND archived_at IS NULL LIMIT 2',
+                           (name,)).fetchall()
+    if len(matches) > 1:
+        raise WorkbenchError(tr('Найдено несколько коллекций. Укажите ID.', 'Ambiguous collection name. Use its ID.'))
+    if matches:
+        return matches[0][0]
+    if not create:
+        raise WorkbenchError(tr('Коллекция не найдена.', 'Collection not found.'))
+    from . import importer
+    return importer.create_collection(conn, name, kind='private')
 
 
 def _import_policy(args):
@@ -9296,7 +9346,15 @@ def main(argv=None):
     args = p.parse_intermixed_args(argv)
     if args.lan and args.command != 'gateway':
         p.error('--lan is available only for gateway')
+    collect_limits = (args.collect_max_items, args.collect_max_requests, args.collect_max_bytes)
+    if any(n is not None for n in collect_limits) and args.command not in ('collect', 'run'):
+        p.error(tr('Лимиты сбора доступны в collect и run.', 'Collection limits apply to collect and run.'))
+    if args.command == 'collect' and args.want and args.count_what != 'endpoint':
+        p.error(tr('collect считает адреса. Для IP используйте scan или run.',
+                   'collect counts endpoints. Use scan or run for IP-based goals.'))
     if (min(args.attempts, args.workers, args.max_bytes) < 1 or args.top < 0
+            or any(n is not None and n < 1 for n in collect_limits)
+            or (args.command in ('collect', 'run') and min(args.max_requests or 0, args.run_max_bytes or 0) < 0)
             or not math.isfinite(args.rate) or args.rate < 0
             or not math.isfinite(args.timeout) or args.timeout <= 0
             or not math.isfinite(args.connect_timeout) or args.connect_timeout <= 0
@@ -9434,7 +9492,7 @@ def main(argv=None):
                  'No provider database: --no-hosting has no effect. Download it with the update-geoip command.'),
               file=sys.stderr)
     db = open_db(args.data / 'proxies.sqlite3')
-    country_of = country_resolver(db, geo)
+    country_of = None
     config = None
     profile = None
     code = 0
@@ -9487,6 +9545,9 @@ def main(argv=None):
                       active_profile_path=None if diagnostic else args.data / 'last-profile.txt')
 
     try:
+        # Normalize the scope before resolving any inputs. The same ID must
+        # reach collection, queue construction, checking and publication.
+        args.collection = _cli_collection_id(db, args.collection)
         if args.command in ('scan', 'run'):
             config = target_config(args, denylist=denylist)
             if not config['reputation'].get('local_enabled', True):
@@ -9498,9 +9559,20 @@ def main(argv=None):
             # list of 55 URLs.  Before this, a run always asked for a list file
             # and a source the user had switched on in the catalog was never
             # downloaded at all.
-            values = resolve_collect_sources(args, data=args.data)
-            report = asyncio.run(stoppable(collect(
-                db, values, args.input, args.source_timeout, update_progress, denylist=collect_denylist,
+            def source_limit(explicit, check_limit):
+                # In a combined run the check's global budgets stay independent.
+                if args.command == 'collect' and check_limit:
+                    return min(explicit, check_limit) if explicit is not None else check_limit
+                return explicit
+
+            report = asyncio.run(stoppable(collect_to_size(
+                db, args.collection, lambda: resolve_collect_sources(args, data=args.data), args.input,
+                want=args.want if args.command == 'collect' else 0,
+                max_items=args.collect_max_items,
+                max_requests=source_limit(args.collect_max_requests, args.max_requests),
+                max_bytes=source_limit(args.collect_max_bytes, args.run_max_bytes),
+                timeout=args.source_timeout, on_progress=update_progress, denylist=collect_denylist,
+                quiet=args.json and args.command == 'collect',
                 allow_private_sources=args.allow_private_sources, detect_protocols=args.detect_protocols,
                 max_source_bytes=args.source_max_bytes,
                 max_source_line_bytes=args.source_max_line_bytes,
@@ -9508,7 +9580,19 @@ def main(argv=None):
                 max_source_redirects=args.source_max_redirects,
                 allow_private_endpoints=args.allow_private_endpoints), args.stop_file))
             atomic(args.data / 'sources-report.json', json.dumps(report, indent=2) + '\n')
-            print(tr(f'Уникальных кандидатов в базе: {report["unique"]}', f'Unique candidates in the database: {report["unique"]}'), flush=True)
+            summary = {k: report[k] for k in ('collection_id', 'collection_before', 'collection_size',
+                       'added', 'raw_rows', 'blocked', 'sources_total', 'budget', 'budget_exhausted',
+                       'requested', 'goal_met', 'stop_reason') if k in report}
+            update_progress(dict(summary, candidates=report['collection_size'], phase='collecting'))
+            if args.json and args.command == 'collect':
+                print(json.dumps(summary, ensure_ascii=False))
+            else:
+                print(tr(f'В выбранной коллекции {report["collection_size"]} адресов, добавлено {report["added"]}.',
+                         f'Selected collection has {report["collection_size"]} addresses, {report["added"]} added.'),
+                      flush=True)
+        if args.command in ('scan', 'run', 'export'):
+            # Include country metadata just received during this very run.
+            country_of = country_resolver(db, geo)
         if args.command in ('scan', 'run'):
             workers = fit_workers(args.workers)
             print(tr(f'Воркеров: {workers}; полный обход; профиль {profile}', f'Workers: {workers}; full pass; profile {profile}'), flush=True)
@@ -9699,6 +9783,9 @@ def main(argv=None):
             last_report = export_now(selected=allowed_proxies)
             update_progress(last_report)
             current_published = last_report.get('kind') == 'published'
+    except WorkbenchError as exc:
+        print(str(exc), file=sys.stderr)
+        code = 2
     except (KeyboardInterrupt, asyncio.CancelledError):
         print(tr('Остановлено. Завершённые проверки сохранены; scan продолжит проход.', 'Stopped. Finished checks are saved; the next scan continues where this one stopped.'), flush=True)
         code = 130

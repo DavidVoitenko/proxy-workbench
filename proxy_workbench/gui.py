@@ -2366,6 +2366,8 @@ class App:
                         scope_collection = self.require_collection(conn, settings['collection'])
                     finally:
                         conn.close()
+                elif settings['collection'] != schema.PUBLIC_COLLECTION_ID:
+                    raise ValueError('Коллекция не найдена. Проверьте выбранный список.')
 
             selection_path = self.data/'gui-selection.json'
             selection_path.unlink(missing_ok=True)
@@ -2386,7 +2388,7 @@ class App:
                        '--progress-file', str(self.progress_path), '--stop-file', str(self.stop_path))
             if selection is not None:
                 command.extend(['--selection-file', str(selection_path)])
-            if scope_collection and action in ('run', 'scan', 'recheck', 'recheck_passing'):
+            if scope_collection and action in ('collect', 'run', 'scan', 'recheck', 'recheck_passing'):
                 # A check is a measurement of one collection; the worker reads
                 # membership as the candidate set.
                 command.extend(['--collection', scope_collection])
