@@ -26,18 +26,21 @@ def _pair(stage):
 # None denotes a sampled process or interface number. Order is part of the wire format.
 _FIELDS = (
     (b'arch', b'aarch64'), (b'kernel', _KERNEL), (b'offline', b'1'), (b'tun_dev', b'1'),
-    (b'pid_start', None), (b'if_start', None), (b'auth', b'401'),
+    (b'pid_start', None), (b'if_start', None), (b'controller_start', b'verified'), (b'auth', b'401'),
     *_pair(b'start'), *_pair(b'a'), (b'provider_before', b'1'),
     *_pair(b'provider'), *_pair(b'b'), (b'provider_after', b'1'),
     (b'if_after_provider', None), (b'pid_after_provider', None),
+    (b'controller_provider', b'verified'),
     *_pair(b'reload'), *_pair(b'probes'), *_pair(b'c'),
     (b'if_after_reload', None), (b'pid_after_reload', None),
+    (b'controller_reload', b'verified'),
     (b'udp_dns_reject', b'1'), (b'udp_443_reject', b'1'), (b'tcp_dns_reject', b'1'),
     (b'provider_attempts', b'0'), (b'ipv6', b'rejected'),
     (b'delivered', b'3'),
     *_pair(b'socks_bad_start'), *_pair(b'socks_bad_end'), (b'socks_bad_password', b'rejected'),
     *_pair(b'socks_good_start'), *_pair(b'socks_good_end'), (b'socks_auth', b'accepted'),
     (b'socks_delivered', b'1'), (b'if_after_socks', None), (b'pid_after_socks', None),
+    (b'controller_socks', b'verified'),
     (b'cleanup', b'1'), (b'done', b'1'),
 )
 
@@ -107,7 +110,8 @@ def verify_console(raw: bytes, nonce: str):
     result = dict(code='stable' if tun and process else 'changed', experiment_complete=True,
                   tun_continuous=tun, process_continuous=process)
     if tun and process:
-        result.update(guest_tun_rx_bytes=counters[b'rx'] - samples[b'rx_start'],
+        result.update(guest_controller_verified=True,
+                      guest_tun_rx_bytes=counters[b'rx'] - samples[b'rx_start'],
                       guest_tun_tx_bytes=counters[b'tx'] - samples[b'tx_start'])
     return result
 

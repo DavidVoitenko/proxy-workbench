@@ -38,7 +38,8 @@ def render_lab(secret: str, password: str) -> dict[str, bytes]:
     destination = '192.0.2.1/32'
     config = {
         'mode': 'rule', 'allow-lan': False, 'bind-address': '127.0.0.1',
-        'external-controller': '127.0.0.1:19871', 'secret': secret,
+        # Let the guest kernel allocate the port on bind. Never probe the host.
+        'external-controller': '127.0.0.1:0', 'secret': secret,
         # The guest checks per-flow rule decisions in its private RAM log.
         'log-level': 'info', 'geo-auto-update': False, 'profile': {'store-selected': False},
         # Route just one documentation IPv6 address to test an explicit denial.

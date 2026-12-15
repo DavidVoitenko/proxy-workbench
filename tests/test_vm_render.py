@@ -69,7 +69,7 @@ class VmRenderTests(unittest.TestCase):
             'proxy-groups', 'rules',
         })
         self.assertEqual(config['bind-address'], '127.0.0.1')
-        self.assertEqual(config['external-controller'], '127.0.0.1:19871')
+        self.assertEqual(config['external-controller'], '127.0.0.1:0')
         self.assertEqual(config['secret'], self.secret)
         self.assertFalse(config['allow-lan'] or config['geo-auto-update'] or config['profile']['store-selected'])
         self.assertEqual(config['log-level'], 'info')
