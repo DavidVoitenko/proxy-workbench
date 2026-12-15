@@ -78,6 +78,8 @@ UNFINISHED_ITEM_STATES = tuple(state for state in ITEM_STATES if state not in TE
 # count that contiguous range. This avoids grouping every queue row and
 # still discovers states written by another version of the workbench.
 # The final NULL also counts legacy rows with no state through SQL IS.
+# If the two index seeks find no other job, SQLite can count the whole
+# B-tree by page. Skip one common state and derive it from that exact total.
 _INDEXED_PROGRESS = """
     WITH RECURSIVE states(value) AS (
         SELECT (SELECT state FROM job_item
@@ -86,9 +88,16 @@ _INDEXED_PROGRESS = """
         SELECT (SELECT state FROM job_item
                 WHERE job_id=?1 AND state>states.value ORDER BY state LIMIT 1)
         FROM states WHERE value IS NOT NULL
+    ), queue(total) AS (
+        SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM job_item WHERE job_id<?1)
+                     AND NOT EXISTS (SELECT 1 FROM job_item WHERE job_id>?1)
+                     AND EXISTS (SELECT 1 FROM job_item WHERE job_id=?1 AND state=?2)
+                    THEN (SELECT count(*) FROM job_item) END
     )
-    SELECT value, (SELECT count(*) FROM job_item WHERE job_id=?1 AND state IS states.value)
-    FROM states"""
+    SELECT value, CASE WHEN total IS NOT NULL AND value=?2 THEN NULL
+                       ELSE (SELECT count(*) FROM job_item WHERE job_id=?1 AND state IS states.value) END,
+           total
+    FROM states CROSS JOIN queue"""
 
 #: Job state machine of the shared contract.
 JOB_TRANSITIONS = {
@@ -1810,13 +1819,23 @@ class JobStore:
         # A standalone lifecycle store can predate the covering index.
         # Keep the single table scan there instead of scanning per state.
         index = tuple(row[2] for row in conn.execute('PRAGMA index_info(job_item_state)'))
-        query = (_INDEXED_PROGRESS if index[:2] == ('job_id', 'state') else
-                 'SELECT state, count(*) FROM job_item WHERE job_id=? GROUP BY state')
+        # The choice only affects cost. A stale Job cannot affect counts.
+        common = 'done' if job.terminal else 'pending'
+        if index[:2] == ('job_id', 'state'):
+            rows = conn.execute(_INDEXED_PROGRESS, (job.id, common))
+        else:
+            rows = conn.execute('SELECT state, count(*), NULL FROM job_item WHERE job_id=? GROUP BY state', (job.id,))
         counts = {state: 0 for state in ITEM_STATES}
-        for state, count in conn.execute(query, (job.id,)):
-            if count:
+        single_total = None
+        for state, count, size in rows:
+            if count is None:
+                single_total = size
+            elif count:
                 counts[state] = int(count)
         total = sum(counts.values())
+        if single_total is not None:
+            counts[common] = single_total - total
+            total = single_total
         finished = sum(counts[state] for state in TERMINAL_ITEM_STATES)
         return dict(total=total, finished=finished, unfinished=total - finished,
                     by_state=counts, last_seq=self.last_seq(job.id))
