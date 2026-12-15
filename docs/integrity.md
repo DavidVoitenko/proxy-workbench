@@ -39,7 +39,7 @@ With an exact-length SHA-256 rule, inspect the row and its target in the JSON ou
 
 The checker counts `longer` or `shorter` only for an unencoded HTTP 200 GET whose received byte count agrees with a single Content-Length. For an oversized response, the last chunk already delivered by the client must contain the rest of the response. The checker makes no extra read, retains no excess bytes and keeps the existing byte cap. A same-length replacement instead gives `reference_checks.mismatch` when the digest differs.
 
-The length counters are absent when no difference could be confirmed. A header alone, a reduced run budget, a partial transfer, content or transfer encoding, a range response or a transport failure cannot establish a length difference. The counters describe the response. The cause might be a service update, a different representation or a change along the path. The offline `report` command below summarizes digest checks independently of these counters.
+The length counters are absent when no difference could be confirmed. A header alone, a reduced run budget, a partial transfer, content or transfer encoding, a range response or a transport failure cannot establish a length difference. The counters describe the response. The cause might be a service update, a different representation or a change along the path. The offline `report` command below explains these counters next to the digest checks (see [Confirmed length differences](#confirmed-length-differences)).
 
 ## Explain the evidence
 
@@ -78,13 +78,31 @@ A saved checker result can remain `unverified` even when the complete local samp
 
 ### Reading saved results
 
-- `unverified` means the digest comparison was inconclusive. Check the original row for separate length evidence.
-- No `reference_checks` at all, or only `unverified`, gives *insufficient facts*.
+- `unverified` means the digest comparison was inconclusive. Confirmed length evidence for those attempts is reported separately (below).
+- No `reference_checks` at all, or only `unverified` without a confirmed length difference, gives *insufficient facts*.
 - Matches only: consistent.
 - Mismatches only through several addresses: independent paths agree, so the reference is probably stale or the service changed. Through one address: a service change and a path change cannot be told apart. With a changed local sample: the service changed. With an identical local sample: the sample may predate a change, or the response depends on the client or path.
 - Matches and mismatches: the service served the reference to some checks; the mismatching addresses are worth a recheck. This is not proof of tampering — responses can vary by time, region or CDN node.
 
 Saved results do not carry the rule hash, by design. The report reminds you to make sure the checks used the same reference.
+
+### Confirmed length differences
+
+`--results` also reads the checker's length evidence: `reference_length_checks` (`longer`, `shorter`) next to `reference_checks` in `test --json` rows and targets, or `samples[].reference_length` in raw rows. One source is used per row, the same one as for the digest counters, so an attempt is never counted twice. These attempts stay in `reference_checks.unverified` and are never added to `mismatch`.
+
+```json
+"results": {"reference_checks": {"matched": 1, "mismatch": 0, "unverified": 2},
+  "reference_length_checks": {"longer": 1, "shorter": 1},
+  "rows_by_length": {"longer_only": 1, "shorter_only": 1, "both": 0},
+  "unverified_without_length": 0, "length_inconsistent_rows": 0}
+```
+
+- `results_length_differs` (*difference*, exit code 1) gives the `longer`/`shorter` counts and the number of addresses. A confirmed length differs from the reference even though SHA-256 could not be checked.
+- `shorter` is a complete smaller response, not proven truncation: the checker keeps no body. Save the response and compare it with `--sample` to see whether it is a prefix (`truncated`).
+- `results_unverified` splits the unverified attempts into those with a confirmed length (`length_changed`) and the rest (`unproven`). A cut-off or partial transfer proves nothing, including truncation.
+- The report never infers tampering from a length difference. It adds context: another check received the reference (recheck these addresses); several addresses agree, or the local sample also differs (the service changed or the reference is stale); one address (no way to tell the service from the path).
+- With length differences, `results_matched` and `results_unverified_only` are replaced by `results_length_differs`, because "no differences" or "no conclusion" would be false. Results without length counters give the same findings and exit codes as before.
+- Counters that contradict the digest states are ignored and reported as `results_length_inconsistent`. Examples are more length changes than unverified attempts, an unknown key, a negative value, or a length on a matched or mismatched attempt.
 
 ## Exit codes
 

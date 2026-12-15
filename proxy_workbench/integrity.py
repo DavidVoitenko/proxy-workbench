@@ -10,7 +10,10 @@ Two commands, no network activity:
 * ``report`` compares the reference with a saved local response sample and/or
   saved check results (``reference_checks`` / ``samples[].reference`` with
   ``matched``/``mismatch``/``unverified``) and explains the difference: length,
-  kind of change, BOM, newline style, missing or incomplete facts.
+  kind of change, BOM, newline style, missing or incomplete facts.  The
+  checker's confirmed length evidence (``reference_length_checks`` /
+  ``samples[].reference_length``: ``longer``/``shorter``) is reported on its
+  own; those attempts stay ``unverified`` and are never counted as mismatches.
 
 Response bodies, file names and proxy addresses never appear in the output:
 only sizes, offsets, digests and counters.  JSON input is parsed with
@@ -41,6 +44,7 @@ MAX_RESULTS_BYTES = 64 * 1024 * 1024
 MAX_ENCODED_BYTES = MAX_REFERENCE_BYTES + 64 * 1024
 SAMPLE_ENCODINGS = {'gzip': 16 + zlib.MAX_WBITS, 'deflate': zlib.MAX_WBITS}
 REFERENCE_STATES = ('matched', 'mismatch', 'unverified')
+LENGTH_DIRECTIONS = ('longer', 'shorter')
 
 EXIT_CONSISTENT, EXIT_DIFFERENCE, EXIT_ERROR, EXIT_INSUFFICIENT = 0, 1, 2, 3
 
@@ -363,9 +367,50 @@ def _counts(holder):
     return None
 
 
+def _length_counts(holder, counts):
+    """Confirmed ``longer``/``shorter`` counts from the same source as ``counts``.
+
+    Saved counters are read next to saved ``reference_checks``; otherwise the
+    per-attempt ``reference_length`` of the samples that gave the states.  The
+    two sources are never added together.  Returns ``None`` when the evidence
+    contradicts the digest states (a length change can only accompany an
+    ``unverified`` digest), so that inconsistent rows are ignored, not guessed.
+    """
+    lengths = dict.fromkeys(LENGTH_DIRECTIONS, 0)
+    if isinstance(holder.get('reference_checks'), dict):
+        saved = holder.get('reference_length_checks')
+        if saved is None:
+            return lengths
+        if not isinstance(saved, dict) or set(saved) - set(LENGTH_DIRECTIONS):
+            return None
+        for direction in LENGTH_DIRECTIONS:
+            value = saved.get(direction, 0)
+            if type(value) is not int or value < 0:
+                return None
+            lengths[direction] = value
+    else:
+        samples = holder.get('samples')
+        attempts = ([sample for sample in samples if isinstance(sample, dict)] if isinstance(samples, list)
+                    and any(isinstance(s, dict) and s.get('reference') in REFERENCE_STATES for s in samples)
+                    else [holder])
+        for sample in attempts:
+            direction = sample.get('reference_length')
+            if direction is None:
+                continue
+            if direction not in LENGTH_DIRECTIONS or sample.get('reference') != 'unverified':
+                return None
+            lengths[direction] += 1
+    if sum(lengths.values()) > counts['unverified']:
+        return None
+    return lengths
+
+
 def summarize_results(rows, target_index=None):
     """Aggregate reference counters per row; addresses are never copied."""
     totals = dict.fromkeys(REFERENCE_STATES, 0)
+    length_totals = dict.fromkeys(LENGTH_DIRECTIONS, 0)
+    rows_by_length = dict(longer_only=0, shorter_only=0, both=0)
+    length_inconsistent = 0
     outcomes = {}
     rows_by_state = dict(matched_only=0, mismatch_only=0, mixed=0, unverified_only=0, without_facts=0)
     malformed = 0
@@ -390,6 +435,14 @@ def summarize_results(rows, target_index=None):
             continue
         for state in REFERENCE_STATES:
             totals[state] += counts[state]
+        lengths = _length_counts(holder, counts)
+        if lengths is None:
+            length_inconsistent += 1
+        elif lengths['longer'] or lengths['shorter']:
+            for direction in LENGTH_DIRECTIONS:
+                length_totals[direction] += lengths[direction]
+            rows_by_length['both' if lengths['longer'] and lengths['shorter']
+                           else 'longer_only' if lengths['longer'] else 'shorter_only'] += 1
         if counts['matched'] and counts['mismatch']:
             rows_by_state['mixed'] += 1
         elif counts['matched']:
@@ -401,7 +454,9 @@ def summarize_results(rows, target_index=None):
         else:
             rows_by_state['without_facts'] += 1
     return dict(rows=len(rows), malformed_rows=malformed, reference_checks=totals, rows_by_state=rows_by_state,
-                outcomes=outcomes, target_index=target_index)
+                reference_length_checks=length_totals, rows_by_length=rows_by_length,
+                unverified_without_length=totals['unverified'] - sum(length_totals.values()),
+                length_inconsistent_rows=length_inconsistent, outcomes=outcomes, target_index=target_index)
 
 
 # --------------------------------------------------------------------------- report
@@ -551,6 +606,8 @@ def _sample_finding(comparison):
 def _results_findings(summary, sample_kind):
     counts, rows = summary['reference_checks'], summary['rows_by_state']
     matched, mismatch, unverified = (counts[state] for state in REFERENCE_STATES)
+    lengths = summary['reference_length_checks']
+    length_changed = lengths['longer'] + lengths['shorter']
     findings = []
     caveat_ru = ' Сохранённые результаты не содержат хеш правила: убедитесь, что проверка шла с этим же эталоном.'
     caveat_en = ' Saved results do not carry the rule hash: make sure the check used this same reference.'
@@ -565,15 +622,34 @@ def _results_findings(summary, sample_kind):
         if summary['outcomes'].get('response_limit'):
             extra_ru = f' Из них ответов длиннее лимита/точной длины: {summary["outcomes"]["response_limit"]}.'
             extra_en = f' Responses longer than the limit/exact length: {summary["outcomes"]["response_limit"]}.'
-        findings.append(_finding('results_unverified', 'info',
-                                 f'Не сверено попыток: {unverified} (ошибка, обрыв, лимит или неверная длина). '
-                                 'Они не доказывают ни совпадения, ни изменения.' + extra_ru,
-                                 f'Unverified attempts: {unverified} (error, cut-off, limit or wrong length). '
-                                 'They prove neither a match nor a change.' + extra_en, count=unverified))
-    if matched and not mismatch:
+        if length_changed:
+            unproven = unverified - length_changed
+            findings.append(_finding(
+                'results_unverified', 'info',
+                f'Не сверено по SHA-256 попыток: {unverified}. Из них с проверенной длиной, отличной от эталона: '
+                f'{length_changed} (см. ниже). Остальные {unproven} (ошибка, обрыв, лимит или длина без '
+                'подтверждения) не доказывают ни совпадения, ни изменения; обрыв или неполная передача — '
+                'не доказательство обрезки.' + extra_ru,
+                f'Attempts not verified by SHA-256: {unverified}. With a confirmed length different from the '
+                f'reference: {length_changed} (see below). The other {unproven} (error, cut-off, limit or an '
+                'unconfirmed length) prove neither a match nor a change; a cut-off or partial transfer is no '
+                'proof of truncation.' + extra_en, count=unverified, length_changed=length_changed, unproven=unproven))
+        else:
+            findings.append(_finding('results_unverified', 'info',
+                                     f'Не сверено попыток: {unverified} (ошибка, обрыв, лимит или неверная длина). '
+                                     'Они не доказывают ни совпадения, ни изменения.' + extra_ru,
+                                     f'Unverified attempts: {unverified} (error, cut-off, limit or wrong length). '
+                                     'They prove neither a match nor a change.' + extra_en, count=unverified))
+    if length_changed:
+        findings.append(_length_finding(summary, sample_kind, caveat_ru, caveat_en))
+    if matched and not mismatch and length_changed:
+        pass  # the length finding states the matches; "no differences" would be false
+    elif matched and not mismatch:
         findings.append(_finding('results_matched', 'info',
                                  f'Совпадений с эталоном: {matched}, расхождений нет.',
                                  f'Matches with the reference: {matched}, no mismatches.', count=matched))
+    elif not matched and not mismatch and length_changed:
+        pass  # digest unverified everywhere, but the length difference is confirmed
     elif not matched and not mismatch:
         findings.append(_finding('results_unverified_only', 'insufficient',
                                  'Ни одна попытка не была сверена с эталоном: о целостности вывода нет.',
@@ -620,7 +696,51 @@ def _results_findings(summary, sample_kind):
         findings.append(_finding('results_partial', 'info',
                                  f'Строк без сверки или нераспознанных: {rows["without_facts"] + summary["malformed_rows"]}.',
                                  f'Rows without comparison or unrecognized: {rows["without_facts"] + summary["malformed_rows"]}.'))
+    if summary['length_inconsistent_rows']:
+        count = summary['length_inconsistent_rows']
+        findings.append(_finding('results_length_inconsistent', 'info',
+                                 f'Строк с противоречивыми счётчиками длины: {count}. Длина в них не учтена: '
+                                 'изменение длины бывает только у попытки, не сверенной по SHA-256.',
+                                 f'Rows with contradictory length counters: {count}. Their length facts are ignored: '
+                                 'a length change can only accompany an attempt not verified by SHA-256.', rows=count))
     return findings
+
+
+def _length_finding(summary, sample_kind, caveat_ru, caveat_en):
+    """Confirmed longer/shorter responses: a difference, but no verdict on its cause."""
+    lengths, by_length = summary['reference_length_checks'], summary['rows_by_length']
+    longer, shorter = lengths['longer'], lengths['shorter']
+    addresses = sum(by_length.values())
+    matched = summary['reference_checks']['matched']
+    ru = (f'Проверенное несовпадение длины с эталоном: длиннее — {longer}, короче — {shorter}; адресов: {addresses}. '
+          'Длину подтвердили полученные байты и единственный Content-Length без сжатия. SHA-256 этих ответов '
+          'не сверялся: они учтены как не сверенные, а не как расхождения хеша.')
+    en = (f'Confirmed length difference from the reference: longer {longer}, shorter {shorter}; addresses: {addresses}. '
+          'The length was confirmed by the received bytes and a single Content-Length without content coding. '
+          'SHA-256 of these responses was not verified: they count as unverified, not as digest mismatches.')
+    if shorter:
+        ru += (' «Короче» — полный ответ меньшей длины, а не доказанная обрезка: тело не сохранялось, и неизвестно, '
+               'совпадает ли оно с началом эталона. Сравните сохранённый ответ через --sample.')
+        en += (' "Shorter" is a complete, smaller response, not proven truncation: the body was not kept, so whether '
+               'it is a prefix of the reference is unknown. Compare a saved response with --sample.')
+    if sample_kind not in (None, 'identical', 'incomplete'):
+        ru += ' Локальный образец ответа тоже отличается от эталона: вероятнее, изменился сервис или устарел эталон.'
+        en += ' The local response sample also differs from the reference: the service likely changed or the reference is stale.'
+    elif matched:
+        ru += f' Другим проверкам ({matched}) сервис отдал эталон: эти адреса стоит перепроверить.'
+        en += f' The service served the reference to other checks ({matched}): recheck these addresses.'
+    elif addresses > 1:
+        ru += ' Независимые адреса дают такое же расхождение: вероятнее, устарел эталон или изменился сервис.'
+        en += ' Independent addresses agree: the reference is likely stale or the service changed.'
+    else:
+        ru += ' По одному адресу нельзя отличить изменение сервиса от изменения на пути.'
+        en += ' One address cannot tell a service change from a change on the path.'
+    ru += (' Само по себе несовпадение длины не доказывает вмешательства прокси: причиной может быть обновление '
+           'сервиса, другое представление ответа или изменение на пути.')
+    en += (' A length difference alone is no evidence of proxy tampering: the cause may be a service update, '
+           'a different representation or a change along the path.')
+    return _finding('results_length_differs', 'difference', ru + caveat_ru, en + caveat_en,
+                    longer=longer, shorter=shorter, rows=addresses)
 
 
 def format_report(report):
