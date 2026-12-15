@@ -20,7 +20,7 @@ The file is read up to `--max-bytes` (default 1 MiB, at most 8 MiB, the checker'
   "min_body_bytes": 12, "max_body_bytes": 12}]}
 ```
 
-- `sha256` is the checker's standard rule: the hash of the raw response body.
+- `sha256` hashes the bytes delivered by the built-in HTTP client after HTTP content decoding. No character set conversion or newline normalization is applied to those bytes.
 - `min_body_bytes` = `max_body_bytes` is the known length. A longer response is cut off at that length (`response_limit`), a shorter one fails the size rule; both are recorded as `unverified`, never as `matched`. `--no-exact-length` leaves only the hash. If the length exceeds 1 MiB, run the check with `--max-bytes` at least that large (the tool prints the value).
 - `--bom keep|strip` and `--newlines keep|lf|crlf` normalize the reference before hashing. Use them when the copy on disk differs from what the service serves only by a UTF-8 BOM or line endings (for example, a Windows checkout). Newlines in UTF-16/32 files are refused rather than corrupted.
 - `--status` (repeatable) replaces the expected status list `[200]`.
@@ -40,11 +40,29 @@ All inputs are local files you already have:
 | Option | What is compared |
 | --- | --- |
 | `--expected-bytes` | Reference length against the known length; sample length too. |
-| `--sample` | A response body you saved earlier. Explained as `identical`, `bom_only`, `newlines_only`, `bom_and_newlines`, `truncated`, `extended`, `prefixed`, `same_length_changed`, `changed` or `empty_sample`, with the first differing offset and byte counts. A sample above `--max-bytes` is read partially and reported as such. |
+| `--sample` | A response body you saved earlier. Explained as `identical`, `bom_only`, `newlines_only`, `bom_and_newlines`, `truncated`, `extended`, `prefixed`, `same_length_changed`, `changed` or `empty_sample`, with the first differing offset and byte counts. Without a content coding, a sample above `--max-bytes` is read partially and reported as such. |
+| `--sample-encoding` | Explicitly decode a single saved `gzip` or `deflate` stream before comparison. Requires `--sample`. |
 | `--results` | Saved check output (`test --json`, a list of rows, or JSONL). Counters come from `reference_checks`, or from `samples[].reference` in raw rows: `matched`, `mismatch`, `unverified`. `--target-index` selects one target of a multi-target config. |
 | `--config` | Whether each target's `sha256` equals the reference as is, only after BOM/newline normalization, or not at all; and whether its exact length agrees. The config is validated by the application's own loader first. |
 
-How saved results are read:
+### Compressed response samples
+
+Use this option only if you saved the compressed HTTP body itself. For example, when the response had `Content-Encoding: gzip` and your capture kept that encoding, run the following command.
+
+```sh
+python -m proxy_workbench.integrity report --reference health.txt \
+    --sample response.bin --sample-encoding gzip --json
+```
+
+For HTTP `deflate`, use `--sample-encoding deflate` with a zlib-wrapped stream. If the client already decoded the body, omit the flag. The default compares the bytes exactly as saved, regardless of the file extension. The reference always stays uncompressed.
+
+- The report accepts one complete stream and checks its checksum. It refuses raw DEFLATE without a zlib wrapper, stacked encodings, concatenated streams, trailing bytes, damaged checksums and truncated streams. A refused input exits with code 2 and produces no comparison.
+- In this mode, the reference and sample must be local regular files that remain unchanged during reading. A symbolic link at either file path is refused. The compressed input limit is 8 MiB plus 64 KiB for overhead. The reference and decoded body each have the ordinary `--max-bytes` limit. A decoded body over the limit never produces a partial verdict.
+- In JSON, `sample.encoding` identifies the coding and `sample.encoded_bytes` gives the saved size. `sample.sample_bytes`, offsets, newline and BOM checks, and `--expected-bytes` refer to the decoded body. The `sample_decoded` finding reports both sizes. No decoded file is written.
+
+A saved checker result can remain `unverified` even when the complete local sample matches. If decoded bytes fill the checker's body allowance exactly, a compressed response's `Content-Length` cannot establish that the decoded body ended there. The offline report preserves the original counters.
+
+### Reading saved results
 
 - `unverified` (error, cut-off, limit, wrong length) proves neither a match nor a change.
 - No `reference_checks` at all, or only `unverified`, gives *insufficient facts*.

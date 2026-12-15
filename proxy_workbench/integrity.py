@@ -26,6 +26,7 @@ import os
 import re
 import stat
 import sys
+import zlib
 from types import SimpleNamespace
 from urllib.parse import parse_qsl, urlsplit
 
@@ -36,6 +37,9 @@ DEFAULT_MAX_BYTES = 1_048_576
 # The checker's per-target body rule is capped at 8 MiB (probes.validate_target).
 MAX_REFERENCE_BYTES = 8 * 1024 * 1024
 MAX_RESULTS_BYTES = 64 * 1024 * 1024
+# A compressed representation can be slightly larger than the original body.
+MAX_ENCODED_BYTES = MAX_REFERENCE_BYTES + 64 * 1024
+SAMPLE_ENCODINGS = {'gzip': 16 + zlib.MAX_WBITS, 'deflate': zlib.MAX_WBITS}
 REFERENCE_STATES = ('matched', 'mismatch', 'unverified')
 
 EXIT_CONSISTENT, EXIT_DIFFERENCE, EXIT_ERROR, EXIT_INSUFFICIENT = 0, 1, 2, 3
@@ -70,16 +74,66 @@ def read_limited(path, max_bytes):
     return data[:max_bytes], len(data) <= max_bytes
 
 
-def read_reference(path, max_bytes=DEFAULT_MAX_BYTES):
+def _read_stable(path, limit):
+    """For encoded comparisons require a complete local file, unchanged during the read."""
+    try:
+        if '\0' in str(path) or '://' in str(path) or str(path).replace('\\', '/').startswith('//'):
+            raise OSError
+        before = os.lstat(path)
+        if not stat.S_ISREG(before.st_mode):
+            raise OSError
+        if before.st_size > limit:
+            raise IntegrityError(tr('файл больше лимита чтения', 'file exceeds the read limit'))
+        flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NONBLOCK', 0)
+        with os.fdopen(os.open(path, flags), 'rb') as handle:
+            if not os.path.samestat(before, os.fstat(handle.fileno())):
+                raise OSError
+            data = handle.read(before.st_size + 1)
+            for after in (os.fstat(handle.fileno()), os.lstat(path)):
+                if (not os.path.samestat(before, after) or len(data) != before.st_size
+                        or after.st_size != before.st_size or before.st_mtime_ns != after.st_mtime_ns
+                        or before.st_ctime_ns != after.st_ctime_ns):
+                    raise OSError
+        return data
+    except OSError:
+        raise IntegrityError(tr('нужен доступный обычный файл, неизменный во время чтения',
+                                'a readable regular file unchanged during the read is required')) from None
+
+
+def read_reference(path, max_bytes=DEFAULT_MAX_BYTES, *, stable=False):
     if type(max_bytes) is not int or not 1 <= max_bytes <= MAX_REFERENCE_BYTES:
         raise IntegrityError(tr(f'--max-bytes: от 1 до {MAX_REFERENCE_BYTES}', f'--max-bytes: 1..{MAX_REFERENCE_BYTES}'))
-    data, complete = read_limited(path, max_bytes)
+    data, complete = (_read_stable(path, max_bytes), True) if stable else read_limited(path, max_bytes)
     if not complete:
         raise IntegrityError(tr(f'эталон больше лимита {max_bytes} байт: правило по части файла не строится',
                                 f'reference exceeds the {max_bytes} byte limit; no rule is built from a partial file'))
     if not data:
         raise IntegrityError(tr('эталон пуст: проверять нечего', 'reference is empty; nothing to verify'))
     return data
+
+
+def decode_sample(data, encoding, max_bytes=DEFAULT_MAX_BYTES):
+    """Decode one complete, checksummed HTTP content coding under a hard output cap."""
+    if type(encoding) is not str or encoding not in SAMPLE_ENCODINGS:
+        raise IntegrityError(tr('поддерживаются только gzip и deflate', 'only gzip and deflate are supported'))
+    if (type(data) is not bytes or len(data) > MAX_ENCODED_BYTES
+            or type(max_bytes) is not int or not 1 <= max_bytes <= MAX_REFERENCE_BYTES):
+        raise IntegrityError(tr('некорректный образец или лимит', 'invalid sample or size limit'))
+    decoder = zlib.decompressobj(SAMPLE_ENCODINGS[encoding])
+    try:
+        # max_length bounds allocation. Never flush an unfinished stream:
+        # flush(length) sets an initial buffer size, not an upper bound.
+        body = decoder.decompress(data, max_bytes + 1)
+    except zlib.error:
+        raise IntegrityError(tr('сжатый образец повреждён или кодировка не совпадает',
+                                'corrupt compressed sample or wrong encoding')) from None
+    if len(body) > max_bytes:
+        raise IntegrityError(tr('распакованный образец больше --max-bytes',
+                                'decoded sample exceeds --max-bytes'))
+    if not decoder.eof or decoder.unconsumed_tail or decoder.unused_data:
+        raise IntegrityError(tr('нужен один полный сжатый поток без дополнительных данных',
+                                'expected one complete compressed stream with no trailing data'))
+    return body
 
 
 # --------------------------------------------------------------------------- facts
@@ -357,8 +411,17 @@ def _finding(code, severity, ru, en, **facts):
 
 
 def build_report(reference, *, sample=None, sample_complete=True, results=None, config=None,
-                 expected_bytes=None, target_index=None):
+                 expected_bytes=None, target_index=None, sample_encoding=None, max_bytes=DEFAULT_MAX_BYTES):
     findings = []
+    if sample_encoding is not None:
+        if sample is None or sample_complete is not True:
+            raise IntegrityError(tr('--sample-encoding требует полный --sample',
+                                    '--sample-encoding requires a complete --sample'))
+        encoded = sample
+        sample = decode_sample(encoded, sample_encoding, max_bytes)
+        findings.append(_finding('sample_decoded', 'info',
+                                 f'{sample_encoding}: сохранено {len(encoded)} байт, распаковано {len(sample)}.',
+                                 f'{sample_encoding}: {len(encoded)} bytes saved, {len(sample)} decoded.'))
     ref = describe(reference)
     report = dict(reference=ref, findings=findings)
 
@@ -417,6 +480,8 @@ def build_report(reference, *, sample=None, sample_complete=True, results=None, 
     sample_kind = None
     if sample is not None:
         comparison = compare(reference, sample, sample_complete=sample_complete)
+        if sample_encoding is not None:
+            comparison.update(encoding=sample_encoding, encoded_bytes=len(encoded))
         report['sample'] = comparison
         sample_kind = comparison['kind']
         findings.append(_sample_finding(comparison))
@@ -594,6 +659,9 @@ def _parser():
     report = commands.add_parser('report', help=tr('сравнить эталон с образцом и результатами', 'compare reference with sample and results'))
     report.add_argument('--reference', required=True)
     report.add_argument('--sample', help=tr('сохранённый локально образец ответа', 'locally saved response sample'))
+    report.add_argument('--sample-encoding', action='append', metavar='{gzip,deflate}',
+                        help=tr('кодировка сохранённого тела ответа (один поток)',
+                                'content coding of the saved response body (one stream)'))
     report.add_argument('--results', help=tr('сохранённые результаты (JSON/JSONL)', 'saved check results (JSON/JSONL)'))
     report.add_argument('--config', help=tr('конфиг с правилом sha256', 'config with the sha256 rule'))
     report.add_argument('--expected-bytes', type=int)
@@ -616,7 +684,13 @@ def _write_new(path, text):
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:
-        reference = read_reference(args.reference, args.max_bytes)
+        encoding = None
+        if args.command == 'report' and args.sample_encoding:
+            if not args.sample or len(args.sample_encoding) != 1 or args.sample_encoding[0] not in SAMPLE_ENCODINGS:
+                raise IntegrityError(tr('укажите --sample и одну кодировку gzip или deflate',
+                                        'supply --sample and one encoding, gzip or deflate'))
+            encoding = args.sample_encoding[0]
+        reference = read_reference(args.reference, args.max_bytes, stable=encoding is not None)
         if args.command == 'rule':
             config, facts = build_rule(reference, args.url, bom=args.bom, newlines=args.newlines,
                                        exact_length=not args.no_exact_length,
@@ -635,7 +709,9 @@ def main(argv=None):
         if args.expected_bytes is not None and args.expected_bytes < 0:
             raise IntegrityError('--expected-bytes >= 0')
         sample = sample_complete = None
-        if args.sample:
+        if encoding is not None:
+            sample, sample_complete = _read_stable(args.sample, MAX_ENCODED_BYTES), True
+        elif args.sample:
             sample, sample_complete = read_limited(args.sample, args.max_bytes)
         results = load_results(args.results) if args.results else None
         config = None
@@ -649,7 +725,8 @@ def main(argv=None):
                 raise IntegrityError(tr('--config: ожидается JSON', '--config: JSON expected')) from None
             check_config(config, max_bytes=max(args.max_bytes, len(reference)))
         report = build_report(reference, sample=sample, sample_complete=bool(sample_complete), results=results,
-                              config=config, expected_bytes=args.expected_bytes, target_index=args.target_index)
+                              config=config, expected_bytes=args.expected_bytes, target_index=args.target_index,
+                              sample_encoding=encoding, max_bytes=args.max_bytes)
         print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else format_report(report))
         return {'consistent': EXIT_CONSISTENT, 'difference': EXIT_DIFFERENCE,
                 'insufficient': EXIT_INSUFFICIENT}[report['status']]
