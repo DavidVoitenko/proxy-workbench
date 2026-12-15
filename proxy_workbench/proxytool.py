@@ -674,11 +674,20 @@ PROTOCOL_ALIASES = {'socks5h': 'socks5'}
 # The measurement row is written with every key column named:
 # a positional insert breaks the moment a migration adds a column, which is
 # exactly how a stale binary is stopped from writing into a newer schema.
-INSERT_RESULT = '''INSERT OR REPLACE INTO results(
+_RESULT_VALUES = '''INTO results(
     profile, proxy, payload, endpoint_id, access_id, access_revision,
     profile_id, profile_revision, checked_at, valid_until, error_code, error_stage, job_id,
     observation_id)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)'''
+INSERT_RESULT = 'INSERT OR REPLACE ' + _RESULT_VALUES
+# On current databases a recheck changes the measurement, not its key.
+# Preserve the row and its stable index entries instead of deleting it.
+UPSERT_RESULT = 'INSERT ' + _RESULT_VALUES + '''
+    ON CONFLICT(profile_id,profile_revision,access_id,access_revision,endpoint_id)
+    DO UPDATE SET profile=excluded.profile, proxy=excluded.proxy,
+        payload=excluded.payload, observation_id=excluded.observation_id,
+        checked_at=excluded.checked_at, valid_until=excluded.valid_until,
+        error_code=excluded.error_code, error_stage=excluded.error_stage, job_id=excluded.job_id'''
 
 
 def record_candidate_meta(conn, proxy, country=None, source=None):
@@ -5385,6 +5394,10 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # done" is one number throughout the run and not one that jumps when the
     # first new verdict is written.
     completed = initial
+    result_sql = INSERT_RESULT
+    if pending_count and tuple(schema.primary_key(db, 'results')) == schema.RESULTS_KEY:
+        result_sql = UPSERT_RESULT
+    encode_result = json.JSONEncoder(ensure_ascii=False).encode
     deferred_history = defer_recheck and pending_count > 0 and db.execute(
         'SELECT 1 FROM results WHERE profile_id=? AND profile_revision=? '
         'AND access_id=? AND access_revision=? LIMIT 1',
@@ -5392,12 +5405,39 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # _scoped_measurements binds six fixed values before the endpoint IDs.
     lookup_size = min(500, max(1, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 6))
 
-    def load_history(endpoints):
-        marks = ','.join('?' * len(endpoints))
-        history = _scoped_measurements(db, profile, scope, access, admission_policy,
-                                       frozen=frozen_candidates, compact=True, window=(marks, endpoints))
-        for name, old, _, _ in history:
-            previous[name] = core.measurement_context(old)
+    # One queue, the same number parked on busy hosts, plus the active
+    # workers. Unfinished attempts must not grow the history cache forever.
+    history_capacity = 2 * budgets.max_queue_items + workers
+    unread = set()
+    ready = {}
+
+    def take_history(proxy):
+        if not deferred_history:
+            return schema.endpoint_id(proxy), previous.pop(proxy, None)
+        if proxy not in ready:
+            # A handful of replies can finish a short search. After that,
+            # read the outstanding queue together, including addresses
+            # fed before the first worker finished. Replies can be out
+            # of order, so always key history by the canonical address.
+            if completed - initial < 4 or proxy not in unread:
+                unread.discard(proxy)
+                batch = [proxy]
+            else:
+                batch = list(unread)
+                unread.clear()
+            for start in range(0, len(batch), lookup_size):
+                endpoints = []
+                for name in batch[start:start + lookup_size]:
+                    endpoint = schema.endpoint_id(name)
+                    endpoints.append(endpoint)
+                    ready[name] = endpoint, None
+                marks = ','.join('?' * len(endpoints))
+                history = _scoped_measurements(db, profile, scope, access, admission_policy,
+                                               frozen=frozen_candidates, compact=True, window=(marks, endpoints))
+                for name, old, endpoint, _ in history:
+                    # apply_measurement filters the old evidence once.
+                    ready[name] = endpoint, old
+        return ready.pop(proxy)
 
     def store(proxy, row, passed_ok):
         """Write one measurement, and count it.
@@ -5417,7 +5457,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         # The collection stream contains existing endpoints. Re-inserting the
         # same endpoint here adds an indexed write and a schema lookup to every
         # measurement without changing the row.
-        endpoint = schema.endpoint_id(proxy)
+        endpoint, old = take_history(proxy)
         # One measurement folded into the row by the one admission contract:
         # ``valid_until`` is written here, once, from the measurement time and
         # the policy of this profile revision, and is never recomputed at export
@@ -5426,13 +5466,11 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             endpoint_id=endpoint, checked_at=row.get('checked_at'), verdict=row,
             error=row.get('error'), job_id=job_id, network_id=network_id,
             ok=result_allowed(row, min_success))
-        if deferred_history and proxy not in previous:
-            load_history((endpoint,))
-        merged = core.apply_measurement(previous.get(proxy), measurement, admission_policy,
+        merged = core.apply_measurement(old, measurement, admission_policy,
                                         access=access, collection_id=collection_id,
                                         profile=(profile, int(profile_revision or 1)))
         merged.setdefault('proxy', proxy)
-        payload = json.dumps(merged, ensure_ascii=False)
+        payload = encode_result(merged)
         # The measurement of record is written first and the result row points
         # at it, so no stop can leave a result without an observation behind it.
         # It exists only when the run is a tracked job.
@@ -5444,7 +5482,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                 db, merged, job_id=job_id, endpoint_id=endpoint, access=access,
                 profile=profile, profile_revision=profile_revision, provider_of=provider_of,
                 access_store=access_store, _result_json=payload)
-        db.execute(INSERT_RESULT, (
+        db.execute(result_sql, (
             profile, proxy, payload, endpoint,
             access.access_id or '', int(access.access_revision or 0), profile,
             int(profile_revision or 1),
@@ -5452,7 +5490,6 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             merged.get('error_code'), merged.get('error_stage'), job_id or '',
             observation_id))
         completed += 1
-        previous.pop(proxy, None)
         status = reputation_status(merged)
         status_counts[status] = status_counts.get(status, 0) + 1
         # The three units of the report beside the one the chain counts: the
@@ -5478,12 +5515,13 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # -- the chain's own source, stages and result stream --------------------
 
     def candidate_chunk(batch):
-        # If a goal needs several batches, amortize history reads over
-        # the next queue window, including misses for unseen addresses.
-        if deferred_history and completed > initial:
-            previous.update(dict.fromkeys(batch))
-            for start in range(0, len(batch), lookup_size):
-                load_history([schema.endpoint_id(proxy) for proxy in batch[start:start + lookup_size]])
+        if deferred_history:
+            # Some probes may be deferred without ever writing a row.
+            # Dropping old hints is safe: a late reply can read by ID.
+            if len(unread) + len(ready) > history_capacity:
+                unread.clear()
+                ready.clear()
+            unread.update(batch)
         return ('\n'.join(batch) + '\n').encode('utf-8')
 
     async def candidates():
@@ -5562,6 +5600,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     def incomplete_result(proxy, stage, row):
         nonlocal incomplete_probes
         incomplete_probes += 1
+        unread.discard(proxy)
+        ready.pop(proxy, None)
         rows.pop(proxy, None)
         return chain.StageOutcome(stage, False, code='E_STATE_NO_OBSERVATION',
                                   requests=measurement_requests(row), bytes=measurement_bytes(row))

@@ -2346,7 +2346,7 @@ class Pipeline:
     async def _check(self, item: Item, emit) -> None:
         if self._carries(item):
             self.ledger.finish(item.endpoint)
-            await self._record(self._carried(item), emit)
+            await self._record(self._carried(item), emit, item)
             return
         started_wall = self.clock.time()
         started = self.clock.monotonic()
@@ -2358,11 +2358,11 @@ class Pipeline:
             self._counters.cheap_passed += int(outcome.ok)
             if not outcome.ok:
                 self.ledger.finish(item.endpoint, outcome.code)
-                await self._record(self._result(item, stages, started_wall, started), emit)
+                await self._record(self._result(item, stages, started_wall, started), emit, item)
                 return
         if not self.config.basic_required:
             self.ledger.finish(item.endpoint)
-            await self._record(self._result(item, stages, started_wall, started), emit)
+            await self._record(self._result(item, stages, started_wall, started), emit, item)
             return
         changed = self._plan_changed
         if changed is None:
@@ -2398,7 +2398,7 @@ class Pipeline:
         self._counters.basic_passed += int(outcome.ok)
         if not outcome.ok:
             self.ledger.finish(item.endpoint, outcome.code)
-            await self._record(self._result(item, stages, started_wall, started), emit)
+            await self._record(self._result(item, stages, started_wall, started), emit, item)
             return
         if self.config.expensive_required and self._wants_expensive(item, stages):
             outcome = await self._stage(item, STAGE_EXPENSIVE)
@@ -2406,7 +2406,7 @@ class Pipeline:
             self._counters.expensive_checked += 1
             self._counters.expensive_passed += int(outcome.ok)
         self.ledger.finish(item.endpoint)
-        await self._record(self._result(item, stages, started_wall, started), emit)
+        await self._record(self._result(item, stages, started_wall, started), emit, item)
 
     def _carries(self, item: Item) -> bool:
         """A prior is carried instead of re-probed only while it is fresh."""
@@ -2449,8 +2449,7 @@ class Pipeline:
             if known and known <= self._passed_exit_ips:
                 return False
         elif what == 'ip':
-            address_ip = _ip_of(item.address)
-            if address_ip is not None and address_ip in self._passed_ips:
+            if item.ip is not None and item.ip in self._passed_ips:
                 return False
         return True
 
@@ -2485,12 +2484,8 @@ class Pipeline:
         max_requests = global_remaining if global_remaining else (target_remaining or 1)
         if target_remaining is not None:
             max_requests = min(max_requests, target_remaining)
-        limit = StageLimit(stage=stage, target_id=target_id,
-                           max_requests=max_requests,
-                           max_bytes=gate.remaining_bytes() or 0,
-                           remaining_requests=gate.remaining_requests(),
-                           remaining_bytes=gate.remaining_bytes(), remaining_s=gate.remaining_s(),
-                           deadline_s=gate.deadline)
+        remaining_bytes = gate.remaining_bytes()
+        remaining_s = gate.remaining_s()
         fds = self.config.budgets.fds_per_request
         ram = self.config.budgets.ram_per_inflight_bytes
         outcome: StageOutcome | None = None
@@ -2507,7 +2502,10 @@ class Pipeline:
             return StageOutcome(stage, False, code=exc.code, detail=exc.message)
         budget = RequestBudget(gate, reservation, target_policy=target_policy, target_used=self._target_used,
                                hosts=self._hosts if stage == STAGE_BASIC else None, host=item.address)
-        limit = replace(limit, budget=budget)
+        limit = StageLimit(stage=stage, target_id=target_id, max_requests=max_requests,
+                           max_bytes=remaining_bytes or 0, remaining_requests=global_remaining,
+                           remaining_bytes=remaining_bytes, remaining_s=remaining_s,
+                           deadline_s=gate.deadline, budget=budget)
         try:
             try:
                 outcome = _coerce_outcome(await runner(item, stage=stage, limit=limit), stage)
@@ -2529,15 +2527,16 @@ class Pipeline:
             self.concurrency.observe_outcome(outcome)
         finally:
             target_meter['requests'] = budget.requests if budget.active else (outcome.requests if outcome else 0)
-            if budget.active:
-                reservation = replace(reservation, requests=0)
+            # Entering the request meter has already returned the request
+            # estimate. Only its descriptor and RAM slots remain held.
+            settled = None if budget.active else reservation
             if budget.requests or budget.exhausted:
-                if outcome is not None:
+                if outcome is not None and (outcome.requests != budget.requests or outcome.bytes != budget.bytes):
                     outcome = replace(outcome, requests=budget.requests, bytes=budget.bytes)
-                await gate.release(reservation)
+                await gate.release(settled, fds=fds, ram=ram)
             else:
                 # Injected runners that do no metered I/O retain their contract.
-                await gate.release(reservation, requests=max(0, outcome.requests) if outcome else 0,
+                await gate.release(settled, fds=fds, ram=ram, requests=outcome.requests if outcome else 0,
                                    bytes=0 if outcome is None else outcome.bytes)
         if outcome is None:  # pragma: no cover - only reachable via cancellation
             raise ValidationError(E_VALIDATION_FIELD, f'Этап {stage!r} не дал результата.')
@@ -2604,27 +2603,30 @@ class Pipeline:
 
     def _result(self, item: Item, stages: Sequence[StageOutcome], started_wall: float,
                 started: float) -> ItemResult:
-        ok = bool(stages) and all(outcome.ok for outcome in stages)
-        if not stages:
-            state = 'unreachable'
-        elif not ok:
-            first = next(outcome for outcome in stages if not outcome.ok)
-            state = 'unreachable' if first.kind == STAGE_CHEAP or first.failed_stage == 'tcp' else 'failed'
-        else:
-            state = 'done'
-        exit_ip = next((outcome.exit_ip for outcome in reversed(stages) if outcome.exit_ip), None)
-        value = next((outcome.value for outcome in reversed(stages) if outcome.value is not None), None)
-        reason = next((outcome.code for outcome in stages if not outcome.ok and outcome.code), None)
+        state = 'done' if stages else 'unreachable'
+        exit_ip = value = reason = None
+        requests = byte_count = 0
+        for outcome in stages:
+            requests += outcome.requests
+            byte_count += outcome.bytes
+            if outcome.exit_ip:
+                exit_ip = outcome.exit_ip
+            if outcome.value is not None:
+                value = outcome.value
+            if not outcome.ok:
+                if state == 'done':
+                    state = 'unreachable' if outcome.kind == STAGE_CHEAP or outcome.failed_stage == 'tcp' else 'failed'
+                if reason is None and outcome.code:
+                    reason = outcome.code
         finished = self.clock.monotonic()
         return ItemResult(
-            endpoint=item.endpoint, state=state, ok=ok, stages=tuple(stages), reason_code=reason,
+            endpoint=item.endpoint, state=state, ok=state == 'done', stages=tuple(stages), reason_code=reason,
             exit_ip=exit_ip, address=item.address, carried=False, age_seconds=None,
             checked_at=self.clock.time(), value=value, started_at=started_wall,
             finished_at=started_wall + (finished - started),
-            requests=sum(max(0, outcome.requests) for outcome in stages),
-            bytes=sum(outcome.bytes for outcome in stages))
+            requests=requests, bytes=byte_count)
 
-    async def _record(self, result: ItemResult, emit) -> None:
+    async def _record(self, result: ItemResult, emit, item: Item | None = None) -> None:
         """The one place a result becomes visible: metrics, counters, find-N,
         retained results, the ``on_result`` hook and the consumer's stream, in
         that order."""
@@ -2645,7 +2647,7 @@ class Pipeline:
             # asked for, and ``find.met`` can never disagree with the counter it
             # advances.  Advancing ``passed_endpoints`` first broke that for the
             # endpoint unit only, and made N endpoints arrive one item early.
-            address_ip = _ip_of(result.address)
+            address_ip = item.ip if item is not None else _ip_of(result.address)
             already_satisfied = self._find_satisfied
             self._advance_find(result, address_ip)
             counters.passed_endpoints += 1

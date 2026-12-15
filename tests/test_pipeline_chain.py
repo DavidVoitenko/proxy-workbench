@@ -223,6 +223,38 @@ class DedupTests(unittest.TestCase):
 
 
 class StageGatingTests(unittest.TestCase):
+    def test_metered_stages_charge_actual_cost_once_and_keep_the_latest_evidence(self):
+        grants = []
+
+        async def runner(item, *, stage, limit):
+            grants.append((stage, limit.remaining_requests, limit.remaining_bytes))
+            if stage == pl.STAGE_CHEAP:
+                # This stage uses a slot but spends no request.
+                with limit.budget:
+                    return pl.StageOutcome(stage, True)
+            if stage == pl.STAGE_BASIC:
+                with limit.budget:
+                    for size in (3, 5):
+                        reservation = await limit.budget.reserve(10)
+                        await limit.budget.settle(reservation, size)
+                    return pl.StageOutcome(stage, True, requests=1, bytes=1, exit_ip='192.0.2.7', value=1)
+            with limit.budget:
+                reservation = await limit.budget.reserve(10)
+                await limit.budget.settle(reservation, 7)
+                return pl.StageOutcome(stage, False, code='NO_MATCH', failed_stage='target',
+                                       exit_ip='192.0.2.8', value=0, requests=1, bytes=7)
+
+        result = run(pl.run_pipeline(support.config(
+            [support.chunk_source('s', support.addresses(1))],
+            pl.Runners(cheap=runner, basic=runner, expensive=runner), expensive_policy=pl.EXPENSIVE_ALL_PASSING,
+            budgets=pl.Budgets(max_inflight=1, max_requests=5, max_bytes=40))))
+        self.assertEqual(grants, [(pl.STAGE_CHEAP, 5, 40), (pl.STAGE_BASIC, 5, 40), (pl.STAGE_EXPENSIVE, 3, 32)])
+        item, = result.results
+        self.assertEqual((item.state, item.reason_code, item.value, item.exit_ip), ('failed', 'NO_MATCH', 0, '192.0.2.8'))
+        self.assertEqual([(s.requests, s.bytes) for s in item.stages], [(0, 0), (2, 8), (1, 7)])
+        self.assertEqual((item.requests, item.bytes, result.resources.inflight), (3, 15, 0))
+        self.assertEqual((result.counters.requests, result.counters.bytes), (3, 15))
+
     def test_cheap_failure_never_reaches_basic_or_expensive(self):
         calls = []
         result = run(pl.run_pipeline(support.config(
