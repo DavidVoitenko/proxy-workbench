@@ -12,9 +12,18 @@ from . import gateway, personal_check, proxytool as engine, secrets as vaults
 QUEUE_TIMEOUT = 15
 
 
+class _ClientReader(asyncio.StreamReader):
+    # at_eof() stays false until a buffered request body has been consumed.
+    peer_eof = False
+
+    def feed_eof(self):
+        self.peer_eof = True
+        super().feed_eof()
+
+
 @dataclass(eq=False, repr=False)
 class _Client:
-    reader: asyncio.StreamReader
+    reader: _ClientReader
     writer: asyncio.StreamWriter
     admitted: bool = False
 
@@ -50,7 +59,10 @@ class _ProviderSlots:
         with self._lock:
             # A finishing check must not immediately take a slot owed to a
             # waiting client. Other free slots remain available to checks.
-            if self._limit is not None and self._clients + self._checks + len(self._waiting) >= self._limit:
+            # Once the listener drains, the check queue enforces its own
+            # validated limits without depending on this old gate.
+            if ((not self._closed or self._clients) and self._limit is not None
+                    and self._clients + self._checks + len(self._waiting) >= self._limit):
                 return False
             self._checks += 1
             return True
@@ -73,8 +85,11 @@ class _ProviderSlots:
         try:
             while True:
                 with self._lock:
-                    if (self._closed or self._limit == 0 or client.reader.at_eof()
-                            or client.reader.exception() or client.writer.is_closing()):
+                    # A queued half-close cancels admission. Paused reads can
+                    # hide a FIN behind a large body, so decline those too.
+                    if (self._closed or self._limit == 0 or client.reader.peer_eof
+                            or client.reader.exception() or client.writer.is_closing()
+                            or not client.writer.transport.is_reading()):
                         raise gateway.UpstreamError('NO_PROXIES')
                     remaining = deadline - loop.time()
                     if remaining <= 0:
@@ -196,7 +211,11 @@ class PersonalListener(gateway.Background):
 
     async def _listen(self, data, *, bind, token, **options):
         server_gateway = _PrivateGateway(data, bind, **options)
-        server = await asyncio.start_server(server_gateway.handle, '127.0.0.1', 0, limit=gateway.MAX_HEAD)
+
+        def protocol():
+            return asyncio.StreamReaderProtocol(_ClientReader(limit=gateway.MAX_HEAD), server_gateway.handle)
+
+        server = await asyncio.get_running_loop().create_server(protocol, '127.0.0.1', 0)
         server.gateway = server_gateway
         return server
 
