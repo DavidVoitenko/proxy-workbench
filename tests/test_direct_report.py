@@ -100,6 +100,29 @@ class DirectReportTests(unittest.TestCase):
         result = json.loads(out)
         self.assertEqual((code, result['found'], result['stop_reason']), (1, 1, 'want_short_ip'))
 
+    def test_rules_are_prepared_once_per_target_and_never_shared_by_url_or_job(self):
+        # Two definitions of the same URL require opposite answers.
+        original = json.loads(self.config.read_text())
+        first, second = original['targets']
+        second['url'] = first['url']
+        second['json_assertions'][0]['value'] = False
+        self.config.write_text(json.dumps(original))
+        proxies = [f'http://192.0.2.{i}:8080' for i in range(1, 13)]
+        with patch.object(p, '_response_profile', wraps=p._response_profile) as prepare, \
+                patch.object(p, 'probe_plan', wraps=p.probe_plan) as plan:
+            code, out, _ = self.cli(*proxies, '--json', '--no-fail-fast')
+        result = json.loads(out)
+        self.assertEqual((code, result['requests'], result['failed']), (1, 24, 12))
+        self.assertLessEqual(prepare.call_count, 4)  # load and run, independent of address count
+        self.assertEqual(plan.call_count, 1)
+        for item in result['items']:
+            self.assertEqual([t['ok'] for t in item['targets']], [True, False])
+            self.assertEqual(item['errors'], ['JSON_ASSERT'])
+        second['json_assertions'][0]['value'] = True
+        self.config.write_text(json.dumps(original))
+        code, out, _ = self.cli(*proxies, '--json')
+        self.assertEqual((code, json.loads(out)['passed']), (0, 12))
+
     def test_interrupted_check_is_pending_and_never_accepted_as_partial_success(self):
         for options in (('--max-requests', '1'), ('--run-max-bytes', '3')):
             with self.subTest(case=options):

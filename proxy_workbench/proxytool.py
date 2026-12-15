@@ -3182,6 +3182,39 @@ def _response_profile(target, max_bytes):
     return profile
 
 
+class _CheckRun(Rate):
+    """Request pacing and immutable response rules shared by one check run.
+
+    Rules stay out of the serialized profile. Separate runs always validate
+    their own targets, even if they reuse the same URLs or profile name.
+    """
+
+    def __init__(self, rate, config, *, prepare_plan=True):
+        targets = config.get('targets') or ()
+        super().__init__(rate, targets=targets)
+        self.profiles = {}
+        self.plan = None
+        try:
+            if prepare_plan:
+                self.plan = probe_plan(config)
+            for target in targets:
+                if isinstance(target, dict) and not _RESPONSE_CHECKS.isdisjoint(target):
+                    self.profiles[id(target)] = _response_profile(target, config['max_bytes'])
+        except (ValueError, KeyError, TypeError, OverflowError, RecursionError):
+            # A damaged stored assertion is a job error. It says nothing about
+            # any address and must never reach the per-proxy failure handler.
+            raise WorkbenchError(tr('Проверьте параметры профиля и правила ответа.',
+                                    'Check the profile settings and response rules.'),
+                                 'E_VALIDATION_FIELD') from None
+
+    def plan_for(self, config):
+        # A caller can inject its own probe, including wrappers that choose
+        # the built-in HTTP checker only after a preliminary check.
+        if self.plan is None:
+            self.plan = probe_plan(config)
+        return self.plan
+
+
 def validate_targets(targets, args, request_profile=None, reputation=None, denylist=None, anonymity_config=None,
                      speedtest_config=None):
     request_profile = request_profile or getattr(args, 'request_profile', None) or DEFAULT_REQUEST_PROFILE
@@ -3714,7 +3747,10 @@ async def request_once(proxy, target, config, rate):
     start = time.monotonic()
     result = dict(ok=False, status=None, ms=None, bytes=0, error=None)
     try:
-        profile = _response_profile(target, config['max_bytes'])
+        if isinstance(rate, _CheckRun) and id(target) in rate._targets:
+            profile = rate.profiles.get(id(target))
+        else:
+            profile = _response_profile(target, config['max_bytes'])
         cap = min(config['max_bytes'], profile.max_body_bytes) if profile else config['max_bytes']
         async with asyncio.timeout(config['timeout']):
             # Fresh connections make samples comparable (including CONNECT/TLS).
@@ -3877,6 +3913,11 @@ def probe_plan(config):
     read = float(config.get('timeout') or 8.0)
     attempts = max(1, int(config.get('attempts') or 1))
     targets = max(1, len(config.get('targets') or ()))
+    # This estimate can be larger than the probe engine's ceiling even
+    # for valid defaults (20 targets x 3 attempts). Bound only the derived
+    # value. User timeouts, attempt limits and the run deadline still apply.
+    bounds = probes.LIMITS['whole_probe_timeout_s']
+    estimate = (connect + connect + read) * attempts * targets
     options = probes.validate_options({
         'attempts': attempts,
         'connect_timeout_s': connect,
@@ -3884,11 +3925,7 @@ def probe_plan(config):
         # same bound -- stated once, measured once.
         'handshake_timeout_s': connect,
         'read_timeout_s': read,
-        # The whole-probe budget is what one endpoint may cost in this run:
-        # every attempt of every target, worst case each.  It is not
-        # ``attempts x targets`` implicit in the per-request timeouts -- it is
-        # one number, and it is the job's own.
-        'whole_probe_timeout_s': (connect + connect + read) * attempts * targets,
+        'whole_probe_timeout_s': min(bounds.maximum, max(bounds.minimum, estimate)),
         'max_body_bytes': int(config.get('max_bytes') or 262144),
     })
     return mode, options
@@ -3966,7 +4003,7 @@ async def check_proxy(proxy, config, rate, own_ips=None):
     from . import pipeline as chain, probes
     samples = []
     limit = allowed_failures(config)
-    mode, _options = probe_plan(config)
+    mode, _options = rate.plan_for(config) if isinstance(rate, _CheckRun) else probe_plan(config)
     targets = config['targets']
     failures = [0] * len(targets)
     budget = chain.CURRENT_REQUEST_BUDGET.get()
@@ -4077,7 +4114,7 @@ async def measure_speed(proxy, config, rate):
     await rate.wait()
     test = config['speedtest']
     target = probes.validate_speed_target({'url': test['url'], 'max_bytes': int(test.get('max_bytes') or 5_000_000)})
-    mode, options = probe_plan(config)
+    mode, options = rate.plan_for(config) if isinstance(rate, _CheckRun) else probe_plan(config)
     transport = _budgeted_transport(Transport(proxy, config))
     measurement = await probes.run_speed_test(target, options, transport)
     result = dict(measurement.to_public())
@@ -4699,7 +4736,12 @@ def exit_address_possible(config, probe, expensive_probe):
 
 
 
-async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_proxy, progress=True, on_progress=None, min_success=2/3, screen=None, denylist=None, min_anonymity='any', protocol='all', max_latency=None,
+# Keep the actual built-in runner distinct from injected probes. A custom
+# runner can have its own attempt counts and timeout contract.
+_HTTP_CHECKER = check_proxy
+
+
+async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_CHECKER, progress=True, on_progress=None, min_success=2/3, screen=None, denylist=None, min_anonymity='any', protocol='all', max_latency=None,
                countries=(), country_exclude=(), country_basis='endpoint', country_unknown='exclude',
                country_of=None, want=0, recheck_passing=False, prefilter=0, prefilter_timeout=3,
                exclude_hosting=False, provider_of=None, run_state=None,
@@ -4749,6 +4791,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
     addresses that pass): it is called with the addresses the run will measure
     and returns the job id.
     """
+    limiter = _CheckRun(rate, config, prepare_plan=probe is _HTTP_CHECKER)
     denylist = denylist or Denylist.empty()
     policy = config.get('reputation', {})
     strict = bool(policy.get('strict', False))
@@ -5032,7 +5075,6 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
         # whether a priority pass is needed at all, preserving shuffle order.
         proven = _prior_successes(db, profile, window, first_only=paged_priority)
 
-    limiter = Rate(rate, targets=config.get('targets') or ())
     unreachable = 0
     started = last_commit = time.monotonic()
 
@@ -7706,7 +7748,7 @@ async def _direct_checks(proxies, config, args):
     """Use the scan pipeline without opening a database or creating jobs."""
     from . import pipeline as chain
     workers = fit_workers(min(args.workers, len(proxies) * min(args.max_per_host, len(config['targets']))))
-    rate = Rate(args.rate, targets=config['targets'])
+    rate = _CheckRun(args.rate, config)
     results = {}
     interrupted = {}
 
@@ -7802,7 +7844,7 @@ def test_proxies(args):
     try:
         config = target_config(args)
         result = asyncio.run(_direct_checks(list(addresses), config, args))
-    except (ValueError, OSError, chain.ValidationError):
+    except (ValueError, OSError, chain.ValidationError, WorkbenchError):
         return invalid('INVALID_CHECK', 'Проверьте конфигурацию и параметры проверки.',
                        'Check the target configuration and measurement options.')
     result.update(invalid=bad, duplicates=duplicates)
@@ -9584,6 +9626,9 @@ def main(argv=None):
         args.collection = _cli_collection_id(db, args.collection)
         if args.command in ('scan', 'run'):
             config = target_config(args, denylist=denylist)
+            # Reject an unsupported HTTP plan before the combined command
+            # starts collection, opens a job or contacts a judge.
+            probe_plan(config)
             if not config['reputation'].get('local_enabled', True):
                 collect_denylist = Denylist.empty()
             profile = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()[:20]

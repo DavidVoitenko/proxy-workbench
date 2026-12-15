@@ -81,7 +81,8 @@ class DirectCheckLimits(unittest.TestCase):
             code = p.main(args)
         self.assertEqual(self.active, 0)
         self.assertFalse((data / 'proxies.sqlite3').exists())
-        self.output = out.getvalue() + err.getvalue()
+        self.stdout = out.getvalue()
+        self.output = self.stdout + err.getvalue()
         self.verdicts = [line.split()[:2] for line in out.getvalue().splitlines()
                          if line.startswith(('OK ', 'FAIL '))]
         return code
@@ -91,6 +92,33 @@ class DirectCheckLimits(unittest.TestCase):
         self.assertEqual(self.peak, 2)
         self.assertCountEqual([proxy for proxy, url in self.calls], ADDRESSES)
         self.assertEqual(code, 0, self.output)
+
+    def test_twenty_targets_at_default_timeouts_run_every_requested_round(self):
+        async def immediate(proxy):
+            return 200
+
+        self.reply = immediate
+        targets = [f'https://service{i}.invalid/check' for i in range(20)]
+        code = self.check_cli(ADDRESSES[:2], '--json', '--max-per-host', '2', attempts=3, targets=targets)
+        report = json.loads(self.output)
+        self.assertEqual((code, report['checked'], report['passed']), (0, 2, 2))
+        self.assertEqual((len(self.calls), report['requests'], report['bytes']), (120, 120, 240))
+        for item in report['items']:
+            self.assertEqual([t['successes'] for t in item['targets']], [3] * 20)
+            self.assertFalse(item['errors'])
+
+    def test_large_plan_still_honors_the_smaller_run_budget(self):
+        targets = [f'https://service{i}.invalid/check' for i in range(20)]
+        code = self.check_cli(ADDRESSES, '--json', '--max-requests', '5', attempts=3, targets=targets)
+        report = json.loads(self.output)
+        self.assertEqual((code, report['requests'], len(self.calls)), (1, 5, 5))
+        self.assertEqual((report['checked'], report['failed'], report['pending']), (0, 0, len(ADDRESSES)))
+        self.assertEqual(report['stop_reason'], 'budget_exhausted')
+
+    def test_user_timeout_outside_the_probe_limits_remains_invalid(self):
+        code = self.check_cli(ADDRESSES, '--json', '--timeout', '121')
+        self.assertEqual((code, json.loads(self.stdout)['error']), (2, 'INVALID_CHECK'))
+        self.assertEqual(self.calls, [])
 
     def test_multiple_ports_share_one_host_limit(self):
         ports = [f'http://198.51.100.1:{port}' for port in range(8080, 8085)]
