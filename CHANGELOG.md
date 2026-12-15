@@ -4,7 +4,14 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+## [3.1.0] — 2026-12-15
+
 ### Added
+
+- Start checks while configured lists are loading with `run --check-as-collected`. Use `--want` and `--cancel-on-goal` to stop after the requested matches. Direct checks support `--passed-only`.
+- Confirm passing HTTP results with `--confirm-passed`, adjust per-target response timeouts with `--adaptive-timeout`, and prefer lists with fresh exclusive matches using `--prioritize-sources`.
+- Collect and check under one job ID with `POST /v1/checks/run`. Follow committed measurements with `GET /v1/jobs/{id}/results`, resume from a cursor and request optional historical recheck hints.
+- Track time to first success, time to goal, remaining budgets and queue progress. Use `source compare --survival` to inspect observed survival at 5, 15 and 60 minutes.
 
 - Explore synthetic results in an offline demo and follow the first-run guide through common tasks.
 - Compare two to five saved measurements side by side. Inspect the last 20 comparable checks per address and see success rates, latency percentiles and failure categories over 24 hours, 7 days or 30 days.
@@ -17,7 +24,16 @@ The format follows Keep a Changelog and semantic versioning.
 - Create verified SQLite backups from **How it works**. Choose a local backup by date and size, preview the restore and recover the database into an empty folder. Changing either path requires a fresh preview.
 - Browser Back and Forward now move between workspace sections, and screen readers announce the current section in the sidebar.
 
+### Changed
+
+- Size response reservations from available memory on Linux and macOS. Short macOS batches share a memory sample within the same second.
+- Use httpx 0.29.0 and tzdata 2026.6. CI uses upload-artifact v7.
+
 ### Fixed
+
+- Resume paused collection without spending the remaining budget on already completed lists. Preserve costs and previous verdicts after interrupted checks.
+- Defer checks when the operating system reports a disconnected network or the same service repeatedly returns unexpected HTTP 503 across different hosts. Keep earlier data while the cause is uncertain.
+- Improve local API polling during bursts and charge decoded bytes received before a response breaks.
 
 - Database cleanup previews include source history and explain blocked deletions. Editing the options requires a fresh preview. SQLite rolls back all deletions together on error, and compaction follows the checkbox.
 - Saved result views restore the collection, quick filter, countries and hosting preference and open on the first page.

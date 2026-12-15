@@ -372,10 +372,12 @@ class IntegrationPass(unittest.TestCase):
         real = self.proxy.url
 
         async def probe_with_baseline(proxy, scan_config, limiter):
-            # The one hop a mock replaces: the address under test is the loopback
-            # proxy, everything else is the product's own code path.
-            return await proxytool.check_proxy(
-                proxy.replace(public, real), scan_config, limiter, own_ips=own_ips)
+            # Only the loopback fixture is dialled. Map its observation back
+            # to the exact queued identity before the scanner validates it.
+            self.assertEqual(proxy, public)
+            row = await proxytool.check_proxy(real, scan_config, limiter, own_ips=own_ips)
+            self.assertEqual(row['proxy'], real)
+            return dict(row, proxy=proxy)
 
         profile = proxytool.asyncio.run(proxytool.scan(
             conn, config, recheck=True, collection_id=mine, run_state=state,
@@ -387,6 +389,7 @@ class IntegrationPass(unittest.TestCase):
         rows = [json.loads(payload) for (payload,) in conn.execute(
             'SELECT payload FROM results WHERE profile=?', (profile,))]
         self.assertTrue(rows)
+        self.assertEqual(rows[0]['proxy'], public)
         self.assertIn(rows[0].get('evidence'), ('transfer_ok', 'none'))
         # judge + speed went through the same Transport.
         self.assertIn('anonymity', rows[0], 'the judge verdict is in the row')

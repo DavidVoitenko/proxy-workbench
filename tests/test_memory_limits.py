@@ -43,13 +43,18 @@ class HeadroomTests(unittest.TestCase):
         self.assertIsNone(self.linux({}))
 
     def test_macos_uses_reported_page_size_and_handles_missing_stats(self):
+        memory_limits._mac_snapshot.cache_clear()
+        self.addCleanup(memory_limits._mac_snapshot.cache_clear)
         output = ('Mach Virtual Memory Statistics: (page size of 16384 bytes)\n'
                   'Pages free:  100.\nPages active: 500.\nPages inactive:  200.\n')
         with patch.object(sys, 'platform', 'darwin'), \
-                patch.object(memory_limits.subprocess, 'check_output', side_effect=[output, '', OSError()]):
+                patch.object(memory_limits.time, 'monotonic', side_effect=[1.1, 1.8, 2, 3]), \
+                patch.object(memory_limits.subprocess, 'check_output', side_effect=[output, '', OSError()]) as read:
+            self.assertEqual(memory_limits.available_memory_bytes(), 300 * 16384)
             self.assertEqual(memory_limits.available_memory_bytes(), 300 * 16384)
             self.assertIsNone(memory_limits.available_memory_bytes())
             self.assertIsNone(memory_limits.available_memory_bytes())
+            self.assertEqual(read.call_count, 3)
 
 
 class MemoryBudgetTests(unittest.TestCase):

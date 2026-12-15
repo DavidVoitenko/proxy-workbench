@@ -41,7 +41,7 @@
 
 ## Работа с сохранёнными результатами
 
-Эти функции доступны в версии для разработки. В [релиз 3.0.4](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.0.4) они ещё не вошли.
+Эти функции включены в [версию 3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0).
 
 - **Первые шаги** помогут сравнить результаты, разобрать ошибки, импортировать список или перенести настройки. Для демо без установки откройте в браузере `docs/demo.html`. Оставьте `demo.css` и `demo.js` в той же папке. В нём вымышленные данные, обращений к прокси нет.
 - Во вкладке **Результаты** отметьте от двух до пяти строк и нажмите **Сравнить**. Программа использует сохранённые измерения. Прочерк означает отсутствие данных. В **Деталях → Последние проверки** видно до 20 сопоставимых измерений. На полосе они идут от старых к новым, а в таблице новые стоят первыми.
@@ -142,9 +142,9 @@
 
 | Система | Установка или запуск | Что нужно |
 | --- | --- | --- |
-| **macOS, Apple Silicon** | Скачайте `proxy-workbench-3.0.4-macos-arm64.dmg` и перетащите приложение в «Программы». | Python не нужен |
-| **macOS, Intel** | Скачайте `proxy-workbench-3.0.4-macos-x86_64.dmg` и перетащите приложение в «Программы». | Python не нужен |
-| **Windows x64** | Запустите `proxy-workbench-3.0.4-windows-x64-setup.exe`. Есть portable ZIP и отдельный CLI `.exe`. | Python не нужен |
+| **macOS, Apple Silicon** | Скачайте `proxy-workbench-3.1.0-macos-arm64.dmg` и перетащите приложение в «Программы». | Python не нужен |
+| **macOS, Intel** | Скачайте `proxy-workbench-3.1.0-macos-x86_64.dmg` и перетащите приложение в «Программы». | Python не нужен |
+| **Windows x64** | Запустите `proxy-workbench-3.1.0-windows-x64-setup.exe`. Есть portable ZIP и отдельный CLI `.exe`. | Python не нужен |
 | **Linux или любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench`, затем `proxy-workbench`. | Python 3.11+ и [pipx](https://pypa.io/pipx/) |
 | **Папка с исходниками** | `Start.bat` на Windows, `Start.command` на macOS или `./run.sh` на Linux. | Python 3.11+ |
 | **Сервер/NAS с Docker** | Задайте `PROXY_WORKBENCH_API_TOKEN` и выполните `docker compose up -d` с готовым [`compose.yml`](compose.yml). | Docker; CLI/API/шлюз без GUI |

@@ -1,8 +1,10 @@
 """Best-effort memory headroom for sizing one check run, in bytes."""
+from functools import lru_cache
 from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 
 def _read(path):
@@ -60,10 +62,17 @@ def _mac_available():
     return None
 
 
+@lru_cache(maxsize=1)
+def _mac_snapshot(second):
+    # A CLI batch may finish in milliseconds. Share one vm_stat call
+    # per monotonic second, then sample again even if that call failed.
+    return _mac_available()
+
+
 def available_memory_bytes():
     """Return None when no estimate is available. Zero indicates pressure."""
     if sys.platform == 'linux':
         return min(_linux_limits(), default=None)
     if sys.platform == 'darwin':
-        return _mac_available()
+        return _mac_snapshot(int(time.monotonic()))
     return None

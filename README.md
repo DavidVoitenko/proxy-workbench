@@ -41,7 +41,7 @@ The interface and its local API bind to loopback by default. The headless servic
 
 ## Explore saved results
 
-These features are available in the development build. The [3.0.4 release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.0.4) predates them.
+These features are included in [version 3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0).
 
 - **Getting started** guides you through comparing results, reviewing failures, importing a list, or transferring settings. To try the interactive demo offline, open `docs/demo.html` in your browser. Keep `demo.js` and `demo.css` beside it. The demo uses fictional measurements and never contacts a proxy.
 - In **Results**, select two to five rows and click **Compare**. The comparison uses saved checks. A dash means the measurement is missing. **Details → Recent checks** shows up to 20 comparable observations. The strip runs from oldest to newest, and the table lists the newest first.
@@ -142,9 +142,9 @@ Choose the build for your system. The [latest release](https://github.com/DavidV
 
 | System | Install or run | Requirements |
 | --- | --- | --- |
-| **macOS, Apple Silicon** | Download `proxy-workbench-3.0.4-macos-arm64.dmg`; drag the app into Applications. | No Python needed |
-| **macOS, Intel** | Download `proxy-workbench-3.0.4-macos-x86_64.dmg`; drag the app into Applications. | No Python needed |
-| **Windows x64** | Run `proxy-workbench-3.0.4-windows-x64-setup.exe`; a portable ZIP and separate CLI `.exe` are also available. | No Python needed |
+| **macOS, Apple Silicon** | Download `proxy-workbench-3.1.0-macos-arm64.dmg`; drag the app into Applications. | No Python needed |
+| **macOS, Intel** | Download `proxy-workbench-3.1.0-macos-x86_64.dmg`; drag the app into Applications. | No Python needed |
+| **Windows x64** | Run `proxy-workbench-3.1.0-windows-x64-setup.exe`; a portable ZIP and separate CLI `.exe` are also available. | No Python needed |
 | **Linux, or any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench` then `proxy-workbench` | Python 3.11+ and [pipx](https://pypa.io/pipx/) |
 | **Source checkout** | `Start.bat` on Windows, `Start.command` on macOS, or `./run.sh` on Linux. | Python 3.11+ |
 | **Docker server/NAS** | Set `PROXY_WORKBENCH_API_TOKEN` and run `docker compose up -d` with [`compose.yml`](compose.yml). | Docker; headless CLI/API/gateway, no GUI |
