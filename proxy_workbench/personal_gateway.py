@@ -16,6 +16,10 @@ class _PrivatePool(gateway.Pool):
     def refresh(self):
         return self.matching()
 
+    def _resting_fallback(self, request, now, binding, exclude):
+        # The only approved access must complete its cooldown before reuse.
+        return []
+
     async def asnapshot(self, top=20):
         return self.snapshot(0)
 
