@@ -1,6 +1,45 @@
 # Check route conflicts before a VPN installation
 
-Use this check before you install the VPN helper on Windows, Linux or macOS. It reads one file that you saved earlier and looks for conflicts with another VPN, overlapping subnets, or the system proxy. The check makes no connections and runs no commands. It does not read interfaces, processes or any other file, and it changes no settings.
+Review possible conflicts with another VPN, overlapping subnets or the
+system proxy before installation. Choose a saved file or request a one-time
+local route check. Neither mode changes settings or sends network requests.
+
+## Check the current routing table
+
+```sh
+python -m proxy_workbench vpn-conflicts --local
+python -m proxy_workbench vpn-conflicts --local --json
+python -m proxy_workbench vpn-conflicts --local --lang ru
+```
+
+Only `--local` reads current routes. It cannot be combined with a file,
+`--format`, `--data-dir` or `--guidance`. It reads neither the system proxy
+nor saved Workbench settings. The command needs no supplied addresses,
+paths or command options.
+
+| Platform | Read-only source |
+| --- | --- |
+| Linux | `/proc/net/route` and, when present, `/proc/net/ipv6_route` in the current network namespace. The report uses the neutral `records` format. |
+| macOS | `/usr/sbin/netstat -rn` with numeric addresses. |
+| Windows | `route.exe print` from the directory returned by `GetSystemDirectoryW`. Name resolution is not enabled. |
+
+The two system commands use fixed arguments, no shell and a five-second
+timeout. The report excludes raw output, error messages, addresses and
+interface names. Input is limited to 2 MiB and 20,000 routes. If the
+table is unavailable or malformed, the command returns `invalid_input`
+with exit code 3. Use a saved export for a second opinion.
+
+The local report always has `complete: false`. There is no installation
+plan or system proxy snapshot, and the Linux files can omit policy routes.
+A conflict signal still takes precedence. A tunnel-like route cannot
+identify a running VPN application or establish that a tunnel is safe to
+enable.
+
+## Check a saved file
+
+The file mode parses the export without running system commands or reading
+current network state. The optional `--data-dir` enables a comparison with
+saved Workbench ports.
 
 ```sh
 python -m proxy_workbench.vpn_conflicts routes.txt
@@ -108,8 +147,22 @@ The steps never ask you to work around blocking, to turn off an antivirus, paren
 
 ## Python interface
 
+Call `analyze_local()` only for an explicit local inspection. It accepts no
+arguments. Its JSON result contains `version`, `verdict`, `complete`, `os`,
+`format`, `counts` and `findings`. Each finding has only `code`, `basis`,
+`severity` and `count`. Use `guidance(code, lang, os_name)` for the
+corresponding fixed text. Errors use the existing `invalid_input` shape.
+
 `analyze_bytes(raw, fmt='auto', *, data_dir=None)` and `analyze(document, *, data_dir=None)` return the report. `read_export(path)` reads one regular file and refuses links. `render(report, lang=None)` produces the text summary. `guidance(code, lang=None, os_name=None)` returns the category, title, cause and steps of a finding code (`None` for an unknown code). `reason_guidance(reason, lang=None, os_name=None)` does the same for an `invalid_input` reason. `guidance_catalog()` returns the catalog described above.
 
 ## Кратко по-русски
+
+`python -m proxy_workbench vpn-conflicts --local --lang ru` однократно
+читает текущую таблицу маршрутов по явному запросу. В Linux используются
+файлы `/proc/net`, в macOS и Windows — штатные команды чтения таблицы.
+Результат `--json` содержит только коды и обезличенные счётчики.
+Системный прокси, план установки и правила выбора таблиц Linux не входят
+в эту проверку, поэтому данные всегда помечены как неполные.
+Проверка не определяет название другой VPN-программы.
 
 `python -m proxy_workbench.vpn_conflicts <файл>` проверяет заранее сохранённую выгрузку маршрутов (`ip route`, `ip -j route`, `netstat -rn`, `route print`, `Get-NetRoute | ConvertTo-Json` или конверт v1). Команда ищет конфликты с другим VPN и системным прокси: пары `/1`, конкурирующие маршруты по умолчанию, IPv6, дубли и перекрытия подсетей, совпадения локальных портов. Сеть, процессы и команды ОС не используются. В выводе нет имён интерфейсов, адресов и путей. Каждый вывод помечен как «признак», «предположение» или «нет данных». Наличие VPN по имени адаптера не определяется. Для каждого вывода текстовый отчёт показывает область, причину и безопасные шаги с подсказкой для Windows, macOS или Linux; код остаётся только ссылкой для поддержки. `--lang ru|en` выбирает язык текста, а `--guidance` выводит постоянный каталог «код → категория, причина, шаги» на русском и английском для интерфейса. JSON-отчёт `--json` не меняется.
