@@ -58,7 +58,7 @@ MAX_BYTES = 256 * 1024
 MAX_GROUPS = 256
 SAFE_FIELDS = ('name', 'port', 'protocol', 'country', 'max_latency', 'tag', 'pool_id', 'limit_bytes', 'period')
 # Fields only the group manager itself may change, never the file.
-_KEPT = ('selection', 'route_policy', 'used_bytes', 'period_start')
+_KEPT = ('selection', 'route_policy', 'target_id', 'used_bytes', 'period_start')
 LOCK = 'gui-instance.lock'
 BACKUPS = 'group-plan-backups'
 _PARK_PORTS = range(65535, 1023, -1)
@@ -415,6 +415,10 @@ def _compute(data, raw, current, desired):
     changes, report, untouched = {}, [], set(current) - {g['id'] for g in desired['groups']}
     final_ports = {identifier: group['port'] for identifier, group in current.items()}
     for index, item in enumerate(desired['groups']):
+        # Python callers can supply a pre-parsed plan directly. Keep the
+        # same boundary as check/read_desired for manager-owned fields.
+        if set(item) - {'id', *SAFE_FIELDS}:
+            raise PlanError('unsupported_field', index)
         identifier = item['id']
         if identifier not in current:
             # Creating groups is out of scope; so is guessing which group was meant.
@@ -527,8 +531,9 @@ def _verify(data, before, held, changes):
         expected = dict(group, **changes.get(identifier, {}))
         if any(after[identifier].get(key) != expected.get(key) for key in SAFE_FIELDS):
             return False
-        if after[identifier].get('route_policy') != group.get('route_policy') \
-                or after[identifier]['selection'] != group['selection']:
+        if (after[identifier].get('route_policy') != group.get('route_policy')
+                or after[identifier].get('target_id', '') != group.get('target_id', '')
+                or after[identifier]['selection'] != group['selection']):
             return False
         budget_edit = {'limit_bytes', 'period'} & set(changes.get(identifier, {}))
         if not budget_edit and any(after[identifier][key] != group[key] for key in ('used_bytes', 'period_start')):
