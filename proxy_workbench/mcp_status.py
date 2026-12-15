@@ -14,6 +14,15 @@ import time
 from .branding import PRODUCT_VERSION
 from .secrets import proxy_authorization, SecretError
 
+# Mirrors jobs.JOB_STATES; a test keeps them equal without importing the engine here.
+JOB_STATES = ('created', 'queued', 'running', 'paused', 'succeeded', 'partial',
+              'failed', 'cancelled', 'timed_out')
+_JOB_ID = re.compile(r'[A-Za-z0-9_-]{1,128}')
+_CURSOR = re.compile(r'[A-Za-z0-9_-]{1,512}')
+LIST_PAGE = 250
+LIST_PAGES = 4
+LIST_LIMIT = 50
+_INVALID = {'error': 'invalid_response'}
 
 class Monitor:
     """Bounded access to two fixed loopback listeners. No URL or port is a tool argument."""
@@ -100,16 +109,62 @@ class Monitor:
         return result if 'available' in result or 'error' in result else {'error': 'invalid_response'}
 
     def job(self, job_id):
-        if not isinstance(job_id, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}', job_id):
+        if not isinstance(job_id, str) or not _JOB_ID.fullmatch(job_id):
             return {'error': 'invalid_job'}
         value = self._read('/v1/jobs/' + job_id + '?progress=true', key=True)
         counters = self._project(value, ('checked', 'pending', 'passed', 'requests', 'bytes', 'active_requests'))
         if 'error' not in counters:
             state = value.get('state')
-            if state not in ('queued', 'running', 'paused', 'cancelled', 'failed', 'succeeded', 'partial'):
+            if state not in JOB_STATES:
                 return {'error': 'invalid_response'}
             counters['state'] = state
         return counters
+
+    def jobs(self, state=None, limit=20):
+        """Newest visible job IDs and states from the compact listing, with per-state counts.
+
+        The API lists oldest first and at most LIST_PAGES pages of LIST_PAGE rows are
+        read, so ``complete`` is false when newer rows were left unread. Every row is validated, and only
+        its ID and state are kept: kinds, profiles, collections, filters, times and
+        stream names are dropped. Filtering happens here because the API has none.
+        """
+        if state is not None and state not in JOB_STATES:
+            return {'error': 'invalid_state'}
+        if type(limit) is not int or not 1 <= limit <= LIST_LIMIT:
+            return {'error': 'invalid_limit'}
+        matched = deque(maxlen=limit)
+        counts = {}
+        seen = set()
+        cursor = total = None
+        for _ in range(LIST_PAGES):
+            path = f'/v1/jobs?compact=true&limit={LIST_PAGE}'
+            if cursor is not None:
+                path += '&cursor=' + cursor
+            value = self._read(path, key=True)
+            if 'error' in value:
+                return self._project(value, ())
+            items, total, cursor = value.get('items'), value.get('total'), value.get('next_cursor')
+            if (not isinstance(items, list) or len(items) > LIST_PAGE
+                    or type(total) is not int or not 0 <= total <= 2**63 - 1
+                    or not (cursor is None or isinstance(cursor, str) and _CURSOR.fullmatch(cursor))
+                    or (cursor is not None and not items)):
+                return dict(_INVALID)
+            for item in items:
+                if not isinstance(item, dict):
+                    return dict(_INVALID)
+                job_id, job_state = item.get('id'), item.get('state')
+                if (not isinstance(job_id, str) or not _JOB_ID.fullmatch(job_id)
+                        or job_state not in JOB_STATES or job_id in seen):
+                    return dict(_INVALID)
+                seen.add(job_id)
+                counts[job_state] = counts.get(job_state, 0) + 1
+                if state is None or state == job_state:
+                    matched.append({'id': job_id, 'state': job_state})
+            if cursor is None:
+                break
+        # The API lists oldest first; the newest matches come first here.
+        return {'items': list(reversed(matched)), 'total': total, 'scanned': len(seen),
+                'complete': cursor is None, 'states': counts}
 
 
 def build_server(monitor):
@@ -132,6 +187,15 @@ def build_server(monitor):
     def job_status(job_id: str) -> dict:
         """Read counters for a known job using the operator's scoped jobs.read key."""
         return monitor.job(job_id)
+
+    @server.tool(annotations=policy)
+    def job_list(state: str | None = None, limit: int = 20) -> dict:
+        """List up to 50 newest visible job IDs and states, optionally one state, with per-state counts.
+
+        Uses the operator's scoped jobs.read key. States: created, queued, running, paused,
+        succeeded, partial, failed, cancelled, timed_out. No job parameters are returned.
+        """
+        return monitor.jobs(state, limit)
 
     return server
 
