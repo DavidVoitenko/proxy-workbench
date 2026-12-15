@@ -8,7 +8,11 @@ Each check batch keeps its original queue. When collection and checking overlap,
 
 With `run --check-as-collected`, the first local file can satisfy `--want` or use the remaining check budget while the CLI is still reading another local file. The CLI finishes importing local input within the collection limits and skips remote downloads that have yet to start. New matching members saved after the last check batch appear in `pending`. Use `scan` on the same collection to check them without downloading lists.
 
-Collection and check limits remain separate. The CLI subtracts recorded spending from each limit before continuing. The source report describes the current invocation and its remaining allowance. Abrupt process termination can lose costs since the last checkpoint. A normal stop saves the latest counters.
+Collection and check limits remain separate. Each restart subtracts recorded spending from the original limits. An interrupted request still counts, including the bytes already read. The source report describes the current invocation and its remaining allowance. If a later check batch stops, the diagnostic summary includes the earlier finished batches.
+
+During overlapping collection and checking, a commit by either stage also saves the other stage’s active counters. Abrupt process termination can still lose costs since the last checkpoint. A normal stop saves the latest counters.
+
+If a list has already returned HTTP 429 or HTTP 503 with an active `Retry-After`, stopping while the response closes preserves the source cooldown. Repeating `run` during that interval skips the source without spending another request. A rate-limited response never marks the list as successfully collected.
 
 If the CLI reports `E_DATA_WRITE` while saving collection progress, check database access and repeat the same command. A rolled-back batch leaves its lists eligible for retry and its membership slots available. Requests and bytes already spent still count toward the limits.
 

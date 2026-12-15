@@ -1,6 +1,13 @@
 """Aggregate saved service attempts without exposing targets or error text."""
 from __future__ import annotations
 
+import argparse
+import json
+import math
+import sys
+import time
+from urllib.parse import urlsplit
+
 from . import diagnostics, probes
 
 
@@ -227,6 +234,11 @@ def assess_series(row, config, target, *, now, control=None, control_at=None):
             or type(targets[target]) is not dict or type(targets[target].get('url')) is not str
             or not targets[target]['url'].strip()):
         raise InvalidIssueQuery
+    direct = _control_result(control, targets[target]['url'], row, control_at, now)
+    return _series(row, config, target, direct)
+
+
+def _series(row, config, target, direct):
     planned = config.get('attempts')
     if type(planned) is not int or not 1 <= planned <= 100:
         planned = None
@@ -240,14 +252,15 @@ def assess_series(row, config, target, *, now, control=None, control_at=None):
             continue
         if sample['target'] != target:
             continue
-        if not planned or 'attempt' not in sample or sample['attempt'] > planned:
+        # A saved diagnostic bundle can retain the attempts without the
+        # original plan. Count them, but never infer completeness from them.
+        if 'attempt' not in sample or (planned is not None and sample['attempt'] > planned):
             uncertain = True
             continue
         reason = _series_reason(sample)
         counts[reason] = counts.get(reason, 0) + 1
     observed = sum(counts.values())
     complete = not uncertain and observed == planned
-    direct = _control_result(control, targets[target]['url'], row, control_at, now)
     attribution = 'unknown'
     if not complete:
         finding = 'incomplete'
@@ -387,3 +400,165 @@ def summarize(matches, size, mode, *, attempts=None, minimum=None):
     if minimum is not None:
         result['thresholds'] = thresholds.result() if thresholds is not None else None
     return result
+
+
+# Offline evidence files -------------------------------------------------------
+
+def _timestamp(value):
+    return type(value) in (float, int) and 0 < value < 2**53
+
+
+def _check_targets(targets):
+    if type(targets) is not list or not 1 <= len(targets) <= 20:
+        raise ValueError
+    for target in targets:
+        url = target.get('url') if type(target) is dict else None
+        if type(url) is not str or len(url) > 4096 or not url.isprintable() or url != url.strip():
+            raise ValueError
+        parts = urlsplit(url)
+        if (parts.scheme not in ('http', 'https') or not parts.hostname or parts.username is not None
+                or parts.port == 0 or '\\' in url):
+            raise ValueError
+
+
+def _check_control(control):
+    if (type(control) is not dict or control.keys() - {'state', 'checked', 'limit', 'code', 'reason', 'probes'}
+            or control.get('state') not in ('skipped', 'unknown', 'device_network', 'target_outage', 'ok')
+            or type(control.get('probes')) is not list or type(control.get('checked')) is not int
+            or type(control.get('limit')) is not int or len(control['probes']) > 22
+            or not len(control['probes']) == control['checked'] <= control['limit']):
+        raise ValueError
+    for probe in control['probes']:
+        status = probe.get('status') if type(probe) is dict else None
+        if (type(probe) is not dict or probe.get('kind') not in ('resolve', 'connect', 'http')
+                or type(probe.get('target')) is not str or type(probe.get('ok')) is not bool
+                or status is not None and (type(status) is not int or not 100 <= status <= 599)
+                or probe.get('code') is not None and type(probe['code']) is not str):
+            raise ValueError
+
+
+def _review_row(row, config, now, control, control_at):
+    if (type(row) is not dict or type(row.get('samples')) is not list or len(row['samples']) > 2020
+            or not _timestamp(row.get('checked_at'))
+            or row.get('valid_until') is not None and not _timestamp(row['valid_until'])):
+        raise ValueError
+    recorded = row.get('probe_targets')
+    if recorded is not None:
+        _check_targets(recorded)
+    if config and recorded and [t['url'] for t in recorded] != [t['url'] for t in config['targets']]:
+        raise ValueError
+    targets = config['targets'] if config else recorded
+    size = len(targets) if targets else 20
+    actual = [0] * size
+    for sample in row['samples']:
+        if (type(sample) is not dict or type(sample.get('ok')) is not bool
+                or type(sample.get('target')) is not int or not 0 <= sample['target'] < size
+                or 'attempt' in sample and (type(sample['attempt']) is not int or not 1 <= sample['attempt'] <= 101)):
+            raise ValueError
+        actual[sample['target']] += 1
+        for key in ('status', 'proxy_status'):
+            value = sample.get(key)
+            if value is not None and (type(value) is not int or not 100 <= value <= 599):
+                raise ValueError
+        for key in ('error', 'error_code', 'error_stage', 'outcome', 'mode', 'kind', 'evidence'):
+            if sample.get(key) is not None and type(sample[key]) is not str:
+                raise ValueError
+    if recorded and any('attempts' in item and (type(item['attempts']) is not int or item['attempts'] != count)
+                        for item, count in zip(recorded, actual)):
+        raise ValueError
+    if config is None:
+        # Bundles record work done, not the planned budget. Older rows may
+        # only have service numbers. Never invent URLs or reuse a control.
+        if not targets:
+            size = max((s['target'] for s in row['samples']), default=-1) + 1
+        unbound = dict(targets=targets or [{} for _ in range(size)], mode=row.get('mode'))
+        return [_series(row, unbound, index, 'missing') for index in range(size)]
+    return [assess_series(row, config, index, now=now, control=control, control_at=control_at)
+            for index in range(size)]
+
+
+def service_evidence(document, *, now):
+    """Review an offline diagnostics bundle or a single paired profile and result."""
+    if type(document) is not dict or not _timestamp(now):
+        raise ValueError
+    config = control = control_at = None
+    if 'schema_version' in document:
+        sample = document.get('rows')
+        fields = {'schema_version', 'product', 'created_at', 'environment', 'policy', 'status', 'job',
+                  'sources', 'funnel', 'control', 'zero_result', 'rows'}
+        if (document.keys() - fields or type(document['schema_version']) is not int
+                or document['schema_version'] != diagnostics.BUNDLE_SCHEMA_VERSION
+                or document.get('product') != 'Proxy Workbench' or not _timestamp(document.get('created_at'))
+                or type(sample) is not dict or set(sample) != {'items', 'sampled', 'total'}
+                or type(sample['items']) is not list or type(sample['sampled']) is not int
+                or type(sample['total']) is not int or not 1 <= len(sample['items']) <= diagnostics.DEFAULT_BUNDLE_SAMPLE
+                or not len(sample['items']) == sample['sampled'] <= sample['total'] < 2**53):
+            raise ValueError
+        # The bundle creation time is not the time of its optional control.
+        if 'control' in document:
+            _check_control(document['control'])
+        rows, total = sample['items'], sample['total']
+    else:
+        config = document.get('config')
+        if (set(document) not in ({'version', 'config', 'row'}, {'version', 'config', 'row', 'control', 'control_at'})
+                or type(document['version']) is not int or document['version'] != 1
+                or type(config) is not dict or type(config.get('attempts')) is not int
+                or not 1 <= config['attempts'] <= 100 or not checks_transfer(config)):
+            raise ValueError
+        _check_targets(config.get('targets'))
+        if 'control' in document:
+            control, control_at = document['control'], document['control_at']
+            if not _timestamp(control_at) or any('***' in t['url'] for t in config['targets']):
+                raise ValueError
+            _check_control(control)
+        rows, total = [document['row']], 1
+    measurements = [_review_row(row, config, now, control, control_at) for row in rows]
+    return dict(version=1, total=total, sampled=len(rows), measurements=measurements)
+
+
+def _number(text):
+    number = float(text)
+    if not math.isfinite(number):
+        raise ValueError
+    return number
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise ValueError
+
+
+def _parser():
+    parser = _Parser(prog='proxy-workbench service-evidence', allow_abbrev=False,
+                     description='Review saved service attempts and optional controls offline.')
+    parser.add_argument('--file', required=True, action='append', metavar='PATH', help='one local JSON file')
+    return parser
+
+
+def main(argv=None):
+    from .route_policy import unique_fields
+    from .vpn_conflicts import read_export
+
+    error = 'invalid_arguments'
+    try:
+        args = _parser().parse_args(argv)
+        if len(args.file) != 1:
+            raise ValueError
+        path = args.file[0]
+        error = 'file_error'
+        if not path.strip() or '://' in path or path.replace('\\', '/').startswith('//'):
+            raise ValueError
+        raw = read_export(path)
+        error = 'invalid_evidence'
+        document = json.loads(raw.decode('utf-8-sig'), object_pairs_hook=unique_fields,
+                              parse_constant=_number, parse_float=_number)
+        report = service_evidence(document, now=time.time())
+    except (ValueError, TypeError, RecursionError, OverflowError, OSError):
+        print(json.dumps(dict(error=error)), file=sys.stderr)
+        return 2
+    print(json.dumps(report, sort_keys=True))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

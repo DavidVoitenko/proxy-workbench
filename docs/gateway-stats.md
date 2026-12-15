@@ -37,6 +37,45 @@ listener reports the following fields.
   contains a timestamp, kind, outcome and byte counts. The log stores
   no page URLs, addresses, headers, credentials or body content.
 
+- `quality` judges recent finished requests. See the next section.
+
+## Recent quality
+
+`quality.last_5m` and `quality.last_60m` count the requests that finished in
+the last 5 and 60 minutes, to 10-second resolution. Memory is a fixed ring of
+360 buckets. Each window has these counts.
+
+| Field | Meaning |
+| --- | --- |
+| `ok` | Requests that succeeded. |
+| `destination` | The exit worked and relayed an HTTP 4xx or 5xx response, except 407. This also covers a 5xx that the upstream proxy generated because it could not reach the target. |
+| `connection` | No exit produced a tunnel, the upstream proxy answered 407, or a tunnel client sent data and received nothing. |
+| `unknown` | Failures that the recorded facts cannot attribute. Examples include a forwarded request that timed out or got no answer, a 502 or 504 that the gateway generated itself, a reset after data flowed, and every failed HTTPS tunnel that received data. |
+| `empty`, `stopped` | Requests without data and requests stopped by the traffic budget or shutdown. These counts do not affect the verdict. |
+| `failed_attempts` | Failed upstream dials, including ones hidden by a successful retry. |
+
+`judged` is `ok + destination + connection + unknown`. `success_rate` is
+`ok / judged`. `path_rate` is `(ok + destination) / judged`, because a target's
+own refusal shows that the path worked. Unknown failures count against the
+path. Both rates are null when nothing was judged.
+
+`status` is derived from `path_rate`.
+
+- `no_data` means no judged requests. `insufficient` means fewer than 5.
+- `good` means at least 95% and complete coverage of the window.
+  `partial` means the same rate with incomplete coverage.
+- `degraded` means at least 80%. `poor` means less than 80%.
+
+`complete` is true when the window has been observed for its full length.
+`since` is the Unix time at which observation began. It is the listener start
+or the last clock reset. If the wall clock moves by more than 10 seconds
+against the monotonic clock, both windows are cleared and `clock_resets` is
+incremented. Sleep and manual clock changes are examples. A wall clock moving
+back by more than 10 seconds is treated in the same way. A restart, a clock
+change or a gap can therefore lose evidence. These events cannot make an
+unobserved period look healthy. The windows store only counts, without
+addresses, host names, status codes or request identifiers.
+
 ## Prometheus
 
 Scrape `GET /metrics` directly on the gateway port. The default pool address

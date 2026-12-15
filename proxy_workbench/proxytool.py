@@ -2240,7 +2240,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
     tasks = []
     if _batches is not None:
         _batches.readers = tasks
-        if _batches.single_job:
+        # A check may commit while a list has only delivered a prefix.
+        # Save its transport usage on that same connection for CLI runs too.
+        if on_checkpoint is not None:
             _batches.collect_cost = save_cost
 
     def close_local(*, rollback=False):
@@ -3290,14 +3292,21 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         break
                     await asyncio.sleep(.1)
 
+            interrupted = None
             try:
                 await read_pages()
-            except asyncio.CancelledError:
-                if not goal_reached or not pages:
+            except asyncio.CancelledError as exc:
+                if status_code == 429 or (status_code == 503 and retry_after is not None and retry_after > clock()):
+                    # The rejection was already received. Closing the response
+                    # can still be cancelled before the ordinary error handler
+                    # records its cooldown. Persist it before propagating stop.
+                    error = 'SOURCE_RATE_LIMITED' if status_code == 429 else 'SOURCE_HTTP_ERROR'
+                    interrupted = exc
+                elif not goal_reached or not pages:
                     raise
-                # Another source filled the collection while this one
-                # waited between pages. Its completed pages still count.
-                error = 'SOURCE_ITEM_BUDGET'
+                else:
+                    # Another source filled the collection between pages.
+                    error = 'SOURCE_ITEM_BUDGET'
             total_rows += count
             if (bounded_prefix and budget.get('truncated')) or (
                     budget.get('partial_content') and error is None and not not_modified):
@@ -3412,6 +3421,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     and ((delivered and parse_state == 'complete') or served is not None)):
                 _completed_feeds.add(digests[index - 1])
             commit()
+            if interrupted is not None:
+                raise interrupted
             if record_provenance:
                 # Right after the new generation is committed, the ones past the
                 # bound go: every run used to add a full copy of every list.
@@ -5953,13 +5964,16 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     committed = initial
     dirty_batch = asyncio.Event() if job_store is not None and job_id else None
 
+    def save_check_cost(counters):
+        if _batches is not None:
+            counters['expensive'] = engine.target_used(EXPENSIVE_TARGET)
+        on_checkpoint(counters)
+
     def commit_results(counters=None):
         nonlocal last_commit, committed
         flush_items()
         if counters is not None:
-            if _batches is not None:
-                counters['expensive'] = engine.target_used(EXPENSIVE_TARGET)
-            on_checkpoint(counters)
+            save_check_cost(counters)
         if _batches is not None and _batches.collect_cost is not None:
             _batches.collect_cost()
         db.commit()
@@ -5979,10 +5993,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     await dirty_batch.wait()
             except TimeoutError:
                 if not dirty_batch.is_set():
-                    counters = run_counters()
-                    if _batches is not None:
-                        counters['expensive'] = engine.target_used(EXPENSIVE_TARGET)
-                    on_checkpoint(counters)
+                    save_check_cost(run_counters())
             if on_checkpoint is not None:
                 interval = SCAN_CHECKPOINT_S
             if not dirty_batch.is_set():
@@ -6464,8 +6475,10 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     rate=rate, requests=spent.requests,
                     bytes=spent.bytes, peak_fds=spent.peak_fds)
 
-    if _batches is not None and _batches.single_job and on_checkpoint is not None:
-        _batches.check_cost = lambda: on_checkpoint(run_counters())
+    if _batches is not None and on_checkpoint is not None:
+        # A source commit also drains the check journal, including any
+        # request already in flight before the next periodic checkpoint.
+        _batches.check_cost = lambda: save_check_cost(run_counters())
 
     def publish(*, file_only=False):
         elapsed = max(0.001, time.monotonic() - started)
@@ -11112,7 +11125,9 @@ def main(argv=None):
                 except (KeyboardInterrupt, asyncio.CancelledError):
                     scan_interrupted = True
                     state.update(state='partial', stop_reason='stopped')
-                    last_scan_state = state
+                    # The diagnostic export replaces the live CLI counters.
+                    # Keep the earlier batches just as the live view does.
+                    last_scan_state = batches.combined(state) if batches is not None else state
                     # Paused, not left ``running``: a job that still looks live
                     # refused every later run with E_CONFLICT_BUSY, and the same
                     # command could not continue where this one stopped.
@@ -11122,7 +11137,7 @@ def main(argv=None):
                 except Exception:
                     scan_interrupted = True
                     state.update(state='error', stop_reason='error')
-                    last_scan_state = state
+                    last_scan_state = batches.combined(state) if batches is not None else state
                     if scan_workbench is not None:
                         pause_scan_job(scan_workbench.jobs(), current_job_id[0])
                     raise
@@ -11195,7 +11210,10 @@ def main(argv=None):
 
                 async def produce(active):
                     if args.check_as_collected:
-                        return await collect_inputs(active)
+                        try:
+                            return await collect_inputs(active)
+                        finally:
+                            active.collect_cost = None
                     return collected
 
                 report, summary = await batches.run(produce, collection_run.take_queue, check_batch, args.want)
