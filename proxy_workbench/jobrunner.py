@@ -452,6 +452,8 @@ class JobRunner:
                               progress=False, run_state=state)
                 if named is not None:
                     kwargs['service_limits'] = _service_limits(named, groups)
+                if 'rate' in limits:
+                    kwargs['rate'] = limits['rate']
                 if 'max_per_host' in filters:
                     kwargs['max_per_host'] = int(filters['max_per_host'])
                 if 'min_host_interval_s' in filters:
@@ -492,6 +494,11 @@ class JobRunner:
         # when this segment is smaller than the segment before the pause.
         for field in ('requests', 'bytes', 'seconds'):
             state[field] = state.get(field, 0) + previous_cost.get(field, 0)
+        # A resumed tail can need fewer workers. Keep the high-water marks
+        # for the whole job rather than adding them like request counts.
+        for field in ('workers', 'peak_inflight', 'peak_requests'):
+            if type(previous_cost.get(field)) is int:
+                state[field] = max(state.get(field, 0), previous_cost[field])
         current = store.job(job.id)
         checkpoint = state
         if job.kind == 'export':

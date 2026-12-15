@@ -6804,6 +6804,16 @@
                     "minimum": 1,
                     "maximum": 20
                   },
+                  "workers": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 128
+                  },
+                  "rate": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
                   "count_what": {
                     "type": "string",
                     "enum": [
@@ -7005,6 +7015,16 @@
                     "minimum": 1,
                     "maximum": 20
                   },
+                  "workers": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 128
+                  },
+                  "rate": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
                   "count_what": {
                     "type": "string",
                     "enum": [
@@ -7162,6 +7182,16 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 20
+                  },
+                  "workers": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 128
+                  },
+                  "rate": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
                   }
                 }
               }

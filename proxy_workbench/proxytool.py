@@ -4629,6 +4629,12 @@ def scan_ram_budget(workers, ram_per_inflight):
     return min(wanted, max(MAX_SCAN_RAM_BYTES, ram_per_inflight))
 
 
+def _check_workers(workers, pending, targets, max_per_host, min_host_interval_s):
+    """Keep enough capacity for independent targets of a single endpoint."""
+    width = 1 if min_host_interval_s else max(1, min(max_per_host, len(targets)))
+    return max(1, min(workers, pending * width))
+
+
 def _check_budgets(config, workers, *, source_bytes, max_requests, max_bytes, deadline_s,
                    max_stored_results=4096):
     """Direct tests and database scans share one set of resource limits."""
@@ -5289,12 +5295,12 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             run_state.update(profile=profile, state='partial', stop_reason='want_unreachable_exit',
                              scope_candidates=total, checked=initial, pending=max(0, total - initial),
                              passed=passed, found=seeded, count_what=find.what, workers=0,
-                             peak_inflight=0, requests=0, concurrency={}, **counts)
+                             peak_inflight=0, peak_requests=0, rate=rate, requests=0, concurrency={}, **counts)
         if on_progress:
             on_progress(dict(phase='scanning', profile=profile, checked=initial, candidates=total,
                              passed=passed, pending=max(0, total - initial), state='partial',
                              stop_reason='want_unreachable_exit', scope_candidates=total, speed=0.0,
-                             found=seeded, eta_seconds=None, workers=0, peak_inflight=0,
+                             found=seeded, eta_seconds=None, workers=0, peak_inflight=0, peak_requests=0, rate=rate,
                              concurrency={}, reputation=status_counts, unreachable=0, **counts))
         return profile
 
@@ -5316,6 +5322,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # and moves that number with the observed success rate.  ``--max-requests``
     # and ``--run-max-bytes`` are the totals a stage is charged against, and the
     # probes reserve every request and its body allowance before I/O.
+    pending_count = total - initial if needs_more else 0
+    workers = _check_workers(workers, pending_count, config.get('targets') or (), max_per_host, min_host_interval_s)
     budgets = _check_budgets(config, workers, source_bytes=(total + 16) * 80,
                              max_requests=max_requests, max_bytes=max_bytes, deadline_s=deadline_s)
     # One target: the expensive stage's.  The judge is somebody else's service
@@ -5753,6 +5761,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                              scope_candidates=total, checked=completed, pending=max(0, total - completed),
                              passed=passed, found=found_now, count_what=find.what,
                              workers=metrics.workers, peak_inflight=metrics.peak_inflight,
+                             peak_requests=spent.peak_requests, rate=rate,
                              requests=spent.requests, bytes=spent.bytes, peak_fds=metrics.peak_fds,
                              concurrency=metrics.concurrency, **target_info, **counts)
         if on_progress:
@@ -5762,6 +5771,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                              scope_candidates=total, speed=round(speed, 2), found=found_now,
                              eta_seconds=round(eta) if speed else None, workers=metrics.workers,
                              peak_inflight=metrics.peak_inflight, peak_fds=metrics.peak_fds,
+                             peak_requests=spent.peak_requests, rate=rate,
                              requests=spent.requests, bytes=spent.bytes,
                              concurrency=metrics.concurrency,
                              reputation=status_counts, unreachable=unreachable, **target_info, **counts))
@@ -7994,7 +8004,8 @@ def _direct_result(proxy, row, args):
 async def _direct_checks(proxies, config, args, *, denylist=None):
     """Use the scan pipeline without opening a database or creating jobs."""
     from . import pipeline as chain
-    workers = fit_workers(min(args.workers, len(proxies) * min(args.max_per_host, len(config['targets']))))
+    workers = fit_workers(_check_workers(args.workers, len(proxies), config['targets'],
+                                         args.max_per_host, args.min_host_interval))
     rate = _CheckRun(args.rate, config, min_success=args.min_success)
     policy = config.get('reputation') or {}
     if policy.get('local_enabled', True):
@@ -8056,7 +8067,8 @@ async def _direct_checks(proxies, config, args, *, denylist=None):
                 passed=passed, failed=checked - passed, pending=len(proxies) - checked,
                 blocked=sum('local_rule' in row for row in results.values()),
                 requests=run.counters.requests, bytes=run.counters.bytes,
-                peak_inflight=run.metrics.peak_inflight, found=run.find.met if args.want else passed,
+                peak_inflight=run.metrics.peak_inflight, peak_requests=run.resources.peak_requests,
+                found=run.find.met if args.want else passed,
                 requested=args.want, goal_met=run.find.satisfied if args.want else None,
                 count_what=args.count_what if args.want else 'endpoint', items=items)
     if rate.backoff:

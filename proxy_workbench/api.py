@@ -1760,23 +1760,25 @@ class WorkbenchService(apiv1.Service):
             guarded = self._guard_objects([_job_dict(job)], call, 'id', 'jobs') if job is not None else []
             if not guarded:
                 raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': call.params.get('id')})
-            target = job.scope.filters.get('want') if job.kind in ('check', 'recheck') else None
+            check = job.kind in ('check', 'recheck', 'quick_test')
+            target = job.scope.filters.get('want') if check else None
             searching = type(target) is int and target > 0
-            if job.state == 'partial' or (searching and job.state == 'succeeded'):
+            if job.state == 'partial' or (check and job.state == 'succeeded'):
                 execution = (store.checkpoint(job.id, 'execution') or {}).get('state') or {}
-                if searching and type(execution.get('found')) is int:
-                    # The execution checkpoint also contains internal details.
-                    # Return only the finished search counters for this job.
-                    guarded[0].update(requested=target, count_what=job.scope.filters.get('count_what', 'endpoint'),
-                                      goal_met=execution['found'] >= target)
+                if check:
+                    # The checkpoint also contains internal details. Expose
+                    # only measured counters, never transport or target data.
+                    for field in ('checked', 'pending', 'passed', 'unique_ips', 'requests', 'bytes',
+                                  'local_denied', 'workers', 'rate', 'peak_inflight', 'peak_requests'):
+                        if type(execution.get(field)) is int:
+                            guarded[0][field] = execution[field]
                     minimum = execution.get('min_success')
                     if type(minimum) in (int, float) and 0 <= minimum <= 1:
                         guarded[0]['min_success'] = minimum
-                    for field in ('found', 'checked', 'pending', 'passed', 'unique_ips', 'requests', 'bytes',
-                                  'local_denied'):
-                        if type(execution.get(field)) is int:
-                            guarded[0][field] = execution[field]
-                    guarded[0]['stop_reason'] = execution.get('stop_reason')
+                if searching and type(execution.get('found')) is int:
+                    guarded[0].update(requested=target, count_what=job.scope.filters.get('count_what', 'endpoint'),
+                                      found=execution['found'], goal_met=execution['found'] >= target,
+                                      stop_reason=execution.get('stop_reason'))
                 if execution.get('stop_reason') in ('RATE_LIMITED', 'TARGET_UNAVAILABLE'):
                     guarded[0].update({name: execution.get(name) for name in
                                        ('stop_reason', 'target_status', 'target_index', 'next_attempt_at')})
@@ -2297,6 +2299,9 @@ class WorkbenchService(apiv1.Service):
             raise apiv1.field_error('mode', 'use collect_only for collection or full for checks')
         if 'count_what' in body and 'want' not in body:
             raise apiv1.field_error('count_what', 'set want to the required number of matches')
+        for name in ('workers', 'rate'):
+            if name in body:
+                budgets[name] = body[name]
         if body.get('max_seconds') is not None:
             budgets['max_seconds'] = min(body['max_seconds'], budgets.get('max_seconds', body['max_seconds']))
         return budgets

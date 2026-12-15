@@ -367,11 +367,13 @@ class ResourceSnapshot:
     bytes: int = 0
     cpu_s: float = 0.0
     blocked_waits: int = 0
+    peak_requests: int = 0
 
     def to_public(self) -> dict:
         return {'inflight': self.inflight, 'peak_inflight': self.peak_inflight, 'peak_fds': self.peak_fds,
                 'peak_ram_bytes': self.peak_ram_bytes, 'requests': self.requests, 'bytes': self.bytes,
-                'cpu_s': round(self.cpu_s, 3), 'blocked_waits': self.blocked_waits}
+                'cpu_s': round(self.cpu_s, 3), 'blocked_waits': self.blocked_waits,
+                'peak_requests': self.peak_requests}
 
 
 @dataclass(frozen=True)
@@ -417,6 +419,8 @@ class ResourceGate:
         self._requests = 0
         self._bytes = 0
         self._reserved_bytes = 0
+        self._active_requests = 0
+        self._peak_requests = 0
         self._blocked_waits = 0
         self._cpu_start = clock.cpu()
 
@@ -560,7 +564,7 @@ class ResourceGate:
         return ResourceSnapshot(inflight=self._inflight, peak_inflight=self._peak_inflight,
                                peak_fds=self._peak_fds, peak_ram_bytes=self._peak_ram,
                                requests=self._requests, bytes=self._bytes, cpu_s=self.cpu_s,
-                               blocked_waits=self._blocked_waits)
+                               blocked_waits=self._blocked_waits, peak_requests=self._peak_requests)
 
 
 CURRENT_REQUEST_BUDGET = contextvars.ContextVar('scan_request_budget', default=None)
@@ -676,12 +680,17 @@ class RequestBudget:
                     self.target_used[policy.target_id] = used + 1
                 gate._requests += 1
                 gate._reserved_bytes += cap
+                # Count only actual transport admissions. Worker slots may
+                # also be occupied by checks waiting for pacing or bytes.
+                gate._active_requests += 1
+                gate._peak_requests = max(gate._peak_requests, gate._active_requests)
                 self.requests += 1
                 return Reservation(requests=1, bytes=cap)
 
     async def settle(self, reservation: Reservation, consumed: int) -> None:
         async with self.gate._cond:
             self.gate._reserved_bytes -= reservation.bytes
+            self.gate._active_requests -= 1
             self.gate._bytes += consumed
             self.bytes += consumed
             self.gate._cond.notify_all()

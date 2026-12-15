@@ -1198,7 +1198,11 @@ def sort_fields():
             Field('include_stale', 'bool'))
 
 
-CHECK_HOST_LIMIT = Field('max_per_host', 'int', minimum=1, maximum=20)
+# These are per-job ceilings. An API caller may reduce the checker's
+# default concurrency and pacing without changing the server's own quotas.
+CHECK_LIMITS = (Field('max_per_host', 'int', minimum=1, maximum=20),
+                Field('workers', 'int', minimum=1, maximum=128),
+                Field('rate', 'int', minimum=1, maximum=100))
 CHECK_BODY = (COLLECTION_FIELD,
               Field('profile_id', 'string', max_len=128),
               Field('profile_revision', 'int', minimum=1),
@@ -1213,8 +1217,7 @@ CHECK_BODY = (COLLECTION_FIELD,
               Field('notes', 'string', max_len=512))
 # Only multi-address checks can count distinct hosts or pause between ports.
 # The API worker does not run an exit judge.
-CHECK_SEARCH_BODY = CHECK_BODY + (
-    CHECK_HOST_LIMIT,
+CHECK_SEARCH_BODY = CHECK_BODY + CHECK_LIMITS + (
     Field('count_what', choices=('endpoint', 'ip')),
     Field('min_host_interval_s', 'float', minimum=0, maximum=86400),
 )
@@ -1477,7 +1480,7 @@ ROUTES = (
           'quick test one endpoint as a job, under the common policy', mutating=True, async_job=True,
           body=(COLLECTION_FIELD, Field('endpoint', 'string', required=True, max_len=512),
                 Field('profile_id', 'string', max_len=128),
-                Field('max_seconds', 'int', minimum=1, maximum=3600), CHECK_HOST_LIMIT), tags=('checks',)),
+                Field('max_seconds', 'int', minimum=1, maximum=3600)) + CHECK_LIMITS, tags=('checks',)),
     Route('GET', '/v1/jobs', 'jobs.list', 'jobs.read', 'jobs inside the scope of the key',
           paginated=True, query=PAGE_QUERY, tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',

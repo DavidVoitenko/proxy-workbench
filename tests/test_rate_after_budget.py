@@ -65,6 +65,8 @@ class RateAfterBudgetTests(unittest.TestCase):
     def test_waiters_do_not_burst_when_the_first_body_releases_its_reservation(self):
         result = self.check_cli()
         self.assertEqual((result['requests'], result['checked'], result['bytes']), (4, 4, 8))
+        self.assertEqual(result['peak_requests'], 1)
+        self.assertGreater(result['peak_inflight'], result['peak_requests'])
 
     def test_goal_stops_the_remaining_waiter_after_the_queue_starts_moving(self):
         result = self.check_cli('--want', '3')

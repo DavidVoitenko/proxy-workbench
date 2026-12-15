@@ -145,6 +145,53 @@ class ApiFindUnits(unittest.TestCase):
                 self.assertEqual(reply.status_code, 400, reply.json())
         self.assertEqual(self.store.jobs(), [])
 
+    def test_check_pacing_is_part_of_durable_idempotency_and_survives_retry(self):
+        opts = dict(workers=2, rate=20, max_per_host=2, budget={'max_bytes': 32})
+        submitted = self.submit('check', 'paced', **opts)
+        self.assertEqual(submitted.status_code, 202)
+        job_id = submitted.json()['job_id']
+        self.assertEqual(self.submit('check', 'paced', **opts).json()['job_id'], job_id)
+        for changed in ({'workers': 1}, {'rate': 25}):
+            self.assertEqual(self.submit('check', 'paced', **dict(opts, **changed)).status_code, 409)
+        self.assertEqual(self.store.job(job_id).scope.budgets,
+                         dict(max_seconds=2, workers=2, rate=20, max_bytes=32))
+        self.store.cancel(job_id)
+        child, _ = self.store.retry_in_collection(job_id)
+        self.assertEqual(child.scope, self.store.job(job_id).scope)
+        self.starts, self.ends = [], []
+        self.worker.run_pending()
+        detail = self.details(child.id)
+        self.assertEqual((detail['rate'], detail['workers'], detail['peak_requests']), (20, 2, 1))
+        self.assertEqual((detail['requests'], detail['bytes'], detail['passed']), (2, 14, 2))
+        self.assertEqual(detail['peak_inflight'], 2)
+
+    def test_single_address_needs_only_one_worker_for_one_target(self):
+        self.starts, self.ends = [], []
+        reply = self.submit('quick-test', 'one', endpoint=PORTS[0])
+        self.assertEqual(reply.status_code, 202)
+        job_id = reply.json()['job_id']
+        self.assertEqual(reply.json()['budget'], {'max_seconds': 2})
+        self.assertNotIn('peak_requests', self.details(job_id))
+        self.worker.run_pending()
+        detail = self.details(job_id)
+        self.assertEqual((detail['workers'], detail['rate'], detail['peak_requests']), (1, 100, 1))
+        self.assertEqual((detail['checked'], detail['passed'], detail['requests']), (1, 1, 1))
+
+    def test_pacing_bounds_and_routes_are_validated_before_queue_creation(self):
+        for index, (operation, options) in enumerate((
+                ('collect', {'workers': 2}), ('collect', {'rate': 25}),
+                ('check', {'workers': 0}), ('check', {'rate': 0}),
+                ('recheck', {'workers': 129}), ('recheck', {'rate': 101}),
+                ('quick-test', {'rate': True}), ('quick-test', {'workers': 1.5}),
+                ('quick-test', {'rate': -1}), ('check', {'budget': {'workers': 1}}))):
+            if operation == 'quick-test':
+                options['endpoint'] = PORTS[0]
+            with self.subTest(operation=operation, options=options):
+                reply = self.submit(operation, 'bad-pace-' + str(index), **options)
+                self.assertEqual(reply.status_code, 400, reply.json())
+        self.assertEqual(self.store.jobs(), [])
+        self.assertEqual(self.submit('check', 'bounded', workers=128, rate=100).status_code, 202)
+
     def test_two_ports_do_not_satisfy_a_goal_of_two_ips(self):
         for operation in ('check', 'recheck'):
             with self.subTest(operation=operation):
