@@ -41,6 +41,8 @@ The 3.1.0 desktop downloads have no publisher signature. macOS or Windows may wa
 pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && proxy-workbench
 ```
 
+In the development build, [My proxies](docs/provider-limits.md) shares a provider’s connection limit between checks and the private gateway. [Review upcoming expirations](docs/purchase-history.md) or save [an offline HTML report](docs/pool-report.md) without addresses or credentials.
+
 ## 🚀 Quick start
 
 Select a site you are authorized to test and start a check. Open **Results → Fresh**, review the responses and copy the matching addresses. Use trusted proxies for the local gateway.

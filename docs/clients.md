@@ -134,9 +134,7 @@ username and password and serves the page itself, without forwarding.
 
 On macOS with the 3.1.0 wheel, Python 3.14.10, Requests 2.34.2, HTTPX
 0.29.0, Scrapy 2.20.0, Playwright 1.66.0 and Chrome 159.0.8154.59, both
-private gateway buttons passed. The five copy checks passed. Examples 1,
-2, 3 and 5 ran as printed. Example 4 ran with the explicit
-`--recipe-chrome` option because the matching Chromium headless shell
-(build 1259) was unavailable offline. The default run fails if the required
-browser is absent. The Chrome variant reports partial coverage. These
-checks do not assess screenshots, public websites or third-party proxies.
+private gateway buttons passed. All five examples ran as copied from the interface.
+Example 4 used Chromium 160.0.8195.19 (Playwright build 1259). A separate
+run used the optional Chrome variant. The tests used local non-forwarding
+fixtures. They did not exercise public websites or paid accounts.

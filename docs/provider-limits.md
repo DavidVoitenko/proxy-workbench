@@ -48,6 +48,12 @@ a refused request.
 
 ## Personal gateway
 
+Open **Sources → My proxies** while a private gateway with a provider
+limit is running. The counters show active gateway clients, checks using
+the same limit, queued clients and timeouts. Use **Refresh** for a new
+snapshot. A check skipped for lack of capacity or an expired credential
+is listed separately from check failures.
+
 The personal gateway uses the checked login selected at connection time.
 The provider label identifies the allowance, regardless of the destination
 site. With a limit of 1, an open tunnel keeps another gateway client and

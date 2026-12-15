@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Added
 
+- Share the personal provider limit across checks and private gateway clients. Show queued connections, timeouts and skipped checks without marking waiting proxies as failed.
+- Review expiring accesses against the last 24 hours of saved checks. Reject mismatched renewal periods before display or download.
+- Save the active pool as a self-contained HTML report with `pool-report`. Verify the publication before calculating aggregate charts.
+- Test TUN traffic on a diskless Linux ARM64 guest before and after a provider change and controller reload. This fixture leaves host routing unchanged.
+
 - Install a bundled profile from Sources with a verified preview. Compare saved provider samples with confidence intervals and coverage warnings.
 - Name, renew and revoke local subscriptions. Check device formats and compare paired observations. Stop deliveries on sleep, network and vault transitions.
 - Inspect and repair the selected external core from a pinned local archive. Test expiry of one or all previously approved entries in the isolated lab.
@@ -77,6 +82,12 @@ The format follows Keep a Changelog and semantic versioning.
 - Require verifiable macOS credentials when signing is requested. Add wheel and Windows manifest checksums. Run the Python suite with an offline socket guard.
 
 ### Fixed
+
+- Resume overlapping collection and checks without marking a completed feed as over budget. Distinguish an exact final request from a cancelled reader with an empty check queue.
+
+- Reuse state stream slots after disconnection. Keep updates received while preparing a snapshot and release blocked writers on shutdown.
+- Tell HTTP clients when a gateway error closes a connection. Apply the idle timeout to stalled relay writes and bound client shutdown.
+- Report a verified length change separately from a missing digest. For saved results, `integrity report` now exits with 1 on confirmed length differences. An incomplete response without that evidence still gives no conclusion.
 
 - Address collection shows its progress, completion count and errors beside the collection button. Unfinished target URL or header edits no longer prevent address-only collection. Checks still validate those fields.
 
