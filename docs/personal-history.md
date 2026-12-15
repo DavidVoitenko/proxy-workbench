@@ -21,6 +21,8 @@ The **score** is the rounded success percentage of up to ten most recent definit
 
 Three confirmed proxy failures in succession set the **quarantine** flag. An excluded observation leaves the streak unchanged. A successful check clears it. Quarantine applies only to the affected access revision.
 
+You can retry a selected access manually. If you have already included it in a [confirmed schedule](personal-schedule.md#quarantine), a recovery check after connection failures waits at least four plan intervals. A login rejection pauses the plan. Without a plan, no automatic check runs.
+
 ## Check frequency and failure periods
 
 Use the seven-day history to judge how much evidence supports a score. A
