@@ -34,3 +34,25 @@ A pattern is one line of up to 128 ASCII characters without a trailing newline. 
 To include either a login or a password, check **Include passwords** and confirm the warning. Only the requested fields appear. The file contains readable credentials. Keep this file private and check notes for sensitive information before sharing any records.
 
 Logins, passwords, country and notes use UTF-8 percent encoding for reserved characters, whitespace, non-ASCII text and a leading minus sign. A literal `%` becomes `%25`. Parse the fields before decoding them once. For a round trip through Workbench, prefer `{scheme}://{username}:{password}@{host}:{port}` on authenticated rows. The four-field importer treats percent codes in credentials literally. Control characters, Unicode formatting characters and line separators in these fields block the export. Percent encoding provides no secrecy.
+
+## Move your library to another installation
+
+The `proxy_workbench.export_templates` module copies the saved patterns between your own Workbench data folders. It never opens the records, the vault or the network. Close Workbench or leave it idle while importing.
+
+```sh
+python -m proxy_workbench.export_templates export --output templates.json [--data DIR] [--dry-run] [--replace]
+python -m proxy_workbench.export_templates import --input templates.json [--data DIR] [--dry-run]
+```
+
+`--data` defaults to the usual data folder. **Export** writes the library format, `{"version":1,"templates":[...]}`, to a new mode-0600 file through a temporary file in the same folder. It refuses an existing destination or symlink unless `--replace` is given, and `--replace` only atomically replaces a regular file. **Import** accepts that format or a single-pattern `proxy-template.json`. It appends new patterns in file order and skips exact duplicates already in the library. The import is all or nothing.
+
+`--dry-run` runs every check and prints the same JSON report with `"written": false`, without creating or changing files. The report lists `added`, `duplicates`, `library_count` and `conflict` for imports, and `templates` for exports.
+
+An import is refused, and the library left untouched, when the file:
+
+- has keys other than the patterns, for example hosts, logins or passwords (`unexpected_fields`);
+- contains a pattern with literal text or addresses, duplicate patterns or keys, another version, more than 32 patterns, or more than 8,192 bytes (`invalid_transfer`);
+- is a symlink or not a regular file (`invalid_transfer`);
+- would raise the library above 32 patterns (exit code 3, `"conflict": "template_limit"`).
+
+Errors go to stderr as `{"error": "<code>"}` without paths or file contents. Exit codes: 0 done or nothing to add; 2 invalid arguments or input (`source_missing`, `data_missing`, `destination_missing`, `destination_exists`); 1 a damaged or unwritable library (`template_storage`), a library changed during the import (`library_changed`), or `write_failed`; 3 limit conflict.
