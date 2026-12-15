@@ -115,6 +115,16 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Test the Unix helper protocol and kernel peer identity offline
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          build=$(mktemp -d /tmp/vpn-helper.XXXXXXXX)
+          trap 'rm -rf "$build"' EXIT
+          export CARGO_HOME="$build/home" CARGO_TARGET_DIR="$build/target" TMPDIR="$build"
+          cargo test --offline --locked --workspace --release --manifest-path native/vpn-helper/Cargo.toml
+          python -m unittest -v tests.test_helper_smoke
+
       - name: Build wheel and install it like pipx does
         shell: bash
         run: |
