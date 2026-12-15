@@ -8,6 +8,27 @@ The service summary, issue pages and attempt details use the same failure catego
 
 The existing repeated-failure warning compares distinct addresses where another service succeeded in the same measurement. It needs at least five comparable addresses and at least 80% without a success for this service. This pattern alone cannot locate a fault.
 
+## Local job failures
+
+The regular Results filters operate inside the current published selection when one exists. A check that never entered that selection can still have a saved observation. The separate local report reads one finished job without adding its addresses to Results, downloads or the gateway.
+
+Choose one of the 20 most recently created, finished checks of the public base. An active or paused job becomes eligible only after it ends. The report uses the original position in that job's queue, starting at 1. Positions can have gaps because successes without issues are omitted. Each row gives the check time when available, the number of saved attempts that could be interpreted and the matching categories. It contains no addresses, profile names, raw messages or response bodies.
+
+| Category | Meaning |
+| --- | --- |
+| `blocked` | A recorded refusal (403), a completed rate-limit response (429) or a verification request. A mention in an article or an inactive HTML template alone does not establish a refusal. |
+| `rate_limit` | A completed, recorded rate-limit response. This also contributes to `blocked`. |
+| `proxy_auth` | Proxy authentication was rejected or required. A service's 401 alone cannot establish this. |
+| `transport_error` | A connection-stage problem, including a TLS error or timeout. The measurement alone cannot identify the responsible device. |
+| `http_5xx` | A 5xx response was observed. See the independent evidence requirements below before attributing an outage. |
+| `hash_mismatch` | The response did not match the saved reference. |
+| `other` | Another recorded failure or conflicting status codes. |
+| `unavailable` | An attempt is missing, invalid or cannot be matched to the job and access. An unreadable or oversized observation (over 512 KiB) also falls here. |
+
+Counts are queue positions, not individual requests. A position can appear in more than one category. Counts cover the whole job. The filtered total and pages refer to the current category. Pages show up to 50 entries. If another completed job displaces the selected one from the last 20, refresh the list.
+
+**A pause is separate from a recorded failure.** When a 429 interrupts the batch, the job records a rate-limit warning. An unfinished check gets no new failure verdict. It can appear as unavailable even when the saved 429 count is zero. A 503 with a valid retry delay can also interrupt a batch. Opening the report makes no request to a proxy or service.
+
 ## Review a local file
 
 Run the command from the repository root with an existing diagnostic bundle or an evidence file containing one original profile and measurement.
