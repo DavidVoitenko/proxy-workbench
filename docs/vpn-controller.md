@@ -12,6 +12,8 @@ or touch system settings.
 | `verify()` | `GET /version` without a token (must be `401`), then with the token | `None` or `ControllerError` |
 | `provider_ids()` | `verify()` + `GET /providers/proxies/Approved` | sorted tuple of `Exit.id` |
 | `counters()` | `verify()` + `GET /connections` | `Counters(upload_total, download_total, connections)` |
+| `connections()` | `verify()` + `GET /connections` | Private tuple of `LiveConnection` objects |
+| `close_connection(row, confirm=True)` | Verify and re-read, `DELETE /connections/{id}`, verify and re-read | `None` on confirmed disappearance |
 | `replace(exits)` | `verify()`, `GET`, file swap, `PUT /providers/proxies/Approved`, `GET` | `UpdateStatus.APPLIED` or `ROLLED_BACK` |
 
 Nothing else is exposed. The client never selects a proxy in a group, never
@@ -51,6 +53,43 @@ except ControllerError as error:
 - `expected_version` accepts `1.19.35` or `v1.19.35`. The answer of
   `GET /version` must match exactly after removing an optional `v`.
 
+## Inspect and close one connection
+
+Keep the tuple returned by `controller.connections()` in the local view. Associate
+each displayed line with its original row object, even when sorting the view.
+After the user explicitly confirms that line, call
+`controller.close_connection(selected_row, confirm=True)`. Refresh the view after
+the attempt. The client accepts no index, caller-supplied ID, path or bulk action.
+
+The [pinned tracker](https://github.com/MetaCubeX/mihomo/blob/v1.19.35/tunnel/statistic/tracker.go)
+supplies the byte counts, start time, ID and routing context. The client exposes
+`network`, `upload` and `download` on each row. Local display fields are
+`application` (a short process name), `domain` (an ASCII hostname), `rule`
+(a recognized rule type) and `exit_id` (from an `exit-<id>` adapter).
+Unknown or unsafe labels appear as `None`. Paths, inbound users, IP addresses,
+rule payloads, raw proxy chains and controller IDs are excluded.
+Use only `row.public()` for an event or saved report. It contains the operation,
+success flag, transport and byte counts. Never serialize the private row.
+The controller releases its selection when the view drops the rows.
+
+Each snapshot accepts at most 4,096 rows within the 16 MiB response limit.
+Only the latest snapshot on this controller can authorize a close for 30 seconds.
+Refreshing, starting a provider update or attempting a confirmed close of a
+valid selection invalidates the snapshot. Copies and rows from another
+controller fail with `stale_connection`. A missing explicit confirmation
+returns `confirmation_required`.
+
+The client checks the selected canonical UUIDv4 and a digest of the original
+start time and context again before sending a single DELETE. Changing byte
+totals and row order are allowed. The
+[pinned HTTP handler](https://github.com/MetaCubeX/mihomo/blob/v1.19.35/hub/route/connections.go#L69-L75)
+can return 204 even when the ID has gone away. The final read must show that
+only the selected ID disappeared. If another connection also ended, or the
+selected one remains, the client reports `close_unconfirmed`. A failed read
+can also leave the result uncertain. The client never retries a close.
+The checks cannot distinguish a natural disconnect during the request from
+one caused by the command.
+
 ## Provider update
 
 1. Render the new pool with `vpn_core.render_provider`. Only exits with
@@ -77,7 +116,8 @@ except ControllerError as error:
 `redirect_refused`, `unexpected_status`, `unexpected_response`,
 `wrong_version`, `unexpected_provider`, `provider_file_invalid`,
 `provider_write_failed`, `state_mismatch`, `provider_mismatch`,
-`rollback_failed`, and pool codes from `vpn_core` (`invalid_pool`,
+`rollback_failed`, `confirmation_required`, `stale_connection`,
+`close_unconfirmed`, and pool codes from `vpn_core` (`invalid_pool`,
 `unapproved_exit`, `duplicate_exit`, `invalid_exit`).
 
 Errors, `repr` and `public()` never contain the token, response bodies, core
@@ -86,6 +126,6 @@ the number of connections. Hosts, rules and chains are discarded.
 
 ## Tests
 
-`tests/test_vpn_controller.py` runs a synthetic controller on `127.0.0.1`
+`tests/test_vpn_controller.py` and `tests/test_vpn_live_connections.py` run synthetic controllers on `127.0.0.1`
 under `tests.offline_guard.offline_network()` with environment proxies set to
 an unused port. No real core, exit or external address is used.
