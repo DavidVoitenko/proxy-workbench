@@ -3425,7 +3425,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         try:
             async with asyncio.TaskGroup() as group:
                 for index, (kind, url, plan) in enumerate(specs, 1):
-                    if goal_reached:
+                    # The CLI can stop checking while a later local file is
+                    # still being read, before there were any tasks to cancel.
+                    if goal_reached or (_batches is not None and not _batches.single_job and _batches.stopped):
                         break
                     if _completed_feeds is not None and digests[index - 1] in _completed_feeds:
                         reports.append(dict(source=index, rows=0, attempts=0, bytes=0, complete=True, resumed=True))
