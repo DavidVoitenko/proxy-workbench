@@ -1,0 +1,73 @@
+# Explain one saved check
+
+`check_explanation` walks through one check that the built-in HTTP client already ran. It reads a saved JSON report, opens no network sockets and measures nothing again. It lists the stages of each attempt with their status and the recorded durations. It then says whether the result is positive, negative or undetermined and who the failure belongs to.
+
+```sh
+python -m proxy_workbench.check_explanation check.json
+python -m proxy_workbench.check_explanation check.json --json
+python -m proxy_workbench.check_explanation check.json --attempt 2 --lang ru
+python -m proxy_workbench.check_explanation - < check.json
+```
+
+`--lang ru|en` selects the language. Without it, `PROXY_WORKBENCH_LANG` and then the system language decide, as in other commands. Exit status 0 means the report was explained. Exit status 2 means the file is unreadable, not UTF-8 JSON, larger than 8 MiB or not a single-check report. In text mode the fixed error message goes to standard error. With `--json`, standard output holds `{"error": "<code>", "message": ...}`.
+
+## Accepted reports
+
+The command reads the formats the engine already writes. It adds no fields to them.
+
+| Format | Recognized by | Source |
+| --- | --- | --- |
+| Result row | `samples`, `probe_targets` or `proxy` with `checked_at` | `results.payload`, written by a CLI or GUI check |
+| Array with exactly one result row | a single-element JSON array | the same row copied from an export |
+| Plan outcome | `endpoint`, `ok`, `evidence`, `targets` | `probes.PlanOutcome.to_public()` |
+
+Each attempt in `samples` and each entry in `targets` must be an object with a boolean `ok`. Other shapes return `unsupported_format`, `invalid_sample`, `invalid_target` or `invalid_verdict`.
+
+## Stages
+
+Every attempt has the same seven stages in protocol order:
+
+1. `dns`: name resolution, if one was needed.
+2. `connect`: TCP connection to the proxy.
+3. `handshake`: proxy login, `CONNECT` or SOCKS negotiation.
+4. `tls`: TLS with the site. `skipped` for an `http://` target, unless TLS to an `https://` proxy failed.
+5. `response`: the HTTP status from the site.
+6. `transfer`: the response body.
+7. `checks`: the response rules (status list, type, JSON, substring, hash and size).
+
+A stage is `passed`, `failed`, `stopped` (a limit of this run), `skipped`, `not_reached` or `unknown`. Stages before the failed one are `passed` because the protocol cannot reach a later stage without them. A generic `ConnectError` can hide a resolver failure, so its `dns` stage stays `unknown`.
+
+`elapsed_ms` is the time from the start of the attempt to the end of the stage. `duration_ms` is the length of the stage. Both are `null` when the report has no measurement. The engine row stores only the total per attempt. It is shown on the failed or last stage. Per-target `ttfb_ms` and `transfer_ms` are used only when the target had a single attempt. The built-in transport writes the same moment into `connect_ms`, `handshake_ms` and `ttfb_ms`. Those are shown as separate stages only when they differ.
+
+## Verdict and owner
+
+| Recorded fact | Verdict | Owner |
+| --- | --- | --- |
+| Check passed (`is_working` or `ok`) | positive | none |
+| Proxy answered 407 or rejected the SOCKS login | negative | proxy |
+| No TCP connection to the proxy (`UNREACHABLE`, refused, reset, connect timeout) | negative | proxy |
+| Proxy handshake error (`ProxyError`) | negative | proxy |
+| Proxy refused the tunnel with another status | undetermined | proxy or site |
+| 429 or 503 from the target | undetermined | site through TLS, otherwise proxy or site |
+| 429 or 503 in reply to `CONNECT` | undetermined | proxy |
+| 403, a verification form, another unexpected status | negative | site through TLS, otherwise proxy or site |
+| Wrong format or content (`CONTENT_TYPE`, `JSON_ASSERT`, `CONTENT_MISMATCH`, `HASH_MISMATCH`, size rules) | negative | site through TLS, otherwise proxy or site |
+| Slower than the latency threshold | negative | proxy or site |
+| DNS failure on this device | undetermined | network |
+| No network on this device | undetermined | network |
+| Status received, then the transfer broke off | undetermined | unknown |
+| TLS error, protocol error, timeout without a response | undetermined | unknown, or proxy or site |
+| Byte, request or time budget of the run | undetermined | local settings |
+| Excluded by the reputation screen before any request | undetermined | local settings |
+
+Only an answer inside a verified TLS tunnel is attributed to the site. Over plain HTTP, the proxy can produce the same answer itself. A failed TCP connection is attributed to the proxy, as in the diagnostics funnel. The report holds no control check of this device's network, and the text says so. When several attempts failed, the last negative attempt decides. Without one, the last failed attempt decides. The text marks it with "decided the result". Titles and actions come from the `doctor --explain` catalogue.
+
+## Privacy
+
+The output contains only fixed codes, numbers and translated sentences. It keeps the proxy scheme and the target scheme. It drops the proxy address, the login and password, target URLs and names, headers, bodies, `detail` strings and reputation records. An error value outside the known code lists is replaced with `null` and marked `code_recognized: false`. Raw handshakes and packets are not stored by the engine, so the walkthrough cannot show them.
+
+## JSON fields
+
+`schema` is `proxy-workbench/check-explanation` with `version` 1. The top level has `verdict`, `owner`, `kind`, `code`, `title`, `reason`, `action`, `decisive_attempt`, `attempts_total`, `attempts_passed`, `attempts_shown`, `attempts` and `network_used` (always false). Each attempt has `index`, `target`, `attempt`, `target_scheme`, `result`, `verdict`, `owner`, `code`, `status`, `proxy_status`, `total_ms`, `bytes` and `stages`. At most 32 attempts are listed. Pick another one with `--attempt N`.
+
+From Python, call `check_explanation.explain(report, lang='en')` with a decoded report and `check_explanation.render(result)` for the text.
