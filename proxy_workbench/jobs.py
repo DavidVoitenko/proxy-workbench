@@ -36,6 +36,8 @@ from itertools import islice
 from types import MappingProxyType
 from typing import Any, Iterable, Mapping, Sequence
 
+from .feed_cursor import CompletedFeeds
+
 #: Migration number that owns the four tables below.
 MIGRATION = 6
 
@@ -217,6 +219,8 @@ def _plain(value: Any) -> Any:
     """Materialise frozen containers so ``json`` can serialise them."""
     if type(value) is str:
         return value
+    if type(value) is CompletedFeeds:
+        return list(value)
     if isinstance(value, Mapping):
         return {str(key): _plain(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
@@ -762,8 +766,17 @@ class JobStore:
 
     def _put_checkpoint(self, conn: sqlite3.Connection, job_id: str, name: str,
                         state: Mapping[str, Any], at: float | None = None) -> dict:
-        _check_public_payload(state, f'checkpoint.{name}')
         stamp = self._now(at)
+        if name in ('execution', 'collection') and 'completed_feeds' in state:
+            feeds = state['completed_feeds']
+            if type(feeds) is CompletedFeeds:
+                counters = dict(state)
+                del counters['completed_feeds']
+                _check_public_payload(counters, f'checkpoint.{name}')
+                if feeds.store(conn, job_id, name, stamp, _canonical(counters)):
+                    return {'name': name, 'at': stamp, 'state': dict(counters, completed_feeds=list(feeds))}
+                state = dict(counters, completed_feeds=sorted(feeds))
+        _check_public_payload(state, f'checkpoint.{name}')
         conn.execute(
             'INSERT INTO checkpoint (job_id, name, at, state_json) VALUES (?,?,?,?)'
             ' ON CONFLICT(job_id, name) DO UPDATE SET at=excluded.at, state_json=excluded.state_json',

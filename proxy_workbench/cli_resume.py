@@ -4,7 +4,6 @@ from __future__ import annotations
 from collections import deque
 import hashlib
 import json
-import re
 import sqlite3
 import time
 
@@ -69,8 +68,9 @@ class CollectionRun:
         self.recovered = tuple(self.ids)
         self.pending = deque(self.recovered)
         self.previous = saved
-        self.completed = {value for value in saved.get('completed_feeds', ())
-                          if isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value)}
+        from .feed_cursor import CompletedFeeds
+        saved_feeds = saved.get('completed_feeds')
+        self.completed = CompletedFeeds(saved_feeds if isinstance(saved_feeds, list) else ())
 
     def ensure_root(self):
         # Wait until input validation has succeeded. An unreadable input
@@ -102,7 +102,7 @@ class CollectionRun:
         for key in ('requests', 'bytes', 'added', 'raw_rows', 'blocked'):
             counters[key] += self.previous.get(key, 0)
         counters['collection_before'] = self.previous.get('collection_before', counters['collection_before'])
-        counters['completed_feeds'] = sorted(self.completed)
+        counters['completed_feeds'] = self.completed.checkpoint()
         counters['queue_ready'] = bool(self.ids)
         try:
             if self.failed_cost is not None:

@@ -70,7 +70,7 @@ class _Fixture(unittest.TestCase):
 class RepeatedStops(_Fixture):
     """Several worker stops in a long list: never reopen a finished list."""
 
-    feeds = 60
+    feeds = 128
 
     def setUp(self):
         super().setUp()
@@ -99,7 +99,7 @@ class RepeatedStops(_Fixture):
         job = self.store.submit('collect', jobs.Scope(self.group, 'unprofiled', 1, budgets=budget))
         names = self.digests()
         segments = []
-        for index, stop_after in enumerate((15, 15, 15, None)):
+        for index, stop_after in enumerate((35, 35, 35, None)):
             if index:
                 self.store.resume(job.id)
             saved = (self.store.checkpoint(job.id, 'execution') or {}).get('state') or {}
@@ -115,7 +115,7 @@ class RepeatedStops(_Fixture):
             self.assertFalse(finished & set(reads), (index, sorted(finished & set(reads))))
             snapshot = self.store.checkpoint(job.id, 'execution')['state']
             self.assertEqual(snapshot.get('sources_reused', 0), len(finished))
-            self.assertEqual(len(finished), (0,15,30,45)[index])
+            self.assertEqual(len(finished), (0, 35, 70, 105)[index])
             segments.append((len(finished), len(reads), self.writes['execution']))
 
         saved = self.store.checkpoint(job.id, 'execution')['state']

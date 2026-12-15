@@ -548,17 +548,17 @@ class JobRunner:
                             batches=None, save_batch=None):
         """Use the same collector and cumulative checkpoints for both job types."""
         from . import proxytool
-        completed_feeds = set()
-        if self.collect is None:
-            saved = previous_cost.get('completed_feeds')
-            if isinstance(saved, list):
-                completed_feeds.update(value for value in saved
-                                       if isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value))
+        from .feed_cursor import CompletedFeeds
+        saved = previous_cost.get('completed_feeds') if self.collect is None else None
+        completed_feeds = CompletedFeeds(saved if isinstance(saved, list) else ())
 
-        def with_feeds(counters):
-            # Keep the resume cursor in the same commit as the costs and
-            # memberships, but out of the result returned to the caller.
-            return dict(counters, completed_feeds=sorted(completed_feeds)) if completed_feeds else counters
+        def with_feeds(counters, *, live=False):
+            # Intermediate writes can append in completion order. The
+            # terminal record uses the same canonical order as before.
+            if not completed_feeds:
+                return counters
+            feeds = completed_feeds.checkpoint() if live else sorted(completed_feeds)
+            return dict(counters, completed_feeds=feeds)
 
         def save_cost(counters):
             # Keep the segment separately for normal completion or a
@@ -566,7 +566,7 @@ class JobRunner:
             state.update(counters)
             counters['queue_seq'] = store.last_seq(job.id)
             _account_segment(counters, previous_cost, started, limits, collecting=True)
-            save_batch(with_feeds(counters))
+            save_batch(with_feeds(counters, live=True))
 
         if _budget_spent(limits) or limits.get('max_items') == 0:
             settled = self._feeds_settled(completed_feeds)
