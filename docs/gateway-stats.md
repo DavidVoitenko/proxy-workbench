@@ -24,6 +24,18 @@ The GUI reads `GET /api/gateway/traffic` using its session token. The
 listener reports the following fields.
 
 - `total` covers the lifetime of the listener.
+- `filtered_http_requests` counts plain HTTP requests where the gateway
+  removed a Cookie or Authorization field because the upstream had no
+  authenticated credentials. A request counts once, even when several
+  fields occur in both the headers and chunked trailers. The gateway logs
+  one warning when it removes the first field. This count records filtering
+  even if delivery later fails. It resets when the listener restarts.
+  Open the Gateway traffic panel or refresh it to see the count and reason
+  when it is positive. Only the authenticated GUI traffic endpoint includes
+  this listener-wide count. It adds no field names, values, destinations or
+  per-request markers to the traffic history or Prometheus metrics.
+  CONNECT tunnels stay opaque. Use HTTPS for sign-in, since plain HTTP
+  can also expose data in the URL or body.
 - `hour` contains 60 one-minute buckets and `day` contains 24 one-hour
   buckets. The last bucket is still open. Each `at` is the bucket's start
   in Unix seconds. Requests count when they start, bytes as they flow and

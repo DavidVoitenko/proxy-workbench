@@ -155,9 +155,15 @@
     option(uiLabel('traffic.requestsAndErrors'), () => intervals(snapshot));
     if (!personal) option(uiLabel('traffic.topProxies'), () => ranked(snapshot.proxies));
     option(uiLabel('traffic.recentRequests'), () => history(snapshot.recent));
-    return node('section', 'imp-summary', node('h3', '', title),
-      summary(hour(), totals(snapshot.hour)), summary(day(), totals(snapshot.day)),
+    const panel = node('section', 'imp-summary', node('h3', '', title));
+    const filtered = count(snapshot.filtered_http_requests);
+    if (filtered) {
+      panel.append(node('p', 'hint', node('strong', '', uiLabel('traffic.filteredHttpRequests'),
+        ' · ', fmt(filtered)), ' ', uiLabel('traffic.filteredHttpReason')));
+    }
+    panel.append(summary(hour(), totals(snapshot.hour)), summary(day(), totals(snapshot.day)),
       summary(uiLabel('traffic.sinceStartup'), snapshot.total), actions, detail);
+    return panel;
   }
 
   let sequence = 0, pending = false, snapshot = null, failed = false, updated;
