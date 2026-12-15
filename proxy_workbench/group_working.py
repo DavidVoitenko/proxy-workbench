@@ -13,7 +13,9 @@ class _Publication:
     def __init__(self, status, rows, now):
         self.key = status['generation']
         self.revision = 1
-        self.view = api._ExportView(rows, rows, status, now, status['expires_at'])
+        # read() verified the pointer, manifest and exact ranked bytes before
+        # constructing this view. Keep the full scope and target descriptors.
+        self.view = api._ExportView(rows, rows, dict(status, reader_state='ok'), now, status['expires_at'])
         self.now = now
 
     def _timed_view(self):
@@ -78,6 +80,10 @@ def read(data, groups, now, max_age):
         publication = _Publication(status, rows, now)
         scope = group_ports._scope(status)
         ports = frozenset(group['port'] for group in groups.values())
+        target_index = None
+        if any(group.get('target_id') for group in groups.values()):
+            from . import group_targets
+            target_index = group_targets.TargetIndex(data)
         readings = {}
         for name, group in groups.items():
             if ((group['tag'] and (data / 'gui-annotations.json').is_symlink())
@@ -86,7 +92,8 @@ def read(data, groups, now, max_age):
             filters = dict(protocol=group['protocol'], countries=geoip.parse_countries(group['country']),
                            max_latency=group['max_latency'])
             pool = group_ports._GroupPool(data, group=group, exports=publication, scope=scope,
-                                          filters=filters, reserved_ports=lambda: ports)
+                                          filters=filters, reserved_ports=lambda: ports,
+                                          target_index=target_index)
             pool.refresh()
             # A missing match is not evidence that a proxy failed its check.
             if pool.rows:

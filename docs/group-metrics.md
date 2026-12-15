@@ -230,6 +230,14 @@ data when the group requires it. No listener or probe starts. The count says
 which published addresses passed those checks. It cannot confirm that a
 port is running, a slot is free or a particular destination is reachable.
 
+If a group requires a successful check of a specific target, the command also
+reads the matching local profile and the recorded attempts in that publication.
+Only addresses with successful evidence for that target count. An overall
+pass can include a failed attempt at one service. If the target, profile
+revision or evidence cannot be verified, that group has no reading. Groups
+without a target filter still use the ordinary publication checks. The output
+omits target IDs, addresses and service names.
+
 If no fresh measurement matches, `working` stays `null`. Only the explicit
 file can report a measured zero. An expired publication increments
 `working_dropped.stale` for every group. A missing, incomplete, damaged or
@@ -334,5 +342,7 @@ To show a badge in a README, publish `shields/<pseudonym>.json` to a public addr
 Параметр `--badges ПАПКА` записывает `group-dashboard.json` для Homepage, Homarr и Dashy и по одному документу shields.io на группу. Параметр `--format dashboard` выводит тот же JSON. Поле `assigned` показывает число адресов, выбранных вручную.
 
 Чтобы получить число рабочих адресов без отдельного файла, выполните `python -m proxy_workbench group-metrics --data ./data --working-from-publication --format dashboard`. Учитываются успешные проверки в актуальной локальной публикации с учётом фильтров группы. Возраст показывается по самому старому учтённому замеру. Если нет подходящих свежих результатов или публикация повреждена, `working` равно `null`. Старое зелёное показание в значке заменяется сведениями о лимите. Команда не запускает проверок и ничего не отправляет в сеть.
+
+Для группы с фильтром по цели команда сверяет локальный профиль и результаты попыток для выбранного сервиса в этой публикации. Если подтвердить цель, версию профиля или успешность попыток нельзя, поле `working` остаётся равным `null`. Группы без такого фильтра продолжают учитывать общие результаты. Отчёт не содержит идентификаторов целей, адресов и названий сервисов.
 
 Собственные замеры по-прежнему можно передать через `--working ФАЙЛ`. Выберите один источник показаний. Для обоих действует `--working-max-age` (по умолчанию 3600 секунд). Повреждённый файл ручных замеров отклоняется целиком без записи.
