@@ -189,6 +189,14 @@ class Renewal(unittest.TestCase):
   days.value = '2'; form.events.input();
   assert.equal(button('comparison.saveJson'), undefined);
   assert.deepEqual(calls.map(c=>c[0]), ['/api/personal/purchase-providers','/api/personal/purchase-history']);
+  responses.push(async () => payload.report); // seven days returned for a two-day request
+  await form.onsubmit({preventDefault(){}});
+  assert.equal(cells('purchase.due'), undefined);
+  assert.equal(button('comparison.saveJson'), undefined);
+  days.value = '7'; form.events.input();
+  responses.push(async () => ({...payload.report, renewal: null}));
+  await form.onsubmit({preventDefault(){}});
+  assert.equal(button('comparison.saveJson'), undefined);
   console.log(JSON.stringify(calls[1][1]));
 })().catch(err=>{console.error(err);process.exitCode=1;});
 """))

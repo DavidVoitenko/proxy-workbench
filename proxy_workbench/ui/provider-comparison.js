@@ -467,7 +467,8 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
       try {
         const report = await api('/api/personal/purchase-history', request);
         if (!active()) return;
-        if (report.schema !== 'purchase-history/1') throw new Error();
+        if (report.schema !== 'purchase-history/1' || !report.renewal ||
+            report.conditions?.renewal_days !== request.renewal_days) throw new Error();
         const summary = report.summary;
         if (!summary.items) {
           status.textContent = text('empty');
