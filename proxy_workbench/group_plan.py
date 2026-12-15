@@ -1,0 +1,437 @@
+"""Declarative settings for existing, stopped group ports: plan, then apply.
+
+Usage::
+
+    python -m proxy_workbench.group_plan export --data DIR
+    python -m proxy_workbench.group_plan plan   --data DIR FILE
+    python -m proxy_workbench.group_plan apply  --data DIR FILE --confirm PLAN_ID
+
+FILE is JSON, the subset of YAML 1.2 that needs no new dependency. It may
+use a ``.json``, ``.yaml`` or ``.yml`` name, but YAML-only syntax is refused::
+
+    {"schema": 1, "groups": [{"id": "<16 hex>", "name": "DE", "port": 8901}]}
+
+Integration interface (stable):
+
+* ``read_desired(path) -> dict`` validates a file without touching data.
+* ``plan(data, desired) -> dict`` is read-only. Its ``plan_id`` covers the
+  data folder, the exact ``group-ports.json`` bytes and the desired settings.
+* ``apply(data, desired, confirm) -> dict`` holds ``gui-instance.lock`` (the
+  GUI's owner lock) for the whole change, recomputes the plan, refuses a stale
+  ``confirm``, writes a private backup, saves each group through
+  ``GroupPorts.action({'action': 'save', ...})``, verifies the result by
+  reopening the file and restores the backup on any failure.
+* Errors are ``PlanError(code, index=None)``. The CLI prints
+  ``{"error": code[, "index": n]}`` to stderr and exits with 2. Messages never
+  contain input values, proxy addresses or counters.
+
+The file can only edit ``SAFE_FIELDS`` of groups that already exist. It never
+creates or deletes groups, starts listeners, changes selections, access rules,
+usage counters or reservations, and it holds no secrets.
+"""
+from __future__ import annotations
+
+import argparse
+from contextlib import ExitStack, closing
+import hashlib
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+import tempfile
+import time
+
+from . import group_ports, route_policy
+from .backup_guard import contains_credential
+from .maintenance import exclusive_lock
+
+
+SCHEMA = 1
+MAX_BYTES = 256 * 1024
+MAX_GROUPS = 256
+SAFE_FIELDS = ('name', 'port', 'protocol', 'country', 'max_latency', 'tag', 'pool_id', 'limit_bytes', 'period')
+# Fields only the group manager itself may change, never the file.
+_KEPT = ('selection', 'route_policy', 'used_bytes', 'period_start')
+LOCK = 'gui-instance.lock'
+BACKUPS = 'group-plan-backups'
+_PARK_PORTS = range(65535, 1023, -1)
+
+
+class PlanError(ValueError):
+    def __init__(self, code, index=None):
+        self.code, self.index = code, index
+        super().__init__(code)
+
+    def payload(self):
+        return dict(error=self.code) if self.index is None else dict(error=self.code, index=self.index)
+
+
+def _no_constant(_name):
+    raise ValueError('invalid_number')
+
+
+def _loads(raw):
+    try:
+        text = raw.decode('utf-8')
+    except UnicodeError:
+        raise PlanError('invalid_encoding') from None
+    if not text.lstrip().startswith('{'):
+        # YAML block syntax, comments or a document marker. Not a parser here.
+        raise PlanError('json_subset_required')
+    try:
+        return json.loads(text, object_pairs_hook=route_policy.unique_fields, parse_constant=_no_constant)
+    except ValueError as exc:
+        raise PlanError('duplicate_field' if str(exc) == 'duplicate_field' else 'invalid_json') from None
+    except RecursionError:
+        raise PlanError('invalid_json') from None
+
+
+def read_desired(path):
+    """Return {'groups': [{'id': ..., field: value}, ...]} from a checked local file."""
+    path = Path(path)
+    try:
+        if path.is_symlink() or not path.is_file():
+            raise PlanError('invalid_file')
+        with path.open('rb') as stream:
+            raw = stream.read(MAX_BYTES + 1)
+    except OSError:
+        raise PlanError('invalid_file') from None
+    if len(raw) > MAX_BYTES:
+        raise PlanError('file_too_large')
+    return parse_desired(_loads(raw))
+
+
+def parse_desired(doc):
+    if not isinstance(doc, dict) or set(doc) != {'schema', 'groups'} or doc['schema'] != SCHEMA \
+            or type(doc['schema']) is not int:
+        raise PlanError('invalid_document')
+    groups = doc['groups']
+    if not isinstance(groups, list) or len(groups) > MAX_GROUPS:
+        raise PlanError('invalid_document')
+    if contains_credential(doc):
+        raise PlanError('secret_in_file')
+    seen, result = set(), []
+    for index, item in enumerate(groups):
+        if not isinstance(item, dict) or 'id' not in item:
+            raise PlanError('invalid_group', index)
+        if set(item) - {'id', *SAFE_FIELDS}:
+            # Counters, selections, rules and anything unknown stay with the app.
+            raise PlanError('unsupported_field', index)
+        identifier = item['id']
+        if not isinstance(identifier, str) or not group_ports._ID.fullmatch(identifier):
+            raise PlanError('invalid_group', index)
+        if identifier in seen:
+            raise PlanError('duplicate_group', index)
+        seen.add(identifier)
+        entry = dict(item)
+        if isinstance(entry.get('country'), str):
+            entry['country'] = entry['country'].strip().upper()
+        result.append(entry)
+    return dict(groups=result)
+
+
+def _check_folder(data):
+    data = Path(data)
+    try:
+        info = data.lstat()
+    except OSError:
+        raise PlanError('invalid_data') from None
+    if not stat.S_ISDIR(info.st_mode):
+        raise PlanError('invalid_data')
+    if os.name != 'nt' and (info.st_uid != os.geteuid() or info.st_mode & 0o022):
+        # Another account could swap files between the plan and the apply.
+        raise PlanError('data_not_private')
+    return data.resolve()
+
+
+def _read_config(data):
+    path = data / group_ports.CONFIG
+    try:
+        if path.is_symlink():
+            raise PlanError('invalid_config')
+        raw = path.read_bytes()
+    except FileNotFoundError:
+        return None, None, set()
+    except OSError:
+        raise PlanError('invalid_config') from None
+    try:
+        doc = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+        return raw, {group['id']: group for group in doc['groups']}, set(doc.get('reserved', []))
+    except (ValueError, TypeError, KeyError, UnicodeError, RecursionError):
+        raise PlanError('invalid_config') from None
+
+
+def _open_manager(data):
+    manager = group_ports.GroupPorts(data)
+    try:
+        # Public contract: a damaged or unreadable file refuses every action.
+        manager.status()
+    except group_ports.GroupPortError as exc:
+        manager.close()
+        raise PlanError('invalid_config' if exc.code == 'invalid_config' else exc.code) from None
+    return manager
+
+
+def _plan_id(data, raw, desired):
+    digest = hashlib.sha256(b'proxy-workbench/group-plan/1\0')
+    digest.update(str(data).encode('utf-8') + b'\0')
+    digest.update(hashlib.sha256(raw or b'').digest())
+    digest.update(json.dumps(desired, sort_keys=True, separators=(',', ':')).encode('utf-8'))
+    return digest.hexdigest()
+
+
+def _steps(current, changes):
+    """Order saves so no intermediate file holds two groups on one port.
+
+    A port swap is a cycle; one member is parked on an unused high port first.
+    The parked value exists only in the file under the lock, never as a socket.
+    """
+    ports = {identifier: group['port'] for identifier, group in current.items()}
+    final = set(ports.values()) | {fields['port'] for fields in changes.values() if 'port' in fields}
+    pending, steps = dict(changes), []
+    while pending:
+        ready = [identifier for identifier in sorted(pending)
+                 if not any(port == pending[identifier].get('port', ports[identifier]) and other != identifier
+                            for other, port in ports.items())]
+        if ready:
+            for identifier in ready:
+                fields = pending.pop(identifier)
+                steps.append((identifier, fields))
+                ports[identifier] = fields.get('port', ports[identifier])
+            continue
+        identifier = sorted(pending)[0]
+        park = next(port for port in _PARK_PORTS if port not in final and port not in ports.values())
+        steps.append((identifier, dict(port=park)))
+        ports[identifier] = park
+    return steps
+
+
+def _compute(data, raw, current, desired):
+    changes, report, untouched = {}, [], set(current) - {g['id'] for g in desired['groups']}
+    final_ports = {identifier: group['port'] for identifier, group in current.items()}
+    for index, item in enumerate(desired['groups']):
+        identifier = item['id']
+        if identifier not in current:
+            # Creating groups is out of scope; so is guessing which group was meant.
+            raise PlanError('unknown_group', index)
+        before = current[identifier]
+        after = dict(before, **{key: item[key] for key in SAFE_FIELDS if key in item})
+        try:
+            group_ports._validate(after)
+        except (group_ports.GroupPortError, ValueError, TypeError, KeyError):
+            raise PlanError('invalid_group', index) from None
+        fields = {key: item[key] for key in SAFE_FIELDS if key in item and item[key] != before[key]}
+        final_ports[identifier] = after['port']
+        if fields:
+            changes[identifier] = fields
+            entry = dict(id=identifier, name=after['name'],
+                         changes={key: {'from': before[key], 'to': value} for key, value in fields.items()})
+            if {'limit_bytes', 'period'} & set(fields):
+                # The manager keeps usage of the current window and charges an
+                # unresolved reservation in full. Nothing is reset here.
+                entry['usage_kept'] = True
+            report.append(entry)
+    seen = {}
+    for identifier, port in final_ports.items():
+        if port in seen:
+            raise PlanError('duplicate_port')
+        seen[port] = identifier
+    return dict(plan_id=_plan_id(data, raw, desired), changes=report,
+                unchanged=len(desired['groups']) - len(report), untouched=len(untouched),
+                steps=len(_steps(current, changes)) if changes else 0), changes
+
+
+def _load(data):
+    """Current groups, after the manager itself accepted the same bytes."""
+    raw, current, held = _read_config(data)
+    if current is None:
+        return None, {}, set()
+    with closing(_open_manager(data)):
+        pass
+    if _read_config(data)[0] != raw:
+        raise PlanError('config_changed')
+    return raw, current, held
+
+
+def plan(data, desired):
+    """Read-only preview. Opens no socket, takes no lock and writes nothing."""
+    data = _check_folder(data)
+    raw, current, _held = _load(data)
+    return _compute(data, raw, current, desired)[0]
+
+
+def _write_private(path, raw):
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
+    descriptor = os.open(path, flags, 0o600)
+    with os.fdopen(descriptor, 'wb') as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def _backup(data, raw, plan_id):
+    folder = data / BACKUPS
+    try:
+        if folder.is_symlink():
+            raise PlanError('invalid_backup_folder')
+        folder.mkdir(mode=0o700, exist_ok=True)
+        if not folder.is_dir():
+            raise PlanError('invalid_backup_folder')
+        stamp = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())
+        for attempt in range(100):
+            name = f'group-ports-{stamp}-{plan_id[:12]}' + (f'-{attempt}' if attempt else '') + '.json'
+            try:
+                _write_private(folder / name, raw)
+                return folder / name
+            except FileExistsError:
+                continue
+    except OSError:
+        pass
+    raise PlanError('backup_failed')
+
+
+def _restore(data, raw):
+    path = data / group_ports.CONFIG
+    handle = tempfile.NamedTemporaryFile('wb', dir=data, prefix=path.name + '.', suffix='.tmp', delete=False)
+    try:
+        with handle:
+            handle.write(raw)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(handle.name, path)
+    except BaseException:
+        try:
+            os.unlink(handle.name)
+        except OSError:
+            pass
+        raise
+    return path.read_bytes() == raw
+
+
+def _verify(data, before, held, changes):
+    _raw, after, held_after = _read_config(data)
+    with closing(_open_manager(data)):
+        pass
+    if after is None or set(after) != set(before):
+        return False
+    for identifier, group in before.items():
+        if (identifier in held) != (identifier in held_after) and not (
+                identifier in held and {'limit_bytes', 'period'} & set(changes.get(identifier, {}))):
+            # Only the manager's own budget edit may settle a reservation.
+            return False
+        expected = dict(group, **changes.get(identifier, {}))
+        if any(after[identifier].get(key) != expected.get(key) for key in SAFE_FIELDS):
+            return False
+        if after[identifier].get('route_policy') != group.get('route_policy') \
+                or after[identifier]['selection'] != group['selection']:
+            return False
+        budget_edit = {'limit_bytes', 'period'} & set(changes.get(identifier, {}))
+        if not budget_edit and any(after[identifier][key] != group[key] for key in ('used_bytes', 'period_start')):
+            return False
+        if budget_edit and after[identifier]['used_bytes'] < group['used_bytes'] \
+                and after[identifier]['period_start'] == group['period_start']:
+            # Only an expired window may start again from zero.
+            return False
+    return True
+
+
+def apply(data, desired, confirm):
+    """Apply a previewed plan under the GUI owner lock, or change nothing."""
+    data = _check_folder(data)
+    if not isinstance(confirm, str) or len(confirm) != 64:
+        raise PlanError('confirmation_required')
+    lock = data / LOCK
+    if lock.is_symlink():
+        raise PlanError('invalid_lock')
+    with ExitStack() as stack:
+        try:
+            stack.enter_context(exclusive_lock(lock))
+        except RuntimeError:
+            # The GUI keeps its manager and any running listener for its whole life.
+            raise PlanError('gui_or_manager_busy') from None
+        return _apply_locked(data, desired, confirm)
+
+
+def _apply_locked(data, desired, confirm):
+    raw, current, held = _load(data)
+    report, changes = _compute(data, raw, current, desired)
+    if report['plan_id'] != confirm:
+        raise PlanError('stale_plan')
+    if not changes:
+        return dict(applied=False, plan_id=confirm, changed=0, backup=None)
+    backup = _backup(data, raw, confirm)
+    manager = _open_manager(data)
+    if _read_config(data)[0] != raw:
+        manager.close()
+        raise PlanError('config_changed')
+    failure = None
+    try:
+        if manager._listeners:
+            raise PlanError('stop_first')
+        for identifier, fields in _steps(current, changes):
+            manager.action(dict(fields, action='save', id=identifier))
+    except group_ports.GroupPortError as exc:
+        failure = exc.code
+    except (PlanError, OSError, ValueError) as exc:
+        failure = getattr(exc, 'code', 'storage_failed')
+    finally:
+        manager.close()
+    if failure is None:
+        try:
+            if not _verify(data, current, held, changes):
+                failure = 'verification_failed'
+        except PlanError as exc:
+            failure = exc.code
+    if failure is not None:
+        try:
+            restored = _restore(data, raw)
+        except OSError:
+            restored = False
+        raise PlanError(failure if restored else 'rollback_failed')
+    return dict(applied=True, plan_id=confirm, changed=len(changes), backup=f'{BACKUPS}/{backup.name}')
+
+
+def export(data):
+    """Current safe settings as a starting file. No counters, members or rules."""
+    data = _check_folder(data)
+    _raw, current, _held = _read_config(data)
+    if current is None:
+        return dict(schema=SCHEMA, groups=[])
+    with closing(_open_manager(data)):
+        pass
+    return dict(schema=SCHEMA, groups=[dict(id=identifier, **{key: group[key] for key in SAFE_FIELDS})
+                                       for identifier, group in current.items()])
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description='Plan and apply declarative group port settings.',
+                                     prog='python -m proxy_workbench.group_plan')
+    commands = parser.add_subparsers(dest='command', required=True)
+    for name in ('export', 'plan', 'apply'):
+        command = commands.add_parser(name)
+        command.add_argument('--data', type=Path, required=True, help='Data folder of the app')
+        if name != 'export':
+            command.add_argument('file', type=Path, help='JSON (YAML-compatible) settings file')
+        if name == 'apply':
+            command.add_argument('--confirm', required=True, help='plan_id printed by plan')
+    args = parser.parse_args(argv)
+    try:
+        if args.command == 'export':
+            result = export(args.data)
+        elif args.command == 'plan':
+            result = plan(args.data, read_desired(args.file))
+        else:
+            result = apply(args.data, read_desired(args.file), args.confirm)
+    except PlanError as exc:
+        print(json.dumps(exc.payload()), file=sys.stderr)
+        return 2
+    except OSError:
+        print(json.dumps(dict(error='file_error')), file=sys.stderr)
+        return 2
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

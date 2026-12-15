@@ -1,0 +1,118 @@
+# Audit sticky sessions and exit repetition offline
+
+Compare your own saved log of exit observations with what a provider
+promised: how long a sticky session keeps its exit and how often exits
+repeat. The command reads two local files, makes no connections, sends no
+checks to a proxy and never rotates or selects addresses. Unknown intervals
+are never counted as confirmed.
+
+## Run
+
+```sh
+python -m proxy_workbench.exit_audit --log exit-log.json --terms exit-terms.json \
+  --since 1700000000 --until 1700086400 --output exit-audit.json --share exit-share.json
+```
+
+`--since` and `--until` select the period in Unix seconds UTC, both
+inclusive. By default the period starts at the earliest observation or
+declared session and ends now. Omit `--output` to print the report to
+standard output. `--share` writes an additional aggregate for the provider.
+As with [the purchase audit](provider-audit.md), each output must be a new
+local file; URLs, network shares, symbolic links, duplicate JSON fields,
+logs over 32 MiB and more than 200,000 observations are refused. Invalid
+input returns code 2 with `{"error": "<code>"}` on standard error.
+
+## Log
+
+```json
+{
+  "schema": "exit-log/1",
+  "observations": [
+    {"at": 1700000000, "session": "s1", "ip": "203.0.113.10", "country": "DE"},
+    {"at": 1700000020, "session": "s1", "ip": "2001:db8::10"},
+    {"at": 1700000040, "session": "s1"},
+    {"at": 1700000060, "ip": "198.51.100.7"}
+  ]
+}
+```
+
+- `at` is an integer Unix second, not in the future.
+- `session` is your label of a sticky session. Without it the observation is
+  a rotating sample.
+- Give either `ip` or an opaque `exit_id` (with optional `family` `ipv4` or
+  `ipv6`), for example `{"at": 1700000060, "exit_id": "e-17", "family":
+  "ipv4"}`. One log must use one kind. An IPv4-mapped IPv6 address equals its
+  IPv4 address; an IPv6 zone is ignored.
+- An observation without `ip` and `exit_id` is a recorded check that produced
+  no exit. It is an unknown point.
+- `country` is an optional ISO 3166 alpha-2 code as recorded by you.
+
+Addresses, exit IDs and session labels stay in memory and nothing is logged.
+Reports and errors contain counts, times and one-based session positions only: declared
+sessions in the order of the terms, then others in order of first
+observation.
+
+## Terms
+
+```json
+{
+  "schema": "exit-terms/1",
+  "max_gap_seconds": 30,
+  "sticky_seconds": 600,
+  "pool_size": 1000000,
+  "country": "DE",
+  "sessions": [{"session": "s1", "start": 1700000000, "sticky_seconds": 600}]
+}
+```
+
+`max_gap_seconds` is required: two observations further apart do not
+confirm that the exit was kept between them. `sticky_seconds` is the
+promised hold. A declared session uses its own `start`; any other session
+starts at its first observation in the period. Without any promise a session
+gets `no_claim`. `pool_size` and `country` are optional claims.
+
+## How a session is judged
+
+The promise window is `[start, start + sticky_seconds]`, cut to the period.
+Each address family is a separate stream, so alternating IPv4 and IPv6 is
+not a change. Switches are counted in `family_switches`.
+
+- Two consecutive observations of one family with the same exit confirm the
+  interval between them only if they are at most `max_gap_seconds` apart
+  and no unknown point lies between them.
+- A different exit is a certain change somewhere in `(from_at, to_at]`,
+  even across a gap. `after_seconds_min` and `after_seconds_max` bound it
+  from the session start.
+- `changed`: a change certainly before the promised end. A change seen
+  exactly at the end is not a breach. Observations after the end are
+  counted in `outside_window` and not judged.
+- `held`: every observed family is confirmed for the whole window, with
+  observations on both edges. A window cut by the period is never `held`.
+- `not_contradicted`: no change was seen, but part of the window is
+  unknown. `coverage` shows the confirmed share; the overall `coverage`
+  sums all sessions with a promise.
+- `no_observations`: no exit inside the window.
+
+## Repetition and pool
+
+An assignment is every sessionless observation and every new exit within a
+session stream, so a held sticky session does not inflate repeats. The
+report gives unique exits, repeated assignments, the share of the most
+frequent exit and how many exits were seen once, twice, 3–5, 6–10 or 11+
+times. With `pool_size` it adds the number of unique exits expected from the
+same number of uniform draws from the claimed pool. Real pools are not
+uniform, so this is a comparison point, not proof. `exceeds_claimed` marks
+more unique exits than the claimed pool.
+
+`countries` counts observations by recorded country, those without one,
+exits recorded in several countries and, with a claimed `country`,
+mismatches.
+
+## Sharing with the provider
+
+`exit-audit-share/1` repeats the period, terms, counts, coverage, verdict
+totals and repetition, and lists changed sessions with their start, promise
+and change bounds. It has no per-observation data. Without addresses the
+provider cannot match exits; the times allow a search in their own logs.
+Review it before sending; nothing is sent automatically. The result is a
+measurement of your own log, not a refund decision.

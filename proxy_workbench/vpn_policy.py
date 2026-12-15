@@ -14,13 +14,14 @@ import stat
 import sys
 import time
 
-from . import proxytool as engine, route_policy
+from . import proxytool as engine, route_policy, vpn_core
 from .vpn_exits import Exit, Source, Trust, VpnError
 
 
 MAX_CHECK_AGE = 180
 _MAX_ANSWERS = 32
 _ID = re.compile('[0-9a-f]{64}')
+_PROFILE = re.compile('[0-9a-f]{24}')
 _APP = re.compile('[a-z][a-z0-9_-]{0,62}')
 # In addition to Python's version-dependent global-address classification.
 _SPECIAL = tuple(map(ipaddress.ip_network, (
@@ -81,6 +82,7 @@ class ExitCheck:
     status: str
     checked_at: float
     expires_at: float
+    profile_id: str | None = field(default=None, kw_only=True)
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -90,6 +92,7 @@ class Resolution:
     addresses: tuple[str, ...]
     checked_at: float
     expires_at: float
+    check: ExitCheck | None = field(default=None, kw_only=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +102,7 @@ class Decision:
     rule: int | None = None
     exit_id: str | None = None
     addresses: tuple[str, ...] = field(default=(), repr=False)
+    expires_at: float | None = field(default=None, repr=False, kw_only=True)
 
     def __bool__(self):
         return self.action == 'allow'
@@ -107,9 +111,14 @@ class Decision:
         return dict(action=self.action, reason=self.reason, rule=self.rule, exit_id=self.exit_id)
 
 
-def _fresh(start, end, now):
-    return (all(type(v) in (float, int) and 0 < v < 10**12 and math.isfinite(v) for v in (start, end, now))
-            and start <= now < min(end, start + MAX_CHECK_AGE))
+def _expiry(evidence):
+    return min(evidence.expires_at, evidence.checked_at + MAX_CHECK_AGE)
+
+
+def _fresh(evidence, now):
+    return (all(type(v) in (float, int) and 0 < v < 10**12 and math.isfinite(v)
+                for v in (evidence.checked_at, evidence.expires_at, now))
+            and evidence.checked_at <= now < _expiry(evidence))
 
 
 @dataclass(frozen=True, slots=True, init=False, repr=False, eq=False)
@@ -119,6 +128,7 @@ class Policy:
     _app: str
     _ids: frozenset[str]
     _policy: route_policy.Policy
+    _rules: tuple
 
     def __init__(self, value):
         try:
@@ -145,6 +155,7 @@ class Policy:
         object.__setattr__(self, '_app', value['app'])
         object.__setattr__(self, '_ids', frozenset(ids))
         object.__setattr__(self, '_policy', policy)
+        object.__setattr__(self, '_rules', policy.rules)
         object.__setattr__(self, 'id', hashlib.sha256(b'pwb-vpn-policy-v1\0' + canonical).hexdigest())
 
     def summary(self):
@@ -157,7 +168,7 @@ class Policy:
             return 'exit_not_listed'
         return None
 
-    def _verified(self, app, exit, revision, check, now):
+    def _verified(self, app, exit, revision, check, now, profile_id):
         if type(exit) is not Exit or exit.source is not Source.OWNER_APPROVED or exit.trust is not Trust.OWN:
             return 'unapproved_exit'
         error = self._context(app, exit.id)
@@ -168,7 +179,15 @@ class Policy:
                 or type(revision) is not int or revision < 1 or type(check.revision) is not int
                 or check.revision != revision):
             return 'unverified_exit'
-        if not _fresh(check.checked_at, check.expires_at, now):
+        # The nested group-port policy has a mutable rules attribute. A check
+        # for the original document must never authorize a replacement.
+        if self._policy.rules is not self._rules:
+            return 'policy_changed'
+        if profile_id is not None or check.profile_id is not None:
+            if (type(profile_id) is not str or not _PROFILE.fullmatch(profile_id)
+                    or type(check.profile_id) is not str or check.profile_id != profile_id):
+                return 'profile_mismatch'
+        if not _fresh(check, now):
             return 'stale_check'
         # No independent resolution of a proxy hostname is available here.
         try:
@@ -179,7 +198,7 @@ class Policy:
             return 'unsupported_exit'
         return None
 
-    def _destination(self, target, resolution, now):
+    def _destination(self, target, resolution, now, check=None):
         if type(target) is not str or len(target) > 4096 or not target.isascii() or not target.isprintable():
             return Decision('block', 'invalid_target')
         try:
@@ -195,9 +214,12 @@ class Policy:
             if not _domain(host):
                 return Decision('block', 'unsafe_target', rule)
             if (type(resolution) is not Resolution or type(resolution.host) is not str or resolution.host != host
-                    or not _fresh(resolution.checked_at, resolution.expires_at, now)
+                    or not _fresh(resolution, now)
                     or type(resolution.addresses) is not tuple or not 1 <= len(resolution.addresses) <= _MAX_ANSWERS):
                 return Decision('block', 'resolution_required', rule)
+            if resolution.check is not None or (check is not None and check.profile_id is not None):
+                if check is None or resolution.check is not check or resolution.checked_at < check.checked_at:
+                    return Decision('block', 'resolution_mismatch', rule)
             answers = resolution.addresses
         else:
             if resolution is not None:
@@ -219,22 +241,26 @@ class Policy:
             pins.add(str(ip))
         return Decision('allow', 'matched', rule, addresses=tuple(sorted(pins)))
 
-    def decide(self, target, *, app, exit, revision, check=None, resolution=None, transport='tcp', now=None):
+    def decide(self, target, *, app, exit, revision, check=None, resolution=None, transport='tcp', now=None,
+               profile_id=None):
         """For a trusted caller. Pin one of the returned addresses for this connection only."""
         now = time.time() if now is None else now
         if type(transport) is not str or transport != 'tcp':
             return Decision('block', 'unsupported_transport')
-        error = self._verified(app, exit, revision, check, now)
+        error = self._verified(app, exit, revision, check, now, profile_id)
         if error:
             return Decision('block', error)
-        decision = self._destination(target, resolution, now)
+        decision = self._destination(target, resolution, now, check)
         if decision.action == 'block':
             return decision
         if exit.entry.endpoint.host in decision.addresses:
             return Decision('block', 'exit_loop', decision.rule)
         if exit.ipv6 is not True and any(':' in pin for pin in decision.addresses):
             return Decision('block', 'ipv6_unconfirmed', decision.rule)
-        return Decision('allow', 'matched', decision.rule, exit.id, decision.addresses)
+        expires_at = _expiry(check)
+        if resolution is not None:
+            expires_at = min(expires_at, _expiry(resolution))
+        return Decision('allow', 'matched', decision.rule, exit.id, decision.addresses, expires_at=expires_at)
 
     def preview(self, target, *, app, exit_id, resolution=None, now=None):
         """An ID and synthetic answers can explain a match but cannot authorize a request."""
@@ -244,14 +270,14 @@ class Policy:
         result = self._destination(target, resolution, time.time() if now is None else now)
         return result if result.action == 'block' else Decision('block', 'verification_required', result.rule)
 
-    def mihomo_rules(self, *, app, exit, revision, check=None, now=None):
+    def mihomo_rules(self, *, app, exit, revision, check=None, now=None, profile_id=None):
         """Offline fixture only. IPv4 literals on both sides, no remote rule sets or groups."""
-        error = self._verified(app, exit, revision, check, time.time() if now is None else now)
+        error = self._verified(app, exit, revision, check, time.time() if now is None else now, profile_id)
         if error:
             raise VpnError(error)
         server = ipaddress.IPv4Address(exit.entry.endpoint.host)
         lines = ['NETWORK,UDP,REJECT']
-        for pattern, action in self._policy.rules:
+        for pattern, action in self._rules:
             net = _network(pattern)
             if isinstance(net, str) or net.version != 4:
                 raise VpnError('unsupported_rules')
@@ -260,6 +286,65 @@ class Policy:
             destination = 'exit-' + exit.id if action == 'allow' else 'REJECT'
             lines.append(f'IP-CIDR,{net},{destination},no-resolve')
         return (*lines, 'MATCH,REJECT')
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class LabConfig:
+    """Private, expiring bytes for an isolated configuration test only."""
+    _config: vpn_core.PrivateConfig
+    _created: float
+    _started: float
+    expires_at: float
+
+    def _ensure_current(self):
+        elapsed = time.monotonic() - self._started
+        if not (self._created <= time.time() < self.expires_at and 0 <= elapsed < self.expires_at - self._created):
+            raise VpnError('stale_check')
+
+    def to_bytes(self):
+        """Contains plaintext credentials. Never serve, persist or log these bytes."""
+        self._ensure_current()
+        return self._config.to_bytes()
+
+
+def render_lab_config(policy: Policy, bindings: vpn_core.Bindings, *, app, exit, revision,
+                      check: ExitCheck, profile_id: str) -> LabConfig:
+    """Compile exactly one checked exit. No file paths, supplied rules, clock or user config."""
+    if type(policy) is not Policy:
+        raise VpnError('invalid_policy')
+    if type(bindings) is not vpn_core.Bindings:
+        raise VpnError('invalid_ports')
+    if type(profile_id) is not str or not _PROFILE.fullmatch(profile_id):
+        raise VpnError('profile_mismatch')
+    started = time.monotonic()
+    created = time.time()
+    rules = policy.mihomo_rules(app=app, exit=exit, revision=revision, check=check,
+                                profile_id=profile_id, now=created)
+    # Take only the reviewed fields from a freshly rendered singleton. In
+    # particular never forward the controller, selectors or default MATCH.
+    base = vpn_core.render_config([exit], bindings)
+    try:
+        data = json.loads(base.to_bytes(), object_pairs_hook=route_policy.unique_fields)
+        proxy, = data['proxies']
+        if (data['proxies'] != vpn_core._proxies([exit]) or proxy['name'] != 'exit-' + exit.id
+                or proxy['type'] not in ('http', 'socks5') or proxy.get('udp', False) is not False
+                or proxy.get('skip-cert-verify', False) is not False or 'dialer-proxy' in proxy
+                or data['mode'] != 'rule' or data['allow-lan'] is not False or data['bind-address'] != '127.0.0.1'
+                or data['mixed-port'] != bindings.mixed_port or data['ipv6'] is not False
+                or data['authentication'] != ['workbench:' + bindings.password]
+                or data['tun'] != {'enable': False} or data['dns'] != {'enable': False}
+                or data['geo-auto-update'] is not False or data['log-level'] != 'silent'
+                or data['profile'] != {'store-selected': False}):
+            raise ValueError
+        safe_fields = ('mode', 'allow-lan', 'bind-address', 'mixed-port', 'authentication', 'log-level',
+                       'ipv6', 'tun', 'dns', 'geo-auto-update', 'profile', 'proxies')
+        document = {key: data[key] for key in safe_fields}
+        document['rules'] = rules
+        config = LabConfig(vpn_core._encode(document), created, started, _expiry(check))
+    except (ValueError, KeyError, TypeError):
+        raise VpnError('incompatible_config') from None
+    config._ensure_current()
+    return config
 
 
 def _read(path):
