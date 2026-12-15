@@ -1,6 +1,6 @@
 # Export a standalone check report
 
-Create an offline HTML report, an aggregate CSV and, on request, a SQLite dataset from the same saved observations. This command runs no checks, opens no vault, resolves no hosts and publishes nothing.
+Create an offline HTML report and an aggregate CSV from saved observations. Optional outputs include a SQLite dataset of released groups and a private CSV of individual measurements. This command runs no checks, opens no vault, resolves no hosts and publishes nothing.
 
 ## Run the export
 
@@ -17,7 +17,7 @@ python -m proxy_workbench.research_report \
 
 The example scans all retained history from after the Unix epoch through the end of December 2025. The cutoff is exclusive at midnight UTC. Supply the first day of a month no later than today to keep exports on whole-month boundaries. Use a current-schema database and local paths without symbolic links. The output directory must be new and its parent must exist.
 
-A successful command exits with 0 and prints the number of released groups. It creates three files, or four with `--sqlite`.
+A successful command exits with 0 and prints the number of released groups. It creates three files plus one for each optional dataset.
 
 | File | Contents |
 | --- | --- |
@@ -25,10 +25,38 @@ A successful command exits with 0 and prints the number of released groups. It c
 | `observations.csv` | One row per released UTC start month and proxy protocol. Columns are `month_utc,protocol,checks,passed,failed`. |
 | `methodology.md` | The selection rules, version, cutoff, limitations and command to repeat the analysis. |
 | `dataset.sqlite` | Only with `--sqlite`. Released rows and latency histograms of passed checks for SQL tools. |
+| `measurements.csv` | Only with `--measurements`. Each qualifying check, including repeats and rare groups. Keep this file private. |
 
 A header-only CSV means no groups met the rules. An unavailable rate is never displayed as zero. Exit status 2 means the export failed. All files are built and checked before the output directory is created. If writing fails, the command removes the files it created and the directory. Correct the problem and run it again.
 
-`--sqlite` only adds `dataset.sqlite`. The other three files are identical with and without it.
+The options work independently or together. They update the reproduction command and selection notes in `methodology.md`. The HTML report and aggregate CSV remain identical.
+
+## Export individual measurements for private analysis
+
+```sh
+python -m proxy_workbench research-report \
+  --db ./proxies.sqlite3 \
+  --before 2026-01-01 \
+  --output ./research-private \
+  --measurements
+```
+
+**Keep `measurements.csv` separate from any report you share.** It contains the full eligible history before small-group suppression. The rows can reconstruct counts withheld from the aggregate reports. Timing patterns, rare outcomes or auxiliary data can make a check recognizable. A zero count of released groups can coexist with a nonempty measurement file.
+
+The `measurements/1` CSV has six columns.
+
+| Column | Meaning |
+| --- | --- |
+| `sequence` | Consecutive numbers from 1, in SQLite storage order after filtering. There are no gaps for excluded records. The order can differ from check time or change when the database is rebuilt. |
+| `month_utc` | UTC month when the check started, in YYYY-MM format. |
+| `protocol` | `http`, `https`, `socks4` or `socks5`. SOCKS5h joins SOCKS5. |
+| `result` | `passed` or `failed` from the saved verdict. |
+| `latency_ms` | Saved latency from 0 to 86,400,000 ms, rounded to the nearest millisecond with ties to even. A failed check may still have a saved measurement. |
+| `requests` | Saved integer request count from 0 to 1,000,000. Zero is distinct from an empty field. |
+
+The last two fields are blank for missing, invalid or out-of-range values. The reader does not interpret strings as numbers or estimate missing values from samples. The CSV omits addresses, hostnames, site names, account, job and profile IDs, per-host hashes, paths, location data, headers, errors and free text. You cannot use its sequence numbers to join repeated checks by host.
+
+The reader writes only those six fields to a temporary file during the scan. It rechecks the input snapshot and the number of measurement rows before creating the output directory. Reserve space for both the temporary CSV and its final copy. Repeating the export with the same database file, cutoff and software versions gives byte-identical output. This reproduces the saved analysis. A fresh network run can produce different observations.
 
 ## Add the SQLite dataset
 
@@ -66,7 +94,7 @@ Each check contributes once, including repeat measurements of the same host. SOC
 
 For each month and protocol, **every nonempty outcome must span at least ten distinct IPs**. More ports, logins or checks on one IP cannot meet this threshold. IPv4-mapped IPv6 counts with its IPv4 equivalent. If either outcome falls short, the entire row is withheld, including its denominator. No hidden-group totals or counts of exclusions are exported. Missing rows can reflect filtering, suppression or retention. Suppression can bias the observed pass rate.
 
-Only month, protocol, latency bucket and counts leave the data reader. Raw latency values are never stored. Addresses, domains, labels, credentials, exact times, samples, hashes and per-host identifiers are absent. Review before sharing. A small or homogeneous population may be recognizable from other information or from differences between releases. This is aggregate suppression and provides no formal differential privacy guarantee.
+The aggregate files contain only month, protocol, latency buckets, counts and derived statistics. Addresses, domains, labels, credentials, exact times, samples, hashes and per-host identifiers are absent. Review before sharing. A small or homogeneous population may be recognizable from other information or from differences between releases. Aggregate suppression provides no formal differential privacy guarantee.
 
 ## Compare months
 
@@ -82,6 +110,6 @@ Repeated checks of the same hosts are correlated, so the report gives no confide
 
 ## Reproduce the result
 
-Keep the input backup private. Use the same backup, UTC cutoff, Workbench release and Python version with a new output directory. Output order is month then protocol. Files contain no generation timestamp, random identifiers or paths. `dataset.sqlite` is byte-identical between runs with the same SQLite library. The command reads a closed SQLite snapshot in read-only immutable mode, checks its metadata again before writing and runs no migrations.
+Keep the input backup private. Use the same backup, UTC cutoff, Workbench release and Python version with a new output directory. Aggregate rows are ordered by month then protocol. Files contain no generation timestamp, random identifiers or paths. `dataset.sqlite` is byte-identical between runs with the same SQLite library. The command reads a closed SQLite snapshot in read-only immutable mode, checks its metadata again before writing and runs no migrations.
 
 The reader streams observations, retaining up to ten host identities per outcome and per latency bucket of each group in memory. Memory grows with the number of months and protocols, not with the number of checks. It skips verdicts larger than 512 KiB and bounds SQLite values at 2 MiB. A database error fails the export. Runtime depends on retained history size.
