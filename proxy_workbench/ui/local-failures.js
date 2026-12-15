@@ -33,6 +33,7 @@
     if (data.status != null) verdict.push('HTTP ' + data.status);
     if (data.proxy_status != null) verdict.push(explainLabel('owner.proxy') + ' HTTP ' + data.proxy_status);
     if (data.total_ms != null) verdict.push(ms(data.total_ms));
+    if (data.integrity) verdict.push(explainLabel('integrity.' + data.integrity));
     const steps = data.stages.map(step => {
       const fields = [explainLabel('stage.' + step.stage), explainLabel('state.' + step.status)];
       if (step.duration_ms != null) fields.push(explainLabel('duration') + ' ' + ms(step.duration_ms));

@@ -68,6 +68,30 @@ class FailureBrowser(unittest.TestCase):
         expect(dialog).to_be_empty()
         self.assertEqual(len(self.calls), 3)
 
+    def test_saved_attempt_length_difference_and_history_in_the_browser(self):
+        from playwright.sync_api import expect
+        size = len(services.ARTICLE)
+        self.config['targets'][0].update(min_body_bytes=size, max_body_bytes=size)
+        self.conn.execute('UPDATE profiles SET config=? WHERE id=?', (json.dumps(self.config), services.PROFILE))
+        self.run_job(services.ARTICLE + b'private-text', services.ARTICLE)
+        page = chrome(self, 'results')
+        page.locator('#open-local-failures').click()
+        dialog = page.locator('#local-failures-dialog')
+        dialog.locator('[aria-controls="local-attempt-detail"]').click()
+        detail = dialog.locator('#local-attempt-detail')
+        expect(detail).to_contain_text('The response is longer than expected.')
+        expect(dialog).not_to_contain_text('private-text')
+        page.keyboard.press('Escape')
+        page.locator('#results-view-tabs [data-view="all"]').click()
+        page.locator('#result-rows [data-details]').first.click()
+        card = page.locator('#details-dialog')
+        expect(card).to_contain_text('First confirmed check')
+        expect(card).to_contain_text('Mean latency over 24 hours')
+        expect(card).to_contain_text('Mean latency over 7 days')
+        expect(card).to_contain_text('Consecutive confirmed proxy failures')
+        expect(card).not_to_contain_text('workspace.stability')
+        self.assertEqual(len(self.calls), 2)
+
     def test_offline_address_type_filter_column_and_clear(self):
         from playwright.sync_api import expect
         self.run_job(services.ARTICLE, services.ARTICLE, services.ARTICLE)

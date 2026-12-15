@@ -13,6 +13,9 @@ The format follows Keep a Changelog and semantic versioning.
 - Reuse the parsed publication pointer between unchanged API reads and invalidate it on replacement.
 - Check keyboard navigation and both themes in Chrome CI. Test successful and rejected SOCKS5 authentication in the isolated Linux lab.
 
+- Show first confirmed check, consecutive failures and measured daily and weekly latency in the history card. Distinguish evidence about response length from a verified digest.
+- Recompute and verify an existing research dataset with `research-report --verify`. Compute group working counts from verified local snapshots with `group-metrics --working-from-publication`.
+
 ### Gateway and check diagnostics
 
 - Inspect active connections on a local gateway or group port. Close a single relay and see which running groups have no usable addresses.

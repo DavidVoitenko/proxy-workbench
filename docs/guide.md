@@ -50,6 +50,8 @@ In **Results → Columns**, enable **Proxy address network**. The matching filte
 
 In **Local check failures**, select a saved job and an attempt, then choose **Explain**. The [stage list](check-explanation.md) distinguishes elapsed time from the duration of a step. An interrupted attempt can lack a final response. Opening the report makes no new test requests. For data analysis, [export the check history](research-report.md) and keep individual measurement rows private.
 
+[Result details](result-stability.md) show how many timed successes contributed to each daily and weekly mean. A missing failure streak means its length could not be established. For a [reference check](integrity.md), equal length alone cannot establish equal content.
+
 ## Explore saved results
 
 These features are included in [version 3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0).

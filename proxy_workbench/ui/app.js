@@ -2409,6 +2409,17 @@ const messages = {
     'workspace.attempt.kind.tls': 'TLS error',
     'workspace.attempt.kind.timeout': 'Timed out',
     'workspace.attempt.kind.other': 'Other error',
+    'workspace.stability.first': 'First confirmed check',
+    'workspace.stability.averageDay': 'Mean latency over 24 hours',
+    'workspace.stability.averageWeek': 'Mean latency over 7 days',
+    'workspace.stability.streak': 'Consecutive confirmed proxy failures',
+    'workspace.stability.measured': '{time} across {count} successful checks',
+    'workspace.attempt.integrity.matched': 'The response matches the SHA-256 reference.',
+    'workspace.attempt.integrity.length_matched': 'The length matches. The contents were not verified.',
+    'workspace.attempt.integrity.hash_mismatch': 'The SHA-256 digest differs from the reference.',
+    'workspace.attempt.integrity.longer': 'The response is longer than expected.',
+    'workspace.attempt.integrity.shorter': 'The response is shorter than expected.',
+    'workspace.attempt.integrity.unverified': 'Insufficient evidence to verify the response.',
     'workspace.traffic.refresh': "Refresh",
     'workspace.traffic.gatewayTraffic': "Gateway traffic",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Could not load gateway statistics.",
@@ -5325,6 +5336,17 @@ const messages = {
     'workspace.attempt.kind.tls': 'Ошибка TLS',
     'workspace.attempt.kind.timeout': 'Время ожидания истекло',
     'workspace.attempt.kind.other': 'Другая ошибка',
+    'workspace.stability.first': 'Первая подтверждённая проверка',
+    'workspace.stability.averageDay': 'Средняя задержка за сутки',
+    'workspace.stability.averageWeek': 'Средняя задержка за неделю',
+    'workspace.stability.streak': 'Подтверждённые отказы прокси подряд',
+    'workspace.stability.measured': '{time} по успешным проверкам ({count})',
+    'workspace.attempt.integrity.matched': 'Ответ совпал с эталоном по SHA-256.',
+    'workspace.attempt.integrity.length_matched': 'Длина совпала. Содержимое не проверено.',
+    'workspace.attempt.integrity.hash_mismatch': 'Хеш SHA-256 отличается от эталона.',
+    'workspace.attempt.integrity.longer': 'Ответ длиннее ожидаемого.',
+    'workspace.attempt.integrity.shorter': 'Ответ короче ожидаемого.',
+    'workspace.attempt.integrity.unverified': 'Недостаточно данных для сверки ответа.',
     'workspace.traffic.refresh': "Обновить",
     'workspace.traffic.gatewayTraffic': "Трафик шлюза",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Не удалось получить статистику шлюза.",
@@ -11290,6 +11312,8 @@ function renderCheckHistory(row) {
   const stability = row.stability;
   const measured = (passed, checks) => Number.isSafeInteger(checks) && checks > 0 &&
     Number.isSafeInteger(passed) && passed >= 0 && passed <= checks ? fmt(passed) + ' / ' + fmt(checks) : '—';
+  const average = (value, count) => Number.isFinite(value) && value >= 0 && Number.isSafeInteger(count) && count > 0
+    ? t('workspace.stability.measured', {time:t('unit.ms', {value:fmt(value)}), count:fmt(count)}) : '—';
   const score = stability?.score;
   const confirmed = Number.isInteger(score) && score >= 0 && score <= 100;
   const summary = row.stability === undefined ? '' : `
@@ -11297,7 +11321,12 @@ function renderCheckHistory(row) {
     ${confirmed ? `<div class="reputation-card-grid">
       ${stat('workspace.stability.day', measured(stability.passed_24h, stability.checks_24h))}
       ${stat('workspace.stability.week', measured(stability.passed_7d, stability.checks_7d))}
+      ${stat('workspace.stability.averageDay', average(stability.avg_latency_ms_24h, stability.latency_samples_24h))}
+      ${stat('workspace.stability.averageWeek', average(stability.avg_latency_ms_7d, stability.latency_samples_7d))}
+      ${stat('workspace.stability.first', time(stability.first_seen))}
       ${stat('workspace.stability.last', time(stability.last_ok))}
+      ${stat('workspace.stability.streak', Number.isSafeInteger(stability.failure_streak) && stability.failure_streak >= 0
+        ? fmt(stability.failure_streak) : '—')}
       ${stat('workspace.stability.score', fmt(score) + ' (' + measured(stability.recent_passed, stability.recent_checks) + ')')}
     </div>` : ''}
     <p class="hint">${esc(t(confirmed ? 'workspace.stability.hint' : 'workspace.stability.empty'))}</p>
