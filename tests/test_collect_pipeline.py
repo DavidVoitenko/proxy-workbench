@@ -24,6 +24,20 @@ def line_record(url, source_id, config):
 
 
 class NormalizeFastPathTests(unittest.TestCase):
+    def test_local_hostname_forms_keep_the_general_parsers_decisions(self):
+        long_label = 'a' * 63
+        hosts = ['edge.invalid', 'EDGE.invalid.', 'a', 'x-y', 'a--b.local', 'localhost', '1.example',
+                 '1.2.3', '192.0.2.1', '192.0.2.1.', 'a..b', '.bad', 'bad-.x', 'bad_name', '-x.x',
+                 'пример.invalid', '[2001:db8::1]', 'a/x', 'user:pass@edge.invalid', 'e\x00vil',
+                 long_label, long_label + 'a', '.'.join([long_label] * 4)]
+        for host in hosts:
+            for scheme in ('', 'http://', 'SOCKS5H://', 'https://', 'socks4://', 'ftp://'):
+                for suffix in (':00080/', ':65535', ':0', ':65536', ':80#note', ':80/?x'):
+                    value = scheme + host + suffix
+                    for public in (False, True):
+                        self.assertEqual(p._normalize_proxy(value, public_only=public),
+                                         p._normalize_proxy_general(value, public_only=public), value)
+
     def test_fast_path_matches_the_general_parser(self):
         rng = random.Random(7)
         octets = ['0', '1', '9', '10', '01', '99', '100', '127', '169', '172', '192', '224', '254', '255', '256', '999']

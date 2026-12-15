@@ -84,6 +84,8 @@ MAX_SOURCE_PAGES = 5_000
 COLLECT_WRITE_BATCH = 10_000
 #: Local rows retained while resolving an item limit. Independent of commits.
 LOCAL_ITEM_WINDOW = 256
+# Only successful, short, credential-free parses live in this per-import cache.
+LOCAL_PARSE_CACHE = 4096
 SOURCE_REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 SOURCE_METADATA_HOSTS = frozenset({
     'metadata', 'metadata.google.internal', 'metadata.goog', 'metadata.azure.internal',
@@ -441,6 +443,10 @@ _OCTET = r'(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])'
 #: nothing the general parser below would refuse.
 _FAST_IPV4_PROXY = re.compile(
     r'(?:(http|https|socks4|socks5|socks5h)://)?(' + _OCTET + r'(?:\.' + _OCTET + r'){3}):([0-9]{1,5})/?')
+_HOST_LABEL = r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
+_FAST_LOCAL_HOST = re.compile(
+    r'(?:(http|https|socks4|socks5|socks5h)://)?(' + _HOST_LABEL + r'(?:\.' + _HOST_LABEL + r')*\.?):([0-9]{1,5})/?',
+    re.ASCII | re.IGNORECASE)
 
 
 def _normalize_proxy(value, *, public_only):
@@ -449,7 +455,8 @@ def _normalize_proxy(value, *, public_only):
         return None
     # Fast path for the common ``scheme://a.b.c.d:port`` line; it returns what
     # the general parser returns for the same input (see the tests).
-    match = _FAST_IPV4_PROXY.fullmatch(value.strip())
+    raw = value.strip()
+    match = _FAST_IPV4_PROXY.fullmatch(raw)
     if match is not None:
         scheme, host, port = match.groups()
         port = int(port)
@@ -458,6 +465,16 @@ def _normalize_proxy(value, *, public_only):
         if public_only and not ipaddress.IPv4Address(host).is_global:
             return None
         return f'{scheme or "http"}://{host}:{port}'
+    if not public_only and len(raw) <= 270:
+        # A local list can contain hostnames. Avoid URL parsing and a failed
+        # IP conversion for every DNS name. No resolution happens here.
+        match = _FAST_LOCAL_HOST.fullmatch(raw)
+        if match is not None:
+            scheme, host, port = match.groups()
+            port = int(port)
+            if not 1 <= port <= 65535 or len(host) > 253:
+                return None
+            return f'{(scheme or "http").lower()}://{host.rstrip(".").lower()}:{port}'
     return _normalize_proxy_general(value, public_only=public_only)
 
 
@@ -515,6 +532,26 @@ def normalize_custom(value):
     same syntax and credential checks.
     """
     return _normalize_proxy(value, public_only=False)
+
+
+def _local_normalizer(allow_private):
+    """Reuse successful parses within one input set. Always reapply the denylist
+    and account for each row, even across files and database commits.
+    """
+    parse = normalize_custom if allow_private else normalize
+    recent = {}
+
+    def cached(value):
+        proxy = recent.get(value)
+        if proxy is None:
+            proxy = parse(value)
+            if proxy and len(value) <= 320:
+                if len(recent) >= LOCAL_PARSE_CACHE:
+                    recent.clear()
+                recent[value] = proxy
+        return proxy
+
+    return cached
 
 
 def normalize_custom_list(value):
@@ -1054,7 +1091,19 @@ DETECT_PROTOCOLS = ('http', 'socks4', 'socks5')
 #: "ip:port:Country Name"; the country is any word of letters, "Türkiye" included.
 HTTP_FIELDS_LINE = re.compile(r"(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5}):[^\W\d_](?:[^\W\d_]|[ .'-])*")
 #: A comment after an address, separated from it by whitespace.
-INLINE_COMMENT = re.compile(r'\s+#')
+INLINE_COMMENT = re.compile(r'\s#')
+
+
+def _local_address(line):
+    """A hash starts a note only at the start of a line or after whitespace."""
+    value = line.strip()
+    if '#' not in value:
+        return value
+    if value.startswith('#'):
+        return ''
+    return INLINE_COMMENT.split(value, 1)[0].rstrip()
+
+
 # ip:port inside free text: "1.2.3.4:8080", "1.2.3.4 8080", CSV and HTML table cells.
 LOOSE_ADDRESS = re.compile(r'(?<![\d.])(?:(https?|socks[45]h?)://)?(\d{1,3}(?:\.\d{1,3}){3})'
                            r'(?::|\s*(?:</t[dh]>\s*<t[dh][^>]*>|[\s,;|])\s*)(\d{2,5})(?!\d)', re.I)
@@ -2001,6 +2050,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                              candidates=db.execute("SELECT count(*) FROM candidates").fetchone()[0]))
 
     local = {}
+    parse_local = _local_normalizer(allow_private_endpoints)
     window = []
     local_active = False
 
@@ -2132,7 +2182,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         raw = value if '://' in value else protocol+'://'+value
         # A remote source never gets to name a hostname or a private address,
         # whatever the flag says: only a list the user handed over locally does.
-        proxy = normalize(raw) if public_only else normalize_custom(raw)
+        if source == 'local' and seen is None:
+            proxy = parse_local(raw)
+        else:
+            proxy = normalize(raw) if public_only else normalize_custom(raw)
         if not proxy:
             return 'invalid'
         if denylist.match(proxy):
@@ -2269,13 +2322,25 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
 
     publish()
     for input_index, path in enumerate(inputs, 1):
+        if input_index > 1:
+            await asyncio.sleep(0)
         count = invalid = blocked = 0
         input_error = None
         try:
             # Validate UTF-8 per line. A broken byte beyond a budget boundary
             # must not fail the accepted prefix when the text reader buffers ahead.
             with Path(path).open(encoding='utf-8', errors='surrogateescape', newline='') as handle:
-                for position, line in enumerate(handle):
+                # Bound allocation before reading a possibly unterminated line.
+                # The extra character distinguishes a full line from a longer one.
+                def read_line():
+                    limit = line_limit if max_bytes is None else min(line_limit, max_bytes - collection_budget['bytes'])
+                    return handle.readline(limit + 1)
+
+                for position, line in enumerate(iter(read_line, '')):
+                    if position and position % 1024 == 0:
+                        # Let stop-file and job cancellation run between chunks,
+                        # even when every input is a duplicate or a comment.
+                        await asyncio.sleep(0)
                     if window and position % LOCAL_ITEM_WINDOW == 0:
                         flush_local()
                     raw = None if line.isascii() else line.encode('utf-8', errors='surrogateescape')
@@ -2290,12 +2355,19 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             if window:
                                 flush_local()
                             raise
-                    if not line.strip() or line.lstrip().startswith('#'):
-                        continue
-                    if size > line_limit or count >= max_source_candidates:
+                    if size > line_limit:
                         if window:
                             flush_local()
-                        raise SourceFetchError('SOURCE_LINE_TOO_LARGE' if size > line_limit else 'SOURCE_CANDIDATE_LIMIT')
+                        raise SourceFetchError('SOURCE_LINE_TOO_LARGE')
+                    if not position:
+                        line = line.removeprefix('\ufeff')
+                    line = _local_address(line)
+                    if not line:
+                        continue
+                    if count >= max_source_candidates:
+                        if window:
+                            flush_local()
+                        raise SourceFetchError('SOURCE_CANDIDATE_LIMIT')
                     count += 1
                     outcome = (add_detected(line, source='local', public_only=not allow_private_endpoints)
                                if detect_protocols else add(line, source='local',
@@ -2488,7 +2560,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     return
                 if '#' in line:
                     # "1.2.3.4:8080 # HTTP [ID]": a trailing comment is a note.
-                    line = INLINE_COMMENT.split(line, 1)[0]
+                    line = INLINE_COMMENT.split(line, 1)[0].rstrip()
                 consume_candidate()
                 count += 1
                 recognized += 1
@@ -7711,17 +7783,17 @@ def _direct_inputs(args):
     for filename in args.input:
         size = count = 0
         with Path(filename).open('rb') as stream:
-            while raw := stream.readline(args.source_max_line_bytes + 1):
+            while raw := stream.readline(min(args.source_max_line_bytes, args.source_max_bytes - size) + 1):
                 size += len(raw)
                 if size > args.source_max_bytes or len(raw) > args.source_max_line_bytes:
                     raise ValueError('input size')
-                value = raw.decode('utf-8-sig' if size == len(raw) else 'utf-8').strip()
-                if not value or value.startswith('#'):
+                value = _local_address(raw.decode('utf-8-sig' if size == len(raw) else 'utf-8'))
+                if not value:
                     continue
                 count += 1
                 if count > args.source_max_candidates:
                     raise ValueError('input count')
-                yield INLINE_COMMENT.split(value, 1)[0].strip()
+                yield value
 
 
 def _direct_result(proxy, row, args):
@@ -7820,7 +7892,7 @@ def test_proxies(args):
 
     addresses = {}
     bad = duplicates = 0
-    normalizer = normalize_custom if args.allow_private_endpoints else normalize
+    normalizer = _local_normalizer(args.allow_private_endpoints)
     try:
         for value in _direct_inputs(args):
             proxy = normalizer(value)

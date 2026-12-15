@@ -1,4 +1,5 @@
 """Local collection accounting and membership provenance on synthetic files only."""
+import asyncio
 from itertools import count
 from pathlib import Path
 import socket
@@ -51,6 +52,60 @@ class LocalBatchTests(unittest.IsolatedAsyncioTestCase):
     def snapshot(self):
         tables = ('endpoints', 'candidates', 'membership', 'candidate_seen', 'membership_source', 'candidate_meta')
         return [sorted(tuple(row) for row in self.conn.execute(f'SELECT * FROM {name}')) for name in tables]
+
+    async def test_repeated_values_reuse_only_valid_parses_and_keep_row_accounting(self):
+        body = f'{A} # first\n{B}\n{C}\n{BLOCKED}\ninvalid\n' * 200
+        with patch.object(p, 'normalize_custom', wraps=p.normalize_custom) as parse:
+            data = await self.collect(body, body)
+        # Rejected strings are never retained in the local parse cache.
+        self.assertEqual(parse.call_count, 4 + 400)
+        self.assertEqual(data['sources'], [report(i, 1000, invalid=200, blocked=200) for i in (1, 2)])
+        self.assertEqual(self.members(), sorted([A, B, C]))
+        self.assertEqual((data['budget']['bytes'], data['budget']['items']), (len(body.encode()) * 2, 3))
+        denied = await self.collect(A, private=False)
+        self.assertEqual(denied['sources'], [report(1, 1, invalid=1)])
+
+    async def test_large_local_input_yields_and_cancellation_rolls_back_the_open_batch(self):
+        await self.collect(B)
+        path = self.home / 'stop.txt'
+        path.write_text((A + '\n') * 9000, encoding='utf-8')
+        before = self.snapshot()
+        self.conn.execute('BEGIN')
+        self.conn.execute("UPDATE collections SET name='Outside local savepoint' WHERE id=?", (self.group,))
+        task = asyncio.create_task(p.collect(self.conn, [], [path], collection_id=self.group, quiet=True,
+                                             max_items=1, allow_private_endpoints=True))
+        await asyncio.sleep(0)
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        self.assertTrue(self.conn.in_transaction)
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(db.get_collection(self.conn, self.group)['name'], 'Outside local savepoint')
+        self.conn.rollback()
+
+    async def test_unterminated_line_reads_are_bounded_before_decoding(self):
+        path = self.home / 'huge.txt'
+        prefix = (A + '\r\n').encode()
+        path.write_bytes(prefix + b'x' * 2_000_000)
+        calls = []
+        with path.open(encoding='utf-8', newline='') as handle:
+            original = handle.readline
+
+            def read(size=-1):
+                self.assertTrue(0 < size <= 65)
+                calls.append(size)
+                return original(size)
+
+            with patch.object(Path, 'open', return_value=handle), patch.object(handle, 'readline', read):
+                data = await p.collect(self.conn, [], [path], collection_id=self.group, quiet=True,
+                                       allow_private_endpoints=True, max_bytes=64)
+        self.assertEqual(calls, [65, 65 - len(prefix)])
+        self.assertEqual(data['budget']['bytes'], 64)
+        self.assertEqual(data['sources'], [report(1, 1, error='SOURCE_BYTE_BUDGET')])
+        self.assertEqual(self.members(), [A])
+        with self.assertRaisesRegex(p.SourceFetchError, 'SOURCE_LINE_TOO_LARGE'):
+            await p.collect(self.conn, [], [path], quiet=True, max_source_line_bytes=64,
+                            allow_private_endpoints=True)
 
     async def test_normalized_duplicates_preserve_first_source_and_membership_on_repeat(self):
         fixture.mark_seen(self.conn, (A, 'previous'))
