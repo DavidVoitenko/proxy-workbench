@@ -154,8 +154,18 @@ workbench_api -N -G "$base/jobs/${job_id:?}/results" \
 `limit` accepts 1–1000 events (default 100). `wait_s` accepts 0–10 seconds
 (default 0). An empty window can mean work is still running. Check job
 progress and keep the last cursor. The `/events` stream has separate
-cursors. If a cursor has expired (HTTP 409), refresh job state and replay
-from the beginning, deduplicating by event ID.
+cursors. Keep a separate cursor for each job. After a pause, resume the
+same job and continue with the last result ID, even if its queue grew
+while collection was running. A retry creates a new job, so start that
+stream without a cursor. Cancellation leaves committed measurements
+available. Results exclude addresses removed from the collection.
+
+The server retains a bounded history shared by streams. Replaying a
+result refreshes its cursor without consuming another slot. A cursor
+from a different stream is rejected (HTTP 400). If a cursor has expired
+(HTTP 409), refresh job state and replay from the beginning, deduplicating
+by event ID. A missing job and a job outside the key's collection scope
+both return HTTP 404 for a correctly formed cursor belonging to that job.
 
 With `history=true`, passing observations can include
 `data.history.completed_intervals`. After three observed success-to-failure

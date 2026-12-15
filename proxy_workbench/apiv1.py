@@ -887,37 +887,36 @@ class IdempotencyStore:
 
 
 class EventHistory:
-    """Bounded history of emitted cursors, per stream.  A resume past it is refused."""
+    """Keep the most recently issued cursors across at most 64 streams."""
 
     def __init__(self, maximum):
         self.maximum = maximum
         self._streams = OrderedDict()
-        self._total = 0
+        self._recent = OrderedDict()
         self._lock = threading.Lock()
 
     def record(self, stream_id, seq):
         with self._lock:
-            stream = self._streams.get(stream_id)
-            if stream is None:
-                stream = deque()
-                self._streams[stream_id] = stream
-            stream.append(seq)
-            self._total += 1
-            while self._total > self.maximum and stream:
-                stream.popleft()
-                self._total -= 1
+            # The limit is shared. Evicting only from the current stream
+            # used to discard a new job's first cursor on a full history.
+            stream_id = self._streams.setdefault(stream_id, stream_id)
             self._streams.move_to_end(stream_id)
-            while len(self._streams) > 64:
-                _, dropped = self._streams.popitem(last=False)
-                self._total -= len(dropped)
+            if len(self._streams) > 64:
+                dropped, _ = self._streams.popitem(last=False)
+                for key in [key for key in self._recent if key[0] == dropped]:
+                    del self._recent[key]
+            cursor = (stream_id, seq)
+            self._recent[cursor] = None
+            self._recent.move_to_end(cursor)
+            if len(self._recent) > self.maximum:
+                self._recent.popitem(last=False)
 
     def known(self, stream_id, seq):
         """None when unknown, True when retained, False when the history evicted it."""
         with self._lock:
-            stream = self._streams.get(stream_id)
-            if stream is None:
+            if stream_id not in self._streams:
                 return None
-            return bool(stream) and seq in stream
+            return (stream_id, seq) in self._recent
 
 
 # --------------------------------------------------------------------------
@@ -2573,20 +2572,28 @@ class ApiV1:
         seq = 0
         cursor = query.get('cursor')
         if cursor:
-            cursor_stream, seq, _ = decode_cursor(cursor)
-            if cursor_stream != stream_id:
+            try:
+                cursor_stream, seq, _ = decode_cursor(cursor)
+            except OverflowError:
+                raise field_error('cursor', tr('нечитаемый курсор', 'unreadable cursor')) from None
+            if cursor_stream != stream_id or (cursor_stream.startswith('results:') and route.operation != 'jobs.results'):
                 raise field_error('cursor', tr('курсор другого потока', 'cursor of another stream'),
                                   action=tr('начните подписку заново', 'restart the subscription'))
             query['cursor_stream'] = cursor_stream
             query['cursor_seq'] = seq
-            if self.history.known(cursor_stream, seq) is False:
+
+        def verify_history():
+            if cursor and self.history.known(stream_id, seq) is False:
                 raise ApiError('E_CONFLICT_REVISION', status=409,
-                               details={'stream': cursor_stream, 'cursor_seq': seq,
+                               details={'stream': stream_id, 'cursor_seq': seq,
                                         'max_event_history': self.config.max_event_history},
                                action=tr('события вытеснены ограниченной историей: перечитайте '
                                          'состояние ресурса',
                                          'events were evicted by the bounded history: '
                                          're-read the resource state'))
+
+        if route.operation != 'jobs.results':
+            verify_history()
         call = Call(operation=route.operation, principal=principal, params=params,
                     query=query, path=request.path, method=request.method,
                     deadline_s=self.config.sse_reverify_s)
@@ -2596,6 +2603,11 @@ class ApiV1:
         key_slot = self.key_quota.acquire(principal)
         try:
             source = self.service.invoke(route.operation, call)
+            # jobs.results checks permissions and the job's collection
+            # before returning its lazy reader. Never disclose a hidden
+            # stream's history or start iterating a refused request.
+            if route.operation == 'jobs.results':
+                verify_history()
         except ApiError:
             self.key_quota.release(key_slot)
             raise
