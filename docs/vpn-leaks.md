@@ -1,14 +1,72 @@
 # Compare private VPN test results offline
 
-Use this tool with two measurements from one authorized test of your own configuration. Prepare the expected address lists independently of the observations. Keep the input private. The comparison reads standard input, makes no connections and changes no settings.
+Use this tool with two measurements from one authorized test of your own configuration. Prepare the expected address lists independently, before the test. Keep all three inputs private. The comparison makes no connections and changes no settings.
+
+## Separate snapshots and policy
+
+Supply three local regular files. Each option is required exactly once in this mode. The CLI ignores standard input.
+
+```sh
+proxy-workbench vpn-leaks --before before.json --after after.json --policy policy.json
+```
+
+In Python, call `proxy_workbench.vpn_leaks.evaluate_pair(before_bytes, after_bytes, policy_bytes, *, now=None)`. The first three arguments are the original UTF-8 bytes. The default clock is system time. For a reproducible test, supply `now` as Unix seconds.
+
+For example, the following three files describe a synthetic test. With `now=1800000000`, this pair returns `no_leak_observed` and `documentation_only`. After the policy expires, the same pair returns `incomplete`.
+
+**policy.json**
+
+```json
+{
+  "version": 1, "device_id": "lab-1", "run_id": "trial-7", "revision": 3,
+  "valid_from": 1799999880, "valid_until": 1800000600,
+  "expected": {
+    "ipv4": ["198.51.100.2"], "ipv6": "blocked",
+    "dns": ["203.0.113.8"], "webrtc": ["198.51.100.2"]
+  }
+}
+```
+
+**before.json**
+
+```json
+{
+  "version": 1, "device_id": "lab-1", "run_id": "trial-7", "revision": 3,
+  "phase": "before", "captured_at": 1799999940,
+  "channels": {
+    "ipv4": ["192.0.2.1"], "ipv6": ["2001:db8::1"],
+    "dns": ["192.0.2.53"], "webrtc": ["192.0.2.1"]
+  }
+}
+```
+
+**after.json**
+
+```json
+{
+  "version": 1, "device_id": "lab-1", "run_id": "trial-7", "revision": 3,
+  "phase": "after", "captured_at": 1799999990,
+  "channels": {
+    "ipv4": ["198.51.100.2"], "ipv6": "blocked",
+    "dns": ["203.0.113.8"], "webrtc": ["::ffff:198.51.100.2"]
+  }
+}
+```
+
+- Match the same `device_id`, unique `run_id` and positive integer configuration `revision` across all three files. IDs are case sensitive, start with an ASCII letter or digit and contain up to 64 ASCII letters, digits, underscores or hyphens. Use opaque IDs without personal data.
+- All timestamps in the files are positive integer Unix seconds. The policy window lasts at most 900 seconds. The comparison requires `valid_from <= before.captured_at < after.captured_at < valid_until`. Neither observation may be in the future.
+- Missing or extra top-level fields, misplaced phases, mismatched identities and invalid time bounds yield `invalid_input`. Only the policy can supply `expected`. A missing channel leaves the corresponding check incomplete under the rules below.
+- At or after `valid_until`, otherwise successful checks become `incomplete` with reason `stale_pair`. A leak observed during the window still yields `leak_signal` even if the policy has since expired or another measurement is missing.
+
+## Single document via standard input
+
+The original format below has no identity or time checks.
 
 ```sh
 python -m proxy_workbench.vpn_leaks < observations.json
 ```
 
-The Python entry points are `proxy_workbench.vpn_leaks.evaluate(document)` for a decoded dictionary and `evaluate_json(raw)` for UTF-8 bytes. Both return the same report as the CLI. Use the bytes entry point to enforce the input size limit and detect duplicate JSON keys.
-
-## Example
+The single-document Python entry points are `proxy_workbench.vpn_leaks.evaluate(document)` for a decoded dictionary and `evaluate_json(raw)` for UTF-8 bytes. Both return the same report as the CLI. Use the bytes entry point to enforce the input size limit and detect duplicate JSON keys.
 
 These documentation addresses describe a synthetic test with IPv6 blocking and one approved DNS source.
 
@@ -53,7 +111,7 @@ The example returns `no_leak_observed` with `address_kind` set to `documentation
 - Mark missing, partial or failed measurements as `"unknown"`. Omitted fields, `null` channel values and empty lists also leave the result incomplete. A shared source before and after can make the paths indistinguishable, even when the address is approved.
 - Supply bare external unicast IP literals. The parser compares exact addresses, normalizes IPv4-mapped IPv6 to IPv4 and counts duplicates once. It rejects family mismatches, ports, brackets, scope IDs, CIDRs, hostnames, local addresses and the special-purpose ranges excluded by VPN admission.
 - For a synthetic fixture use only addresses from `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` and `2001:db8::/32`. Mixing these examples with public addresses in any section, including an unused allowlist entry, prevents a successful verdict.
-- The CLI accepts one UTF-8 JSON object up to 64 KiB with at most 64 items per list. Duplicate keys, extra fields, invalid addresses and contradictory policies invalidate the input.
+- Each input must be a UTF-8 JSON object up to 64 KiB with at most 64 items per list. Duplicate keys, extra fields, invalid addresses and contradictory policies invalidate the input.
 
 ## Report
 
@@ -61,7 +119,7 @@ The example returns `no_leak_observed` with `address_kind` set to `documentation
 | --- | --- | --- |
 | 0 | `no_leak_observed` | All four channels had distinct, matching evidence or an explicitly verified block in this test. |
 | 1 | `leak_signal` | An unexpected address or blocked path was observed. This takes precedence over missing evidence. Check for outdated expectations as well as a possible leak. |
-| 2 | `incomplete` | At least one channel lacks enough evidence to distinguish the paths. |
+| 2 | `incomplete` | Evidence is insufficient or the policy window has expired. |
 | 3 | `invalid_input` | Correct the input using the fixed `reason` code. |
 
 Each valid report includes `checks` keyed by channel. Each check has a verdict, a reason and unique address counts before and after. `baseline_matches` counts post-connection addresses also seen on a direct path or in the same baseline channel. `outside_count` counts addresses outside that channel's allowlist and is `null` when its policy is unknown. The report and errors contain no input addresses, paths, hostnames or raw parser messages.
@@ -72,6 +130,6 @@ The analyzer derives `address_kind` from all normalized input addresses. The pos
 
 Keep the independently approved expectations and the two phases together for one test of a specific configuration revision. If the device, configuration or test setup changed, collect a new pair. Use the original evidence from a trusted source. A run name, version string or claimed verdict in an untrusted file cannot establish that the phases belong together. The required integer `version` identifies only the document format.
 
-The analyzer cannot detect every swapped or stale measurement when both satisfy the same policy. Even the [readiness report](vpn-readiness.md) can mark a synthetic comparison complete. This grants no permission to enable a tunnel and establishes no protection on the current system.
+Matching fields cannot authenticate the source or detect rewritten timestamps, fabricated observations or a policy copied from the results. Even the [readiness report](vpn-readiness.md) can mark a synthetic comparison complete. This grants no permission to enable a tunnel and establishes no protection on the current system.
 
 The tool cannot certify anonymity, identify DNS transport, test answer integrity or prove how a resolver was reached. It does not assess other UDP, QUIC, firewall or shutdown behavior. See the [VPN foundation](vpn-foundation.md) for the separate core preflight.
