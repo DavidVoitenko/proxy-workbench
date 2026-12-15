@@ -2297,15 +2297,15 @@ const messages = {
     'workspace.traffic.sinceStartup': "Since startup",
     'workspace.traffic.filteredHttpRequests': "HTTP requests with sign-in headers removed since startup",
     'workspace.traffic.filteredHttpReason': "The gateway removed cookies or authorization headers because the proxy could read them over plain HTTP. Use HTTPS for sign-in.",
-    'gateway.localPac': "Save local gateway PAC",
-    'gateway.localClash': "Save local gateway Clash",
-    'gateway.localProfileHint': "These files use the current local gateway and contain no password. If required, enter workbench and the current gateway password in your client. Download a new file after a port change.",
-    'rowQueue.wait': "Waiting for the current scan to finish",
-    'rowQueue.queued': "Queued for recheck",
-    'rowQueue.cancel': "Cancel pending rechecks",
-    'rowQueue.summary': "Rechecks completed: {done}. Skipped: {skipped}.",
-    'rowQueue.hint': "A newer result, a changed profile or a stopped scan can invalidate a pending recheck.",
-    'rowQueue.full': "Recheck queue full. Wait or cancel pending checks.",
+    'gateway.localPac': 'Save local gateway PAC',
+    'gateway.localClash': 'Save local gateway Clash',
+    'gateway.localProfileHint': 'These files use the current local gateway and contain no password. If required, enter workbench and the current gateway password in your client. Download a new file after a port change.',
+    'rowQueue.wait': 'Waiting for the current scan to finish',
+    'rowQueue.queued': 'Queued for recheck',
+    'rowQueue.cancel': 'Cancel pending rechecks',
+    'rowQueue.summary': 'Rechecks completed: {done}. Skipped: {skipped}.',
+    'rowQueue.hint': 'A newer result, a changed profile or a stopped scan can invalidate a pending recheck.',
+    'rowQueue.full': 'Recheck queue full. Wait or cancel pending checks.',
     'workspace.traffic.refresh': "Refresh",
     'workspace.traffic.gatewayTraffic': "Gateway traffic",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Could not load gateway statistics.",
@@ -5110,15 +5110,15 @@ const messages = {
     'workspace.traffic.sinceStartup': "С запуска",
     'workspace.traffic.filteredHttpRequests': "HTTP-запросы, из которых шлюз удалил данные входа с момента запуска",
     'workspace.traffic.filteredHttpReason': "Шлюз удалил cookie или заголовки авторизации, поскольку прокси мог прочитать их в открытом HTTP-трафике. Для входа используйте HTTPS.",
-    'gateway.localPac': "Скачать PAC локального шлюза",
-    'gateway.localClash': "Скачать Clash локального шлюза",
-    'gateway.localProfileHint': "В файлах указан текущий локальный шлюз без пароля. Если нужна авторизация, укажите в клиенте логин workbench и текущий пароль шлюза. После смены порта скачайте новый файл.",
-    'rowQueue.wait': "Ожидаем завершения текущей проверки",
-    'rowQueue.queued': "Добавлено в очередь перепроверки",
-    'rowQueue.cancel': "Отменить ожидающие перепроверки",
-    'rowQueue.summary': "Перепроверено: {done}. Пропущено: {skipped}.",
-    'rowQueue.hint': "Новый результат, изменение профиля или остановка проверки могут отменить ожидающую перепроверку.",
-    'rowQueue.full': "Очередь заполнена. Дождитесь завершения или отмените ожидающие проверки.",
+    'gateway.localPac': 'Скачать PAC локального шлюза',
+    'gateway.localClash': 'Скачать Clash локального шлюза',
+    'gateway.localProfileHint': 'В файлах указан текущий локальный шлюз без пароля. Если нужна авторизация, укажите в клиенте логин workbench и текущий пароль шлюза. После смены порта скачайте новый файл.',
+    'rowQueue.wait': 'Ожидаем завершения текущей проверки',
+    'rowQueue.queued': 'Добавлено в очередь перепроверки',
+    'rowQueue.cancel': 'Отменить ожидающие перепроверки',
+    'rowQueue.summary': 'Перепроверено: {done}. Пропущено: {skipped}.',
+    'rowQueue.hint': 'Новый результат, изменение профиля или остановка проверки могут отменить ожидающую перепроверку.',
+    'rowQueue.full': 'Очередь заполнена. Дождитесь завершения или отмените ожидающие проверки.',
     'workspace.traffic.refresh': "Обновить",
     'workspace.traffic.gatewayTraffic': "Трафик шлюза",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Не удалось получить статистику шлюза.",
@@ -8678,6 +8678,7 @@ function renderState(value) {
   state = value;
   document.dispatchEvent?.(new Event('pwb:state'));
   renderCollectStatus(value);
+  showPendingRechecks(value.pending_rechecks);
   const progress = value.progress || {};
   const job = value.job || {};
   const exportReport = value.export || {};
@@ -8928,7 +8929,7 @@ function markHistoryKey(entries) {
 function followPublishedResults(value, marksChanged = false) {
   const report = value.export || {};
   const finished = value.job?.id && !value.running ? value.job.id : null;
-  const completed = finished && finished !== lastFinished && value.job.action !== 'collect';
+  const completed = finished && finished !== lastFinished && (value.job.action !== 'collect' || value.pending_rechecks?.done > 0);
   if (finished) lastFinished = finished;
   // A forecast horizon may change without any rows expiring. Only refresh
   // the table for changes that actually affect its contents or status.
@@ -10215,6 +10216,29 @@ function speedReading(speed, detail=false) {
 
 let rowCheckRunning = false;
 
+function showPendingRechecks(queue) {
+  const box = $('row-recheck-queue');
+  if (!box) return;
+  box.hidden = !queue;
+  if (!queue) return;
+  const status = $('row-recheck-status');
+  const cancel = $('row-recheck-cancel');
+  status.textContent = queue.active ? t('phase.scanning') : queue.waiting
+    ? t('rowQueue.wait') + ' · ' + fmt(queue.waiting)
+    : t('rowQueue.summary', {done:fmt(queue.done), skipped:fmt(queue.skipped)});
+  if (queue.waiting || queue.skipped) status.textContent += ' ' + t('rowQueue.hint');
+  cancel.hidden = !queue.waiting;
+  cancel.onclick = async () => {
+    cancel.disabled = true;
+    try {
+      await api('/api/results/recheck-queue', {op:'cancel', job:queue.job});
+      await poll();
+    } catch (error) {
+      toast(error.message || t('toast.scopeChanged'), true);
+    } finally { cancel.disabled = false; }
+  };
+}
+
 async function syncRowDenylist() {
   const field = $('denylist');
   if (!field || !savedSettingsForm) return;
@@ -10231,6 +10255,23 @@ async function syncRowDenylist() {
   updateLineCounts();
 }
 
+// Only format the URI returned by the signed row action. Never use an
+// address or a client command supplied in a label or by the clipboard.
+function rowClientSettings(uri) {
+  const scheme = uri.split('://', 1)[0];
+  const value = JSON.stringify(uri);
+  const clients = {curl:'--proxy ' + value};
+  if (['http', 'https', 'socks4', 'socks5', 'socks5h'].includes(scheme)) {
+    clients.Requests = 'proxies={"http": ' + value + ', "https": ' + value + '}';
+  }
+  if (scheme === 'http' || scheme === 'socks5') {
+    clients.HTTPX = 'proxy=' + value;
+    clients.Playwright = 'proxy={"server": ' + value + '}';
+  }
+  if (scheme === 'http') clients.Scrapy = 'meta={"proxy": ' + value + '}';
+  return clients;
+}
+
 async function runRowAction(data, row, button) {
   const current = () => !resultState.loading && data === resultData && data?.scope_digest &&
     data.scope_digest === resultState.digest && row?.detail_token && data.rows.includes(row);
@@ -10239,6 +10280,7 @@ async function runRowAction(data, row, button) {
     return;
   }
   const op = button.dataset.rowAction;
+  const client = button.dataset.clientFormat;
   const body = {op, scope:'selected', proxies:[row.proxy], detail_token:row.detail_token,
     query:resultQuery(), scope_digest:data.scope_digest};
   if (op === 'copy') {
@@ -10246,8 +10288,25 @@ async function runRowAction(data, row, button) {
       toast(t('phase.stale'), true);
       return;
     }
-    body.format = button.dataset.copyProxy;
+    body.format = client ? 'uri' : button.dataset.copyProxy;
   } else {
+    if (state.running && op === 'recheck' && state.job?.id && !state.job.stopping &&
+        !state.pending_rechecks?.active && ['run', 'scan', 'collect', 'recheck', 'recheck_passing'].includes(state.job.action)) {
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      try {
+        const queued = await api('/api/results/recheck-queue', {...body, job:state.job.id});
+        if (state.job?.id !== queued.job || !state.running) return;
+        toast(queued.full ? t('rowQueue.full') : t('rowQueue.queued'), Boolean(queued.full));
+        await poll();
+      } catch (error) {
+        toast(error.message || t('toast.scopeChanged'), true);
+      } finally {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+      }
+      return;
+    }
     if (state.running || rowCheckRunning) { toast(t('common.busy'), true); return; }
     if (op === 'denylist' && !confirm(t('confirm.denylist', {count:1}) + '\n' + row.proxy)) return;
   }
@@ -10258,13 +10317,16 @@ async function runRowAction(data, row, button) {
     const result = await api('/api/results/bulk', body, {timeoutMs:60000});
     if (op === 'copy') {
       const expected = body.format === 'uri' ? row.proxy : row.proxy.split('://')[1];
-      if (!current() || result.text !== expected || JSON.stringify(body.query) !== JSON.stringify(resultQuery())) {
+      if (!current() || row.freshness !== 'fresh' || state.export?.stale || state.export?.state === 'error' ||
+          result.text !== expected || JSON.stringify(body.query) !== JSON.stringify(resultQuery())) {
         toast(t('toast.scopeChanged'), true);
         return;
       }
       try {
-        await navigator.clipboard.writeText(result.text);
-        markCopied(button, '✓');
+        const settings = client ? rowClientSettings(result.text) : null;
+        if (client && !Object.hasOwn(settings, client)) throw new Error();
+        await navigator.clipboard.writeText(client ? settings[client] : result.text);
+        if (!client) markCopied(button, '✓');
         toast(t('results.copied'));
       } catch { toast(t('toast.copyFailed'), true); }
       return;
@@ -10342,7 +10404,13 @@ function renderResults(data) {
         data-fresh="${row.freshness === 'fresh'}" title="${label}" aria-label="${label} · ${esc(rawProxy)}"
         ${row.freshness === 'fresh' ? '' : 'disabled'}>${text}</button>`;
     }).join('');
-    const proxyCell = `<div class="proxy-cell">${protoBadge}<span class="proxy-text">${esc(addrText)}</span>${copies}</div>`;
+    const formats = Object.keys(rowClientSettings(rawProxy)).map(client =>
+      `<option value="${client}">${client}</option>`).join('');
+    const chooser = `<select class="compact-select" data-row-action="copy" data-copy-proxy="client"
+      data-client-select data-fresh="${row.freshness === 'fresh'}"
+      aria-label="${esc(t('results.copyProxy') + ' · ' + rawProxy)}" ${row.freshness === 'fresh' ? '' : 'disabled'}>
+      <option value="">${esc(t('results.copyProxy'))}…</option>${formats}</select>`;
+    const proxyCell = `<div class="proxy-cell">${protoBadge}<span class="proxy-text">${esc(addrText)}</span>${copies}${chooser}</div>`;
     const detailsBtn = `<button class="button chip details-btn" data-details="${index}"><span class="details-icon">↗</span> <span>${esc(t('results.details'))}</span></button>`;
     const isChecked = selectedProxies.has(row.proxy) ? 'checked' : '';
     const flag = getCountryFlag(row.country);
@@ -10472,6 +10540,16 @@ function renderResults(data) {
 
   rowsContainer.querySelectorAll('[data-row-action]').forEach(button => {
     const index = button.closest('tr').querySelector('[data-details]').dataset.details;
+    if (button.hasAttribute('data-client-select')) {
+      button.onclick = event => event.stopPropagation();
+      button.onchange = () => {
+        if (!button.value) return;
+        button.dataset.clientFormat = button.value;
+        button.value = '';
+        return runRowAction(data, page[Number(index)], button);
+      };
+      return;
+    }
     button.onclick = event => {
       event.stopPropagation();
       return runRowAction(data, page[Number(index)], button);

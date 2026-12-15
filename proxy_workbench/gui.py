@@ -47,7 +47,7 @@ from . import apikeys
 from . import core as admission
 from . import exportsvc
 from . import gateway
-from . import gateway_recovery
+from . import gateway_recovery, gui_rechecks
 from .i18n import tr, utf8_output, state_detail_text
 from . import paths
 from . import personal
@@ -153,6 +153,7 @@ MAX_INDEXED_ADDRESS_CHARS = 16 * 1024 * 1024
 # the user's table; the ceiling exists so a request cannot ask for everything.
 PAGE_SIZE = 50
 PAGE_SIZE_MAX = 200
+MAX_DEFERRED_RECHECKS = PAGE_SIZE
 # A quick row test is diagnostic.  It gets its own whole-call deadline so one
 # click cannot run for minutes.
 QUICK_TEST_DEADLINE_S = 45.0
@@ -1064,6 +1065,7 @@ class App:
         self.mutex = threading.RLock()
         self.process = None
         self._wait_thread = None
+        self._pending_rechecks = gui_rechecks.PendingRechecks()
         self.live_state = gui_live.LiveState()
         self.log_handle = None
         self.job = read_json(self.data/'gui-job.json', {})
@@ -2410,7 +2412,8 @@ class App:
         return dict(settings=saved, added=[public_source(source) for source in added])
 
     def running(self):
-        return self.process is not None and (self.process.poll() is None or self.log_handle is not None)
+        return self._pending_rechecks.active or (
+            self.process is not None and (self.process.poll() is None or self.log_handle is not None))
 
     @contextmanager
     def data_lock(self):
@@ -2613,6 +2616,7 @@ class App:
                 command.append('--recheck')
             if action == 'recheck_passing':
                 command.append('--recheck-passing')
+            self._pending_rechecks = gui_rechecks.PendingRechecks()
             self.job = dict(id=secrets.token_hex(8), action=action, started_at=time.time(),
                             targets=[dict(name=t.get('name', ''), url=core.public_url(t['url'])) for t in settings['targets']],
                             min_success=settings['min_success'], sort=settings['sort'], top=settings['top'],
@@ -2633,27 +2637,77 @@ class App:
                 self.log_handle = None
                 selection_path.unlink(missing_ok=True)
                 raise ValueError('Не удалось запустить проверку.') from None
-            core.atomic(self.data/'gui-job.json', json.dumps(self.job))
+            # The worker is already running. A failed metadata write must
+            # never prevent reaping it and releasing its log and queue.
             self._wait_thread = threading.Thread(target=self._wait, args=(self.process,), daemon=True)
             self._wait_thread.start()
+            try:
+                core.atomic(self.data/'gui-job.json', json.dumps(self.job))
+            except OSError:
+                self.job['metadata_error'] = True
             self.live_state.wake()
             return self.job
 
     def _wait(self, process):
+        from .jobs import JobError
         code = process.wait()
         with self.mutex:
-            if self.process is process:
-                self.job.update(exit_code=code, finished_at=time.time())
-                core.atomic(self.data/'gui-job.json', json.dumps(self.job))
-                (self.data/'gui-selection.json').unlink(missing_ok=True)
-                if self.log_handle:
-                    self.log_handle.close()
-                    self.log_handle = None
+            if self.process is not process:
+                return
+            self.job.update(exit_code=code, finished_at=time.time())
+            queue = self._pending_rechecks
+            log, self.log_handle = self.log_handle, None
+            try:
+                try:
+                    core.atomic(self.data/'gui-job.json', json.dumps(self.job))
+                    (self.data/'gui-selection.json').unlink(missing_ok=True)
+                finally:
+                    if log:
+                        log.close()
+            except OSError:
+                self.job['metadata_error'] = True
+            if (not queue.items or code or self.job.get('metadata_error')
+                    or self.job.get('stopping') or getattr(self, '_gateway_closing', False)):
+                queue.cancel()
+                self.live_state.wake()
+                return
+            queue.active = True
+        self.live_state.wake()
+        checked = 0
+        try:
+            # Do not keep the GUI mutex during network I/O.
+            with exclusive_lock(self.data / 'workbench.lock'):
+                checked = queue.run(self, MAX_DEFERRED_RECHECKS)
+        except (ValueError, RuntimeError, OSError, sqlite3.Error, schema.DbError, JobError):
+            # A stale snapshot or another writer leaves the previous verdicts intact.
+            pass
+        finally:
+            with self.mutex:
+                queue.done += checked
+                queue.active = False
+                queue.skipped += len(queue.items) - checked
+                queue.items.clear()
+                queue.scope = None
+            self.live_state.wake()
+
+    def defer_recheck(self, payload):
+        with self.mutex:
+            queue = self._pending_rechecks
+            if (isinstance(payload, dict) and payload.get('op') == 'cancel'
+                    and set(payload) == {'op', 'job'} and payload['job'] and payload['job'] == queue.job):
+                queue.cancel()
+                answer = queue.summary()
+            else:
+                answer = queue.add(self, payload, MAX_DEFERRED_RECHECKS)
+            self.live_state.wake()
+            return answer
 
     def stop(self):
         with self.mutex:
+            self._pending_rechecks.cancel()
             if self.running():
-                core.atomic(self.stop_path, 'stop')
+                if not self._pending_rechecks.active:
+                    core.atomic(self.stop_path, 'stop')
                 self.job['stopping'] = True
             return dict(stopping=self.running())
 
@@ -2731,6 +2785,7 @@ class App:
             active = self.running()
             export = self.export_status()
             state = dict(running=active, job=dict(self.job),
+                         pending_rechecks=self._pending_rechecks.summary(),
                          progress=read_json(self.progress_path, {}),
                          sources=read_json(self.data/'sources-report.json', {}),
                          source_urls=public_sources(read_json(self.data/'gui-sources.json', []), keyed=True),
@@ -5625,7 +5680,7 @@ class App:
             raise ValueError(changed)
         return plan, rows, cfg
 
-    def _recheck_rows(self, plan, rows, cfg, scope):
+    def _recheck_rows(self, plan, rows, cfg, scope, *, pending=None):
         """Run one bounded, frozen queue immediately without publishing an export."""
         from . import jobrunner, jobs
         changed = 'Область изменилась: обновите таблицу и повторите действие.'
@@ -5697,7 +5752,8 @@ class App:
                     if writing and not conn.in_transaction:
                         conn.execute('BEGIN IMMEDIATE')
                     rules = core.load_local_denylist(self.data)
-                    valid = (address in rows and not rules.error and not rules.match(address)
+                    valid = ((pending is None or not pending.cancelled)
+                             and address in rows and not rules.error and not rules.match(address)
                              and store.job(job_id).state == 'running' and unchanged(address))
                 except (jobs.JobError, ValueError, sqlite3.Error, OSError):
                     valid = False
@@ -5705,10 +5761,33 @@ class App:
                     raise core.MeasurementDeferred('E_CONFLICT_REVISION', changed)
 
             async def probe(address, config, limiter):
-                require_current(address)
-                result = await core.check_proxy(address, config, limiter)
-                require_current(address, writing=True)
-                return result
+                from . import pipeline
+                budget = pipeline.CURRENT_REQUEST_BUDGET.get() if pending is not None else None
+                if budget is not None:
+                    check = budget.before_request
+
+                    def before_request():
+                        if pending.cancelled:
+                            raise core.MeasurementDeferred('E_CONFLICT_REVISION', changed)
+                        if check is not None:
+                            check()
+
+                    budget.before_request = before_request
+                try:
+                    require_current(address)
+                    result = await core.check_proxy(address, config, limiter)
+                    require_current(address, writing=True)
+                    return result
+                except (core.MeasurementDeferred, pipeline.BudgetExhausted):
+                    raise
+                except Exception as exc:
+                    if pending is None or core.local_os_error(exc) is not None:
+                        raise
+                    # An internal exception is not evidence that the endpoint failed.
+                    raise core.MeasurementDeferred('E_CONFLICT_REVISION', changed) from None
+                finally:
+                    if budget is not None:
+                        budget.before_request = check
 
             async def screen(address, config):
                 return await core.screen_proxy(address, config.get('reputation') or {}, denylist)
@@ -7755,6 +7834,7 @@ class App:
             self._country_pages.close()
         with self.mutex:
             self._gateway_closing = True
+            self._pending_rechecks.cancel()
             groups, self.group_ports = getattr(self, 'group_ports', None), None
             if groups is not None:
                 groups.close()
@@ -8495,6 +8575,8 @@ class Handler(BaseHTTPRequestHandler):
                 mime = {'txt': 'text/plain', 'csv': 'text/csv', 'json': 'application/json'}[fmt]
                 return self.respond(200, content, mime + '; charset=utf-8',
                                     attachment=f'fresh-results.{fmt}', result_count=count)
+            if path == '/api/results/recheck-queue':
+                return self.respond(200, self.app.defer_recheck(payload))
             if path == '/api/results/bulk':
                 return self.respond(200, self.app.bulk(payload))
             if path == '/api/annotations/export':
