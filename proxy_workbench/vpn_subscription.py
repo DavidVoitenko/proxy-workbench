@@ -130,7 +130,7 @@ class Subscriptions:
             raise VpnError('confirmation_required')
         if type(kind) is not str or kind not in KINDS:
             raise VpnError('invalid_kind')
-        with self._lock:
+        with self._lock, self._desk.lock:
             if self._closed or self._desk.closed:
                 raise VpnError('closed')
             store = self._grants()
@@ -173,7 +173,7 @@ class Subscriptions:
                     rows, store = [], 'unavailable'
                 for row in rows:
                     item = served.get(row['id'])
-                    if item is not None:
+                    if item is not None and row['state'] == 'active':
                         grants.append(dict(grant=row, kind=item.kind, credentials=item.credentials))
             port = self._server.server_address[1] if self._server is not None else None
             return dict(listening=port is not None, port=port, closed=self._closed, store=store,
@@ -192,11 +192,14 @@ class Subscriptions:
                     self._store.revoke(item.grant_id)
                 except VpnError:
                     pass
-        if server is not None:
-            server.shutdown()
-            server.server_close()
-        if thread is not None and thread is not threading.current_thread():
-            thread.join(REQUEST_TIMEOUT)
+            # A simultaneous close/status must not report a stopped listener
+            # while its socket is still open. The accept loop never takes
+            # this lock, and the server does not join daemon request threads.
+            if server is not None:
+                server.shutdown()
+                server.server_close()
+            if thread is not None and thread is not threading.current_thread():
+                thread.join(REQUEST_TIMEOUT)
 
     # -- internals -------------------------------------------------------
 
@@ -236,44 +239,67 @@ class Subscriptions:
     def _fail(self):
         self._failures.append(self._monotonic())
 
+    def _profile(self, token, served):
+        # Retain this exact authorization until rendering finishes. A second
+        # authorize() would charge two uses for a single device request.
+        with self._desk.lock:
+            available = self._pool.candidates()
+            grant = self._store.authorize(token, available=available)
+            if grant.grant_id != served.grant_id:
+                raise VpnError('denied')
+            rows = grant.rows()
+            try:
+                self._pool.approve(rows, confirm=True)
+                exits = self._pool.resolve()
+            finally:
+                self._pool.revoke()
+        body = self._render(exits, served.kind, served.credentials)
+        # Rendering runs outside the desk lock. A reopened encrypted file
+        # can retain every revision number but has a new unlock identity.
+        with self._desk.lock:
+            current = self._pool.candidates().identities
+            for row in rows:
+                key = row['id'], row['revision'], row['storage']
+                if current.get(key) != available.identities[key]:
+                    raise VpnError('denied')
+            if not self._store._still_active(grant):
+                raise VpnError('denied')
+        return body
+
     def _request(self, handler):
-        """Return (status, body, content type). Runs on a server thread."""
+        """Serialize grant removal with delivery, without locking the desk during I/O."""
         with self._lock:
             server = self._server
             if self._closed or server is None:
-                return 404, b'', None
+                return handler._reply(404)
             if self._limited():
-                return 429, b'', None
+                return handler._reply(429)
             hosts = handler.headers.get_all('Host') or []
             if (handler.client_address[0] != HOST or hosts != [f'{HOST}:{server.server_address[1]}']
                     or handler.headers.get('Origin') is not None):
                 self._fail()
-                return 403, b'', None
+                return handler._reply(403)
             match = _PATH.fullmatch(handler.path)
             served = self._served.get(_digest(match.group(1))) if match else None
             if served is None:
                 self._fail()
-                return 404, b'', None
+                return handler._reply(404)
             token = match.group(1)
             if self._desk.closed:
                 self._fail()
-                halt = True
             else:
-                halt = False
                 try:
-                    exits = self._pool.resolve_grant(self._store, token, expected_id=served.grant_id)
-                    body = self._render(exits, served.kind, served.credentials)
-                    return 200, body, _TYPES[served.kind]
+                    body = self._profile(token, served)
                 except Exception:
                     # Fail closed: this token never works again.
                     self._fail()
                     self._served.pop(_digest(token), None)
                     self._end(served.grant_id)
-                finally:
-                    self._pool.revoke()
-        if halt:
-            self.close()
-        return 404, b'', None
+                else:
+                    return handler._reply(200, body, _TYPES[served.kind])
+            if self._desk.closed:
+                self.close()
+            return handler._reply(404)
 
 
 def _handler(owner):
@@ -290,6 +316,8 @@ def _handler(owner):
             self._reply(code if code in (400, 408, 414, 431) else 400)
 
         def _reply(self, status, body=b'', content_type=None):
+            """True only for a complete profile write to the local socket."""
+            self._reply_started = True
             try:
                 self.send_response_only(status)
                 self.send_header('Server', 'pwb')
@@ -308,17 +336,20 @@ def _handler(owner):
                 self.send_header('Connection', 'close')
                 self.end_headers()
                 if body and self.command != 'HEAD':
-                    self.wfile.write(body)
+                    written = self.wfile.write(body)
+                    return status == 200 and written == len(body)
             except OSError:
                 pass
-            self.close_connection = True
+            finally:
+                self.close_connection = True
+            return False
 
         def do_GET(self):
             try:
-                status, body, content_type = owner._request(self)
+                owner._request(self)
             except Exception:
-                status, body, content_type = 404, b'', None
-            self._reply(status, body, content_type)
+                if not getattr(self, '_reply_started', False):
+                    self._reply(404)
 
         def _refuse(self):
             with owner._lock:

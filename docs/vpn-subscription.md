@@ -42,8 +42,16 @@ subs.close()                          # stop and revoke this session's grants
   `405`. There are no CORS headers or redirects. Responses carry
   `Cache-Control: no-store`.
 - Each request rechecks revocation, expiry and the access revisions in the
-  grant store, then approves and resolves the pool again. It never runs a
-  check, a provider sync or any outbound connection.
+  grant store, then approves and resolves the pool again. After rendering,
+  the server checks the same grant and the selected access identities once
+  more, including the encrypted vault's unlock session. If the owner rotated
+  a password, reopened the vault, or revoked the grant during preparation,
+  or if the grant expired, the server discards the profile and returns an
+  empty `404`. It never runs a check, a provider sync or any outbound connection.
+- `status()['served']` lists this instance's tokens with active grant records.
+  It excludes expired and externally revoked grants. A grant's `uses` counts
+  successful authorizations. A later refusal or a broken client connection
+  can prevent delivery after authorization.
 - After 20 refused requests within 60 seconds, every request gets `429` until
   the window passes. A valid token is also refused during that time.
 - Nothing is logged. The grant journal has only codes and grant IDs.
@@ -59,6 +67,13 @@ Tokens are kept in memory only. `close()` and a closed desk revoke the
 grants of the session. After a crash the grants stay active in the store until
 they expire or are revoked, but a new `Subscriptions` never serves an earlier
 token.
+
+An in-process `revoke()` or `close()` waits for an admitted HTTP reply to
+finish writing or hit the socket timeout (five seconds per write). Vault
+operations do not wait on the network write. Already committed replies cannot
+be recalled. Concurrent `close()` calls wait for the same listener to stop.
+Revoking an individual grant leaves the shared listener available until the
+owner closes the session.
 
 ## Limits
 
