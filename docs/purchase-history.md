@@ -1,16 +1,16 @@
 # Purchase acceptance report
 
-`proxy_workbench.purchase_history.build(connections, request, now=None)`
+`proxy_workbench.purchase_history.build(connections, request, now=None, *, public_conn=None, asn_lookup=None)`
 reviews one purchased batch from a named provider. It uses saved
 [personal proxy checks](personal-history.md) and the conditions you enter. It
 produces a JSON table with one numbered row per access. Check the timestamps and counters before attaching it to
 a manual refund request. Use the [provider audit](provider-audit.md) to compare
 the batch with the plan terms and invoice.
 
-The function only reads stores that are already open, the same `PersonalDesk._db`
-mapping that [`provider_report.build`](provider-report.md) takes. It opens no
-files, creates no tables and makes no connections. It does not run checks,
-resolve credentials, rank sites or send anything.
+The function reads already open stores, the same `PersonalDesk._db` mapping
+that [`provider_report.build`](provider-report.md) takes. The optional network
+review uses the configured local CSV. The function creates no tables, runs no
+checks, resolves no credentials and sends no data to outside services.
 
 ## From the desktop
 
@@ -33,6 +33,8 @@ local GUI reads exact labels from `POST /api/personal/purchase-providers` with
 | `refund_until` | unless `renewal_days` is set | Refund deadline. Must not be earlier than `purchased_until` or `checks_until`. |
 | `renewal_days` | unless `refund_until` is set | Include the renewal review for 1–366 UTC calendar days starting today. Whole numbers only. |
 | `country` | no | Expected exit country, ISO 3166-1 alpha-2 code |
+| `network_type` | no | Expected type of the saved endpoint IP. Choose `residential`, `mobile`, `hosting` or `isp`. Omit this field or leave it empty to skip. |
+| `public_overlap` | no | Set to `true` to check exact endpoint membership in the local public base. Defaults to `false`. |
 | `traffic_limit_mb` | no | Refund traffic limit in decimal MB (1 MB = 10^6 bytes), an integer from 1 to 10^12 |
 
 Times are Unix seconds or ISO 8601 strings with an explicit offset or `Z`, for
@@ -41,7 +43,7 @@ to the deadline can span up to 366 days. A batch can hold up to 500 accesses.
 The request rejects unknown fields.
 Errors raise `PurchaseError`, a `ValueError` subclass. Its `code` is one of
 `invalid_request`, `invalid_provider`, `invalid_time`, `invalid_interval`,
-`invalid_country`, `invalid_limit` or `too_many_items`.
+`invalid_country`, `invalid_network_type`, `invalid_limit` or `too_many_items`.
 
 ```json
 {"provider": "Alpha", "purchased_from": "2026-12-12T10:00:00Z",
@@ -103,6 +105,43 @@ during it.
 | `country_unrecorded` | Some item passed checks without any recorded country |
 | `refund_deadline_passed` | The report was built after `refund_until` |
 
+## Compare the endpoints you bought
+
+The two optional comparisons are independent. If you skip both, the existing
+report format is unchanged. Both use local data available when you build the
+report. They cannot establish the situation at the time of the purchase.
+Two logins at one address count as two accesses.
+
+**Expected network type.** The report checks the saved proxy endpoint against
+[local network facts](network-facts.md). The endpoint is where the client
+connects. A rotating service can use a different network for its exit.
+The report makes no DNS request or inference from the organization name.
+An ISP label does not establish a residential connection.
+
+The selected type is in `conditions.network_type`. Each numbered item gets
+`network_type` and `network_match`. The top-level `network` section counts
+`matched`, `mismatched` and `unknown`. A mismatch means the available label
+differs from the requested one. Missing labels, hostnames, conflicting facts
+and unverifiable endpoints count as unknown. The section's `state` is
+`ready`, `disabled` or `error`. A missing or invalid dataset does not count
+against the provider. A conflicting local ASN also makes the type unknown
+when the caller supplies the optional local `asn_lookup` function.
+
+**Public collection.** With `public_overlap` enabled, a match requires the
+same protocol, address and port in the local public base. A match tells you
+only that this endpoint appears in that collection. It cannot establish
+whether the paid login is public or whether the service is currently open.
+
+Each item's `public_overlap` gives one of `matched`, `not_listed` or `unknown`.
+The top-level `public_overlap` counts those results and gives the state
+`ready` or `unavailable`. Without a readable public collection all results
+are unknown. Python callers pass an open local read-only snapshot as
+`public_conn`. The desktop request accepts no database or CSV path.
+
+Neither comparison changes the original check verdict, exit-country counts,
+traffic or refund period. The file omits endpoint addresses and their hashes,
+organization names, AS numbers, credentials and local filenames.
+
 ## Before renewal
 
 The desktop includes this section in each report. For the API, pass
@@ -142,9 +181,8 @@ The result contains no provider label, access ID, address, login, password,
 note, URL, site or exit IP. It contains only your conditions, times, dates,
 fixed status codes and counters. Review it before sending.
 
-- Results come only from saved observations. The function does not check
-  blacklists, IP type, other geolocation databases or provider APIs. Country
-  data comes from the saved check alone.
+- The report does not check blacklists, external geolocation databases or
+  provider APIs. Country data comes from the saved check alone.
 - The batch is based on when each access was added to **My proxies**, which may
   differ from the provider's order time. Deleted accesses, earlier
   credentials and accesses without a saved time are not included.
