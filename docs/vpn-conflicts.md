@@ -1,0 +1,77 @@
+# Check route conflicts before a VPN installation
+
+Use this check before you install the VPN helper on Windows, Linux or macOS. It reads one file that you saved earlier and looks for conflicts with another VPN, overlapping subnets, or the system proxy. The check makes no connections and runs no commands. It does not read interfaces, processes or any other file, and it changes no settings.
+
+```sh
+python -m proxy_workbench.vpn_conflicts routes.txt
+python -m proxy_workbench.vpn_conflicts routes.txt --json
+python -m proxy_workbench.vpn_conflicts plan.json --data-dir ./data   # also compare planned ports
+```
+
+The output contains only fixed codes, counts and fixed advice. It never shows interface names, addresses, hosts or file paths. Use `PROXY_WORKBENCH_LANG=ru` for Russian text.
+
+## Accepted files
+
+Save the export yourself with the standard OS tool. `--format` selects the form explicitly. The default, `auto`, recognizes each form by its structure.
+
+| `--format` | How to save it | Notes |
+| --- | --- | --- |
+| `linux-ip` | `ip route show` and, optionally, `ip -6 route show` | Put `# ipv4` and `# ipv6` header lines before each section. A section without a header is treated as IPv4, like `ip route`, unless all of its addresses are IPv6. Multipath `nexthop` lines are supported. Routes in other tables count as policy routes. Routes in the `local` table are ignored. |
+| `linux-ip-json` | `ip -j route show` | One family per raw array. An envelope accepts `ipv4` and `ipv6` arrays. |
+| `macos-netstat` | `netstat -rn` | The `Internet:` and `Internet6:` sections and their column headers are required. Interface-scoped routes (flag `I`) are not primary routes. |
+| `windows-route-print` | `route print` | Localized headers and console code pages are accepted. Persistent routes are skipped. IPv4 rows identify the interface by its address and IPv6 rows by its index, so the families are compared separately. |
+| `windows-netroute-json` | `Get-NetRoute \| ConvertTo-Json` | UTF-16 and UTF-8 files are accepted. `Store = 0` (persistent) is skipped. Metric = `RouteMetric + InterfaceMetric`. |
+| `json` | Envelope v1, see below | Adds the system proxy, owner declarations and the installation plan. |
+
+The tool rejects a line it cannot parse. In that case it reports `invalid_input` with a fixed `reason` and the line number. It never prints the line itself. The size limit is 2 MiB, at most 20,000 routes.
+
+## Envelope v1
+
+```json
+{
+  "version": 1,
+  "os": "linux",
+  "routes": {"format": "linux-ip", "text": "# ipv4\ndefault via 192.0.2.1 dev eth0 metric 100\n"},
+  "interfaces": {"eth0": "physical"},
+  "system_proxy": {"format": "linux-gsettings", "text": "org.gnome.system.proxy mode 'none'\n"},
+  "plan": {"full_tunnel": true, "ipv6": "tunnel", "prefixes": ["10.66.0.0/24"],
+           "ports": {"port": 0, "api_port": 8765, "gateway_port": 8899}}
+}
+```
+
+- `routes`. Text forms use `{"format", "text"}`. `windows-netroute-json` uses `{"format", "items"}`. `linux-ip-json` uses `{"format", "ipv4", "ipv6"}`. The neutral form `records` lists `{"destination": "CIDR", "gateway", "interface", "metric", "type": "unicast|blocking|local", "scoped"}`. The format must match `os`.
+- `interfaces` is your own statement: `tunnel`, `physical` or `unknown`. Keys are names from the export, the Windows interface address or index, or `InterfaceIndex`. A declaration overrides the structural assumption.
+- `system_proxy`. `{"format": "none"}`, `records` (`entries` with `kind` `http|https|socks|pac`, `enabled`, `host`, `port`), `macos-scutil` (`scutil --proxy`), `windows-reg` (`reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings"`), or `linux-gsettings` (`gsettings list-recursively org.gnome.system.proxy`).
+- `plan`. `full_tunnel` is required. `ipv6` is `tunnel`, `block`, `leave` or `unknown`. `prefixes` lists the tunnel subnets you plan to use. `ports` lists the Workbench local ports. Without `--data-dir` only the planned numbers are compared with each other. With `--data-dir`, [port diagnostics](port-diagnostics.md) also reads the three saved settings files.
+
+Unknown fields and duplicate JSON keys invalidate the input.
+
+## Reading the report
+
+Each finding has a `basis`:
+
+| `basis` | Meaning |
+| --- | --- |
+| `evidence` | Visible in the supplied data or declared by you, for example two `/1` routes on one interface or the same subnet on two interfaces. |
+| `assumption` | An inference from the route structure. For example, an interface holding a `/1` pair, `2000::/3` or a default route without a gateway *looks like* a tunnel. PPPoE and some mobile links look the same. Adapter names are never used. |
+| `missing` | Data for a check is absent: no plan, no IPv6 routes, no system proxy, no metrics, no `ip rule` export. |
+
+Main codes (`ipv4_` / `ipv6_` prefix): `split_default`, `half_split`, `multiple_defaults`, `default_metric_tie`, `tunnel_like_capture`, `declared_tunnel_capture`, `competing_tunnel_defaults`, `blocking_default`, `policy_table_default`, `pinned_host_routes`, `duplicate_prefixes`, `overlapping_prefixes`, `planned_prefix_overlap`. Also `ipv6_plan_unknown`, `ipv6_bypass_planned`, `system_proxy_remote`, `system_proxy_local_other`, `system_proxy_workbench_port`, `system_proxy_port_clash`, `system_proxy_auto`, `local_port_duplicate`, `saved_port_conflict`.
+
+| Exit | `verdict` | Meaning |
+| --- | --- | --- |
+| 0 | `no_conflict_observed` | No signal in complete data. This is not a guarantee. |
+| 1 | `conflict_signal` | At least one finding conflicts with the plan, for example another full tunnel. |
+| 2 | `incomplete` | No conflict or warning, but data is missing (`complete: false`). |
+| 3 | `invalid_input` | The file does not match a supported form. |
+| 4 | `review_needed` | Warnings only. Review them before installing. |
+
+To resolve a conflict, disconnect or uninstall the other VPN client through its own settings, pick a free tunnel subnet, or change the planned ports. This tool does not change routes.
+
+## Python interface
+
+`analyze_bytes(raw, fmt='auto', *, data_dir=None)` and `analyze(document, *, data_dir=None)` return the report. `read_export(path)` reads one regular file and refuses links. `render(report)` produces the text summary.
+
+## Кратко по-русски
+
+`python -m proxy_workbench.vpn_conflicts <файл>` проверяет заранее сохранённую выгрузку маршрутов (`ip route`, `ip -j route`, `netstat -rn`, `route print`, `Get-NetRoute | ConvertTo-Json` или конверт v1). Команда ищет конфликты с другим VPN и системным прокси: пары `/1`, конкурирующие маршруты по умолчанию, IPv6, дубли и перекрытия подсетей, совпадения локальных портов. Сеть, процессы и команды ОС не используются. В выводе нет имён интерфейсов, адресов и путей. Каждый вывод помечен как «признак», «предположение» или «нет данных». Наличие VPN по имени адаптера не определяется.
