@@ -22,7 +22,7 @@ import stat
 import sys
 import time
 
-from . import export_events as events, exportsvc
+from . import core, export_events as events, exportsvc
 from .maintenance import exclusive_lock
 
 
@@ -69,7 +69,7 @@ class Publication:
             if not os.path.lexists(folder):
                 # A pruned or never-written generation, not a damaged one.
                 return UNAVAILABLE, None
-            deadlines, expires_at = self._deadlines(pointer)
+            starts, deadlines, expires_at = self._deadlines(pointer)
         except FileNotFoundError:
             # Removed while being read, or a damaged generation.
             return (CORRUPT if os.path.lexists(folder) else UNAVAILABLE), None
@@ -81,7 +81,9 @@ class Publication:
         if expires_at is not None and expires_at <= now:
             # The whole set has passed its own lifetime.
             return BELOW, 0
-        return None, len(deadlines) - bisect_right(deadlines, now)
+        # A clock rollback can move measurements into the future. Both
+        # boundaries are inclusive in the searches, giving [start, end).
+        return None, bisect_right(starts, now) - bisect_right(deadlines, now)
 
     def _deadlines(self, pointer):
         folder, status = events._status(self.root, pointer)
@@ -92,8 +94,8 @@ class Publication:
             raise ValueError
         # Generations are immutable. Re-verify only if the pointer or any
         # manifest file's identity changes.
-        signature = (json.dumps(pointer, sort_keys=True), tuple(
-            (name, info.st_size, info.st_mtime_ns, info.st_ino)
+        signature = (json.dumps(pointer, sort_keys=True), status['exported'], tuple(
+            (name, info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_ino)
             for name in sorted(manifest) for info in [(folder / name).lstat()]))
         if self._cache and self._cache[0] == signature:
             return self._cache[1]
@@ -108,14 +110,22 @@ class Publication:
         rows = exportsvc._summary_records(raw)
         if rows is None:
             rows = json.loads(raw.decode('utf-8'))
-        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        if not isinstance(rows, list) or len(rows) != status['exported']:
             raise ValueError
-        # A row without a recorded deadline is not counted as available.
-        deadlines = sorted(float(row['valid_until']) for row in rows if _number(row.get('valid_until')))
+        starts, deadlines = [], []
+        for row in rows:
+            if not isinstance(row, dict):
+                raise ValueError
+            checked, until = core._number(row.get('checked_at')), core._number(row.get('valid_until'))
+            if checked is not None and until is not None and checked < until:
+                starts.append(checked)
+                deadlines.append(until)
+        starts.sort()
+        deadlines.sort()
         expires_at = status.get('expires_at')
         if expires_at is not None and not _number(expires_at):
             raise ValueError
-        result = (deadlines, None if expires_at is None else float(expires_at))
+        result = (starts, deadlines, None if expires_at is None else float(expires_at))
         self._cache = (signature, result)
         return result
 
