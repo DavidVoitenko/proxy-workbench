@@ -15,6 +15,36 @@ class SparseScanTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.object(socket.socket, 'connect', side_effect=AssertionError('unexpected network')))
 
+    def test_one_page_overflow_does_not_visit_the_unrelated_catalogue(self):
+        with database(1800) as (conn, proxies), patch.object(proxytool, 'CANDIDATE_PAGE', 8), \
+                patch.object(proxytool.random, 'shuffle', lambda page: None):
+            tail = sorted(proxies)[-13:]
+            group = db.create_collection(conn, 'Last thirteen')
+            for name in tail:
+                db.add_member(conn, group, db.endpoint_id(name))
+            for options in (dict(collection_id=group), tracked_job(conn, tail)):
+                steps = []
+                conn.set_progress_handler(lambda: steps.append(1) or 0, 1000)
+                try:
+                    calls, state = resume(conn, recheck=True, want=1, **options)
+                finally:
+                    conn.set_progress_handler(None, 0)
+                self.assertEqual((calls, state['scope_candidates'], state['pending']), (tail[:1], 13, 12))
+                self.assertLess(len(steps), 12)
+
+    def test_second_job_page_checks_live_membership_and_keeps_its_own_cursor(self):
+        with database(50) as (conn, proxies), patch.object(proxytool, 'CANDIDATE_PAGE', 8):
+            tail = sorted(proxies)[-13:]
+            job = tracked_job(conn, list(reversed(tail)))
+            window = proxytool._job_window(conn, db.PUBLIC_COLLECTION_ID, job['job_id'], set(tail), set(), recheck=True)
+            pages = proxytool._candidate_batches(conn, db.PUBLIC_COLLECTION_ID, 8, job_window=window)
+            first = next(pages)
+            self.assertEqual(first, tail[:8])
+            first.reverse()
+            db.remove_member(conn, db.PUBLIC_COLLECTION_ID, db.endpoint_id(tail[9]))
+            conn.commit()
+            self.assertEqual(list(pages), [tail[8:9] + tail[10:]])
+
     def test_one_address_job_and_small_collection_skip_unrelated_profiles(self):
         with database(1200) as (conn, proxies):
             with conn:

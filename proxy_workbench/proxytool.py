@@ -4735,7 +4735,7 @@ def _collection_window(conn, collection_id):
     return '', ()
 
 
-def _job_window(job_id, frozen, finished, *, recheck):
+def _job_window(conn, collection_id, job_id, frozen, finished, *, recheck):
     """A short queue or the unfinished tail of a resumed recheck.
 
     Only explicit rechecks can ignore prior rows of terminal items. A normal
@@ -4743,14 +4743,21 @@ def _job_window(job_id, frozen, finished, *, recheck):
     """
     if frozen is None:
         return None
-    if recheck and finished and len(frozen) - len(finished) <= CANDIDATE_PAGE:
+    pending_only = recheck and bool(finished)
+    size = len(frozen) - (len(finished) if pending_only else 0)
+    if size > CANDIDATE_PAGE:
+        # A second sort only pays off when most collection members are
+        # outside this job. Probe a bounded range of the membership index.
+        if size > 2 * CANDIDATE_PAGE or not conn.execute(
+                'SELECT 1 FROM membership WHERE collection_id=? LIMIT 1 OFFSET ?',
+                (collection_id, 2 * size)).fetchone():
+            return None
+    if pending_only:
         from .jobs import UNFINISHED_ITEM_STATES
         states = ','.join('?' * len(UNFINISHED_ITEM_STATES))
         return (f'SELECT endpoint_id FROM job_item WHERE job_id=? AND state IN ({states})',
                 (job_id, *UNFINISHED_ITEM_STATES))
-    if len(frozen) <= CANDIDATE_PAGE:
-        return 'SELECT endpoint_id FROM job_item WHERE job_id=?', (job_id,)
-    return None
+    return 'SELECT endpoint_id FROM job_item WHERE job_id=?', (job_id,)
 
 
 def _result_restriction(window):
@@ -4764,8 +4771,12 @@ def _prior_successes(conn, profile, window, *, first_only=False):
     """Other profiles are a ranking hint, never a current measurement."""
     clause, bindings = _result_restriction(window)
     limit = 'LIMIT 1' if first_only else ''
+    # On a single-profile catalogue two index ranges can establish
+    # that there are no other profiles without scanning result bodies.
+    # A small window already has an index lookup on endpoint_id.
+    other = 'r.profile_id<>?1' if clause else '(r.profile_id<?1 OR r.profile_id>?1)'
     return {proxy for (proxy,) in conn.execute(
-        f"SELECT DISTINCT r.proxy FROM results r WHERE r.profile<>? {clause} "
+        f"SELECT DISTINCT r.proxy FROM results r WHERE r.profile<>?1 AND {other} {clause} "
         "AND CASE WHEN json_valid(r.payload) THEN json_extract(r.payload,'$.min_target_reliability')>0 END "
         f"{limit}", (profile, *bindings))}
 
@@ -4874,30 +4885,26 @@ def _candidate_batches(conn, collection_id, page, *, job_window=None):
         # Recheck current membership before sending even a frozen item.
         # Start from the short job queue rather than walking every endpoint.
         sql, params = job_window
-        rows = [address for (address,) in conn.execute(
-            f"SELECT DISTINCT e.canonical FROM ({sql}) j CROSS JOIN endpoints e ON e.id=j.endpoint_id "
-            "WHERE e.canonical>'' AND EXISTS (SELECT 1 FROM membership m "
-            "WHERE m.endpoint_id=e.id AND m.collection_id=?) ORDER BY e.canonical",
-            (*params, collection_id))]
-        if rows:
-            yield rows
-        return
-    # The covering key starts with collection_id. Probe at most one page of
-    # index entries, without counting or visiting unrelated endpoints.
-    more = (conn.execute('SELECT 1 FROM membership WHERE collection_id=? LIMIT 1 OFFSET ?',
-                         (collection_id, page)).fetchone() if page > 0 else None)
-    if more is None:
-        rows = [address for (address,) in conn.execute(
+        query = (f"SELECT DISTINCT e.canonical FROM ({sql}) j CROSS JOIN endpoints e ON e.id=j.endpoint_id "
+                 "WHERE e.canonical>? AND EXISTS (SELECT 1 FROM membership m "
+                 "WHERE m.endpoint_id=e.id AND m.collection_id=?) ORDER BY e.canonical LIMIT ?")
+    else:
+        # A collection just over one page should not have to walk an
+        # unrelated catalogue. Limit the membership sort to two pages.
+        probe = 'SELECT 1 FROM membership WHERE collection_id=? LIMIT 1 OFFSET ?'
+        by_address = page > 0 and conn.execute(probe, (collection_id, page)).fetchone() is not None
+        if by_address and not conn.execute(probe, (collection_id, 2 * page)).fetchone():
+            # On dense catalogues the canonical index is already ordered.
+            by_address = not conn.execute('SELECT 1 FROM endpoints LIMIT 1 OFFSET ?', (4 * page,)).fetchone()
+        params = ()
+        query = _CANDIDATE_PAGE_SQL if by_address else (
             "SELECT e.canonical FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id "
-            "WHERE m.collection_id=? AND e.canonical>'' ORDER BY e.canonical", (collection_id,))]
-        if rows:
-            yield rows
-        return
+            "WHERE e.canonical>? AND m.collection_id=? ORDER BY e.canonical LIMIT ?")
     # Sorting every remaining membership again per page is costly on a
     # large list. Save the cursor before the caller can reorder the batch.
     last = ''
     while True:
-        rows = [address for (address,) in conn.execute(_CANDIDATE_PAGE_SQL, (last, collection_id, page))]
+        rows = [address for (address,) in conn.execute(query, (*params, last, collection_id, page))]
         if not rows:
             return
         last = rows[-1]
@@ -5240,7 +5247,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         if len(pending_items) >= jobs.SCAN_BATCH_SIZE:
             flush_items()
 
-    job_window = _job_window(job_id, frozen_candidates, finished_candidates,
+    job_window = _job_window(db, collection_id, job_id, frozen_candidates, finished_candidates,
                              recheck=recheck and not recheck_passing)
     window = job_window or _collection_window(db, collection_id)
     if find.enabled and recheck and not recheck_passing and finished_candidates:
@@ -5308,20 +5315,32 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     initial = 0
     source_bytes = 0
     queue = [] if open_job is not None and job_id is None else None
-    # Tracked jobs already have the exact live membership in memory.
-    scope_addresses = frozen_candidates if frozen_candidates is not None else candidate_pages(db, collection_id)
-    for proxy in scope_addresses:
-        if (only is not None and proxy not in only) or not selected(proxy):
-            continue
-        total += 1
-        if proxy in done:
-            initial += 1
-            continue
-        # Size the internal source while already counting the scope. A
-        # valid hostname alone can exceed the old 80-byte row estimate.
-        source_bytes += _candidate_line_bytes(proxy)
-        if queue is not None:
-            queue.append(proxy)
+    unfiltered = (only is None and queue is None and protocol in (None, 'all')
+                  and not exclude_hosting and not countries and not getattr(criterion, 'active', False))
+    if unfiltered and frozen_candidates is not None:
+        # Both sets have already been restricted to the job's live members.
+        total, initial = len(frozen_candidates), len(done)
+        source_bytes = sum(_candidate_line_bytes(proxy) for proxy in frozen_candidates if proxy not in done)
+    elif (unfiltered and not done and frozen_candidates is None
+          and db.execute('PRAGMA encoding').fetchone()[0] == 'UTF-8'):
+        # Count unsorted membership once. BLOB length counts exactly the
+        # UTF-8 bytes the feeder will emit, including one newline per row.
+        total, source_bytes = db.execute(
+            "SELECT count(*), coalesce(sum(length(CAST(e.canonical AS BLOB)) + 1), 0) "
+            "FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id "
+            "WHERE m.collection_id=? AND e.canonical>''", (collection_id,)).fetchone()
+    else:
+        scope_addresses = frozen_candidates if frozen_candidates is not None else candidate_pages(db, collection_id)
+        for proxy in scope_addresses:
+            if (only is not None and proxy not in only) or not selected(proxy):
+                continue
+            total += 1
+            if proxy in done:
+                initial += 1
+                continue
+            source_bytes += _candidate_line_bytes(proxy)
+            if queue is not None:
+                queue.append(proxy)
     if queue is not None:
         job_id = open_job(queue)
 
