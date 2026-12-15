@@ -1,13 +1,16 @@
-"""Simulate slow or interrupted TCP connections to one local QA gateway."""
+"""Simulate a slow or interrupted local TCP gateway, or self-check UDP on loopback."""
 
 import argparse
 import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
+import json
 import random
 import re
+import secrets
 import socket
 import struct
+import time
 
 HOST = '127.0.0.1'
 MAX_CLIENTS = 32
@@ -27,6 +30,8 @@ MAX_SCENARIO_CONNECTIONS = 100
 SELF_CHECK_BYTES = 64 * 1024
 SELF_CHECK_SECONDS = 60
 SETTLE_SECONDS = 0.2
+MAX_DATAGRAMS = 100
+UDP_SETTLE_SECONDS = 0.05
 
 
 @dataclass(frozen=True)
@@ -350,6 +355,94 @@ async def _self_check(settings, out=print):
     return 0
 
 
+def _udp_probe(client, peer, marker, drop, delay, deadline):
+    """One bounded exchange. Both sockets are connected only to each other."""
+    def remaining():
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise TimeoutError
+        return min(left, 1.0)
+
+    request, reply = b'Q' + marker, b'R' + marker
+    started = time.monotonic()
+    if delay > deadline - started:
+        return 'budget_exhausted', None
+    time.sleep(delay)
+    client.settimeout(remaining())
+    client.send(request)
+    peer.settimeout(remaining())
+    # The extra byte detects oversized input even on a truncating socket.
+    # Never echo arbitrary data or send a reply to a caller-supplied address.
+    if not secrets.compare_digest(peer.recv(len(request) + 1), request):
+        return 'invalid_request', None
+    if drop:
+        # Count a planned loss only after the fixture saw the exact request
+        # and the client confirmed silence for the entire observation window.
+        if remaining() < UDP_SETTLE_SECONDS:
+            return 'budget_exhausted', None
+        client.settimeout(UDP_SETTLE_SECONDS)
+        try:
+            client.recv(len(reply) + 1)
+        except TimeoutError:
+            return 'dropped', None
+        return 'unexpected_reply', None
+    if delay > deadline - time.monotonic():
+        return 'budget_exhausted', None
+    time.sleep(delay)
+    peer.settimeout(remaining())
+    peer.send(reply)
+    client.settimeout(remaining())
+    if not secrets.compare_digest(client.recv(len(reply) + 1), reply):
+        return 'invalid_reply', None
+    elapsed = time.monotonic() - started
+    return ('delivered' if elapsed >= 0.8 * (2 * delay) else 'early_reply'), round(elapsed * 1000, 3)
+
+
+def _udp_check(settings, count):
+    """Test fixed-size markers only, with no gateway or user-controlled destination."""
+    if type(count) is not int or not 1 <= count <= MAX_DATAGRAMS:
+        raise ValueError(f'--datagrams must be in 1..{MAX_DATAGRAMS}')
+    nonce = secrets.token_bytes(16)
+    deadline = time.monotonic() + SELF_CHECK_SECONDS
+    rate = settings.rate_kib_s * 1024
+    rows = []
+    for index in range(count):
+        planned = 'dropped' if settings.outcome(index) == 'failed' else 'delivered'
+        rows.append(dict(sequence=index + 1, planned=planned, observed='budget_exhausted',
+                         delay_ms=settings.latency_ms(index), rtt_ms=None))
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client, \
+                socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as peer:
+            client.bind((HOST, 0))
+            peer.bind((HOST, 0))
+            client.connect(peer.getsockname())
+            peer.connect(client.getsockname())
+            for row in rows:
+                marker = nonce + struct.pack('!I', row['sequence'])
+                delay = row['delay_ms'] / 1000 + ((len(marker) + 1) / rate if rate else 0)
+                try:
+                    row['observed'], row['rtt_ms'] = _udp_probe(
+                        client, peer, marker, row['planned'] == 'dropped', delay, deadline)
+                except TimeoutError:
+                    row['observed'] = 'budget_exhausted' if time.monotonic() >= deadline else 'timeout'
+                if row['observed'] == 'budget_exhausted':
+                    break
+    except OSError:
+        # Fail closed on socket setup or transport errors. Never print an
+        # address, payload or platform error text or try a different peer.
+        for row in rows:
+            if row['observed'] == 'budget_exhausted':
+                row['observed'] = 'socket_error'
+    samples = [row['rtt_ms'] for row in rows if row['observed'] == 'delivered']
+    losses = sum(row['observed'] == 'dropped' for row in rows)
+    failures = sum(row['observed'] != row['planned'] for row in rows)
+    return dict(version=1, transport='udp', verdict='fail' if failures else 'pass',
+                datagrams=count, planned_losses=sum(row['planned'] == 'dropped' for row in rows),
+                intentional_losses=losses, delivered=len(samples), unexpected_failures=failures,
+                rtt_ms=dict(samples=len(samples), min=min(samples, default=None), max=max(samples, default=None),
+                            mean=round(sum(samples) / len(samples), 3) if samples else None), attempts=rows)
+
+
 def _cycle(value):
     if not re.fullmatch(r'[0-9]{1,3}:[0-9]{1,3}', value):
         raise argparse.ArgumentTypeError('Expected N:M, e.g. 5:2')
@@ -359,14 +452,14 @@ def _cycle(value):
 def _parser():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--gateway-port', type=int, help='Running QA gateway on 127.0.0.1 (required unless --self-check)')
-    parser.add_argument('--listen-port', type=int, default=0, help='Lab port on 127.0.0.1 (default automatic)')
+    parser.add_argument('--listen-port', type=int, help='Lab port on 127.0.0.1 (default automatic)')
     parser.add_argument('--profile', choices=[*PROFILES, *SCENARIOS],
                         help='Preset or fault scenario, overridden by individual options')
     parser.add_argument('--delay-ms', type=int, help='One-way delay in milliseconds (0 disables)')
     parser.add_argument('--jitter-ms', type=int,
-                        help='Maximum repeatable extra one-way delay per connection in milliseconds')
+                        help='Repeatable extra one-way delay per TCP connection or UDP marker in milliseconds')
     parser.add_argument('--outage-cycle', type=_cycle, metavar='N:M',
-                        help='After initial failures, reset the last M of every N connections (0:0 disables)')
+                        help='Reset the last M of every N TCP connections or drop their UDP replies (0:0 disables)')
     parser.add_argument('--rate-kib-s', type=int, help='KiB/s per connection in each direction (0 unlimited)')
     parser.add_argument('--disconnect-after-bytes', type=int,
                         help='Close when either direction has forwarded this many bytes (0 disables)')
@@ -374,6 +467,9 @@ def _parser():
                         help='Apply the cutoff only to the first N forwarded connections (0 means all)')
     parser.add_argument('--fail-first-connections', type=int,
                         help=f'Reset the first N connections without contacting the gateway (0..{MAX_SCENARIO_CONNECTIONS})')
+    parser.add_argument('--udp', action='store_true',
+                        help='Self-check only: drop UDP markers using --outage-cycle on isolated loopback sockets')
+    parser.add_argument('--datagrams', type=int, help=f'UDP self-check attempts (1..{MAX_DATAGRAMS}, default 10)')
     parser.add_argument('--self-check', action='store_true',
                         help='Verify the settings against an own temporary loopback echo fixture, then exit')
     return parser
@@ -384,6 +480,15 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.self_check == (args.gateway_port is not None):
         parser.error('Use either --gateway-port or --self-check')
+    if args.udp:
+        if not args.self_check or args.listen_port is not None:
+            parser.error('--udp requires --self-check and accepts no ports')
+        if args.datagrams is None:
+            args.datagrams = 10
+    elif args.datagrams is not None:
+        parser.error('--datagrams requires --udp')
+    if args.listen_port is None:
+        args.listen_port = 0
     values = dict(zip(('delay_ms', 'rate_kib_s'), PROFILES.get(args.profile, (0, 0))))
     values.update(SCENARIOS.get(args.profile, {}))
     for name in ('delay_ms', 'rate_kib_s', 'disconnect_after_bytes', 'disconnect_connections',
@@ -391,6 +496,12 @@ def main(argv=None):
         if getattr(args, name) is not None:
             values[name] = getattr(args, name)
     try:
+        if args.udp:
+            if values.keys() & {'disconnect_after_bytes', 'disconnect_connections', 'fail_first_connections'}:
+                parser.error('TCP disconnect and initial reset settings are unavailable with --udp')
+            report = _udp_check(Settings(1, **values), args.datagrams)
+            print(json.dumps(report, sort_keys=True))
+            return int(report['verdict'] != 'pass')
         if args.self_check:
             # Validate before opening anything; the fixture port replaces this placeholder.
             settings = Settings(args.listen_port % 65535 + 1, args.listen_port, **values)

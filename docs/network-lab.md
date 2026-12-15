@@ -4,7 +4,56 @@ Use a separate loopback port to test how a client handles a slow proxy or a
 truncated TCP stream. Only traffic sent to this port goes through the lab.
 The usual gateway port stays available for comparison.
 
-## Run a test
+## UDP self-check
+
+To reproduce missing UDP replies without starting a gateway, run
+
+```sh
+python -m proxy_workbench network-lab --self-check --udp --profile periodic-outage
+```
+
+With the default ten attempts, the fixture deliberately withholds replies
+4, 5, 9 and 10. Expect six deliveries, four intentional losses and zero
+unexpected failures. Repeat the command to reproduce the loss positions
+and planned delays. Actual timings depend on scheduling.
+
+For a custom pattern, try seven attempts with every third reply missing.
+
+```sh
+python -m proxy_workbench network-lab --self-check --udp --datagrams 7 \
+  --outage-cycle 3:1 --delay-ms 20 --jitter-ms 10
+```
+
+- `--datagrams` accepts 1–100 attempts. `--outage-cycle N:M` drops the
+  last M replies of each N attempts, starting at attempt 1. Use
+  `1 <= M < N <= 100`. Set `0:0` to turn off losses while keeping another
+  impairment. Only the attempts in the requested run count.
+- `3g`, `poor-wifi`, `slow-response` and `periodic-outage` reuse the TCP
+  timing settings. Each attempt gets a repeatable extra delay between
+  zero and `--jitter-ms`. The client and fixture both wait the planned
+  one-way delay before sending. With a rate limit, the wait also includes
+  transfer time for a 21-byte marker.
+- The lab connects two temporary IPv4 UDP sockets to each other on
+  `127.0.0.1`. Each request must match the current session, direction
+  and sequence. The fixture emits at most one equal-sized reply. It
+  accepts no user payload, destination, gateway port or listening port.
+  TCP disconnect and initial reset settings are unavailable in UDP mode.
+- The JSON report gives `planned_losses`, `intentional_losses`, `delivered`
+  and `unexpected_failures`. Check `attempts` for the expected and observed
+  outcome, sequence number, planned one-way `delay_ms` and measured
+  `rtt_ms`. The aggregate round-trip times cover successful deliveries.
+  No payload, nonce, address or port appears in this report.
+- An intentional loss requires a valid request at the fixture and no
+  response at the client during a 50 ms observation window. A missing
+  request, invalid reply, unexpected delivery or socket error fails the
+  check. Attempts left after the 60-second budget also count as failures.
+  Exit codes are 0 for an exact match, 1 for an unexpected result and 2
+  for invalid options.
+
+This mode models missing replies in a controlled UDP exchange. It cannot
+estimate physical network loss or impair UDP traffic from other programs.
+
+## Run a TCP test
 
 1. Start your own isolated HTTP or SOCKS test gateway on `127.0.0.1`. Configure
    it to serve only your local fixtures. The lab passes bytes through, so the
@@ -107,7 +156,7 @@ python -m proxy_workbench network-lab --gateway-port 8899 --profile periodic-out
 The automated HTTP example in `tests/test_network_lab_outage.py` starts
 its own non-forwarding fixture and compares all 32 KiB of each reply.
 
-## Self-check
+## TCP self-check
 
 `--self-check` replaces `--gateway-port`. The lab starts its own temporary echo
 peer on `127.0.0.1`, runs the selected settings and connects to itself. Each
@@ -134,7 +183,7 @@ The whole check stops after 60 seconds, so very slow settings fail with a
 timeout. The output contains ports, settings, byte counts and durations, but no
 payload.
 
-## Scope
+## TCP scope
 
 The lab accepts up to 32 simultaneous connections. It closes excess clients,
 allows five seconds to connect to the gateway and closes a session after
@@ -144,5 +193,6 @@ The startup line reports only loopback endpoints and settings. The lab
 does not log payloads, decode TLS, change system settings or offer a web
 control endpoint. Other local processes can reach the lab port.
 
-This is a TCP stream simulation for a single port. It cannot reproduce
-IP packet loss, UDP behavior or a shared bandwidth budget across a group.
+The gateway simulation works on a single TCP port. It never removes
+individual bytes from a stream. It cannot reproduce IP packet loss or a
+shared bandwidth budget across a group. UDP self-checks run separately.
