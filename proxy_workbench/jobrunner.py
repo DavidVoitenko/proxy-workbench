@@ -192,6 +192,20 @@ def _remaining_check_budget(limits, segment, previous):
 _CHECK_KINDS = ('check', 'scan', 'quick_test', 'recheck', 'pool_recheck')
 
 
+def _account_segment(state, previous, started, limits=None):
+    """Combine this segment with the fixed starting totals, never an intermediate save."""
+    state['seconds'] = time.monotonic() - started
+    if limits is not None:
+        remaining = _remaining_check_budget(limits, state, previous)
+        if remaining:
+            state['budget_remaining'] = remaining
+    for field in ('requests', 'bytes', 'seconds'):
+        state[field] = state.get(field, 0) + previous.get(field, 0)
+    for field in ('workers', 'peak_inflight', 'peak_requests'):
+        if type(previous.get(field)) is int:
+            state[field] = max(state.get(field, 0), previous[field])
+
+
 class JobRunner:
     def __init__(self, data, *, db_path=None, scan=None, collect=None, poll_seconds=1.0):
         self.data = Path(data).resolve()
@@ -506,6 +520,15 @@ class JobRunner:
                 if 'count_what' in filters:
                     kwargs['count_what'] = filters['count_what']
                 if self.scan is None:
+                    def save_cost(counters):
+                        # The scan owns this transaction. Store just the
+                        # counters and keep the terminal event for finish.
+                        if named is None:
+                            counters['min_success'] = minimum
+                        _account_segment(counters, previous_cost, started, limits)
+                        store.save_checkpoint(job.id, 'execution', counters, emit=False)
+
+                    kwargs['on_checkpoint'] = save_cost
                     kwargs['provider_of'] = proxytool.local_provider_resolver(self.data)
                 asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))
                 if named is None:
@@ -527,21 +550,7 @@ class JobRunner:
             workbench.conn.rollback()
             failure_detail = type(exc).__name__
             state['error'] = getattr(exc, 'code', None) or jobs.CODE_INTERRUPTED
-        state['seconds'] = time.monotonic() - started
-        if checking and not failure_detail:
-            remaining = _remaining_check_budget(limits, state, previous_cost)
-            if remaining:
-                state['budget_remaining'] = remaining
-        # A resumed job measures only its unfinished items. Persist cumulative
-        # job cost so schedule accounting can add precisely the new work even
-        # when this segment is smaller than the segment before the pause.
-        for field in ('requests', 'bytes', 'seconds'):
-            state[field] = state.get(field, 0) + previous_cost.get(field, 0)
-        # A resumed tail can need fewer workers. Keep the high-water marks
-        # for the whole job rather than adding them like request counts.
-        for field in ('workers', 'peak_inflight', 'peak_requests'):
-            if type(previous_cost.get(field)) is int:
-                state[field] = max(state.get(field, 0), previous_cost[field])
+        _account_segment(state, previous_cost, started, limits if checking and not failure_detail else None)
         checkpoint = state
         if job.kind == 'export':
             # The full report includes nested credential policies, target

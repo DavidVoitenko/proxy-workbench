@@ -5128,7 +5128,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                access=None, job_id=None, job_store=None, deadline_s=None,
                max_requests=None, max_bytes=None, count_what='endpoint',
                max_per_host=1, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
-               open_job=None, service_limits=None, include_finished=False):
+               open_job=None, service_limits=None, include_finished=False, on_checkpoint=None):
     """Check every pending candidate of the profile.
 
     The run *is* the chain of ``pipeline.py`` — the same ``Pipeline``,
@@ -5169,6 +5169,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     queue only this function can name (a ``--watch`` round re-checks the
     addresses that pass): it is called with the addresses the run will measure
     and returns the job id.
+
+    The durable worker saves on_checkpoint counters on this connection
+    before the transaction containing the corresponding results commits.
     """
     limiter = _CheckRun(rate, config, prepare_plan=probe is _HTTP_CHECKER or service_limits is not None,
                         min_success=min_success, service_limits=service_limits)
@@ -5518,12 +5521,16 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     # done" is one number throughout the run and not one that jumps when the
     # first new verdict is written.
     completed = initial
+    committed = initial
     dirty_batch = asyncio.Event() if job_store is not None and job_id else None
 
-    def commit_results():
-        nonlocal last_commit
+    def commit_results(counters=None):
+        nonlocal last_commit, committed
         flush_items()
+        if counters is not None:
+            on_checkpoint(counters)
         db.commit()
+        committed = completed
         if dirty_batch is not None:
             dirty_batch.clear()
         last_commit = time.monotonic()
@@ -5537,7 +5544,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             count = completed
             await asyncio.sleep(SCAN_IDLE_COMMIT_S)
             if dirty_batch.is_set() and count == completed:
-                commit_results()
+                commit_results(run_counters() if on_checkpoint is not None else None)
 
     result_sql = INSERT_RESULT
     if pending_count and tuple(schema.primary_key(db, 'results')) == schema.RESULTS_KEY:
@@ -5654,7 +5661,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         # Flush at least once a second while measurements arrive, or every
         # thousand fast results. Tiny batches rewrite the same index pages and
         # stall a large scan on Windows; cancellation still commits in finally.
-        if completed % 1000 == 0 or time.monotonic() - last_commit >= 1:
+        if on_checkpoint is None and (completed % 1000 == 0 or time.monotonic() - last_commit >= 1):
             commit_results()
 
     # -- the chain's own source, stages and result stream --------------------
@@ -5966,13 +5973,23 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                                 minimum=1, maximum=budgets.worker_ceiling(),
                                 target_success=0.8, window=16, increase=2, decrease_factor=0.5))
 
+    def run_counters():
+        """Numerical progress only. Request charges include work still in flight."""
+        spent = engine.resources()
+        return dict(scope_candidates=total, checked=completed, pending=max(0, total - completed),
+                    passed=passed, found=engine.progress().met, endpoints=passed, unique_ips=len(unique_ips),
+                    exit_ips=len(unique_exits), local_denied=status_counts['local_denied'],
+                    workers=budgets.worker_ceiling(), peak_inflight=spent.peak_inflight,
+                    peak_requests=spent.peak_requests, rate=rate, requests=spent.requests,
+                    bytes=spent.bytes, peak_fds=spent.peak_fds)
+
     def publish():
         elapsed = max(0.001, time.monotonic() - started)
         speed = (completed - initial) / elapsed
         eta = (total - completed) / speed if speed else 0
         incomplete = completed < total
-        live = engine.progress()
-        found_now = live.met
+        counts = run_counters()
+        found_now = counts['found']
         state, reason, detail = engine.stopped()
         if reason in ('budget_exhausted', 'deadline_exceeded'):
             # The budget ended the run, and the budget's own code is reported in
@@ -6015,31 +6032,19 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             snapshot_state, stop_reason = 'partial', limiter.backoff['stop_reason']
         if journal_failures or store_failures:
             snapshot_state, stop_reason = 'partial', 'E_DATA_WRITE'
-        counts = {'endpoints': passed, 'unique_ips': len(unique_ips),
-                  'exit_ips': len(unique_exits), 'local_denied': status_counts['local_denied']}
         metrics = engine.live_metrics()
-        spent = engine.resources()
         target_info = {k: v for k, v in limiter.backoff.items() if k != 'stop_reason'}
         if run_state is not None:
             run_state.update(profile=profile, state=snapshot_state, stop_reason=stop_reason,
                              chain_stop=reason, chain_state=state,
                              expensive_policy=config_chain.expensive_policy,
                              run_expensive=config_chain.expensive_required,
-                             scope_candidates=total, checked=completed, pending=max(0, total - completed),
-                             passed=passed, found=found_now, count_what=find.what,
-                             workers=metrics.workers, peak_inflight=metrics.peak_inflight,
-                             peak_requests=spent.peak_requests, rate=rate,
-                             requests=spent.requests, bytes=spent.bytes, peak_fds=metrics.peak_fds,
+                             count_what=find.what,
                              concurrency=metrics.concurrency, **target_info, **counts)
         if on_progress:
-            on_progress(dict(phase='scanning', profile=profile, checked=completed, candidates=total, passed=passed,
-                             pending=max(0, total - completed), state=snapshot_state, stop_reason=stop_reason,
-                             chain_stop=reason,
-                             scope_candidates=total, speed=round(speed, 2), found=found_now,
-                             eta_seconds=round(eta) if speed else None, workers=metrics.workers,
-                             peak_inflight=metrics.peak_inflight, peak_fds=metrics.peak_fds,
-                             peak_requests=spent.peak_requests, rate=rate,
-                             requests=spent.requests, bytes=spent.bytes,
+            on_progress(dict(phase='scanning', profile=profile, candidates=total,
+                             state=snapshot_state, stop_reason=stop_reason, chain_stop=reason,
+                             speed=round(speed, 2), eta_seconds=round(eta) if speed else None,
                              concurrency=metrics.concurrency,
                              reputation=status_counts, unreachable=unreachable, **target_info, **counts))
         if progress:
@@ -6083,6 +6088,11 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             try:
                 async for result in engine.stream():
                     unmeasured(result)
+                    # The stage has now settled its reservation and the
+                    # pipeline has credited this result toward the goal.
+                    if (on_checkpoint is not None and db.in_transaction
+                            and (completed - committed >= 1000 or time.monotonic() - last_commit >= 1)):
+                        commit_results(run_counters())
             finally:
                 # The chain is over, so the live report is over with it.  Left
                 # running it would keep the run alive after the last result.
@@ -6099,9 +6109,11 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             group.create_task(consume())
     finally:
         try:
-            flush_items()
+            commit_results(run_counters() if on_checkpoint is not None else None)
+        except BaseException:
+            db.rollback()
+            raise
         finally:
-            db.commit()
             rows.clear()
             publish()
     if incomplete_probes and run_state is not None:

@@ -330,6 +330,8 @@ After the run, read `GET /v1/jobs/{id}`. Compare `found` with `requested` or che
 
 After a pause or cancellation, the job details show the last counters saved by the worker. For a limited check, `budget_remaining` reports the unused `requests`, `bytes` and `seconds` for the limits that apply. Resuming the same job preserves spending against both job and profile limits. Time spent paused does not count. While a resumed job is queued or running, use `?progress=true` to see the committed queue.
 
+The background worker saves request and byte counts together with each batch of results. After a crash, recovery keeps the last committed counts, including requests already sent while waiting for a response. An unfinished address stays pending. Work since the last save can be lost if the process exits abruptly.
+
 For saved URL profiles, the job reports `min_success`. Each target must meet this fraction of successful attempts and have at least one success. The worker uses the saved `fail_fast.min_success`, defaulting to two thirds when absent. Named profiles apply each service's own rules. A failed optional service stops consuming requests once it cannot recover. Other services continue while the profile can still pass.
 
 Named services can set `max_latency_ms`. The worker compares it with the slowest successful response across that service's URLs. An equal time passes. A slower success ends that service with `E_TARGET_LATENCY_EXCEEDED`. Independent alternatives can run together while enough services could still pass. Waiting for the shared traffic budget counts toward the job deadline and is excluded from response times and individual request timeouts.

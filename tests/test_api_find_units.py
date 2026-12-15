@@ -185,13 +185,20 @@ class ApiFindUnits(unittest.TestCase):
 
         def observe(store, ident, name, state, **kwargs):
             if name == 'execution':
-                seen.append(self.details(ident))
+                seen.append((kwargs.get('emit', True), self.details(ident)))
             return original(store, ident, name, state, **kwargs)
 
         with patch.object(jobs.JobStore, 'save_checkpoint', observe):
             self.worker.run_pending()
-        self.assertEqual([row['state'] for row in seen], ['running'])
-        self.assertNotIn('goal_met', seen[0])
+        # A silent recovery save accompanies the last batch. Only the
+        # terminal transaction should emit the public checkpoint event.
+        self.assertGreaterEqual(len(seen), 2)
+        self.assertEqual([emit for emit, _ in seen], [False] * (len(seen) - 1) + [True])
+        for _, row in seen:
+            self.assertEqual(row['state'], 'running')
+            self.assertNotIn('goal_met', row)
+        checkpoints = self.store.events(job_id, types=('job.checkpoint',))
+        self.assertEqual([event.data['name'] for event in checkpoints], ['execution'])
         final = self.details(job_id)
         self.assertEqual((final['state'], final['goal_met'], final['checked'], final['requests']),
                          ('partial', True, 1, 1))
