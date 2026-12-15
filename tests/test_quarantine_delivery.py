@@ -36,7 +36,8 @@ class Delivery(unittest.TestCase):
         self.addCleanup(self.assertEqual, guard, [])
         self.clock = self.enterContext(patch.object(time, 'time', return_value=NOW))
         self.enterContext(patch.object(version_notice.VersionNotice, 'start'))
-        self.tcp = self.enterContext(patch.object(asyncio, 'start_server', side_effect=lambda *a, **k: SimpleNamespace()))
+        self.tcp = self.enterContext(patch.object(asyncio.BaseEventLoop, 'create_server',
+                                                 side_effect=lambda *a, **k: SimpleNamespace()))
         self.enterContext(patch.object(gateway.Background, '__init__', without_listener))
         for module, name in [(personal_check, 'resolve_address'), (personal_check, 'private_client'),
                              (gateway, 'open_tunnel')]:
@@ -172,6 +173,7 @@ console.log(JSON.stringify(calls[1][1]));
         self.assertEqual(self.api('check', 400, ids=[key], target=TARGET)['code'], 'disconnect_first')
         self.assertIsNone(self.api('disconnect')['listener'])
         self.tcp.assert_awaited_once()
+        self.assertEqual(self.tcp.await_args.args[1:], ('127.0.0.1', 0))
         self.check.assert_awaited_once()
 
     def test_private_pool_never_offers_its_only_resting_access(self):

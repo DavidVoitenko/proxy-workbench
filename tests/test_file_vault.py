@@ -179,7 +179,9 @@ class FileVaultTests(unittest.TestCase):
         self.create()
         item = self.add()
         old = self.desk._file
+        from proxy_workbench.personal_gateway import _ProviderSlots
         self.desk.listener = SimpleNamespace(access_id='different', gateway=SimpleNamespace(vault=old),
+                                             storage='file', slots=_ProviderSlots('test', None),
                                              info=lambda: {'id': 'different'})
         try:
             with patch.object(self.desk, '_close_listener', side_effect=personal.PersonalError('busy')), \

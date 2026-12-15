@@ -160,9 +160,9 @@ class CompletionTests(unittest.TestCase):
             self.cli('zsh', '--names-stdin', stdin=data, expected=2)
         self.assertNotIn('private-canary', self.cli('private-canary', expected=2))
 
-    def shell(self, args, stdin):
+    def shell(self, args, stdin, *, timeout=10):
         result = subprocess.run(args, cwd=self.home, env=self.env, input=stdin,
-                                timeout=10, capture_output=True, text=True)
+                                timeout=timeout, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, '')
         self.assertFalse((self.home / 'marker').exists())
@@ -281,6 +281,10 @@ foreach ($line in 'proxy-workbench doctor --port-d', 'proxy-workbench group-plan
 """
         script = self.home / 'completion.ps1'
         script.write_text(source)
-        results = self.shell([shutil.which('pwsh'), '-NoProfile', '-NonInteractive', '-File', str(script)], '')
+        # Starting .NET with a fresh HOME can take over ten seconds when
+        # tests and packaged builds run in parallel. Keep the actual completion
+        # results subject to the same assertions as the other shells.
+        results = self.shell([shutil.which('pwsh'), '-NoProfile', '-NonInteractive', '-File', str(script)],
+                             '', timeout=40)
         for expected in ('--port-details', '--confirm', 'prometheus', 'Workgroup', 'LocalTag'):
             self.assertIn(expected, results)
