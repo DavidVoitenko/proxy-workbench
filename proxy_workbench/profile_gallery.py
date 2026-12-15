@@ -38,17 +38,25 @@ Integration interface (stable)
                     demo_probes=None) -> GalleryEntry``   (``export_profile`` -> entry)
 ``roundtrip(entry) -> dict``             real import + export in a temp database.
 ``install(store, entry, *, on_conflict='fail'|'reuse') -> profiles.ProfileRef``
+``read_install_source(path_or_id) -> InstallSource``  entry + sha256 of the exact bytes.
+``plan_install(db_path, source, *, on_conflict) -> dict``   read-only preview of install.
+``apply_install(db_path, source, *, confirm_sha256, on_conflict) -> dict``
+                                         one locked transaction, rolled back on any error.
 ``write_new_file(path, payload) -> Path`` exclusive create, never overwrites.
-CLI: ``python -m proxy_workbench.profile_gallery check|build|export ...``.
+CLI: ``python -m proxy_workbench.profile_gallery check|build|export|install ...``.
 Errors are :class:`GalleryError` with a ``code`` (``E_GALLERY_*``).
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
+import hashlib
 import ipaddress
 import json
 import os
 import re
+import shlex
+import sqlite3
 import stat
 import sys
 import tempfile
@@ -63,7 +71,8 @@ from . import db, profiles, servicecatalog
 __all__ = [
     'ENTRY_KIND', 'ENTRY_VERSION', 'CLASSES', 'DEMO_PREFIX', 'DEMO_TARGET_PREFIX',
     'MAX_FILE_BYTES', 'CheckReport', 'GalleryEntry', 'GalleryError',
-    'check_gallery', 'entry_from_export', 'install', 'load_entry', 'roundtrip',
+    'InstallSource', 'apply_install', 'check_gallery', 'entry_from_export', 'install',
+    'load_entry', 'plan_install', 'read_install_source', 'roundtrip',
     'to_import_document', 'validate_entry', 'write_new_file', 'main',
 ]
 
@@ -99,6 +108,11 @@ E_GALLERY_CATALOG = 'E_GALLERY_CATALOG'
 E_GALLERY_SHADOW = 'E_GALLERY_SHADOW'
 E_GALLERY_ROUNDTRIP = 'E_GALLERY_ROUNDTRIP'
 E_GALLERY_EXISTS = 'E_GALLERY_EXISTS'
+E_GALLERY_CONFIRM = 'E_GALLERY_CONFIRM'
+
+# How long ``apply_install`` waits for another writer of the same database.
+INSTALL_BUSY_TIMEOUT_MS = 5000
+_SHA256 = re.compile(r'^[0-9a-f]{64}$')
 
 _ENTRY_ID = re.compile(r'^[a-z0-9][a-z0-9-]{1,47}$')
 _DEMO_TARGET = re.compile(r'^demo\.[a-z0-9][a-z0-9-]{0,40}$')
@@ -175,6 +189,10 @@ def _strict_json(text: str, where: str) -> Any:
 def load_entry(path: Any) -> dict[str, Any]:
     """Read one gallery file: regular file, not a symlink, UTF-8, <= 64 KiB."""
     path = Path(path)
+    return _parse_entry_bytes(_read_entry_bytes(path), path.name)
+
+
+def _read_entry_bytes(path: Path) -> bytes:
     where = path.name
     try:
         info = os.lstat(path)
@@ -193,6 +211,10 @@ def load_entry(path: Any) -> dict[str, Any]:
         raise _fail(E_GALLERY_IO, f'файл не читается: {exc.strerror}', where) from None
     if len(raw) > MAX_FILE_BYTES:
         raise _fail(E_GALLERY_IO, f'файл больше {MAX_FILE_BYTES} байт', where)
+    return raw
+
+
+def _parse_entry_bytes(raw: bytes, where: str) -> Any:
     try:
         text = raw.decode('utf-8')
     except UnicodeDecodeError:
@@ -628,23 +650,217 @@ def install(store: profiles.ProfileStore, entry: Any, *, on_conflict: str = 'fai
     ``fail`` refuses an existing name; ``reuse`` returns the existing profile only
     when its content is identical.  Renaming and overwriting are not offered.
     """
-    if on_conflict not in ('fail', 'reuse'):
-        raise _fail(E_GALLERY_SHADOW, 'on_conflict: только fail или reuse')
     if not isinstance(entry, GalleryEntry):
         entry = validate_entry(entry, catalog=catalog)
-    wanted = _name_key(entry.name)
-    for record in store.list(include_archived=True):
-        if _name_key(record.name) == wanted and record.name != entry.name:
-            raise _fail(E_GALLERY_SHADOW,
-                        f'имя {entry.name!r} совпадает с профилем {record.name!r} с точностью '
-                        'до регистра или написания')
-        if record.name == entry.name and record.archived:
-            raise _fail(E_GALLERY_SHADOW, f'профиль {record.name!r} в архиве; имя занято')
+    _install_decision(store, entry, on_conflict)
     try:
         return profiles.import_profile(store, to_import_document(entry), on_conflict=on_conflict)
     except profiles.ProfileError as exc:
         code = E_GALLERY_SHADOW if exc.code == profiles.E_CONFLICT_NAME else E_GALLERY_PROFILE
         raise _fail(code, f'{exc.code}: {exc}') from None
+
+
+def _install_decision(store: profiles.ProfileStore, entry: GalleryEntry,
+                      on_conflict: str) -> tuple[str, profiles.ProfileRecord | None]:
+    """What :func:`install` would do: ``('create', None)`` or ``('reuse', record)``.
+
+    Reads only.  Every refusal :func:`install` knows is raised here, so a preview
+    and the real install can never disagree about the same database state.
+    """
+    if on_conflict not in ('fail', 'reuse'):
+        raise _fail(E_GALLERY_SHADOW, 'on_conflict: только fail или reuse')
+    wanted = _name_key(entry.name)
+    existing: profiles.ProfileRecord | None = None
+    for record in store.list(include_archived=True):
+        if _name_key(record.name) == wanted and record.name != entry.name:
+            raise _fail(E_GALLERY_SHADOW,
+                        f'имя {entry.name!r} совпадает с профилем {record.name!r} с точностью '
+                        'до регистра или написания')
+        if record.name == entry.name:
+            if record.archived:
+                raise _fail(E_GALLERY_SHADOW, f'профиль {record.name!r} в архиве; имя занято')
+            existing = record
+    if existing is None:
+        return 'create', None
+    if on_conflict == 'reuse' and existing.digest == entry.digest:
+        return 'reuse', existing
+    if on_conflict == 'reuse':
+        raise _fail(E_GALLERY_SHADOW,
+                    f'профиль {entry.name!r} уже есть с другим содержимым; галерея его не заменяет')
+    raise _fail(E_GALLERY_SHADOW,
+                f'имя профиля {entry.name!r} уже занято; галерея профиль не заменяет '
+                '(--reuse подойдёт, только если содержимое совпадает)')
+
+
+# --------------------------------------------------------------------------- #
+# Install into an explicit Workbench database: preview first, then confirmed write
+# --------------------------------------------------------------------------- #
+
+@dataclass(frozen=True)
+class InstallSource:
+    """A gallery entry together with the sha256 of the exact bytes it was parsed from."""
+
+    path: Path
+    sha256: str
+    entry: GalleryEntry
+
+
+def _entry_path(value: Any) -> Path:
+    """A file path, or the id of an entry of the shipped gallery."""
+    path = Path(value)
+    if isinstance(value, str) and _ENTRY_ID.fullmatch(value) and not path.exists():
+        return DEFAULT_GALLERY / f'{value}.json'
+    return path
+
+
+def read_install_source(value: Any, *, catalog: Any = None) -> InstallSource:
+    """Read the file once; hash and parse the same bytes, so nothing slips in between."""
+    path = _entry_path(value)
+    raw = _read_entry_bytes(path)
+    entry = validate_entry(_parse_entry_bytes(raw, path.name), catalog=catalog, where=path.name)
+    return InstallSource(path, hashlib.sha256(raw).hexdigest(), entry)
+
+
+def _workbench_db(value: Any) -> Path:
+    """An existing database file, or a data folder holding one.  Never created here."""
+    path = Path(value)
+    if path.is_dir():
+        path = path / db.DB_FILENAME
+    if not path.is_file():
+        raise _fail(E_GALLERY_IO, f'база Workbench не найдена: {path}; установка новую базу не создаёт')
+    return path
+
+
+def _plan_dict(source: InstallSource, database: Path, on_conflict: str) -> dict[str, Any]:
+    entry = source.entry
+    return {
+        'applied': False, 'action': None, 'on_conflict': on_conflict,
+        'entry': {'id': entry.entry_id, 'class': entry.entry_class, 'title': entry.title,
+                  'file': str(source.path), 'sha256': source.sha256},
+        'profile': {'name': entry.name, 'digest': entry.digest,
+                    'targets': [target.id for target in entry.spec.targets]},
+        'db': str(database), 'existing': None, 'result': None, 'error': None,
+    }
+
+
+def plan_install(db_path: Any, source: InstallSource, *, on_conflict: str = 'fail',
+                 catalog: Any = None) -> dict[str, Any]:
+    """Preview of an install: what would happen, read through a read-only connection.
+
+    A refusal is part of the plan (``action == 'refused'`` with ``error``), so the
+    reader sees why before anything is attempted.  The database is not modified.
+    """
+    database = _workbench_db(db_path)
+    roundtrip(source.entry, catalog=catalog)
+    plan = _plan_dict(source, database, on_conflict)
+    conn = db.connect(database, read_only=True)
+    try:
+        store = profiles.ProfileStore(conn)
+        try:
+            action, existing = _install_decision(store, source.entry, on_conflict)
+        except GalleryError as exc:
+            plan['action'] = 'refused'
+            plan['error'] = {'code': exc.code, 'message': str(exc)}
+            return plan
+    finally:
+        conn.close()
+    plan['action'] = action
+    if existing is not None:
+        plan['existing'] = existing.ref.as_dict()
+    return plan
+
+
+class _HeldStore(profiles.ProfileStore):
+    """A store whose writes join the transaction the caller already holds.
+
+    ``apply_install`` takes ``BEGIN IMMEDIATE`` before reading, so the conflict
+    check and the insert happen under one write lock.  Without an open
+    transaction a write is refused instead of silently running on its own.
+    """
+
+    @contextlib.contextmanager
+    def _write(self):
+        if not self.conn.in_transaction:
+            raise _fail(E_GALLERY_IO, 'запись вне транзакции установки')
+        yield
+
+
+def apply_install(db_path: Any, source: InstallSource, *, confirm_sha256: str,
+                  on_conflict: str = 'fail', catalog: Any = None) -> dict[str, Any]:
+    """Install exactly the previewed content into an existing Workbench database.
+
+    ``confirm_sha256`` must equal the sha256 shown by :func:`plan_install` for
+    these very bytes; a file changed after the preview is refused.  The decision,
+    the insert and a read-back of the new row run in one ``BEGIN IMMEDIATE``
+    transaction; any error rolls it back, so the database is either unchanged or
+    holds the verified profile.  An existing profile is never replaced.
+    """
+    confirm = (confirm_sha256 or '').strip().lower()
+    if not _SHA256.fullmatch(confirm):
+        raise _fail(E_GALLERY_CONFIRM, 'подтверждение: ожидается полный sha256 из плана (64 hex)')
+    if confirm != source.sha256:
+        raise _fail(E_GALLERY_CONFIRM,
+                    'sha256 файла не совпадает с подтверждённым: файл изменился после просмотра '
+                    'плана; посмотрите план заново', source.path.name)
+    database = _workbench_db(db_path)
+    entry = source.entry
+    roundtrip(entry, catalog=catalog)
+    plan = _plan_dict(source, database, on_conflict)
+    # A file that is not a Workbench database is refused before the read-write
+    # open, which would otherwise switch its journal mode.
+    probe = db.connect(database, read_only=True)
+    try:
+        profiles.verify_schema(probe)
+    finally:
+        probe.close()
+    conn = db.connect(database)
+    try:
+        conn.execute(f'PRAGMA busy_timeout={int(INSTALL_BUSY_TIMEOUT_MS)}')
+        store = _HeldStore(conn)
+        conn.execute('BEGIN IMMEDIATE')
+        try:
+            action, _ = _install_decision(store, entry, on_conflict)
+            ref = install(store, entry, on_conflict=on_conflict, catalog=catalog)
+            record = store.get(ref.profile_id, ref.revision)
+            if (record.name != entry.name or record.digest != entry.digest
+                    or record.spec.as_dict() != entry.spec.as_dict() or record.archived):
+                raise _fail(E_GALLERY_ROUNDTRIP, 'профиль в базе не совпал с записью; запись отменена')
+            conn.execute('COMMIT')
+        except BaseException:
+            with contextlib.suppress(sqlite3.Error):
+                conn.execute('ROLLBACK')
+            raise
+    finally:
+        conn.close()
+    plan.update(applied=action == 'create', action=action,
+                result={**ref.as_dict(), 'name': record.name, 'digest': record.digest})
+    return plan
+
+
+def _print_plan(plan: dict[str, Any], argv_entry: str) -> None:
+    entry, profile = plan['entry'], plan['profile']
+    print('план установки (база не изменялась)')
+    print(f"  запись:   {entry['id']} [{entry['class']}] {entry['title']}")
+    print(f"  файл:     {entry['file']}")
+    print(f"  sha256:   {entry['sha256']}")
+    print(f"  профиль:  {profile['name']!r}, digest {profile['digest'][:12]}, "
+          f"целей {len(profile['targets'])}: {', '.join(profile['targets'])}")
+    print(f"  база:     {plan['db']}")
+    if plan['action'] == 'create':
+        print('  действие: создать новый профиль (ревизия 1)')
+    elif plan['action'] == 'reuse':
+        existing = plan['existing']
+        print(f"  действие: такой же профиль уже есть ({existing['profile_id']}@"
+              f"{existing['profile_revision']}); база не изменится")
+    else:
+        print(f"  действие: отказ {plan['error']['code']}: {plan['error']['message']}")
+        return
+    command = ['python', '-m', 'proxy_workbench.profile_gallery', 'install', argv_entry,
+               '--db', plan['db']]
+    if plan['on_conflict'] == 'reuse':
+        command.append('--reuse')
+    command += ['--confirm-sha256', entry['sha256']]
+    print('чтобы записать: ' + ' '.join(shlex.quote(part) for part in command))
 
 
 # --------------------------------------------------------------------------- #
@@ -805,6 +1021,17 @@ def _parser() -> argparse.ArgumentParser:
     export.add_argument('--gallery', action='append', default=[],
                         help='каталог галереи с описаниями демо-целей')
     export.add_argument('--out', required=True, help='новый файл <id>.json')
+
+    setup = sub.add_parser('install', help='запись галереи -> профиль в указанной базе; '
+                           'без --confirm-sha256 только план')
+    setup.add_argument('entry', help='файл записи или id записи штатной галереи')
+    setup.add_argument('--db', required=True,
+                       help='существующая база или папка данных Workbench')
+    setup.add_argument('--reuse', action='store_true',
+                       help='такой же профиль уже есть: использовать его вместо отказа')
+    setup.add_argument('--confirm-sha256', metavar='SHA256', dest='confirm',
+                       help='записать: sha256 файла из плана; без флага база не меняется')
+    setup.add_argument('--json', action='store_true', help='машиночитаемый план или итог')
     return parser
 
 
@@ -845,9 +1072,35 @@ def main(argv: list[str] | None = None) -> int:
             written = write_new_file(args.out, entry.as_dict())
             print(f'записан {written} [{entry.entry_class}] {entry.digest[:12]}')
             return 0
+        if args.command == 'install':
+            on_conflict = 'reuse' if args.reuse else 'fail'
+            source = read_install_source(args.entry)
+            if args.confirm is None:
+                plan = plan_install(args.db, source, on_conflict=on_conflict)
+                if args.json:
+                    print(json.dumps(plan, ensure_ascii=False, indent=2))
+                else:
+                    _print_plan(plan, args.entry)
+                return 2 if plan['action'] == 'refused' else 0
+            result = apply_install(args.db, source, confirm_sha256=args.confirm,
+                                   on_conflict=on_conflict)
+            if args.json:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            else:
+                done = result['result']
+                where = f"{done['profile_id']}@{done['profile_revision']}"
+                if result['action'] == 'create':
+                    print(f"установлен профиль {done['name']!r} ({where}), digest {done['digest'][:12]}")
+                else:
+                    print(f"такой же профиль {done['name']!r} уже есть ({where}); база не изменена")
+            return 0
     except (GalleryError, profiles.ProfileError, servicecatalog.CatalogError, db.DbError) as exc:
         code = getattr(exc, 'code', 'E_GALLERY')
         print(f'ошибка {code}: {exc}', file=sys.stderr)
+        return 2
+    except sqlite3.Error as exc:
+        print(f'ошибка {E_GALLERY_IO}: база недоступна или занята ({exc}); изменения отменены',
+              file=sys.stderr)
         return 2
     return 2
 
