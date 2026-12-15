@@ -26,6 +26,7 @@ from . import db, file_vault, geoip, personal_history, proxytool as engine, secr
 
 MAX_ROWS = 1000
 CHECK_WORKERS = 8
+CHECK_RATE = 10
 CHECK_SLOT_TIMEOUT = 15
 MAX_INPUT = 2 * 1024 * 1024
 PREVIEW_SECONDS = 120
@@ -302,8 +303,10 @@ def _skip_checks(progress, reason, count=1):
 class _CheckQueue:
     """One finite selection. All mutations and status reads hold the desk lock."""
 
-    def __init__(self, items, limits, slots=None):
+    def __init__(self, items, limits, slots=None, *, launch_limits=None):
         self.limits = limits
+        self.workers = CHECK_WORKERS if launch_limits is None else launch_limits['workers']
+        self.rate = CHECK_RATE if launch_limits is None else launch_limits['rate']
         self.slots = slots
         self.blocked_since = None
         self.active = Counter()
@@ -779,7 +782,7 @@ class PersonalDesk:
         else:
             listener.slots.set_limit(limits.get(key))
 
-    def start(self, items, body):
+    def start(self, items, body, *, launch_limits=None):
         from . import personal_profiles
         try:
             task, config, minutes = personal_profiles.validate(body)
@@ -805,7 +808,8 @@ class PersonalDesk:
         # A schedule can still be collecting the previous job's result when
         # a new manual check starts. Each worker owns a fresh pair of counters.
         self.outcomes = Counter()
-        self._check_queue = _CheckQueue(items, limits, self.listener.slots if self.listener else None)
+        self._check_queue = _CheckQueue(items, limits, self.listener.slots if self.listener else None,
+                                       launch_limits=launch_limits)
         self.worker = threading.Thread(target=self._worker, args=(items, config, rules), daemon=True,
                                        name='personal-check')
         try:
@@ -832,8 +836,8 @@ class PersonalDesk:
 
     async def _check(self, items, config, rules):
         from . import personal_check
-        limiter = engine._CheckRun(10, config)
         queue = self._check_queue
+        limiter = engine._CheckRun(queue.rate, config)
         countries = None
         if config.get('exit_lookup'):
             with suppress(ValueError, UnicodeError, OSError, EOFError):
@@ -896,7 +900,7 @@ class PersonalDesk:
                     self.outcomes[status] += 1
 
         async with asyncio.TaskGroup() as group:
-            workers = [group.create_task(consume()) for _ in range(min(CHECK_WORKERS, len(items)))]
+            workers = [group.create_task(consume()) for _ in range(min(queue.workers, len(items)))]
             while workers:
                 if self.stop.is_set():
                     for task in workers:
@@ -1052,7 +1056,7 @@ class PersonalDesk:
             raise PersonalError('invalid_request')
         return self._file_status()
 
-    def handle(self, action, body):
+    def handle(self, action, body, *, launch_limits=None):
         if type(body) is not dict:
             raise PersonalError('invalid_request')
         # Plans own a lock and re-enter the desk to verify a saved profile.
@@ -1067,12 +1071,12 @@ class PersonalDesk:
         if action.startswith('provider-') and action != 'provider-report':
             return self.sync.handle(action, body)
         with self.lock:
-            result = self._dispatch(action, body)
+            result = self._dispatch(action, body, launch_limits=launch_limits)
             if action in ('import', 'update', 'delete', 'rotate', 'disconnect', 'profile-save', 'profile-delete'):
                 self._save_file()
             return result
 
-    def _dispatch(self, action, body):
+    def _dispatch(self, action, body, *, launch_limits=None):
         if self.closed:
             raise PersonalError('unavailable')
         if action == 'vault-status':
@@ -1143,7 +1147,7 @@ class PersonalDesk:
         if action == 'update':
             return self.update(items, body)
         if action == 'check':
-            return self.start(items, body)
+            return self.start(items, body, launch_limits=launch_limits)
         if action == 'export':
             return self.export(items, body)
         raise PersonalError('invalid_request')

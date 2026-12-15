@@ -161,6 +161,8 @@ def submit_schedule(data, run, *, db_path=None):
                    'pool_id': run.pool_id, 'stages': list(run.stages)}
         budgets = {'max_requests': run.budgets.requests, 'max_bytes': run.budgets.bytes,
                    'max_seconds': run.budgets.seconds, 'workers': run.budgets.concurrency}
+        if run.launch_rate is not None:
+            budgets['rate'] = run.launch_rate
         scope = jobs.Scope(collection_id=str(collection), profile_id=profile_id or 'unprofiled',
                            profile_revision=int(revision or 1), filters=filters, budgets=budgets)
         items = queue_items(workbench, collection) if kind in ('check', 'recheck', 'pool_recheck') else ()
