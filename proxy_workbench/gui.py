@@ -26,6 +26,7 @@ import subprocess
 import sys
 from urllib.parse import parse_qs, quote, urlsplit
 import webbrowser
+import weakref
 
 import httpx
 
@@ -958,6 +959,73 @@ def _settings_changes(before, after):
     return changes
 
 
+class _CountryPages:
+    """Keep only possible row IDs for the next page of a large country filter.
+
+    The SQLite data version is meaningful only on the same connection. Never
+    retain a transaction between pages. A concurrent reader uses the normal
+    stateless path instead of waiting for the first page to finish.
+    """
+    minimum = 10_000
+    capacity = 8192
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.closed = False
+        self.conn = self.identity = self.saved = None
+
+    def claim(self, plan, limit, counts, current_file):
+        visible = plan.get('visible')
+        return (counts is not None and not current_file and limit and 0 < limit <= PAGE_SIZE_MAX
+                and plan['sort'] == 'recommended' and plan['country_basis'] == 'endpoint'
+                and plan['countries'] and not plan['search'] and not plan['quick']
+                and 'annotation_entries' not in plan and not plan['collection']
+                and isinstance(visible, frozenset) and self.minimum <= len(visible) <= MAX_INDEXED_RESULTS
+                and self.lock.acquire(blocking=False))
+
+    def _drop(self):
+        if self.conn is not None:
+            self.conn.close()
+        self.conn = self.identity = self.saved = None
+
+    def begin(self, path):
+        if self.closed or not path.is_file():
+            return None
+        stat = path.stat()
+        identity = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+        if self.conn is None or self.identity != identity:
+            self._drop()
+            self.conn = sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=2, check_same_thread=False)
+            self.identity = identity
+        self.conn.execute('BEGIN')
+        return self.conn
+
+    def release(self):
+        try:
+            if self.conn is not None:
+                self.conn.rollback()
+        except sqlite3.Error:
+            self._drop()
+            raise
+        finally:
+            self.lock.release()
+
+    def close(self):
+        with self.lock:
+            self.closed = True
+            self._drop()
+
+    def lookup(self, plan, countries):
+        # The profile read has already pinned this transaction's snapshot.
+        version = self.conn.execute('PRAGMA data_version').fetchone()[0]
+        signature = version, plan['profile'], countries
+        if self.saved is not None:
+            old, visible, ids, misses = self.saved
+            if old == signature and visible() is plan['visible']:
+                return signature, ids, misses
+        return signature, None, 0
+
+
 class App:
     def __init__(self, data, *, execute_jobs=False):
         self.data = data.resolve()
@@ -1025,6 +1093,7 @@ class App:
         self.event_backfilled = False
         self._publication_lock = threading.Lock()
         self._publication_cache = (None, None)
+        self._country_pages = _CountryPages()
         self._catalog_cache = None
         self._service_catalog = None
         self.catalog_job = {'running': False, 'stage': 'idle', 'added': 0, 'changed': 0, 'retired': 0}
@@ -3513,10 +3582,13 @@ class App:
             regions.clear()
         if not plan.get('profile') or not plan.get('available'):
             return [], 0, 0, {}
-        conn = self.read_connection()
-        if conn is None:
-            return [], 0, 0, {}
+        index = getattr(self, '_country_pages', None)
+        indexed = index and index.claim(plan, limit, counts, current_file)
+        conn = None
         try:
+            conn = index.begin(self.data / 'proxies.sqlite3') if indexed else self.read_connection()
+            if conn is None:
+                return [], 0, 0, {}
             cfg = self.profile_config(conn, plan['profile'])
             denylist = core.load_local_denylist(self.data)
             if denylist.error:
@@ -3625,7 +3697,10 @@ class App:
                 self._finish_detail_page(conn, plan, cfg, matched, tokens=detail_tokens, samples=load_samples)
             return matched, seen, len(matched), cfg
         finally:
-            conn.close()
+            if indexed:
+                index.release()
+            elif conn is not None:
+                conn.close()
 
     def _recommended_window(self, conn, plan, candidates, offset, stop, file_row, *,
                             defer_rows=False, include_samples=False, detail_tokens=False):
@@ -3783,6 +3858,25 @@ class App:
         # missing and ambiguous facts still use the full geography policy.
         country_first = (criterion.basis == 'endpoint' and bool(criterion.include)
                          and not search and not plan['quick'] and 'annotation_entries' not in plan)
+        index = getattr(self, '_country_pages', None)
+        candidates = None
+        if (country_first and index is not None and conn is index.conn and not excluded
+                and not collection and counts is not None and (by_rowid or self._has_result_rowid(conn))):
+            signature, saved_ids, misses = index.lookup(plan, criterion.include)
+            if saved_ids is None:
+                candidates = []
+                locator = 'results.rowid'
+            else:
+                if hidden is not None:
+                    filter_stats['in_scope'] += misses
+                    hidden['country'] += misses
+                if not saved_ids:
+                    return
+                # Fetch the current measurements, including all ambiguous and
+                # malformed ones. Admission, ranking and time are always live.
+                country_first = False
+        else:
+            saved_ids = None
         sql_order = ordered and plan['sort'] != 'recommended'
         # Sorting and Fresh eligibility both use json_extract before Python
         # sees a row. Leave an invalid payload as NULL so its key can still
@@ -3801,6 +3895,9 @@ class App:
             params.append(collection)
         else:
             source += 'WHERE profile=?'
+            if saved_ids is not None:
+                source += ' AND results.rowid IN (SELECT value FROM json_each(?))'
+                params.append(saved_ids)
             if collection:
                 members = frozenset(row[0] for row in conn.execute(
                     'SELECT e.canonical FROM membership m JOIN endpoints e ON e.id=m.endpoint_id '
@@ -3843,6 +3940,8 @@ class App:
                 continue
             if (members is not None and proxy not in members) or proxy in excluded:
                 continue
+            if candidates is not None:
+                candidates.append(rowid)
             # SQLite takes the first duplicate key, Python the last. Leave
             # ambiguous keys to the full decoder. The single-character
             # check avoids a substring scan on ordinary unescaped JSON.
@@ -3853,6 +3952,9 @@ class App:
                         and isinstance(proxy, str) and proxy.strip()
                         and payload.count('"proxy"') == 1 and payload.count('"country"') == 1
                         and ('\\' not in payload or '\\u' not in payload) and '\0' not in payload):
+                    if candidates is not None:
+                        candidates.pop()
+                        misses += 1
                     if hidden is not None:
                         filter_stats['in_scope'] += 1
                         hidden['country'] += 1
@@ -3870,6 +3972,8 @@ class App:
                         row = _decode_measurement(payload)
             except (TypeError, ValueError, RecursionError):
                 row = None
+            if candidates is not None and len(candidates) > index.capacity:
+                candidates = None
             if (not isinstance(row, dict) or not isinstance(proxy, str) or not proxy.strip()
                     or row.get('proxy') != proxy):
                 if diagnostics is not None:
@@ -3912,6 +4016,11 @@ class App:
                     # A legacy view or WITHOUT ROWID table has no such handle.
                     row[_DETAIL_ROW] = rowid if by_rowid else self._detail_digest(payload)
                 yield row, verdict, bucket
+        # Publish only a completely consumed scan. Abandoned generators and
+        # failed queries cannot replace a known-good index.
+        if candidates is not None and misses:
+            ids = json.dumps(candidates, separators=(',', ':')) if candidates else ''
+            index.saved = signature, weakref.ref(visible), ids, misses
 
     @staticmethod
     def region_code(country):
@@ -7626,6 +7735,8 @@ class App:
 
     def close(self):
         self.live_state.close()
+        if getattr(self, '_country_pages', None) is not None:
+            self._country_pages.close()
         with self.mutex:
             self._gateway_closing = True
             groups, self.group_ports = getattr(self, 'group_ports', None), None

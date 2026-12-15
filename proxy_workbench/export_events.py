@@ -405,16 +405,28 @@ class _Parser(argparse.ArgumentParser):
         super().error('Invalid arguments. Use --help. Never put the webhook URL on the command line.')
 
 
-def main(argv=None):
-    parser = _Parser(prog='python -m proxy_workbench.export_events', description=__doc__, allow_abbrev=False)
+def _limit(value):
+    number = int(value)
+    if not 0 <= number <= OUTCOME_LIMIT:
+        raise ValueError
+    return number
+
+
+def _parser():
+    parser = _Parser(prog='proxy-workbench export-events', description=__doc__, allow_abbrev=False)
     parser.add_argument('--data', type=Path, required=True, help='existing Workbench data directory')
     parser.add_argument('--once', action='store_true', help='inspect the current publication once and exit')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--send', action='store_true', help=f'opt in to local delivery using {WEBHOOK_ENV}')
     mode.add_argument('--status', action='store_true',
                       help='print the last confirmed summary, backoff and recent outcomes, then exit')
-    parser.add_argument('--limit', type=int, default=STATUS_LIMIT, choices=range(0, OUTCOME_LIMIT + 1),
+    parser.add_argument('--limit', type=_limit, default=STATUS_LIMIT,
                         metavar=f'0..{OUTCOME_LIMIT}', help='number of recent outcomes shown by --status')
+    return parser
+
+
+def main(argv=None):
+    parser = _parser()
     args = parser.parse_args(argv)
     root = args.data / 'exports'
     try:

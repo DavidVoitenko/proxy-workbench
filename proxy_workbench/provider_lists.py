@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+from contextlib import nullcontext
 import ipaddress
 import json
 import re
@@ -12,6 +13,7 @@ import httpx
 from . import personal
 
 CHEAP_LIST = 'https://api.proxy-cheap.com/proxies'
+SELLER_BASE = 'https://proxy-seller.com/personal/api/v2/'
 _LIMIT = 4 * 1024 * 1024
 _NAMES = frozenset({'ipv4', 'ipv6', 'mobile', 'isp', 'mix', 'mix_isp', 'resident'})
 
@@ -150,9 +152,16 @@ def proxycheap(token, *, transport=None, cancelled=None):
         raise _invalid() from None
 
 
-def _seller(doc):
+def _seller(doc, *, managed=False):
+    from . import providers
+    if not isinstance(doc, dict):
+        raise _invalid()
     data = doc.get('data')
     if doc.get('status') != 'success' or doc.get('errors') != [] or not isinstance(data, dict):
+        raise _invalid()
+    # A single-type response may represent only the first page. It can be
+    # imported manually but must never replace a complete linked account.
+    if managed and not (_NAMES - {'resident'} <= set(data) <= _NAMES):
         raise _invalid()
     if 'items' in data:
         if _NAMES.intersection(data):
@@ -162,7 +171,7 @@ def _seller(doc):
         batches = list(data.values())
     else:
         raise _invalid()
-    taken, entries = set(), []
+    taken, entries, identities = set(), [], set()
     for batch in batches:
         if not isinstance(batch, list):
             raise _invalid()
@@ -175,10 +184,82 @@ def _seller(doc):
             if entry.key in taken:
                 raise _invalid()
             taken.add(entry.key)
-            entries.append(entry)
+            if managed:
+                # Preserve leading zeroes on the provider's opaque string IDs.
+                identity = row.get('id')
+                if type(identity) is int and identity > 0:
+                    identity = str(identity)
+                if (not isinstance(identity, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}', identity)
+                        or identity in identities or row.get('status_type', 'ACTIVE') != 'ACTIVE'):
+                    raise _invalid()
+                identities.add(identity)
+                entries.append(providers.Account(hashlib.sha256(identity.encode()).hexdigest(), entry))
+            else:
+                entries.append(entry)
     if not entries:
         raise personal.PersonalError('provider_empty')
     return entries
+
+
+def proxyseller(token, *, transport=None, cancelled=None):
+    """Fetch the account-wide list exactly once. Never follow a returned URL.
+
+    The key is part of the HTTPS path. Call the transport directly to avoid
+    the HTTPX client's INFO log of the full URL. Don't inherit proxies, send
+    a referrer, follow redirects or reuse response cookies.
+    """
+    if not isinstance(token, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,1024}', token):
+        raise personal.PersonalError('provider_key')
+    if cancelled and cancelled():
+        raise personal.PersonalError('unavailable')
+    deadline = time.monotonic() + 30
+    request = httpx.Request('GET', SELLER_BASE + token + '/proxy/list',
+                            headers={'Accept': 'application/json', 'Accept-Encoding': 'identity'},
+                            extensions={'timeout': httpx.Timeout(6).as_dict()})
+    try:
+        manager = nullcontext(transport) if transport is not None else httpx.HTTPTransport(trust_env=False)
+        with manager as wire:
+            response = wire.handle_request(request)
+            try:
+                if response.status_code in (401, 403):
+                    raise personal.PersonalError('provider_key')
+                if response.status_code == 429:
+                    raise personal.PersonalError('provider_rate')
+                if response.status_code != 200:
+                    raise personal.PersonalError('provider_unavailable')
+                if response.headers.get('content-encoding', 'identity').lower() != 'identity':
+                    raise _invalid()
+                declared = response.headers.get('content-length')
+                if declared is not None and not re.fullmatch('[0-9]{1,12}', declared):
+                    raise _invalid()
+                if declared is not None and int(declared) > _LIMIT:
+                    raise personal.PersonalError('provider_limit')
+                raw = bytearray()
+                for chunk in response.iter_bytes():
+                    if cancelled and cancelled():
+                        raise personal.PersonalError('unavailable')
+                    if len(raw) + len(chunk) > _LIMIT or time.monotonic() >= deadline:
+                        raise personal.PersonalError('provider_limit')
+                    raw.extend(chunk)
+            finally:
+                response.close()
+        if cancelled and cancelled():
+            raise personal.PersonalError('unavailable')
+        if time.monotonic() >= deadline:
+            raise personal.PersonalError('provider_limit')
+        if declared is not None and len(raw) != int(declared):
+            raise _invalid()
+        rows = _seller(_decode(raw.decode('utf-8-sig')), managed=True)
+        for item in rows:
+            entry = item.entry
+            if any(token == value or (len(token) >= 8 and token in value)
+                   for value in (entry.username, entry.password, entry.endpoint.host)):
+                raise _invalid()
+        return rows
+    except (httpx.HTTPError, httpx.StreamError, OSError):
+        raise personal.PersonalError('provider_unavailable') from None
+    except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
+        raise _invalid() from None
 
 
 def preview(text):

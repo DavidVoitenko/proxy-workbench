@@ -7,7 +7,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Task | Guide |
 | --- | --- |
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
-| Import your own proxies and connect Webshare or Proxy-Cheap | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
+| Import your own proxies and connect Webshare, Proxy-Cheap or Proxy-Seller | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
 | Protect credentials and backups | [Storage and recovery](storage.md) · [Provider adapters](provider-adapters.md) |
 | Connect an application | [Python clients](clients.md) · [Gateway traffic and metrics](gateway-stats.md) |
 | Run a scheduled or on-demand check | [Command line](guide.md#-command-line) · [API examples](api.md) · [OpenAPI](../proxy_workbench/openapi.json) |
@@ -26,7 +26,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Compare providers | [Equal samples](provider-report.md) · [Report](provider-comparison.md) · [Network overlap](network-overlap.md) · [Local network types](network-facts.md) |
 | Connect a client to a group | [Group ports](group-ports.md) · [Destination rules](route-policy.md) · [Group plans](group-plan.md) · [Traffic limits](traffic-budget.md) · [Launch one program](launch-local.md) |
 | Recover after a restart | [Installation check](doctor.md) · [Port conflicts](port-diagnostics.md) · [Gateway recovery](gateway-recovery.md) · [Windows and Linux tray](platform-tray.md) · [Eco mode](eco.md) |
-| Diagnose a check | [Response integrity](integrity.md) · [Speed deadlines](speed-test.md) · [Error messages](error-messages.md) · [Compare saved checks](check-explanation.md) · [Service failure attribution](target-health.md) · [Profile gallery](profile-gallery.md) |
+| Diagnose a check | [Response integrity](integrity.md) · [Speed deadlines](speed-test.md) · [Error messages](error-messages.md) · [Compare saved checks](check-explanation.md) · [Service failure attribution](target-health.md) · [Large exports](export-streaming.md) · [Profile gallery](profile-gallery.md) |
 | Test your own service | [Regional QA](regional-qa.md) · [Saved HAR reports](redirect-report.md) · [Network lab](network-lab.md) |
 | Integrate a local tool | [Read-only MCP](mcp-status.md) · [Export events](export-events.md) · [n8n](n8n.md) · [Pool alerts](pool-alerts.md) · [System proxy preview](system-proxy.md) |
 | Move lists and settings | [Scrapoxy migration](migration-from-scrapoxy.md) · [Settings transfer](settings-transfer.md) · [Source format](source-bundle.md) · [Suggest a source](source-proposal.md) · [Assess a saved list](source-assessment.md) |
@@ -37,7 +37,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Task | Guide |
 | --- | --- |
 | Check a personal profile | [Настройка VPN](vpn-preview.ru.md) · [98 новых предложений](vpn-roadmap.ru.md) · [Trust and preflight](vpn-foundation.md) · [Fresh personal exits](vpn-personal.md) |
-| Verify the separate core | [Installation and rollback](vpn-distribution.md) · [Offline kit](offline-kit.md) · [Readiness checks](vpn-readiness.md) · [Local controller](vpn-controller.md) · [Helper command gate](vpn-helper.md) |
+| Verify the separate core | [Installation and rollback](vpn-distribution.md) · [Offline kit](offline-kit.md) · [Readiness checks](vpn-readiness.md) · [Platform evidence](vpn-platform-evidence.md) · [Local controller](vpn-controller.md) · [Helper command gate](vpn-helper.md) |
 | Use a profile on your own client | [Device exports](vpn-devices.md) · [Local subscriptions](vpn-subscription.md) · [Revocation](vpn-grants.md) |
 | Validate personal settings | [WireGuard files](wireguard-profile.md) · [Trusted networks](trusted-networks.md) · [Developer tools](dev-clients.md) |
 | Track traffic allowances | [Per-group metrics](group-metrics.md) · [Grafana dashboard](../integrations/grafana/proxy-workbench.json) |

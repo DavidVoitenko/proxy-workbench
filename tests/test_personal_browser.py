@@ -75,6 +75,51 @@ class PersonalBrowser(unittest.TestCase):
         files.last.set_input_files([])
         expect(analyze).to_be_disabled()
 
+    def test_seller_preview_sync_and_removal_review_from_sources(self):
+        import httpx
+        from playwright.sync_api import expect
+        from tests.test_proxyseller import KEY, LOGIN, PASSWORD, account, record
+        replies = [account(record(1), record(2)), account(record(1))]
+        calls = []
+
+        def respond(request):
+            self.assertEqual(request.method, 'GET')
+            self.assertEqual(request.url.host, 'proxy-seller.com')
+            calls.append(request.url.host)
+            return httpx.Response(200, json=replies.pop(0))
+
+        self.server.app.personal.sync.transport = httpx.MockTransport(respond)
+        panel = self.page.locator('#personal-providers')
+        self.button(panel, 'Providers · Webshare · Proxy-Cheap · Proxy-Seller').click()
+        panel.locator('select:has(option[value=proxyseller])').select_option('proxyseller')
+        field = panel.get_by_label('Proxy-Seller API key', exact=True)
+        expect(panel).to_contain_text('HTTPS path')
+        field.fill(KEY)
+        self.button(panel, 'Preview list').click()
+        expect(self.button(panel, 'Connect and import')).to_be_visible()
+        expect(field).to_have_value('')
+        self.assertEqual(self.server.app.personal.handle('list', {})['items'], [])
+        self.button(panel, 'Connect and import').click()
+        expect(panel).to_contain_text('Managed entries 2')
+        self.button(panel, 'Refresh Proxy-Seller').click()
+        apply = self.button(panel, 'Apply changes')
+        expect(apply).to_be_visible()
+        self.assertEqual(len(self.server.app.personal.handle('list', {})['items']), 2)
+        self.page.once('dialog', lambda dialog: dialog.accept())
+        apply.click()
+        expect(panel).to_contain_text('Managed entries 1')
+        self.assertEqual(calls, ['proxy-seller.com'] * 2)
+        self.page.once('dialog', lambda dialog: dialog.accept())
+        self.button(panel, 'Disconnect account').click()
+        expect(self.button(panel, 'Preview list')).to_be_visible()
+        root = self.page.locator('#personal-proxies')
+        self.button(root, 'My proxies').click()
+        expect(root.locator('tbody tr')).to_have_count(1)
+        root.locator('tbody tr details').filter(has_text='Coverage over 7 days').first.locator('summary').first.click()
+        expect(root).to_contain_text('Longest gap between checks')
+        for marker in (KEY, LOGIN, PASSWORD):
+            self.assertNotIn(marker, root.inner_html() + panel.inner_html())
+
     def test_purchase_uses_saved_entries_and_exports_only_numbered_items(self):
         from playwright.sync_api import expect
         desk = self.server.app.personal

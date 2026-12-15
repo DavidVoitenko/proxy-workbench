@@ -43,6 +43,7 @@ _TOOLS = {
     'vpn-leaks': '',
     'vpn-grants': '--data=',
     'vpn-grants/status': '',
+    'vpn-grants/activity': '',
     'vpn-grants/journal': '',
     'vpn-grants/revoke': '',
     'vpn-grants/revoke-all': '',
@@ -77,6 +78,7 @@ _TOOLS = {
 def _grammar(names):
     from . import apiv1, diagnostics, dns_lab, doctor, doctor_explain, domain_blocklist
     from . import audit_compare, dev_clients, group_metrics, trusted_networks
+    from . import export_events, target_health, vpn_platform_evidence
     from . import home_metrics, i18n, profile_gallery, proxytool, vpn_conflicts
 
     cli = proxytool.parser(defaults=False)
@@ -109,6 +111,9 @@ def _grammar(names):
     flags(trusted_networks._parser(), 'trusted-networks')
     flags(dev_clients._parser(), 'dev-clients')
     flags(audit_compare._parser(), 'audit-compare')
+    flags(target_health._parser(), 'service-evidence')
+    flags(vpn_platform_evidence._parser(), 'vpn-platform-evidence')
+    flags(export_events._parser(), 'export-events')
     flags(profile_gallery._parser(), 'profile-gallery')
     for path, spec in _TOOLS.items():
         options = spec.split()

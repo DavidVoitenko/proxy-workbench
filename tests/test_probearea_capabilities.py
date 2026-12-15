@@ -8,6 +8,7 @@ All traffic is loopback to the reference probe this module ships, through a
 local mock proxy.  No public proxy, CDN or streaming service is contacted.
 """
 import asyncio
+from dataclasses import replace
 import sys
 import unittest
 from pathlib import Path
@@ -18,10 +19,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from probearea_support import LoopbackTransport, MockProxy, reference_probe
 from proxy_workbench import probes as pr
 
-# Loopback finishes a megabyte in milliseconds, so the product minimums would
-# honestly answer "insufficient" for every local run.  The throttled endpoint
-# below gives a real window; the default minimums stay pinned in
-# tests.test_probes_speed.
+# Scheduling delays can push even a loopback transfer over the default window.
+# Keep the live transport checks independent of CPU load. The production
+# thresholds are also exercised with exact timestamps below.
 LOCAL_LIMITS = pr.SpeedLimits(min_bytes=4_000, min_seconds=0.0, min_chunks=2, max_bytes=8 << 20)
 THROTTLED = '/bytes/2000000?rate=2000000'
 
@@ -213,12 +213,30 @@ class SpeedWindow(Base):
         self.assertIsNone(outcome.mbps)
         self.assertEqual(outcome.code, pr.INSUFFICIENT_SAMPLE)
 
-    async def test_an_instant_loopback_transfer_is_insufficient_not_fast(self):
+    async def test_loopback_transfer_shorter_than_required_window_is_insufficient(self):
         target = pr.validate_speed_target({'url': f'{self.base}/bytes/2000000', 'max_bytes': 2_000_000})
-        outcome = await pr.run_speed_test(target, self.options, self.transport, limits=pr.SPEED_LIMITS)
+        # A successful download must finish inside the probe budget. Choose a
+        # longer measurement window instead of assuming this host is idle.
+        limits = replace(pr.SPEED_LIMITS, min_seconds=self.options.whole_probe_timeout_s + 1)
+        outcome = await pr.run_speed_test(target, self.options, self.transport, limits=limits)
+        self.assertEqual(outcome.bytes, 2_000_000)
+        self.assertGreaterEqual(outcome.chunks, limits.min_chunks)
+        self.assertLess(outcome.transfer_ms, 1000 * limits.min_seconds)
         self.assertEqual(outcome.state, 'insufficient')
         self.assertIsNone(outcome.mbps)
         self.assertIn('короче минимума', outcome.detail)
+
+    async def test_exact_default_transfer_boundary(self):
+        self.assertEqual(pr.SPEED_LIMITS.min_seconds, 0.25)
+        for duration, expected in ((0.249, 'insufficient'), (0.25, 'ok'), (0.251, 'ok')):
+            with self.subTest(duration=duration):
+                trace = pr.TransferTrace(url='fixture')
+                trace.begin(0.0)
+                trace.add(1_000_000, 1.0)
+                trace.add(1_000_000, 1.0 + duration)
+                outcome = pr.measure_speed(trace.finish(1.0 + duration))
+                self.assertEqual(outcome.state, expected)
+                self.assertEqual(outcome.mbps is None, expected == 'insufficient')
 
     async def test_a_broken_transfer_is_an_error_not_a_zero(self):
         trace = pr.TransferTrace(url='x')

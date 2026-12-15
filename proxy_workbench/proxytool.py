@@ -8276,6 +8276,8 @@ Additional commands (use COMMAND --help)
   doctor, explain-check, source-assessment       installation and saved evidence
   group-metrics, dev-clients                     group usage and developer tools
   wireguard-profile, trusted-networks            offline profile and network review
+  service-evidence, vpn-platform-evidence        diagnose saved service and platform checks
+  export-events, vpn-grants activity             inspect delivery and subscription history
   completion, group-plan, profile-gallery        terminal tools and saved settings
   audit-compare                                 compare two offline audit periods
   provider-audit, exit-audit, research-report    private reports and aggregate studies
@@ -8302,6 +8304,8 @@ EPILOG_RU = """примеры:
   doctor, explain-check, source-assessment       установка и сохранённые результаты
   group-metrics, dev-clients                     трафик групп и инструменты разработчика
   wireguard-profile, trusted-networks            локальный разбор профиля и сети
+  service-evidence, vpn-platform-evidence        разбор сохранённых проверок сервисов и ОС
+  export-events, vpn-grants activity             история доставки и выдачи подписок
   completion, group-plan, profile-gallery        автодополнение, группы и профили
   audit-compare                                 сравнение двух периодов
   provider-audit, exit-audit, research-report    стоимость и статистика проверок

@@ -47,7 +47,7 @@ Select a site you are authorized to test and start a check. Open **Results → F
 
 [Windows](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-windows-x64-setup.exe) · [macOS Apple Silicon](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-arm64.dmg) · [macOS Intel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-x86_64.dmg) · [Linux and Python](docs/guide.md#-quick-start)
 
-**In development after 3.1.0** — [private accounts, Webshare and Proxy-Cheap](docs/personal.md), [scheduled checks](docs/personal-schedule.md), [provider comparisons](docs/provider-report.md) and [group ports](docs/group-ports.md) with [traffic limits](docs/traffic-budget.md). [VPN setup preview](docs/vpn-foundation.md) checks personal profiles without routing device traffic.
+**In development after 3.1.0** — [private accounts, Webshare, Proxy-Cheap and Proxy-Seller](docs/personal.md), [scheduled checks](docs/personal-schedule.md), [provider comparisons](docs/provider-report.md) and [group ports](docs/group-ports.md) with [traffic limits](docs/traffic-budget.md). [VPN setup preview](docs/vpn-foundation.md) checks personal profiles without routing device traffic.
 
 To measure [checking during collection](docs/run-overlap.md), run `python packaging/benchmark_run_overlap.py` from this checkout. The comparison uses local fixtures. [Provider limits](docs/provider-limits.md) apply to manual and scheduled personal checks.
 

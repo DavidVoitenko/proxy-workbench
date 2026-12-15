@@ -17,9 +17,9 @@ from .probes import SAFE_HEADERS
 # Match values, not field names in schema documentation, access references,
 # verifier hashes, labels, or the public prefix of an issued workbench key.
 _CREDENTIAL = re.compile(
-    r'(?:^pass|password|passwd|pwd|token|secret|apikey|providerkey|websharekey|proxycheapkey|'
+    r'(?:^pass|password|passwd|pwd|token|secret|apikey|providerkey|websharekey|proxycheapkey|proxysellerkey|'
     r'privatekey|presharedkey|authorization|cookie|signature|^auth|^credential[s]?)$')
-_PROVIDERS = {'webshare', 'proxycheap'}
+_PROVIDERS = {'webshare', 'proxycheap', 'proxyseller'}
 _REFERENCE = re.compile(r'(?:sec_[0-9a-f]{32}|(?:ref|href|url|auth)-[0-9a-f]{16})\Z')
 _IN_TEXT = re.compile(
     r'://[^/@\s"<>]+@'
@@ -27,6 +27,7 @@ _IN_TEXT = re.compile(
     r'|(?:^|[\s/=])[^\s:/@=]+@(?:\[[\da-f:.]+\]|[\w.-]+):\d{1,5}\b'
     r'|(?:^|[\s/=])(?:\[[\da-f:.]+\]|[\w-]+(?:\.[\w-]+)+):\d{1,5}:[^:@\s]+:\S'
     r'|pwg_[A-Za-z0-9_-]{43}'  # vpn_grants: device token, including /sub/<token>
+    r'|/personal/api/v2/[a-z0-9_-]+(?:/|$)'  # Proxy-Seller places the key in the URL.
     r'|\bpwk_[A-Za-z0-9_-]{12}_[A-Za-z0-9_-]+'
     r'|\bBearer[ \t]+[A-Za-z0-9_+./=-]+'
     r'|\bBasic[ \t]+[A-Za-z0-9+/]{12,}={0,2}'
@@ -34,13 +35,13 @@ _IN_TEXT = re.compile(
     r'|https?://(?:hooks\.[^/\s"]+/|[^/\s"]+/(?:[^/\s"]+/)*(?:web)?hooks?/)[^\s"<>]+',
     re.IGNORECASE | re.MULTILINE)
 _ASSIGNMENT = re.compile(
-    r'\b(?:(?:webshare|proxy[-_]?cheap|provider)[-_ ]?key|api[-_ ]?(?:key|secret)|'
+    r'\b(?:(?:webshare|proxy[-_]?(?:cheap|seller)|provider)[-_ ]?key|api[-_ ]?(?:key|secret)|'
     r'(?:private|pre[-_ ]?shared)[-_ ]?key|authorization|password|passwd|token|secret|cookie)\s*[:=]\s*(\S+)',
     re.IGNORECASE)
 # A nested URL can introduce another query without an intervening ampersand.
 _QUERY = re.compile(r'[?&;#]([^?&;#=\s]+)=([^?&;#\s"<>]+|(?=\?))')
 _HINT = re.compile(r'pass|pwd|token|secret|key|auth|cookie|signature|hook|pw[kg]_|basic\s|bearer\s|'
-                   r'@|[?&#;%]|:\d{1,5}:', re.IGNORECASE)
+                   r'@|[?&#;%]|:\d{1,5}:|/personal/api/v2/', re.IGNORECASE)
 
 
 def _key(name):

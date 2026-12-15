@@ -303,6 +303,28 @@
       hint(uiLabel('personal.firstSeen') + ' · ' + stamp(h.first_seen)),
       hint(uiLabel('personal.lastOk') + ' · ' + stamp(h.last_ok)));
     if (h.truncated) score.append(hint(uiLabel('comparison.partial')));
+    const week = h.stability_7d;
+    if (week) {
+      const seconds = value => Number.isFinite(value) ? Math.round(value).toLocaleString(lang) : '—';
+      const line = (label, value) => score.append(hint(uiLabel(label) + ' · ' + value));
+      score.append(node('strong', '', uiLabel('personal.history7')));
+      line('personal.lastCheckAt', stamp(week.last_check_at));
+      line('personal.lastDefiniteAt', stamp(week.last_definite_at));
+      line('comparison.proxyErrors', week.access_failures);
+      line('comparison.siteErrors', week.site_failures);
+      line('personal.unknownResults', week.inconclusive);
+      line('personal.medianSeconds', seconds(week.median_interval_s));
+      line('personal.longestGap', seconds(week.max_gap_s));
+      line('personal.hourGaps', week.gaps_over_1h);
+      line('personal.failurePeriods', week.failure_period_count);
+      if (week.failure_period_count) score.append(hint(uiLabel('personal.failNote')));
+      for (const period of week.failure_periods) {
+        const range = stamp(period.first_at) +
+          (period.last_at === period.first_at ? '' : ' – ' + stamp(period.last_at));
+        score.append(hint(range + ' · ' + uiLabel('comparison.proxyErrors') + ' ' + period.failures +
+          ' · ' + uiLabel('personal.nextSuccess') + ' ' + stamp(period.next_success_at)));
+      }
+    }
     for (const site of h.sites || []) {
       if (site.last_ok) score.append(hint(site.origin + ' · ' + site.profile_id.slice(0,8) + ' · ' +
         uiLabel('personal.lastOk') + ' ' + stamp(site.last_ok)));

@@ -146,6 +146,12 @@ def main(argv=None):
     if argv[:1] == ['wireguard-profile']:
         from . import wireguard_profile
         return wireguard_profile.main(argv[1:])
+    if argv[:1] == ['service-evidence']:
+        from . import target_health
+        return target_health.main(argv[1:])
+    if argv[:1] == ['vpn-platform-evidence']:
+        from . import vpn_platform_evidence
+        return vpn_platform_evidence.main(argv[1:])
     if argv[:1] == ['group-metrics']:
         from . import group_metrics
         return group_metrics.main(argv[1:])
@@ -218,6 +224,9 @@ def main(argv=None):
     if argv[:1] == ['pool-alerts']:
         from . import pool_alerts
         return pool_alerts.main(argv[1:])
+    if argv[:1] == ['export-events']:
+        from . import export_events
+        return export_events.main(argv[1:])
     if argv[:1] == ['doctor']:
         # Even CLI routing imports the network stack. Diagnose missing
         # dependencies before asking the normal parser to resolve a verb.

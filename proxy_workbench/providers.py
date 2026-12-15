@@ -145,4 +145,4 @@ def webshare(token, *, transport=None, cancelled=None):
         raise _invalid() from None
 
 
-ADAPTERS = {'webshare': webshare, 'proxycheap': provider_lists.proxycheap}
+ADAPTERS = {'webshare': webshare, 'proxycheap': provider_lists.proxycheap, 'proxyseller': provider_lists.proxyseller}

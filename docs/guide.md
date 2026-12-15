@@ -4,6 +4,10 @@
 
 ## New in the development checkout
 
+Link [Webshare, Proxy-Cheap or Proxy-Seller](personal.md) in **Sources**. Expand a personal entry's score to inspect seven days of results, gaps and recent failure series. A gap does not establish downtime.
+
+Use `proxy-workbench service-evidence --file checks.json` to read [saved service observations](target-health.md). Inspect the [local export notification history](export-events.md) with `proxy-workbench export-events --data ./data --status`. Neither command makes network requests.
+
 Use `GET /v1/jobs?compact=true` for a smaller [job list](api.md). To investigate failures, [compare two saved checks](check-explanation.md) with `proxy-workbench explain-check first.json --compare second.json`. Read [how service failures are interpreted](target-health.md) before attributing an outage.
 
 Under **Sources**, set [concurrent check limits by provider](provider-limits.md). Choose an unlocked encrypted file to retain a setting across restarts. Session limits stay in memory.

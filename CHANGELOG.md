@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Added
 
+- Link a Proxy-Seller account for read-only active-list previews and confirmed refreshes. Inspect seven days of private check gaps and failure series.
+- Reuse possible country matches across result pages, recheck database changes and stream ranked CSV and JSON together. Count a single job queue with fewer SQLite operations.
+- Preserve collection and check spending across overlapping CLI commits. Retain the service retry deadline if closing its response was interrupted.
+- Show gateway failure counts over rolling windows, export delivery outcomes and activity per device grant. Review service and platform evidence from local files.
+- Rebuild restored SQLite files without discarded pages and verify their logical contents. Respect a manual stop when a gateway worker exits concurrently.
 - Request `GET /v1/jobs?compact=true` to skip loading the original filter document and digest on status pages. Read each job scope only once when polling its progress.
 - Stop starting new CLI feed downloads after a local batch has already met the goal or used the budget. Filter unrelated providers before decoding saved histories.
 - Inspect transferred archives with `offline-kit verify --details`. Compare saved file assessments with `--baseline` and check reports with `--compare`. Review usage trends with `group-metrics --history`.

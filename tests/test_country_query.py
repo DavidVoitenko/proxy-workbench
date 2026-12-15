@@ -4,6 +4,7 @@ import json
 import math
 import sqlite3
 import unittest
+from unittest.mock import patch
 
 from tests import web_support as ws
 
@@ -24,10 +25,80 @@ class CountryQueryTests(unittest.TestCase):
         return proxy
 
     def page(self, **filters):
-        response = self.server.client.get('/api/results', params=dict(
-            view='fresh', country='DE', explain=1, **filters))
+        params = dict(view='fresh', country='DE', explain=1)
+        params.update(filters)
+        response = self.server.client.get('/api/results', params=params)
         self.assertEqual(response.status_code, 200)
         return response.json()
+
+    def indexed(self):
+        self.start(8)
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            for index in range(3, 9):
+                self.store(conn, index, country='CH')
+        cache = self.server.app._country_pages
+        self.enterContext(patch.object(cache, 'minimum', 1))
+        return cache
+
+    def test_second_page_projects_candidates_and_reloads_after_a_commit(self):
+        index = self.indexed()
+        first = self.page(sort='recommended', limit=1, detail_tokens=1)
+        self.assertEqual(first['total'], 2)
+        self.assertEqual(index.saved[-1], 6)
+        self.assertFalse(index.conn.in_transaction)
+        trace = []
+        index.conn.set_trace_callback(trace.append)
+        second = self.page(sort='recommended', limit=1, offset=1, detail_tokens=1, matrix=1)
+        self.assertTrue(any('json_each(' in statement for statement in trace))
+        self.assertEqual(first['filter_stats'], second['filter_stats'])
+        self.assertNotEqual(first['rows'][0]['proxy'], second['rows'][0]['proxy'])
+        self.assertTrue(second['rows'][0]['detail_token'])
+        self.assertFalse(index.conn.in_transaction)
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            self.store(conn, 4)
+        self.assertEqual(self.page(sort='recommended')['total'], 3)
+        self.assertEqual(index.saved[-1], 5)
+
+    def test_empty_country_page_does_not_hide_a_wal_commit_or_other_scope(self):
+        index = self.indexed()
+        with closing(sqlite3.connect(self.path)) as conn:
+            self.assertEqual(conn.execute('PRAGMA journal_mode=WAL').fetchone()[0], 'wal')
+            query = dict(sort='recommended', country='FR')
+            self.assertEqual(self.page(**query)['total'], 0)
+            self.assertEqual(index.saved[-1], 8)
+            self.assertEqual(self.page(**query)['filter_stats']['hidden']['country'], 8)
+            conn.execute('BEGIN')
+            self.store(conn, 8, country='FR')
+            self.assertEqual(self.page(**query)['total'], 0)
+            conn.commit()
+            self.assertEqual(self.page(**query)['total'], 1)
+            self.assertEqual(self.page(sort='recommended', country='CH')['total'], 5)
+        index.close()
+        self.assertIsNone(index.conn)
+        self.assertIsNone(index.saved)
+
+    def test_ambiguous_measurements_and_bad_bytes_follow_the_full_decoder_again(self):
+        index = self.indexed()
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            self.store(conn, 3, suffix=br',"co\u0075ntry":"DE"', country='CH')
+            self.store(conn, 4, suffix=b',"note":"\xff"', country='CH')
+        left = self.page(sort='recommended')
+        self.assertEqual((left['total'], left['skipped_invalid']), (3, 1))
+        self.assertEqual(index.saved[-1], 4)
+        right = self.page(sort='recommended')
+        for field in ('counts', 'filter_stats', 'total', 'skipped_invalid'):
+            self.assertEqual(left[field], right[field])
+
+    def test_broad_filter_or_concurrent_reader_does_not_publish_a_partial_index(self):
+        index = self.indexed()
+        with patch.object(index, 'capacity', 1):
+            self.assertEqual(self.page(sort='recommended')['total'], 2)
+        self.assertIsNone(index.saved)
+        with index.lock:
+            self.assertEqual(self.page(sort='recommended')['total'], 2)
+        self.assertIsNone(index.saved)
+        self.assertEqual(self.page(sort='recommended')['total'], 2)
+        self.assertEqual(index.saved[-1], 6)
 
     def test_sql_first_reliability_is_preserved_including_at_zero_and_tolerance(self):
         # Admission sees the last (healthy) value. The original SQLite gate

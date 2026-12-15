@@ -12,7 +12,7 @@ from . import db, personal, provider_lists, providers, secrets as vaults
 
 
 SOURCE = 'webshare'
-LABELS = {'webshare': 'Webshare', 'proxycheap': 'Proxy-Cheap'}
+LABELS = {'webshare': 'Webshare', 'proxycheap': 'Proxy-Cheap', 'proxyseller': 'Proxy-Seller'}
 INTERVAL = 3600
 STORES = ('session', 'system', 'file')
 _FETCH_CODES = frozenset({
@@ -358,7 +358,7 @@ class Sync:
             # Do not keep the GUI lock while waiting for an external service.
             adapter = providers.ADAPTERS[source]
             options = {'transport': self.transport}
-            if adapter in (providers.webshare, provider_lists.proxycheap):
+            if adapter in (providers.webshare, provider_lists.proxycheap, provider_lists.proxyseller):
                 options['cancelled'] = lambda: self.desk.closed
             rows = adapter(key, **options)
             with self.desk.lock:
@@ -372,12 +372,11 @@ class Sync:
                     raise personal.PersonalError('preview_expired')
                 if account and store.vault.get(account['ref']) != payload:
                     raise personal.PersonalError('provider_conflict')
-                # The Proxy-Cheap list has no declared count. Even well-formed
-                # JSON can be a partial list. A reduction in either provider
-                # also needs confirmation, including on an automatic refresh.
+                # Without a declared count even a well-formed response can
+                # drop an ID and add another, leaving the total unchanged.
                 summary = plan.summary()
                 review = account and (summary['removed'] > summary['added'] or
-                                      source == 'proxycheap' and summary['removed'] > 0)
+                                      source in ('proxycheap', 'proxyseller') and summary['removed'] > 0)
                 if review and scheduled:
                     raise personal.PersonalError('provider_reduced')
                 if account and not review:

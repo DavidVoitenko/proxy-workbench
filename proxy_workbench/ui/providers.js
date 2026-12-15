@@ -15,7 +15,7 @@
     disconnect_first: 'provider.stopThePrivateGatewayBeforeUpdating',
     preview_expired: 'provider.theListChangedOrThePreview',
   };
-  const names = {webshare:'Webshare', proxycheap:'Proxy-Cheap'};
+  const names = {webshare:'Webshare', proxycheap:'Proxy-Cheap', proxyseller:'Proxy-Seller'};
   const providerText = (key, source) => uiLabel(key).replace('Webshare', names[source]);
   const errorText = (code, source) => Object.hasOwn(errors, code) ? uiLabel(errors[code]) :
     providerText('provider.couldNotUpdateWebshareCheckThe', source);
@@ -51,7 +51,7 @@
   function reset() {
     turn++;
     discard();
-    root.replaceChildren(button(uiLabel('provider.providersWebshare') + ' · Proxy-Cheap', () => open()),
+    root.replaceChildren(button(uiLabel('provider.providersWebshare') + ' · Proxy-Cheap · Proxy-Seller', () => open()),
       button(uiLabel('provider.limits'), limits));
   }
   async function limits() {
@@ -266,7 +266,9 @@
       const title = el('label', providerText('provider.webshareApiKey', source));
       title.append(input);
       const secret = source === 'proxycheap' ? input.cloneNode() : null;
-      area.append(hint(uiLabel(secret ? 'provider.cheapHint' : 'provider.readTheDirectProxyListFrom')), title);
+      const notice = {proxycheap:'provider.cheapHint', proxyseller:'provider.sellerHint',
+        webshare:'provider.readTheDirectProxyListFrom'};
+      area.append(hint(uiLabel(notice[source])), title);
       if (secret) {
         const secretLabel = el('label', uiLabel('provider.secret'));
         secretLabel.append(secret);
