@@ -117,9 +117,38 @@ def _proxy_failure(item):
             and all(error in (*refused, None, '', 'ConnectError') for error in errors))
 
 
+def _decisive_refusal(row, config, attempts):
+    """Distinguish a saved fail-fast verdict from an interrupted measurement."""
+    from .proxytool import allowed_failures
+    policy = config.get('fail_fast')
+    threshold = policy.get('min_success') if isinstance(policy, dict) else None
+    planned = config.get('attempts')
+    if (type(threshold) not in (int, float) or not 0 <= threshold <= 1
+            or type(planned) is not int or not 1 <= planned <= 100 or config.get('confirm_passed')
+            or row.get('aborted') is not True or row.get('check_passed') is not False
+            or row.get('is_working') is not False or row.get('evidence') != 'none'
+            or row.get('error') or row.get('error_code') or row.get('stop_reason')
+            or row.get('cancelled') or row.get('interrupted') or row.get('partial')
+            or type(row.get('requests')) is not int or row['requests'] != len(attempts)
+            or type(row.get('successes')) is not int or row['successes'] != 0):
+        return False
+    # All attempts are already confirmed proxy failures. The scanner visits
+    # the targets in order and must stop exactly when target zero cannot pass.
+    width = len(config['targets'])
+    if not width or len(attempts) != allowed_failures(config) * width + 1:
+        return False
+    for i, item in enumerate(attempts):
+        if (item['target'] != i % width or item.get('attempt') != 1 + i // width
+                or item.get('confirmation') or item.get('budget_limited')):
+            return False
+    final = attempts[-1]
+    return bool(row.get('code') and row['code'] == (final.get('error_code') or final.get('error'))
+                and row.get('stage') == final.get('error_stage'))
+
+
 def _confirmed(row, passed, config):
     """An observation is one verdict, no matter how many targets or retries."""
-    if (row.get('last_observation_state', 'measured') != 'measured' or row.get('aborted')
+    if (row.get('last_observation_state', 'measured') != 'measured'
             or row.get('check_passed', passed) is not passed
             or row.get('confirmed', True) is not True or row.get('access_ref')
             or row.get('credentials_state') == 'reference'):
@@ -128,7 +157,7 @@ def _confirmed(row, passed, config):
         return False
     attempts = target_health.valid_attempts(row, config)
     if not attempts:
-        return not passed and row.get('samples') in (None, []) and _proxy_failure(row)
+        return not passed and not row.get('aborted') and row.get('samples') in (None, []) and _proxy_failure(row)
     if any(item is None for item in attempts):
         return False
     planned = config.get('attempts')
@@ -138,7 +167,7 @@ def _confirmed(row, passed, config):
     if passed:
         # history.last_ok records the original profile verdict. Require actual
         # transfer evidence too, and never reconstruct a pass from HTTP alone.
-        return (not row.get('error') and not row.get('error_code')
+        return (not row.get('aborted') and not row.get('error') and not row.get('error_code')
                 and row.get('is_working', True) is True and row.get('evidence', 'transfer_ok') == 'transfer_ok'
                 and any(item['ok'] and not item.get('error') and not item.get('error_code')
                         and item.get('proxy_status') is None
@@ -147,7 +176,9 @@ def _confirmed(row, passed, config):
                         for item in attempts))
     # A mixture of target errors, successes or uncertain attempts cannot
     # establish why this observation failed.
-    return all(not item['ok'] and _proxy_failure(item) for item in attempts)
+    if not all(not item['ok'] and _proxy_failure(item) for item in attempts):
+        return False
+    return not row.get('aborted') or _decisive_refusal(row, config, attempts)
 
 
 def detail(conn, row, config, status, access, now):
