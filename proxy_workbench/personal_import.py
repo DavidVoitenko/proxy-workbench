@@ -19,14 +19,54 @@ _ORDERS = {
     'host,user,password', 'host,password,user',
 }
 _NAMES = {
-    'host': (*ROLE_ALIASES['host'], 'proxy host', 'хост', 'адрес', 'сервер', 'прокси'),
-    'port': (*ROLE_ALIASES['port'], 'порт'),
-    'scheme': (*ROLE_ALIASES['scheme'], 'протокол', 'тип'),
+    'host': (*ROLE_ALIASES['host'], 'proxy host', 'хост', 'адрес', 'сервер', 'прокси',
+             'ip адрес', 'адрес прокси', 'хост прокси', 'адреса', 'проксі', 'ip адреса', 'адреса проксі',
+             'adresse', 'ip adresse', 'proxy adresse', 'servidor', 'dirección', 'direccion',
+             'dirección ip', 'direccion ip'),
+    'port': (*ROLE_ALIASES['port'], 'порт', 'порт прокси', 'порт проксі', 'puerto'),
+    'scheme': (*ROLE_ALIASES['scheme'], 'протокол', 'тип', 'схема', 'protokoll', 'typ',
+               'protocolo', 'tipo'),
     'user': ('username', 'user', 'login', 'user name', 'proxy user', 'proxy login', 'proxy username',
-             'логин', 'пользователь', 'логин прокси'),
-    'password': ('password', 'pass', 'passwd', 'pwd', 'proxy password', 'пароль', 'пароль прокси'),
+             'логин', 'пользователь', 'логин прокси', 'имя пользователя', 'пользователь прокси',
+             'логін', 'користувач', "ім'я користувача", 'логін проксі',
+             'benutzer', 'benutzername', 'anmeldename', 'usuario', 'nombre de usuario'),
+    'password': ('password', 'pass', 'passwd', 'pwd', 'proxy password', 'пароль', 'пароль прокси',
+                 'пароль проксі', 'passwort', 'kennwort', 'contraseña', 'contrasena'),
 }
-_ROLES = {name: key for key, names in _NAMES.items() for name in names}
+# Table-only columns that never carry an address or a credential. Their cells
+# are dropped. Any other unrecognized heading still rejects the table, so a
+# token, key or second password column can never be silently discarded.
+_SAFE = (
+    *ROLE_ALIASES['country'], 'страна', 'країна', 'land', 'país', 'pais', 'region', 'регион', 'регіон',
+    'región', 'city', 'город', 'місто', 'stadt', 'ciudad',
+    'comment', 'comments', 'note', 'notes', 'description', 'комментарий', 'примечание', 'описание',
+    'коментар', 'примітка', 'опис', 'kommentar', 'notiz', 'bemerkung', 'beschreibung', 'comentario',
+    'nota', 'notas', 'descripción', 'descripcion',
+    'label', 'tag', 'name', 'название', 'метка', 'назва', 'мітка', 'bezeichnung', 'etiqueta',
+    'id', '№', 'no', 'nr', 'номер',
+    'expires', 'expiry', 'expiration', 'valid until', 'срок', 'срок действия', 'действует до',
+    'термін дії', 'дійсний до', 'gültig bis', 'ablaufdatum', 'vencimiento', 'válido hasta',
+    'provider', 'провайдер', 'постачальник', 'anbieter', 'proveedor', 'status', 'статус', 'estado',
+)
+
+
+def _fold(word):
+    """Spelling variants of one heading: case, ё, NBSP, hyphens, apostrophes, colon."""
+    word = re.sub(r"[\u2019\u02bc`\u00b4]", "'", word.casefold().replace('ё', 'е'))
+    return ' '.join(re.sub(r'[_\-]+', ' ', word).split()).removesuffix(':').strip()
+
+
+def _index(groups):
+    index = {}
+    for key, names in groups:
+        for name in names:
+            if index.setdefault(_fold(name), key) != key:
+                raise AssertionError(f'heading {name!r} has two meanings')
+    return index
+
+
+_ROLES = _index(_NAMES.items())
+_COLUMNS = _index([*_NAMES.items(), ('skip', _SAFE)])
 _LABEL = re.compile(r'([\w ]{1,24})\s*(?:=\s*|:\s+)(.*)')
 _COMPACT = re.compile(r'([\w ]{1,24}):([^\s]+)')
 _PAIR = re.compile(r'([\w ]{1,24}):? *(?:\t|\|) *([^\t|]+)')
@@ -54,7 +94,15 @@ class Record:
 
 
 def _role(word):
-    return _ROLES.get(word.strip().casefold().replace('_', ' '))
+    return _ROLES.get(_fold(word))
+
+
+def _columns(cells):
+    """Header roles; trailing empty headings from a spreadsheet export are dropped."""
+    cells = list(cells)
+    while len(cells) > 1 and not cells[-1].strip():
+        cells.pop()
+    return [_COLUMNS.get(_fold(cell)) for cell in cells]
 
 
 def _named(cell):
@@ -138,7 +186,8 @@ def _record(fields, *, labeled=False):
 
 
 def _header(columns):
-    if (None in columns or len(set(columns)) != len(columns) or 'host' not in columns
+    named = [column for column in columns if column != 'skip']
+    if (None in columns or len(set(named)) != len(named) or 'host' not in columns
             or ('user' in columns) != ('password' in columns)):
         raise FormatError('invalid_table')
     return columns
@@ -154,6 +203,7 @@ class MixedRows:
         self.header = None
         self.delimiter = None
         self.quoted = False
+        self.separator = None
 
     def _row(self, raw):
         wrapped = raw.startswith('|') and raw.endswith('|') and raw.count('|') >= 3
@@ -171,7 +221,7 @@ class MixedRows:
             delimiter = self.delimiter
         else:
             self.header = None
-            delimiter = delimiters[0]
+            delimiter = self.separator if self.separator in delimiters else delimiters[0]
         try:
             cells = next(csv.reader([raw], delimiter=delimiter, strict=True))
         except csv.Error:
@@ -184,7 +234,7 @@ class MixedRows:
         if (self.header and delimiter == '|' and len(cells) == len(self.header)
                 and all(re.fullmatch(r':?-{3,}:?', cell.strip()) for cell in cells)):
             return None
-        roles = [_role(cell) for cell in cells]
+        roles = _columns(cells)
         if 'host' in roles and ('port' in roles or all(roles)):
             self.header = None
             self.header = _header(roles)
@@ -203,9 +253,11 @@ class MixedRows:
             columns = ['host', 'port']
         if not columns:
             raise FormatError('ambiguous_columns' if len(cells) in (3, 4) else 'invalid_table')
+        if len(cells) > len(columns) and not any(cell.strip() for cell in cells[len(columns):]):
+            cells = cells[:len(columns)]
         if len(cells) != len(columns):
             raise FormatError('invalid_table')
-        return _record(dict(zip(columns, cells)))
+        return _record({key: value for key, value in zip(columns, cells) if key != 'skip'})
 
     def records(self, lines):
         """Yield the physical line number and either a record or a fixed code."""
@@ -228,6 +280,10 @@ class MixedRows:
                 block = {}
             if not raw.strip() or raw.startswith('#'):
                 self.header = None
+                continue
+            # A spreadsheet hint such as sep=; names the delimiter of the next tables.
+            if (hint := re.fullmatch(r'sep=([\t;|,])', raw.strip(' '), re.IGNORECASE)):
+                self.header, self.separator = None, hint[1]
                 continue
             if len(original) > 4096:
                 yield line, None, 'too_long'

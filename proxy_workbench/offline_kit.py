@@ -14,11 +14,13 @@ Integration interface (all paths are local; results contain no paths):
 * ``verify(kit) -> dict`` checks the folder before installation. It refuses
   links, folders, extra or renamed files, a changed listing and any archive
   or contained binary whose size or SHA-256 differs from the packaged pins.
+  With ``details=True``, a stable but incomplete kit returns a per-component
+  report with ``ok=False``. An unsafe or changing folder still raises.
 * ``install(kit, data) -> dict`` verifies the kit, then passes this
   computer's archive to ``vpn_distribution.install``, which checks it again.
 
-Each function returns ``{"ok": True, "code": "ok", ...}`` or raises
-``vpn_exits.VpnError`` with a fixed code. The CLI prints that JSON and exits
+By default each function returns ``{"ok": True, "code": "ok", ...}`` or
+raises ``vpn_exits.VpnError`` with a fixed code. The CLI prints that JSON and exits
 with 0, 1 for a refused operation, or 2 for invalid arguments.
 """
 from __future__ import annotations
@@ -27,6 +29,7 @@ import argparse
 from contextlib import contextmanager
 import hashlib
 import io
+from itertools import combinations
 import json
 import os
 from pathlib import Path
@@ -129,38 +132,95 @@ def _errors(missing):
         raise VpnError('storage_error') from None
 
 
-def verify(kit: Path) -> dict:
-    """Check every entry of the kit folder against the packaged pins. Never writes."""
+def _inventory(folder, allowed):
+    """Retain only known names. A replacement under the same name must invalidate the check."""
+    files = {}
+    unexpected = False
+    with os.scandir(folder) as entries:
+        for entry in entries:
+            if entry.name not in allowed or entry.name in files:
+                unexpected = True
+                continue
+            if entry.is_symlink() or not entry.is_file(follow_symlinks=False):
+                unexpected = True
+            # DirEntry.stat() can omit file identity and link count on Windows.
+            info = os.lstat(entry.path)
+            files[entry.name] = (info.st_dev, info.st_ino, info.st_nlink, info.st_size,
+                                 info.st_mtime_ns, info.st_ctime_ns)
+    return files, unexpected
+
+
+def _listed_platforms(folder, pins):
+    """Recognize only complete canonical listings. Never parse names or hashes from the kit."""
+    with dist._read(folder / LISTING, private=False) as (stream, info):
+        if info.st_size > _LISTING_LIMIT:
+            raise VpnError('listing_mismatch')
+        raw = stream.read(_LISTING_LIMIT + 1)
+    # Six supported platforms give just 63 nonempty subsets.
+    for count in range(1, len(pins) + 1):
+        for subset in combinations(pins.values(), count):
+            if raw == _listing(subset):
+                return [pin.target for pin in subset]
+    raise VpnError('listing_mismatch')
+
+
+def verify(kit: Path, *, details=False) -> dict:
+    """Check all components against packaged pins. Only a complete kit can return ok=True."""
     with _errors('kit_unavailable'):
         pins = _current()
-        by_name = {pin.archive: pin for pin in pins.values()}
+        allowed = {pin.archive for pin in pins.values()} | {LISTING}
         folder = dist._local(kit)
         before = _folder(folder)
-        with os.scandir(folder) as entries:
-            names = []
-            for entry in entries:
-                if (entry.name != LISTING and entry.name not in by_name) or len(names) >= len(PLATFORMS) + 1:
-                    raise VpnError('unexpected_file')
-                if entry.is_symlink() or not entry.is_file(follow_symlinks=False):
-                    raise VpnError('unexpected_file')
-                names.append(entry.name)
-        found = [pins[target] for target in PLATFORMS if pins[target].archive in names]
-        if not found:
-            raise VpnError('empty_kit')
-        if LISTING not in names:
-            raise VpnError('listing_missing')
+        files, unexpected = _inventory(folder, allowed)
+        found = [pin for pin in pins.values() if pin.archive in files]
+        error = None
+        if unexpected:
+            error = 'unexpected_file'
+        elif not found:
+            error = 'empty_kit'
+        elif LISTING not in files:
+            error = 'listing_missing'
+        if error and not details:
+            raise VpnError(error)
+
+        components = {}
         for pin in found:
-            _check_binary(_snapshot(folder / pin.archive, pin.archive_size, pin.archive_sha256), pin)
-        expected = _listing(found)
-        with dist._read(folder / LISTING, private=False) as (stream, info):
-            if info.st_size > _LISTING_LIMIT or stream.read(_LISTING_LIMIT + 1) != expected:
-                raise VpnError('listing_mismatch')
-        if not os.path.samestat(before, _folder(folder)):
+            try:
+                with _errors('changed_file'):
+                    _check_binary(_snapshot(folder / pin.archive, pin.archive_size, pin.archive_sha256), pin)
+                components[pin.target] = 'matches_pin'
+            except VpnError as exc:
+                if not details or exc.code == 'changed_file':
+                    raise
+                components[pin.target] = exc.code
+                error = error or exc.code
+
+        listed = None
+        listing = 'listing_missing'
+        if LISTING in files:
+            try:
+                with _errors('changed_file'):
+                    listed = _listed_platforms(folder, pins)
+                listing = 'canonical'
+                if listed != [pin.target for pin in found]:
+                    error = error or 'listing_mismatch'
+                for target in listed:
+                    components.setdefault(target, 'missing')
+            except VpnError as exc:
+                if not details or exc.code == 'changed_file':
+                    raise
+                listing = exc.code
+                error = error or exc.code
+
+        if (_inventory(folder, allowed) != (files, unexpected)
+                or not os.path.samestat(before, _folder(folder))):
             raise VpnError('changed_file')
-        with os.scandir(folder) as entries:
-            if sorted(entry.name for entry in entries) != sorted(names):
-                raise VpnError('changed_file')
-        return _summary(found)
+        if error and not details:
+            raise VpnError(error)
+        result = dict(ok=False, code=error) if error else _summary(found)
+        if details:
+            result.update(listing=listing, listed_platforms=listed, components=components)
+        return result
 
 
 def _write_new(path, content, created):
@@ -235,9 +295,12 @@ def create(kit: Path, archives) -> dict:
 
 def install(kit: Path, data: Path) -> dict:
     """Verify the whole kit, then install this computer's archive into ``data``."""
-    verify(kit)
+    checked = verify(kit)
     with _errors('kit_unavailable'):
-        pin = _current()[dist._target()]
+        target = dist._target()
+        if target not in checked['platforms']:
+            raise VpnError('platform_not_in_kit')
+        pin = _current()[target]
         path = dist._local(kit) / pin.archive
         try:
             path.lstat()
@@ -256,6 +319,7 @@ def main(argv=None):
     make.add_argument('archives', nargs='+', type=Path)
     check = commands.add_parser('verify', allow_abbrev=False)
     check.add_argument('--kit', required=True, type=Path)
+    check.add_argument('--details', action='store_true', help='report individual archives even if the kit is incomplete')
     setup = commands.add_parser('install', allow_abbrev=False)
     setup.add_argument('--kit', required=True, type=Path)
     setup.add_argument('--data', required=True, type=Path)
@@ -264,7 +328,7 @@ def main(argv=None):
         if args.command == 'create':
             result = create(args.kit, args.archives)
         elif args.command == 'verify':
-            result = verify(args.kit)
+            result = verify(args.kit, details=args.details)
         else:
             result = install(args.kit, args.data)
     except VpnError as exc:

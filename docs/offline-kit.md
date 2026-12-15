@@ -48,6 +48,32 @@ python -m proxy_workbench.offline_kit install --kit /Volumes/USB/my-kit --data .
 
 Each command prints JSON without paths or local names. The exit code is 0 on success, 1 for a refusal and 2 for invalid arguments. From Python, `create(kit, archives)`, `verify(kit)` and `install(kit, data)` return the same summary or raise `vpn_exits.VpnError`.
 
+## Diagnose an incomplete copy
+
+Run the read-only check with `--details` to see which archives need another copy.
+
+```sh
+python -m proxy_workbench offline-kit verify --kit ./my-kit --details
+```
+
+For example, the Linux archive arrived intact and the Windows archive is missing.
+
+```json
+{
+  "ok": false,
+  "code": "listing_mismatch",
+  "listing": "canonical",
+  "listed_platforms": ["linux-amd64", "windows-amd64"],
+  "components": {"linux-amd64": "matches_pin", "windows-amd64": "missing"}
+}
+```
+
+- `listing: "canonical"` means the entire text matches a listing Workbench can generate from its own manifest. `listed_platforms` describes that text. It cannot prove which files the sender originally chose. With an absent, unsafe or damaged listing the field is `null`, and the check reports only the recognized archives it found.
+- `components` uses trusted platform identifiers. `matches_pin` means both the archive and its program matched the packaged sizes and SHA-256 values. `missing` means a listed archive was absent. Other codes such as `archive_mismatch`, `binary_mismatch`, `invalid_archive` and `unsafe_path` identify failures. Unknown files cause `unexpected_file` without disclosing their names.
+- Only a top-level `ok: true` means the kit passed. A single matching component cannot authorize installation. A changed folder or a file replaced during verification can invalidate the whole report (`changed_file`).
+
+Copy missing or damaged files again from the original kit. If the listing is unavailable or inconsistent, check the intended platforms with the sender and copy the complete kit again. Run `verify` before installing. The ordinary commands and exit codes are unchanged. In Python, `verify(kit, details=True)` returns a detailed report for a stable, readable folder, including component failures. Unsafe or unstable input can still raise `VpnError`.
+
 ## Limits
 
 The checks cover file names, types, sizes and hashes. They don't cover Windows alternate data streams or folder ACLs. Copy the kit with an ordinary file copy. Archive tools and sync clients can add extra files.

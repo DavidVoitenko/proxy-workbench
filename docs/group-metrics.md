@@ -57,6 +57,54 @@ The two documents are written in full and each is replaced in a single step. The
 
 Run the command from cron or a systemd timer. In Python, read the history with `group_metrics.read_history(path)` and get one series with `group_metrics.series(history, 'used_bytes', 'g…')`. Missing values are `None`.
 
+## Usage trends and limit forecasts
+
+```sh
+python -m proxy_workbench.group_metrics --history ./group-metrics/group-metrics-history.jsonl
+```
+
+The command only reads a history that `--write` already saved. It takes no other options. It doesn't read `group-ports.json` and doesn't change the history. For each group of the latest readable sample it prints the usage rate over the last day and when the limit of the current window runs out:
+
+```json
+{"as_of": 1699963200, "gap_seconds": 900, "generated": 1699963260, "groups": {"g3f0c…": {"coverage_percent": 100, "exhaust_at": 1699976000, "forecast": "exhaust_at", "gaps": 0, "limit_bytes": 1000000, "limited": true, "period": "day", "points": 25, "rate_bytes_per_hour": 180000, "reason": null, "remaining_bytes": 640000, "reset_at": 1700006400, "segment_start": "history_start", "span_seconds": 7200, "used_bytes_in_span": 360000}}, "other_pseudonyms": 0, "samples": 25, "schema": 1, "unusable_samples": 0, "window_seconds": 86400}
+```
+
+A rate compares only exact counters of one pseudonym. Every compared sample has the same period and limit and belongs to the same fixed window, and no reservation is open. The counted samples stop at the first older sample that breaks this rule. `segment_start` says which one:
+
+| `segment_start` | The older sample |
+| --- | --- |
+| `history_start` | None: the history starts here |
+| `window_start` | Is more than one day older than `as_of` |
+| `group_absent` | Doesn't have this group |
+| `conditions_changed` | Has a different period or limit |
+| `period_reset` | Belongs to the previous day or month window |
+| `counter_reset` | Has higher usage, so the counter was reset in between |
+| `reservation` | Has an open reservation. Its balance can later be charged in full, so a rise across it isn't proven traffic. |
+
+Samples whose snapshot was damaged or unavailable are skipped and leave a pause. A pause longer than three typical sample intervals, and at least 5 minutes, is a gap (`gap_seconds`). `coverage_percent` is the share of the span without gaps. Usage across a gap is still exact, because the counters on both sides are exact.
+
+`forecast` is one of:
+
+| `forecast` | Meaning |
+| --- | --- |
+| `exhaust_at` | At the current rate the limit runs out at `exhaust_at`, before the window resets |
+| `not_before_reset` | The balance lasts until `reset_at` |
+| `no_usage` | A total limit with no usage in the span |
+| `exhausted` | Nothing is left |
+| `unlimited` | No limit |
+| `unknown` | Not enough information. `reason` says why. |
+
+| `reason` | Meaning |
+| --- | --- |
+| `latest_unusable` | Samples after `as_of` couldn't be read |
+| `reservation_open` | The latest sample has an open reservation, so usage and balance are unknown |
+| `stale` | The latest sample is older than one gap. The window may have reset since. |
+| `too_few_points` | Fewer than 3 exact samples |
+| `too_short` | The samples cover less than 30 minutes |
+| `gaps` | Gaps cover more than half of the span |
+
+The forecast assumes the average rate over the span continues. It isn't a guarantee: traffic can stop or spike. Groups that appear only in older samples, for example under another `--key-file`, are counted in `other_pseudonyms` and never merged. The report has the same privacy as the samples: pseudonyms, counts, byte totals and Unix timestamps only. A missing, non-regular or linked history file gives exit code 2 and `{"result": "history_unavailable"}`.
+
 ## Prometheus
 
 | Metric | Labels | Meaning |
@@ -92,7 +140,7 @@ Import `integrations/grafana/proxy-workbench.json` in **Dashboards → New → I
 | --- | --- |
 | 0 | The sample was printed or written. A damaged snapshot is reported in `snapshot`, not in the exit code. |
 | 1 | The files or the history couldn't be written. |
-| 2 | Invalid arguments, an invalid output folder or key file, or a missing data folder. |
+| 2 | Invalid arguments, an invalid output folder or key file, a missing data folder or an unavailable history file. |
 | 130 | Interrupted. |
 
 ## Метрики групп
@@ -100,3 +148,5 @@ Import `integrations/grafana/proxy-workbench.json` in **Dashboards → New → I
 Команда `python -m proxy_workbench.group_metrics --data ./data` читает сохранённый `group-ports.json` и выдаёт по каждой группе расход, остаток, лимит и период. Она не включает порты, не проверяет адреса и не подключается через прокси, поэтому запись о группе не означает, что порт работает. Записанный резерв не считается расходом: пока резерв открыт, точный расход неизвестен и показывается только нижняя граница по последней контрольной точке. У групп без лимита расход неизвестен. Неизвестные значения в JSON равны `null`, в Prometheus отсутствуют, а дашборд показывает `unknown`.
 
 Группы обозначаются необратимыми псевдонимами. Имена, метки, пулы, порты, адреса и идентификаторы в вывод не попадают. С `--key-file` псевдонимы нельзя сопоставить с файлом настроек. С `--write ПАПКА` команда заменяет JSON и файл для node_exporter и дописывает локальную историю. Готовый дашборд Grafana лежит в `integrations/grafana/proxy-workbench.json`.
+
+Команда `--history ФАЙЛ` читает уже записанную историю и для каждой группы последней читаемой выборки показывает расход за последние сутки и момент исчерпания лимита в текущем окне. Сравниваются только точные счётчики одного псевдонима при неизменных периоде и лимите в одном окне и без открытого резерва. Сброс окна или счётчика, смена условий и резерв начинают отсчёт заново. Если данных мало, есть крупные разрывы, резерв открыт или история устарела, прогноз равен `unknown`, а поле `reason` объясняет причину.

@@ -9,6 +9,10 @@ Use the original job ID to read `GET /v1/jobs/{id}?progress=true`. By default a 
 
 For a run, read collection costs under `collect` and check costs at the top level. For a standalone collection, use the top-level counters. A new member consumes an item slot only once. A repeated download spends another request and more bytes.
 
+Each progress poll reads the job, queue counts, event position and checkpoints from one SQLite snapshot. If a pause commits during the read, the next poll sees it. After resume, live costs can be absent until the worker saves a sample matching the new event sequence. An absent sample does not mean the job spent nothing.
+
+Leave out `progress=true` when you only need the job state. A progress poll still counts the queue. The worker's collection and execution checkpoints can be looked up by key without decoding the job scope again. The [polling tests](../tests/test_api_progress_cost.py) check query counts and a concurrent pause without relying on a timing threshold.
+
 In the default mode, if SQLite fails while saving the check queue, the phase stays at `collect` and `progress.total` stays at zero. The collected members and their costs survive. Resuming the job rebuilds the queue from the collection and skips fully processed, unchanged lists. Checks start only after the queue and the phase change are saved together.
 
 ## Checking as lists arrive
