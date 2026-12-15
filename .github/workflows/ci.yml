@@ -80,6 +80,52 @@ jobs:
             node --check "$file"
           done
 
+  accessibility:
+    name: Accessibility / Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install audit dependencies for the runner's Chrome
+        run: |
+          python -m pip install --only-binary=:all: --requirement requirements.txt playwright==1.66.0
+
+      - name: Fetch and verify axe-core without running npm scripts
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --disable --fail --silent --show-error --proto '=https' --max-time 60 --retry 2 \
+            --output axe-core.tgz https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz
+          echo '1477dafa598d8d065f273d6af302aa203c02e83131707b7fa648cd41bd3d6b734f8c22a0dab86ee6a6f64b8afbe804b214d36db85a2826965edfb3a0b9d546b5  axe-core.tgz' | sha512sum -c -
+          tar -xOzf axe-core.tgz package/axe.min.js > axe.min.js
+
+      - name: Audit all 16 views and test keyboard navigation offline
+        id: audit
+        env:
+          ALL_PROXY: ""
+          HTTP_PROXY: ""
+          HTTPS_PROXY: ""
+          NO_PROXY: "127.0.0.1,localhost"
+        run: python -B packaging/verify_accessibility.py --axe "$RUNNER_TEMP/axe.min.js" --output "$RUNNER_TEMP/accessibility.json"
+
+      - name: Keep the audit report for review
+        if: ${{ !cancelled() && (steps.audit.outcome == 'success' || steps.audit.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: accessibility
+          path: ${{ runner.temp }}/accessibility.json
+          if-no-files-found: error
+          retention-days: 7
+
   # Builds what users install and runs a GUI -> check -> API -> gateway flow against local mocks.
   # macOS is intentionally covered as an installed wheel/source-package path; this job does
   # not claim to produce or validate a signed .app/.dmg.
