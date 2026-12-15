@@ -236,19 +236,26 @@ def new_job_id() -> str:
 
 def _input_digest(kind: str, scope: Scope, queue: Sequence[QueueItem]) -> str:
     """What a job was asked to do: kind, scope and the exact queue of the request."""
+    rows = ((item.item_id, item.endpoint_id, item.access_id, item.access_revision) for item in queue)
+    return _digest_rows(kind, scope, rows)[0]
+
+
+def _digest_rows(kind: str, scope: Scope, rows: Iterable[tuple]) -> tuple[str, int]:
+    """Hash an ordered queue from either a submission or a SQLite cursor."""
     # Keep the canonical [kind, scope_json, [[...], ...]] byte stream.
     # Queue fields are scalars, so they need no recursive copy via _plain.
     prefix = _canonical([kind, scope.canonical()])[:-1] + ',['
     digest = hashlib.sha256(prefix.encode('utf-8'))
-    for start in range(0, len(queue), 1024):
-        rows = [(item.item_id, item.endpoint_id, item.access_id, item.access_revision)
-                for item in queue[start:start + 1024]]
-        if start:
+    source = iter(rows)
+    count = 0
+    while batch := list(islice(source, 1024)):
+        if count:
             digest.update(b',')
-        block = json.dumps(rows, sort_keys=True, separators=(',', ':'), allow_nan=False)
+        block = json.dumps(batch, sort_keys=True, separators=(',', ':'), allow_nan=False)
         digest.update(block[1:-1].encode('utf-8'))
+        count += len(batch)
     digest.update(b']]')
-    return digest.hexdigest()
+    return digest.hexdigest(), count
 
 
 @dataclass(frozen=True)
@@ -318,6 +325,13 @@ class Scope:
                    filters=raw.get('filters') or {}, budgets=raw.get('budgets') or {})
 
 
+def _validate_queue_identity(item_id, endpoint_id, access_revision):
+    _text(endpoint_id, 'endpoint_id', max_length=256)
+    _text(item_id, 'item_id', max_length=256)
+    if access_revision is not None and (not isinstance(access_revision, int) or isinstance(access_revision, bool)):
+        raise Validation('access_revision must be an integer')
+
+
 @dataclass(frozen=True)
 class QueueItem:
     """One queued unit of work: an endpoint, optionally with its access revision."""
@@ -328,12 +342,8 @@ class QueueItem:
     access_revision: int | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, 'endpoint_id', _text(self.endpoint_id, 'endpoint_id', max_length=256))
         object.__setattr__(self, 'item_id', self.item_id or self.endpoint_id)
-        _text(self.item_id, 'item_id', max_length=256)
-        if self.access_revision is not None:
-            if not isinstance(self.access_revision, int) or isinstance(self.access_revision, bool):
-                raise Validation('access_revision must be an integer')
+        _validate_queue_identity(self.item_id, self.endpoint_id, self.access_revision)
 
     def to_json(self) -> dict:
         return dict(endpoint_id=self.endpoint_id, item_id=self.item_id,
@@ -928,6 +938,41 @@ class JobStore:
         The old job is never touched: its history, its last completed result and
         its queue stay readable, and the new job gets new items.
         """
+        retried, _ = self._retry(job_id, items=items, scope=scope, kind=kind,
+                                 idempotency_key=idempotency_key, in_collection=False)
+        return retried
+
+    def retry_in_collection(self, job_id: str, *, idempotency_key: str | None = None) -> tuple[Job | None, int]:
+        """Retry within the live collection. Return the number of excluded items
+        and no new job if all remaining items were blocked or removed.
+        """
+        return self._retry(job_id, items=None, scope=None, kind=None,
+                           idempotency_key=idempotency_key, in_collection=True)
+
+    @staticmethod
+    def _retry_subset(conn, job_id, items):
+        """Match requested IDs in bounded reads, retaining caller order and duplicate checks."""
+        size = max(1, min(1024, conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 1))
+        ids = iter(items)
+        while batch := tuple(islice(ids, size)):
+            marks = ','.join('?' * len(batch))
+            found = {row[0]: row for row in conn.execute(
+                'SELECT item_id,endpoint_id,access_id,access_revision,state FROM job_item '
+                f'WHERE job_id=? AND item_id IN ({marks})', (job_id, *batch))}
+            for key in batch:
+                row = found.get(key)
+                if row is None:
+                    raise ItemNotFound(f'{job_id}/{key}')
+                if row[4] != 'done':
+                    yield QueueItem(row[1], row[0], row[2], row[3])
+
+    @staticmethod
+    def _retry_rows(rows):
+        for item, endpoint, access, revision in rows:
+            _validate_queue_identity(item, endpoint, revision)
+            yield item, endpoint, access, revision
+
+    def _retry(self, job_id, *, items, scope, kind, idempotency_key, in_collection):
         with self._write() as conn:
             job = self._job(conn, job_id)
             new_kind = kind or ('recheck' if job.kind in ('scan', 'recheck', 'export') else job.kind)
@@ -941,46 +986,75 @@ class JobStore:
                         'SELECT data_json FROM job_event WHERE job_id=? AND seq=1',
                         (existing.id,)).fetchone()
                     try:
-                        retry_of = json.loads(origin[0]).get('retry_of') if origin else None
+                        details = json.loads(origin[0]) if origin else {}
                     except (TypeError, ValueError):
-                        retry_of = None
-                    if existing.id == job.id or existing.kind != new_kind or retry_of != job.id:
+                        details = {}
+                    if (existing.id == job.id or existing.kind != new_kind
+                            or not isinstance(details, dict) or details.get('retry_of') != job.id):
                         raise IdempotencyConflict(
                             f'key {idempotency_key!r} is already bound to job {existing.id}')
-                    return existing
+                    return existing, details.get('excluded_blocked', 0)
             if scope is not None and scope.canonical() != job.scope.canonical():
                 raise Conflict('a changed scope is a new job, not a retry of this one')
+            excluded = 0
             if items is None:
-                wanted = conn.execute(
-                    f'SELECT item_id FROM job_item WHERE job_id=? AND state<>? ORDER BY rowid',
-                    (job_id, 'done')).fetchall()
+                # The digest and the copy use the same order and the same
+                # transaction. Never load a list of JobItems or their verdicts.
+                source = "FROM job_item j WHERE j.job_id=? AND j.state<>'done'"
+                params = (job_id,)
+                if in_collection:
+                    source += " AND j.state<>'blocked'"
+                    if new_kind in ('check', 'recheck', 'quick_test', 'pool_recheck'):
+                        if not conn.execute('SELECT 1 FROM collections WHERE id=? AND archived_at IS NULL',
+                                            (job.collection_id,)).fetchone():
+                            raise Conflict('the original collection is no longer active')
+                        source += (' AND EXISTS (SELECT 1 FROM membership m WHERE m.collection_id=?'
+                                   ' AND m.endpoint_id=j.endpoint_id)')
+                        params += (job.collection_id,)
+                source += ' ORDER BY j.rowid'
+                columns = 'j.item_id,j.endpoint_id,j.access_id,j.access_revision'
+                rows = conn.execute(f'SELECT {columns} {source}', params)
+                digest, count = _digest_rows(new_kind, job.scope, self._retry_rows(rows))
+                if in_collection:
+                    remaining = conn.execute(
+                        "SELECT count(*) FROM job_item WHERE job_id=? AND state<>'done'", (job_id,)).fetchone()[0]
+                    excluded = remaining - count
+                    if not count and excluded:
+                        return None, excluded
             else:
-                wanted = [(item_id,) for item_id in items]
-            queue = []
-            for (item_id,) in wanted:
-                item = self._item(conn, job_id, item_id)
-                if item.state == 'done':
-                    continue
-                queue.append(QueueItem(endpoint_id=item.endpoint_id, item_id=item.item_id,
-                                       access_id=item.access_id, access_revision=item.access_revision))
-            if not queue:
+                queue = list(self._retry_subset(conn, job_id, items))
+                count = len(queue)
+                digest = _input_digest(new_kind, job.scope, queue)
+            if not count:
                 raise StateConflict('nothing to retry: every item is done')
+            if count > self.max_queue_items:
+                raise QueueLimit(f'{count} items exceed max_queue_items={self.max_queue_items}')
             stamp = self._now()
             new_id = new_job_id()
-            digest = _input_digest(new_kind, job.scope, queue)
             conn.execute(
                 'INSERT INTO job (id, kind, state, scope_json, input_digest, profile_id,'
                 ' profile_revision, collection_id, idempotency_key, created_at, started_at, finished_at)'
                 ' VALUES (?,?,?,?,?,?,?,?,?,?,NULL,NULL)',
                 (new_id, new_kind, 'created', job.scope.to_json(), digest, job.profile_id,
                  job.profile_revision, job.collection_id, idempotency_key, stamp))
-            count = self._insert_items(conn, new_id, queue)
+            if items is None:
+                try:
+                    copied = conn.execute(
+                        'INSERT INTO job_item (job_id,item_id,endpoint_id,access_id,access_revision,state) '
+                        f"SELECT ?,{columns},'pending' {source}", (new_id, *params))
+                except sqlite3.IntegrityError as exc:
+                    raise Validation(f'cannot copy retry queue: {exc}') from None
+                if copied.rowcount != count:
+                    raise Validation('retry queue changed during copy')
+            else:
+                self._insert_items(conn, new_id, queue)
             self._emit(conn, new_id, 'job.state', CODE_OK,
                        {'from': None, 'to': 'created', 'kind': new_kind, 'queued': count,
-                        'input_digest': digest, 'retry_of': job.id, 'retried_items': count}, at=stamp)
+                        'input_digest': digest, 'retry_of': job.id, 'retried_items': count,
+                        **({'excluded_blocked': excluded} if excluded else {})}, at=stamp)
             self._set_state(conn, self._job(conn, new_id), 'queued',
                             event_data={'action': 'retry', 'retry_of': job.id})
-            return self._job(conn, new_id)
+            return self._job(conn, new_id), excluded
 
     def finish(self, job_id: str, *, state: str | None = None, reason_code: str | None = None,
                now: float | None = None) -> Job:

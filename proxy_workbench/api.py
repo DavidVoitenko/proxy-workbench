@@ -2169,18 +2169,27 @@ class WorkbenchService(apiv1.Service):
 
     # -- jobs ---------------------------------------------------------------
 
-    def _job_store_of(self, workbench):
-        """The persistent job lifecycle of the engine, on the engine's connection."""
+    def _job_store_of(self, workbench, call):
+        """Apply the same collection boundary to job control as to job reads."""
         from . import jobs as jobs_module
-        return jobs_module.JobStore(workbench.conn)
+        store = jobs_module.JobStore(workbench.conn)
+        allowed = _scope_values(call.principal, 'collections')
+        if allowed is not None:
+            try:
+                job = store.job(call.params.get('id'))
+            except jobs_module.JobNotFound:
+                job = None
+            if job is None or job.collection_id not in allowed:
+                raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404)
+        return store
 
     def _op_jobs_pause(self, call):
         return self._with_workbench(lambda workbench: _job_dict(
-            self._job_store_of(workbench).pause(call.params.get('id'), reason_code='paused_by_user')))
+            self._job_store_of(workbench, call).pause(call.params.get('id'), reason_code='paused_by_user')))
 
     def _op_jobs_resume(self, call):
         return self._with_workbench(lambda workbench: self._queued_job_dict(
-            self._job_store_of(workbench).resume(call.params.get('id'))))
+            self._job_store_of(workbench, call).resume(call.params.get('id'))))
 
     def _queued_job_dict(self, job):
         from . import jobrunner
@@ -2190,67 +2199,27 @@ class WorkbenchService(apiv1.Service):
     def _op_jobs_cancel(self, call):
         """Cancel is idempotent and never erases what was already measured."""
         return self._with_workbench(lambda workbench: _job_dict(
-            self._job_store_of(workbench).cancel(call.params.get('id'), reason_code='cancelled_by_user',
+            self._job_store_of(workbench, call).cancel(call.params.get('id'), reason_code='cancelled_by_user',
                                               idempotency_key=call.idempotency_key)))
 
     def _op_jobs_retry(self, call):
-        """Retry what a job did not finish, and not what it deliberately skipped.
-
-        `jobs.JobStore.retry()` defaults to every item that is not ``done``,
-        and that set includes ``blocked`` -- the addresses a *resume* marked
-        ``OBSOLETE_MEMBERSHIP`` because they had left the collection.  Queuing
-        them re-measures endpoints the scope no longer contains, which is the
-        same rule ``resume`` refuses to break through a different door
-        (area-jobs §7 defect D).
-
-        The decision here is that **retry must not widen the scope**.  An
-        endpoint that left the collection is not "unfinished work"; it is work
-        that is no longer in scope, and the honest answer for it is a report,
-        not a socket.  So the item list is built here, excluding ``blocked``,
-        and the excluded ones are named in the answer.  A retry that would
-        queue nothing is refused with that reason instead of quietly creating
-        an empty job -- and if every unfinished item is blocked, the caller is
-        pointed at ``recover``, which is the operation that re-queues a crashed
-        job's *pending* items.
-        """
-        from . import jobs as jobs_module
-
+        """Create a new queue from the original job's remaining eligible items."""
         def action(workbench):
-            store = self._job_store_of(workbench)
+            store = self._job_store_of(workbench, call)
             job_id = str(call.params.get('id'))
-            try:
-                blocked = {item.item_id for item in store.items(job_id)
-                           if item.state == 'blocked'}
-            except jobs_module.JobError:
-                blocked = set()
-            if not blocked:
-                answer = self._queued_job_dict(store.retry(job_id, idempotency_key=call.idempotency_key))
-                # The route is an async job: it must carry a `job_id` or the
-                # transport refuses the answer, and a client would have no id
-                # to follow the new run with.
-                answer['job_id'] = answer['id']
-                return answer
-            try:
-                pending = [item.item_id for item in store.items(job_id)
-                           if item.state not in ('done', 'blocked')]
-            except jobs_module.JobError as exc:
-                raise apiv1.ApiError('E_STATE_JOB_NOT_FOUND', status=404,
-                                     details={'reason': str(exc)}) from None
-            if not pending:
+            retried, excluded = store.retry_in_collection(job_id, idempotency_key=call.idempotency_key)
+            if retried is None:
                 raise apiv1.ApiError(
                     'E_CONFLICT_REVISION', status=409,
-                    details={'job_id': job_id, 'blocked': len(blocked),
-                             'blocked_only': True},
-                    action=tr('все незавершённые элементы вышли из области проверки; '
-                              'используйте jobs/{id}/recover, который перезапускает '
-                              'незавершённые элементы, а не вышедшие из коллекции',
-                              'every unfinished item has left the check scope; use '
-                              'jobs/{id}/recover, which requeues unfinished items rather '
-                              'than the ones that left the collection'))
-            retried = store.retry(job_id, items=pending, idempotency_key=call.idempotency_key)
+                    details={'job_id': job_id, 'blocked': excluded, 'blocked_only': True},
+                    action=tr('Все оставшиеся адреса заблокированы или удалены из коллекции. '
+                              'Проверьте состав коллекции перед новой проверкой.',
+                              'All remaining items are blocked or no longer in the collection. '
+                              'Review the collection before starting a new check.'))
             answer = self._queued_job_dict(retried)
             answer['job_id'] = answer['id']
-            answer['excluded_blocked'] = len(blocked)
+            if excluded:
+                answer['excluded_blocked'] = excluded
             return answer
         return self._with_workbench(action)
 

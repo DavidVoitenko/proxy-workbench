@@ -71,9 +71,10 @@ class RetryScopeTests(unittest.TestCase):
     """Defect D: a retry must not re-measure an endpoint that left the scope."""
 
     def setUp(self):
-        self.home = pathlib.Path(tempfile.mkdtemp())
+        self.home = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
         store.migrate(self.home)
         conn = store.connect(self.home)
+        self.addCleanup(conn.close)
         proxytool.ensure_public_collection(conn)
         conn.execute("INSERT OR IGNORE INTO collections(id, name, kind, created_at)"
                      " VALUES ('col-a','A','private',0)")

@@ -13,6 +13,70 @@ def queue(size):
 
 
 class QueueBatchTests(JobFixture):
+    def test_retry_copies_one_ordered_batch_with_the_same_digest_and_no_stale_evidence(self):
+        items = queue(3500)
+        items[1024] = jobs.QueueItem('endpoint-1', 'custom "id"\n☃', 'alternate', 2)
+        items[-1] = jobs.QueueItem(items[2].endpoint_id, 'repeat-endpoint', 'other', 3)
+        original = self.submit(items=items)
+        self.store.start(original.id)
+        self.work(original.id, {items[0].item_id: 'done', items[1].item_id: 'unreachable'})
+        self.store.cancel(original.id)
+        self.conn.execute('PRAGMA reverse_unordered_selects=ON')
+        statements = []
+        self.conn.set_trace_callback(lambda sql: statements.append(sql[:80]) if 'job_item' in sql else None)
+        try:
+            child = self.store.retry(original.id)
+        finally:
+            self.conn.set_trace_callback(None)
+        self.assertLessEqual(len(statements), 3)
+        self.assertEqual(child.input_digest, jobs._input_digest('recheck', original.scope, items[1:]))
+        self.assertEqual(self.store.items(child.id), [
+            jobs.JobItem(child.id, i.item_id, 'pending', i.endpoint_id, i.access_id, i.access_revision)
+            for i in items[1:]])
+        self.assertEqual(self.store.events(child.id)[0].data['retried_items'], len(items)-1)
+
+    def test_retry_subset_preserves_requested_order_and_validates_across_batches(self):
+        items = queue(1750)
+        job = self.submit(items=items)
+        self.store.cancel(job.id)
+        self.conn.setlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER, 100)
+        self.conn.execute('PRAGMA reverse_unordered_selects=ON')
+        requested = items[::2] + items[1::4]
+        ids = [item.item_id for item in requested]
+        reads = []
+        self.conn.set_trace_callback(lambda q: reads.append(1) if 'FROM job_item' in q else None)
+        try:
+            child = self.store.retry(job.id, items=iter(ids))
+        finally:
+            self.conn.set_trace_callback(None)
+        self.assertLess(len(reads), 30)
+        self.assertEqual([i.item_id for i in self.store.items(child.id)], ids)
+        self.assertEqual(child.input_digest, jobs._input_digest('recheck', job.scope, requested))
+        with self.assertRaises(jobs.ItemNotFound):
+            self.store.retry(job.id, items=[*ids, 'missing'])
+        with self.assertRaises(jobs.Validation):
+            self.store.retry(job.id, items=[*ids, ids[0]])
+        self.assertEqual(len(self.store.jobs()), 2)
+
+    def test_retry_rejects_bad_rows_and_preserves_outer_transaction_if_copy_fails(self):
+        job = self.submit('a', 'b', 'c')
+        self.store.cancel(job.id)
+        with self.assertRaises(jobs.QueueLimit):
+            jobs.JobStore(self.conn, max_queue_items=2).retry(job.id)
+        self.conn.execute('BEGIN')
+        self.conn.execute("UPDATE job_item SET endpoint_id=NULL WHERE item_id='b'")
+        with self.assertRaises(jobs.Validation):
+            self.store.retry(job.id)
+        self.conn.execute("UPDATE job_item SET endpoint_id='b' WHERE item_id='b'")
+        self.conn.execute("""CREATE TEMP TRIGGER skip_last BEFORE INSERT ON job_item
+                             WHEN NEW.item_id='c' BEGIN SELECT RAISE(IGNORE); END""")
+        with self.assertRaises(jobs.Validation):
+            self.store.retry(job.id)
+        self.assertTrue(self.conn.in_transaction)
+        self.assertEqual(len(self.store.jobs()), 1)
+        self.assertEqual(self.conn.execute('SELECT count(*) FROM job_item').fetchone()[0], 3)
+        self.conn.rollback()
+
     def test_digest_matches_the_whole_canonical_document_across_blocks(self):
         scope = jobs.Scope('list', 'profile', 2, filters={'nested': [{'name': 'café', 'port': 8080}]})
         items = queue(25000)

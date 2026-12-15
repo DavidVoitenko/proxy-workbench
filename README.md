@@ -308,6 +308,8 @@ To find two distinct IPs in a saved collection, send `{"want": 2, "count_what": 
 
 After the run, read `GET /v1/jobs/{id}`. Compare `found` with `requested` or check `goal_met`. A `partial` job can have met the goal with addresses still pending. A `succeeded` job can have checked everything and fallen short. The response includes `stop_reason`, `checked`, `pending`, `passed`, `unique_ips`, `requests` and `bytes` for searches.
 
+`POST /v1/jobs/{id}/resume` continues a paused check. `POST /v1/jobs/{id}/retry` creates a new job with the same search settings and budgets. It keeps the original queue order, skips completed items and excludes blocked or removed members. The response reports these exclusions in `excluded_blocked` when present. Reuse the same `Idempotency-Key` to retrieve the same retry after a lost response.
+
 An unexpected HTTP 429 or an unexpected 503 with a future `Retry-After` stops new requests for the current batch. Completed measurements stay in history. Unfinished proxies remain pending and the active publication stays unchanged. A 503 without a valid delay remains an ordinary request failure. Explicitly accepted statuses still follow the target's configured rules.
 
 `test --json` and `GET /v1/jobs/{id}` report a partial run with `stop_reason` set to `RATE_LIMITED` or `TARGET_UNAVAILABLE`, the HTTP `target_status`, zero-based `target_index` and `next_attempt_at` (Unix time, or null if unknown). Wait until that time before manually retrying. Watch mode honors the later of the next scheduled check and the supplied retry time. Separate jobs do not share this pause.
