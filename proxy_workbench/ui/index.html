@@ -1034,6 +1034,14 @@
           </label>
 
           <label class="tb-mini-field">
+            <span data-i18n="workspace.stability.title">Proxy stability</span>
+            <select id="result-stable-only" aria-describedby="result-stability-notice" data-i18n-title="workspace.stability.criteria">
+              <option value="" data-i18n="filter.all">All</option>
+              <option value="1" data-i18n="workspace.personal.stableOnly">Stable only</option>
+            </select>
+          </label>
+
+          <label class="tb-mini-field">
             <span data-i18n="workspace.comparison.endpointType">Proxy address network</span>
             <select id="result-network-type" aria-describedby="network-type-notice">
               <option value="" data-i18n="filter.all">All</option>
@@ -1144,6 +1152,7 @@
       </div>
       <div id="result-filter-summary" class="button-row" hidden></div>
       <div id="result-filter-help" class="hint" role="status" hidden></div>
+      <div id="result-stability-notice" class="hint" role="status" hidden></div>
 
       <!-- Export status feedback note -->
       <div id="export-note" class="export-note result-export-caption"></div>

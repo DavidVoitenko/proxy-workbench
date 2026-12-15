@@ -91,6 +91,24 @@ class BulkRecheckTests(unittest.TestCase):
         self.post(body, 400)
         self.assertEqual(len(self.calls), 2)
 
+    def test_stable_recheck_loads_only_confirmed_published_members(self):
+        from tests.test_web_stability_filter import observation
+        records = self.records()
+        with self.conn:
+            for proxy in (A, C, PROXIES[-1]):
+                row = json.loads(records[proxy])
+                for i in range(5):
+                    observation(self.conn, row, row['checked_at'] - i, 'ok')
+        body = self.body('all_matching', stable_only='1')
+        self.assertCountEqual(body['proxies'], (A, C))
+        self.post(dict(body, proxies=[A,B]), 400)
+        self.assertEqual(self.calls, [])
+        answer = self.post(body)
+        self.assertEqual(answer['checked'], 2)
+        self.assertCountEqual(self.calls, (A, C))
+        self.post(body, 400)
+        self.assertEqual(len(self.calls), 2)
+
     def test_page_and_all_matching_reject_missing_or_extra_members_and_keep_bounds(self):
         for scope, filters in [('page', dict(offset=1, limit=2)), ('all_matching', dict(country='DE')),
                                ('all_matching', {})]:

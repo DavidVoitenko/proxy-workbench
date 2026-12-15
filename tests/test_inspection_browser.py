@@ -42,6 +42,38 @@ class FailureBrowser(unittest.TestCase):
     client = services.ServiceResults.client
     run_job = services.ServiceResults.run_job
 
+    def test_only_stable_download_after_five_real_queue_runs_and_clear(self):
+        from playwright.sync_api import expect
+        # The second address first appears on the final run. Its successful
+        # response alone must not qualify it for a stability-based export.
+        for _ in range(4):
+            self.run_job(services.ARTICLE)
+        self.run_job(services.ARTICLE, services.ARTICLE)
+        page = chrome(self, 'results')
+        page.locator('#results-view-tabs [data-view="fresh"]').click()
+        rows = page.locator('#result-rows [data-details]')
+        expect(rows).to_have_count(2)
+        choice = page.locator('#result-stable-only')
+        choice.select_option('1')
+        expect(rows).to_have_count(1)
+        expect(page.locator('#result-stability-notice')).to_contain_text('80%')
+        rows.first.click()
+        expect(page.locator('#details-dialog')).to_contain_text('Meets the stability filter')
+        page.keyboard.press('Escape')
+        page.locator('#fresh-file-format').select_option('json')
+        with page.expect_download() as downloaded:
+            page.locator('#fresh-file-save').click()
+        records = json.loads(downloaded.value.path().read_bytes())
+        self.assertEqual([r['proxy'] for r in records], [services.address(1)])
+        page.locator('#result-filter-summary [data-result-filter="stable_only"]').click()
+        expect(choice).to_have_value('')
+        expect(rows).to_have_count(2)
+        expect(page.locator('#result-stability-notice')).to_be_hidden()
+        page.locator('#result-filter-summary [data-result-filter="undo"]').click()
+        expect(choice).to_have_value('1')
+        expect(rows).to_have_count(1)
+        self.assertEqual(len(self.calls), 6)
+
     def test_explain_one_attempt_then_change_scope_and_close(self):
         from playwright.sync_api import expect
         self.run_job(407, 403, services.ARTICLE)

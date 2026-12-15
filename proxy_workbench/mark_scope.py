@@ -81,12 +81,17 @@ def resolve(app, payload):
         if expected != plan['digest']:
             raise ScopeChanged()
         if scope == 'selected':
-            return _selected(payload.get('proxies'), gui.MAX_SELECTION)
+            addresses = _selected(payload.get('proxies'), gui.MAX_SELECTION)
+            if plan.get('stable_only') and any(p not in plan['stable_members'] for p in addresses):
+                raise ScopeChanged()
+            return addresses
         if not plan['profile'] or not plan['available']:
             return []
         if conn is None:
             raise ScopeChanged()
         addresses = _matches(app, conn, plan, now, scope == 'page', offset, limit, gui.MAX_BULK_SELECTION)
+    if plan.get('stable_only') and app._stability_changed(plan):
+        raise ScopeChanged()
     if 'annotation_revision' in plan and app._annotation_snapshot()[2] != plan['annotation_revision']:
         raise ScopeChanged()
     return addresses

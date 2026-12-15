@@ -166,7 +166,7 @@ VIEWS_FILE = 'gui-views.json'
 VIEWS_KIND = 'proxy-workbench-saved-views'
 INVALID_VIEWS_FILE = 'Некорректный файл представлений.'
 VIEW_FILTERS = frozenset({'sort', 'view', 'min_success', 'min_anonymity', 'protocol', 'quick', 'filter_chip', 'mark', 'tag',
-                          'network_type',
+                          'network_type', 'stable_only',
                           'max_latency', 'q', 'country', 'country_basis', 'country_unknown', 'hosting', 'collection'})
 HISTORY_FILE = 'gui-history.json'
 HISTORY_LIMIT = 50
@@ -982,7 +982,7 @@ class _CountryPages:
         return (counts is not None and not current_file and limit and 0 < limit <= PAGE_SIZE_MAX
                 and plan['sort'] == 'recommended' and plan['country_basis'] == 'endpoint'
                 and plan['countries'] and not plan['search'] and not plan['quick'] and not plan.get('network_type')
-                and 'annotation_entries' not in plan and not plan['collection']
+                and 'annotation_entries' not in plan and not plan['collection'] and not plan.get('stable_only')
                 and isinstance(visible, frozenset) and self.minimum <= len(visible) <= MAX_INDEXED_RESULTS
                 and self.lock.acquire(blocking=False))
 
@@ -2477,9 +2477,9 @@ class App:
             export_hosting = ''
             export_quick = ''
             if action == 'export':
-                if any(isinstance(source, dict) and source.get('network_type')
+                if any(isinstance(source, dict) and (source.get('network_type') or 'stable_only' in source)
                        for source in (payload, payload.get('settings'), payload.get('query'))):
-                    raise ValueError('Передайте тип сети в условиях текущей выборки.')
+                    raise ValueError('Передайте фильтры в условиях текущей выборки.')
                 # The worker does not read notes or network facts. Resolve the matching
                 # addresses locally, before creating any job or writing files.
                 if 'result_query' in payload:
@@ -3480,6 +3480,8 @@ class App:
             raise ValueError('Некорректные условия выборки.')
         out = {}
         for key, value in raw.items():
+            if key == 'stable_only' and not isinstance(value, str):
+                raise ValueError('Некорректный фильтр стабильности.')
             if key == 'network_type' and not isinstance(value, str):
                 raise ValueError('Некорректный тип сети.')
             if isinstance(value, (list, tuple)):
@@ -3495,6 +3497,9 @@ class App:
         sort = query.get('sort', ['quality'])[0]
         order = RESULT_ORDERS.get(sort)
         view = query.get('view', [FRESHNESS_FRESH])[0]
+        stable = query.get('stable_only', [''])
+        if not isinstance(stable, (tuple, list)) or len(stable) != 1 or stable[0] not in ('', '1'):
+            raise ValueError('Некорректный фильтр стабильности.')
         kinds = query.get('network_type', [''])
         if not isinstance(kinds, (tuple, list)) or len(kinds) != 1 or kinds[0] not in ('', *network_facts.TYPES):
             raise ValueError('Некорректный тип сети.')
@@ -3549,7 +3554,7 @@ class App:
         return dict(sort=sort, order=order, view=view, min_success=threshold, offset=offset, limit=limit,
                     min_anonymity=min_anonymity, protocol=protocol, quick=quick, max_latency=max_latency,
                     search=search, countries=countries, hide_hosting=hide_hosting, collection=collection,
-                    network_type=kinds[0],
+                    network_type=kinds[0], stable_only=stable[0] == '1',
                     country_basis=country_basis, country_unknown=country_unknown,
                     mark=personal['mark'], tag=personal['tag'].casefold(), note_q=personal['note_q'].casefold())
 
@@ -3571,6 +3576,7 @@ class App:
                 finally:
                     if own_connection:
                         conn.close()
+                        conn = None
         snapshot, status = self._publication(now=now)
         published = bool(status.get('published')) and status.get('state') != 'error'
         profile = status.get('profile') if published else None
@@ -3602,7 +3608,39 @@ class App:
                       published=published, visible=visible, digest=digest,
                       measured_collection=(status.get('collection_id') or ''),
                       available=bool((self.data/'proxies.sqlite3').is_file()))
+        if parsed['stable_only']:
+            self._prepare_stability(parsed, conn, time.time() if now is None else now)
+            # Binding the measurement and both time windows prevents an old
+            # selection from silently becoming a different set of addresses.
+            parsed['digest'] = digest_of(digest, 'stable_only', parsed['stable_members'])
         return parsed
+
+    def _prepare_stability(self, plan, conn, now):
+        from . import result_stability
+
+        status = dict(plan['status'] or {}, visible=plan['visible'])
+        plan['stable_status'] = status
+        plan['stable_members'] = {}
+        if not plan['published'] or not plan['visible'] or not plan['profile']:
+            return
+        with closing(self.read_connection()) if conn is None else nullcontext(conn) as reader:
+            if reader is not None:
+                cfg = self.profile_config(reader, plan['profile'], required=True)
+                plan['stable_members'] = result_stability.stable_addresses(
+                    reader, cfg, status, self.snapshot_access(), now)
+
+    def _stability_changed(self, plan):
+        if not plan.get('stable_only'):
+            return False
+        # Called at the end of bulk operations. Readers may have passed
+        # a boundary or a retained observation may have been corrected.
+        now = time.time()
+        current, status = self._publication(now=now)
+        if current.generation != plan['generation'] or current.visible != plan['visible']:
+            return True
+        fresh = dict(plan, status=status)
+        self._prepare_stability(fresh, None, now)
+        return plan['stable_members'] != fresh['stable_members']
 
     def provider_resolver(self):
         return core.provider_resolver(self.asn())
@@ -4227,6 +4265,16 @@ class App:
             if hidden is not None:
                 hidden['network_type'] += 1
             return False
+        if plan.get('stable_only'):
+            from . import result_stability
+
+            entry = plan['stable_members'].get(proxy)
+            if (entry is None or entry[0] != row.get('checked_at') or now >= entry[1]
+                    or not result_stability.public_scope_matches(
+                        row, plan['stable_status'], self.snapshot_access(), now)):
+                if hidden is not None:
+                    hidden['stable_only'] += 1
+                return False
         return True
 
     def source_keys(self, conn, profile=None, *, proxies=None):
@@ -4248,7 +4296,7 @@ class App:
             scope['filter_stats'] = dict(
                 in_scope=0, hidden=dict(q=0, quick=0, country=0),
                 rejected=dict(protocol=0, hosting=0, min_anonymity=0, max_latency=0, min_success=0, other=0))
-            for key in ('mark', 'tag', 'note_q', 'network_type'):
+            for key in ('mark', 'tag', 'note_q', 'network_type', 'stable_only'):
                 if plan[key]:
                     scope['filter_stats']['hidden'][key] = 0
         if not plan['profile'] or not plan['available']:
@@ -4310,7 +4358,7 @@ class App:
         publication, _ = self._publication()
         if (publication.generation != plan['generation'] or publication.state != plan['snapshot'].state
                 or publication.admitted != plan['snapshot'].admitted
-                or self._network_changed(plan)
+                or self._network_changed(plan) or self._stability_changed(plan)
                 or ('annotation_revision' in plan and self._annotation_snapshot()[2] != plan['annotation_revision'])
                 or min(row['valid_until'] for row in rows) <= time.time()):
             raise CurrentResultsChanged('Срок действия или публикация изменились. Обновите результаты.')
@@ -4513,7 +4561,8 @@ class App:
             editable = self._annotation_visible(conn, plan, proxy)
             from . import result_stability
             recent, stability = result_stability.detail(
-                conn, row, cfg, plan.get('status') or {}, self.snapshot_access(), time.time())
+                conn, row, cfg, dict(plan.get('status') or {}, visible=plan['visible']),
+                self.snapshot_access(), time.time())
         except (TypeError, json.JSONDecodeError):
             raise ValueError('Сохранённый результат повреждён.') from None
         except sqlite3.Error:
@@ -5649,12 +5698,16 @@ class App:
                     entries = self._annotation_snapshot()[0]
                 if (left['network_type'] or right['network_type']) and 'network_lookup' not in base:
                     base.update(self._network_snapshot())
+                if left['stable_only'] or right['stable_only']:
+                    self._prepare_stability(base, conn, now)
                 addresses = {}
 
                 def measure(filters, side):
                     plan = dict(filters, profile=base['profile'], visible=base['visible'], status=base['status'])
                     if filters['network_type']:
                         plan['network_lookup'] = base['network_lookup']
+                    if filters['stable_only']:
+                        plan.update(stable_members=base['stable_members'], stable_status=base['stable_status'])
                     if filters['mark'] or filters['tag'] or filters['note_q']:
                         plan['annotation_entries'] = entries
                     return self._view_metrics(matches(plan), addresses, side)
@@ -5975,7 +6028,9 @@ class App:
             if not isinstance(values, list) or not 1 <= len(values) <= MAX_SELECTION:
                 raise ValueError(f'Выберите от 1 до {MAX_SELECTION} прокси.')
             query = payload.get('query') or {}
-            if any(query.get(key) for key in ('mark', 'tag', 'note_q', 'network_type')):
+            if not isinstance(query, dict):
+                raise ValueError('Некорректные условия выборки.')
+            if 'stable_only' in query or any(query.get(key) for key in ('mark', 'tag', 'note_q', 'network_type')):
                 current = self.result_plan(self.query_of(query))
                 if current['digest'] != payload.get('scope_digest'):
                     raise ValueError('Область изменилась: обновите таблицу и повторите действие.')
@@ -5988,19 +6043,21 @@ class App:
                     proxies.append(normalized)
             if not proxies:
                 raise ValueError('Выбранные адреса не распознаны.')
+            if query.get('stable_only') and any(p not in current['stable_members'] for p in proxies):
+                raise ValueError('Область изменилась: обновите таблицу и повторите действие.')
             if query.get('network_type') and any(current['network_lookup'](p) != current['network_type'] for p in proxies):
                 raise ValueError('Область изменилась: обновите таблицу и повторите действие.')
             return proxies
         plan = self.result_plan(self.query_of((payload or {}).get('query') or {}))
         expected = (payload or {}).get('scope_digest')
-        if (expected or plan.get('network_type')) and expected != plan['digest']:
+        if (expected or plan.get('network_type') or plan.get('stable_only')) and expected != plan['digest']:
             # F19: a selection or an "all matching" action must not silently
             # move to another scope after filters or generation changed.
             raise ValueError('Область изменилась: обновите таблицу и повторите действие.')
         page = scope == 'page'
         rows, _, _, _ = self.scoped_rows(plan, offset=plan['offset'] if page else 0,
                                          limit=plan['limit'] if page else None)
-        if (self._network_changed(plan)
+        if (self._network_changed(plan) or self._stability_changed(plan)
                 or ('annotation_revision' in plan and self._annotation_snapshot()[2] != plan['annotation_revision'])):
             raise ValueError('Область изменилась: обновите таблицу и повторите действие.')
         proxies = [row['proxy'] for row in rows if row.get('proxy')]
@@ -6015,8 +6072,8 @@ class App:
         op = payload.get('op')
         if op not in BULK_OPS:
             raise ValueError('Неизвестная массовая операция.')
-        if payload.get('network_type'):
-            raise ValueError('Передайте тип сети в условиях текущей выборки.')
+        if payload.get('network_type') or 'stable_only' in payload:
+            raise ValueError('Передайте фильтры в условиях текущей выборки.')
         if 'detail_token' in payload or 'detail_tokens' in payload:
             return self._row_action(payload)
         scope = payload.get('scope', 'selected')
@@ -8219,8 +8276,11 @@ class Handler(BaseHTTPRequestHandler):
                 etag, payload = gui_live.encode_state(self.app.state())
                 return self.respond(200, payload, etag=etag)
             query = parse_qs(path.query)
-            if path.path in ('/api/results', '/api/results/matrix') and 'network_type' in query:
-                query['network_type'] = parse_qs(path.query, keep_blank_values=True)['network_type']
+            if path.path in ('/api/results', '/api/results/matrix'):
+                # Preserve blank duplicates on strict single-value fields.
+                for key, values in parse_qs(path.query, keep_blank_values=True).items():
+                    if key in ('network_type', 'stable_only'):
+                        query[key] = values
             if path.path == '/api/quality':
                 return self.respond(200, quality.dashboard(self.app, query))
             if path.path == '/api/results':

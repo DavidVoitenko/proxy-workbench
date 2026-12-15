@@ -2420,6 +2420,10 @@ const messages = {
     'workspace.attempt.integrity.longer': 'The response is longer than expected.',
     'workspace.attempt.integrity.shorter': 'The response is shorter than expected.',
     'workspace.attempt.integrity.unverified': 'Insufficient evidence to verify the response.',
+    'workspace.stability.criteria': 'Requires at least 5 confirmed checks in 7 days. At least 80% of the last 10 must pass. The latest confirmed check must be a success in the last 24 hours.',
+    'workspace.stability.meetsFilter': 'Meets the stability filter',
+    'workspace.stability.belowFilter': 'Does not meet the stability filter or lacks enough history',
+    'workspace.stability.publishedOnly': 'Publish check results to filter by confirmed history.',
     'workspace.traffic.refresh': "Refresh",
     'workspace.traffic.gatewayTraffic': "Gateway traffic",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Could not load gateway statistics.",
@@ -2797,7 +2801,7 @@ const messages = {
     'workspace.personal.dayScore': "24 hours",
     'workspace.personal.weekScore': "7 days",
     'workspace.personal.quarantined': "Quarantined after repeated proxy errors. Check again manually.",
-    'workspace.personal.stableOnly': "Stable only",
+    'workspace.personal.stableOnly': 'Stable only',
     'workspace.personal.strictLimit': "Stop the gateway at the specified traffic limit",
     'workspace.personal.connectionLimit': "Provider connection limit",
     'workspace.personal.connectedClients': "Connected gateway clients",
@@ -5347,6 +5351,10 @@ const messages = {
     'workspace.attempt.integrity.longer': 'Ответ длиннее ожидаемого.',
     'workspace.attempt.integrity.shorter': 'Ответ короче ожидаемого.',
     'workspace.attempt.integrity.unverified': 'Недостаточно данных для сверки ответа.',
+    'workspace.stability.criteria': 'Нужно не менее 5 подтверждённых проверок за неделю. Среди последних 10 должно быть не менее 80% успешных. Последняя подтверждённая проверка должна быть успешной и не старше суток.',
+    'workspace.stability.meetsFilter': 'Проходит фильтр стабильности',
+    'workspace.stability.belowFilter': 'Не проходит фильтр стабильности или недостаточно истории',
+    'workspace.stability.publishedOnly': 'Для отбора по истории сначала опубликуйте результаты проверки в локальном приложении.',
     'workspace.traffic.refresh': "Обновить",
     'workspace.traffic.gatewayTraffic': "Трафик шлюза",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Не удалось получить статистику шлюза.",
@@ -5724,7 +5732,7 @@ const messages = {
     'workspace.personal.dayScore': "24 часа",
     'workspace.personal.weekScore': "7 дней",
     'workspace.personal.quarantined': "Карантин после повторных ошибок прокси. Повторите проверку вручную.",
-    'workspace.personal.stableOnly': "Только стабильные",
+    'workspace.personal.stableOnly': 'Только стабильные',
     'workspace.personal.strictLimit': "Останавливать передачу через шлюз при достижении лимита",
     'workspace.personal.connectionLimit': "Лимит соединений провайдера",
     'workspace.personal.connectedClients': "Подключённые клиенты шлюза",
@@ -8319,7 +8327,8 @@ async function start(action, selection=null) {
       request.quick = activeQuickFilter();
       request.hosting = resultHostingFilter();
       if (selection !== null) request.selection = selection;
-      else if (Object.keys(personalResultFilters()).length || $('result-network-type')?.value || isAttemptFilter(request.quick)) {
+      else if (Object.keys(personalResultFilters()).length || $('result-network-type')?.value ||
+          $('result-stable-only')?.value || isAttemptFilter(request.quick)) {
         if (resultState.loading || !resultState.digest) { toast(t('toast.scopeChanged'), true); return; }
         request.result_query = resultQuery();
         request.scope_digest = resultState.digest;
@@ -10007,13 +10016,13 @@ function renderFreshFile(data, report) {
 const resultFilterDefaults = {
   mark: '', tag: '', note_q: '',
   q: '', country: '', country_basis: '', country_unknown: '', quick: '', protocol: 'all', min_anonymity: 'any',
-  max_latency: 0, hosting: '', network_type: '', min_success: '0'
+  max_latency: 0, hosting: '', network_type: '', stable_only: '', min_success: '0'
 };
 const resultFilterFields = {
   mark:'result-mark', tag:'result-tag', note_q:'result-note-search',
   q: 'result-search', country: 'result-country', protocol: 'result-protocol',
   min_anonymity: 'result-anon', max_latency: 'result-max-latency',
-  hosting: 'result-hosting', network_type: 'result-network-type', min_success: 'result-min'
+  hosting: 'result-hosting', network_type: 'result-network-type', stable_only: 'result-stable-only', min_success: 'result-min'
 };
 let previousResultFilters = null;
 
@@ -10102,7 +10111,8 @@ function renderResultFilters(data) {
     country_basis:t('viewEdit.basis'), country_unknown:t('viewEdit.unknown'),
     q: t('recovery.search'), country: t('col.country'), protocol: t('recovery.protocol'),
     quick: t('recovery.quick'), max_latency: t('col.latency'), min_anonymity: t('col.anonymity'),
-    hosting: t('recovery.hosting'), network_type: t('workspace.comparison.endpointType'), min_success: t('col.success')
+    hosting: t('recovery.hosting'), network_type: t('workspace.comparison.endpointType'),
+    stable_only: t('workspace.stability.title'), min_success: t('col.success')
   };
   const labels = {
     mark: selected('result-mark'), tag: query.tag || '', note_q: t('personal.active'),
@@ -10111,7 +10121,8 @@ function renderResultFilters(data) {
     quick: query.quick && t('filter.' + (query.quick === 'speed' ? 'withSpeed' : query.quick)),
     max_latency: query.max_latency > 0 ? t('recovery.latency', {value:fmt(query.max_latency)}) : '',
     min_anonymity: selected('result-anon'), hosting: selected('result-hosting'),
-    network_type: selected('result-network-type'), min_success: selected('result-min')
+    network_type: selected('result-network-type'), stable_only: selected('result-stable-only'),
+    min_success: selected('result-min')
   };
   const active = Object.keys(resultFilterDefaults).filter(key => key === 'min_success'
     ? Number(query[key]) > 0 : (query[key] ?? '') !== resultFilterDefaults[key]);
@@ -11262,6 +11273,12 @@ async function loadResults({pageChange = false} = {}) {
     resultTargets = data.targets || [];
     const wrapper = $('result-table')?.parentElement;
     if (wrapper && resultData?.offset !== offset) wrapper.scrollTop = 0;
+    const stableNotice = $('result-stability-notice');
+    if (stableNotice) {
+      stableNotice.hidden = !params.stable_only;
+      stableNotice.textContent = !params.stable_only ? '' :
+        t(data.published ? 'workspace.stability.criteria' : 'workspace.stability.publishedOnly');
+    }
     const networkNotice = $('network-type-notice');
     if (networkNotice) {
       const state = data.network_facts?.state;
@@ -11282,7 +11299,7 @@ async function loadResults({pageChange = false} = {}) {
     resultTargets = [];
     resultState.digest = '';
     renderCountryDistribution(null);
-    for (const id of ['result-filter-summary','result-filter-help','fresh-file','network-type-notice']) {
+    for (const id of ['result-filter-summary','result-filter-help','fresh-file','network-type-notice','result-stability-notice']) {
       if ($(id)) $(id).hidden = true;
     }
     for (const id of ['result-total', 'page-number', 'result-context', 'matrix-note']) {
@@ -11330,6 +11347,8 @@ function renderCheckHistory(row) {
       ${stat('workspace.stability.score', fmt(score) + ' (' + measured(stability.recent_passed, stability.recent_checks) + ')')}
     </div>` : ''}
     <p class="hint">${esc(t(confirmed ? 'workspace.stability.hint' : 'workspace.stability.empty'))}</p>
+    ${typeof stability?.stable === 'boolean' ? `<p class="hint">${esc(t(stability.stable
+      ? 'workspace.stability.meetsFilter' : 'workspace.stability.belowFilter'))}</p>` : ''}
     ${stability?.limited ? `<p class="hint">${esc(t('workspace.stability.partial'))}</p>` : ''}`;
   const ratio = t('details.passedRatio', {passed:fmt(passed.length), total:fmt(recent.length)});
   const timeline = recent.slice().reverse().map(check =>
@@ -12342,7 +12361,7 @@ $('report-compare-before')?.addEventListener('change', loadReportComparison);
 $('report-compare-after')?.addEventListener('change', loadReportComparison);
 
 // Results controls are view/export filters only; they never mutate the next scan.
-['result-sort', 'result-min', 'result-anon', 'result-protocol', 'result-max-latency', 'result-hosting', 'result-network-type', 'result-top'].forEach(id => {
+['result-sort', 'result-min', 'result-anon', 'result-protocol', 'result-max-latency', 'result-hosting', 'result-network-type', 'result-stable-only', 'result-top'].forEach(id => {
   const el = $(id);
   if (el) el.onchange = () => {
     offset = 0;
@@ -13316,6 +13335,7 @@ function resultQuery() {
   return {
     ...resultState.countryRules,
     ...personalResultFilters(),
+    ...($('result-stable-only')?.value ? {stable_only:'1'} : {}),
     ...($('result-network-type')?.value ? {network_type:$('result-network-type').value} : {}),
     sort: $('result-sort') ? $('result-sort').value : 'recommended',
     min_success: $('result-min') ? $('result-min').value : '1',
@@ -14382,6 +14402,7 @@ function applySavedView(view) {
     'result-country': value('country'),
     'result-hosting': ['hide', 'exclude'].includes(value('hosting')) ? 'exclude' : 'keep',
     'result-network-type': value('network_type'),
+    'result-stable-only': value('stable_only'),
     'result-collection': collection,
     'result-mark': value('mark'), 'result-tag': value('tag'), 'result-note-search': '',
     'result-search': value('q')
@@ -14449,6 +14470,7 @@ function savedViewRows(view) {
     ['filter.protocol', q.protocol && q.protocol !== 'all' ? q.protocol.toUpperCase() : ''],
     ['filter.maxLatency', Number(q.max_latency) > 0 ? fmt(q.max_latency) : ''],
     ['col.anonymity', q.min_anonymity && q.min_anonymity !== 'any' ? option('result-anon', q.min_anonymity) : ''],
+    ['workspace.stability.title', q.stable_only === '1' ? t('workspace.personal.stableOnly') : ''],
     ['workspace.comparison.endpointType', q.network_type ? option('result-network-type', q.network_type) : ''],
     ['recovery.hosting', ['hide','exclude'].includes(q.hosting) ? t('filter.excludeHostingAction') : ''],
     ['imp.historyCollection', collection && collection !== q.collection ? collection + ' · ' + q.collection : q.collection],
