@@ -21,7 +21,8 @@ RECORDS = (
     b'arch aarch64', b'kernel 6.12.31-PRIVATE-virt', b'offline 1', b'tun_dev 1',
     b'pid_start 43702', b'if_start 107', b'auth 401', b'provider_before 1', b'provider_after 1',
     b'if_after_provider 107', b'pid_after_provider 43702', b'if_after_reload 107',
-    b'pid_after_reload 43702', b'delivered 3', b'cleanup 1', b'done 1',
+    b'pid_after_reload 43702', b'udp_dns_reject 1', b'udp_443_reject 1',
+    b'tcp_dns_reject 1', b'provider_attempts 0', b'ipv6 untested', b'delivered 3', b'cleanup 1', b'done 1',
 )
 
 
@@ -94,6 +95,8 @@ class ConsoleTests(unittest.TestCase):
             name, _ = row.split()
             if name.startswith((b'if_', b'pid_')):
                 invalid = (b'-1', b'+1', b'0', b'01', b'1.0', b'2147483648', b'5' * 200)
+            elif name == b'provider_attempts':
+                invalid = (b'-1', b'1', b'2', b'00', b'not_checked')
             elif name == b'kernel':
                 invalid = (b'', b'unknown', b'6.12.0/PRIVATE', b'6.12.0' + b'x' * 65)
             else:
