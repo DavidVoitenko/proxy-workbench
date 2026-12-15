@@ -10329,7 +10329,19 @@ def _cmd_profile(workbench, args, action):
         return emit(args, rows, '\n'.join(str(item) for item in rows)
                     or tr('Именованных профилей нет; используйте targets из run.', 'no named profiles yet; use the run targets.'))
     profile_id = args.name or ((args.items or ['', ''])[1] if len(args.items) > 1 else '')
-    record = store.get(profile_id)
+    from . import profiles
+    # Keep positional IDs unambiguous. --name can also disambiguate a live
+    # profile whose name happens to equal another profile's ID.
+    record = store.find(profile_id) if args.name else None
+    if record is None:
+        try:
+            record = store.get(profile_id)
+        except profiles.ProfileError as exc:
+            if args.name or exc.code not in (profiles.E_STATE_PROFILE_UNKNOWN, profiles.E_VALIDATION_FIELD):
+                raise
+            record = store.find(profile_id)
+            if record is None:
+                raise
     return emit(args, record.as_dict() if hasattr(record, 'as_dict') else str(record),
                 str(record))
 

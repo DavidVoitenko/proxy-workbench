@@ -168,7 +168,7 @@ class RunStream:
                 # for a normal target stop, without starting either transport.
                 self.take_queue(self.batches)
                 progress = self.store.queue_progress(self.job)
-                summary = {k: saved[k] for k in ('passed', 'found', 'unique_ips', 'exit_ips', 'local_denied')
+                summary = {k: saved[k] for k in ('passed', 'found', 'unique_ips', 'exit_ips', 'local_denied', 'rate')
                            if k in saved}
                 summary.update(stop, state='partial', checked=progress['finished'], pending=progress['unfinished'],
                                scope_candidates=progress['total'])

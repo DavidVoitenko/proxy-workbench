@@ -131,6 +131,21 @@ def parse_request(request, now):
     return provider, dict(times, country=country, traffic_limit_bytes=None if limit is None else limit * 1_000_000)
 
 
+def providers(connections):
+    # The purchase selector must preserve exact labels, including expired
+    # entries. Concurrency groups fold distinct labels together.
+    labels = set()
+    for conn in connections.values():
+        for label, in conn.execute(
+                "SELECT DISTINCT p.provider FROM personal p JOIN accesses a ON a.id=p.id "
+                "WHERE p.status!='delete_pending' AND p.revision=a.access_revision"):
+            try:
+                labels.add(report._provider_label(label))
+            except report.ReportError:
+                continue
+    return sorted(labels, key=lambda value: (value.casefold(), value))
+
+
 def _batch(conn, provider, bought, bought_end, now):
     """Current revisions of one provider's accesses added in the purchase interval."""
     def exists(name):
@@ -215,7 +230,10 @@ def _item(number, access, conditions):
                 traffic=dict(gateway_bytes=access['gateway'], check_bytes=spent),
                 truncated=access['trimmed'] is not None and access['trimmed'] >= start,
                 rotated=rotated,
-                _short=access['trimmed'] is not None and access['trimmed'] >= access['added'])
+                # Check bytes span the purchase, even when the displayed
+                # verdict window starts after the last credential change.
+                _short=access['revision'] > 1 or (
+                    access['trimmed'] is not None and access['trimmed'] >= access['added']))
 
 
 def build(connections, request, now=None):
@@ -268,5 +286,6 @@ def build(connections, request, now=None):
                       checked_items=len(items) - unchecked, unchecked_items=unchecked,
                       truncated_items=truncated, rotated_items=rotated),
         traffic=dict(gateway_bytes=gateway, check_bytes=checks, total_bytes=gateway + checks, limit_bytes=limit,
-                     exceeded=None if limit is None else gateway + checks > limit, lower_bound=short),
+                     exceeded=None if limit is None or (short and gateway + checks <= limit)
+                     else gateway + checks > limit, lower_bound=short),
         items=items, notes=notes)

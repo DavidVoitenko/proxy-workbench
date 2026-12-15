@@ -447,10 +447,14 @@ class JobEvent:
     item_id: str | None = None
 
     def to_json(self) -> dict:
+        # Replay detection uses the stored payload. Subscribers need the
+        # action and sequence, never a writer's client-supplied key.
+        data = json.loads(_canonical(self.data))
+        data.pop('idempotency_key', None)
         return {
             'stream': stream_id(self.job_id), 'seq': self.seq, 'at': self.at, 'type': self.type,
             'job_id': self.job_id, 'item_id': self.item_id, 'code': self.code,
-            'data': json.loads(_canonical(self.data)),
+            'data': data,
         }
 
 

@@ -18,6 +18,9 @@ The format follows Keep a Changelog and semantic versioning.
 - Review local group plans, verify a profile gallery, compile saved blocklists and generate shell completions. Validate an offline transfer kit, export privacy-filtered research reports and write home monitoring metrics.
 - Report active run timings including collection once in either mode. Compare client-visible results using `packaging/benchmark_run_overlap.py`.
 
+- Keep client idempotency keys out of both event streams. Preserve the measured rate when a paused job ends at a saved service stop.
+- Look up installed profiles by name or ID. Keep purchase labels distinct and flag incomplete traffic history after a credential change.
+- Show coverage gaps in the saved exit history. Define optional byte and percentage thresholds for billing differences.
 - Preserve saved service cooldowns and budgets when pauses, worker termination and database rollbacks overlap.
 - Opt in to checking committed batches during collection through `POST /v1/checks/run` with `check_as_collected`. Batches share an ID and a deadline. Resuming preserves the completed checks and separate transfer budgets.
 - Review endpoint stability in the result history. Inspect a saved list against a closed database. Explain error codes and diagnose conflicting local port assignments with `doctor`.

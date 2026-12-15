@@ -24,7 +24,7 @@ BASE_LIMITS = ['sample_not_inventory', 'check_bodies_exclude_gateway_and_overhea
 INVOICE_LIMIT = 'invoice_detail_unverified'
 ITEM_REQUIRED = {'provider_index', 'ordered', 'purchased_at', 'sample', 'profiles', 'unsampled_entries',
                  'entries_with_proxy_error'}
-ITEM_OPTIONAL = {'refund_until', 'renewal_at', 'refund_traffic', 'usage', 'forecast', 'invoice'}
+ITEM_OPTIONAL = {'refund_until', 'renewal_at', 'refund_traffic', 'usage', 'forecast', 'invoice', 'overuse_alert'}
 REFUND_STATES = ('at_or_above', 'below_at_period_end', 'unknown')
 INVOICE_STATES = ('no_rows', 'no_gateway_usage', 'period_mismatch', 'incomplete_quantity', 'compared')
 INVOICE_REASONS = ('equal', 'detail_differs_from_terms_billed', 'detail_usd_differs_from_terms',
@@ -167,6 +167,25 @@ def _invoice(value, usage):
     return value['rows']
 
 
+def _check_overuse(item):
+    """Recompute alert outcomes before accepting an audit with thresholds."""
+    alert = item['overuse_alert']
+    _require(isinstance(alert, dict))
+    expected = audit.alert_settings({name: alert.get(name)
+                                     for name in ('max_excess_bytes', 'max_excess_percent')
+                                     if alert.get(name) is not None})
+    usage = item.get('usage')
+    expected['terms_billed'] = (audit.overuse_check(expected, 'compared', usage['billed_minus_gateway_bytes'],
+                                                   usage['gateway_bytes'])
+                                if usage else audit.overuse_check(expected, 'no_gateway_usage'))
+    if 'invoice' in item:
+        invoice = item['invoice']
+        expected['invoice_detail'] = audit.overuse_check(expected, invoice['state'],
+                                                         invoice.get('invoice_minus_gateway_bytes'),
+                                                         invoice.get('gateway_bytes'))
+    _require(alert == expected)
+
+
 def _check(data):
     top = {'schema', 'as_of', 'report_at', 'sample_per_profile', 'providers', 'limits'}
     _require(isinstance(data, dict) and top <= set(data) <= top | {'invoice_rows'} and data['schema'] == SOURCE)
@@ -203,6 +222,8 @@ def _check(data):
             _forecast(item['forecast'], ordered)
         if invoiced:
             rows += _invoice(item['invoice'], item.get('usage'))
+        if 'overuse_alert' in item:
+            _check_overuse(item)
     _require(len(counts) == 1)
     if invoiced:
         _require(_integer(data['invoice_rows'], 1, audit.INVOICE_MAX_ROWS) and data['invoice_rows'] == rows)

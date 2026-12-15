@@ -25,6 +25,8 @@ and oversized input. Errors print one fixed code on standard error, such as
 `{"error":"invalid_before"}`, with exit code 2. File names and contents are
 never echoed.
 
+Optional [overuse alerts](provider-audit.md) are verified against the saved counters before comparison. Changing a threshold alone does not count as a change in observed usage.
+
 ## Matching
 
 An audit identifies providers only by their position in its own source

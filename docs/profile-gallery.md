@@ -88,6 +88,8 @@ python -m proxy_workbench.profile_gallery install service-basic --db <база> 
 on_conflict='fail'|'reuse')`, `apply_install(db, source, confirm_sha256=...,
 on_conflict=...)`. Тесты: `python -m unittest tests.test_gallery_install`.
 
+После установки откройте профиль по ID через `proxy-workbench profile show ID --data DATA --json` или по точному имени через `proxy-workbench profile show --name "Имя профиля" --data DATA --json`. Если имя одной записи совпадает с ID другой, явный `--name` отдаёт приоритет имени, а позиционный аргумент отдаёт приоритет ID.
+
 ## Формат записи (version 1)
 
 ```json

@@ -2423,6 +2423,11 @@ class WorkbenchService(apiv1.Service):
                 data = json.loads(row['data_json'] or '{}')
             except (TypeError, ValueError):
                 data = {}
+            # The system stream reads the event table directly, without
+            # passing through JobEvent.to_json().
+            if not isinstance(data, dict):
+                data = {}
+            data.pop('idempotency_key', None)
             items.append({'seq': int(row['rid']), 'at': row['at'], 'type': row['type'],
                           'job_id': row['job_id'], 'item_id': data.get('item_id'),
                           'code': row['code'], 'data': dict(data, job_seq=row['seq'])})

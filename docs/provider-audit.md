@@ -194,6 +194,54 @@ because the second row has no amount.
 
 These are hints, not findings. A matching ratio may be a coincidence.
 
+## Warn about overuse
+
+Add an optional `overuse_alert` object to a purchase in `terms.json` to flag
+a provider count that exceeds the gateway meter by more than you accept.
+Without it the JSON and HTML stay unchanged, and no flag is needed.
+
+```json
+"overuse_alert": {"max_excess_bytes": 150000000, "max_excess_percent": "10"}
+```
+
+Supply one or both settings. `max_excess_bytes` is an integer of bytes,
+zero or more. `max_excess_percent` is a decimal string or a whole number from
+0 to 10000 with up to two fractional digits; binary numbers such as `10.5`
+without quotes, signs, exponents and spaces are rejected with
+`invalid_overuse_alert`. The output repeats the settings in canonical form
+(`"07.50"` becomes `"7.5"`), with `null` for a setting you omitted.
+
+The excess is the provider count minus the gateway bytes (upload plus
+download). Each criterion is strict:
+
+- bytes: excess is greater than `max_excess_bytes`;
+- percent: excess × 100 is greater than `max_excess_percent` × gateway bytes.
+
+The percent is compared in exact decimal arithmetic. It is never taken from
+the displayed `difference_percent`, which is rounded half up to 0.01. A
+difference shown as `20.00` can therefore exceed a threshold of `20`. A count
+at or below the gateway never triggers a warning.
+
+`overuse_alert.terms_billed` compares the `billed_bytes` you entered in
+`usage`. With `--invoice-csv`, `overuse_alert.invoice_detail` also compares
+the detail rows. Each has `state`, `excess_bytes`, `bytes` and `percent`.
+`state` is:
+
+- `exceeded` when at least one criterion is exceeded;
+- `within` when every configured criterion is within the threshold;
+- `undetermined` when nothing is exceeded but the percent cannot be
+  computed;
+- for a source that cannot be compared, its reason: `no_gateway_usage`
+  without `usage`, or, for the detail, the `invoice` state `no_rows`,
+  `period_mismatch` or `incomplete_quantity`. Then `excess_bytes`, `bytes`
+  and `percent` are `null`. A missing quantity is never treated as zero.
+
+`bytes` and `percent` are `exceeded`, `within` or `not_set`. With zero
+gateway bytes `percent` is `unknown_denominator`, even when the provider count
+is zero too; only the byte criterion can then decide. The HTML report shows
+the same verdicts in a table. A warning is a reason to check the bill, not
+proof of overbilling.
+
 ## Compare plans
 
 For `forecast`, measure both directions across `sample_runs` typical tasks.

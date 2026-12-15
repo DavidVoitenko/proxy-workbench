@@ -165,6 +165,25 @@ class CrashWindow(unittest.TestCase):
         self.assertEqual((detail['requests'], detail['budget_remaining']['requests']), (2, 1))
         return detail
 
+    def test_resume_preserves_rate_and_redacts_control_keys_for_readers(self):
+        self.pause_with_service_stop()
+        paused = get(self.api, self.path, key=ADMIN.key_id, query='progress=true').json()
+        final = self.stopped()
+        self.assertIsNotNone(paused['rate'])
+        self.assertEqual(final['rate'], paused['rate'])
+        reader = apiv1.Principal('observer', permissions=frozenset({'jobs.read'}), collections=(self.group,))
+        client = apiv1.ApiV1(api.WorkbenchService(self.home), FakeKeys([reader]))
+        for path, query in ((self.path + '/events', ''), ('/v1/events', ''),
+                            ('/v1/events', 'stream=job:' + self.job)):
+            with self.subTest(path=path, query=query):
+                response = get(client, path, key=reader.key_id, query=query)
+                self.assertEqual(response.status_code, 200)
+                events = [json.loads(frame.split('data: ', 1)[1]) for frame in response.stream]
+                actions = [item['data'].get('action') for item in events]
+                self.assertIn('pause', actions)
+                self.assertIn('resume', actions)
+                self.assertNotIn('idempotency_key', json.dumps(events))
+
     def test_missing_reason_cannot_erase_a_saved_retry_time(self):
         saved = self.pause_with_service_stop()
         del saved['stop_reason']

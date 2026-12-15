@@ -387,7 +387,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
         button(uiLabel('personal.close'), reset))), area, status, result);
     const provider = node('select');
     try {
-      const state = await api('/api/personal/provider-limits', {});
+      const state = await api('/api/personal/purchase-providers', {});
       if (panel !== area) return;
       if (!state.providers.length) {
         status.textContent = uiLabel('provider.limitEmpty');

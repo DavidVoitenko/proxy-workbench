@@ -150,6 +150,19 @@ class Preview(InstallCase):
 
 
 class ConfirmedWrite(InstallCase):
+    def test_cli_shows_an_installed_entry_by_name_and_id(self):
+        from proxy_workbench import __main__ as entry
+        source = gallery.read_install_source(self.entry_file())
+        result = gallery.apply_install(self.folder, source, confirm_sha256=source.sha256)
+        name, identifier = source.entry.name, result['result']['profile_id']
+        for selector in ([name], ['--name', name], [identifier], ['--name', identifier]):
+            with self.subTest(selector=selector):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    code = entry.main(['profile', 'show', *selector, '--data', str(self.folder), '--json'])
+                self.assertEqual(code, 0)
+                self.assertEqual(json.loads(out.getvalue())['name'], name)
+
     def test_confirmed_install_is_read_back_from_profile_store(self):
         path = self.entry_file()
         source = gallery.read_install_source(path)

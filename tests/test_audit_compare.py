@@ -216,6 +216,17 @@ class Compare(unittest.TestCase):
         self.assertEqual(item['before_state'], 'period_mismatch')
         self.assertIn('в «до» детализация не сверена', cmp.html(result))
 
+    def test_thresholds_are_checked_without_treating_them_as_observations(self):
+        baseline = self.pair()
+        self.before_spec['overuse_alert'] = {'max_excess_percent': '10.25'}
+        self.after_spec['overuse_alert'] = {'max_excess_bytes': 0}
+        self.assertEqual(self.pair(), baseline)
+        before, after = self.audits()
+        changed = before['providers'][0]['overuse_alert']
+        changed['terms_billed']['state'] = 'within'
+        with self.assertRaises(cmp.Invalid):
+            cmp.compare(before, after, ['1:1'], same_profiles=True)
+
     def test_order_must_be_unambiguous(self):
         before, after = self.audits()
         for first, second, code in ((after, before, 'before_is_newer'), (before, before, 'ambiguous_order')):

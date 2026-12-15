@@ -1017,13 +1017,15 @@ class PersonalDesk:
             return self._file_status()
         if action == 'list':
             return self.listing()
-        if action in ('compare', 'provider-report', 'purchase-history'):
-            if action == 'compare' and body:
+        if action in ('compare', 'provider-report', 'purchase-history', 'purchase-providers'):
+            if action in ('compare', 'purchase-providers') and body:
                 raise PersonalError('invalid_request')
             if 'system' not in self._db and self.path.exists():
                 self._db['system'] = _connect(self.path)
-            if action == 'purchase-history':
+            if action in ('purchase-history', 'purchase-providers'):
                 from . import purchase_history
+                if action == 'purchase-providers':
+                    return dict(providers=purchase_history.providers(self._db))
                 try:
                     return purchase_history.build(self._db, body)
                 except purchase_history.PurchaseError as exc:

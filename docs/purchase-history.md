@@ -19,7 +19,8 @@ the entries to the app. Choose the check interval and enter the refund deadline.
 All times are UTC. The optional country field accepts two letters and does not
 look up the country. Click **Build report** and review the counts before choosing
 **Save report as JSON**. Changing an input clears the previous result. The authenticated
-local GUI calls `POST /api/personal/purchase-history`. It never sends a claim.
+local GUI reads exact labels from `POST /api/personal/purchase-providers` with
+`{}` and calls `POST /api/personal/purchase-history`. It never sends a claim.
 
 ## Request
 
@@ -76,9 +77,10 @@ mismatch.
 
 `traffic` adds the bytes counted by the local gateway (`gateway_bytes`) to the
 response bytes of saved checks since each access was added (`check_bytes`).
-`exceeded` compares the total with the limit and is `null` without a limit.
-`lower_bound: true` means some check history was discarded, so actual use may
-be higher.
+`lower_bound: true` means history was trimmed or an earlier credential
+revision may have consumed traffic. Actual use may be higher. `exceeded`
+is `null` without a limit or when incomplete evidence cannot establish
+whether the limit was exceeded.
 
 `refund` gives the deadline in UTC, `remaining_seconds` and `passed`. The
 `summary` gives counts for each verdict, for example 20 items with 6
