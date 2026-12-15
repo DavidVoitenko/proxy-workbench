@@ -21,6 +21,8 @@ CONFIG = 'group-ports.json'
 _FIELDS = {'name', 'port', 'protocol', 'country', 'max_latency', 'tag', 'pool_id',
            'limit_bytes', 'period'}
 _ID = re.compile(r'[a-f0-9]{16}')
+_CONNECTION_ID = re.compile(r'[a-f0-9]{32}')
+_LIVE_FIELDS = ('transport', 'host', 'port', 'duration_ms', 'bytes_up', 'bytes_down')
 _READ_ERRORS = (OSError, sqlite3.Error, db.DbError, ValueError, TypeError, KeyError, RecursionError,
                 AttributeError, OverflowError)
 
@@ -234,6 +236,8 @@ class GroupPorts:
         self._exports = api.Exports(self.data / 'exports')
         self._groups = {}
         self._listeners = {}
+        # Last private view per listener. Never retain destinations or persist handles.
+        self._connection_ids = {}
         self._other_ports = other_ports or (lambda: ())
         self._held = set()
         self._closed = False
@@ -417,6 +421,7 @@ class GroupPorts:
         self._listeners[identifier] = listener
 
     def _stop(self, identifier):
+        self._connection_ids.pop(identifier, None)
         listener = self._listeners.get(identifier)
         if listener is None:
             return
@@ -463,6 +468,78 @@ class GroupPorts:
                         if _label(name, 128)]
         except _READ_ERRORS:
             return []
+
+    def _connection_listener(self, group_id):
+        if (self._closed or self._damaged or type(group_id) is not str
+                or not _ID.fullmatch(group_id) or group_id not in self._groups):
+            return None
+        listener = self._listeners.get(group_id)
+        if listener is None or not listener.thread.is_alive():
+            return None
+        try:
+            self._check_config()
+        except GroupPortError:
+            return None
+        return listener
+
+    def active_groups(self):
+        """Menu for the private GUI, without refreshing pools or checkpointing traffic."""
+        with self._lock:
+            return [dict(id=key, name=group['name'], port=group['port'])
+                    for key, group in self._groups.items() if self._connection_listener(key) is not None]
+
+    def live_connections(self, group_id):
+        """Private GUI view only. A stopped or replaced port has no current rows."""
+        with self._lock:
+            listener = self._connection_listener(group_id)
+        if listener is None:
+            return []
+        try:
+            rows = listener.live_connections()
+        except TimeoutError:
+            raise TimeoutError from None
+        except (RuntimeError, OSError):
+            return []
+        with self._lock:
+            # Do not let an old snapshot repopulate a restarted port.
+            if self._connection_listener(group_id) is not listener:
+                return []
+            previous, handles = self._connection_ids.get(group_id, (None, {}))
+            known = {raw: token for token, raw in handles.items()} if previous is listener else {}
+            current, result = {}, []
+            for row in rows:
+                raw = row['id']
+                if type(raw) is not str or not _CONNECTION_ID.fullmatch(raw):
+                    continue
+                token = known.get(raw) or secrets.token_hex(16)
+                current[token] = raw
+                result.append(dict(id=token, **{key: row[key] for key in _LIVE_FIELDS},
+                                   **{key: row[key] for key in ('rule', 'exit') if key in row}))
+            self._connection_ids[group_id] = listener, current
+            return result
+
+    def close_connection(self, group_id, connection_id):
+        """Consume a handle issued for this group and this exact listener."""
+        if type(connection_id) is not str or not _CONNECTION_ID.fullmatch(connection_id):
+            return False
+        with self._lock:
+            listener = self._connection_listener(group_id)
+            if listener is None:
+                return False
+            previous, handles = self._connection_ids.get(group_id, (None, {}))
+            if previous is not listener:
+                return False
+            raw = handles.pop(connection_id, None)
+            if raw is None:
+                return False
+        # The old listener owns the handle even if this port is replaced.
+        # Let the relay complete its traffic settlement without our lock.
+        try:
+            return listener.close_connection(raw)
+        except TimeoutError:
+            raise TimeoutError from None
+        except (RuntimeError, OSError):
+            return False
 
     def status(self):
         with self._lock:
