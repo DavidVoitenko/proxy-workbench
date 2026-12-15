@@ -25,6 +25,10 @@ STATUSES = PROXY_FAILURES | SITE_FAILURES | {
     'rate_limited', 'target_unavailable', 'vault_locked', 'local_denied',
 }
 _ORIGIN = re.compile(r'https?://(?:[a-z0-9._-]+|\[[a-f0-9:.]+\])(?::[0-9]{1,5})?')
+# SQLite trim() defaults to ASCII space. Match str.strip() for provider
+# labels, excluding C0 controls which the history reader rejects outright.
+_PROVIDER_SPACES = (' \u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006'
+                    '\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000')
 _HISTORY = """CREATE TABLE IF NOT EXISTS personal_history(
     id TEXT PRIMARY KEY REFERENCES personal(id) ON DELETE CASCADE, revision INTEGER NOT NULL,
     first_seen REAL NOT NULL, prior_ok REAL, prior_streak INTEGER NOT NULL,
@@ -173,7 +177,7 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
     return written.rowcount == 1
 
 
-def _rows(conn, now, *, access_ids=None):
+def _rows(conn, now, *, access_ids=None, providers=None):
     # A read of an existing private database must not create or alter tables.
     exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_history'").fetchone()
     extra = 'h.first_seen,h.prior_ok,h.prior_streak,h.trimmed_at,h.events' if exists else 'NULL,NULL,0,NULL,NULL'
@@ -190,6 +194,16 @@ def _rows(conn, now, *, access_ids=None):
         # A purchase batch is capped at 500. Avoid loading and decoding the
         # retained history of every other provider under the private desk lock.
         sql += ' AND p.id IN (' + ','.join('?' for _ in params) + ')'
+    if providers is not None:
+        labels = tuple(providers)
+        if not labels:
+            return
+        # The report selects at most five labels. Filter on the personal
+        # table so unrelated history blobs never cross the SQLite boundary.
+        marks = ','.join('?' for _ in labels)
+        sql += (" AND typeof(p.provider)='text' AND length(p.provider)<=80"
+                f" AND trim(p.provider, ?) IN ({marks})")
+        params += (_PROVIDER_SPACES, *labels)
     for row in conn.execute(sql, params):
         key, rev, provider, created, rotated, checked, status, latency, country, first, ok, streak, cut, raw = row
         if first is None:

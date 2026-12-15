@@ -17,6 +17,13 @@ MAX_BYTES = 2 * 1024 * 1024
 MAX_RECORDS = 10_000
 MAX_CANDIDATES = 30_000
 BATCH = 400
+BASELINE_BYTES = 64 * 1024
+# Report fields of schema version 1. A baseline is another report of this
+# command; it must match this methodology before any count is compared.
+METHOD_FIELDS = ('schema_version', 'mode', 'source_format', 'profile_revision')
+COUNT_FIELDS = ('records', 'rejected_records', 'unique', 'duplicates', 'known', 'new', 'passed', 'failed',
+                'expired', 'inconclusive', 'no_result', 'unknown')
+CHANGE_FIELDS = ('unique', 'known', 'new', 'passed', 'failed', 'expired', 'inconclusive', 'no_result', 'unknown')
 
 
 class Refusal(Exception):
@@ -169,6 +176,97 @@ def _compare(conn, addresses, scope, policy, now):
                 pass_rate=round(counts['passed'] / measured, 4) if measured else None)
 
 
+def _no_duplicate_keys(pairs):
+    keys = [key for key, _ in pairs]
+    if len(set(keys)) != len(keys):
+        raise Refusal('invalid_baseline')
+    return dict(pairs)
+
+
+def _reject_constant(_):
+    raise Refusal('invalid_baseline')
+
+
+def _count(value):
+    return type(value) is int and 0 <= value <= MAX_CANDIDATES
+
+
+def _baseline(path, data):
+    """Return a validated earlier report, or a fixed reason why its methodology is unknown.
+
+    Nothing from the file is echoed except validated numbers.
+    """
+    if path.resolve().is_relative_to(data.resolve()):
+        raise Refusal('baseline_inside_data')
+    if not path.is_file():
+        raise Refusal('regular_file_required')
+    with path.open('rb') as handle:
+        raw = handle.read(BASELINE_BYTES + 1)
+    if len(raw) > BASELINE_BYTES:
+        raise Refusal('invalid_baseline')
+    try:
+        report = json.loads(raw.decode('utf-8'), object_pairs_hook=_no_duplicate_keys,
+                            parse_constant=_reject_constant)
+    except (UnicodeDecodeError, ValueError, RecursionError) as exc:
+        raise Refusal('invalid_baseline') from exc
+    if not isinstance(report, dict):
+        raise Refusal('invalid_baseline')
+    if report.get('schema_version') != 1 or type(report.get('schema_version')) is not int:
+        return 'baseline_schema_unknown'
+    if report.get('mode') != 'saved_results':
+        return 'baseline_mode_unknown'
+    # A saved comparison output is still a report; its nested block is ignored.
+    extra = set(report) - set(METHOD_FIELDS) - set(COUNT_FIELDS) - {'pass_rate', 'baseline_comparison'}
+    if extra:
+        return 'baseline_fields_unrecognized'
+    counts = [report.get(name) for name in COUNT_FIELDS]
+    rate = report.get('pass_rate')
+    revision = report.get('profile_revision')
+    if (not all(_count(value) for value in counts) or not isinstance(report.get('source_format'), str)
+            or type(revision) is not int or not 1 <= revision <= 2**31 - 1 or 'pass_rate' not in report):
+        raise Refusal('invalid_baseline')
+    r = dict(zip(COUNT_FIELDS, counts))
+    measured = r['passed'] + r['failed']
+    expected = round(r['passed'] / measured, 4) if measured else None
+    if (r['rejected_records'] > r['records'] or r['unique'] != r['known'] + r['new']
+            or measured + r['expired'] + r['inconclusive'] > r['known']
+            or r['unknown'] != r['unique'] - measured
+            or r['unknown'] != r['no_result'] + r['expired'] + r['inconclusive']
+            or not (rate is None or type(rate) is float) or rate != expected):
+        raise Refusal('invalid_baseline')
+    return report
+
+
+def _coverage(report):
+    """Share of unique endpoints with a measured pass or failure."""
+    if not report['unique']:
+        return None
+    return round((report['passed'] + report['failed']) / report['unique'], 4)
+
+
+def _pair(before, after):
+    change = None if before is None or after is None else round(after - before, 4)
+    return dict(baseline=before, current=after, change=change)
+
+
+def _delta(baseline, current):
+    """Compare aggregate counts only under the same recorded methodology."""
+    # Reports deliberately omit collection, profile and list identity, so
+    # those cannot be confirmed here. The caller chooses the baseline file.
+    result = dict(status='unknown', reasons=[], scope_verified=False, count_changes=None,
+                  coverage=None, pass_rate=None)
+    if isinstance(baseline, str):
+        return dict(result, reasons=[baseline])
+    reasons = [f'{name}_differs' for name in ('source_format', 'profile_revision')
+               if baseline[name] != current[name]]
+    if reasons:
+        return dict(result, status='not_comparable', reasons=reasons)
+    return dict(result, status='comparable',
+                count_changes={name: current[name] - baseline[name] for name in CHANGE_FIELDS},
+                coverage=_pair(_coverage(baseline), _coverage(current)),
+                pass_rate=_pair(baseline['pass_rate'], current['pass_rate']))
+
+
 def assess(args):
     data = _local(args.data)
     if not data.is_dir():
@@ -177,6 +275,7 @@ def assess(args):
             and 0 < len(args.profile) <= 256 and '@' not in args.profile):
         raise Refusal('invalid_scope')
     source, addresses = _read(_local(args.input), args.source_format)
+    baseline = None if getattr(args, 'baseline', None) is None else _baseline(_local(args.baseline), data)
     before = orphans._snapshot(data)
     with ExitStack() as stack:
         orphans._guard_existing_locks(data, stack)
@@ -192,8 +291,11 @@ def assess(args):
         counts = _compare(conn, addresses, scope, policy, time.time())
         if orphans._snapshot(data) != before:
             raise Refusal('database_changed')
-    return dict(schema_version=1, mode='saved_results', source_format=args.source_format,
-                profile_revision=args.profile_revision, **source, **counts)
+    report = dict(schema_version=1, mode='saved_results', source_format=args.source_format,
+                  profile_revision=args.profile_revision, **source, **counts)
+    if baseline is not None:
+        report['baseline_comparison'] = _delta(baseline, report)
+    return report
 
 
 def main(argv=None):
@@ -204,6 +306,7 @@ def main(argv=None):
     parser.add_argument('--collection', required=True, help='collection ID')
     parser.add_argument('--profile', required=True, help='profile ID without a revision suffix')
     parser.add_argument('--profile-revision', type=int, default=1)
+    parser.add_argument('--baseline', help='earlier report of this command for the same list, optional')
     parser.add_argument('--output', help='new report file outside the data directory, default stdout')
     try:
         args = parser.parse_args(argv)
