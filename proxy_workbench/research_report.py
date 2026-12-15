@@ -90,7 +90,7 @@ def _measure(record):
         row = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique, parse_constant=_invalid_constant)
     except (ValueError, RecursionError):
         return None
-    if (not isinstance(row, dict) or row.get('collection_id') != db.PUBLIC_COLLECTION_ID
+    if (not isinstance(row, dict) or not profile.strip() or row.get('collection_id') != db.PUBLIC_COLLECTION_ID
             or row.get('access_id') != db.PUBLIC_ACCESS_ID or type(row.get('access_revision')) is not int
             or row['access_revision'] != 1 or row.get('profile_id') != profile
             or type(row.get('profile_revision')) is not int or row['profile_revision'] != revision
@@ -136,6 +136,7 @@ _QUERY = """
       JOIN accesses a ON a.id=o.access_id AND a.endpoint_id=o.endpoint_id
                        AND a.access_revision=o.access_revision
      WHERE a.mode='none' AND a.secret_ref IS NULL
+       AND typeof(o.access_revision)='integer' AND o.access_revision>0
        AND typeof(o.started_at) IN ('integer','real') AND o.started_at>0
        AND typeof(o.finished_at) IN ('integer','real')
        AND o.finished_at>=o.started_at AND o.finished_at<?

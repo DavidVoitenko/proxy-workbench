@@ -25,6 +25,7 @@ class ResearchReportTests(unittest.TestCase):
     def setUp(self):
         problems = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, problems, [])
+        self.addCleanup(problems.collect_children)
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.path = self.root / (PRIVATE + ' #.sqlite3')
         self.out = self.root / (PRIVATE + '-report')
