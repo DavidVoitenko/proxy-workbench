@@ -36,6 +36,30 @@ keyboard-only navigation, starting Quick Start, copying a result, dismissing
 menus and returning focus. It also checks accessible control names and
 that table updates do not mark the entire results table as a live region.
 
+## Continuous integration
+
+The [CI workflow](../.github/workflows/ci.yml) runs **Accessibility / Chrome**
+on pull requests, pushes to `main` and manual CI runs. The job uses Ubuntu,
+Python 3.12, Playwright 1.66.0 and the runner's installed Chrome. During
+setup it fetches the pinned axe-core archive over HTTPS, verifies its
+SHA-512 and extracts only `package/axe.min.js`. It runs no npm install
+scripts. The audit checks the extracted file's SHA-256 and runs the full
+matrix and keyboard suite offline.
+
+A nonzero exit fails the job. Download the `accessibility` artifact from
+the workflow run for the JSON report. It is retained for seven days,
+including when a completed audit finds violations. A setup failure or an
+interrupted audit may leave no report.
+
+To prepare the same file offline from an existing copy of the archive,
+put `axe-core.tgz` in a temporary directory, then run these commands
+there. Use the resulting file path with `--axe` from the checkout.
+
+```sh
+echo '1477dafa598d8d065f273d6af302aa203c02e83131707b7fa648cd41bd3d6b734f8c22a0dab86ee6a6f64b8afbe804b214d36db85a2826965edfb3a0b9d546b5  axe-core.tgz' | sha512sum -c - &&
+  tar -xOzf axe-core.tgz package/axe.min.js > axe.min.js
+```
+
 ## Read the result
 
 | Exit code | Meaning |
