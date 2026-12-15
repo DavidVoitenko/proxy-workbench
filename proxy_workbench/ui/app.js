@@ -8541,7 +8541,8 @@ function anonymityDetails(row) {
 function referenceBadge(row) {
   const state = row.reference_state;
   if (!['matched', 'changed', 'unverified'].includes(state)) return '';
-  const label = state === 'unverified' ? uiLabel('verify.uncertain') : t('filter.reference_' + state);
+  const label = state === 'matched' ? t('filter.reference_matched') :
+    state === 'changed' ? t('filter.reference_changed') : uiLabel('verify.uncertain');
   return `<small class="reference-state" title="${esc(uiLabel('verify.info'))}">${esc(label)}</small>`;
 }
 
