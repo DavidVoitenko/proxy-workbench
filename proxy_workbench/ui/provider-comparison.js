@@ -337,7 +337,16 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
             status.textContent = label('saveFailed');
           }
         });
-        result.append(save, sampleReport(data));
+        const saveData = button(label('saveJson'), async () => {
+          if (panel !== area || revision !== current || !confirm(label('jsonConfirm'))) return;
+          try {
+            const file = new Blob([JSON.stringify(data, null, 2) + '\n'], {type:'application/json'});
+            await saveAsFallback(file, 'provider-report.json');
+          } catch {
+            status.textContent = label('saveFailed');
+          }
+        });
+        result.append(node('div', 'button-row', save, saveData), sampleReport(data));
         status.textContent = '';
       } catch (error) {
         if (panel === area && revision === current) status.textContent =

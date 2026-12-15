@@ -23,7 +23,7 @@ from .vpn_exits import Exit, Trust, VpnError
 
 _LOOPBACK = '127.0.0.1'
 _MAX_BINARY = 256 * 1024 * 1024
-_VERSION = re.compile(rb'Mihomo(?: Meta)? v[0-9]+\.[0-9]+\.[0-9]+\b', re.I)
+_VERSION = re.compile(rb'Mihomo(?: Meta)? (v[0-9]+\.[0-9]+\.[0-9]+)(?=\s|$)', re.I)
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -162,7 +162,7 @@ def _stage(path, target):
         return not source.read(1)
 
 
-def _version_line(process, deadline):
+def _version_line(process, deadline, expected):
     """Read at most 4 KiB, even if a misconfigured binary never closes stdout."""
     output = bytearray()
     with selectors.DefaultSelector() as selector:
@@ -173,23 +173,28 @@ def _version_line(process, deadline):
                 raise subprocess.TimeoutExpired('version', 0)
             chunk = os.read(process.stdout.fileno(), 4097 - len(output))
             if not chunk:
-                return bool(_VERSION.match(output))
+                match = _VERSION.match(output)
+                return bool(match and (expected is None or match[1].decode('ascii') == expected))
             output.extend(chunk)
     return False
 
 
-def _invoke(binary, directory, timeout, *, config=None):
+def _invoke(binary, directory, timeout, *, config=None, expected=None):
     """Only these two argument lists can be executed. No inherited settings."""
     version = config is None
-    args = [str(binary), '-v'] if version else [str(binary), '-t', '-d', str(directory), '-f', str(config)]
+    args = [str(binary), '-v'] if version else [str(binary), '-t', '-d', str(directory), '-f', '-']
     env = {name: str(directory) for name in ('HOME', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'TMPDIR')}
     deadline = time.monotonic() + timeout
-    with subprocess.Popen(args, cwd=directory, env=env, stdin=subprocess.DEVNULL,
+    with subprocess.Popen(args, cwd=directory, env=env, stdin=subprocess.DEVNULL if version else subprocess.PIPE,
                           stdout=subprocess.PIPE if version else subprocess.DEVNULL,
                           stderr=subprocess.DEVNULL, close_fds=True, umask=0o077) as child:
         try:
-            if version and not _version_line(child, deadline):
+            if version and not _version_line(child, deadline, expected):
                 return False
+            if not version:
+                # The pinned release accepts JSON on stdin. Even a forced
+                # exit of the parent cannot leave account credentials on disk.
+                child.communicate(input=config.to_bytes(), timeout=max(0, deadline - time.monotonic()))
             return child.wait(timeout=max(0, deadline - time.monotonic())) == 0
         finally:
             if child.poll() is None:
@@ -201,6 +206,7 @@ class Mihomo:
     """An unprivileged preflight, never a service launcher or downloader."""
     path: Path | str
     sha256: str
+    expected_version: str | None = field(default=None, kw_only=True)
     timeout: float = field(default=5, kw_only=True)
 
     def check(self, exits) -> CheckStatus:
@@ -217,7 +223,7 @@ class Mihomo:
                     base = Path(name)
                     if stat.S_IMODE(base.stat().st_mode) != 0o700:
                         return CheckStatus.CHECK_UNAVAILABLE
-                    binary, path = base / 'core', base / 'config.yaml'
+                    binary = base / 'core'
                     if not _stage(Path(self.path), binary):
                         return CheckStatus.INVALID_BINARY
                     if not hmac.compare_digest(db.sha256_file(binary), pin):
@@ -225,15 +231,11 @@ class Mihomo:
                     binary.chmod(0o500)
                     if stat.S_IMODE(binary.stat().st_mode) != 0o500:
                         return CheckStatus.CHECK_UNAVAILABLE
-                    if not _invoke(binary, base, self.timeout):
+                    if not _invoke(binary, base, self.timeout, expected=self.expected_version):
                         return CheckStatus.INVALID_VERSION
                     if not hmac.compare_digest(db.sha256_file(binary), pin):
                         return CheckStatus.WRONG_HASH
-                    with _new_file(path) as output:
-                        if stat.S_IMODE(os.fstat(output.fileno()).st_mode) != 0o600:
-                            return CheckStatus.CHECK_UNAVAILABLE
-                        output.write(config.to_bytes())
-                    if not _invoke(binary, base, self.timeout, config=path):
+                    if not _invoke(binary, base, self.timeout, config=config):
                         return CheckStatus.INVALID_CONFIG
                     return CheckStatus.OK
         except VpnError:

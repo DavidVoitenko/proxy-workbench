@@ -48,17 +48,16 @@ if sys.argv[1:] == ['-v']:
     sys.exit(1 if CASE == 'version_error' else 0)
 assert len(sys.argv) == 6 and sys.argv[1:3] == ['-t', '-d'] and sys.argv[4] == '-f'
 assert Path(sys.argv[3]).resolve() == work
-config = Path(sys.argv[5])
-assert config.resolve() == work / 'config.yaml'
-assert mode(config) == 0o600
-body = json.loads(config.read_bytes())
+assert sys.argv[5] == '-'
+assert not (work / 'config.yaml').exists()
+body = json.load(sys.stdin)
 assert body['rules'][-1] == 'MATCH,Personal' and not body['allow-lan'] and not body['tun']['enable']
 assert body['external-controller'].startswith('127.0.0.1:')
 assert len(body['secret']) > 32 and body['secret'] not in body['authentication'][0]
 proxy, = body['proxies']
 assert proxy['username'] == 'PRIVATE-login' and proxy['password'] == 'PRIVATE-password'
 assert proxy['server'] == 'private-host.invalid'
-print(config.read_text())
+print(json.dumps(body))
 if CASE == 'slow_config':
     time.sleep(20)
 sys.exit(1 if CASE == 'bad_config' else 0)
@@ -115,6 +114,12 @@ class CoreTests(unittest.TestCase):
             self.path.write_text('tampered')
             self.assertIs(valid.check(self.pool), CheckStatus.WRONG_HASH)
             self.assertEqual(list(self.home.iterdir()), [self.path])
+
+    def test_version_must_match_the_release_pinned_for_this_hash(self):
+        stub = self.adapter()
+        self.assertIs(Mihomo(self.path, stub.sha256, expected_version='v9.8.7').check(self.pool),
+                      CheckStatus.INVALID_VERSION)
+        self.assertIs(Mihomo(self.path, stub.sha256, expected_version='v1.2.3').check(self.pool), CheckStatus.OK)
 
     def test_changed_staged_binary_cannot_run_config_check(self):
         self.assertIs(self.adapter('tamper').check(self.pool), CheckStatus.WRONG_HASH)
