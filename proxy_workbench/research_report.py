@@ -1,4 +1,4 @@
-"""Create a standalone report, research CSV and optional SQLite dataset from a stopped Workbench database."""
+"""Create or verify an offline research report from a stopped Workbench database."""
 from __future__ import annotations
 
 import argparse
@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import shutil
 import sqlite3
+import stat
 import sys
 import tempfile
 
@@ -43,13 +44,35 @@ class ReportError(ValueError):
     """Fixed messages only. Raw database rows and file names stay local."""
 
 
+class ReportMismatch(ReportError):
+    """A safe, readable export differs from the recomputed output."""
+
+
+MISMATCH = 'The report differs. Check the original snapshot, cutoff, flags and software versions.'
+UNSAFE = 'Use an unchanged report directory containing only regular, unlinked files.'
+VERIFY_BLOCK = 64 * 1024
+
+
+def _identity(info):
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _is_link(info):
+    return stat.S_ISLNK(info.st_mode) or bool(getattr(info, 'st_file_attributes', 0) &
+                                              stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
 def _local(value):
     raw = os.fspath(value)
     if not raw.strip() or not raw.isprintable() or '://' in raw or raw.startswith(('//', '\\\\')):
         raise ReportError('Use local paths.')
     path = Path(raw).absolute()
-    if any(p.is_symlink() for p in (path, *path.parents)):
-        raise ReportError('Symbolic links are not supported.')
+    for part in (*reversed(path.parents), path):
+        try:
+            if _is_link(part.lstat()):
+                raise ReportError('Symbolic links are not supported.')
+        except FileNotFoundError:
+            break
     return path
 
 
@@ -59,8 +82,7 @@ def _stamp(path):
     # An immutable SQLite reader cannot see outstanding WAL transactions.
     if any(os.path.lexists(str(path) + suffix) for suffix in ('-wal', '-shm', '-journal')):
         raise ReportError(BUSY)
-    info = path.stat()
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    return _identity(path.stat())
 
 
 def _unique(pairs):
@@ -569,11 +591,52 @@ def _write(target, files, measurements=None):
         raise
 
 
-def export(database, output, before, sqlite=False, *, measurements=False):
+def _inventory(target, names):
+    """Reject extra entries without opening them. Retain at most five file stamps."""
+    location = target.lstat()
+    if not stat.S_ISDIR(location.st_mode) or _is_link(location):
+        raise ReportError(UNSAFE)
+    stamps = {}
+    with os.scandir(target) as entries:
+        for entry in entries:
+            if entry.name not in names:
+                raise ReportMismatch(MISMATCH)
+            # Windows DirEntry.stat() can omit the file identity and link count.
+            info = os.lstat(entry.path)
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or _is_link(info):
+                raise ReportError(UNSAFE)
+            stamps[entry.name] = _identity(info)
+    if stamps.keys() != names:
+        raise ReportMismatch(MISMATCH)
+    return _identity(location), stamps
+
+
+def _compare_file(path, stamp, expected):
+    # Do not parse a supplied database, HTML, Markdown or CSV. Even if a file
+    # changed after enumeration, only read a verified regular file descriptor.
+    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_BINARY', 0)
+    with os.fdopen(os.open(path, flags), 'rb') as actual:
+        info = os.fstat(actual.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or _identity(info) != stamp:
+            raise ReportError(UNSAFE)
+        while chunk := expected.read(VERIFY_BLOCK):
+            if isinstance(chunk, str):
+                chunk = chunk.encode('ascii')
+            if actual.read(len(chunk)) != chunk:
+                raise ReportMismatch(MISMATCH)
+        if actual.read(1):
+            raise ReportMismatch(MISMATCH)
+        if _identity(os.fstat(actual.fileno())) != stamp:
+            raise ReportError(UNSAFE)
+
+
+def export(database, output, before, sqlite=False, *, measurements=False, verify=False):
     if type(measurements) is not bool:
         raise ReportError('An explicit Boolean choice is required for measurement rows.')
     source, target = _local(database), _local(output)
-    if os.path.lexists(target) or not target.parent.is_dir():
+    if type(verify) is not bool:
+        raise ReportError('An explicit Boolean choice is required for verification.')
+    if not verify and (os.path.lexists(target) or not target.parent.is_dir()):
         raise ReportError('Choose a new directory inside an existing local directory.')
     try:
         end = date.fromisoformat(before)
@@ -582,6 +645,14 @@ def export(database, output, before, sqlite=False, *, measurements=False):
     if end.isoformat() != before or end.day != 1 or end > datetime.now(timezone.utc).date() or end.year < 1970:
         raise ReportError('Use a first day of the month in YYYY-MM-DD format up to today.')
     cutoff = datetime(end.year, end.month, 1, tzinfo=timezone.utc).timestamp()
+    if verify:
+        names = {'observations.csv', 'methodology.md', 'report.html'}
+        if sqlite:
+            names.add(DATASET)
+        if measurements:
+            names.add(MEASUREMENTS)
+        snapshot = _stamp(source)
+        original = _inventory(target, names)
     # Stage only the allowlisted CSV. No output directory exists until the
     # source stamp and all datasets have passed their consistency checks.
     with (tempfile.TemporaryFile(mode='w+', encoding='ascii', newline='')
@@ -592,7 +663,16 @@ def export(database, output, before, sqlite=False, *, measurements=False):
             ('report.html', _html(rows, before, histograms)))}
         if sqlite:
             files[DATASET] = _dataset(rows, histograms, before)
-        _write(target, files, stream)
+        if verify:
+            _, stamps = original
+            for name, content in files.items():
+                _compare_file(target / name, stamps[name], io.BytesIO(content))
+            if stream is not None:
+                _compare_file(target / MEASUREMENTS, stamps[MEASUREMENTS], stream)
+            if _inventory(target, names) != original or _stamp(source) != snapshot:
+                raise ReportError(UNSAFE)
+        else:
+            _write(target, files, stream)
     return len(rows)
 
 
@@ -606,21 +686,27 @@ def main(argv=None):
     parser = _Parser(prog='python -m proxy_workbench.research_report', description=__doc__, allow_abbrev=False)
     parser.add_argument('--db', required=True, help='closed local database file or standalone backup')
     parser.add_argument('--before', required=True, help='exclusive UTC cutoff, first of the month YYYY-MM-DD')
-    parser.add_argument('--output', required=True, help='new local report directory')
+    parser.add_argument('--output', required=True, help='new local report directory, existing with --verify')
+    parser.add_argument('--verify', action='store_true',
+                        help='recompute and compare the exact file set and bytes without changing the report')
     parser.add_argument('--sqlite', action='store_true',
                         help=f'also write {DATASET} with released groups and latency histograms')
     parser.add_argument('--measurements', action='store_true',
                         help=f'also write private {MEASUREMENTS} with every eligible check, including rare groups')
     args = parser.parse_args(argv)
     try:
-        count = export(args.db, args.output, args.before, args.sqlite, measurements=args.measurements)
+        count = export(args.db, args.output, args.before, args.sqlite,
+                       measurements=args.measurements, verify=args.verify)
+    except ReportMismatch as exc:
+        print(exc, file=sys.stderr)
+        return 1
     except ReportError as exc:
         print(exc, file=sys.stderr)
         return 2
     except (OSError, sqlite3.Error, UnicodeError, OverflowError):
         print('Could not read the snapshot or create the report. Check the files and permissions.', file=sys.stderr)
         return 2
-    print(f'Released groups: {count}')
+    print('Verified. All report files match.' if args.verify else f'Released groups: {count}')
     return 0
 
 
