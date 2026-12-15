@@ -2477,6 +2477,17 @@ const messages = {
     'workspace.media.count': 'Blocked requests',
     'workspace.media.active': 'Traffic saving is on',
     'workspace.media.hosts': 'Blocked host names',
+    'filter.reference_matched': 'Matches reference',
+    'filter.reference_changed': 'Differs from reference',
+    'workspace.verify.uncertain': 'Reference check incomplete',
+    'workspace.verify.info': 'Compares the saved response with a known SHA-256 digest or exact length. A difference alone does not identify who changed the content.',
+    'workspace.purchase.crosscheck': 'Network type in two databases',
+    'workspace.purchase.agreed': 'Databases agree',
+    'workspace.purchase.disputed': 'Databases disagree',
+    'workspace.purchase.noConsensus': 'Insufficient evidence',
+    'workspace.purchase.duplicateSource': 'Both network databases contain the same data. The second copy cannot confirm the first.',
+    'workspace.purchase.crosscheckUnavailable': 'The two local databases could not be compared. Review the files and rebuild the report.',
+    'workspace.purchase.crosscheckScope': 'This compares the network types reported for the entry address. Agreement does not verify the exit address or a match with the order.',
     'workspace.traffic.refresh': "Refresh",
     'workspace.traffic.gatewayTraffic': "Gateway traffic",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Could not load gateway statistics.",
@@ -5461,6 +5472,17 @@ const messages = {
     'workspace.media.count': 'Заблокировано запросов',
     'workspace.media.active': 'Экономия трафика включена',
     'workspace.media.hosts': 'Доменов в списке блокировки',
+    'filter.reference_matched': 'Совпадает с эталоном',
+    'filter.reference_changed': 'Отличается от эталона',
+    'workspace.verify.uncertain': 'Сверка с эталоном не завершена',
+    'workspace.verify.info': 'Сохранённый ответ сравнивается с известным хешем SHA-256 или точной длиной. Различие само по себе не доказывает, кто изменил содержимое.',
+    'workspace.purchase.crosscheck': 'Тип сети по двум базам',
+    'workspace.purchase.agreed': 'Базы согласны',
+    'workspace.purchase.disputed': 'Базы расходятся',
+    'workspace.purchase.noConsensus': 'Недостаточно данных',
+    'workspace.purchase.duplicateSource': 'В обеих базах одинаковые данные. Вторая копия не даёт независимого подтверждения.',
+    'workspace.purchase.crosscheckUnavailable': 'Не удалось сравнить две локальные базы. Проверьте файлы и заново соберите отчёт.',
+    'workspace.purchase.crosscheckScope': 'Сравнивается тип сети адреса входа. Согласие баз не подтверждает адрес выхода или соответствие заказу.',
     'workspace.traffic.refresh': "Обновить",
     'workspace.traffic.gatewayTraffic': "Трафик шлюза",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Не удалось получить статистику шлюза.",
@@ -8357,7 +8379,8 @@ function activeQuickFilter() {
 }
 
 function isAttemptFilter(value) {
-  return ['blocked', 'transport_error', 'proxy_auth', 'rate_limit', 'http_5xx', 'hash_mismatch'].includes(value);
+  return ['blocked', 'transport_error', 'proxy_auth', 'rate_limit', 'http_5xx', 'hash_mismatch',
+    'reference_matched', 'reference_changed'].includes(value);
 }
 
 const collectFeedback = {pending: false, jobId: null, status: null, ignoreState: false};
@@ -8513,6 +8536,13 @@ function anonymityDetails(row) {
   const label = messages.en['anon.' + judged.level] ? t('anon.' + judged.level) : judged.level;
   const signals = (judged.signals || []).map(signal => signal === 'real_ip' ? t('anon.realIp') : signal).join(', ');
   return ` · <strong>${esc(t('anon.details'))}</strong> ${esc(label)}${signals ? ' (' + esc(t('anon.signals', {signals})) + ')' : ''}${judged.error ? ' · ' + esc(judged.error) : ''}`;
+}
+
+function referenceBadge(row) {
+  const state = row.reference_state;
+  if (!['matched', 'changed', 'unverified'].includes(state)) return '';
+  const label = state === 'unverified' ? uiLabel('verify.uncertain') : t('filter.reference_' + state);
+  return `<small class="reference-state" title="${esc(uiLabel('verify.info'))}">${esc(label)}</small>`;
 }
 
 function reputationBadge(row) {
@@ -10269,7 +10299,9 @@ function renderResultFilters(data) {
   const counts = data?.counts || {};
   const messages = [];
   const byAttempt = query.quick && isAttemptFilter(query.quick);
-  if (usable && byAttempt) {
+  if (usable && byAttempt && ['reference_matched','reference_changed'].includes(query.quick)) {
+    messages.push(esc(uiLabel('verify.info')));
+  } else if (usable && byAttempt) {
     messages.push(esc(t(data.published ? 'filter.publishedAttempts' : 'filter.localAttempts')));
     messages.push(button('diagnostics', t('diag.inspect')));
   }
@@ -10799,7 +10831,7 @@ function renderResults(data) {
       <td data-col="col-speed" title="${esc(speedReading(row.speed, true))}">${esc(speedReading(row.speed))}</td>
       <td data-col="col-success">${(Number(row.min_target_reliability) * 100).toFixed(0)}%</td>
       <td data-col="col-uptime">${esc(checkRatio(row.history))}</td>
-      <td data-col="col-cleanliness">${reputationBadge(row)}</td>
+      <td data-col="col-cleanliness">${reputationBadge(row)}${referenceBadge(row)}</td>
       <td data-col="col-anonymity">${anonymityBadge(row)}</td>
       <td class="country" data-col="col-country" title="${esc(row.anonymity && row.anonymity.exit_ip ? t('results.exitIp', {ip:row.anonymity.exit_ip}) : '')}"><span class="country-flag">${flag}</span> ${esc(countryLabel(row))}${countryMatchLabel(row)}</td>
       <td class="provider" data-col="col-provider" title="${esc(row.provider ? `AS${row.provider.asn} ${row.provider.org}` : '')}">${providerCell(row)}</td>

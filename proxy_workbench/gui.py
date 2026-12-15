@@ -421,6 +421,14 @@ def _decode_measurement(raw):
     return _MEASUREMENT_JSON.decode(raw.decode('utf-8') if isinstance(raw, bytes) else raw)
 
 
+def _set_reference_state(row):
+    # Derive the label from recorded evidence. An imported display string
+    # cannot authorize a match, and samples may be dropped before paging.
+    row.pop('reference_state', None)
+    if state := http_outcomes.reference_state(row):
+        row['reference_state'] = state
+
+
 def freshness_of(verdict, row):
     """Classify a saved row by measurement state and policy outcome."""
     reason = verdict.reason_code
@@ -3883,6 +3891,8 @@ class App:
                         regions[code][bucket] += 1
                     if not ranked and (seen <= offset or (stop is not None and seen > stop)):
                         continue
+                    if not current_file and not defer_rows:
+                        _set_reference_state(row)
                     if not include_samples:
                         row.pop('samples', None)
                     yield row, verdict, bucket
@@ -4046,6 +4056,7 @@ class App:
             row = _decode_measurement(raw)
             if (row.get('proxy') or '') != proxy:
                 raise ValueError('Сохранённый результат повреждён.')
+            _set_reference_state(row)
             if not include_samples:
                 row.pop('samples', None)
             if detail_tokens:
@@ -4182,6 +4193,7 @@ class App:
             summary = (f"CASE WHEN length(CAST(payload AS BLOB)) >= 1024 AND {needed} "
                        "THEN CAST(json_remove(payload,'$.samples') AS BLOB) END")
         needs_attempts = plan['quick'] in http_outcomes.ATTEMPT_FILTERS
+        reference_filter = plan['quick'] in http_outcomes.REFERENCE_FILTERS
         sql = (f'SELECT CAST(payload AS BLOB), {summary}, {eligibility_sql}, proxy, locator, {projection} '
                f'FROM ({source} LIMIT -1 OFFSET 0)')
         if sql_order:
@@ -4224,9 +4236,11 @@ class App:
                 else:
                     content = short if short and '\0' not in payload else payload
                     row = _decode_measurement(content) if content is not None else None
-                    if needs_attempts and short and isinstance(row, dict) and not http_outcomes.has_counts(row):
-                        # Old measurements have no counters. Matrix, summary
-                        # and bulk queries must see the same saved attempts.
+                    if short and isinstance(row, dict) and (
+                            (needs_attempts and not http_outcomes.has_counts(row))
+                            or ((reference_filter or counts is not None) and core._may_have_reference(payload))):
+                        # Legacy samples and newer summary counters may
+                        # disagree. Compare both before discarding attempts.
                         row = _decode_measurement(payload)
             except (TypeError, ValueError, RecursionError):
                 row = None
@@ -4301,7 +4315,7 @@ class App:
             quick_match = core.proxy_protocol(proxy) in ('http', 'https')
         elif quick == 'clean':
             quick_match = core.reputation_status(row) == 'clean'
-        elif quick in http_outcomes.ATTEMPT_FILTERS:
+        elif quick in http_outcomes.ATTEMPT_FILTERS or quick in http_outcomes.REFERENCE_FILTERS:
             quick_match = http_outcomes.matches(row, quick)
         else:
             quick_match = True
@@ -6175,7 +6189,8 @@ class App:
             if op == 'export':
                 body['q'] = payload.get('q', '')
                 query = payload.get('query') or {}
-                if isinstance(query.get('quick'), str) and query['quick'] in http_outcomes.ATTEMPT_FILTERS:
+                if isinstance(query.get('quick'), str) and (query['quick'] in http_outcomes.ATTEMPT_FILTERS
+                                                            or query['quick'] in http_outcomes.REFERENCE_FILTERS):
                     body['quick'] = query['quick']
                 if 'country' in query and isinstance(body['settings'], dict):
                     body['settings'] = dict(body['settings'], countries=query['country'])

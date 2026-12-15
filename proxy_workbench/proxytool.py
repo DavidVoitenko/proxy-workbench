@@ -7333,6 +7333,13 @@ def geo_country_verdict(criterion, row, country_of=None, now=None):
 
 # Private to the selection pass. JSON data can never supply this key.
 _EXPORT_ROWID = object()
+_EXPORT_REFERENCE = object()
+
+
+def _may_have_reference(payload):
+    """JSON with no such keys cannot carry attempt-level reference evidence."""
+    return ('"reference"' in payload or '"reference_length"' in payload or '"exact_length"' in payload
+            or 'HASH_MISMATCH' in payload or 'hash_mismatch' in payload or '\\u' in payload)
 
 
 class _EncodedSamples:
@@ -7379,14 +7386,14 @@ def _indexed_measurement(raw, previous, current, encode):
     return row
 
 
-def _export_measurements(db, profile, compact, collection_id, sample_spans=None, *, need_attempts=False):
+def _export_measurements(db, profile, compact, collection_id, sample_spans=None, *, need_attempts=False, reference_filter=None):
     """Read summary rows for a slice, or full rows for a complete export."""
     if compact:
         table = db.execute("SELECT type, sql FROM sqlite_master WHERE name='results'").fetchone()
         compact = table and table[0] == 'table' and not re.search(r'WITHOUT\s+ROWID', table[1], re.I)
     fields = f'r.rowid, {_MEASUREMENT_SUMMARY}' if compact else 'NULL, NULL'
     long_digits = _long_integer_pattern()
-    if sample_spans is not None and not compact and not need_attempts:
+    if sample_spans is not None and not compact and not need_attempts and not reference_filter:
         previous_spans = sample_spans.copy()
         sample_spans.clear()
         encode = json.JSONEncoder(ensure_ascii=False).encode
@@ -7404,6 +7411,11 @@ def _export_measurements(db, profile, compact, collection_id, sample_spans=None,
                 row = previous = _indexed_measurement(raw, previous_spans, sample_spans, encode)
             else:
                 row, previous = _decode_measurement(raw, short, long_digits)
+                if (reference_filter and isinstance(previous, str) and isinstance(row, dict)
+                        and _may_have_reference(previous)):
+                    # Do not keep full attempt trees for the entire ranking.
+                    # The temporary decision disappears when reloading winners.
+                    row[_EXPORT_REFERENCE] = http_outcomes.matches(json.loads(previous), reference_filter)
                 if (need_attempts and isinstance(previous, str) and isinstance(row, dict)
                         and not http_outcomes.has_counts(row)):
                     # Preserve evidence when the compact projection dropped
@@ -7510,6 +7522,7 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
     if quick not in http_outcomes.QUICK_FILTERS:
         raise ValueError('Неизвестный быстрый фильтр экспорта.')
     attempt_filter = quick in http_outcomes.ATTEMPT_FILTERS
+    reference_filter = quick if quick in http_outcomes.REFERENCE_FILTERS else None
     cfg = json.loads(config[0])
     reputation_policy = cfg.get('reputation', {})
     strict = bool(reputation_policy.get('strict', False))
@@ -7577,7 +7590,7 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
 
     def measurements():
         for row, member in _export_measurements(db, profile, compact, collection_id, _sample_spans,
-                                               need_attempts=attempt_filter):
+                                               need_attempts=attempt_filter, reference_filter=reference_filter):
             # Source health includes every valid measurement, independently
             # of the active filters. Keep only the address and this verdict.
             source_checks.append((row['proxy'], int(result_allowed(row, min_success))))
@@ -7634,6 +7647,10 @@ def export(db, profile, directory, *, top=0, sort='quality', min_success=2/3, de
                 continue
             if attempt_filter and not http_outcomes.matches(row, quick):
                 continue
+            if reference_filter:
+                included = row.pop(_EXPORT_REFERENCE, None)
+                if not (included if included is not None else http_outcomes.matches(row, quick)):
+                    continue
             if query and query not in proxy.lower():
                 continue
             if selection_requested is not None and proxy not in selection_requested:

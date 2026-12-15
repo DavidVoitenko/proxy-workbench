@@ -625,6 +625,21 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
             report.conditions.public_overlap !== request.public_overlap ||
             Boolean(report.network) !== Boolean(request.network_type) ||
             Boolean(report.public_overlap) !== Boolean(request.public_overlap)) throw new Error();
+        const cross = report.network?.crosscheck;
+        const crossLabels = {agreed:'agreed', disputed:'disputed', unknown:'noConsensus'};
+        if (cross !== undefined) {
+          if (!cross || !['ready','duplicate','unavailable'].includes(cross.state) || !Array.isArray(report.items))
+            throw new Error();
+          const totals = {agreed:0, disputed:0, unknown:0};
+          for (const item of report.items) {
+            const state = item.network_crosscheck;
+            if (typeof state !== 'string' || !Object.hasOwn(totals, state) ||
+                (state !== 'unknown' && (cross.state !== 'ready' || item.network_match === 'unknown')))
+              throw new Error();
+            totals[state]++;
+          }
+          if (Object.keys(totals).some(key => totals[key] !== cross[key])) throw new Error();
+        }
         const summary = report.summary;
         if (!summary.items) {
           status.textContent = text('empty');
@@ -667,6 +682,14 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
             row(label('networkType') + ' · ' + label('unspecified'), count(claims.unknown));
             if (claims.state !== 'ready') result.append(hint(text('noNetwork')));
           }
+          if (cross) {
+            fields.push(text('crosscheck'));
+            const audit = node('tbody');
+            for (const key of Object.keys(crossLabels)) row(text(crossLabels[key]), count(cross[key]), audit);
+            result.append(node('h3', '', text('crosscheck')), node('table', '', audit), hint(text('crosscheckScope')));
+            if (cross.state !== 'ready')
+              result.append(hint(text(cross.state === 'duplicate' ? 'duplicateSource' : 'crosscheckUnavailable')));
+          }
           if (listing) {
             fields.push(text('publicTitle'));
             row(text('publicTitle'), count(listing.matched));
@@ -681,6 +704,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
               cells.push(entry.network_match === 'matched' ? text('match') :
                 entry.network_match === 'mismatched' ? text('mismatchType') : label('unspecified'));
             }
+            if (cross) cells.push(text(crossLabels[entry.network_crosscheck]));
             if (listing) cells.push(entry.public_overlap === 'matched' ? text('publicTitle') :
               entry.public_overlap === 'not_listed' ? text('notListed') : label('unspecified'));
             details.append(node('tr', '', ...cells.map(value => node('td', '', value))));
