@@ -339,6 +339,11 @@ class _ExportView:
         return [row for row in rows if geo.normalize_code(row.get('country')) in criterion.include]
 
 
+#: A pointer whose timestamps are this recent is read again on every request.
+#: Two seconds covers the coarsest common file-system clock (FAT).
+POINTER_SETTLE_SECONDS = 2.0
+
+
 def _copy_result(row, now):
     """Detach mutable output values only for rows that leave the service."""
     result = row.copy()
@@ -374,6 +379,37 @@ class Exports:
         self._cached = None
         self._deadlines = []
         self._eligible = bytearray()
+        self._pointer = None
+
+    def _current_pointer(self):
+        """The parsed pointer and its manifest digest, decoded once per file version.
+
+        Every read used to open, parse and re-hash an unchanged ``current.json``
+        under ``self.lock``, so concurrent readers queued behind identical work.
+        A publication replaces the pointer atomically (a new inode), and an
+        in-place edit changes its size or timestamps.  The parse is reused only
+        while that stamp is unchanged and the file is older than
+        ``POINTER_SETTLE_SECONDS``, so a coarse file-system clock cannot hide a
+        quick same-size rewrite.  The generation's checksums are still verified
+        on every reload, exactly as before.
+        """
+        try:
+            info = (self.directory / exportsvc.POINTER_NAME).stat()
+        except OSError:
+            self._pointer = None
+            manifest = proxytool_export_manifest(self.directory)
+            return manifest, _manifest_digest(manifest)
+        stamp = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+        cached = self._pointer
+        settled = time.time() - max(info.st_mtime, info.st_ctime) > POINTER_SETTLE_SECONDS
+        if cached is not None and cached[0] == stamp and settled:
+            return cached[1], cached[2]
+        # Stat before read: a replacement between the two leaves a stamp that
+        # cannot match the next stat, so the newer pointer is read again.
+        manifest = proxytool_export_manifest(self.directory)
+        digest = _manifest_digest(manifest)
+        self._pointer = (stamp, manifest, digest) if manifest is not None else None
+        return manifest, digest
 
     def _refuse(self, key, detail):
         if self.key != key or self._cached is None:
@@ -413,10 +449,10 @@ class Exports:
             # A pinned reader verifies its own status.json manifest below.
             # A different generation's pointer is not part of that snapshot:
             # including it here forced a full reload on every publication.
-            manifest = None if self.generation else proxytool_export_manifest(self.directory)
+            manifest, digest = (None, None) if self.generation else self._current_pointer()
             generation = self.generation or (manifest or {}).get('generation')
             if generation:
-                key = (generation, _manifest_digest(manifest), _read_stamp(self.directory, generation))
+                key = (generation, digest, _read_stamp(self.directory, generation))
             elif (self.directory / 'generations').is_dir() or (self.directory / 'current.json').exists():
                 return self._refuse((None, 'pointer_unreadable'), 'E_STATE_NO_SNAPSHOT')
             else:

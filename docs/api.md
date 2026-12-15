@@ -196,3 +196,20 @@ intervals, look for `median_observed_uptime_s` and `suggested_recheck_at`
 under `data.history`. The suggested Unix timestamp is half the median
 interval after the check, capped at expiry. It changes no schedules or
 validity periods.
+
+## Read the current publication
+
+`/status`, `/proxies` and the `/v1/results` routes read the generation named
+by `exports/current.json`. The server verifies that generation's checksums
+once when the pointer or the generation files change. Concurrent readers wait
+for that one load and then share it. A pointer or generation that fails
+verification is refused until a valid publication replaces it.
+
+The parsed pointer is reused while its file identity, size and timestamps are
+unchanged. During the first two seconds after a pointer is written, the
+server reads it on every request, so a quick same-size edit is still
+detected. Publish with `exportsvc.publish`: it replaces the pointer
+atomically. On a local synthetic set of 2,000 rows, one reader's check
+dropped from about 70 µs to about 22 µs. With eight concurrent readers,
+throughput rose from about 4,000 to about 14,000 checks per second.
+`tests/test_publication_cost.py` checks the number of parses and loads.
