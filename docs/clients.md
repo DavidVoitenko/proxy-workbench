@@ -75,6 +75,8 @@ with sync_playwright() as pw:
 
 Expect a browser version followed by a clean exit. If the executable is missing, repeat step 2 in the environment running the script. The helper supplies [Playwright proxy settings](https://playwright.dev/python/docs/network) at browser launch. It does not navigate to a test site.
 
+For an existing Chrome installation, use `browser = launch_chromium(pw, channel="chrome")` on the launch line. This variant needs the Playwright package and Chrome. The example copied from the interface uses Playwright’s own Chromium by default.
+
 ## 5. Connect an existing Scrapy project
 
 1. Install this checkout in your Scrapy environment and check the local pool.
@@ -95,3 +97,46 @@ Expect one local route. This middleware sets `request.meta["proxy"]` and `dont_r
 The local integration check used HTTPX 0.29.0, Requests 2.34.2, Scrapy 2.20.0 and Playwright 1.66.0 with installed Chrome. Each client made one request through a password-protected loopback gateway. The test server received all four requests without the gateway password. Additional checks verified that HTTPX and Requests returned HTTP 429 without retrying.
 
 To repeat this test, install the four clients and the project dependencies in a dedicated environment. Run `python -m tests.local_clients` with Chrome installed. The fixture accepts requests on loopback and never forwards them to an origin. To use Playwright's own Chromium in your client code, leave out the optional `channel="chrome"` argument.
+
+## Verify an installed wheel offline
+
+Use a dedicated Python environment with the wheel’s dependencies, Requests,
+Scrapy, Playwright and both browsers already installed. Run the following
+from the matching trusted checkout on macOS. Substitute your wheel path as
+needed. The empty target directory keeps the application installation apart
+from the checkout. The verifier checks the package location and wheel metadata
+before loading the test fixtures.
+
+```sh
+site_dir="$(mktemp -d)"
+python -I -m pip install --no-index --no-deps --target "$site_dir" dist/proxy_workbench-3.1.0-py3-none-any.whl
+python -I -B packaging/verify_recipes.py --installed "$site_dir" \
+  --chrome "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+```
+
+The check opens the installed **How it works** page in an isolated Chrome
+profile. It compares all five displayed snippets and their copy buttons with
+the Python examples on this page. It runs those examples with a temporary
+gateway, checks their outputs and runs a Scrapy spider using the resulting
+middleware settings. The spider must deliver one request, increment the
+gateway counter once and leave the gateway password out of the request
+received by the fixture. The test captures clipboard writes inside the page.
+
+In **Sources → Add my proxies** the check imports a synthetic SOCKS5h entry
+with a random password into session storage. It checks the entry, selects
+**Start private gateway** and confirms that the listener binds only to
+`127.0.0.1`. The **Chrome** button supplies a command-line argument for a
+separate headless Chrome process. The **Playwright** button supplies the
+launch option for a second browser. Each must load the test page once.
+The test then stops the listener from the interface. Only the fixture
+hostname is mapped to loopback in the test. The fixture checks the SOCKS5
+username and password and serves the page itself, without forwarding.
+
+On macOS with the 3.1.0 wheel, Python 3.14.10, Requests 2.34.2, HTTPX
+0.29.0, Scrapy 2.20.0, Playwright 1.66.0 and Chrome 159.0.8154.59, both
+private gateway buttons passed. The five copy checks passed. Examples 1,
+2, 3 and 5 ran as printed. Example 4 ran with the explicit
+`--recipe-chrome` option because the matching Chromium headless shell
+(build 1259) was unavailable offline. The default run fails if the required
+browser is absent. The Chrome variant reports partial coverage. These
+checks do not assess screenshots, public websites or third-party proxies.
