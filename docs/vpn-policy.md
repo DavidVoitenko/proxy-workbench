@@ -49,20 +49,41 @@ Construct evidence only inside a trusted integration. Never deserialize it from 
 from proxy_workbench.vpn_policy import ExitCheck, Policy, Resolution
 
 policy = Policy(reviewed_json)
-# Capture the policy ID, access revision and exact Exit instance when checking.
+# Capture the exact Exit, access revision, policy and profile at check time.
 check = ExitCheck(checked_exit, checked_revision, checked_policy_id,
-                  check_status, checked_at, check_expires_at)
-resolution = Resolution(canonical_name, tuple(all_answers), resolved_at, dns_expires_at)
+                  check_status, checked_at, check_expires_at,
+                  profile_id=checked_profile_id)
+resolution = Resolution(canonical_name, tuple(all_answers), resolved_at,
+                        dns_expires_at, check=check)
 decision = policy.decide(target, app=authenticated_application, exit=current_exit,
-                         revision=current_revision, check=check, resolution=resolution)
+                         revision=current_revision, check=check, resolution=resolution,
+                         profile_id=current_profile_id)
 ```
 
 Only `decision.action == "allow"` permits this TCP destination on the selected exit. For a literal IP, omit `resolution`. The policy ID hashes the normalized rules, application and sorted ID list. The check must have status `passed` and the same policy ID, positive revision and exact in-memory exit. A rotated password keeps the exit ID but invalidates the old check. Both evidence types use Unix seconds and expire at the earlier of the supplied expiry and 180 seconds after measurement. Future timestamps and a missing or incomplete resolution are refused. The trusted resolver must supply all answers, up to 32. IPv6 requires independent positive forwarding evidence on the exit. UDP is refused.
+
+Use the 24-character lowercase hexadecimal ID from `personal_history.profile_id` for the checked target and its response requirements. Compare it with the independently selected current profile. For a profile-bound check, obtain the resolution at or after the check and attach the same `ExitCheck` object. A different check, missing profile or changed profile invalidates that binding. `decision.expires_at` is the earliest expiry across both pieces of evidence. Discard the decision at that instant or on any earlier change of scope. Existing profile-free decisions remain available for local analysis. They cannot produce a lab configuration.
 
 Pin the connection to one of the returned `decision.addresses`. Preserve the original HTTP authority and TLS verification name. Reject conflicting authorities, repeat admission for every new destination and redirect, and refuse a transport that would resolve the name again. A caller that cannot verify answer completeness, current ownership, caller identity or destination binding must stop. Use only `decision.public()` in events. The decision carries private addresses in memory.
 
 ## Offline mihomo fixture
 
-`policy.mihomo_rules(app=app, exit=current_exit, revision=current_revision, check=check)` returns a tuple of rule lines for offline analysis only. It accepts exclusively IPv4 literal and CIDR policies. Each rule uses `no-resolve` and targets `REJECT` or the explicit `exit-<id>` name from the [core adapter](vpn-foundation.md). The first rule rejects UDP and the last rejects all unmatched traffic. Any unsupported rule, exit loop, stale check or missing approval raises `VpnError`. Discard the whole result on failure. Never fall back to the core's default group.
+Use a separate IPv4-only policy for an isolated configuration test. The mixed domain and IP example above is intentionally ineligible. Converting a DNS answer into a permanent IP permission could admit other sites on the same address.
 
-A rule fragment cannot enforce caller identity, expiration, DNS pinning or credential changes by itself. This module never installs it. Real-core compatibility, leakage, process identity, per-key authorization, connection monitoring and operating-system enforcement remain outside the offline tests.
+```python
+from proxy_workbench.vpn_policy import render_lab_config
+
+fixture = render_lab_config(
+    policy, bindings, app=authenticated_application, exit=current_exit,
+    revision=current_revision, check=check, profile_id=current_profile_id,
+)
+# During the same approval, pass the private bytes directly to the isolated test.
+private_bytes = fixture.to_bytes()
+```
+
+- Supply a session `vpn_core.Bindings` and one currently approved, freshly checked personal exit. The exporter requires a profile ID, accepts no caller-supplied clock or base configuration, and has no CLI or web entry point.
+- `policy.mihomo_rules` compiles the ordered IPv4 literal and CIDR rules. Every address rule uses `no-resolve` and targets either `REJECT` or the explicit `exit-<id>`. The first rule rejects UDP and the last rule rejects unmatched traffic. Domain rules, IPv6 rules, exit loops and incomplete approval reject the entire configuration.
+- The exporter uses the [core adapter](vpn-foundation.md) to render a singleton and checks the protected settings. It retains the password-protected loopback mixed port. It omits the management controller, controller secret and proxy selector. There is no direct route, secondary exit, provider, DNS listener or TUN. IPv6 stays disabled even for a capable exit.
+- `LabConfig.to_bytes()` returns UTF-8 JSON with plaintext credentials. It checks wall and elapsed time before handoff. Use the bytes immediately and never return them to a client, include them in logs or store them as a reusable profile. On `VpnError`, discard the fixture. Never substitute the core's default configuration.
+
+Once bytes leave Python, the file cannot enforce expiry or detect changed authority. The isolated test owner must discard it on expiry, revocation, credential rotation or policy and profile changes. The module does not run the core. The offline tests compare the serialized rules with policy decisions and the core renderer. They do not establish network isolation, DNS leakage protection, process identity or operating-system enforcement.
