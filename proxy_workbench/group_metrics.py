@@ -30,6 +30,19 @@ Integration interface
     the current fixed window runs out, from an already written history.
     Groups are never mixed across pseudonyms. A forecast is ``unknown`` with
     a ``reason`` from ``TREND_REASONS`` when the history cannot support it.
+``read_working(path) -> {pseudonym: (working, checked_at)}``
+    Strictly parse an owner-supplied working-count file (``WORKING_KEYS``).
+    Raises ``ValueError`` or ``OSError``; never guesses.
+``dashboard(sample, assigned, working=None, *, max_age=WORKING_MAX_AGE)``
+    One home-dashboard document (``DASHBOARD_KEYS``, groups as
+    ``BADGE_KEYS``). Readings for unknown pseudonyms, from the future, above
+    the assigned count or older than ``max_age`` are dropped and counted.
+``render_badge(item, *, label)``, ``render_failed_badge(*, label)``,
+``valid_badge(body)``
+    shields.io endpoint documents for one group and their checker.
+``write_badges(out_dir, board, *, label)``
+    Replace the dashboard and one badge per group, then remove the badges of
+    groups that are gone.
 
 Trust rules
 -----------
@@ -40,6 +53,9 @@ Trust rules
   reserved balance is never reported as usage.
 * Unlimited groups are not metered by the manager, so their usage is unknown.
 * Unknown values are ``null`` in JSON and omitted from Prometheus.
+* ``assigned`` counts the addresses explicitly selected for a group.
+  ``working`` comes only from a file the owner passes on purpose. Without a
+  fresh reading a badge shows the budget and never claims availability.
 * Outputs contain only counts, byte totals, periods, states, Unix timestamps
   and pseudonyms. Never names, tags, pools, ports, addresses, members,
   access rules or identifiers.
@@ -55,6 +71,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import stat
 import sys
@@ -170,24 +187,34 @@ def _group_sample(group, held, now):
     return entry
 
 
-def sample(data_dir, *, now=None, key=b''):
-    """One sample of every group's counters. Fails closed."""
-    now = time.time() if now is None else now
+def _collect(data_dir, now, key):
+    """``(sample, assigned)`` from one read of the snapshot."""
     state, groups, reserved = read_snapshot(data_dir)
     result = dict(schema=SCHEMA_VERSION, t=int(now), snapshot=state, configured=None,
                   reservations_open=None, groups={})
     if state not in (OK, ABSENT):
-        return result
+        return result, {}
     try:
-        entries = {pseudonym(group['id'], key): _group_sample(group, group['id'] in reserved, now)
-                   for group in groups}
+        names = [pseudonym(group['id'], key) for group in groups]
+        entries = {name: _group_sample(group, group['id'] in reserved, now)
+                   for name, group in zip(names, groups)}
     except (ValueError, TypeError, OverflowError, OSError):
-        return dict(result, snapshot=CORRUPT)
+        return dict(result, snapshot=CORRUPT), {}
     if len(entries) != len(groups):
-        return dict(result, snapshot=CORRUPT)
+        # Two groups under one pseudonym would merge their counters.
+        return dict(result, snapshot=CORRUPT), {}
     result.update(configured=len(groups), reservations_open=len(reserved),
                   groups=dict(sorted(entries.items())))
-    return result
+    # Only an explicit selection is a known set of addresses. Pools, tags
+    # and filters are resolved live, so their size is unknown here.
+    assigned = {name: None if group['selection'] is None else len(set(group['selection']))
+                for name, group in zip(names, groups)}
+    return result, assigned
+
+
+def sample(data_dir, *, now=None, key=b''):
+    """One sample of every group's counters. Fails closed."""
+    return _collect(data_dir, time.time() if now is None else now, key)[0]
 
 
 def render_json(data):
@@ -461,6 +488,204 @@ def write_outputs(out_dir, data, *, keep=DEFAULT_KEEP):
     return append_history(out_dir / HISTORY_FILE, data, keep=keep)
 
 
+# Badges and home dashboards. One sample, the explicitly assigned addresses
+# and, only when the owner passes a file on purpose, local working counts.
+BADGE_SCHEMA = 1
+DASHBOARD_FILE = 'group-dashboard.json'
+SHIELDS_DIR = 'shields'
+BADGE_STATES = ('working', 'down', 'exhausted', 'reserved', 'metered', 'unlimited')
+DASHBOARD_KEYS = ('schema', 'generated_at', 'snapshot', 'configured', 'working_source',
+                  'working_max_age_seconds', 'working_dropped', 'groups')
+BADGE_KEYS = ('state', 'assigned', 'working', 'working_checked_at', 'working_age_seconds', *GROUP_KEYS)
+WORKING_KEYS = ('working', 'checked_at')
+DROP_REASONS = ('unmatched', 'rejected', 'stale')
+WORKING_MAX_AGE = 3600
+MAX_WORKING_BYTES = 2**20
+CLOCK_SKEW = 300
+_PSEUDONYM = re.compile(r'g[0-9a-f]{16}')
+_BADGE_FILE = re.compile(r'g[0-9a-f]{16}\.json')
+_BADGE_COLORS = dict(working='brightgreen', down='red', exhausted='red', reserved='lightgrey',
+                     metered='blue', unlimited='lightgrey')
+_BADGE_FIELDS = {'schemaVersion', 'label', 'message', 'color', 'cacheSeconds', 'isError'}
+
+
+def read_working(path):
+    """Parse ``{"schema": 1, "groups": {pseudonym: {"working", "checked_at"}}}``."""
+    path = Path(path)
+    if path.is_symlink():
+        raise ValueError('symbolic link')
+    raw = _read_regular(path, MAX_WORKING_BYTES)
+    try:
+        doc = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+    except (UnicodeDecodeError, RecursionError) as error:
+        raise ValueError('not JSON') from error
+    if (not isinstance(doc, dict) or set(doc) != {'schema', 'groups'} or type(doc['schema']) is not int
+            or doc['schema'] != 1 or not isinstance(doc['groups'], dict)):
+        raise ValueError('invalid document')
+    result = {}
+    for name, item in doc['groups'].items():
+        if not (_PSEUDONYM.fullmatch(name) and isinstance(item, dict) and set(item) == set(WORKING_KEYS)
+                and all(type(item[key]) is int and 0 <= item[key] < 2**53 for key in WORKING_KEYS)
+                and item['checked_at'] > 0):
+            raise ValueError('invalid entry')
+        result[name] = (item['working'], item['checked_at'])
+    return result
+
+
+def _badge_state(item):
+    if item['remaining_bytes'] == 0:
+        return 'exhausted'
+    if item['working'] is not None:
+        return 'working' if item['working'] else 'down'
+    if not item['limited']:
+        return 'unlimited'
+    # An open reservation hides the exact balance; a settled one does not.
+    return 'metered' if item['remaining_bytes'] is not None else 'reserved'
+
+
+def dashboard(data, assigned, working=None, *, max_age=WORKING_MAX_AGE):
+    """Join one sample with assigned counts and the fresh, consistent readings."""
+    now = data['t']
+    dropped = None if working is None else dict.fromkeys(DROP_REASONS, 0)
+    readings = {}
+    for name, (count, checked) in sorted((working or {}).items()):
+        if name not in data['groups']:
+            # Another key file, a removed group or a typo. Never guess.
+            reason = 'unmatched'
+        elif checked > now + CLOCK_SKEW or (assigned.get(name) is not None and count > assigned[name]):
+            reason = 'rejected'
+        elif now - checked > max_age:
+            reason = 'stale'
+        else:
+            readings[name] = (count, checked)
+            continue
+        dropped[reason] += 1
+    groups = {}
+    for name, entry in data['groups'].items():
+        item = dict.fromkeys(BADGE_KEYS)
+        item.update({key: entry[key] for key in GROUP_KEYS}, assigned=assigned.get(name))
+        if name in readings:
+            count, checked = readings[name]
+            item.update(working=count, working_checked_at=checked, working_age_seconds=max(0, now - checked))
+        item['state'] = _badge_state(item)
+        groups[name] = item
+    return dict(schema=BADGE_SCHEMA, generated_at=now, snapshot=data['snapshot'], configured=data['configured'],
+                working_source='none' if working is None else 'file',
+                working_max_age_seconds=None if working is None else max_age,
+                working_dropped=dropped, groups=dict(sorted(groups.items())))
+
+
+def render_dashboard(board):
+    return json.dumps({key: board[key] for key in DASHBOARD_KEYS}, sort_keys=True) + '\n'
+
+
+def _size(value):
+    """Decimal units, rounded down so a balance is never overstated."""
+    for unit, size in (('TB', 10**12), ('GB', 10**9), ('MB', 10**6), ('kB', 10**3)):
+        if value >= size:
+            whole, tenth = divmod(value * 10 // size, 10)
+            return f'{whole}.{tenth} {unit}' if tenth else f'{whole} {unit}'
+    return f'{value} B'
+
+
+def _badge(label, message, color, error=False):
+    body = dict(schemaVersion=1, label=label, message=message, color=color,
+                cacheSeconds=home_metrics.SHIELDS_CACHE_SECONDS)
+    if error:
+        body['isError'] = True
+    if not valid_badge(body):
+        raise ValueError('invalid badge')
+    return json.dumps(body, sort_keys=True, ensure_ascii=False) + '\n'
+
+
+def render_badge(item, *, label='proxies'):
+    """A shields.io endpoint document for one group. Its age text is fixed when written."""
+    state, assigned = item['state'], item['assigned']
+    if state in ('working', 'down'):
+        message = f"{item['working']} working"
+        if assigned is not None:
+            message += f' of {assigned} assigned'
+        message += ' · ' + home_metrics._age(item['working_age_seconds'])
+    else:
+        parts = [] if assigned is None else [f'{assigned} assigned']
+        if state == 'exhausted':
+            parts.append('limit reached')
+        elif state == 'reserved':
+            lower = item['used_bytes_lower_bound']
+            parts.append('usage unknown' if lower is None
+                         else f"≥{_size(lower)} of {_size(item['limit_bytes'])} used")
+        elif state == 'metered':
+            parts.append(f"{_size(item['remaining_bytes'])} of {_size(item['limit_bytes'])} left")
+        else:
+            parts.append('no limit')
+        message = ' · '.join(parts)
+    return _badge(label, message, _BADGE_COLORS[state])
+
+
+def render_failed_badge(*, label='proxies'):
+    return _badge(label, 'check failed', 'red', error=True)
+
+
+def valid_badge(body):
+    """The subset of the shields.io endpoint schema these badges use."""
+    return (isinstance(body, dict) and _BADGE_FIELDS >= set(body) >= _BADGE_FIELDS - {'isError'}
+            and body['schemaVersion'] == 1 and type(body['schemaVersion']) is int
+            and isinstance(body['label'], str) and bool(home_metrics._LABEL.fullmatch(body['label']))
+            and isinstance(body['message'], str) and 0 < len(body['message']) <= 80
+            and body['color'] in {*_BADGE_COLORS.values(), 'red'}
+            and type(body['cacheSeconds']) is int and body['cacheSeconds'] >= 300
+            and body.get('isError', True) is True)
+
+
+def write_badges(out_dir, board, *, label='proxies'):
+    """Replace the dashboard and the badges, then drop badges of vanished groups.
+
+    Returns ``(badges, removed)``. With a damaged or unavailable snapshot
+    every existing badge is replaced by ``check failed`` and none is removed,
+    so a stale green badge never survives.
+    """
+    out_dir = Path(out_dir)
+    folder = out_dir / SHIELDS_DIR
+    if folder.is_symlink():
+        raise OSError('badge folder is a symbolic link')
+    if not folder.exists():
+        folder.mkdir(mode=0o755)
+    if not folder.is_dir():
+        raise OSError('badge folder is not a folder')
+    existing = {entry.name for entry in os.scandir(folder) if _BADGE_FILE.fullmatch(entry.name)}
+    if board['snapshot'] in (OK, ABSENT):
+        files = {f'{name}.json': render_badge(item, label=label) for name, item in board['groups'].items()}
+        if len(files) != len(board['groups']):
+            raise ValueError('badge name collision')
+        stale = sorted(existing - set(files))
+    else:
+        files, stale = dict.fromkeys(sorted(existing), render_failed_badge(label=label)), []
+    targets = [(out_dir / DASHBOARD_FILE, render_dashboard(board))]
+    targets += [(folder / name, text) for name, text in sorted(files.items())]
+    staged = []
+    try:
+        for target, text in targets:
+            staged.append((_replace(target, text.encode('utf-8')), target))
+            os.chmod(staged[-1][0], 0o644)
+        while staged:
+            os.replace(*staged[0])
+            staged.pop(0)
+    finally:
+        for temporary, _ in staged:
+            try:
+                os.unlink(temporary)
+            except OSError:
+                pass
+    removed = 0
+    for name in stale:
+        target = folder / name
+        # Only regular files this command wrote; links and folders stay.
+        if stat.S_ISREG(os.lstat(target).st_mode):
+            os.unlink(target)
+            removed += 1
+    return len(files), removed
+
+
 def load_key(path):
     """Read a pseudonym key, creating a private random one if it does not exist."""
     path = Path(path)
@@ -487,6 +712,13 @@ class _Parser(argparse.ArgumentParser):
         self.exit(2, '{"error": "invalid_arguments"}\n')
 
 
+def _max_age(value):
+    number = int(value)
+    if not 60 <= number <= 10**7:
+        raise ValueError
+    return number
+
+
 def _keep(value):
     number = int(value)
     if not 1 <= number <= 10**6:
@@ -504,12 +736,20 @@ def _parser():
     parser.add_argument('--key-file', type=Path,
                         help='private pseudonym key, created with 32 random bytes if missing')
     output = parser.add_mutually_exclusive_group()
-    output.add_argument('--format', choices=tuple(OUTPUT_FILES),
+    output.add_argument('--format', choices=(*OUTPUT_FILES, 'dashboard'),
                         help='print one document to stdout (default json)')
     output.add_argument('--write', type=Path, metavar='DIR',
                         help='replace both files and append the history in this dedicated folder')
     parser.add_argument('--keep', type=_keep,
                         help=f'samples kept in the history (default {DEFAULT_KEEP})')
+    parser.add_argument('--badges', type=Path, metavar='DIR',
+                        help=f'replace {DASHBOARD_FILE} and {SHIELDS_DIR}/<group>.json in this dedicated folder')
+    parser.add_argument('--working', type=Path, metavar='FILE',
+                        help='opt in to local working counts per pseudonym (badges and dashboard only)')
+    parser.add_argument('--working-max-age', type=_max_age, metavar='SECONDS',
+                        help=f'drop working counts older than this (default {WORKING_MAX_AGE})')
+    parser.add_argument('--label', type=home_metrics._label,
+                        help='badge label (default proxies)')
     return parser
 
 
@@ -535,7 +775,8 @@ def main(argv=None):
     except SystemExit as stop:
         return stop.code
     if args.history is not None:
-        if any(value is not None for value in (args.key_file, args.format, args.write, args.keep)):
+        if any(value is not None for value in (args.key_file, args.format, args.write, args.keep, args.badges,
+                                                args.working, args.working_max_age, args.label)):
             # The trend report takes no other options; say so like the parser does.
             sys.stderr.write('{"error": "invalid_arguments"}\n')
             return 2
@@ -543,20 +784,48 @@ def main(argv=None):
             return _print_trends(args.history)
         except KeyboardInterrupt:
             return 130
+    board_wanted = args.badges is not None or args.format == 'dashboard'
+    if ((args.badges is not None and args.format is not None)
+            or (not board_wanted and (args.working is not None or args.label is not None))
+            or (args.working is None and args.working_max_age is not None)):
+        sys.stderr.write('{"error": "invalid_arguments"}\n')
+        return 2
+    printing = args.write is None and (args.badges is None or args.format is not None)
     args.format = args.format or 'json'
     args.keep = DEFAULT_KEEP if args.keep is None else args.keep
+    label = args.label or 'proxies'
     try:
         try:
             key = b'' if args.key_file is None else load_key(args.key_file)
         except (OSError, ValueError):
             _log('invalid_key')
             return 2
-        data = sample(args.data, key=key)
+        working = None
+        if args.working is not None:
+            # Read before anything is written, so a bad file changes nothing.
+            try:
+                working = read_working(args.working)
+            except (OSError, ValueError):
+                _log('invalid_working')
+                return 2
+        data, assigned = _collect(args.data, time.time(), key)
+        board = None
+        if board_wanted:
+            board = dashboard(data, assigned, working,
+                              max_age=args.working_max_age or WORKING_MAX_AGE)
         missing = data['snapshot'] == UNAVAILABLE and not args.data.is_dir()
-        if args.write is None:
-            sys.stdout.write(render_json(data) if args.format == 'json' else render_prometheus(data))
+        badge_dir = None
+        if args.badges is not None:
+            try:
+                badge_dir = home_metrics._check_out_dir(args.badges, args.data)
+            except (OSError, ValueError):
+                _log('invalid_output')
+                return 2
+        if printing:
+            text = {'json': render_json, 'prometheus': render_prometheus, 'dashboard': render_dashboard}
+            sys.stdout.write(text[args.format](board if args.format == 'dashboard' else data))
             sys.stdout.flush()
-        else:
+        if args.write is not None:
             try:
                 out_dir = home_metrics._check_out_dir(args.write, args.data)
             except (OSError, ValueError):
@@ -568,6 +837,15 @@ def main(argv=None):
                 _log('write_failed')
                 return 1
             _log('written', snapshot=data['snapshot'], configured=data['configured'], history=kept)
+        if badge_dir is not None:
+            try:
+                written, removed = write_badges(badge_dir, board, label=label)
+            except (OSError, ValueError):
+                _log('write_failed')
+                return 1
+            _log('badges_written', snapshot=data['snapshot'], badges=written, removed=removed,
+                 working=sum(item['working'] is not None for item in board['groups'].values()),
+                 dropped=board['working_dropped'])
         return 2 if missing else 0
     except KeyboardInterrupt:
         return 130

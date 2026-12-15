@@ -134,13 +134,94 @@ time() - proxy_workbench_group_generated_timestamp_seconds > 3600
 
 Import `integrations/grafana/proxy-workbench.json` in **Dashboards → New → Import** and pick a Prometheus data source. It has three rows: group budgets, the publication from home metrics and the gateway's `/metrics`. A row stays empty if you don't collect that source. Every expression in it is checked by the tests against the real output of the three generators. Panels show `unknown` where a value is missing. The dashboard sets no colors, links, images or environment-specific labels.
 
+## Badges and home dashboards
+
+```sh
+python -m proxy_workbench.group_metrics --data ./data --key-file ./group-metrics.key --badges ./group-badges
+```
+
+The command writes a JSON document for Homepage, Homarr or Dashy and one [shields.io endpoint](https://shields.io/badges/endpoint-badge) document per group. It only writes local files. It doesn't upload, host, publish or draw anything and makes no request.
+
+| File | Use |
+| --- | --- |
+| `group-dashboard.json` | Every group's state, counts and budget for a home dashboard |
+| `shields/<pseudonym>.json` | One shields.io endpoint document per group |
+
+### Assigned and working addresses
+
+The two counts are kept apart:
+
+- `assigned` is the number of addresses explicitly selected for the group. It's `null` when the group draws from a pool, a tag or all addresses, because that set is resolved only while the port runs. Assigned addresses aren't necessarily working.
+- `working` comes only from a file you pass with `--working FILE`. Workbench doesn't check, probe or count working addresses for this command. Without a fresh reading `working` is `null` and the badge shows only the budget: what is known about usage, balance and limit.
+
+The working file is a local JSON document that you or your own script write, keyed by the pseudonyms of the samples:
+
+```json
+{"schema": 1, "groups": {"g3f0c9a1d2b4e5f60": {"working": 2, "checked_at": 1700000000}}}
+```
+
+`working` is a whole number of working addresses and `checked_at` is the Unix time of that check. The file must not contain anything else. A file that is a symbolic link, larger than 1 MiB, not UTF-8 JSON, has a duplicate key, an unknown field, a malformed pseudonym or a value that isn't a non-negative whole number is refused as a whole: the command exits with code 2, prints `{"result": "invalid_working"}` and writes nothing.
+
+Valid readings are still dropped from the output and counted in `working_dropped` when:
+
+| Reason | The reading |
+| --- | --- |
+| `unmatched` | Names a pseudonym that isn't in the current snapshot, for example one made with another `--key-file` |
+| `rejected` | Is dated more than 5 minutes in the future, or is higher than the group's `assigned` count |
+| `stale` | Is older than `--working-max-age` seconds (default 3600) |
+
+A dropped reading never reappears: every run builds the output from the current snapshot and file only.
+
+### group-dashboard.json
+
+```json
+{"configured": 2, "generated_at": 1700000000, "groups": {"g3f0c…": {"assigned": 3, "limit_bytes": 1000000, "limited": true, "period": "day", "remaining_bytes": 750000, "reservation_open": false, "reset_at": 1700006400, "state": "working", "used_bytes": 250000, "used_bytes_lower_bound": null, "working": 2, "working_age_seconds": 600, "working_checked_at": 1699999400}, "g9a1d…": {"assigned": null, "limit_bytes": 500000, "limited": true, "period": "month", "remaining_bytes": null, "reservation_open": true, "reset_at": 1701388800, "state": "reserved", "used_bytes": null, "used_bytes_lower_bound": 100000, "working": null, "working_age_seconds": null, "working_checked_at": null}}, "schema": 1, "snapshot": "ok", "working_dropped": {"rejected": 0, "stale": 0, "unmatched": 0}, "working_max_age_seconds": 3600, "working_source": "file"}
+```
+
+The budget fields are the same as in the sample. `working_source` is `file` with `--working` and `none` without it. Then `working_dropped` and `working_max_age_seconds` are `null`. In a Homepage `customapi` widget, map a field by its path, for example `groups.g3f0c9a1d2b4e5f60.working`.
+
+`state` is the first that applies:
+
+| `state` | Condition | Badge |
+| --- | --- | --- |
+| `exhausted` | The limit is used up | `1 assigned · limit reached`, red |
+| `working` | A fresh reading above zero | `2 working of 3 assigned · 10 min ago`, green |
+| `down` | A fresh reading of zero | `0 working of 3 assigned · just now`, red |
+| `unlimited` | No limit and no reading | `2 assigned · no limit`, grey |
+| `metered` | Exact balance, no reading | `3 assigned · 750 kB of 1 MB left`, blue |
+| `reserved` | An open reservation hides the balance | `≥100 kB of 500 kB used`, grey |
+
+`N assigned` and `of N assigned` appear only when the count is known. Sizes use decimal units and are rounded down. The age text is fixed when the file is written, so run the command on a schedule. `--label` changes the badge label (default `proxies`, up to 32 letters, digits, spaces, dots, underscores and hyphens). Each document is checked against the endpoint schema before it's written.
+
+### Updates and removal
+
+The dashboard and the badges are written in full and each is replaced in a single step. After that, badges of groups that are no longer in the snapshot are removed. Only regular files named `g` + 16 hex digits + `.json` in `shields/` are removed. Other files, folders and symbolic links stay. An empty snapshot (`absent`) removes every badge.
+
+If the snapshot is `corrupt` or `unavailable`, every existing badge is replaced with a red `check failed` error badge and none is removed, so a stale green badge never stays online. The dashboard then has no groups.
+
+The `--badges` folder follows the same rules as `--write`. It may be the same folder: the file names don't overlap. With `--write` and `--badges` together, both come from one read of the snapshot and share the timestamp. Use `--format dashboard` to print the dashboard document instead of writing files.
+
+To show a badge in a README, publish `shields/<pseudonym>.json` to a public address yourself and pass that address to `https://img.shields.io/endpoint?url=...`. Don't put credentials or tokens in that address. The pseudonym is the only group reference in the files.
+
+### CLI contract
+
+| Option | Rule |
+| --- | --- |
+| `--badges DIR` | Write `group-dashboard.json` and `shields/`. Can be combined with `--write`, not with `--format`. Logs `{"result": "badges_written", "snapshot", "badges", "removed", "working", "dropped"}`. |
+| `--format dashboard` | Print the dashboard document to stdout. |
+| `--working FILE` | Opt in to working counts. Only with `--badges` or `--format dashboard`. Read before anything is written. |
+| `--working-max-age SECONDS` | 60 to 10000000, default 3600. Only with `--working`. |
+| `--label TEXT` | Badge label. Only with `--badges` or `--format dashboard`. |
+
+`--history` accepts none of these options. Exit codes are the same as below. An invalid working file gives code 2 and changes nothing. A badge folder that can't be written gives code 1 and `{"result": "write_failed"}`.
+
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
 | 0 | The sample was printed or written. A damaged snapshot is reported in `snapshot`, not in the exit code. |
 | 1 | The files or the history couldn't be written. |
-| 2 | Invalid arguments, an invalid output folder or key file, a missing data folder or an unavailable history file. |
+| 2 | Invalid arguments, an invalid output folder, key file or working file, a missing data folder or an unavailable history file. |
 | 130 | Interrupted. |
 
 ## Метрики групп
@@ -150,3 +231,5 @@ Import `integrations/grafana/proxy-workbench.json` in **Dashboards → New → I
 Группы обозначаются необратимыми псевдонимами. Имена, метки, пулы, порты, адреса и идентификаторы в вывод не попадают. С `--key-file` псевдонимы нельзя сопоставить с файлом настроек. С `--write ПАПКА` команда заменяет JSON и файл для node_exporter и дописывает локальную историю. Готовый дашборд Grafana лежит в `integrations/grafana/proxy-workbench.json`.
 
 Команда `--history ФАЙЛ` читает уже записанную историю и для каждой группы последней читаемой выборки показывает расход за последние сутки и момент исчерпания лимита в текущем окне. Сравниваются только точные счётчики одного псевдонима при неизменных периоде и лимите в одном окне и без открытого резерва. Сброс окна или счётчика, смена условий и резерв начинают отсчёт заново. Если данных мало, есть крупные разрывы, резерв открыт или история устарела, прогноз равен `unknown`, а поле `reason` объясняет причину.
+
+Значки и данные для домашних панелей: `--badges ПАПКА` пишет `group-dashboard.json` для Homepage, Homarr и Dashy и по одному файлу shields.io на группу в `shields/`, а `--format dashboard` печатает тот же JSON. Команда ничего не публикует и не рисует. Поле `assigned` — число адресов, явно выбранных для группы (`null` для групп из пула, метки или всех адресов). Число рабочих адресов `working` берётся только из локального файла, который владелец явно передаёт флагом `--working ФАЙЛ`. Без свежего показания значок показывает только известный расход, остаток, лимит и состояние и не утверждает, что адреса работают. Показания для чужих псевдонимов, из будущего, больше числа назначенных адресов или старше `--working-max-age` (по умолчанию 3600 секунд) убираются из выдачи и считаются в `working_dropped`. Повреждённый файл отклоняется целиком без записи. Значки групп, которых больше нет, удаляются; при повреждённом или недоступном снимке все значки становятся красными `check failed`.
