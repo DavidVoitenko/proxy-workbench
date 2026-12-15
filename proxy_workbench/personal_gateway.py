@@ -21,9 +21,9 @@ class _PrivatePool(gateway.Pool):
 
 
 class _PrivateGateway(gateway.Gateway):
-    def __init__(self, data, bind, endpoint, access, vault, expires):
+    def __init__(self, data, bind, endpoint, access, vault, expires, traffic_budget=None):
         super().__init__(_PrivatePool(data, endpoint), bind=bind, attempts=1, max_clients=24, private=True,
-                         drain_timeout=0, idle_timeout=90)
+                         drain_timeout=0, idle_timeout=90, traffic_budget=traffic_budget)
         self.endpoint, self.access, self.vault = endpoint, access, vault
         self.expires = date.fromisoformat(expires) if expires else None
 
@@ -63,10 +63,10 @@ class _PrivateGateway(gateway.Gateway):
 
 
 class PersonalListener(gateway.Background):
-    def __init__(self, data, endpoint, access, vault, expires):
+    def __init__(self, data, endpoint, access, vault, expires, *, traffic_budget=None):
         self.access_id = access.id
         super().__init__(data, host='127.0.0.1', port=0, lan=False, endpoint=endpoint,
-                         access=access, vault=vault, expires=expires)
+                         access=access, vault=vault, expires=expires, traffic_budget=traffic_budget)
 
     async def _listen(self, data, *, bind, token, **options):
         server_gateway = _PrivateGateway(data, bind, **options)
@@ -75,7 +75,10 @@ class PersonalListener(gateway.Background):
         return server
 
     def info(self):
-        return dict(id=self.access_id, url=f'http://127.0.0.1:{self.port}')
+        result = dict(id=self.access_id, url=f'http://127.0.0.1:{self.port}')
+        if self.gateway.traffic_budget:
+            result['budget'] = self.gateway.traffic_budget.snapshot()
+        return result
 
     def total_bytes(self):
         counters = self.gateway.traffic_snapshot()['total']

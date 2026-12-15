@@ -107,6 +107,11 @@ def resolve(argv):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ['doctor']:
+        # Even CLI routing imports the network stack. Diagnose missing
+        # dependencies before asking the normal parser to resolve a verb.
+        from . import doctor
+        return doctor.main(argv[1:])
     target, argv = resolve(argv)
     if target == 'interface':
         from . import gui

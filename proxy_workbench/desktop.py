@@ -2740,11 +2740,76 @@ def interface_holder(layout):
     return False
 
 
+def choose_gui_port(message):
+    """Offer an explicit retry or OS allocation before the browser UI exists.
+
+    A missing desktop dialog leaves the CLI's instructions in force. Only
+    the fixed labels and port number go to the OS, never the launch arguments.
+    """
+    cancel = tr('Отмена', 'Cancel')
+    retry = tr('Повторить', 'Retry')
+    free = tr('Выбрать свободный порт', 'Choose an available port')
+    try:
+        if sys.platform == 'win32':
+            import ctypes
+            # MB_CANCELTRYCONTINUE | MB_ICONWARNING. Cancel is the default.
+            hint = tr('«Продолжить» выберет свободный порт для этого запуска.',
+                      'Continue selects an available port for this launch.')
+            result = ctypes.windll.user32.MessageBoxW(None, message + '\n\n' + hint, 'Proxy Workbench', 0x36)
+            return {2: 'cancel', 10: 'retry', 11: 'free'}.get(result)
+        if sys.platform == 'darwin':
+            script = """on run argv
+                set choices to {item 2 of argv, item 3 of argv, item 4 of argv}
+                try
+                    return button returned of (display dialog (item 1 of argv) with title "Proxy Workbench" buttons choices default button 1 cancel button 1 with icon caution)
+                on error number -128
+                    return item 2 of argv
+                end try
+            end run"""
+            command = ['/usr/bin/osascript', '-e', script, message, cancel, retry, free]
+        elif sys.platform.startswith('linux') and (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
+            command = ['/usr/bin/zenity', '--list', '--title=Proxy Workbench', '--text=' + message,
+                       '--hide-header', '--column=Action', '--cancel-label=' + cancel, retry, free]
+        else:
+            return None
+        result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, encoding='utf-8', check=False)
+        if not result.returncode:
+            return {cancel: 'cancel', retry: 'retry', free: 'free'}.get(result.stdout.strip())
+    except (OSError, UnicodeError, AttributeError):
+        pass
+    return None
+
+
 def published_url(layout):
-    """The address a running interface recorded, or an empty string."""
-    address = _load_json(layout.data / 'gui-address.json', {})
-    port = address.get('port') if isinstance(address, dict) else None
-    return f'http://127.0.0.1:{port}/' if type(port) is int and 1 <= port <= 65535 else ''
+    """Reuse a running GUI only while its lock and public launch identifier match."""
+    import httpx
+    path = layout.data / 'gui-address.json'
+    address = _load_json(path, {})
+    if not isinstance(address, dict):
+        return ''
+    port, instance = address.get('port'), address.get('instance')
+    if (type(port) is not int or not 1 <= port <= 65535 or not isinstance(instance, str)
+            or not re.fullmatch('[0-9a-f]{32}', instance) or not interface_holder(layout)):
+        return ''
+    url = f'http://127.0.0.1:{port}/'
+    try:
+        # Never send the expected identifier, any credentials or a probe to
+        # an arbitrary hostname. The active listener identifies itself.
+        reply = httpx.head(url, timeout=2, trust_env=False, follow_redirects=False)
+    except httpx.HTTPError:
+        return ''
+    if (reply.status_code == 200 and reply.headers.get('X-Workbench-Instance') == instance
+            and _load_json(path, {}) == address and interface_holder(layout)):
+        return url
+    return ''
+
+
+def unverified_gui():
+    return tr('Папка данных занята, но открытый интерфейс подтвердить не удалось. Повторите после запуска '
+              'приложения. Когда папка освободится, --port 0 выберет свободный порт.',
+              'The data folder is in use but the running interface could not be verified. Retry after startup. '
+              'Once the folder is free, --port 0 selects an available port.')
 
 
 # --------------------------------------------------------------------------
@@ -2826,8 +2891,11 @@ class DesktopHost:
                 journal(self.layout, 'instance.forwarded', pid=running.pid, url=url)
                 return 0
         url = published_url(self.layout)
+        if not url:
+            print(unverified_gui(), file=sys.stderr, flush=True)
+            return 2
         if not self.background and '--no-browser' not in self.argv:
-            self.open_interface(url or None)
+            self.open_interface(url)
         print(tr(f'Приложение уже запущено{": " + url if url else ""}; повторный запуск ничего не изменил.',
                  f'The application is already running{": " + url if url else ""}; this launch changed nothing.'),
               flush=True)
@@ -2838,15 +2906,17 @@ class DesktopHost:
     def defer_to_interface(self) -> int:
         """Stand down for an instance that was started before this host existed.
 
-        An older build holding the same data folder is a working application,
-        not a rival to be replaced: the launch opens its page and ends, without
-        a menu bar item that would appear and vanish again.
+        A standalone GUI can hold this folder without the desktop control
+        channel. Verify its launch identifier before opening the browser.
         """
         if not interface_holder(self.layout):
             return -1
         url = published_url(self.layout)
+        if not url:
+            print(unverified_gui(), file=sys.stderr, flush=True)
+            return 2
         if not self.background and '--no-browser' not in self.argv:
-            self.open_interface(url or None)
+            self.open_interface(url)
         print(tr(f'Приложение уже запущено{": " + url if url else ""} (эта копия закрыта, данные те же).',
                  f'The application is already running{": " + url if url else ""} '
                  f'(this copy closed itself, same data).'), flush=True)
@@ -3175,6 +3245,9 @@ class DesktopHost:
             self.platform_state['last_wake'] = time.time()
             self.platform_state['slept_s'] = round(
                 float(self.platform_state.get('slept_s') or 0.0) + max(0.0, float(slept_s or 0.0)), 3)
+            recover = getattr(self.app, 'gateway_woke', None)
+            if recover:
+                recover()
             jobs_report = close_job_sleeps(self.layout)
             tick_report = self.tick_after_wake()
         record = dict(source=source, slept_s=float(slept_s or 0.0), jobs=jobs_report,

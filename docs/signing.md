@@ -26,7 +26,7 @@ Get-ChildItem *.sha256 | ForEach-Object {
 python C:\path\to\proxy-workbench\packaging\verify_release.py (Get-Item .\*-windows-x64.manifest.json).FullName
 ```
 
-For the source and wheel on Linux, run `sha256sum -c *.tar.gz.sha256 *.whl.sha256` with both downloads present. A checksum detects differences from the listed bytes. Someone who can replace both an artifact and its checksum can also make them agree. The workflow does not issue build attestations.
+For the source and wheel on Linux, run `sha256sum -c *.tar.gz.sha256 *.whl.sha256` with both downloads present. A checksum detects differences from the listed bytes. Someone who can replace both an artifact and its checksum can also make them agree. The [offline download check](download-warnings.md) explains how to respond to a warning.
 
 ## Verify the build origin
 

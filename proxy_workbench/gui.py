@@ -46,6 +46,7 @@ from . import apikeys
 from . import core as admission
 from . import exportsvc
 from . import gateway
+from . import gateway_recovery
 from .i18n import tr, utf8_output, state_detail_text
 from . import paths
 from . import personal
@@ -969,6 +970,7 @@ class App:
             raise OSError('GUI already running') from None
         self.token = secrets.token_urlsafe(32)
         self.personal = personal.PersonalDesk(self.data)
+        self.group_ports = None
         self.version_notice = version_notice.VersionNotice(self.data)
         self.settings_import_key = secrets.token_bytes(32)
         self._annotation_key = secrets.token_bytes(32)
@@ -2026,35 +2028,91 @@ class App:
             self.live_state.wake()
             return dict(enabled=payload['enabled'])
 
+    def _gateway_notice(self, code, port):
+        self._gateway_recovery = dict(code=code, port=port, at=time.time())
+        self.live_state.wake()
+
     def gateway_network_changed(self, watcher=None):
-        """Revoke LAN access before asking for fresh consent on another route."""
+        self._restart_gateway('network', watcher)
+
+    def gateway_woke(self):
+        self._restart_gateway('wake')
+
+    def _restart_gateway(self, reason, watcher=None):
+        """Restart only the currently owned listener, always on loopback."""
         with self.mutex:
             if watcher is not None and watcher is not getattr(self, '_gateway_watch', None):
                 return
             self._gateway_preview = None
             runner = getattr(self, 'gateway', None)
-            if runner is not None and runner.lan:
-                self.stop_gateway()
-                self._gateway_network_reset = True
-                self._open_gateway()
-                self.live_state.wake()
-
-    def _watch_gateway_lan(self, stop, addresses):
-        # The standalone GUI has no desktop platform observer. Nothing is
-        # sent to a remote service, and there is no timer while LAN is off.
-        while not stop.wait(2):
-            try:
-                current = self._gateway_addresses()
-            except (OSError, ValueError):
-                current = ()
-            if current != addresses:
-                try:
-                    self.gateway_network_changed(stop)
-                except (OSError, ValueError):
-                    # A listener that did not stop remains visible. Retry
-                    # until it really closes or its owner ends this session.
-                    continue
+            if runner is None or getattr(self, '_gateway_closing', False):
                 return
+            # A native wake, a clock gap and a route change may describe the
+            # same transition. A live LAN grant is always revoked first.
+            # Some monotonic clocks pause during sleep. A long sleep must
+            # never be mistaken for a second notification of the same wake.
+            age = time.time() - getattr(self, '_gateway_restarted', -math.inf)
+            recent = 0 <= age < gateway_recovery.COALESCE_SECONDS
+            if recent and not runner.lan and reason != 'failure':
+                return
+            try:
+                self.stop_gateway()
+            except ValueError:
+                self._gateway_notice('stalled', runner.port)
+                return
+            if runner.lan:
+                self._gateway_network_reset = True
+            if reason == 'failure' and recent:
+                # A replacement that failed immediately needs operator
+                # attention instead of an endless restart loop.
+                self._gateway_notice('failed', runner.port)
+                return
+            try:
+                self._open_gateway()
+            except ValueError:
+                return  # The bind failure already carries the attempted port.
+            self._gateway_restarted = time.time()
+            self._gateway_notice(reason, self.gateway.port)
+
+    def _watch_gateway(self, runner, stop, addresses):
+        heartbeat = gateway_recovery.Heartbeat()
+        while not stop.wait(gateway_recovery.CHECK_INTERVAL):
+            if addresses:
+                try:
+                    current = self._gateway_addresses()
+                except (OSError, ValueError):
+                    current = ()
+                if current != addresses:
+                    self.gateway_network_changed(stop)
+                    continue
+            result = heartbeat.check(runner)
+            if result == 'failure':
+                self._restart_gateway(result, stop)
+            elif result == 'stalled':
+                with self.mutex:
+                    if not stop.is_set() and (getattr(self, '_gateway_recovery', None) or {}).get('code') != result:
+                        self._gateway_notice(result, runner.port)
+
+    def recover_gateway(self, payload):
+        """Retry the failing local port or explicitly ask the OS for a free one."""
+        with self.mutex:
+            notice = getattr(self, '_gateway_recovery', None) or {}
+            if (not isinstance(payload, dict) or set(payload) != {'port', 'free_port'}
+                    or type(payload['port']) is not int or type(payload['free_port']) is not bool
+                    or notice.get('code') not in ('occupied', 'failed')
+                    or payload['port'] != notice.get('port')
+                    or getattr(self, 'gateway', None) is not None
+                    or getattr(self, '_gateway_closing', False)):
+                raise ValueError(tr('Обновите состояние шлюза.', 'Refresh the gateway status.'))
+            self._open_gateway(free_port=payload['free_port'])
+            return dict(port=self.gateway.port, address=self.gateway_state()['address'])
+
+    def groups(self):
+        from .group_ports import GroupPorts
+        with self.mutex:
+            if self.group_ports is None:
+                self.group_ports = GroupPorts(self.data)
+            return self.group_ports
 
     def gateway_traffic(self):
         runner = getattr(self, 'gateway', None)
@@ -2114,7 +2172,7 @@ class App:
                     disconnect_hint=tr('Отключение: уберите прокси в приложении или остановите ротирующий прокси.',
                                        'To disconnect: remove the proxy in your app, or stop the rotating proxy.'))
 
-    def _open_gateway(self, addresses=(), *, interface=None, password=None):
+    def _open_gateway(self, addresses=(), *, interface=None, password=None, free_port=False):
         """Caller holds the lifecycle lock. A normal start is always local."""
         bind = getattr(self, 'gateway_bind', None)
         if not bind or getattr(self, '_gateway_closing', False):
@@ -2125,24 +2183,34 @@ class App:
                 raise ValueError(tr('Адрес сети изменился.', 'The network address has changed.'))
             password = password or gateway.new_gateway_token()
         try:
-            runner = gateway.Background(self.data, bind['host'], bind['port'],
+            runner = gateway.Background(self.data, bind['host'], 0 if free_port else bind['port'],
                                         token=password or self.gateway_token,
                                         binding=self.gateway_binding(), lan=bool(addresses), interface=interface)
-        except (OSError, ValueError, RuntimeError):
+        except (OSError, ValueError, RuntimeError) as exc:
+            port = bind['port']
+            occupied = not free_port and gateway_recovery.port_busy(exc)
+            self._gateway_notice('occupied' if occupied else 'failed', port)
+            if occupied:
+                raise ValueError(tr(f'Порт {port} занят. Шлюз не запущен.',
+                                    f'Port {port} is in use. The gateway did not start.')) from None
             raise ValueError(tr('Не удалось запустить шлюз. Проверьте порт и адрес.',
                                 'Could not start the gateway. Check the port and address.')) from None
+        self._gateway_recovery = None
+        self._gateway_restarted = -math.inf
         self.gateway = runner
         bind['port'] = runner.port
         if addresses:
             self._local_gateway_token, self.gateway_token = self.gateway_token, password
             self._gateway_network_reset = False
-            self._gateway_watch = threading.Event()
-            try:
-                threading.Thread(target=self._watch_gateway_lan, args=(self._gateway_watch, addresses),
-                                 daemon=True, name='gateway-network').start()
-            except RuntimeError:
-                self.stop_gateway()
-                raise ValueError('Не удалось запустить наблюдение за сетью.') from None
+        self._gateway_watch = threading.Event()
+        try:
+            threading.Thread(target=self._watch_gateway, args=(runner, self._gateway_watch, addresses),
+                             daemon=True, name='gateway-health').start()
+        except RuntimeError:
+            self.stop_gateway()
+            self._gateway_notice('failed', bind['port'])
+            raise ValueError('Не удалось запустить наблюдение за сетью.') from None
+        self.live_state.wake()
 
     def start_gateway(self):
         with self.mutex:
@@ -2158,16 +2226,17 @@ class App:
                 raise ValueError('Ротирующий прокси не запущен.')
             self._gateway_preview = None
             try:
-                runner.close()
+                gateway_recovery.close_runner(runner)
             except Exception:
                 raise ValueError('Не удалось остановить ротирующий прокси.') from None
-            if getattr(runner, '_closed', True) is False:
-                raise ValueError('Не удалось остановить ротирующий прокси.')
             if getattr(self, '_gateway_watch', None) is not None:
                 self._gateway_watch.set()
                 self._gateway_watch = None
-                self.gateway_token = self._local_gateway_token
+                if runner.lan:
+                    self.gateway_token = self._local_gateway_token
             self.gateway = None
+            self._gateway_recovery = None
+            self.live_state.wake()
         return dict(stopped=True, address=None)
 
     def prune_sources(self, payload):
@@ -2399,9 +2468,13 @@ class App:
                     command.extend(['--country-basis', export_basis])
                 if export_unknown != 'exclude':
                     command.extend(['--country-unknown', export_unknown])
+            eco_limits = {}
+            if getattr(self, 'eco_enabled', False) is True and action in ('run', 'scan', 'recheck', 'recheck_passing'):
+                from . import eco
+                eco_limits = eco.limits(settings)
             for key in ('attempts', 'timeout', 'connect_timeout', 'workers', 'rate', 'max_bytes', 'source_timeout',
                         'min_success', 'top', 'sort', 'min_anonymity', 'protocol', 'max_latency', 'want', 'watch', 'prefilter'):
-                command.extend(['--'+key.replace('_', '-'), str(settings[key])])
+                command.extend(['--'+key.replace('_', '-'), str(eco_limits.get(key, settings[key]))])
             command.append('--fail-fast' if settings['fail_fast'] else '--no-fail-fast')
             if settings['detect_protocols']:
                 command.append('--detect-protocols')
@@ -2430,6 +2503,8 @@ class App:
                             anonymity=bool(settings['anonymity']['judge_url']), min_anonymity=settings['min_anonymity'],
                             collection=scope_collection or schema.PUBLIC_COLLECTION_ID,
                             selection_requested=len(selection) if selection is not None else 0)
+            if eco_limits:
+                self.job['eco'] = eco_limits
             if self.log_handle:
                 self.log_handle.close()
             self.log_handle = (self.data/'gui-run.log').open('wb')
@@ -2549,6 +2624,7 @@ class App:
                                                                 pointer='diagnostic.json'), {}),
                          api=getattr(self, 'api_url', None),
                          gateway=self.gateway_state(published=export),
+                         gateway_recovery=getattr(self, '_gateway_recovery', None),
                          downloads=self.export_downloads(export),
                          tags=self.tags_in_use(),
                          views=self.saved_views(),
@@ -7497,6 +7573,8 @@ class App:
             self.version_notice.close()
         if getattr(self, 'personal', None) is not None:
             self.personal.close()
+        if getattr(self, 'group_ports', None) is not None:
+            self.group_ports.close()
         self.stop()
         if self._job_runner is not None:
             self._job_runner.stop()
@@ -7542,7 +7620,8 @@ UI_ASSETS = {
     **{f'/{name}.js': (ROOT / 'ui' / f'{name}.js', 'text/javascript')
        for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
-                    'gateway-traffic', 'gateway-lan', 'client-examples', 'issue-report', 'version-notice', 'glossary')},
+                    'gateway-traffic', 'gateway-lan', 'client-examples', 'issue-report', 'version-notice', 'glossary',
+                    'group-ports', 'provider-comparison', 'eco')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
@@ -7686,6 +7765,19 @@ class Handler(BaseHTTPRequestHandler):
             return True
         self.respond(403, dict(error='Обновите страницу приложения.', code='session_required'))
         return False
+
+    def do_HEAD(self):
+        """Public launch identity for a second local instance. Grants no access."""
+        if not self.allowed(auth=False):
+            return
+        instance = getattr(self.server, 'gui_instance', None)
+        if self.path == '/' and instance:
+            self.send_response(200)
+            self.send_header('X-Workbench-Instance', instance)
+        else:
+            self.send_response(404)
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
 
     def do_GET(self):
         path = urlsplit(self.path)
@@ -7832,6 +7924,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.gateway_options())
             if path.path == '/api/gateway/traffic':
                 return self.respond(200, self.app.gateway_traffic())
+            if path.path == '/api/group-ports':
+                return self.respond(200, self.app.groups().status())
             if path.path == '/api/version-notice':
                 return self.respond(200, self.app.version_notice.status())
             if path.path == '/api/diagnostics':
@@ -7990,6 +8084,8 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length), object_pairs_hook=unique_object)
         except (ValueError, RecursionError, OverflowError):
             self.close_connection = True
+            if path == '/api/source-proposal':
+                return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             if path == '/api/check-plan':
                 return self.respond(400, _invalid_plan())
             if path == '/api/results/target-issues':
@@ -7999,9 +8095,33 @@ class Handler(BaseHTTPRequestHandler):
             if path in _SELECTION_ROUTES:
                 return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
-        if path in ('/api/issue-report', '/api/version-notice'):
+        if path in ('/api/issue-report', '/api/source-proposal', '/api/version-notice', '/api/eco', '/api/group-ports'):
             if self.path != path or type(payload) is not dict:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
+            if path == '/api/source-proposal':
+                from . import issue_report
+                try:
+                    result = issue_report.source_proposal(self.app, payload)
+                except ValueError:
+                    return self.respond(400, dict(error='Invalid public source.', code='invalid_source'))
+                except Exception:
+                    # The transport exception can carry a private URL or a path.
+                    return self.respond(503, dict(error='Preview unavailable.', code='unavailable'))
+                return self.respond(200, result)
+            if path == '/api/group-ports':
+                from . import group_ports
+                try:
+                    result = self.app.groups().action(payload)
+                except group_ports.GroupPortError as exc:
+                    return self.respond(400, dict(error='Group port request failed.', code=exc.code))
+                return self.respond(200, result)
+            if path == '/api/eco':
+                from . import eco
+                try:
+                    result = eco.action(self.app, payload)
+                except ValueError:
+                    return self.respond(400, dict(error='Invalid power settings.', code='invalid_request'))
+                return self.respond(200, result)
             if path == '/api/issue-report':
                 from . import issue_report
                 if payload:
@@ -8016,7 +8136,14 @@ class Handler(BaseHTTPRequestHandler):
             if self.path != path:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             try:
-                result = self.app.personal.handle(path.removeprefix('/api/personal/'), payload)
+                if path == '/api/personal/networks':
+                    from . import network_overlap
+                    if payload:
+                        raise personal.PersonalError('invalid_request')
+                    items = self.app.personal.handle('list', {})['items']
+                    result = network_overlap.report(items, self.app.asn())
+                else:
+                    result = self.app.personal.handle(path.removeprefix('/api/personal/'), payload)
             except personal.PersonalError as exc:
                 return self.respond(409 if exc.code in ('busy', 'preview_expired') else 400,
                                     dict(error='Cannot complete this operation.', code=exc.code))
@@ -8075,7 +8202,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, dict(session=self._browser_pass(secrets.token_hex(16))))
         try:
             path = urlsplit(self.path).path
-            if (path.startswith('/api/personal/') or path in ('/api/issue-report', '/api/version-notice',
+            if (path.startswith('/api/personal/') or path in ('/api/issue-report', '/api/source-proposal',
+                    '/api/version-notice', '/api/eco', '/api/group-ports',
                     '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
                     or path in _SELECTION_ROUTES):
                 return self._strict_post(path)
@@ -8219,6 +8347,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, self.app.preview_gateway_lan())
             if path == '/api/gateway/lan':
                 return self.respond(200, self.app.toggle_gateway_lan(payload))
+            if path == '/api/gateway/recover':
+                return self.respond(200, self.app.recover_gateway(payload))
             if path == '/api/gateway/start':
                 return self.respond(200, self.app.start_gateway())
             if path == '/api/gateway/stop':
@@ -8315,9 +8445,18 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def make_server(data, port=0, *, execute_jobs=False):
-    server = LocalHTTPServer(('127.0.0.1', port), Handler)
+    server = LocalHTTPServer(('127.0.0.1', port), Handler, bind_and_activate=False)
     server.daemon_threads = True
     try:
+        if port and sys.platform == 'win32':
+            # Windows SO_REUSEADDR can share an occupied port with a different
+            # application. Ask for a single owner before binding the fixed port.
+            import socket
+            server.allow_reuse_address = False
+            if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+                server.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        server.server_bind()
+        server.server_activate()
         server.app = App(data, execute_jobs=execute_jobs)
         server.app.version_notice.start()
         with suppress(personal.PersonalError, sqlite3.Error, OSError):
@@ -8328,12 +8467,59 @@ def make_server(data, port=0, *, execute_jobs=False):
     return server
 
 
+def _start_gui(args):
+    from . import desktop
+    port = args.port
+    while True:
+        try:
+            return make_server(args.data, port, execute_jobs=True)
+        except OSError as exc:
+            # An old gui-address.json alone does not establish that a failed
+            # bind belongs to this user or even to this application.
+            if (args.data / 'gui-instance.lock').exists() and desktop.interface_holder(args):
+                url = desktop.published_url(args)
+                if not url:
+                    raise SystemExit(desktop.unverified_gui()) from None
+                print(tr(f'Приложение уже запущено: {url}',
+                         f'The application is already running: {url}'), flush=True)
+                if not args.no_browser:
+                    webbrowser.open(url)
+                return None
+            reserved = getattr(exc, 'winerror', None) == 10013
+            if not reserved and not gateway_recovery.port_busy(exc):
+                raise SystemExit(tr(f'Не удалось запустить интерфейс на 127.0.0.1, порт {port}. '
+                                    'Проверьте права на папку данных и разрешение на открытие порта.',
+                                    f'Could not start the interface on 127.0.0.1, port {port}. '
+                                    'Check access to the data folder and permission to bind the port.')) from None
+            if not port:
+                raise SystemExit(tr('Система не смогла выделить свободный порт интерфейса на 127.0.0.1.',
+                                    'The system could not allocate a free interface port on 127.0.0.1.')) from None
+            reason = (tr(f'Система запретила открытие порта интерфейса {port} на 127.0.0.1.',
+                         f'The system denied access to interface port {port} on 127.0.0.1.')
+                      if reserved else tr(f'Порт интерфейса {port} на 127.0.0.1 занят.',
+                                          f'Interface port {port} on 127.0.0.1 is in use.'))
+            message = reason + tr(
+                f' Освободите порт и повторите запуск с --port {port} или укажите --port 0, '
+                'чтобы система выбрала свободный порт.',
+                f' Free the port and retry with --port {port} or use --port 0 to let the system choose '
+                'an available port.')
+            choice = None if args.no_browser else desktop.choose_gui_port(message)
+            if choice == 'cancel':
+                return None
+            if choice == 'free':
+                port = 0
+            elif choice != 'retry':
+                raise SystemExit(message) from None
+
+
 def main(argv=None):
     utf8_output()
     parser = argparse.ArgumentParser(description=tr(f'Локальный интерфейс {PRODUCT_NAME}', f'{PRODUCT_NAME} local interface'))
     parser.add_argument('--version', action='version', version=f'{PRODUCT_NAME} {PRODUCT_VERSION}')
     parser.add_argument('--data', type=Path, default=paths.default_data())
-    parser.add_argument('--port', type=int, default=0)
+    parser.add_argument('--port', type=int, default=0,
+                        help=tr('порт интерфейса на 127.0.0.1. По умолчанию 0 — выбрать свободный порт',
+                                'interface port on 127.0.0.1. Default 0 selects an available port'))
     parser.add_argument('--no-browser', action='store_true')
     parser.add_argument('--api-port', type=int, default=api.DEFAULT_PORT,
                         help=tr('порт локального API для своих программ (только этот компьютер)', 'port of the local API for your programs (this computer only)'))
@@ -8354,25 +8540,24 @@ def main(argv=None):
                                 'rotating proxy password; its own per run, never the interface password'))
     parser.add_argument('--no-gateway', action='store_true', help=tr('не запускать ротирующий прокси', 'do not start the rotating proxy'))
     args = parser.parse_args(argv)
+    if not 0 <= args.port <= 65535:
+        parser.error(tr('--port должен быть от 0 до 65535', '--port must be between 0 and 65535'))
     os.umask(0o077)
+    server = _start_gui(args)
+    if server is None:
+        return
+    # This public identifier is independent of the GUI token and changes
+    # every time the application obtains the folder lock and starts listening.
+    server.gui_instance = secrets.token_hex(16)
     try:
-        server = make_server(args.data, args.port, execute_jobs=True)
+        core.atomic(args.data/'gui-address.json', json.dumps(dict(port=server.server_port, instance=server.gui_instance)))
     except OSError:
-        old = read_json(args.data/'gui-address.json', {})
-        if old.get('port') and type(old['port']) is int and 1 <= old['port'] <= 65535:
-            url = f"http://127.0.0.1:{old['port']}/"
-            try:
-                import httpx
-                response = httpx.get(url, timeout=2, trust_env=False)
-                if response.status_code == 200 and PRODUCT_NAME in response.text:
-                    print(tr(f'Приложение уже запущено: {url}', f'The application is already running: {url}'), flush=True)
-                    if not args.no_browser:
-                        webbrowser.open(url)
-                    return
-            except httpx.HTTPError:
-                pass
-        raise SystemExit('Не удалось открыть интерфейс: папка data или порт уже используются.')
-    core.atomic(args.data/'gui-address.json', json.dumps(dict(port=server.server_port)))
+        try:
+            server.app.close()
+        finally:
+            server.server_close()
+        raise SystemExit(tr('Не удалось сохранить адрес интерфейса. Проверьте права на папку данных.',
+                            'Could not save the interface address. Check access to the data folder.')) from None
     url = f'http://127.0.0.1:{server.server_port}/'
     print(tr(f'{PRODUCT_NAME} {PRODUCT_VERSION}: {url}\nНе закрывайте это окно, пока работает приложение. Ctrl+C — закрыть.', f'{PRODUCT_NAME} {PRODUCT_VERSION}: {url}\nKeep this window open while you use the application. Ctrl+C closes it.'), flush=True)
     api_server = None

@@ -16,6 +16,7 @@
     geo_unavailable: 'personal.localCountryDatabaseUnavailableExitCountry',
   };
   const reasons = {
+    ambiguous_columns: 'personal.ambiguousColumns', invalid_table: 'personal.invalidTable',
     invalid_address: 'personal.invalidAddress',
     invalid_credentials: 'personal.invalidLoginOrPasswordFormat',
     unsupported_scheme: 'personal.unsupportedProtocol',
@@ -23,6 +24,9 @@
     too_long: 'personal.lineTooLong',
   };
   const errors = {
+    interval_active: 'personal.waitForCheck',
+    budget_exhausted: 'personal.budgetExceeded',
+    profile_limit: 'personal.profileLimit',
     preview_expired: 'personal.previewExpiredPasteTheListOr',
     invalid_size: 'personal.chooseAFileUpTo2',
     too_many_rows: 'personal.importUpTo1000Lines',
@@ -130,6 +134,9 @@
         }
         status.textContent = '';
         done(data);
+        if (data?.added !== undefined || data?.changed || data?.failed || data?.started) {
+          document.dispatchEvent?.(new Event('pwb:personal-change'));
+        }
       } catch (error) {
         if (active()) status.textContent = Object.hasOwn(errors, error?.code) ? uiLabel(errors[error.code]) : uiLabel('personal.actionFailedCheckTheInputAnd');
       } finally {
@@ -180,7 +187,8 @@
 
   function add(area, status, run, active) {
     const file = input('file'), preview = node('div'), paste = node('textarea', 'mono-textarea');
-    file.accept = '.txt,.list,text/plain';
+    file.accept = '.txt,.list,.csv,.tsv,text/plain,text/csv,text/tab-separated-values';
+    let order;
     paste.rows = 2;
     paste.autocomplete = 'off';
     paste.spellcheck = false;
@@ -189,16 +197,18 @@
     paste.addEventListener('input', () => { paste.value = ''; });
     paste.placeholder = uiLabel('personal.pasteHereTheOriginalLinesStay');
     const details = metadata();
-    area.append(hint(warning()), label(uiLabel('personal.pasteAList'), paste),
+    area.append(hint(warning()), hint(uiLabel('personal.mixedImportHint')), label(uiLabel('personal.pasteAList'), paste),
       label(uiLabel('personal.orChooseATextFile'), file), preview);
     function inspect(read) {
       if (area.inert) return;
+      const selectedOrder = order?.value;
+      order = null;
       preview.replaceChildren();
       discard(ticket);
       ticket = null;
       run(async () => {
         const text = await read();
-        if (active() && text.trim()) return post('preview', {text});
+        if (active() && text.trim()) return post('preview', selectedOrder ? {text, order:selectedOrder} : {text});
         throw new Error();
       }, showPreview);
     }
@@ -212,6 +222,7 @@
       file.value = '';
       if (!chosen) return;
       if (chosen.size > 2 * 1024 * 1024) {
+        order = null;
         preview.replaceChildren();
         discard(ticket);
         ticket = null;
@@ -229,8 +240,19 @@
           const message = Object.hasOwn(reasons, code) ? uiLabel(reasons[code]) : uiLabel('personal.invalidLine');
           problems.append(node('li', '', (uiLabel('personal.line') + ' ') + Number(line) + ' — ' + message));
         }
-        preview.append(node('details', 'advanced-accordion',
-          node('summary', '', uiLabel('personal.reviewLines') + ' (' + plan.issues.length + ')'), problems));
+        const issues = node('details', 'advanced-accordion',
+          node('summary', '', node('span', 'badge warn', uiLabel('personal.reviewLines') + ' (' + plan.issues.length + ')')), problems);
+        issues.open = true;
+        preview.append(issues);
+      }
+      if (plan.ambiguous) {
+        order = node('select');
+        order.append(new Option(uiLabel('personal.autoDetect'), ''));
+        for (const columns of ['host,port,user,password', 'host,port,password,user',
+          'user,password,host,port', 'password,user,host,port', 'host,user,password', 'host,password,user']) {
+          order.append(new Option(columns.replace('host,', columns.includes('port') ? 'host,' : 'host:port,'), columns));
+        }
+        preview.append(hint(uiLabel('personal.ambiguousColumns')), label(uiLabel('personal.columnOrder'), order));
       }
       if (!plan.valid || !plan.ticket) return;
       const storage = node('select');
@@ -260,8 +282,91 @@
     paste.focus();
   }
 
+  function scoreCell(h) {
+    const score = node('details');
+    const stamp = at => at ? new Date(at * 1000).toLocaleString(lang) : '—';
+    const ratio = (ok, total) => total ? ok + ' / ' + total : '—';
+    score.append(node('summary', '', Number.isFinite(h?.score) ? h.score + ' / 100' : '—'));
+    if (!h) return score;
+    score.append(hint(uiLabel('personal.recentScore', {passed:h.recent_passed, count:h.recent_checks})),
+      hint(uiLabel('personal.dayScore') + ' · ' + ratio(h.passed_24h, h.checks_24h)),
+      hint(uiLabel('personal.weekScore') + ' · ' + ratio(h.passed_7d, h.checks_7d)),
+      hint(uiLabel('comparison.latency') + ' · ' + (Number.isFinite(h.avg_latency_ms) ? Math.round(h.avg_latency_ms) : '—')),
+      hint(uiLabel('personal.firstSeen') + ' · ' + stamp(h.first_seen)),
+      hint(uiLabel('personal.lastOk') + ' · ' + stamp(h.last_ok)));
+    if (h.truncated) score.append(hint(uiLabel('comparison.partial')));
+    for (const site of h.sites || []) {
+      if (site.last_ok) score.append(hint(site.origin + ' · ' + site.profile_id.slice(0,8) + ' · ' +
+        uiLabel('personal.lastOk') + ' ' + stamp(site.last_ok)));
+    }
+    return score;
+  }
+
   function list(area, status, run) {
     const selected = new Set(), target = input('url'), echo = input('checkbox');
+    const expected = input('number'), contains = input('text'), interval = input('number');
+    const hardLimit = input('checkbox'), name = input('text');
+    name.maxLength = 80;
+    name.required = true;
+    hardLimit.checked = true;
+    expected.min = 200;
+    expected.max = 399;
+    contains.maxLength = 256;
+    interval.min = 0;
+    interval.max = 10080;
+    let onlyStable = false, profile = '';
+    function checkSpec() {
+      if (!target.reportValidity() || !expected.reportValidity() || !interval.reportValidity()) return null;
+      const request = {target:target.value};
+      if (echo.checked) request.exit_lookup = true;
+      if (expected.value) request.expected_status = Number(expected.value);
+      if (contains.value.trim()) request.contains = contains.value.trim();
+      if (interval.value) request.interval_min = Number(interval.value);
+      return request;
+    }
+
+    function profileControls(data) {
+      const box = node('details', 'advanced-accordion', node('summary', '', uiLabel('personal.overview')));
+      const storage = node('select');
+      storage.append(new Option(sessionTitle(), 'session'));
+      storage.value = 'session';
+      if (data.file_unlocked) storage.append(new Option(fileTitle(), 'file'));
+      const save = button(uiLabel('personal.profileSave'), () => {
+        if (!name.reportValidity()) return;
+        const fields = checkSpec();
+        if (!fields) return;
+        run(() => post('profile-save', {...fields, name:name.value, storage:storage.value}), result => {
+          render(result);
+          status.textContent = uiLabel('personal.profileSave') + ' ✓';
+        });
+      });
+      box.append(node('div', 'field-grid', label(uiLabel('personal.targetStatus'), expected),
+        label(uiLabel('personal.targetRule'), contains), label(uiLabel('personal.targetMinInterval'), interval)),
+        hint(uiLabel('personal.profileHelp')),
+        node('div', 'field-grid', label(uiLabel('personal.profileName'), name),
+          label(uiLabel('personal.passwordStorage'), storage)), save);
+      for (const entry of data.profiles || []) {
+        const load = button(uiLabel('personal.profileUse'), () => {
+          const spec = entry.spec;
+          name.value = entry.name;
+          storage.value = entry.storage;
+          target.value = spec.target;
+          echo.checked = !!spec.exit_lookup;
+          interval.value = spec.interval_min || '';
+          expected.value = spec.expected_status || '';
+          contains.value = spec.contains || '';
+          target.focus();
+        });
+        const remove = button(uiLabel('personal.delete'), () => {
+          if (!confirm(uiLabel('personal.profileDelete'))) return;
+          run(() => post('profile-delete', {id:entry.id, storage:entry.storage, confirm:true}), render);
+        });
+        box.append(node('div', 'button-row', node('b', '', entry.name), node('code', '', entry.id.slice(0,8)),
+          node('span', 'hint', entry.storage === 'file' ? fileTitle() : sessionTitle()), load, remove));
+      }
+      box.inert = !!data.running;
+      return box;
+    }
     target.required = true;
     target.placeholder = 'https://example.org/';
     const refresh = () => run(() => post('list', {}), render);
@@ -270,7 +375,14 @@
       run(() => post('stop', {}), () => { timer = setTimeout(refresh, 500); });
     });
     function render(data) {
-      const {items, summary, running, progress} = data;
+      const {summary, running, progress} = data;
+      const tasks = new Map();
+      for (const item of data.items) {
+        for (const site of item.history?.sites || []) tasks.set(site.profile_id, site.origin);
+      }
+      if (!tasks.has(profile)) profile = '';
+      const items = data.items.filter(item => (!onlyStable || item.history?.stable) &&
+        (!profile || item.history?.sites?.some(s => s.profile_id === profile && s.status === 'passed')));
       const ids = items.map(item => item.id);
       const activeId = data.listener?.id;
       const checkable = items.filter(item => item.id !== activeId && !['expired', 'delete_pending'].includes(item.status)).map(item => item.id);
@@ -279,16 +391,38 @@
         counter(uiLabel('personal.total'), summary.total), counter(uiLabel('personal.working2'), summary.passed),
         counter(uiLabel('personal.errors'), summary.errors),
         counter(uiLabel('personal.expiringIn3Days'), summary.expiring)));
+      const filters = node('div', 'button-row');
+      const stable = button(uiLabel('personal.stableOnly'), () => {
+        onlyStable = !onlyStable;
+        selected.clear();
+        render(data);
+      }, onlyStable ? 'primary' : 'light');
+      stable.setAttribute('aria-pressed', String(onlyStable));
+      stable.title = uiLabel('personal.stableHint');
+      stable.disabled = Boolean(running);
+      filters.append(stable);
+      if (tasks.size) {
+        const bySite = node('select');
+        bySite.append(new Option(uiLabel('personal.allSites'), ''));
+        for (const [id, origin] of tasks) bySite.append(new Option(origin + ' · ' + id.slice(0,8), id));
+        bySite.value = profile;
+        bySite.disabled = Boolean(running);
+        bySite.addEventListener('change', () => { profile = bySite.value; selected.clear(); render(data); });
+        filters.append(label(uiLabel('personal.specificSite'), bySite));
+      }
+      area.append(filters);
       if (running) {
         status.textContent = uiLabel('personal.checkingProxies');
         timer = setTimeout(refresh, 1500);
       }
       if (progress?.total) {
         area.append(counter(uiLabel('personal.lastCheck'), progress.checked + ' / ' + progress.total));
+        if (progress.skipped) area.append(counter(uiLabel('personal.skipCount'), progress.skipped));
         if (Object.hasOwn(statuses, progress.error)) area.append(hint(uiLabel(statuses[progress.error])));
       }
       if (data.listener && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(data.listener.url)) {
         const url = data.listener.url;
+        if (data.listener.budget?.exhausted) area.append(hint(uiLabel('personal.budgetExceeded')));
         const copy = (title, text) => button(title, async () => {
           try {
             await navigator.clipboard.writeText(text);
@@ -311,13 +445,13 @@
         status.textContent = (uiLabel('personal.passwordsChanged') + ' ') + data.changed.length;
       }
       if (!items.length) {
-        area.append(hint(uiLabel('personal.yourListIsEmpty')));
+        area.append(hint(uiLabel(data.items.length ? 'personal.freshOnly' : 'personal.yourListIsEmpty')));
         return;
       }
       const all = input('checkbox'), rows = node('tbody'), boxes = [];
       const head = node('tr', '', node('th', '', label(uiLabel('personal.all'), all)));
       for (const title of [uiLabel('personal.address'), providerTitle(), uiLabel('personal.exitCountry'), uiLabel('personal.status'),
-        uiLabel('personal.latency'), uiLabel('personal.checked'), expiryTitle(),
+        uiLabel('personal.stability'), uiLabel('personal.latency'), uiLabel('personal.checked'), expiryTitle(),
         uiLabel('personal.gatewayUsageLimitMb'), noteTitle()]) {
         head.append(node('th', '', title));
       }
@@ -346,8 +480,10 @@
         const usage = node('td', '', ((item.traffic_bytes || 0) / 1000000).toLocaleString(lang,
           {maximumFractionDigits:3}) + ' / ' + String(item.limit_mb || '—'));
         if (item.over_limit) usage.append(node('span', 'badge warn', uiLabel('personal.limitReached')));
+        if (item.history?.quarantined) address.append(node('div', 'badge warn', uiLabel('personal.quarantined')));
         row.append(address, node('td', '', item.provider || '—'), node('td', '', item.country || '—'),
-          node('td', '', node('span', 'badge ' + badge, uiLabel(statuses[state]))), node('td', '', delay),
+          node('td', '', node('span', 'badge ' + badge, uiLabel(statuses[state]))),
+          node('td', '', scoreCell(item.history)), node('td', '', delay),
           node('td', '', date), expiry, usage, node('td', '', item.note || '—'));
         rows.append(row);
       });
@@ -358,8 +494,8 @@
         sync();
       });
       const edit = node('div'), count = node('p', 'hint');
-      const check = chosen => {
-        if (!target.reportValidity()) return;
+      const check = (chosen, manual = false) => {
+        if (!target.reportValidity() || !expected.reportValidity() || !interval.reportValidity()) return;
         const url = new URL(target.value);
         if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash) {
           status.textContent = uiLabel(errors.invalid_target);
@@ -370,7 +506,11 @@
           status.textContent = uiLabel('personal.exitLookupRequiresAnHttpsEcho');
           return;
         }
-        run(() => post('check', {ids:chosen, target:target.value, ...(echo.checked ? {exit_lookup:true} : {})}), result => {
+        const request = {ids:chosen, ...checkSpec()};
+        if (manual && items.some(item => selected.has(item.id) && item.history?.quarantined)) {
+          request.retry_quarantined = true;
+        }
+        run(() => post('check', request), result => {
           if (!result.started) throw new Error();
           status.textContent = uiLabel('personal.checkingProxies');
           timer = setTimeout(refresh, 500);
@@ -379,12 +519,13 @@
       };
       const checkAll = button(uiLabel('personal.checkAllNow'), () => check(checkable));
       const checkChosen = button(uiLabel('personal.checkSelected'),
-        () => check(checkable.filter(id => selected.has(id))), 'primary');
+        () => check(checkable.filter(id => selected.has(id)), true), 'primary');
       checkAll.disabled = !checkable.length;
       const save = (action, fields) => run(() => post(action, {ids:[...selected], ...fields}), render);
       const connect = button(uiLabel('personal.startPrivateGateway'), () => {
         if (confirm(uiLabel('personal.allowEveryAppOnThisComputer'))) {
-          save('connect', {confirm:true});
+          const item = items.find(row => selected.has(row.id));
+          save('connect', {confirm:true, ...(item?.limit_mb ? {hard_limit:hardLimit.checked} : {})});
         }
       });
       const change = button(uiLabel('personal.editDetails'), () => {
@@ -414,21 +555,98 @@
       }, 'danger');
       const download = button(uiLabel('personal.export'), () => {
         const format = node('select'), include = input('checkbox');
-        for (const [title, value] of [['TXT', 'txt'], ['Clash', 'clash'], ['sing-box', 'sing-box']]) {
-          format.append(new Option(title, value));
+        const title = uiLabel('personal.exportTemplate');
+        for (const [name, value] of [['TXT', 'txt'], ['Clash', 'clash'], ['sing-box', 'sing-box'], [title, 'template']]) {
+          format.append(new Option(name, value));
         }
+        function saveText(content, filename) {
+          const link = node('a');
+          link.href = URL.createObjectURL(new Blob([content], {type:'application/octet-stream'}));
+          link.download = filename;
+          try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
+        }
+
+        // Match export_templates.py. Neither preview nor template file handling uses a selected record.
+        const sample = {'{scheme}':'https', '{host}':'proxy.example', '{port}':'8443',
+          '{username}':'demo', '{password}':'demo@123', '{country}':'DE', '{note}':'test note'};
+        function example(source) {
+          if (source.length > 128) return '';
+          const parts = source.split(/([ :/@,;|]+)/);
+          const fields = parts.filter((_, i) => i % 2 === 0);
+          if (!fields.every(key => Object.hasOwn(sample, key)) || new Set(fields).size !== fields.length) return '';
+          return parts.map((part, i) => i % 2 ? part : encodeURIComponent(sample[part])).join('');
+        }
+        const pattern = input('text'), file = input('file'), preview = node('code');
+        pattern.value = '{scheme}://{host}:{port}';
+        pattern.spellcheck = false;
+        file.accept = '.txt';
+        preview.setAttribute('aria-live', 'polite');
+        const fields = node('div', 'button-row');
+        for (const key of Object.keys(sample)) {
+          fields.append(button(key, () => {
+            const prefix = pattern.value.slice(0, pattern.selectionStart).endsWith('}') ? ':' : '';
+            pattern.setRangeText(prefix + key, pattern.selectionStart, pattern.selectionEnd, 'end');
+            pattern.focus();
+            refresh();
+          }));
+        }
+        const saveTemplate = button(uiLabel('personal.templateSave'), () => {
+          if (example(pattern.value)) saveText(pattern.value, 'proxy-template.txt');
+        });
+        const credentials = hint(uiLabel('personal.templateCredentials'));
+        const builder = node('div', '', label(title, pattern), fields,
+          hint(uiLabel('personal.templateExample')), preview, hint(uiLabel('personal.templateEncoding')),
+          credentials, saveTemplate, label(uiLabel('personal.templateLoad'), file));
+        function refresh() {
+          include.checked = false;
+          builder.hidden = format.value !== 'template';
+          const text = example(pattern.value);
+          preview.textContent = text || uiLabel('personal.templateInvalid');
+          saveTemplate.disabled = !text;
+          credentials.hidden = !text || !/\{(?:username|password)\}/.test(pattern.value);
+          include.disabled = !builder.hidden && credentials.hidden;
+        }
+        format.addEventListener('change', refresh);
+        pattern.addEventListener('input', refresh);
+        pattern.addEventListener('paste', event => {
+          // A single-line input would silently strip line breaks before validation.
+          if (/[\r\n]/.test(event.clipboardData?.getData('text/plain') || '')) {
+            event.preventDefault();
+            pattern.value = '';
+            refresh();
+          }
+        });
+        file.addEventListener('change', () => {
+          const chosen = file.files[0];
+          file.value = '';
+          if (!chosen) return;
+          pattern.value = '';
+          refresh();
+          if (chosen.size > 128) return;
+          run(() => chosen.text(), source => {
+            if (example(source)) pattern.value = source;
+            refresh();
+          });
+        });
+        refresh();
+
         const warn = uiLabel('personal.anyoneWithThisFileCanRead');
-        edit.replaceChildren(label(uiLabel('personal.fileFormat'), format),
+        edit.replaceChildren(label(uiLabel('personal.fileFormat'), format), builder,
           label(uiLabel('personal.includePasswords'), include), hint(warn),
           button(uiLabel('personal.downloadFile'), () => {
-            const secrets = include.checked;
+            const secrets = include.checked && !include.disabled;
             include.checked = false;
+            const body = {ids:[...selected], format:format.value, include_credentials:secrets, confirm:secrets};
+            if (onlyStable) body.stable_only = true;
+            if (profile) body.profile_id = profile;
+            if (format.value === 'template') {
+              if (!example(pattern.value)) { refresh(); return; }
+              if (!credentials.hidden && !secrets) { include.focus(); return; }
+              body.template = pattern.value;
+            }
             if (secrets && !confirm(warn + (' ' + uiLabel('personal.downloadAnyway')))) return;
-            run(() => post('export', {ids:[...selected], format:format.value, include_credentials:secrets, confirm:secrets}), result => {
-              const link = node('a');
-              link.href = URL.createObjectURL(new Blob([result.content], {type:'application/octet-stream'}));
-              link.download = result.filename;
-              try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
+            run(() => post('export', body), result => {
+              saveText(result.content, result.filename);
               status.textContent = (uiLabel('personal.skipped2') + ' ') + result.skipped;
             });
           }, 'primary'));
@@ -442,12 +660,13 @@
         checkChosen.disabled = !checkable.some(id => selected.has(id));
         rotate.disabled ||= items.some(item => selected.has(item.id) && (!item.auth || item.managed || item.status === 'delete_pending'));
         const one = selected.size === 1 && items.find(item => selected.has(item.id));
-        connect.disabled = !!activeId || !one || !one.auth || one.status !== 'passed';
+        connect.disabled = !!activeId || !one || !one.auth || one.status !== 'passed' || !!one.history?.quarantined;
         if (activeId && selected.has(activeId)) change.disabled = remove.disabled = rotate.disabled = true;
       }
       function renderBusy() {
         edit.replaceChildren(stop);
-        for (const control of [all, ...boxes, target, echo, checkAll, checkChosen, change, rotate, download, remove, connect]) control.disabled = true;
+        for (const control of [all, ...boxes, target, echo, expected, contains, interval, hardLimit, checkAll,
+          checkChosen, change, rotate, download, remove, connect]) control.disabled = true;
       }
       if (ids.length !== checkable.length) area.append(hint(uiLabel('personal.checksSkipTheActiveGatewayExpired')));
       if (!data.listener) area.append(hint(uiLabel('personal.forChromePlaywrightOrPacSelect')), connect);
@@ -455,7 +674,8 @@
         node('div', 'button-row', checkAll, checkChosen), count, node('div', 'imp-counters', change, rotate, download, remove),
         edit, node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)),
         label(uiLabel('personal.useThisHttpsTargetAsAn'), echo),
-        hint(uiLabel('personal.acceptsASinglePublicAddressOr')));
+        hint(uiLabel('personal.echoHelp')), profileControls(data),
+        label(uiLabel('personal.strictLimit'), hardLimit), hint(uiLabel('personal.capHint')));
       sync();
       if (running) renderBusy();
     }

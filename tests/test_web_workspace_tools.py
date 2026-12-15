@@ -22,6 +22,7 @@ class WorkspaceToolsTests(unittest.TestCase):
         self.assertCountEqual(scripts[1:], ['/source-compare.js', '/quick-start.js', '/personal.js', '/start-guide.js', '/compare.js', '/alerts.js', '/quality-report.js',
                                              '/version-notice.js', '/providers.js', '/issue-report.js',
                                              '/gateway-traffic.js', '/gateway-lan.js', '/client-examples.js', '/glossary.js',
+                                             '/group-ports.js', '/provider-comparison.js', '/eco.js',
                                              '/quality.js', '/quality-changes.js', '/check-plan.js',
                                              '/thresholds.js', '/share-report.js', '/selection.js'])
         self.assertLess(scripts.index('/selection.js'), scripts.index('/compare.js'))

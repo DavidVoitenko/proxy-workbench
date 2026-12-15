@@ -54,6 +54,7 @@ from . import geoip, reputation, secrets as secretstore, socks4, tls
 from .api import Exports, is_loopback, select
 from .auth_backoff import AuthBackoff
 from .gateway_stats import CountedWriter, GatewayStats
+from .traffic_budget import TrafficLimit
 from .i18n import tr
 
 DEFAULT_HOST = '127.0.0.1'
@@ -1300,9 +1301,10 @@ class Gateway:
                  allow_local_without_auth=False, *, handshake_timeout=30, response_timeout=15,
                  max_clients=MAX_CLIENTS, max_session=0, bind=None, token_origin=None,
                  drain_timeout=2.0, ssl_context=None, refresh_interval=2.0,
-                 credentials=None, binding=None, private=False):
+                 credentials=None, binding=None, private=False, traffic_budget=None):
         self.pool = pool
         self._traffic = GatewayStats(private=private)
+        self.traffic_budget = traffic_budget
         self.token = token
         self.auth_backoff = AuthBackoff('Gateway')
         self.token_origin = token_origin or ('explicit' if token else 'none')
@@ -1414,11 +1416,26 @@ class Gateway:
     async def _connect_request(self, host, port, **options):
         """A failed request has no relay to record its final outcome."""
         exchange = self._traffic.begin('forward' if options.get('forward') else 'tunnel')
+        transfer = self.traffic_budget.attach() if self.traffic_budget is not None else None
         try:
+            if transfer and transfer.stopped:
+                raise TrafficLimit
             lease, stream = await self.connect(host, port, **options)
+            if transfer and transfer.stopped:
+                self._discard(lease, stream)
+                raise TrafficLimit
+        except TrafficLimit:
+            exchange.finish('stopped')
+            raise
         except (OSError, UpstreamError, ValueError, asyncio.CancelledError):
+            if transfer and transfer.stopped:
+                exchange.finish('stopped')
+                raise TrafficLimit from None
             exchange.finish('error')
             raise
+        finally:
+            if transfer:
+                transfer.close()
         exchange.select(lease.proxy)
         lease.exchange = exchange
         return lease, stream
@@ -1449,6 +1466,8 @@ class Gateway:
         strict = bool(session and self.pool._sticky(binding, sticky) == 'strict')
 
         def start_next():
+            if self.traffic_budget is not None and self.traffic_budget.exhausted:
+                raise TrafficLimit
             lease = self.pool.reserve(request=request, exclude=tried, session=session,
                                       sticky=sticky, binding=binding, commit_session=strict)
             if lease is None:
@@ -1597,8 +1616,9 @@ class Gateway:
         upstream_reader, upstream_writer = upstream
         proxy = lease.proxy
         exchange = lease.exchange or self._traffic.begin(kind, proxy)
-        upstream_writer = CountedWriter(upstream_writer, exchange, 'bytes_up')
-        downstream = CountedWriter(client_writer, exchange, 'bytes_down')
+        budget = self.traffic_budget.attach() if self.traffic_budget is not None else None
+        upstream_writer = CountedWriter(upstream_writer, exchange, 'bytes_up', budget)
+        downstream = CountedWriter(client_writer, exchange, 'bytes_down', budget)
         outcome = 'error'
         state = {'ended': False, 'scored': False}
         transfers = []
@@ -1627,6 +1647,8 @@ class Gateway:
             state['sent'] = True
 
         try:
+            if budget and budget.stopped:
+                raise TrafficLimit
             if first:
                 guard = ReplayGuard()
                 try:
@@ -1720,9 +1742,12 @@ class Gateway:
                     score('closed_empty')
                 else:
                     outcome = 'empty'
+        except TrafficLimit:
+            outcome = 'stopped'
         except asyncio.CancelledError:
             outcome = 'stopped'
-            raise
+            if not budget or not budget.stopped:
+                raise
         except asyncio.TimeoutError:
             # Only the session cap can raise it here: pipe() swallows its own
             # idle timeouts, and response_head() classifies its own.  A capped
@@ -1734,6 +1759,10 @@ class Gateway:
             outcome = 'error'
             self.pool.stats['closed_idle'] += 1
         finally:
+            if budget:
+                if budget.stopped:
+                    outcome = 'stopped'
+                budget.close()
             for transfer in transfers:
                 transfer.cancel()
             if task is not None:
@@ -1877,6 +1906,9 @@ class Gateway:
             lease, upstream = await self._connect_request(host, port, forward=path is not None,
                                                           request=request, session=session, binding=binding,
                                                           sticky=sticky)
+        except TrafficLimit:
+            return await self._refuse(writer, b'HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n',
+                                      tr('Лимит трафика исчерпан.', 'Traffic limit reached.').encode())
         except UpstreamError as exc:
             body = tr('Нет рабочих прокси: запустите проверку.', 'No working proxies: run a check first.') \
                 if str(exc) == 'NO_PROXIES' else tr('Все выбранные прокси не ответили.',
@@ -1955,6 +1987,9 @@ class Gateway:
             binding = self.pool.binding_for(pool_name)
             lease, upstream = await self._connect_request(host, port, request=request, session=session,
                                                           binding=binding)
+        except TrafficLimit:
+            writer.write(b'\x05\x02\x00\x01' + bytes(6))
+            return await writer.drain()
         except (UpstreamError, ValueError, KeyError):
             writer.write(b'\x05\x01\x00\x01' + bytes(6))
             return await writer.drain()
@@ -2019,7 +2054,10 @@ class Gateway:
 
     def traffic_snapshot(self, *, include_proxies=False):
         """Thread-safe statistics for local controls. Private listeners retain no addresses."""
-        return self._traffic.snapshot(include_proxies=include_proxies)
+        report = self._traffic.snapshot(include_proxies=include_proxies)
+        if self.traffic_budget is not None:
+            report['budget'] = self.traffic_budget.snapshot()
+        return report
 
     def state(self):
         """Visible state of the listener: bind, identity and policy, no secrets."""
@@ -2128,7 +2166,7 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
                 strategy='round-robin', max_per_proxy=0, session_ttl=600, *, bind=None, lan=None,
                 interface=None, sticky='failover', denylist=None, denylist_path=None, denylist_normalizer=None,
                 on_deny='keep', bindings=None, default_binding=None, binding=None,
-                credentials=None,
+                credentials=None, traffic_budget=None, pool_factory=None,
                 handshake_timeout=30, max_clients=MAX_CLIENTS,
                 max_session=0, cache_limit=CACHE_LIMIT, attempts=4, connect_timeout=8,
                 idle_timeout=300, refresh_interval=2.0, response_timeout=15,
@@ -2149,11 +2187,12 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
     origin = 'none'
     token, origin = resolve_token(bind, token)
     default_binding = listener_binding(binding, default_binding)
-    pool = Pool(data, filters, strategy, max_per_proxy=max_per_proxy, session_ttl=session_ttl,
-                sticky=sticky, denylist=denylist, denylist_path=denylist_path,
-                denylist_normalizer=denylist_normalizer, on_deny=on_deny,
-                cache_limit=cache_limit, bindings=bindings, default_binding=default_binding,
-                max_failures=max_failures, cooldown=cooldown)
+    pool = (pool_factory or Pool)(
+        data, filters, strategy, max_per_proxy=max_per_proxy, session_ttl=session_ttl,
+        sticky=sticky, denylist=denylist, denylist_path=denylist_path,
+        denylist_normalizer=denylist_normalizer, on_deny=on_deny,
+        cache_limit=cache_limit, bindings=bindings, default_binding=default_binding,
+        max_failures=max_failures, cooldown=cooldown)
     gateway = Gateway(pool, token, attempts=attempts, connect_timeout=connect_timeout,
                       idle_timeout=idle_timeout,
                       # The no-password exception exists only where the listener
@@ -2163,7 +2202,7 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
                       handshake_timeout=handshake_timeout, max_clients=max_clients,
                       max_session=max_session, bind=bind, token_origin=origin,
                       refresh_interval=refresh_interval, response_timeout=response_timeout,
-                      credentials=credentials)
+                      credentials=credentials, traffic_budget=traffic_budget)
     # The first read happens before the listener opens, off the loop, so the very
     # first client already sees a real generation.
     await pool.arefresh()

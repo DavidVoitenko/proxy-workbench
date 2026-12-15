@@ -2,8 +2,8 @@
   'use strict';
   const root = document.getElementById('issue-report');
   if (!root) return;
-
-
+  const proposal = document.getElementById('source-proposal');
+  let proposing = false;
 
   function element(tag, classes) {
     const node = document.createElement(tag);
@@ -44,9 +44,10 @@
       key => [key, uiLabel('issue.' + key)]));
   function translate() {
     const text = words();
-    opener.textContent = heading.textContent = text.title;
+    opener.textContent = text.title;
+    heading.textContent = proposing ? proposalTitle() : text.title;
     close.textContent = t('common.close');
-    note.textContent = text.note;
+    note.textContent = proposing ? publicOnly() + ' ' + text.note : text.note;
     label.textContent = text.editor;
     copy.textContent = text.copy;
     github.textContent = text.github;
@@ -55,6 +56,9 @@
   let sequence = 0;
   opener.addEventListener('click', async () => {
     if (dialog.open) return;
+    proposing = false;
+    root.append(dialog);
+    translate();
     const request = ++sequence;
     edit.value = '';
     edit.disabled = copy.disabled = github.disabled = true;
@@ -100,6 +104,118 @@
     ++sequence;
     edit.value = status.textContent = '';
   });
+
+  function proposalTitle() {
+    return uiLabel('suggestion.suggestASource');
+  }
+  function publicOnly() {
+    return uiLabel('suggestion.addThePublicListLinkManuallyOmit');
+  }
+  function sourceDraft(result, kind) {
+    const outcome = {
+      available: uiLabel('suggestion.available'),
+      empty: uiLabel('suggestion.emptyList'),
+      partial: uiLabel('suggestion.readInPart'),
+      limit_exceeded: uiLabel('suggestion.previewLimitReached'),
+      rate_limited: uiLabel('suggestion.rateLimited'),
+      timeout: uiLabel('suggestion.timedOut'),
+      invalid_json: uiLabel('suggestion.invalidJson'),
+      html_placeholder: uiLabel('suggestion.htmlInsteadOfAList'),
+      unavailable: uiLabel('suggestion.unavailable'),
+    };
+    if (!result || !Object.hasOwn(outcome, result.outcome) || result.kind !== kind || !SOURCE_FORMATS.includes(kind)) {
+      throw new Error();
+    }
+    const link = uiLabel('suggestion.publicListUrl') + ' — ';
+    const lines = [link, '', uiLabel('suggestion.selectedFormat') + ' — ' + kind,
+      uiLabel('suggestion.listPreview') + ' — ' + outcome[result.outcome]];
+    const counters = {
+      recognized: t('cat.recognized'), accepted: t('cat.accepted'), rejected: t('cat.rejected'),
+      duplicate: uiLabel('suggestion.duplicates'), unique: uiLabel('suggestion.uniqueAddresses'),
+    };
+    for (const [field, title] of Object.entries(counters)) {
+      const count = result[field];
+      if (Number.isSafeInteger(count) && count >= 0 && count <= 1000000000) lines.push(title + ' — ' + count);
+    }
+    if (result.truncated === true) lines.push(uiLabel('suggestion.thePreviewCoversOnlyPartOfThe'));
+    lines.push('', uiLabel('suggestion.theseCountsDescribeListEntriesTheProxies'));
+    ++sequence;
+    proposing = true;
+    proposal.append(dialog);
+    translate();
+    edit.value = lines.join('\n');
+    status.textContent = '';
+    edit.disabled = copy.disabled = github.disabled = false;
+    dialog.showModal();
+    edit.focus();
+    edit.setSelectionRange(link.length, link.length);
+  }
+
+  if (proposal) {
+    const address = document.getElementById('catalog-add-url');
+    const format = document.getElementById('catalog-add-kind');
+    const local = document.getElementById('catalog-add-private');
+    const title = element('h3');
+    const hint = element('p', 'hint');
+    const buttons = element('div', 'button-row');
+    const lookup = element('button', 'button light');
+    const prepare = element('button', 'button light');
+    const feedback = element('p', 'hint');
+    prepare.setAttribute('aria-haspopup', 'dialog');
+    feedback.setAttribute('role', 'status');
+    buttons.append(lookup, prepare);
+    proposal.append(title, hint, buttons, feedback);
+    let revision = 0;
+    function invalidate() {
+      ++revision;
+      feedback.textContent = '';
+    }
+    function labels() {
+      title.textContent = proposalTitle();
+      hint.textContent = uiLabel('suggestion.theCatalogLookupIsLocalPreviewContacts');
+      lookup.textContent = uiLabel('suggestion.checkCatalog');
+      prepare.textContent = uiLabel('suggestion.previewAndDraftASuggestion');
+    }
+    const invalid = () => uiLabel('suggestion.useAPublicHttpSUrlWithout');
+    async function check(action) {
+      if (dialog.open || lookup.disabled) return;
+      const url = address.value.trim(), kind = format.value;
+      if (!url || local.checked || /[?#@]/.test(url)) {
+        feedback.textContent = invalid();
+        return;
+      }
+      const request = ++revision;
+      lookup.disabled = prepare.disabled = true;
+      feedback.textContent = uiLabel('suggestion.checking');
+      try {
+        const reply = await api('/api/source-proposal', {url, kind, action}, {timeoutMs: 90000});
+        if (revision !== request || address.value.trim() !== url || format.value !== kind || local.checked) return;
+        if (reply.duplicate_id !== null) {
+          if (typeof reply.duplicate_id !== 'string' || !/^[a-z0-9][a-z0-9._-]{2,63}$/.test(reply.duplicate_id)) throw new Error();
+          feedback.textContent = uiLabel('suggestion.alreadyInTheCatalogSearchForThis') + ' — ' + reply.duplicate_id;
+        } else if (action === 'lookup') {
+          feedback.textContent = uiLabel('suggestion.noMatchingAddressInTheCatalog');
+        } else {
+          feedback.textContent = '';
+          sourceDraft(reply.preview, kind);
+        }
+      } catch (error) {
+        if (revision === request) feedback.textContent = error?.code === 'invalid_source' ? invalid()
+          : uiLabel('suggestion.couldNotPrepareTheSuggestionCheckThe');
+      } finally {
+        lookup.disabled = prepare.disabled = false;
+      }
+    }
+    for (const field of [address, format, local]) field.addEventListener('input', invalidate);
+    for (const id of ['catalog-add-submit', 'catalog-add-toggle']) {
+      document.getElementById(id)?.addEventListener('click', invalidate);
+    }
+    lookup.addEventListener('click', () => check('lookup'));
+    prepare.addEventListener('click', () => check('preview'));
+    document.addEventListener('pwb:language', () => { invalidate(); labels(); });
+    document.addEventListener('pwb:tab', invalidate);
+    labels();
+  }
   document.addEventListener('pwb:language', translate);
   translate();
 })();

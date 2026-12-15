@@ -1,0 +1,365 @@
+"""Explicit, loopback-only gateways over groups of published results."""
+from __future__ import annotations
+
+from contextlib import closing
+import json
+from pathlib import Path
+import re
+import secrets
+import sqlite3
+import threading
+
+from . import api, db, desktop, gateway, geoip, proxytool
+from .backup_guard import contains_credential
+from .traffic_budget import TrafficBudget
+
+
+HOST = '127.0.0.1'
+CONFIG = 'group-ports.json'
+_FIELDS = {'name', 'port', 'protocol', 'country', 'max_latency', 'tag', 'pool_id',
+           'limit_bytes', 'period'}
+_ID = re.compile(r'[a-f0-9]{16}')
+_READ_ERRORS = (OSError, sqlite3.Error, db.DbError, ValueError, TypeError, KeyError, RecursionError,
+                AttributeError, OverflowError)
+
+
+class GroupPortError(ValueError):
+    def __init__(self, code):
+        self.code = code
+        super().__init__(code)
+
+
+def _label(value, limit=80):
+    return (isinstance(value, str) and 0 < len(value) <= limit and value == value.strip()
+            and re.fullmatch(r'[\w .()+-]+', value) and not contains_credential(value))
+
+
+def _validate(group):
+    if (not isinstance(group, dict)
+            or set(group) != _FIELDS | {'id', 'selection', 'used_bytes', 'period_start'}
+            or not isinstance(group['id'], str) or not _ID.fullmatch(group['id'])
+            or not _label(group['name'])
+            or (group['pool_id'] != '' and not _label(group['pool_id'], 128))
+            or (group['tag'] != '' and not _label(group['tag'], 40))
+            or type(group['port']) is not int or not 1 <= group['port'] <= 65535
+            or group['protocol'] not in proxytool.PROTOCOLS
+            or not isinstance(group['country'], str)
+            or (group['country'] and not geoip.COUNTRY_CODE.fullmatch(group['country']))
+            or type(group['max_latency']) is not int or not 0 <= group['max_latency'] < 2**53
+            or group['period'] not in ('total', 'day', 'month')):
+        raise GroupPortError('invalid_group')
+    for field in ('limit_bytes', 'used_bytes', 'period_start'):
+        number = group[field]
+        if number is None and field != 'used_bytes':
+            continue
+        if type(number) is not int or not 0 <= number < 2**53:
+            raise GroupPortError('invalid_group')
+    if group['period_start'] is not None and group['period_start'] >= 253_399_622_400:
+        # Keep calendar arithmetic inside Python's datetime range.
+        raise GroupPortError('invalid_group')
+    ids = group['selection']
+    if ids is not None and (not isinstance(ids, list) or not ids or
+                            any(not isinstance(item, str) or not _ID.fullmatch(item) for item in ids)):
+        raise GroupPortError('invalid_selection')
+
+
+def _active_members(data, pool_id, scope):
+    # A gateway binding name alone does not enforce pool membership.
+    with closing(db.connect(data / db.DB_FILENAME, read_only=True)) as conn:
+        return {row[0] for row in conn.execute(
+            "SELECT e.canonical FROM pools p JOIN pool_member pm ON pm.pool_id=p.id "
+            "JOIN collections c ON c.id=p.collection_id AND c.archived_at IS NULL "
+            "JOIN membership m ON m.collection_id=c.id AND m.endpoint_id=pm.endpoint_id "
+            "JOIN endpoints e ON e.id=m.endpoint_id "
+            "WHERE p.id=? AND p.collection_id=? AND p.profile_id=? AND p.profile_revision=? "
+            "AND pm.state='active' AND pm.released_at IS NULL", (pool_id, *scope))}
+
+
+def _scope(status):
+    return (status.get('collection_id'), status.get('profile') or status.get('profile_id'),
+            status.get('profile_revision'))
+
+
+def _tagged(data, tag):
+    entries = json.loads((data / 'gui-annotations.json').read_text(encoding='utf-8'))['entries']
+    if not isinstance(entries, dict):
+        return set()
+    return {proxy for proxy, item in entries.items() if isinstance(item, dict)
+            and isinstance(item.get('tags'), list)
+            and any(isinstance(value, str) and value.strip().casefold() == tag.casefold()
+                    for value in item['tags'])}
+
+
+class _GroupPool(gateway.Pool):
+    """Filter before installing rows so neither client options nor retries can broaden the group."""
+
+    def __init__(self, *args, group, exports, scope, reserved_ports, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.exports = exports
+        self.group = group
+        self.scope = scope
+        self._reserved_ports = reserved_ports
+        self._selection = set(group['selection'] or ())
+        self._refresh_lock = threading.Lock()
+        self._stamp = None
+
+    def refresh(self):
+        # /status and the gateway's refresh task may run at the same time.
+        with self._refresh_lock:
+            rules = proxytool.load_local_denylist(self.data)
+            rows, status, stamp = [], {}, None
+            try:
+                view, now = self.exports._timed_view()
+                status = view.status
+                if _scope(status) == self.scope and not rules.error:
+                    pool_id, tag = self.group['pool_id'], self.group['tag']
+                    members = _active_members(self.data, pool_id, self.scope) if pool_id else None
+                    tagged = _tagged(self.data, tag) if tag else None
+                    reserved = self._reserved_ports()
+                    stamp = (view, members, tagged, rules.digest, reserved)
+                    if self._stamp == stamp:
+                        return self.matching(binding=self.default_binding)
+                    filtered = api.select(view.fresh, self.filters, now=now)
+                    for row in filtered:
+                        proxy = row['proxy']
+                        # An exported address can itself be a local proxy.
+                        # Reject direct loops and chains through sibling ports.
+                        if row['port'] in reserved and api.is_loopback(row['host']):
+                            continue
+                        if members is not None:
+                            if proxy not in members:
+                                continue
+                            # Some legacy rows omit identity, but an explicit
+                            # claim cannot contradict the published scope.
+                            if any(value is not None and value != expected
+                                   for value, expected in zip(_scope(row), self.scope)):
+                                continue
+                        if tagged is not None and proxy not in tagged:
+                            continue
+                        if self._selection and db.endpoint_id(proxy) not in self._selection:
+                            continue
+                        if (proxy.partition('://')[0] in gateway.SUPPORTED
+                                and proxytool.normalize_custom(proxy) == proxy):
+                            rows.append(row)
+            except _READ_ERRORS:
+                # Missing or damaged input revokes the old choices, even for
+                # a previously populated port. Never fall back to the export.
+                rows, status, stamp = [], {}, None
+            with self.lock:
+                self._stamp = stamp
+                self.status = dict(status, profile=_scope(status)[1])
+                self.generation = status.get('generation')
+                self.source_rows = rows
+                self.rows_stamp = None
+                self.set_denylist(rules)
+                return self.matching(binding=self.default_binding)
+
+    def _resting_fallback(self, request, now, binding, exclude):
+        # Zero available must also mean zero choices in the relay.
+        return []
+
+
+class GroupPorts:
+    """One manager per GUI data folder. Only a start action opens a socket."""
+
+    def __init__(self, data):
+        self.data = Path(data).resolve()
+        self.path = self.data / CONFIG
+        self._lock = threading.RLock()
+        self._exports = api.Exports(self.data / 'exports')
+        self._groups = {}
+        self._listeners = {}
+        self._closed = False
+        self._damaged = False
+        try:
+            if self.path.is_symlink():
+                raise ValueError
+            doc = json.loads(self.path.read_text(encoding='utf-8'))
+            if (not isinstance(doc, dict) or doc.get('schema') != 1
+                    or not isinstance(doc.get('groups'), list)):
+                raise ValueError
+            ports = set()
+            for group in doc['groups']:
+                _validate(group)
+                if group['id'] in self._groups or group['port'] in ports:
+                    raise ValueError
+                self._groups[group['id']] = group
+                ports.add(group['port'])
+        except FileNotFoundError:
+            pass
+        except _READ_ERRORS:
+            self._groups.clear()
+            self._damaged = True
+
+    def _write(self, groups):
+        try:
+            desktop._write_json(self.path, {'schema': 1, 'groups': list(groups.values())})
+        except OSError:
+            raise GroupPortError('storage_failed') from None
+        self._groups = groups
+
+    def _save(self, payload):
+        if set(payload) - _FIELDS - {'action', 'id', 'members'}:
+            raise GroupPortError('invalid_group')
+        identifier = payload.get('id')
+        if 'id' in payload:
+            if not isinstance(identifier, str) or identifier not in self._groups:
+                raise GroupPortError('unknown_group')
+            if identifier in self._listeners:
+                raise GroupPortError('stop_first')
+            group = self._groups[identifier].copy()
+        else:
+            identifier = secrets.token_hex(8)
+            group = dict(id=identifier, protocol='all', country='', max_latency=0, pool_id='', tag='',
+                         selection=None, limit_bytes=None, period='total', used_bytes=0, period_start=None)
+        if payload.get('period', group['period']) != group['period']:
+            group.update(used_bytes=0, period_start=None)
+        group.update({key: payload[key] for key in _FIELDS if key in payload})
+        if isinstance(group['country'], str):
+            group['country'] = group['country'].strip().upper()
+        if 'members' in payload:
+            members = payload['members']
+            if members is None:
+                group['selection'] = None
+            elif (isinstance(members, list) and members and all(
+                    isinstance(proxy, str) and proxytool.normalize_custom(proxy) == proxy for proxy in members)):
+                group['selection'] = sorted({db.endpoint_id(proxy) for proxy in members})
+            else:
+                raise GroupPortError('invalid_selection')
+        _validate(group)
+        if any(other['port'] == group['port'] and key != identifier for key, other in self._groups.items()):
+            raise GroupPortError('duplicate_port')
+        self._write({**self._groups, identifier: group})
+
+    @staticmethod
+    def _budget(group):
+        if group['limit_bytes'] is None:
+            return None
+        return TrafficBudget(group['limit_bytes'], used_bytes=group['used_bytes'],
+                             period=group['period'], period_start=group['period_start'])
+
+    def _pool(self, group):
+        try:
+            scope = _scope(self._exports._view().status)
+        except _READ_ERRORS:
+            scope = (None, None, None)
+        filters = dict(protocol=group['protocol'], countries=geoip.parse_countries(group['country']),
+                       max_latency=group['max_latency'])
+        binding = gateway.Binding(pool_id=group['pool_id'] or group['id'], profile_id=scope[1],
+                                  profile_revision=scope[2])
+        return _GroupPool(self.data, filters=filters, default_binding=binding, group=group,
+                          exports=self._exports, scope=scope, reserved_ports=self._reserved_ports)
+
+    def _reserved_ports(self):
+        # Edits replace the dictionary as a whole. A gateway refresh must
+        # never wait behind close(), which waits for the gateway thread.
+        return frozenset(group['port'] for group in self._groups.values())
+
+    def _start(self, group):
+        identifier = group['id']
+        if identifier in self._listeners:
+            return
+        pool = self._pool(group)
+        if not pool.refresh():
+            raise GroupPortError('empty_group')
+        budget = self._budget(group)
+        if budget is not None and budget.exhausted:
+            raise GroupPortError('budget_exhausted')
+        self._checkpoint(identifier, budget)
+        try:
+            listener = gateway.Background(self.data, host=HOST, port=group['port'], lan=False,
+                                          pool_factory=lambda *args, **kwargs: pool, traffic_budget=budget)
+        except (OSError, ValueError, RuntimeError):
+            raise GroupPortError('port_unavailable') from None
+        self._listeners[identifier] = listener
+
+    def _stop(self, identifier):
+        listener = self._listeners.get(identifier)
+        if listener is None:
+            return
+        listener.close()
+        if listener.thread.is_alive():
+            raise GroupPortError('stop_failed')
+        del self._listeners[identifier]
+        self._checkpoint(identifier, listener.gateway.traffic_budget)
+
+    def _checkpoint(self, identifier, budget):
+        if budget is None:
+            return None
+        snapshot = budget.snapshot()
+        group = self._groups[identifier]
+        used, start = snapshot['used_bytes'], snapshot['period_start']
+        if used != group['used_bytes'] or start != group['period_start']:
+            updated = dict(group, used_bytes=used, period_start=start)
+            # A failed disk write must not give a stopped listener its
+            # already spent allowance back when it starts again.
+            self._groups[identifier] = updated
+            self._write(self._groups)
+        return snapshot
+
+    def _pool_ids(self):
+        try:
+            with closing(db.connect(self.data / db.DB_FILENAME, read_only=True)) as conn:
+                return [name for (name,) in conn.execute('SELECT id FROM pools ORDER BY id')
+                        if _label(name, 128)]
+        except _READ_ERRORS:
+            return []
+
+    def status(self):
+        with self._lock:
+            if self._damaged:
+                raise GroupPortError('invalid_config')
+            groups = []
+            for identifier, group in self._groups.items():
+                listener = self._listeners.get(identifier)
+                if listener:
+                    pool = listener.gateway.pool
+                    counters = self._checkpoint(identifier, listener.gateway.traffic_budget)
+                else:
+                    pool = self._pool(group)
+                    budget = self._budget(group)
+                    counters = budget.snapshot() if budget else None
+                pool.refresh()
+                available = len(pool.available(binding=pool.default_binding))
+                groups.append(dict({key: group[key] for key in _FIELDS},
+                                   id=identifier, host=HOST, running=listener is not None,
+                                   member_count=len(group['selection'] or ()), available=available,
+                                   budget=counters))
+            return dict(groups=groups, pools=self._pool_ids(), protocols=list(proxytool.PROTOCOLS))
+
+    def action(self, payload):
+        with self._lock:
+            if self._closed:
+                raise GroupPortError('closed')
+            if self._damaged:
+                raise GroupPortError('invalid_config')
+            if not isinstance(payload, dict):
+                raise GroupPortError('invalid_group')
+            action = payload.get('action')
+            if action == 'save':
+                self._save(payload)
+            else:
+                if set(payload) != {'action', 'id'} or action not in ('start', 'stop', 'delete'):
+                    raise GroupPortError('invalid_group')
+                identifier = payload['id']
+                if not isinstance(identifier, str) or identifier not in self._groups:
+                    raise GroupPortError('unknown_group')
+                if action == 'start':
+                    self._start(self._groups[identifier])
+                elif action == 'stop':
+                    self._stop(identifier)
+                elif identifier in self._listeners:
+                    raise GroupPortError('stop_first')
+                else:
+                    self._write({key: value for key, value in self._groups.items() if key != identifier})
+            return self.status()
+
+    def close(self):
+        with self._lock:
+            self._closed = True
+            for identifier in list(self._listeners):
+                try:
+                    self._stop(identifier)
+                except GroupPortError:
+                    # Do not let one failed checkpoint keep other ports open.
+                    continue

@@ -19,6 +19,9 @@
   <script src="/issue-report.js" defer></script>
   <script src="/client-examples.js" defer></script>
   <script src="/glossary.js" defer></script>
+  <script src="/group-ports.js" defer></script>
+  <script src="/provider-comparison.js" defer></script>
+  <script src="/eco.js" defer></script>
   <script src="/quality-report.js" defer></script>
   <script src="/share-report.js" defer></script>
   <script src="/quality-changes.js" defer></script>
@@ -195,6 +198,7 @@
         </button>
       </div>
 
+      <div id="eco-mode"></div>
       <details class="advanced-accordion" id="quick-start" hidden>
         <summary id="quick-heading">Quick start</summary>
         <form id="quick-form">
@@ -1404,6 +1408,7 @@
 
       <p class="hint" id="gateway-archive-warning" role="status" hidden></p>
       <section class="card" id="gateway-traffic"></section>
+      <section class="card" id="group-ports"></section>
       <!-- Split View: Config Tabs + Mobile QR Box -->
         <div class="gw-center-split">
           <!-- Left: Quick Client Config Switchers -->
@@ -1644,6 +1649,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </div>
       <section class="card" id="personal-proxies"></section>
       <section class="card" id="personal-providers"></section>
+      <section class="card" id="provider-comparison"></section>
 
       <div class="two-columns">
         <!-- Public Lists -->
@@ -2023,7 +2029,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             <div class="field-grid">
               <label>
                 <span data-i18n="cat.addUrl">Address of the list</span>
-                <input id="catalog-add-url" type="url" placeholder="https://example.org/list.txt" spellcheck="false">
+                <input id="catalog-add-url" type="url" placeholder="https://example.org/list.txt" spellcheck="false" autocomplete="off">
               </label>
               <label>
                 <span data-i18n="cat.addKind">Data format</span>
@@ -2040,6 +2046,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             </div>
             <p class="hint" data-i18n="cat.previewNote">Availability and format only.</p>
             <div class="catalog-preview" id="catalog-add-result"></div>
+            <section class="maint-block" id="source-proposal"></section>
           </div>
         </div>
       </section>

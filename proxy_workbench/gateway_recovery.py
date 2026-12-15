@@ -1,0 +1,55 @@
+"""Health checks for the desktop's own gateway thread. No network probes."""
+import errno
+import threading
+
+
+CHECK_INTERVAL = 2
+COALESCE_SECONDS = 5
+
+
+def port_busy(error):
+    return (getattr(error, 'errno', None) in (errno.EADDRINUSE, 10048)
+            or getattr(error, 'winerror', None) == 10048)
+
+
+class Heartbeat:
+    """At most one callback in the gateway loop, even if it is blocked."""
+
+    def __init__(self):
+        self.reply = threading.Event()
+        self.reply.set()
+        self.misses = 0
+
+    def check(self, runner):
+        if not runner.thread.is_alive():
+            return 'failure'
+        if not self.reply.is_set():
+            self.misses += 1
+            return 'stalled' if self.misses >= 2 else None
+        # A late reply permits an orderly close. Never try to steal a port
+        # or abandon active clients while the old loop cannot run shutdown.
+        if self.misses >= 2 or not getattr(runner.server, 'is_serving', lambda: True)():
+            return 'failure'
+        self.misses = 0
+        self.reply.clear()
+        try:
+            runner.loop.call_soon_threadsafe(self.reply.set)
+        except RuntimeError:
+            return 'failure'
+        return None
+
+
+def close_runner(runner):
+    """The normal close posts to the worker. A dead worker cannot process it."""
+    thread = getattr(runner, 'thread', None)
+    if thread is None or thread.is_alive() or getattr(runner, '_closed', False):
+        runner.close()
+        if getattr(runner, '_closed', True) is False:
+            raise RuntimeError('gateway is still stopping')
+        return
+    # The thread has exited, so its event loop is no longer owned elsewhere.
+    runner.server.close()
+    if not runner.loop.is_closed():
+        runner.loop.run_until_complete(runner.gateway.shutdown())
+        runner.loop.close()
+    runner._closed = True

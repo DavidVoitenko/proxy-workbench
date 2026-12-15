@@ -1,10 +1,11 @@
 """Small local issue drafts. Untrusted diagnostic text never enters the response."""
 from __future__ import annotations
 
+import re
 import sqlite3
 import sys
 
-from . import diagnostics
+from . import diagnostics, source_catalog
 from .branding import PRODUCT_NAME, PRODUCT_VERSION
 
 
@@ -59,3 +60,70 @@ def preview(app):
         diagnostic = []
     lines.extend(diagnostic or ['Diagnostics unavailable'])
     return {'summary': '\n'.join(lines)}
+
+
+def _proposal_key(url):
+    """Local comparison only. The regular preview checks DNS and redirects."""
+    from . import proxytool
+
+    if (not isinstance(url, str) or not 1 <= len(url) <= 4096 or url != url.strip()
+            or '?' in url or '#' in url or '@' in url):
+        raise ValueError
+    parsed, host, port = proxytool._parse_source_url(url)
+    if proxytool._is_blocked_source_hostname(host):
+        raise ValueError
+    address = proxytool._source_ip_literal(host)
+    if address is not None:
+        if proxytool._is_blocked_source_ip(address) or (address.version == 4 and str(address) != host):
+            raise ValueError
+        host = str(address)
+    elif '.' not in host or not all(re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', label)
+                                    for label in host.split('.')):
+        raise ValueError
+    return parsed.scheme, host, port, parsed.path or '/'
+
+
+def _duplicate_id(catalog, key):
+    for source in catalog['sources']:
+        identifier = source.get('id')
+        if not isinstance(identifier, str) or not source_catalog.ID_RE.fullmatch(identifier):
+            continue
+        # A normalized record includes both primary and fallback endpoints.
+        urls = [endpoint.get('url') for endpoint in source.get('endpoints', [])]
+        urls.extend(source_catalog._canonical_legacy(spec)[1] for spec in source.get('legacy_specs', []))
+        for url in urls:
+            try:
+                if key == _proposal_key(url):
+                    return identifier
+            except ValueError:
+                continue
+    return None
+
+
+def source_proposal(app, payload):
+    """Only an explicit preview may contact the submitted public list."""
+    if (type(payload) is not dict or set(payload) != {'url', 'kind', 'action'}
+            or payload['action'] not in ('lookup', 'preview')
+            or payload['kind'] not in source_catalog.USER_SOURCE_FORMATS):
+        raise ValueError
+    url, kind = payload['url'], payload['kind']
+    key = _proposal_key(url)
+    duplicate = _duplicate_id(app.source_document(), key)
+    if duplicate or payload['action'] == 'lookup':
+        return {'duplicate_id': duplicate, 'preview': None}
+
+    result = app.preview_source({'url': url, 'kind': kind, 'allow_private': False})
+    if result.get('error') in ('SOURCE_PRIVATE_DESTINATION', 'SOURCE_URL_INVALID'):
+        raise ValueError
+    # Never include a path, URL, sample, diagnostic, local ID, error string
+    # or reject reason. Even the reported format may be arbitrary input.
+    outcome = result.get('outcome')
+    if outcome not in ('available', 'empty', 'partial', 'limit_exceeded', 'timeout', 'rate_limited',
+                       'invalid_json', 'html_placeholder', 'unavailable'):
+        outcome = 'unavailable'
+    preview = {'kind': kind, 'outcome': outcome, 'truncated': result.get('truncated') is True,
+               'proxies_checked': 0}
+    for field in ('recognized', 'accepted', 'rejected', 'duplicate', 'unique'):
+        if _count(result.get(field)):
+            preview[field] = result[field]
+    return {'duplicate_id': None, 'preview': preview}

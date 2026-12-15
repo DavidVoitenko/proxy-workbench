@@ -19,7 +19,7 @@ import sqlite3
 import threading
 import time
 
-from . import db, file_vault, geoip, proxytool as engine, secrets as vaults
+from . import db, file_vault, geoip, personal_history, proxytool as engine, secrets as vaults
 
 
 MAX_ROWS = 1000
@@ -66,14 +66,23 @@ def parse_entry(raw):
     match = _FOUR_FIELDS.fullmatch(raw)
     if match:
         host, port, user, password = match.groups()
+        if '@' in password and vaults.split_userinfo(raw):
+            # Both host:port:user:pass and user:pass@host:port would fit.
+            raise PersonalError('invalid_credentials')
         bare = f'http://{host}:{port}'
+        authority = f'{host}:{port}'
     else:
         if raw.count('@') > 1 or re.search(r'%(?![0-9a-fA-F]{2})', raw):
             raise PersonalError('invalid_credentials')
+        # Inspect the original authority before urlsplit normalizes the host.
+        # Bracket suffixes and IPv6 zone IDs must never reach a client export.
+        authority = raw.split('://', 1)[-1].rpartition('@')[2].removesuffix('/')
         parts = vaults.split_userinfo(raw)
         if not parts:
             raise PersonalError('invalid_address')
         bare, user, password = parts
+    if not re.fullmatch(r'(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\]):[0-9]{1,5}', authority):
+        raise PersonalError('invalid_address')
     if bare.partition(':')[0] not in ('http', 'https', 'socks5', 'socks5h'):
         raise PersonalError('unsupported_scheme')
     try:
@@ -88,18 +97,36 @@ def parse_entry(raw):
     return Entry(endpoint, user, password)
 
 
-def parse_list(text):
-    if not isinstance(text, str) or len(text.encode('utf-8')) > MAX_INPUT:
+def parse_list(text, *, order=None):
+    from .personal_import import FormatError, MixedRows
+
+    if not isinstance(text, str) or len(text) > MAX_INPUT or re.search(r'[\ud800-\udfff]', text):
         raise PersonalError('invalid_size')
+    if len(text.encode('utf-8')) > MAX_INPUT:
+        raise PersonalError('invalid_size')
+    # Only CR and LF separate records. Other control characters must not
+    # turn a malformed credential into a new standalone address.
+    lines = text.lstrip('\ufeff').replace('\r\n', '\n').replace('\r', '\n').split('\n', MAX_ROWS + 1)
+    if not lines[-1]:
+        lines.pop()
+    if len(lines) > MAX_ROWS:
+        raise PersonalError('too_many_rows')
+    try:
+        parser = MixedRows(order)
+    except FormatError:
+        raise PersonalError('invalid_table') from None
     unique, issues, duplicates = {}, [], 0
-    for line, raw in enumerate(text.lstrip('\ufeff').splitlines(), 1):
-        if line > MAX_ROWS:
-            raise PersonalError('too_many_rows')
-        raw = raw.strip()
-        if not raw or raw.startswith('#'):
-            continue
+    for line, record, problem in parser.records(lines):
         try:
-            item = parse_entry(raw)
+            if problem:
+                raise PersonalError(problem)
+            item = parse_entry(record.address)
+            if record.user is not None:
+                if item.username is not None or any('\ufffd' in part for part in (record.user, record.password)):
+                    raise PersonalError('invalid_credentials')
+                scheme = item.endpoint.scheme
+                item = Entry(item.endpoint, _credential(record.user, scheme, login=True),
+                             _credential(record.password, scheme))
             prior = unique.get(item.key)
             if prior is None:
                 unique[item.key] = item
@@ -111,7 +138,8 @@ def parse_list(text):
             issues.append(dict(line=line, code=exc.code))
     entries = list(unique.values())
     return entries, dict(valid=len(entries), authenticated=sum(item.username is not None for item in entries),
-                         rejected=len(issues), duplicates=duplicates, issues=issues[:50])
+                         rejected=len(issues), duplicates=duplicates, issues=issues[:50],
+                         ambiguous=any(issue['code'] == 'ambiguous_columns' for issue in issues))
 
 
 def _system_vault():
@@ -259,7 +287,7 @@ class PersonalDesk:
 
     def preview(self, body):
         self._forget()
-        entries, result = parse_list(body.get('text'))
+        entries, result = parse_list(body.get('text'), order=body.get('order'))
         ticket = secrets.token_urlsafe(32)
         if entries:
             self.ticket = (ticket, time.monotonic() + PREVIEW_SECONDS, entries)
@@ -325,11 +353,13 @@ class PersonalDesk:
             if storage in self._db:
                 conn = self._db[storage]
                 managed = linked(conn)
+                history = personal_history.summary(conn)
                 usage = {}
                 if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_traffic'").fetchone():
                     usage = dict(conn.execute('SELECT id,bytes FROM private_traffic'))
                 for row in _records(conn):
                     result = _public(row, storage)
+                    result['history'] = history.get(row['id'])
                     used = usage.get(row['id'], 0)
                     if self.listener and self.listener.access_id == row['id']:
                         used += self.listener.total_bytes()
@@ -339,9 +369,11 @@ class PersonalDesk:
                     yield result
 
     def listing(self):
+        from . import personal_profiles
         items = list(self._items())
         status = Counter(item['status'] for item in items)
         return dict(items=items, system_available=self._vault('system') is not None,
+                    profiles=personal_profiles.entries(self._db), file_unlocked=self._file is not None,
                     summary=dict(total=len(items), passed=status['passed'],
                                  errors=len(items) - status['passed'] - status['unchecked'],
                                  expiring=sum(i['expiring'] for i in items)),
@@ -429,19 +461,38 @@ class PersonalDesk:
         return dict(self.listing(), failed=failed)
 
     def export(self, items, body):
+        stable = body.get('stable_only', False)
+        task = body.get('profile_id', '')
+        if type(stable) is not bool or not isinstance(task, str) or (task and not re.fullmatch('[a-f0-9]{24}', task)):
+            raise PersonalError('invalid_selection')
         fmt = body.get('format', 'txt')
+        template = None
+        if fmt == 'template':
+            from .export_templates import ExportTemplate
+            template = ExportTemplate(body.get('template'))
+            fmt = 'txt'
         if fmt not in ('txt', 'clash', 'sing-box'):
             raise PersonalError('invalid_format')
         include = body.get('include_credentials', False)
         if type(include) is not bool or (include and body.get('confirm') is not True):
             raise PersonalError('confirmation_required')
+        if template:
+            if template.needs_credentials and not include:
+                raise PersonalError('confirmation_required')
+            include = template.needs_credentials
         data = []
         for item in items:
             if item['status'] in ('expired', 'delete_pending'):
                 continue
+            history = item.get('history') or {}
+            if stable and not history.get('stable'):
+                continue
+            if task and not any(s['profile_id'] == task and s['status'] == 'passed'
+                                for s in history.get('sites', ())):
+                continue
             endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
             if fmt == 'txt' and not (include and item['auth']):
-                data.append(endpoint.canonical)
+                data.append(template.render(endpoint, item) if template else endpoint.canonical)
                 continue
             name = 'personal-' + item['id'][-12:]
             socks = endpoint.scheme.startswith('socks')
@@ -461,7 +512,7 @@ class PersonalDesk:
                 access = self._access(store, item)
                 with store.resolve(access.id, access_revision=access.access_revision) as resolved:
                     if fmt == 'txt':
-                        data.append(endpoint.url(resolved))
+                        data.append(template.render(endpoint, item, resolved) if template else endpoint.url(resolved))
                         continue
                     record.update(username=resolved.username, password=resolved.password)
             data.append(record)
@@ -476,21 +527,24 @@ class PersonalDesk:
         return dict(content=content, filename=f'my-proxies.{suffix}', skipped=len(items) - len(data))
 
     def start(self, items, body):
-        from . import personal_check
+        from . import personal_profiles
         try:
-            config = personal_check.check_config(body.get('target'))
-        except (ValueError, TypeError, KeyError):
+            task, config, minutes = personal_profiles.validate(body)
+        except (ValueError, KeyError, TypeError):
             raise PersonalError('invalid_target') from None
-        lookup = body.get('exit_lookup', False)
-        if type(lookup) is not bool or (lookup and not body['target'].lower().startswith('https://')):
-            raise PersonalError('invalid_echo')
-        config['exit_lookup'] = lookup
         rules = engine.load_local_denylist(self.path.parent)
         engine._require_readable_denylist(rules)
         if any(item['status'] in ('expired', 'delete_pending') for item in items):
             raise PersonalError('invalid_selection')
+        retry = body.get('retry_quarantined', False)
+        if type(retry) is not bool:
+            raise PersonalError('invalid_request')
+        count = len(items)
+        items = list(personal_profiles.eligible(items, task, minutes, retry, time.time()))
+        if not items:
+            raise PersonalError('interval_active')
         self.stop.clear()
-        self.progress = dict(checked=0, total=len(items))
+        self.progress = dict(checked=0, total=len(items), skipped=count - len(items))
         self.worker = threading.Thread(target=self._worker, args=(items, config, rules), daemon=True,
                                        name='personal-check')
         self.worker.start()
@@ -535,10 +589,10 @@ class PersonalDesk:
                         access = self._access(store, item)
                     endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
                     options = {'countries': countries} if countries else {}
-                    status, latency, country = await personal_check.check_one(
+                    status, latency, country, observation, transferred = await personal_check.check_one(
                         store, access, endpoint, config, limiter, rules, **options)
                 except (PersonalError, vaults.SecretError):
-                    status, latency, country = 'vault_locked', None, None
+                    status, latency, country, observation, transferred = 'vault_locked', None, None, 'vault_locked', 0
                 with self.lock:
                     if self.closed or self.stop.is_set():
                         return
@@ -547,9 +601,16 @@ class PersonalDesk:
                         if limiter.backoff:
                             return
                     dbconn = self._db[item['storage']]
-                    dbconn.execute('UPDATE personal SET checked_at=?,latency_ms=?,status=?,country=? '
-                                   'WHERE id=? AND revision=?',
-                                   (time.time(), latency, status, country, item['id'], item['revision']))
+                    stamp = time.time()
+                    with dbconn:
+                        dbconn.execute('BEGIN IMMEDIATE')
+                        if not personal_history.record(dbconn, item['id'], item['revision'], config['targets'][0],
+                                                       observation, latency, stamp, country=country,
+                                                       traffic_bytes=transferred):
+                            continue
+                        dbconn.execute('UPDATE personal SET checked_at=?,latency_ms=?,status=?,country=? '
+                                       'WHERE id=? AND revision=?',
+                                       (stamp, latency, status, country, item['id'], item['revision']))
                     self.progress['checked'] += 1
 
         async with asyncio.TaskGroup() as group:
@@ -566,8 +627,17 @@ class PersonalDesk:
         if self.listener or len(items) != 1 or body.get('confirm') is not True:
             raise PersonalError('confirmation_required')
         item = items[0]
-        if not item['auth'] or item['status'] != 'passed':
+        if not item['auth'] or item['status'] != 'passed' or (item.get('history') or {}).get('quarantined'):
             raise PersonalError('check_first')
+        from .traffic_budget import TrafficBudget
+        budget = None
+        enforce = body.get('hard_limit', True)
+        if type(enforce) is not bool:
+            raise PersonalError('invalid_request')
+        if enforce and item['limit_mb']:
+            budget = TrafficBudget(item['limit_mb'] * 1_000_000, used_bytes=item['traffic_bytes'])
+            if budget.exhausted:
+                raise PersonalError('budget_exhausted')
         store = self._store(item['storage'])
         access = self._access(store, item)
         endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
@@ -577,7 +647,8 @@ class PersonalDesk:
         store.conn.execute('CREATE TABLE IF NOT EXISTS private_traffic('
                            'id TEXT PRIMARY KEY REFERENCES personal(id) ON DELETE CASCADE, bytes INTEGER NOT NULL)')
         with store.resolve(access.id, access_revision=item['revision']):
-            self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'])
+            self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'],
+                                             traffic_budget=budget)
             self.listener.storage = item['storage']
         return self.listing()
 
@@ -657,7 +728,7 @@ class PersonalDesk:
             return self.sync.handle(action, body)
         with self.lock:
             result = self._dispatch(action, body)
-            if action in ('import', 'update', 'delete', 'rotate', 'disconnect'):
+            if action in ('import', 'update', 'delete', 'rotate', 'disconnect', 'profile-save', 'profile-delete'):
                 self._save_file()
             return result
 
@@ -668,6 +739,12 @@ class PersonalDesk:
             return self._file_status()
         if action == 'list':
             return self.listing()
+        if action == 'compare':
+            if body:
+                raise PersonalError('invalid_request')
+            if 'system' not in self._db and self.path.exists():
+                self._db['system'] = _connect(self.path)
+            return dict(providers=personal_history.compare_many(self._db))
         if action == 'preview':
             return self.preview(body)
         if action == 'discard':
@@ -684,6 +761,10 @@ class PersonalDesk:
             raise PersonalError('busy')
         if action.startswith('vault-'):
             return self._file_action(action, body)
+        if action in ('profile-save', 'profile-delete'):
+            from . import personal_profiles
+            personal_profiles.change(self, action, body)
+            return self.listing()
         if action == 'import':
             return self.add(body)
         items = self._selected(body)

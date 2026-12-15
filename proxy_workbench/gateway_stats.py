@@ -4,6 +4,8 @@ import re
 import threading
 import time
 
+from .traffic_budget import TrafficLimit
+
 
 def _counters():
     return dict(requests=0, errors=0, bytes_up=0, bytes_down=0)
@@ -132,14 +134,21 @@ class Exchange:
 class CountedWriter:
     """Observe bytes accepted by write(), including HTTP heads and chunk framing."""
 
-    def __init__(self, writer, exchange, field):
+    def __init__(self, writer, exchange, field, transfer=None):
         self.writer = writer
         self.exchange = exchange
         self.field = field
+        self.transfer = transfer
 
     def write(self, data):
-        self.writer.write(data)
-        self.exchange.transfer(self.field, len(data))
+        if self.transfer is None:
+            self.writer.write(data)
+            self.exchange.transfer(self.field, len(data))
+            return
+        size = self.transfer.write(self.writer, data)
+        self.exchange.transfer(self.field, size)
+        if self.transfer.stopped:
+            raise TrafficLimit
 
     def __getattr__(self, name):
         return getattr(self.writer, name)

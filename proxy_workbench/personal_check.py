@@ -10,7 +10,7 @@ import httpx
 from . import proxytool as engine, secrets as vaults
 
 
-def check_config(target):
+def check_config(target, *, status=None, contains=None):
     if not isinstance(target, str) or not 1 <= len(target) <= 2048:
         raise ValueError('target')
     _, host, _ = engine._parse_source_url(target)
@@ -19,7 +19,14 @@ def check_config(target):
             or (address is not None and engine._is_blocked_source_ip(address))):
         raise ValueError('target')
     args = SimpleNamespace(attempts=1, timeout=8, connect_timeout=4, max_bytes=262144)
-    return engine.validate_targets([dict(url=target)], args)
+    if status is not None and (type(status) is not int or not 200 <= status <= 399):
+        raise ValueError('status')
+    if contains is not None and (not isinstance(contains, str) or not contains.strip() or len(contains) > 256):
+        raise ValueError('body rule')
+    rule = dict(url=target, contains=contains)
+    if status is not None:
+        rule['statuses'] = [status]
+    return engine.validate_targets([rule], args)
 
 
 async def resolve_address(endpoint):
@@ -98,17 +105,17 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
         country = echo_country(body, countries)
 
     if rules.match(endpoint.canonical):
-        return 'blocked', None, None
+        return 'blocked', None, None, 'local_denied', 0
     try:
         async with asyncio.timeout(config['connect_timeout']):
             address = await resolve_address(endpoint)
         numeric = f'[{address}]' if ':' in address else address
         if rules.match(f'{endpoint.scheme}://{numeric}:{endpoint.port}'):
-            return 'blocked', None, None
+            return 'blocked', None, None, 'local_denied', 0
     except (socket.gaierror, TimeoutError, OSError):
-        return 'dns_error', None, None
+        return 'dns_error', None, None, 'dns_error', 0
     except ValueError:
-        return 'blocked', None, None
+        return 'blocked', None, None, 'local_denied', 0
     try:
         with store.resolve(access.id, access_revision=access.access_revision) as resolved:
             def client(proxy, settings):
@@ -121,10 +128,11 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
                                                limiter, client_factory=client,
                                                body_observer=observe if countries else None)
     except vaults.SecretError:
-        return 'vault_locked', None, None
+        return 'vault_locked', None, None, 'vault_locked', 0
     except engine.MeasurementDeferred:
-        return ('network_down' if limiter.backoff.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE'
-                else 'target_unavailable'), None, None
+        reason = ('network_down' if limiter.backoff.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE'
+                  else 'target_unavailable')
+        return reason, None, None, reason, 0
     if sample['ok']:
         status = 'passed'
     elif sample.get('status') == 407 or sample.get('proxy_status') == 407 or sample.get('outcome') == 'proxy_auth':
@@ -137,4 +145,13 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
         status = 'timeout'
     else:
         status = 'failed'
-    return status, sample.get('ms'), country
+    observation = status
+    if sample.get('outcome') == 'verification_required':
+        observation = 'verification_required'
+    elif status == 'failed' and sample.get('error') == 'CONTENT_MISMATCH':
+        observation = 'content_mismatch'
+    elif status == 'failed' and sample.get('status') is not None:
+        observation = 'service_error'
+    elif sample.get('error_stage') == 'tcp' and sample.get('error') in ('ConnectError', 'ConnectTimeout'):
+        observation = 'proxy_error' if sample['error'] == 'ConnectError' else 'proxy_timeout'
+    return status, sample.get('ms'), country, observation, sample.get('bytes') or 0

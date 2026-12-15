@@ -8225,14 +8225,14 @@ def parser():
     p.add_argument('command', type=lambda value: 'source' if value == 'sources' else value,
                    choices=['collect', 'scan', 'run', 'export', 'get', 'test', 'serve', 'gateway', 'clear-data', 'update-geoip',
                                       'import', 'source', 'api-key', 'pool', 'schedule', 'profile',
-                                      'preset', 'backup', 'geo', 'diagnose', 'bench'],
+                                      'preset', 'backup', 'geo', 'diagnose', 'doctor', 'bench'],
                    help=tr('run — собрать и проверить; collect — только собрать; scan — только проверить; '
                            'export — пересобрать файлы; get — вывести готовые прокси; test — проверить свои прокси; '
                            'serve — локальное API; gateway — ротирующий прокси; '
                            'update-geoip — база стран; bench — замер конвейера на локальной фикстуре; '
                            'import/source — свои списки и подписки; api-key — ключи локального API; '
                            'pool/schedule — постоянные пулы и расписания; profile/preset — профили и наборы сервисов; '
-                           'backup — резервные копии; geo — состояние базы стран; '
+                           'backup — резервные копии; geo — состояние базы стран; doctor — проверка установки; '
                            'clear-data — удалить результаты',
                            'run: collect and check; collect: only collect; scan: only check; '
                            'export: rebuild the files; get: print working proxies; test: check given proxies; '
@@ -8240,7 +8240,7 @@ def parser():
                            'update-geoip: country database; bench: pipeline benchmark on a local fixture; '
                            'import/source: your own lists and subscriptions; api-key: local API keys; '
                            'pool/schedule: steady pools and schedules; profile/preset: profiles and service sets; '
-                           'backup: database backups; geo: country database state; '
+                           'backup: database backups; geo: country database state; doctor: offline installation check; '
                            'clear-data: delete results'))
     p.add_argument('items', nargs='*', metavar='PROXY',
                    help=tr('test — адреса для проверки в формате схема://хост:порт', 'test — addresses to check in scheme://host:port format'))
@@ -10598,8 +10598,17 @@ def read_selection_file(path):
 
 def main(argv=None):
     utf8_output()
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ['doctor']:
+        from . import doctor
+        return doctor.main(argv[1:])
     p = parser()
     args = p.parse_intermixed_args(argv)
+    if args.command == 'doctor':
+        from . import doctor
+        if args.items:
+            p.error('doctor takes no positional arguments')
+        return doctor.run(data=args.data, port=args.port or 0, as_json=args.json)
     if args.lan and args.command != 'gateway':
         p.error('--lan is available only for gateway')
     if args.passed_only and args.command != 'test':
