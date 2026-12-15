@@ -36,7 +36,7 @@ These documentation addresses describe a synthetic test with IPv6 blocking and o
 }
 ```
 
-The example returns `no_leak_observed`. Adding `"192.0.2.53"` to `after.dns` yields `leak_signal` with `outside_count: 1` for DNS. Removing `after.webrtc` from the original example yields `incomplete`.
+The example returns `no_leak_observed` with `address_kind` set to `documentation_only`. This checks the example data and says nothing about a real device. Adding `"192.0.2.53"` to `after.dns` yields `leak_signal` with `outside_count: 1` for DNS. Removing `after.webrtc` from the original example yields `incomplete`.
 
 ## Version 1 contract
 
@@ -51,7 +51,8 @@ The example returns `no_leak_observed`. Adding `"192.0.2.53"` to `after.dns` yie
 - For `ipv6` and `webrtc`, `expected` may specify `"blocked"`. Use `"blocked"` in `after` only with independent evidence that the tested path was blocked. A timeout alone is insufficient. A blocked IPv6 policy also covers IPv6 browser egress. It permits an independently operated upstream resolver to use IPv6.
 - Use `"unavailable"` for confirmed lack of IPv6 in either observation. This leaves IPv6 unverified. A blocked-path test needs a working baseline.
 - Mark missing, partial or failed measurements as `"unknown"`. Omitted fields, `null` channel values and empty lists also leave the result incomplete. A shared source before and after can make the paths indistinguishable, even when the address is approved.
-- Supply bare external unicast IP literals. The parser compares exact addresses, normalizes IPv4-mapped IPv6 to IPv4 and counts duplicates once. It rejects family mismatches, ports, brackets, scope IDs, CIDRs, hostnames and local addresses. Documentation addresses are accepted for synthetic fixtures.
+- Supply bare external unicast IP literals. The parser compares exact addresses, normalizes IPv4-mapped IPv6 to IPv4 and counts duplicates once. It rejects family mismatches, ports, brackets, scope IDs, CIDRs, hostnames, local addresses and the special-purpose ranges excluded by VPN admission.
+- For a synthetic fixture use only addresses from `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` and `2001:db8::/32`. Mixing these examples with public addresses in any section, including an unused allowlist entry, prevents a successful verdict.
 - The CLI accepts one UTF-8 JSON object up to 64 KiB with at most 64 items per list. Duplicate keys, extra fields, invalid addresses and contradictory policies invalidate the input.
 
 ## Report
@@ -65,4 +66,12 @@ The example returns `no_leak_observed`. Adding `"192.0.2.53"` to `after.dns` yie
 
 Each valid report includes `checks` keyed by channel. Each check has a verdict, a reason and unique address counts before and after. `baseline_matches` counts post-connection addresses also seen on a direct path or in the same baseline channel. `outside_count` counts addresses outside that channel's allowlist and is `null` when its policy is unknown. The report and errors contain no input addresses, paths, hostnames or raw parser messages.
 
-The tool trusts the provenance, completeness and pairing of the measurements. It cannot certify anonymity, identify DNS transport, test answer integrity or prove how a resolver was reached. It does not assess other UDP, QUIC, firewall or shutdown behavior. See the [VPN foundation](vpn-foundation.md) for the separate core preflight.
+The analyzer derives `address_kind` from all normalized input addresses. The possible values are `documentation_only`, `public_only`, `mixed` and `no_addresses`. A mixed document changes otherwise successful checks to `incomplete` with reason `mixed_address_evidence`. Known leak signals retain priority. A `public_only` classification describes the address ranges and cannot authenticate the observations.
+
+## Keep the observations together
+
+Keep the independently approved expectations and the two phases together for one test of a specific configuration revision. If the device, configuration or test setup changed, collect a new pair. Use the original evidence from a trusted source. A run name, version string or claimed verdict in an untrusted file cannot establish that the phases belong together. The required integer `version` identifies only the document format.
+
+The analyzer cannot detect every swapped or stale measurement when both satisfy the same policy. Even the [readiness report](vpn-readiness.md) can mark a synthetic comparison complete. This grants no permission to enable a tunnel and establishes no protection on the current system.
+
+The tool cannot certify anonymity, identify DNS transport, test answer integrity or prove how a resolver was reached. It does not assess other UDP, QUIC, firewall or shutdown behavior. See the [VPN foundation](vpn-foundation.md) for the separate core preflight.

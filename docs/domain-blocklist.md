@@ -52,7 +52,9 @@ Exceptions come only from `--except-file` and `--except-name`. They use the doma
 
 ## Use with route and VPN policies
 
-The [route policy](route-policy.md) and the [VPN policy](vpn-policy.md) already block unmatched destinations. `policy` therefore prepends block rules only for listed names that fall under one of your allow rules. It reports how many entries were already blocked by default or by your base rules. A base block rule or allow rule entirely covered by a prepended block rule is dropped, because it can no longer match. The result is checked with the target module's own parser.
+For a local [VPN policy preview](vpn-policy.md#apply-a-local-domain-blocklist), keep the compiled list separate. Add `--blocklist blocklist.json` to `vpn-policy validate` and `vpn-policy dry-run`. This preserves owner exceptions under a wildcard and keeps the separate list outside the 256-rule limit. The compiled list is read only when supplied. A listed name that the policy would otherwise permit returns `domain_blocked`. An exception still needs ordinary policy approval and a verified exit.
+
+For a merged policy file, use the `domain-blocklist policy` command above. The [route policy](route-policy.md) and the [VPN policy](vpn-policy.md) already block unmatched destinations. `policy` therefore prepends block rules only for listed names that fall under one of your allow rules. It reports how many entries were already blocked by default or by your base rules. A base block rule or allow rule entirely covered by a prepended block rule is dropped, because it can no longer match. The result is checked with the target module's own parser.
 
 Two cases are refused instead of being approximated. An exception inside a prepended `*.name` rule that overlaps an allow rule would need a new allow rule. In `too_many_rules`, the result would exceed the 256-rule policy limit. Use the compiled list in the client instead or narrow your allow rules. Validate and test the output with the target module before importing it.
 

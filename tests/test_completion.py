@@ -1,5 +1,8 @@
 """Static shell completion scripts, generated and exercised without a real workspace."""
+import argparse
+import ast
 from contextlib import redirect_stderr, redirect_stdout
+import inspect
 import io
 import json
 import os
@@ -12,7 +15,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import completion, doctor, proxytool
+from proxy_workbench import __main__ as entry, completion, doctor, proxytool
 from tests.offline_guard import offline_network
 
 
@@ -73,6 +76,67 @@ class CompletionTests(unittest.TestCase):
                 for marker in ('private-canary', 'eval ', 'Invoke-Expression', '192.0.2.', 'http://', 'https://'):
                     self.assertNotIn(marker, script)
 
+    def test_direct_routes_and_subcommands_match_their_actual_option_parsers(self):
+        # The dispatcher uses a literal first-word test for each standalone
+        # tool. Keep source inspection here, out of frozen/wheel runtime.
+        tree = ast.parse(inspect.getsource(entry.main))
+        routes = set()
+        for branch in tree.body[0].body:
+            if (isinstance(branch, ast.If) and isinstance(branch.test, ast.Compare)
+                    and ast.unparse(branch.test.left) == 'argv[:1]'):
+                verb, = ast.literal_eval(branch.test.comparators[0])
+                routes.add(verb)
+        values, table = completion._grammar({})
+        self.assertIn('doctor', routes)
+        self.assertEqual(set(table['root']), set(table['cli']) | routes | {'gui'})
+        tools = {key.split('/')[1] for key in table if key.startswith('flags/')}
+        self.assertEqual(tools, routes | {'gui'})
+
+        class Parsed(BaseException):
+            pass
+
+        def stop(parser, *args, **kwargs):
+            raise Parsed(parser)
+
+        def compare(path, parser):
+            self.assertEqual(set(table['flags/' + path]), set(parser._option_string_actions), path)
+            for action in parser._actions:
+                if isinstance(action, argparse._SubParsersAction):
+                    self.assertEqual(set(table['after/' + path]), set(action.choices), path)
+                    for sub, child in action.choices.items():
+                        compare(path + '/' + sub, child)
+                for flag in action.option_strings:
+                    self.assertEqual(flag in values, action.nargs != 0, (path, flag))
+                    if action.choices:
+                        self.assertEqual(set(table[f'value/{path}/{flag}']), set(action.choices), (path, flag))
+
+        # Stop at parsing, even for tools that construct argparse inside
+        # main. The --help argument also protects against accidental work.
+        with patch.object(argparse.ArgumentParser, 'parse_args', stop), \
+                patch.object(argparse.ArgumentParser, 'parse_known_args', stop), \
+                patch.object(proxytool.paths, 'default_data', side_effect=AssertionError), \
+                patch.object(sqlite3, 'connect', side_effect=AssertionError), \
+                redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            for verb in sorted(routes):
+                with self.subTest(verb=verb):
+                    if verb == 'vpn-leaks':  # accepts stdin and literal help only
+                        self.assertEqual(entry.main([verb, '--help']), 0)
+                        self.assertEqual(set(table['flags/' + verb]), {'--help', '-h'})
+                        continue
+                    with self.assertRaises(Parsed) as captured:
+                        entry.main([verb, '--help'])
+                    compare(verb, captured.exception.args[0])
+
+    def test_registered_entry_and_module_generate_identical_scripts(self):
+        with patch.object(proxytool.paths, 'default_data', side_effect=AssertionError):
+            for shell in ('bash', 'zsh', 'fish', 'powershell'):
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    self.assertEqual(entry.main(['completion', shell]), 0)
+                self.assertEqual(out.getvalue(), self.cli(shell))
+                for marker in ('@TOOLS@', '@NESTED@', '@VALUES@', '@TABLE@'):
+                    self.assertNotIn(marker, out.getvalue())
+
     def test_regular_parser_keeps_its_existing_defaults(self):
         with patch.object(proxytool.paths, 'default_data', return_value=self.home), \
                 patch.dict(os.environ, PROXY_WORKBENCH_API_TOKEN='test-only'):
@@ -82,7 +146,7 @@ class CompletionTests(unittest.TestCase):
 
     def test_unsafe_input_is_refused_without_echo_or_partial_script(self):
         bad = ['$(touch marker)', 'x;touch marker', 'bad\nname', "a'b", 'a*', 'a[1]', 'a b', '-x',
-               'pwk_sample', 'secret-canary', 'http://user:pass@192.0.2.1:8080', '192.0.2.1', 'B'*33]
+               'pwk_sample', 'pwg_sample', 'grt_sample', 'secret-canary', 'http://user:pass@192.0.2.1:8080', '192.0.2.1', 'B'*33]
         for name in bad:
             with self.subTest(value=name):
                 error = self.cli('bash', '--names-stdin', stdin=json.dumps(dict(pools=['Good', name])), expected=2)
@@ -122,6 +186,27 @@ class CompletionTests(unittest.TestCase):
     _proxy_workbench_complete
 """
         commands = r"""
+show vpn-rea
+show vpn --sta
+show vpn --workers
+show vpn --protocol so
+show vpn-grants --data 'a b' jou
+show vpn-grants revoke ''
+show vpn-policy dry-run host --ex
+show group-plan apply file --con
+show group-plan export --con
+show domain-blocklist compile one two --str
+show domain-blocklist inspect --format ad
+show home-metrics --format pr
+show vpn-conflicts report --format mac
+show explain-check report --lang r
+show offline-kit install --ki
+show profile-gallery export --mai
+show profile-gallery export --name Fa
+show source-assessment --profile Sl
+show corporate-check --proxy ''
+show research-report --bef
+show completion pow
 show doc
 show doctor --port-d
 show doctor --explain E_DATA_WR
@@ -148,7 +233,9 @@ show run '['
         source = setup + self.cli(shell, '--names-stdin', stdin=json.dumps(NAMES)) + 'show() {\n' + invoke + '}\n'
         assignment = ['http', 'https'] if shell == 'bash' else ['--protocol=http', '--protocol=https']
         self.assertEqual(self.shell(args, source + commands), [
-            'doctor', '--port-details', 'E_DATA_WRITE', 'compare', 'Europe', 'Test-2', 'Fast', 'PublicDemo',
+            'vpn-readiness', '--status', 'journal', '--help', '-h', '--exit-id', '--confirm', '--strict',
+            'adblock', 'prometheus', 'macos-netstat', 'ru', '--kit', '--maintainer', 'Fast', 'Slow', '--before',
+            'powershell', 'doctor', '--port-details', 'E_DATA_WRITE', 'compare', 'Europe', 'Test-2', 'Fast', 'PublicDemo',
             'socks4', 'socks5', 'socks4', 'socks5', *assignment, '--format=json', '--check-as-collected',
             'doctor'])
 
@@ -160,16 +247,25 @@ show run '['
 
     @unittest.skipUnless(shutil.which('fish'), 'Fish unavailable')
     def test_fish_completion(self):
-        source = self.cli('fish') + "complete -C 'proxy-workbench doctor --port-d'\n"
-        self.assertIn('--port-details', self.shell([shutil.which('fish'), '--no-config'], source))
+        source = self.cli('fish') + """
+complete -C 'proxy-workbench doctor --port-d'
+complete -C 'proxy-workbench group-plan apply file --con'
+complete -C 'proxy-workbench home-metrics --format pr'
+"""
+        results = self.shell([shutil.which('fish'), '--no-config'], source)
+        for expected in ('--port-details', '--confirm', 'prometheus'):
+            self.assertIn(expected, results)
 
     @unittest.skipUnless(shutil.which('pwsh'), 'PowerShell unavailable')
     def test_powershell_completion(self):
         source = self.cli('powershell') + """
-$line = 'proxy-workbench doctor --port-d'
-(TabExpansion2 $line $line.Length).CompletionMatches.CompletionText
+foreach ($line in 'proxy-workbench doctor --port-d', 'proxy-workbench group-plan apply file --con',
+                 'proxy-workbench home-metrics --format pr') {
+    (TabExpansion2 $line $line.Length).CompletionMatches.CompletionText
+}
 """
         script = self.home / 'completion.ps1'
         script.write_text(source)
-        self.assertIn('--port-details', self.shell(
-            [shutil.which('pwsh'), '-NoProfile', '-NonInteractive', '-File', str(script)], ''))
+        results = self.shell([shutil.which('pwsh'), '-NoProfile', '-NonInteractive', '-File', str(script)], '')
+        for expected in ('--port-details', '--confirm', 'prometheus'):
+            self.assertIn(expected, results)

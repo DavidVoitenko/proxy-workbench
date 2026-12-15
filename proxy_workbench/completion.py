@@ -13,7 +13,7 @@ _SHELLS = ('bash', 'zsh', 'fish', 'powershell')
 _MAX_INPUT = 64 * 1024
 # Script literals are deliberately limited, even for an explicitly supplied list.
 _NAME = re.compile(r'[^\W_][\w-]{0,31}')
-_PRIVATE = re.compile(r'(?i)secret|token|password|passwd|bearer|auth|api[-_]?key|^(?:pwk|sk|wbk)[_-]')
+_PRIVATE = re.compile(r'(?i)secret|token|password|passwd|bearer|auth|api[-_]?key|^(?:pwk|pwg|grt|sk|wbk)[_-]')
 
 
 def _names(stream):
@@ -33,38 +33,103 @@ def _names(stream):
     return doc
 
 
+# These commands build their parser inside main(). Never execute a tool to
+# discover its grammar. Tests compare this public subset to each real parser
+# before it can read stdin, open a file or run an action. "=" marks a value.
+_LIST_INPUT = '--format= --plain= --except-file= --except-name='
+_TOOLS = {
+    'vpn': '--data= --archive= --download --status --rollback',
+    'vpn-leaks': '',
+    'vpn-grants': '--data=',
+    'vpn-grants/status': '',
+    'vpn-grants/journal': '',
+    'vpn-grants/revoke': '',
+    'vpn-grants/revoke-all': '',
+    'home-metrics': '--data= --min= --max-age= --label= --format= --write=',
+    'offline-kit/create': '--kit=',
+    'offline-kit/verify': '--kit=',
+    'offline-kit/install': '--kit= --data=',
+    'vpn-policy/validate': '',
+    'vpn-policy/dry-run': '--file= --app= --exit-id= --answer=',
+    'vpn-conflicts': '--format= --json --data-dir=',
+    'vpn-readiness': '--data= --leaks= --conflicts=',
+    'group-plan/export': '--data=',
+    'group-plan/plan': '--data=',
+    'group-plan/apply': '--data= --confirm=',
+    'domain-blocklist/inspect': _LIST_INPUT,
+    'domain-blocklist/compile': _LIST_INPUT + ' --output= --strict',
+    'domain-blocklist/check': '--list=',
+    'domain-blocklist/policy': '--list= --base= --output=',
+    'explain-check': '--json --lang= --attempt=',
+    'exit-audit': '--log= --terms= --since= --until= --output= --share=',
+    'corporate-check': '--data= --pem= --confirm-sha256= --origin= --target= --proxy=',
+    'corporate-ca': '--pem= --confirm-sha256=',
+    'provider-audit': '--report= --terms= --output= --html=',
+    'research-report': '--db= --before= --output=',
+    'source-assessment': '--data= --input= --source-format= --collection= --profile= --profile-revision= --output=',
+    'pool-alerts': '--data= --min= --once --interval= --send',
+    'gui': '--version --data= --port= --no-browser --api-port= --no-api --gateway-port= '
+           '--gateway-host= --gateway-interface= --gateway-token= --no-gateway --lan',
+}
+
+
 def _grammar(names):
-    from . import apiv1, diagnostics, doctor, doctor_explain, proxytool, i18n
+    from . import apiv1, diagnostics, dns_lab, doctor, doctor_explain, domain_blocklist
+    from . import home_metrics, i18n, profile_gallery, proxytool, vpn_conflicts
 
     cli = proxytool.parser(defaults=False)
     verbs = next(action.choices for action in cli._actions if action.dest == 'command')
     values = set()
-    table = {'root': [*verbs, 'sources', 'gui', 'completion']}
+    table = {'root': [*verbs, 'sources'], 'cli': [*verbs, 'sources']}
 
-    def flags(parser):
+    def flags(parser, path=''):
         result = []
         for action in parser._actions:
             if action.nargs != 0:
                 values.update(action.option_strings)
             if action.help == argparse.SUPPRESS:
                 continue
+            if isinstance(action, argparse._SubParsersAction):
+                for sub, child in action.choices.items():
+                    flags(child, path + '/' + sub)
             for flag in action.option_strings:
                 result.append(flag)
                 if action.choices:
-                    table['value/' + flag] = [v for v in action.choices if v]
-        return result
+                    scope = path + '/' if path else ''
+                    table['value/' + scope + flag] = [v for v in action.choices if v]
+        table['flags/' + path if path else 'flags'] = result
 
-    table['flags'] = flags(cli)
-    table['flags/doctor'] = flags(doctor.parser())
-    table['flags/gui'] = ('-h --help --version --data --port --no-browser --api-port --no-api '
-                          '--gateway-port --gateway-host --gateway-interface --gateway-token --no-gateway --lan').split()
-    values.update(('--gateway-host', '--gateway-interface'))
-    table['flags/completion'] = ['-h', '--help', '--names-stdin']
+    flags(cli)
+    flags(doctor.parser(), 'doctor')
+    flags(_parser(), 'completion')
+    flags(dns_lab._parser(), 'dns-lab')
+    flags(profile_gallery._parser(), 'profile-gallery')
+    for path, spec in _TOOLS.items():
+        options = spec.split()
+        values.update(word[:-1] for word in options if word.endswith('='))
+        table['flags/' + path] = ['-h', '--help', *(word.rstrip('=') for word in options)]
+    for key in list(table):
+        if key.startswith('flags/'):
+            verb, _, sub = key.removeprefix('flags/').partition('/')
+            table['root'].append(verb)
+            if sub:
+                table.setdefault('flags/' + verb, ['-h', '--help'])
+                table.setdefault('after/' + verb, []).append(sub)
+    table['value/home-metrics/--format'] = home_metrics.OUTPUT_FILES.keys()
+    table['value/vpn-conflicts/--format'] = ['auto', 'json', *(k for k in vpn_conflicts.FORMATS if k != 'records')]
+    for sub in ('inspect', 'compile'):
+        table[f'value/domain-blocklist/{sub}/--format'] = domain_blocklist.FORMATS
+        table[f'value/domain-blocklist/{sub}/--plain'] = domain_blocklist.PLAIN
+    table['value/explain-check/--lang'] = ('en', 'ru')
+    table['value/source-assessment/--source-format'] = table['value/--source-format']
+    table['value/source-assessment/--collection'] = names.get('collections', ())
+    table['value/source-assessment/--profile'] = names.get('profiles', ())
+    table['value/profile-gallery/export/--name'] = names.get('profiles', ())
     codes = set(diagnostics.CODES) | set(i18n.CODES) | set(doctor_explain._ALIASES) | set(apiv1.MESSAGES)
     codes.update(('PORT_UNAVAILABLE', 'DATABASE_VERSION', 'DATABASE_BUSY', 'DEPENDENCY_MISSING', 'DISK_LOW',
                   'E_DATA_WRITE', 'E_DATA_READ', 'DEADLINE_EXCEEDED', 'STARTUP_ACCESS_DENIED'))
-    table['value/--explain'] = [code for code in codes
-                               if re.fullmatch('[A-Z0-9_]+', code) and doctor_explain.explain(code)]
+    table['value/doctor/--explain'] = [
+        code for code in codes if re.fullmatch('[A-Z0-9_]+', code) and doctor_explain.explain(code)]
     # Management actions are positional items rather than argparse subparsers.
     actions = {
         'source': proxytool.SOURCE_SUBCOMMANDS, 'sources': proxytool.SOURCE_SUBCOMMANDS,
@@ -87,6 +152,8 @@ def _grammar(names):
         table['arg/pool/' + sub] = names.get('pools', ())
 
     # Never interpolate help text, defaults, paths or arbitrary choice syntax.
+    if any(not re.fullmatch(r'[\w/-]+', key) for key in table):
+        raise ValueError
     for words in [values, *table.values()]:
         if any(not isinstance(word, str) or not re.fullmatch(r'[\w-]+', word) for word in words):
             raise ValueError
@@ -95,10 +162,12 @@ def _grammar(names):
 
 # Both shells expose a token array. Never reparse COMP_LINE or BUFFER.
 _POSIX = r"""_proxy_workbench_complete() {
-    local cur word verb='' sub='' expect='' key='' head='' item
+    local cur word verb='' sub='' tail='' scope='' expect='' key='' head='' item
+    local root=root
     local -a candidates matches
     @START@
     for word in "@WORDS@"; do
+        root=cli
         if [[ -n $expect ]]; then
             [[ $word == '=' ]] || expect=''
             continue
@@ -109,7 +178,7 @@ _POSIX = r"""_proxy_workbench_complete() {
             -*) ;;
             *) if [[ -z $verb ]]; then verb=$word
                elif [[ -z $sub ]]; then sub=$word
-               else sub=_; fi ;;
+               else tail=1; fi ;;
         esac
     done
     if [[ -z $expect && $cur == --*=* ]]; then
@@ -118,20 +187,20 @@ _POSIX = r"""_proxy_workbench_complete() {
         @BREAKS@
         cur=${cur#*=}
     fi
-    if [[ $expect == --name ]]; then key="name/$verb"
+    case "$verb" in @TOOLS@) scope=$verb ;; esac
+    case "$verb/$sub" in @NESTED@) scope="$verb/$sub" ;; esac
+    if [[ -n $expect && -n $scope ]]; then key="value/$scope/$expect"
+    elif [[ $expect == --name ]]; then key="name/$verb"
     elif [[ -n $expect ]]; then key="value/$expect"
     elif [[ $cur == -* || -n $verb ]]; then
-        case "$verb" in
-            doctor|gui|completion) key="flags/$verb" ;;
-            *) key=flags ;;
-        esac
-        if [[ $cur != -* ]]; then
+        if [[ -n $scope ]]; then key="flags/$scope"; else key=flags; fi
+        if [[ $cur != -* && -z $tail ]]; then
             case "$verb/$sub" in
                 @ACTIONS@) key="after/$verb" ;;
                 @ARGS@) key="arg/$verb/$sub" ;;
             esac
         fi
-    else key=root; fi
+    else key=$root; fi
     case "$key" in
 @TABLE@
         *) return 0 ;;
@@ -153,10 +222,13 @@ _FISH = r"""function __proxy_workbench_complete
     set -q cur[1]; or set cur ''
     set -l verb ''
     set -l sub ''
+    set -l tail ''
+    set -l scope ''
     set -l expect ''
     set -l head ''
     set -l key root
     for word in $tokens
+        set key cli
         if test -n "$expect"
             set expect ''
             continue
@@ -174,7 +246,7 @@ _FISH = r"""function __proxy_workbench_complete
                 else if test -z "$sub"
                     set sub "$word"
                 else
-                    set sub _
+                    set tail 1
                 end
         end
     end
@@ -183,16 +255,24 @@ _FISH = r"""function __proxy_workbench_complete
         set expect "$parts[1]"
         set head "$expect="
     end
-    if test "$expect" = --name
+    if contains -- "$verb" @TOOLS@
+        set scope "$verb"
+    end
+    if contains -- "$verb/$sub" @NESTED@
+        set scope "$verb/$sub"
+    end
+    if test -n "$expect"; and test -n "$scope"
+        set key "value/$scope/$expect"
+    else if test "$expect" = --name
         set key "name/$verb"
     else if test -n "$expect"
         set key "value/$expect"
     else if test -n "$verb"; or string match -q -- '-*' "$cur"
         set key flags
-        if contains -- "$verb" doctor gui completion
-            set key "flags/$verb"
+        if test -n "$scope"
+            set key "flags/$scope"
         end
-        if not string match -q -- '-*' "$cur"
+        if test -z "$tail"; and not string match -q -- '-*' "$cur"
             switch "$verb/$sub"
                 case @ACTIONS@
                     set key "after/$verb"
@@ -220,28 +300,32 @@ _POWERSHELL = r"""Register-ArgumentCompleter -Native -CommandName proxy-workbenc
     $table = @{
 @TABLE@
     }
-    $verb = $sub = $expect = $head = ''
+    $verb = $sub = $tail = $scope = $expect = $head = ''
+    $key = 'root'
     foreach ($node in ($commandAst.CommandElements | Select-Object -Skip 1)) {
         if ($node.Extent.EndOffset -gt ($cursorPosition - $wordToComplete.Length)) { break }
+        $key = 'cli'
         $word = $node.Extent.Text
         if ($expect) { $expect = ''; continue }
         if ($word -eq '--') { return }
         if ($values -ccontains $word) { $expect = $word; continue }
         if ($word.StartsWith('-')) { continue }
-        if (!$verb) { $verb = $word } elseif (!$sub) { $sub = $word } else { $sub = '_' }
+        if (!$verb) { $verb = $word } elseif (!$sub) { $sub = $word } else { $tail = '1' }
     }
     if (!$expect -and $wordToComplete -cmatch '^(--[a-z0-9-]+)=(.*)$') {
         $expect = $Matches[1]
         $head = "$expect="
         $wordToComplete = $Matches[2]
     }
-    $key = 'root'
-    if ($expect -eq '--name') { $key = "name/$verb" }
+    if ($table.ContainsKey("flags/$verb/$sub")) { $scope = "$verb/$sub" }
+    elseif ($table.ContainsKey("flags/$verb")) { $scope = $verb }
+    if ($expect -and $scope) { $key = "value/$scope/$expect" }
+    elseif ($expect -eq '--name') { $key = "name/$verb" }
     elseif ($expect) { $key = "value/$expect" }
     elseif ($verb -or $wordToComplete.StartsWith('-')) {
         $key = 'flags'
-        if ($table.ContainsKey("flags/$verb")) { $key = "flags/$verb" }
-        if (!$wordToComplete.StartsWith('-')) {
+        if ($scope) { $key = "flags/$scope" }
+        if (!$tail -and !$wordToComplete.StartsWith('-')) {
             if (!$sub -and $table.ContainsKey("after/$verb")) { $key = "after/$verb" }
             elseif ($table.ContainsKey("arg/$verb/$sub")) { $key = "arg/$verb/$sub" }
         }
@@ -294,19 +378,28 @@ def render(shell, names=None):
         sep = '|'
     else:
         raise ValueError
-    return script.replace('@VALUES@', _literals(values, sep)).replace('@ACTIONS@', _literals(actions, sep)).replace(
-        '@ARGS@', _literals(args, sep)).replace('@TABLE@', '\n'.join(rows))
+    paths = [key.removeprefix('flags/') for key in table if key.startswith('flags/')]
+    replacements = {'TOOLS': [path for path in paths if '/' not in path],
+                    'NESTED': [path for path in paths if '/' in path],
+                    'VALUES': values, 'ACTIONS': actions, 'ARGS': args}
+    for key, items in replacements.items():
+        script = script.replace('@' + key + '@', _literals(items, sep))
+    return script.replace('@TABLE@', '\n'.join(rows))
 
 
-def main(argv=None):
-    utf8_output()
+def _parser():
     parser = argparse.ArgumentParser(prog='proxy-workbench completion', allow_abbrev=False, exit_on_error=False)
     parser.add_argument('shell', nargs='?', choices=_SHELLS)
     parser.add_argument('--names-stdin', action='store_true',
                         help=tr('прочитать JSON со списком публичных имён из stdin',
                                 'read a JSON list of approved public names from stdin'))
+    return parser
+
+
+def main(argv=None):
+    utf8_output()
     try:
-        args, extra = parser.parse_known_args(argv)
+        args, extra = _parser().parse_known_args(argv)
         if extra or not args.shell:
             raise ValueError
         names = _names(sys.stdin) if args.names_stdin else {}

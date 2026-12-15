@@ -14,7 +14,7 @@ import stat
 import sys
 import time
 
-from . import proxytool as engine, route_policy, vpn_core
+from . import domain_blocklist, proxytool as engine, route_policy, vpn_core
 from .vpn_exits import Exit, Source, Trust, VpnError
 
 
@@ -129,8 +129,9 @@ class Policy:
     _ids: frozenset[str]
     _policy: route_policy.Policy
     _rules: tuple
+    _blocklist: domain_blocklist.Blocklist | None
 
-    def __init__(self, value):
+    def __init__(self, value, *, blocklist=None):
         try:
             if type(value) is str:
                 if len(value) > route_policy.MAX_BYTES or len(value.encode('utf-8')) > route_policy.MAX_BYTES:
@@ -152,14 +153,28 @@ class Policy:
         except (ValueError, TypeError, RecursionError):
             raise VpnError('invalid_policy') from None
         _validate(policy.rules)
+        digest = hashlib.sha256(b'pwb-vpn-policy-v1\0' + canonical)
+        if blocklist is not None:
+            try:
+                blocklist = domain_blocklist.Blocklist.from_document(blocklist)
+            except domain_blocklist.BlocklistError as exc:
+                raise VpnError(exc.code) from None
+            # Bind both the denials and the owner's exceptions to ExitCheck.
+            # Unfiltered policy IDs retain their original byte representation.
+            digest.update(b'\0blocklist-v1\0')
+            digest.update(json.dumps(blocklist.document(), separators=(',', ':')).encode('ascii'))
+        object.__setattr__(self, '_blocklist', blocklist)
         object.__setattr__(self, '_app', value['app'])
         object.__setattr__(self, '_ids', frozenset(ids))
         object.__setattr__(self, '_policy', policy)
         object.__setattr__(self, '_rules', policy.rules)
-        object.__setattr__(self, 'id', hashlib.sha256(b'pwb-vpn-policy-v1\0' + canonical).hexdigest())
+        object.__setattr__(self, 'id', digest.hexdigest())
 
     def summary(self):
-        return dict(valid=True, rule_count=len(self._policy.rules), exit_count=len(self._ids))
+        result = dict(valid=True, rule_count=len(self._policy.rules), exit_count=len(self._ids))
+        if self._blocklist is not None:
+            result['blocklist_count'] = len(self._blocklist)
+        return result
 
     def _context(self, app, exit_id):
         if type(app) is not str or app != self._app:
@@ -213,6 +228,14 @@ class Policy:
         except ValueError:
             if not _domain(host):
                 return Decision('block', 'unsafe_target', rule)
+            if self._blocklist is not None:
+                # A list can only narrow the base policy. Exceptions continue
+                # through all ordinary name, address and exit checks.
+                try:
+                    if self._blocklist.match(host)['blocked']:
+                        return Decision('block', 'domain_blocked', rule)
+                except domain_blocklist.BlocklistError:
+                    return Decision('block', 'invalid_target', rule)
             if (type(resolution) is not Resolution or type(resolution.host) is not str or resolution.host != host
                     or not _fresh(resolution, now)
                     or type(resolution.addresses) is not tuple or not 1 <= len(resolution.addresses) <= _MAX_ANSWERS):
@@ -275,6 +298,8 @@ class Policy:
         error = self._verified(app, exit, revision, check, time.time() if now is None else now, profile_id)
         if error:
             raise VpnError(error)
+        if self._blocklist is not None:
+            raise VpnError('unsupported_rules')
         server = ipaddress.IPv4Address(exit.entry.endpoint.host)
         lines = ['NETWORK,UDP,REJECT']
         for pattern, action in self._rules:
@@ -347,7 +372,7 @@ def render_lab_config(policy: Policy, bindings: vpn_core.Bindings, *, app, exit,
     return config
 
 
-def _read(path):
+def _read(path, *, blocklist=None):
     if str(path) == '-':
         raw = sys.stdin.buffer.read(route_policy.MAX_BYTES + 1)
     else:
@@ -360,7 +385,7 @@ def _read(path):
             raw = stream.read(route_policy.MAX_BYTES + 1)
     if len(raw) > route_policy.MAX_BYTES:
         raise VpnError('invalid_policy')
-    return Policy(raw.decode('utf-8'))
+    return Policy(raw.decode('utf-8'), blocklist=blocklist)
 
 
 class _Parser(argparse.ArgumentParser):
@@ -379,9 +404,14 @@ def main(argv=None):
     preview.add_argument('--app', required=True)
     preview.add_argument('--exit-id', required=True)
     preview.add_argument('--answer', action='append', help='Synthetic DNS answer, repeat for every address')
+    for command in (validate, preview):
+        command.add_argument('--blocklist', type=Path, action='append', help='One compiled local domain list')
     try:
         args = parser.parse_args(argv)
-        policy = _read(args.file)
+        if args.blocklist and len(args.blocklist) != 1:
+            raise VpnError('invalid_arguments')
+        blocklist = domain_blocklist.read_document(args.blocklist[0]) if args.blocklist else None
+        policy = _read(args.file, blocklist=blocklist)
         if args.command == 'validate':
             result = policy.summary()
         else:
@@ -393,9 +423,11 @@ def main(argv=None):
                                     resolution=answer, now=1).public()
             result['destination'] = 'allow' if result['reason'] == 'verification_required' else 'block'
             result['simulation'] = True
+            if args.blocklist:
+                result['blocklist_count'] = policy.summary()['blocklist_count']
     except (OSError, ValueError) as exc:
         error = 'file_error' if isinstance(exc, OSError) else 'invalid_input'
-        if isinstance(exc, VpnError):
+        if isinstance(exc, (VpnError, domain_blocklist.BlocklistError)):
             error = exc.code
         print(json.dumps(dict(error=error)), file=sys.stderr)
         return 2
