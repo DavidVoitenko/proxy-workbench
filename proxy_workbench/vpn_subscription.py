@@ -260,11 +260,8 @@ class Subscriptions:
             else:
                 halt = False
                 try:
-                    grant = self._store.authorize(token, available=self._pool.candidates())
-                    if grant.grant_id != served.grant_id:
-                        raise VpnError('denied')
-                    self._pool.approve(grant.rows(), confirm=True)
-                    body = self._render(self._pool.resolve(), served.kind, served.credentials)
+                    exits = self._pool.resolve_grant(self._store, token, expected_id=served.grant_id)
+                    body = self._render(exits, served.kind, served.credentials)
                     return 200, body, _TYPES[served.kind]
                 except Exception:
                     # Fail closed: this token never works again.

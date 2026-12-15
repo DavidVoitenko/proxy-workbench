@@ -9,6 +9,7 @@ back through the API and the rotating gateway. No public network is touched.
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import shutil
 import subprocess
@@ -137,11 +138,18 @@ def main(command):
         for resource in ('bootstrap.js', 'quick-start.js', 'source-compare.js', 'personal.js',
                          'providers.js', 'gateway-traffic.js', 'gateway-lan.js', 'client-examples.js',
                          'issue-report.js', 'version-notice.js', 'glossary.js',
-                         'group-ports.js', 'provider-comparison.js', 'eco.js',
+                         'group-ports.js', 'provider-comparison.js', 'eco.js', 'vpn-preview.js',
                          'privacy.md', 'privacy.ru.md'):
             response = client.get('/' + resource)
             response.raise_for_status()
             assert response.content, f'empty resource {resource}'
+        # A missing pin file otherwise only shows up after an explicit install.
+        if os.name == 'posix':
+            status = subprocess.run([*command, 'vpn', '--data', str(data), '--status'],
+                                    capture_output=True, timeout=120, env=env)
+            assert status.returncode == 1 and json.loads(status.stdout)['code'] == 'not_installed', (
+                'the installed command must recognize an empty core selection')
+            assert not (data / 'vpn-core').exists()
         private = client.post('/api/personal/list', json={})
         private.raise_for_status()
         assert private.json()['items'] == [], 'new session should have an empty private list'

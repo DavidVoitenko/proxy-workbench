@@ -51,7 +51,71 @@
   function reset() {
     turn++;
     discard();
-    root.replaceChildren(button(uiLabel('provider.providersWebshare') + ' · Proxy-Cheap', () => open()));
+    root.replaceChildren(button(uiLabel('provider.providersWebshare') + ' · Proxy-Cheap', () => open()),
+      button(uiLabel('provider.limits'), limits));
+  }
+  async function limits() {
+    const current = ++turn;
+    discard();
+    const form = el('form'), message = hint('');
+    message.setAttribute('role', 'status');
+    const bar = el('div');
+    bar.className = 'card-title';
+    bar.append(el('h2', uiLabel('provider.limits')), button(uiLabel('traffic.refresh'), limits),
+      button(uiLabel('personal.close'), reset));
+    root.replaceChildren(bar, hint(uiLabel('provider.limitHint')), message, form);
+    async function update(payload) {
+      if (form.inert || turn !== current) return;
+      form.inert = true;
+      message.textContent = uiLabel('provider.loading');
+      try {
+        const state = await post('limits', payload);
+        if (turn !== current) return;
+        form.replaceChildren();
+        const fields = new Map(), rows = el('div');
+        rows.className = 'field-grid two';
+        for (const name of state.providers) {
+          const field = el('input');
+          field.type = 'number';
+          field.min = '1';
+          field.max = String(state.global_limit);
+          field.step = '1';
+          field.disabled = state.running;
+          field.autocomplete = 'off';
+          field.placeholder = String(state.global_limit);
+          field.value = Object.hasOwn(state.limits, name) ? state.limits[name] : '';
+          const row = el('label');
+          row.append(el('span', name), field);
+          if (state.running) {
+            const count = counts => Object.hasOwn(counts, name) ? counts[name] : 0;
+            row.append(el('span', uiLabel('provider.active') + ' ' + count(state.active) + ' · ' +
+              uiLabel('provider.queued') + ' ' + count(state.queued)));
+          }
+          rows.append(row);
+          fields.set(name, field);
+        }
+        message.textContent = payload.limits ? uiLabel('provider.limitSaved') : '';
+        if (fields.size) {
+          form.append(rows);
+          if (!state.running) {
+            form.onsubmit = event => {
+              event.preventDefault();
+              if (!form.reportValidity()) return;
+              const next = Object.create(null);
+              for (const [name, field] of fields) if (field.value) next[name] = field.valueAsNumber;
+              update({limits:next});
+            };
+            const save = button(uiLabel('provider.limitSave'), () => form.requestSubmit());
+            form.append(save, button(uiLabel('provider.limitReset'), () => update({limits:{}})));
+          }
+        } else message.textContent = uiLabel('provider.limitEmpty');
+      } catch {
+        if (turn === current) message.textContent = uiLabel('personal.actionFailedCheckTheInputAnd');
+      } finally {
+        form.inert = false;
+      }
+    }
+    await update({});
   }
   function open() {
     const current = ++turn, source = selected;

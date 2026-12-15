@@ -976,6 +976,10 @@ class App:
             raise OSError('GUI already running') from None
         self.token = secrets.token_urlsafe(32)
         self.personal = personal.PersonalDesk(self.data)
+        self.vpn_preview = None
+        if os.environ.get('PROXY_WORKBENCH_VPN_PREVIEW') == '1':
+            from .vpn_preview import Preview
+            self.vpn_preview = Preview(self.personal)
         self.group_ports = None
         self.version_notice = version_notice.VersionNotice(self.data)
         self.settings_import_key = secrets.token_bytes(32)
@@ -7632,6 +7636,8 @@ class App:
                     self.stop_gateway()
         if getattr(self, 'version_notice', None) is not None:
             self.version_notice.close()
+        if getattr(self, 'vpn_preview', None) is not None:
+            self.vpn_preview.close()
         if getattr(self, 'personal', None) is not None:
             self.personal.close()
         self.stop()
@@ -7680,7 +7686,7 @@ UI_ASSETS = {
        for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
                     'gateway-traffic', 'gateway-lan', 'client-examples', 'issue-report', 'version-notice', 'glossary',
-                    'group-ports', 'provider-comparison', 'eco')},
+                    'group-ports', 'provider-comparison', 'eco', 'vpn-preview')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
@@ -7852,6 +7858,8 @@ class Handler(BaseHTTPRequestHandler):
                 content = content.replace('__PRODUCT_VERSION__', PRODUCT_VERSION)
                 content = inject_source_compare(content)
                 content = append_source_compare_script(content)
+                if self.app.vpn_preview is not None:
+                    content = content.replace('</head>', '<script src="/vpn-preview.js" defer></script></head>')
                 # Asset URLs carry their file mtime: a changed style.css/app.js
                 # produces a new URL, so browsers never serve a stale copy.
                 try:
@@ -8195,7 +8203,11 @@ class Handler(BaseHTTPRequestHandler):
             if self.path != path:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             try:
-                if path == '/api/personal/networks':
+                if path == '/api/personal/vpn-preview':
+                    if self.app.vpn_preview is None:
+                        return self.respond(404, dict(code='unavailable'))
+                    result = self.app.vpn_preview.action(payload)
+                elif path == '/api/personal/networks':
                     from . import network_overlap
                     if payload:
                         raise personal.PersonalError('invalid_request')
@@ -8203,6 +8215,8 @@ class Handler(BaseHTTPRequestHandler):
                     result = network_overlap.report(items, self.app.asn())
                 else:
                     result = self.app.personal.handle(path.removeprefix('/api/personal/'), payload)
+                    if path == '/api/personal/vault-lock' and self.app.vpn_preview is not None:
+                        self.app.vpn_preview.close(permanent=False)
             except personal.PersonalError as exc:
                 return self.respond(409 if exc.code in ('busy', 'preview_expired') else 400,
                                     dict(error='Cannot complete this operation.', code=exc.code))

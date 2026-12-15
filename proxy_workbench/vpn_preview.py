@@ -1,0 +1,102 @@
+"""One-shot private desktop actions. This endpoint cannot start or install a tunnel."""
+from __future__ import annotations
+
+import threading
+
+from . import personal, vpn_devices, vpn_distribution
+from .vpn_core import Mihomo
+from .vpn_exits import VpnError
+from .vpn_personal import PersonalPool
+from .vpn_subscription import Subscriptions
+
+
+class Preview:
+    def __init__(self, desk):
+        self.desk = desk
+        self.lock = threading.Lock()
+        self.subscriptions = Subscriptions(desk)
+        self.closed = False
+
+    def close(self, *, permanent=True):
+        # A relock must invalidate any outstanding links, including when
+        # the same file is unlocked before the next request arrives.
+        with self.lock:
+            if self.closed:
+                return
+            self.subscriptions.close()
+            self.closed = permanent
+            if not permanent:
+                self.subscriptions = Subscriptions(self.desk)
+
+    def action(self, body):
+        if type(body) is not dict:
+            raise personal.PersonalError('invalid_request')
+        if not self.lock.acquire(blocking=False):
+            raise personal.PersonalError('busy')
+        try:
+            if self.closed:
+                raise VpnError('unavailable')
+            return self._action(body)
+        except VpnError as error:
+            raise personal.PersonalError(error.code) from None
+        finally:
+            self.lock.release()
+
+    def _action(self, body):
+        pool = PersonalPool(self.desk)
+        data = self.desk.path.parent
+        action = body.get('action')
+        if body == {'action':'status'}:
+            return dict(running=False, tunnel=False, core=vpn_distribution.status(data),
+                        candidates=pool.candidates(), devices=self.subscriptions.status())
+        if action in ('revoke','revoke-all'):
+            if body.get('confirm') is not True:
+                raise VpnError('confirmation_required')
+            if action == 'revoke' and set(body) == {'action','id','confirm'}:
+                self.subscriptions.revoke(body['id'])
+                if not self.subscriptions.status()['served']:
+                    self.subscriptions.close()
+                    self.subscriptions = Subscriptions(self.desk)
+            elif action == 'revoke-all' and set(body) == {'action','confirm'}:
+                self.subscriptions.close()
+                self.subscriptions = Subscriptions(self.desk)
+            else:
+                raise VpnError('invalid_request')
+            return self.subscriptions.status()
+        allowed = {'action', 'selection', 'confirm'}
+        if action in ('export','issue'):
+            allowed.update(('format', 'include_credentials', 'confirm_credentials'))
+        if action == 'issue':
+            allowed.add('minutes')
+        if action not in ('check', 'export','issue') or set(body) != allowed:
+            raise VpnError('invalid_request')
+        if action in ('export','issue') and body['format'] not in ('sing-box','links'):
+            raise VpnError('invalid_request')
+        if self.desk.running or self.desk.sync.busy:
+            raise VpnError('busy')
+        if action == 'issue':
+            if type(body['minutes']) is not int or not 1 <= body['minutes'] <= 1440:
+                raise VpnError('invalid_lifetime')
+            return self.subscriptions.issue(
+                body['selection'], kind=body['format'], ttl=body['minutes'] * 60, confirm=body['confirm'],
+                include_credentials=body['include_credentials'], confirm_credentials=body['confirm_credentials'])
+        try:
+            if action == 'check':
+                # The browser can neither choose the binary nor supply a pin.
+                path, pin, version = vpn_distribution.resolve_pinned(data)
+            pool.approve(body['selection'], confirm=body['confirm'])
+            if action == 'check':
+                checker = Mihomo(path, pin, expected_version=version)
+                result = checker.check(pool.resolve())
+                # Do not publish a success after a simultaneous relock or rotation.
+                pool.resolve()
+                return result.public()
+            kind = body['format']
+            render = vpn_devices.render_sing_box if kind == 'sing-box' else vpn_devices.render_links
+            with self.desk.lock:
+                profile = render(pool.resolve(), include_credentials=body['include_credentials'],
+                                 confirm=body['confirm_credentials'])
+                return dict(filename='personal-device.' + ('json' if kind == 'sing-box' else 'txt'),
+                            content=profile.to_bytes().decode('utf-8'))
+        finally:
+            pool.revoke()

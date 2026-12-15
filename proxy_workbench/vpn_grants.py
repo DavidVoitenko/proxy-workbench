@@ -95,7 +95,7 @@ def _verifier(token: str) -> bytes:
 
 
 def _ttl(value):
-    if type(value) not in (int, float) or not math.isfinite(value) or not MIN_TTL <= value <= MAX_TTL:
+    if type(value) not in (int, float) or not MIN_TTL <= value <= MAX_TTL:
         raise VpnError('invalid_ttl')
     return float(value)
 

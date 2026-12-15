@@ -130,12 +130,13 @@ def evaluate_json(raw: bytes):
     return evaluate(document)
 
 
-def main():
-    if sys.argv[1:] in (['--help'], ['-h']):
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv in (['--help'], ['-h']):
         print('python -m proxy_workbench.vpn_leaks < observations.json\n'
               'Offline only. See docs/vpn-leaks.md for the v1 JSON contract.')
         return 0
-    if sys.argv[1:]:
+    if argv:
         report = _invalid('stdin_only')
     else:
         try:

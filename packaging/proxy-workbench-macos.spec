@@ -52,7 +52,7 @@ analysis = Analysis(
            (str(root / 'docs' / 'privacy*.md'), 'proxy_workbench/demo'),
            (str(package / 'ui'), 'proxy_workbench/ui'),
            (str(package / 'data'), 'proxy_workbench/data'),
-           (str(package / 'sources.json'), 'proxy_workbench'), (str(package / 'source-catalog.json'), 'proxy_workbench'), (str(package / 'openapi.json'), 'proxy_workbench'),
+           (str(package / 'sources.json'), 'proxy_workbench'), (str(package / 'source-catalog.json'), 'proxy_workbench'), (str(package / 'openapi.json'), 'proxy_workbench'), (str(package / 'vpn-cores.json'), 'proxy_workbench'),
            (str(tray), tray_helper.BUNDLE_SUBFOLDER)],
     # Hooks collect keyring backends and tzdata's IANA files and resource packages.
     hiddenimports=['socksio', 'keyring', 'tzdata', 'proxy_workbench.desktop', 'proxy_workbench.gui', 'proxy_workbench.proxytool',

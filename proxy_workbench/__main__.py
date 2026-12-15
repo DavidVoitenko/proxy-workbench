@@ -140,6 +140,45 @@ def _start(module, argv):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ['vpn']:
+        from . import vpn_distribution
+        return vpn_distribution.main(argv[1:])
+    if argv[:1] == ['completion']:
+        from . import completion
+        return completion.main(argv[1:])
+    if argv[:1] == ['vpn-leaks']:
+        from . import vpn_leaks
+        return vpn_leaks.main(argv[1:])
+    if argv[:1] == ['vpn-grants']:
+        from . import vpn_grants
+        return vpn_grants.main(argv[1:])
+    if argv[:1] == ['home-metrics']:
+        from . import home_metrics
+        return home_metrics.main(argv[1:])
+    if argv[:1] == ['offline-kit']:
+        from . import offline_kit
+        return offline_kit.main(argv[1:])
+    if argv[:1] == ['dns-lab']:
+        from . import dns_lab
+        return dns_lab.main(argv[1:])
+    if argv[:1] == ['vpn-policy']:
+        from . import vpn_policy
+        return vpn_policy.main(argv[1:])
+    if argv[:1] == ['corporate-ca']:
+        from . import corporate_ca
+        return corporate_ca.main(argv[1:])
+    if argv[:1] == ['provider-audit']:
+        from . import provider_audit
+        return provider_audit.main(argv[1:])
+    if argv[:1] == ['research-report']:
+        from . import research_report
+        return research_report.main(argv[1:])
+    if argv[:1] == ['source-assessment']:
+        from . import source_assessment
+        return source_assessment.main(argv[1:])
+    if argv[:1] == ['pool-alerts']:
+        from . import pool_alerts
+        return pool_alerts.main(argv[1:])
     if argv[:1] == ['doctor']:
         # Even CLI routing imports the network stack. Diagnose missing
         # dependencies before asking the normal parser to resolve a verb.

@@ -50,7 +50,9 @@ class HelperSourceTests(unittest.TestCase):
 @unittest.skipUnless(os.name == 'posix' and shutil.which('cargo'), 'requires Unix and Cargo')
 class HelperProtocolTests(unittest.TestCase):
     def run_cargo(self, *args):
-        with offline_network(), tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as target:
+        # Cargo's CARGO_TARGET_TMPDIR is part of the Unix socket path.
+        # Shard workspaces can exceed sockaddr_un.sun_path on macOS and Linux.
+        with offline_network(), tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory(dir='/tmp') as target:
             return cargo(*args, home=home, target=target)
 
     def test_command_admission_and_real_peer_identity(self):

@@ -1,0 +1,143 @@
+"""Opt-in macOS acceptance test of the pinned external core. Synthetic data only."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from proxy_workbench import vpn_core, vpn_distribution
+from proxy_workbench.vpn_exits import Source, VpnError, parse_exit
+from tests.offline_guard import offline_network
+
+
+# Restrict the external process itself, in addition to the Python test guard.
+# The core may accept loopback requests but cannot initiate outbound requests.
+PROFILE = """(version 1)
+(allow default)
+(deny network*)
+(allow network-bind (local ip "localhost:*"))
+(allow network-inbound (local ip "localhost:*"))
+(deny file-write*)
+(allow file-write* (subpath (param "LAB")) (literal "/dev/null"))
+"""
+
+
+def owns(process, peer):
+    """Match both ends of this connection, not just a listener on the port."""
+    if process.poll() is not None:
+        return False
+    result = subprocess.run(['/usr/sbin/lsof', '-nP', '-a', '-p', str(process.pid),
+                             '-iTCP', '-sTCP:ESTABLISHED', '-Fn'], env={'LC_ALL':'C'},
+                            stdin=subprocess.DEVNULL, capture_output=True, timeout=2)
+    match = f'n127.0.0.1:{peer.remote_port}->127.0.0.1:{peer.local_port}'.encode()
+    return result.returncode == 0 and process.poll() is None and match in result.stdout.splitlines()
+
+
+def run(archive):
+    from proxy_workbench.vpn_controller import Controller, ControllerError, UpdateStatus
+
+    if sys.platform != 'darwin' or not Path('/usr/bin/sandbox-exec').exists():
+        raise VpnError('sandbox_unavailable')
+    with tempfile.TemporaryDirectory(prefix='pwb-vpn-lab-') as name, offline_network() as problems:
+        directory = Path(name).resolve()
+        if stat.S_IMODE(directory.stat().st_mode) != 0o700:
+            raise VpnError('private_directory_required')
+        data = directory / 'data'
+        vpn_distribution.install(data, archive=archive)
+        binary, pin, version = vpn_distribution.resolve_pinned(data)
+        external = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p', PROFILE, str(binary)]
+        process_options = dict(cwd=directory, env={'HOME':name, 'TMPDIR':name, 'XDG_CONFIG_HOME':name},
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True, umask=0o077)
+
+        def verify():
+            if hashlib.sha256(binary.read_bytes()).hexdigest() != pin:
+                raise VpnError('binary_mismatch')
+
+        def validate(payload):
+            verify()
+            reply = subprocess.run([*external, '-t', '-d', name, '-f', '-'],
+                                   input=payload, timeout=15, **process_options)
+            if reply.returncode:
+                raise VpnError('preflight_failed')
+
+        schemes = ('http','https','socks5','socks5h')
+        with vpn_core.reserve_ports() as bindings:
+            exits = []
+            for scheme in schemes:
+                entry = parse_exit(f'{scheme}://demo:testonly@{scheme}.invalid:8123', source=Source.OWNER_APPROVED)
+                exits.append(entry)
+                validate(vpn_core.render_config([entry], bindings).to_bytes())
+            initial = vpn_core.render_config([exits[0]], bindings)
+            config = json.loads(initial.to_bytes())
+            del config['proxies']
+            config['proxy-providers'] = {'Approved':{'type':'file','path':'./approved.json',
+                                                    'health-check':{'enable':False}}}
+            config['proxy-groups'] = [dict(name='Personal',type='select',use=['Approved'])]
+            if config['allow-lan'] or config['tun']['enable'] or config['dns']['enable']:
+                raise VpnError('unsafe_fixture')
+            with vpn_core._new_file(directory/'approved.json') as dest:
+                dest.write(vpn_core.render_provider(exits[:1]).to_bytes())
+            payload = json.dumps(config).encode()
+            validate(payload)
+        verify()
+        child = subprocess.Popen([*external, '-d', name, '-f', '-'], stdin=subprocess.PIPE, **process_options)
+        try:
+            child.stdin.write(payload)
+            child.stdin.close()
+            controller = Controller(bindings, directory, lambda peer: owns(child, peer), expected_version=version)
+            deadline = time.monotonic()+8
+            while True:
+                if child.poll() is not None:
+                    raise VpnError('core_exited')
+                try:
+                    controller.verify()
+                    break
+                except ControllerError as exc:
+                    if exc.code != 'unavailable' or time.monotonic() >= deadline:
+                        raise
+                    time.sleep(.04)
+            if controller.provider_ids() != (exits[0].id,):
+                raise VpnError('unexpected_initial_membership')
+            if controller.replace(exits[1:]) != UpdateStatus.APPLIED:
+                raise VpnError('refresh_failed')
+            if (child.poll() is not None or
+                    sorted(controller.provider_ids()) != sorted(e.id for e in exits[1:])):
+                raise VpnError('unexpected_final_membership')
+            counters = controller.counters()
+            if problems or counters.connections or counters.upload_total or counters.download_total:
+                raise VpnError('unexpected_traffic')
+        finally:
+            if child.poll() is None:
+                child.terminate()
+                try:
+                    child.wait(timeout=4)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait(timeout=2)
+        return dict(ok=True, version=version, schemas=list(schemes), provider_before=1,
+                    provider_after=3, same_process=True, tun=False, child_stopped=True)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--archive', type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        result = run(args.archive)
+    except VpnError as exc:
+        result = dict(ok=False,code=exc.code)
+    except (OSError,ValueError,subprocess.SubprocessError):
+        result = dict(ok=False,code='lab_failed')
+    print(json.dumps(result,sort_keys=True))
+    return 0 if result['ok'] else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

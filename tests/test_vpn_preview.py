@@ -1,0 +1,141 @@
+"""Opt-in desktop integration. No system vault, external process or network."""
+import json
+import os
+from pathlib import Path
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+import httpx
+
+from proxy_workbench import personal_history, vpn_core
+from tests.offline_guard import offline_network
+from tests.web_support import ServerFixture
+
+
+URL = '/api/personal/vpn-preview'
+HOST = 'approved.invalid'
+USER = 'secret-user'
+SECRET = 'secret-password'
+
+
+class DesktopPreview(unittest.TestCase):
+    def setUp(self):
+        guard = self.enterContext(offline_network())
+        self.addCleanup(self.assertEqual,guard,[])
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+
+    def start(self, enabled=True):
+        with patch.dict(os.environ,PROXY_WORKBENCH_VPN_PREVIEW='1' if enabled else '0'):
+            self.server = ServerFixture(self.home)
+        self.addCleanup(self.server.close)
+        self.desk = self.server.app.personal
+        self.desk._factory = lambda: None
+        return self.server.client
+
+    def grant(self):
+        ticket = self.desk.handle('preview',dict(text=f'http://{USER}:{SECRET}@{HOST}:8080'))['ticket']
+        item = self.desk.handle('import',dict(ticket=ticket,storage='session',provider='QA'))['items'][0]
+        conn = self.desk._db['session']
+        now = time.time()
+        self.assertTrue(personal_history.record(conn,item['id'],item['revision'],
+                                                'https://owner.invalid/status','passed',25.,now))
+        conn.execute("UPDATE personal SET checked_at=?,status='passed',latency_ms=25 WHERE id=?",(now,item['id']))
+        return [{k:item[k] for k in ('id','storage','revision')}]
+
+    def test_feature_is_off_until_user_enables_it(self):
+        client = self.start(False)
+        self.assertNotIn('vpn-preview.js',client.get('/').text)
+        self.assertEqual(client.post(URL,json={'action':'status'}).status_code,404)
+        self.assertFalse((self.home/'vpn-core').exists())
+
+    def test_status_redacts_and_endpoint_accepts_no_control_or_install_commands(self):
+        client = self.start()
+        self.assertIn('vpn-preview.js',client.get('/').text)
+        self.assertEqual(client.get('/vpn-preview.js').status_code,200)
+        selected = self.grant()
+        body = dict(action='status')
+        reply = client.post(URL,json=body)
+        self.assertEqual(reply.status_code,200,reply.text[:100])
+        self.assertIn('no-store',reply.headers['Cache-Control'])
+        status = reply.json()
+        self.assertFalse(status['running'] or status['tunnel'] or status['core']['ok'])
+        self.assertEqual(status['candidates'][0]['id'], selected[0]['id'])
+        for marker in (SECRET,USER,HOST,'owner.invalid',str(self.home)):
+            self.assertNotIn(marker,reply.text)
+        self.assertEqual(client.post(URL,json=body,headers={'X-Workbench-Token':''}).status_code,403)
+        for action in ('start','download','install','stop','reload','exec','check'):
+            result = client.post(URL,json=dict(action=action,confirm=True,selection=selected,path='/fake'))
+            self.assertEqual(result.status_code,400,action)
+        self.assertFalse((self.home/'vpn-core').exists())
+
+    def test_one_shot_check_requires_a_new_grant_and_verifies_version(self):
+        client = self.start()
+        selected = self.grant()
+        body = dict(action='check',selection=selected,confirm=True)
+        with patch('proxy_workbench.vpn_distribution.resolve_pinned',return_value=('local','a'*64,'v1.19.35')), \
+             patch('proxy_workbench.vpn_preview.Mihomo') as engine:
+            engine.return_value.check.return_value = vpn_core.CheckStatus.OK
+            self.assertEqual(client.post(URL,json=dict(body,confirm=False)).status_code,400)
+            engine.assert_not_called()
+            status = client.post(URL,json=body).json()
+            self.assertEqual(status, vpn_core.CheckStatus.OK.public())
+            engine.assert_called_once_with('local','a'*64,expected_version='v1.19.35')
+            self.assertEqual(len(engine.return_value.check.call_args.args[0]), 1)
+            self.desk.handle('rotate',dict(ids=[selected[0]['id']],password='other-credential'))
+            self.assertEqual(client.post(URL,json=body).status_code,400)
+            self.assertEqual(engine.return_value.check.call_count,1)
+
+    def test_desktop_grant_lifecycle_with_two_isolated_clients(self):
+        client = self.start()
+        selected = self.grant()
+        body = dict(action='issue',selection=selected,confirm=True,format='links',minutes=15,
+                    include_credentials=True,confirm_credentials=False)
+        self.assertEqual(client.post(URL,json=body).status_code,400)
+        self.assertFalse(client.post(URL,json={'action':'status'}).json()['devices']['listening'])
+        first = client.post(URL,json=dict(body,confirm_credentials=True))
+        second = client.post(URL,json=dict(body,include_credentials=False))
+        for reply in (first,second):
+            self.assertEqual(reply.status_code,200)
+            self.assertEqual(reply.headers['cache-control'],'no-store')
+        one,two = first.json(),second.json()
+        self.assertNotEqual(one['url'],two['url'])
+        with httpx.Client(timeout=3,trust_env=False) as reader:
+            served = reader.get(one['url'])
+            self.assertEqual(served.status_code,200)
+            self.assertIn(SECRET,served.text)
+            self.assertEqual(reader.get(two['url']).status_code,200)
+            self.assertNotIn(SECRET,reader.get(two['url']).text)
+            state = client.post(URL,json={'action':'status'})
+            self.assertEqual(len(state.json()['devices']['served']),2)
+            for marker in (SECRET,USER,HOST,one['url'],two['url'],'pwg_'):
+                self.assertNotIn(marker,state.text)
+            revoke = dict(action='revoke',id=one['grant']['id'],confirm=True)
+            self.assertEqual(len(client.post(URL,json=revoke).json()['served']),1)
+            self.assertEqual(reader.get(one['url']).status_code,404)
+            self.assertEqual(reader.get(two['url']).status_code,200)
+            reply = client.post(URL,json=dict(action='revoke-all',confirm=True))
+            self.assertFalse(reply.json()['listening'])
+            with self.assertRaises(httpx.ConnectError):
+                reader.get(two['url'])
+
+    def test_device_export_never_reuses_previous_consent(self):
+        client = self.start()
+        selected = self.grant()
+        for kind in ('links','sing-box'):
+            body = dict(action='export',selection=selected,confirm=True,format=kind,
+                        include_credentials=True,confirm_credentials=False)
+            self.assertEqual(client.post(URL,json=body).status_code,400)
+            reply = client.post(URL,json=dict(body,confirm_credentials=True))
+            self.assertEqual(reply.status_code,200)
+            self.assertIn(SECRET,reply.json()['content'])
+            self.assertIn('no-store',reply.headers['Cache-Control'])
+            reply = client.post(URL,json=dict(body,include_credentials=False))
+            self.assertEqual(reply.status_code,200)
+            self.assertNotIn(SECRET,reply.text)
+            self.assertNotIn(USER,reply.text)
+            if kind=='sing-box':
+                self.assertIn('outbounds',json.loads(reply.json()['content']))
+            self.assertEqual(client.post(URL,json=dict(body,confirm=False,confirm_credentials=True)).status_code,400)
+        self.assertFalse(self.desk.path.exists())
