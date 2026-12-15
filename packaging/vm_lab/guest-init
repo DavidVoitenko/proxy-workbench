@@ -41,6 +41,17 @@ sample() {
         note "pid_after_$1" "$pid"
     fi
 }
+sample_bytes() {
+    # Read each guest TUN counter as decimal text. Leave unsigned 64-bit
+    # validation and subtraction to the verifier, outside shell arithmetic.
+    for direction in rx tx; do
+        IFS= read -r bytes <"/sys/class/net/pwbtest0/statistics/${direction}_bytes" || fail tun_bytes
+        case "$bytes" in
+            ''|*[!0-9]*) fail tun_bytes ;;
+        esac
+        note "${direction}_$1" "$bytes"
+    done
+}
 api() {
     body=$4
     {
@@ -127,6 +138,7 @@ deliver() {
         probe udp_443 UDP 443
         probe tcp_dns TCP 53
         probe tcp_v6 TCP 80 v6
+        sample_bytes probes
     fi
     before=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
     printf 'GET /%s HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' "$1" |
@@ -184,6 +196,7 @@ socks_serve() {
 socks_control() {
     mv "provider-socks-$1.json" approved.json || fail socks_install
     api PUT "$members" 204 && check_member "socks-$1" "$2" || fail socks_update
+    sample_bytes "socks_$1_start"
     socks_serve "$1" &
     fixture=$!
     for i in $(seq 1 20); do
@@ -210,6 +223,7 @@ socks_control() {
         [ "$result" = 0 ] && grep -q '^HTTP/1[.]1 200 OK' socks_receipt &&
             [ "$(tail -c 1 socks_receipt)" = D ] || fail socks_delivery
     fi
+    sample_bytes "socks_$1_end"
 }
 for n in $(seq 1 50); do
     kill -0 "$pid" || fail exited
@@ -221,16 +235,22 @@ grep -q '"version":"v\?1[.]19[.]35"' response || fail version
 api GET /version 401 || fail auth
 note auth 401
 check_member a b || fail first
+sample_bytes start
 deliver A 19881
+sample_bytes a
 note provider_before 1
 mv provider-b.json approved.json || fail replace
 api PUT "$members" 204 && check_member b a || fail update
+sample_bytes provider
 deliver B 19882
+sample_bytes b
 note provider_after 1
 sample provider
 api PUT /configs 204 '{"path":"/run/pwb/config.json"}' || fail reload
 check_member b a || fail after_reload
+sample_bytes reload
 deliver C 19882
+sample_bytes c
 sample reload
 note udp_dns_reject 1
 note udp_443_reject 1
@@ -243,6 +263,7 @@ note socks_bad_password rejected
 socks_control good socks-bad
 note socks_auth accepted
 note socks_delivered 1
+sample socks
 kill -TERM "$pid" || fail shutdown
 wait "$pid" || fail exit_code
 [ ! -e /sys/class/net/pwbtest0 ] && [ "$(ls /sys/class/net)" = lo ] || fail cleanup

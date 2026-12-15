@@ -108,4 +108,12 @@ After `delivered 3`, the guest loads two successive single-entry providers throu
 
 These controls cover TCP and a synthetic local responder. They do not measure SOCKS5 UDP forwarding, DNS resolution or connectivity to a remote proxy.
 
-The verifier rejects incomplete, stale and mixed captures. Exit 0 means matching PID and interface index at the three observation points. Exit 1 means the experiment ran and identifiers changed. Exit 2 means invalid evidence. Matching samples cannot exclude an interruption between observations. The experiment covers Linux ARM64 only, with no external network, physical adapters, DNS service, host routes or firewall changes. It does not validate whole-device VPN operation.
+### Guest TUN byte counts
+
+The guest reads `rx_bytes` and `tx_bytes` from the Linux TUN interface's sysfs statistics at 11 checkpoints. The first pair precedes delivery A. The last follows the successful SOCKS5 control. The intermediate reads bracket the provider changes, configuration reload, rejection probes and individual deliveries.
+
+The verifier requires both counters to increase for each successful delivery. TX must also increase across the block of rejection probes and during the wrong-password attempt. Either counter can stay level during a provider switch or configuration reload. Any decrease, missing sample or value outside the unsigned 64-bit decimal range invalidates the run.
+
+Only a complete `stable` receipt includes `guest_tun_rx_bytes` and `guest_tun_tx_bytes`. These are the last readings minus the first, from the guest kernel's perspective. RX counts bytes received from the core through TUN and TX counts bytes sent into TUN. They include protocol headers, control traffic and test probes crossing that interface. The four application response markers each contain one byte. Interface totals cannot measure application payload alone or attribute usage to a user's device.
+
+The verifier rejects incomplete, stale and mixed captures. Exit 0 means matching PID and interface index at four observation points, including after SOCKS5. Exit 1 means the experiment ran and identifiers changed. Exit 2 means invalid evidence. Matching samples cannot exclude an interruption between observations. The experiment covers Linux ARM64 only, with no external network, physical adapters, DNS service, host routes or firewall changes. It does not validate whole-device VPN operation.
