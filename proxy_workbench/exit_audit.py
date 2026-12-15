@@ -45,6 +45,10 @@ FAMILIES = ('ipv4', 'ipv6', 'unknown')
 VERDICTS = ('held', 'changed', 'not_contradicted', 'no_observations', 'no_claim')
 BINS = (('1', 1, 1), ('2', 2, 2), ('3-5', 3, 5), ('6-10', 6, 10), ('11+', 11, None))
 _COUNTRY = re.compile(r'[A-Z]{2}')
+# Why a part of a promise window stays unconfirmed, in report order. A window
+# with no exit at all has the extra reason 'no_exit_observed'.
+REASONS = ('outside_period', 'before_first_observation', 'max_gap_exceeded', 'unknown_result',
+           'exit_changed', 'after_last_observation')
 LIMITS = ['owner_log_only', 'unknown_intervals_not_confirmed', 'change_time_bounded_by_observations',
           'pool_expectation_assumes_uniform_draws', 'not_a_refund_decision']
 
@@ -130,6 +134,30 @@ def _between(points, low, high):
     return i < len(points) and points[i] < high
 
 
+def _edges(start, end, low, high, first=None, last=None):
+    """Unconfirmed parts at the window edges; without a stream the whole period part is empty."""
+    if low > high:
+        return [('outside_period', start, end)]
+    inner = [('no_exit_observed', low, high)] if first is None else [
+        ('before_first_observation', low, first), ('after_last_observation', last, high)]
+    return [('outside_period', start, low), *inner, ('outside_period', high, end)]
+
+
+def _longest(holes):
+    """Longest unconfirmed interval, the earliest on a tie; zero-length holes are ignored."""
+    best = max((h for h in holes if h[2] > h[1]), key=lambda h: (h[2] - h[1], -h[1]), default=None)
+    return None if best is None else dict(reason=best[0], from_at=best[1], to_at=best[2], seconds=best[2] - best[1])
+
+
+def _unconfirmed(holes):
+    by_reason = {reason: dict(intervals=0, seconds=0) for reason in REASONS}
+    for reason, a, b in holes:
+        if b > a:
+            by_reason[reason]['intervals'] += 1
+            by_reason[reason]['seconds'] += b - a
+    return dict(by_reason=by_reason, longest=_longest(holes))
+
+
 def _evaluate(rows, start, end, since, until, gap):
     """Compare one session with the window [start, end] it was promised."""
     low, high = max(start, since), min(end, until)
@@ -143,15 +171,18 @@ def _evaluate(rows, start, end, since, until, gap):
         previous = row[4]
         streams.setdefault(row[4], []).append(row)
     length, first, breach, gaps, families = end - start, None, False, 0, {}
+    worst = []
     for family in FAMILIES:
         seq = streams.get(family)
         if not seq:
             continue
         covered = run = longest = changes = 0
+        holes = _edges(start, end, low, high, seq[0][0], seq[-1][0])
         for a, b in zip(seq, seq[1:]):
             if a[3] != b[3]:
                 changes += 1
                 run = 0
+                holes.append(('exit_changed', a[0], b[0]))
                 # The change happened in (a, b]. Only a change certainly before
                 # the promised end contradicts the promise.
                 if b[0] < end:
@@ -160,14 +191,24 @@ def _evaluate(rows, start, end, since, until, gap):
             elif b[0] - a[0] > gap:
                 gaps += 1
                 run = 0
+                holes.append(('max_gap_exceeded', a[0], b[0]))
             elif _between(breaks, a[0], b[0]):
                 run = 0
+                holes.append(('unknown_result', a[0], b[0]))
             else:
                 covered += b[0] - a[0]
                 run += b[0] - a[0]
                 longest = max(longest, run)
+        unconfirmed = _unconfirmed(holes)
+        if unconfirmed['longest'] is not None:
+            worst.append(dict(family=family, **unconfirmed['longest']))
         families[family] = dict(observations=len(seq), distinct_exits=len({row[3] for row in seq}),
-                                changes=changes, covered_seconds=covered, longest_confirmed_hold_seconds=longest)
+                                changes=changes, covered_seconds=covered, longest_confirmed_hold_seconds=longest,
+                                confirmed_share=round(covered / length, 4) if length else None,
+                                unconfirmed=unconfirmed)
+    if not families:
+        hole = _longest(_edges(start, end, low, high))
+        worst = [] if hole is None else [dict(family=None, **hole)]
     covered = min((f['covered_seconds'] for f in families.values()), default=0)
     if not families:
         verdict = 'no_observations'
@@ -186,6 +227,7 @@ def _evaluate(rows, start, end, since, until, gap):
                 first_change=None if first is None else dict(
                     from_at=first[0], to_at=first[1], after_seconds_min=max(0, first[0] - start),
                     after_seconds_max=first[1] - start),
+                longest_unconfirmed=min(worst, key=lambda h: (-h['seconds'], h['from_at']), default=None),
                 families=families)
 
 
@@ -232,6 +274,21 @@ def _repetition(groups, observed, pool, country):
     return result, countries
 
 
+def _report_unconfirmed(claimed):
+    """Totals over sessions with a promise; seconds overlap across families, so only intervals are summed."""
+    intervals = dict.fromkeys(REASONS, 0)
+    worst = []
+    for s in claimed:
+        for family in s['families'].values():
+            for reason, value in family['unconfirmed']['by_reason'].items():
+                intervals[reason] += value['intervals']
+        if s['longest_unconfirmed'] is not None:
+            worst.append(dict(session_index=s['session_index'], **s['longest_unconfirmed']))
+    longest = min(worst, key=lambda h: (-h['seconds'], h['from_at'], h['session_index']), default=None)
+    incomplete = sum(s['covered_seconds'] < s['promised_seconds'] for s in claimed)
+    return dict(sessions_incomplete=incomplete, intervals=intervals, longest=longest)
+
+
 def build(log, terms, *, since=None, until=None, now=None):
     """Return an anonymous audit of a saved exit log against the provider's promise."""
     now = time.time() if now is None else now
@@ -262,6 +319,8 @@ def build(log, terms, *, since=None, until=None, now=None):
                 end = group[-1][0]
                 item = _evaluate(group, start, end, since, until, gap)
                 item.update(verdict='no_claim', coverage=None, end=None, clipped=False)
+                for family in item['families'].values():
+                    family['confirmed_share'] = None
             else:
                 item = _evaluate(group, start, start + promise, since, until, gap)
             sessions.append(dict(session_index=index, declared=name in declared, start_source=source,
@@ -281,6 +340,7 @@ def build(log, terms, *, since=None, until=None, now=None):
             coverage=dict(promised_seconds=promised, covered_seconds=sum(s['covered_seconds'] for s in claimed),
                           ratio=round(sum(s['covered_seconds'] for s in claimed) / promised, 4) if promised else None),
             verdicts={v: sum(s['verdict'] == v for s in sessions) for v in VERDICTS},
+            unconfirmed=_report_unconfirmed(claimed),
             sessions=sessions, repetition=repetition, countries=countries, limits=list(LIMITS))
     except Invalid:
         raise
@@ -297,8 +357,8 @@ def share(report):
                for s in report['sessions'] if s['verdict'] == 'changed']
     return dict(schema=SHARE_SCHEMA, as_of=report['as_of'], period=report['period'], terms=report['terms'],
                 observations=report['observations'], coverage=report['coverage'], verdicts=report['verdicts'],
-                sessions_changed=changed, repetition=report['repetition'], countries=report['countries'],
-                limits=report['limits'])
+                unconfirmed=report['unconfirmed'], sessions_changed=changed, repetition=report['repetition'],
+                countries=report['countries'], limits=report['limits'])
 
 
 def _dump(data):
