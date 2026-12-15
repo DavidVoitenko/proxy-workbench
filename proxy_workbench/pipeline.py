@@ -884,6 +884,7 @@ class PriorItem:
     checked_at: float
     value: float = 1.0
     exit_ip: str | None = None
+    valid_until: float | None = None
 
     def age(self, now: float) -> float:
         return float(now) - float(self.checked_at)
@@ -940,9 +941,12 @@ class PriorIndex:
         entry = self._by_endpoint.get(endpoint)
         return 0.0 if entry is None else entry.weight(self.now, halflife_s=self.halflife_s)
 
-    def is_fresh(self, endpoint: str) -> bool:
+    def is_fresh(self, endpoint: str, *, now: float | None = None) -> bool:
         entry = self._by_endpoint.get(endpoint)
-        return entry is not None and entry.age(self.now) <= self.max_age_s
+        at = self.now if now is None else now
+        return (entry is not None and endpoint not in self._future
+                and 0 <= entry.age(at) <= self.max_age_s
+                and (entry.valid_until is None or at < entry.valid_until))
 
     @property
     def future_endpoints(self) -> tuple[str, ...]:
@@ -952,11 +956,11 @@ class PriorIndex:
     def ranked(self) -> tuple[tuple[str, float], ...]:
         """Endpoint and decayed weight, best first, ties broken by name so the
         order is reproducible instead of dependent on dict order."""
-        return tuple((endpoint, self.weight(endpoint)) for endpoint in
-                     sorted(self._by_endpoint, key=lambda name: (-self.weight(name), name)))
+        pairs = ((endpoint, self.weight(endpoint)) for endpoint in self._by_endpoint)
+        return tuple(sorted(pairs, key=lambda pair: (-pair[1], pair[0])))
 
     def ranked_endpoints(self) -> tuple[str, ...]:
-        return tuple(endpoint for endpoint, _ in self.ranked())
+        return tuple(sorted(self._by_endpoint, key=lambda name: (-self.weight(name), name)))
 
 
 # --------------------------------------------------------------------------
@@ -1951,8 +1955,6 @@ class Pipeline:
         self._deadline = None if config.budgets.deadline_s is None else self._started + config.budgets.deadline_s
         self._gate = ResourceGate(config.budgets, self.clock, limit_provider=lambda: self.concurrency.limit,
                                   deadline=self._deadline)
-        await self._seed_priors()
-
         workers = config.budgets.worker_ceiling()
         try:
             hard = self.clock.remaining_s(self._deadline) if self._deadline is not None else None
@@ -1996,15 +1998,24 @@ class Pipeline:
         """Priors enter through the same queue and the same ledger as everything
         else, so a carried prior is indistinguishable from any other item."""
         priors = self.config.priors
-        if priors is None:
+        if priors is None or not self._check_control():
             return
         for endpoint in priors.ranked_endpoints():
             if not self._check_control():
                 return
-            await self._enqueue(item_from_endpoint(endpoint, prior=priors.get(endpoint)))
+            if endpoint in self.ledger.admitted:
+                self._counters.resume_skips += 1
+                continue
+            if not await self._enqueue(item_from_endpoint(endpoint, prior=priors.get(endpoint))):
+                return
 
     async def _feeder(self, emit) -> None:
         try:
+            # The priority list may exceed queue capacity. Its producer
+            # needs live workers and the same deadline as ordinary sources.
+            await self._seed_priors()
+            if not self._check_control():
+                return
             for source in self.config.sources:
                 if self._stopped.is_set() or not self._check_control():
                     return
@@ -2231,7 +2242,10 @@ class Pipeline:
             except asyncio.QueueFull:
                 self._queue_high_water = self._gate.note_queue(self._queue.qsize(), self._queue_high_water)
                 try:
-                    await asyncio.wait_for(self._queue.put(item), self._QUEUE_WAIT_S)
+                    # Admit in the same task as the put. A separate put
+                    # task can let a worker release the item before admit.
+                    async with asyncio.timeout(self._QUEUE_WAIT_S):
+                        await self._queue.put(item)
                 except TimeoutError:
                     continue
             self.ledger.admit(item.endpoint)
@@ -2331,6 +2345,7 @@ class Pipeline:
 
     async def _check(self, item: Item, emit) -> None:
         if self._carries(item):
+            self.ledger.finish(item.endpoint)
             await self._record(self._carried(item), emit)
             return
         started_wall = self.clock.time()
@@ -2397,7 +2412,7 @@ class Pipeline:
         """A prior is carried instead of re-probed only while it is fresh."""
         priors = self.config.priors
         return (self.config.carry_fresh_prior and priors is not None and item.prior is not None
-                and priors.is_fresh(item.endpoint))
+                and priors.is_fresh(item.endpoint, now=self.clock.time()))
 
     def _carried(self, item: Item) -> ItemResult:
         prior = item.prior

@@ -74,6 +74,17 @@ ENDPOINTS = {
 #: with the same vocabulary.
 FRESHNESS_MODES = ('fresh', 'expired', 'unknown', 'all')
 
+# Only public scan outcomes may leave an execution checkpoint. A worker
+# can also store internal failure details and transport diagnostics there.
+_CHECK_STOP_REASONS = (
+    'E_LIMIT_BUDGET', 'E_LIMIT_BODY', 'DEADLINE_EXCEEDED', 'budget_exhausted', 'deadline_exceeded',
+    'E_DATA_WRITE', 'E_STATE_NO_OBSERVATION', 'stopped', 'recheck_passing',
+)
+_SEARCH_STOP_REASONS = (
+    'complete', 'want_reached', 'want_short_endpoint', 'want_short_ip', 'want_short_exit',
+    'want_unreachable_endpoint', 'want_unreachable_ip', 'want_unreachable_exit',
+)
+
 #: The file of a snapshot artifact that answers a requested ``format``.  The
 #: artifact always carries the whole set; the format only names the one the
 #: caller will download, so an unknown name is a refusal rather than a silent
@@ -1800,11 +1811,15 @@ class WorkbenchService(apiv1.Service):
                     minimum = execution.get('min_success')
                     if type(minimum) in (int, float) and 0 <= minimum <= 1:
                         answer['min_success'] = minimum
+                reason = execution.get('stop_reason')
+                if check and (job.state == 'partial' or searching) and reason in _CHECK_STOP_REASONS:
+                    answer['stop_reason'] = reason
                 if searching and type(execution.get('found')) is int:
                     answer.update(requested=target, count_what=job.scope.filters.get('count_what', 'endpoint'),
-                                  found=execution['found'], goal_met=execution['found'] >= target,
-                                  stop_reason=execution.get('stop_reason'))
-                if execution.get('stop_reason') in ('RATE_LIMITED', 'TARGET_UNAVAILABLE'):
+                                  found=execution['found'], goal_met=execution['found'] >= target)
+                    if reason in _SEARCH_STOP_REASONS:
+                        answer['stop_reason'] = reason
+                if reason in ('RATE_LIMITED', 'TARGET_UNAVAILABLE'):
                     answer.update({name: execution.get(name) for name in
                                    ('stop_reason', 'target_status', 'target_index', 'next_attempt_at')})
             return answer

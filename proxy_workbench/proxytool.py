@@ -7360,25 +7360,39 @@ class Workbench:
     # -- pipeline ----------------------------------------------------------
 
     def pipeline_priors(self, collection_id, profile_id, max_age_s):
-        """Known-good rows of one scope as pipeline priors, ages kept intact.
-
-        A carried-over prior keeps its own ``checked_at``: re-exporting or
-        changing ``--watch`` must not mint a new measurement time.
-        """
-        from . import pipeline
+        """Known-good results for the current profile revision and public access."""
+        from . import jobrunner, pipeline
         now = self.clock()
-        rows = self.conn.execute(
-            'SELECT endpoint_id, proxy, checked_at, valid_until FROM results '
-            'WHERE profile_id=? ORDER BY checked_at DESC', (profile_id,)).fetchall()
-        entries = []
-        for row in rows:
-            checked = row['checked_at'] if isinstance(row, sqlite3.Row) else row[2]
-            value = row['valid_until'] if isinstance(row, sqlite3.Row) else row[3]
-            if checked is None or value is None or value < now:
-                continue
-            proxy = row['proxy'] if isinstance(row, sqlite3.Row) else row[1]
-            entries.append(pipeline.PriorItem(proxy, float(checked), value=float(value)))
-        return pipeline.PriorIndex(entries, now=now, max_age_s=max_age_s)
+        # A named revision can coexist with the unversioned configuration
+        # saved by scan. In a tie prefer the named profile's rules.
+        record = self.conn.execute(
+            "SELECT id, revision, config FROM profiles WHERE id=? OR id=(? || '@' || revision) "
+            "ORDER BY revision DESC, id DESC LIMIT 1", (profile_id, profile_id)).fetchone()
+        if record is None:
+            return pipeline.PriorIndex(now=now, max_age_s=max_age_s)
+        config = json.loads(record[2])
+        if record[0] != profile_id:
+            config, _, _ = jobrunner._scan_config(self, config)
+        scope = core.Scope(collection_id, profile_id, record[1], snapshot_network(config))
+        reputation = config.get('reputation') or {}
+        denylist = load_local_denylist(self.data) if reputation.get('local_enabled', True) else None
+        _require_readable_denylist(denylist)
+        policy = core.Policy(min_success=policy_min_success(jobrunner._saved_min_success(config)),
+                             strict=bool(reputation.get('strict')), backfill_legacy_ttl=False,
+                             deny_match=denylist.match if denylist is not None else None)
+
+        def admitted():
+            rows = _scoped_measurements(self.conn, profile_id, scope, PUBLIC_ACCESS, policy, compact=True)
+            for proxy, row, _, _ in rows:
+                decision = core.admit(row, scope, PUBLIC_ACCESS, policy, now)
+                if decision.admitted:
+                    # Reliability is the ranking signal. The expiration
+                    # timestamp only bounds reuse, even across a pause.
+                    reliability = row.get('min_target_reliability', row.get('reliability'))
+                    yield pipeline.PriorItem(proxy, decision.checked_at, value=core.reliability_fraction(reliability),
+                                             exit_ip=exit_address_of(row) or None, valid_until=decision.valid_until)
+
+        return pipeline.PriorIndex(admitted(), now=now, max_age_s=max_age_s)
 
     # -- keys --------------------------------------------------------------
 
