@@ -68,6 +68,32 @@ class FailureBrowser(unittest.TestCase):
         expect(dialog).to_be_empty()
         self.assertEqual(len(self.calls), 3)
 
+    def test_offline_address_type_filter_column_and_clear(self):
+        from playwright.sync_api import expect
+        self.run_job(services.ARTICLE, services.ARTICLE, services.ARTICLE)
+        facts = self.home / 'network-test.csv'
+        facts.write_text('network,asn,as_name,network_type,as_type\n'
+                         '192.0.2.1/32,AS64496,Fixture,residential,isp\n'
+                         '192.0.2.2/32,AS64496,Fixture,,isp\n')
+        self.enterContext(patch.dict(os.environ, {'PROXY_WORKBENCH_NETWORK_FACTS': str(facts)}))
+        page = chrome(self, 'results')
+        page.locator('#results-view-tabs [data-view="all"]').click()
+        rows = page.locator('#result-table tbody tr [data-col="col-network_type"]')
+        expect(rows).to_have_count(3)
+        page.locator('#columns-toggle').click()
+        page.locator('#columns-menu [data-column="network_type"]').check()
+        page.locator('#columns-toggle').click()
+        expect(rows.first).to_be_visible()
+        selector = page.locator('#result-network-type')
+        for kind, label in [('residential', 'Residential'), ('isp', 'Internet provider'), ('unknown', 'Unknown')]:
+            selector.select_option(kind)
+            expect(rows).to_have_count(1)
+            expect(rows).to_have_text(label)
+        page.locator('#result-filter-summary [data-result-filter="network_type"]').click()
+        expect(selector).to_have_value('')
+        expect(rows).to_have_count(3)
+        self.assertEqual(len(self.calls), 3)
+
     def test_interrupted_429_and_saved_rate_limit_are_distinct(self):
         from playwright.sync_api import expect
         completed = self.run_job(403)['job_id']

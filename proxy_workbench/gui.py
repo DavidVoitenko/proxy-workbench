@@ -223,7 +223,7 @@ FRESHNESS_REJECTED = 'rejected'
 # Compact is the default column set of the user's table (defect: F19).
 COMPACT_COLUMNS = ('check', 'num', 'proxy', 'score', 'latency', 'success', 'cleanliness', 'country', 'actions')
 ALL_COLUMNS = ('check', 'num', 'proxy', 'score', 'latency', 'jitter', 'speed', 'success', 'uptime',
-               'cleanliness', 'anonymity', 'country', 'provider', 'age', 'actions')
+               'cleanliness', 'anonymity', 'country', 'provider', 'network_type', 'age', 'actions')
 DOWNLOAD_CHUNK = 65536
 
 

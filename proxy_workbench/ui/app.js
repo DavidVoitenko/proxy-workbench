@@ -9160,13 +9160,11 @@ document.addEventListener('visibilitychange', () => {
   if (currentTab === 'results') loadResults();
 });
 
-const providerName = row => row.provider ? `${esc(row.provider.org.length > 28 ? row.provider.org.slice(0, 27) + '…' : row.provider.org)}${row.provider.hosting ? ` <span class="badge subtle">${esc(t('provider.hosting'))}</span>` : ''}` : '—';
-function providerCell(row) {
-  if (!row.network_type) return providerName(row);
+const providerCell = row => row.provider ? `${esc(row.provider.org.length > 28 ? row.provider.org.slice(0, 27) + '…' : row.provider.org)}${row.provider.hosting ? ` <span class="badge subtle">${esc(t('provider.hosting'))}</span>` : ''}` : '—';
+function networkTypeCell(row) {
+  if (!row.network_type) return '—';
   const key = row.network_type === 'unknown' ? 'unspecified' : row.network_type;
-  const type = uiLabel('comparison.' + key);
-  const name = row.provider ? providerName(row) + ' · ' : '';
-  return name + '<span title="' + esc(uiLabel('comparison.endpointType')) + '">' + esc(type) + '</span>';
+  return esc(uiLabel('comparison.' + key));
 }
 // "DE → NL" when the proxy sends traffic out from another country than its own address.
 const countryLabel = row => row.exit_country && row.exit_country !== row.country ? `${row.country || '?'} → ${row.exit_country}` : (row.country || '—');
@@ -9888,7 +9886,7 @@ function renderResultsError(error) {
   updateRankingTools(null);
   const rowsContainer = $('result-rows');
   if (!rowsContainer) return;
-  rowsContainer.innerHTML = `<tr><td colspan="15" class="empty"><div class="empty-table-state">` +
+  rowsContainer.innerHTML = `<tr><td colspan="16" class="empty"><div class="empty-table-state">` +
     `<div class="empty-table-icon">⚠️</div>` +
     `<div class="empty-table-title">${esc(error && error.message ? error.message : t('error.app'))}</div>` +
     `<button type="button" class="button light chip" id="results-retry">${esc(t('results.retry'))}</button></div></td></tr>`;
@@ -10649,6 +10647,7 @@ function renderResults(data) {
       <td data-col="col-anonymity">${anonymityBadge(row)}</td>
       <td class="country" data-col="col-country" title="${esc(row.anonymity && row.anonymity.exit_ip ? t('results.exitIp', {ip:row.anonymity.exit_ip}) : '')}"><span class="country-flag">${flag}</span> ${esc(countryLabel(row))}${countryMatchLabel(row)}</td>
       <td class="provider" data-col="col-provider" title="${esc(row.provider ? `AS${row.provider.asn} ${row.provider.org}` : '')}">${providerCell(row)}</td>
+      <td data-col="col-network_type">${networkTypeCell(row)}</td>
       <td class="td-age" data-col="col-age">${ageCell(row)}</td>
       <td class="td-actions" data-col="col-actions">
         <div class="row-actions-group">
@@ -10663,7 +10662,7 @@ function renderResults(data) {
         </div>
       </td>
     </tr>`;
-  }).join('') : `<tr><td colspan="15" class="empty"><div class="empty-table-state"><div class="empty-table-icon">🔍</div><div class="empty-table-title">${esc(t(unreadableResultsOnly(data) ? 'recovery.unreadable' : data ? 'results.noneMatching' : 'results.noneYet'))}</div></div></td></tr>`;
+  }).join('') : `<tr><td colspan="16" class="empty"><div class="empty-table-state"><div class="empty-table-icon">🔍</div><div class="empty-table-title">${esc(t(unreadableResultsOnly(data) ? 'recovery.unreadable' : data ? 'results.noneMatching' : 'results.noneYet'))}</div></div></td></tr>`;
 
   $('result-rows').querySelectorAll('[data-ranking]').forEach(node => {
     node.onclick = () => openRanking(data, node.dataset.ranking);
@@ -13232,7 +13231,7 @@ const COLUMN_LABELS = {
   check: 'col.check', num: 'col.num', proxy: 'col.proxy', score: 'col.quality', latency: 'col.latency',
   jitter: 'col.jitter', speed: 'col.mbps', success: 'col.success', uptime: 'col.uptime',
   cleanliness: 'col.cleanliness', anonymity: 'col.anonymity', country: 'col.country',
-  provider: 'col.provider', age: 'col.age', actions: 'col.actions'
+  provider: 'col.provider', network_type: 'workspace.comparison.endpointType', age: 'col.age', actions: 'col.actions'
 };
 const COLUMNS_KEY = 'proxy-workbench-columns';
 const resultState = {view: 'fresh', scope: 'page', digest: '', columns: null, views: [], selectionScope: ''};
