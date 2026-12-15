@@ -70,6 +70,71 @@ class CollectionRefillTests(unittest.TestCase):
         self.assertEqual((result['added'], result['budget']['bytes'], result['sources_total']), (0, 0, 0))
         self.assertEqual(len(db.collection_members(self.conn, db.PUBLIC_COLLECTION_ID)), 3)
 
+    def test_local_shortfall_only_spends_the_remaining_budget_on_the_source(self):
+        body = (self.rows[1] + '\n').encode()
+        self.inputs.write_bytes(body)
+        remote = (self.rows[2] + '\n').encode()
+
+        @asynccontextmanager
+        async def feed(client, url, *args, **kwargs):
+            self.calls.append(url)
+            yield httpx.Response(200, content=remote, request=httpx.Request('GET', url))
+
+        def resolve(*args, **kwargs):
+            # Local rows are committed before the fallback is even resolved.
+            self.assertEqual(len(db.collection_members(self.conn, self.group)), 2)
+            return ['https://source.invalid/list']
+
+        with patch.object(p, '_source_stream', feed), patch.object(p, 'resolve_collect_sources', resolve), \
+                patch.object(p, 'normalize', p.normalize_custom):
+            report = self.run_collect('--input', str(self.inputs), '--want', '3', '--allow-private-endpoints',
+                                      '--collect-max-requests', '1', '--collect-max-bytes', str(len(body + remote)))
+        self.assertEqual(self.calls, ['https://source.invalid/list'])
+        self.assertEqual((report['goal_met'], report['added'], report['sources_total']), (True, 2, 1))
+        self.assertEqual((report['budget']['requests'], report['budget']['bytes']), (1, len(body + remote)))
+        self.assertCountEqual([row[0] for row in p.collection_candidates(self.conn, self.group)], self.rows[:3])
+
+    def test_protocol_expansion_stops_on_the_last_free_slot(self):
+        body = b'192.0.2.17:8111\r\n'
+        self.inputs.write_bytes(body + b'\xff\n')
+        with patch.object(p, 'resolve_collect_sources', side_effect=AssertionError('unexpected resolution')):
+            result = self.run_collect('--input', str(self.inputs), '--want', '3', '--detect-protocols',
+                                      '--allow-private-endpoints')
+        self.assertEqual((result['raw_rows'], result['added'], result['budget']['bytes']), (1, 2, len(body)))
+        self.assertFalse(result['budget_exhausted'])
+        self.assertCountEqual([row[0] for row in p.collection_candidates(self.conn, self.group)],
+                              [self.rows[0], 'http://192.0.2.17:8111', 'socks4://192.0.2.17:8111'])
+
+    def test_known_prefix_keeps_batched_reads_and_stops_before_touching_later_members(self):
+        known = [f'http://192.0.2.9:{10000+i}' for i in range(1000)]
+        self.inputs.write_text('\n'.join(known), encoding='utf-8')
+        self.run_collect('--input', str(self.inputs), '--no-sources', '--allow-private-endpoints')
+        last = known.pop()
+
+        def seen_at():
+            return self.conn.execute("SELECT last_seen_at FROM membership_source WHERE "
+                                     "collection_id=? AND endpoint_id=? AND source_id='local'",
+                                     (self.group, db.endpoint_id(last))).fetchone()[0]
+
+        before = seen_at()
+        prefix = ('\n'.join(known + [self.rows[4]]) + '\n').encode()
+        self.inputs.write_bytes(prefix + f'invalid\n{last}\n{self.rows[5]}\n'.encode())
+        reads = []
+        original = p.open_db
+
+        def opened(*args, **kwargs):
+            conn = original(*args, **kwargs)
+            conn.set_trace_callback(lambda q: reads.append(1) if 'endpoint_id FROM membership WHERE' in q else None)
+            return conn
+
+        with patch.object(p, 'open_db', opened), patch.object(p, 'resolve_collect_sources',
+                                                             side_effect=AssertionError('unneeded sources')):
+            result = self.run_collect('--input', str(self.inputs), '--want', '1002', '--allow-private-endpoints')
+        self.assertEqual((result['raw_rows'], result['added'], result['budget']['bytes']), (1000, 1, len(prefix)))
+        self.assertEqual(seen_at(), before)
+        self.assertTrue(result['goal_met'])
+        self.assertLess(len(reads), 16)
+
     def test_collect_shares_request_and_input_limits_between_sources(self):
         @asynccontextmanager
         async def stream(client, url, *args, **kwargs):

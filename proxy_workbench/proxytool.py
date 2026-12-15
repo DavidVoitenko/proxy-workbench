@@ -1919,8 +1919,8 @@ async def collect_to_size(db, collection_id, sources, inputs, *, want=0, max_ite
                           (collection_id,)).fetchone()[0]
 
     before = size()
+    missing = max(0, want - before)
     if want:
-        missing = max(0, want - before)
         max_items = min(max_items, missing) if max_items is not None else missing
     if max_items == 0:
         # Do not even open a list, resolve the catalogue or touch source health.
@@ -1932,7 +1932,13 @@ async def collect_to_size(db, collection_id, sources, inputs, *, want=0, max_ite
     else:
         if max_items is not None:
             options['max_items'] = max_items
-        result = await (collector or collect)(db, sources(), inputs, collection_id=collection_id, **options)
+        if inputs and want and max_items == missing and (collector is None or collector is collect):
+            # A local list can satisfy the goal without even opening the
+            # source catalogue. Keep one budget if more input is needed.
+            result = await collect(db, (), inputs, collection_id=collection_id,
+                                   _refill_sources=sources, **options)
+        else:
+            result = await (collector or collect)(db, sources(), inputs, collection_id=collection_id, **options)
     after = size()
     result.update(collection_id=collection_id, collection_size=after, collection_before=before,
                   added=result.get('budget', {}).get('items', max(0, after - before)))
@@ -1940,6 +1946,26 @@ async def collect_to_size(db, collection_id, sources, inputs, *, want=0, max_ite
         result.update(requested=want, goal_met=after >= want,
                       stop_reason='want_reached' if after >= want else 'want_short_endpoint')
     return result
+
+
+def _collection_specs(urls, plans):
+    specs = []
+    for value in _dedupe_sources(list(urls or ()) + list(plans or ())):
+        kind, url = source_spec(value)
+        if isinstance(value, SourcePlan):
+            plan = value
+        elif isinstance(value, dict):
+            plan = source_plan_of(value)
+        else:
+            plan = plan_of_legacy_spec(value, url, kind)
+            if plan is None:
+                plan = SourcePlan(source_key(value), url, kind, custom=True, legacy_specs=(value,))
+        specs.append((kind, url, plan))
+    return specs
+
+
+class _LocalGoalReached(Exception):
+    """Stop a refill even in the middle of expanding one line into protocols."""
 
 
 async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
@@ -1952,7 +1978,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                   plans=None, now=None, record_provenance=True,
                   *, preview=False, bounded_prefix=False, max_pages=DEFAULT_SOURCE_PAGES,
                   sleep=None, sample_limit=50, quiet=False,
-                  max_requests=None, max_items=None, max_bytes=None):
+                  max_requests=None, max_items=None, max_bytes=None, _refill_sources=None):
     """Download every source and put the addresses into one collection.
 
     ``urls`` is the flat ``--sources`` list; ``plans`` is the same thing after
@@ -2011,7 +2037,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     allow_private_endpoints=allow_private_endpoints, plans=plans, now=now,
                     record_provenance=record_provenance, bounded_prefix=bounded_prefix,
                     max_pages=max_pages, sleep=sleep, quiet=quiet,
-                    max_requests=max_requests, max_items=max_items, max_bytes=max_bytes)
+                    max_requests=max_requests, max_items=max_items, max_bytes=max_bytes,
+                    _refill_sources=_refill_sources)
             finally:
                 sample = [row[0] for row in temporary.execute(
                     'SELECT proxy FROM candidates ORDER BY proxy LIMIT ?', (int(sample_limit),))]
@@ -2020,20 +2047,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         answer['sample'] = sample
         answer['limits'] = {'max_bytes': max_source_bytes, 'max_candidates': max_source_candidates}
         return answer
-    specs = []
-    for value in _dedupe_sources(list(urls or ()) + list(plans or ())):
-        kind, url = source_spec(value)
-        if isinstance(value, SourcePlan):
-            specs.append((kind, url, value))
-        elif isinstance(value, dict):
-            specs.append((kind, url, source_plan_of(value)))
-        else:
-            plan = plan_of_legacy_spec(value, url, kind)
-            if plan is not None:
-                specs.append((kind, url, plan))
-            else:
-                specs.append((kind, url, SourcePlan(source_key(value), url, kind,
-                                                   custom=True, legacy_specs=(value,))))
+    refill = _refill_sources is not None
+    specs = [] if refill else _collection_specs(urls, plans)
     run_id = f'src-{int(clock() * 1000)}-{os.getpid()}'
     # Collecting into a named list writes membership there; the public source
     # lists keep filling the public base.  Nothing is ever copied between the two.
@@ -2053,6 +2068,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
     parse_local = _local_normalizer(allow_private_endpoints)
     window = []
     local_active = False
+    goal_reached = False
 
     def close_local(*, rollback=False):
         nonlocal local_active
@@ -2064,7 +2080,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             local_active = False
 
     def flush_local():
-        nonlocal local_active, count, invalid, blocked
+        nonlocal local_active, count, invalid, blocked, check_early
         if not window and not local:
             return
         # A small memory window is independent of the commit boundary. Keep
@@ -2075,11 +2091,12 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         overflow = False
         if window:
             remaining = max_items - collection_budget['items']
-            # No lookup is needed when every buffered address could be new.
+            # At exact capacity, only a refill needs to know which row
+            # satisfied the goal before accounting for later duplicates.
             addresses = dict.fromkeys(entry[0] for entry in window)
             endpoints = {address: schema.endpoint_id(address) for address in addresses}
             known = set()
-            if len(endpoints) > remaining:
+            if len(endpoints) > remaining or (refill and len(endpoints) == remaining):
                 ids = list(endpoints.values())
                 size = max(1, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 1)
                 for start in range(0, len(ids), size):
@@ -2105,12 +2122,24 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     local[proxy] = endpoint, first, first
                 else:
                     local[proxy] = prior[0], prior[1], clock()
+                if refill and remaining == 0:
+                    # The bounded lookahead can include duplicates and invalid
+                    # lines after the match. Do not count them or update their dates.
+                    count, invalid, blocked = line_number, bad, denied
+                    collection_budget['bytes'] = position
+                    break
             window.clear()
         if local:
             stamp = clock() if max_items is None else None
-            collection_budget['items'] += _write_local_candidates(
-                db, local, collection_id, origin, stamp, meta_has_source)
+            added = _write_local_candidates(db, local, collection_id, origin, stamp, meta_has_source)
+            collection_budget['items'] += added
             local.clear()
+            if refill:
+                if collection_budget['items'] >= max_items:
+                    raise _LocalGoalReached
+                # Check as soon as the remaining slots could be full. During
+                # a long run of existing members, keep using batched lookups.
+                check_early = added > 0
         if overflow:
             _collection_budget_error(collection_budget, 'SOURCE_ITEM_BUDGET')
 
@@ -2128,7 +2157,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         pending_writes += 1
         if pending_writes >= COLLECT_WRITE_BATCH:
             commit()
-        elif max_items is not None and (len(local) >= LOCAL_ITEM_WINDOW or len(window) >= LOCAL_ITEM_WINDOW):
+        elif max_items is not None and (len(local) >= LOCAL_ITEM_WINDOW or len(window) >= LOCAL_ITEM_WINDOW
+                                        or (check_early and len(window) >= max_items - collection_budget['items'])):
             flush_local()
         return 'accepted'
 
@@ -2326,6 +2356,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             await asyncio.sleep(0)
         count = invalid = blocked = 0
         input_error = None
+        check_early = refill
         try:
             # Validate UTF-8 per line. A broken byte beyond a budget boundary
             # must not fail the accepted prefix when the text reader buffers ahead.
@@ -2375,6 +2406,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     invalid += outcome == 'invalid'
                     blocked += outcome == 'blocked'
             flush_local()
+        except _LocalGoalReached:
+            goal_reached = True
         except SourceFetchError as exc:
             if exc.code not in COLLECT_BUDGET_ERRORS:
                 close_local(rollback=True)
@@ -2383,12 +2416,18 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         except BaseException:
             close_local(rollback=True)
             raise
-        reports.append(dict(input=f'local-input-{input_index}', rows=count, invalid=invalid,
-                            blocked=blocked, complete=input_error is None, error=input_error))
+        report = dict(input=f'local-input-{input_index}', rows=count, invalid=invalid,
+                      blocked=blocked, complete=input_error is None and not goal_reached, error=input_error)
+        if goal_reached:
+            report['stop_reason'] = 'want_reached'
+        reports.append(report)
         total_rows += count
         commit()
-        if input_error:
+        if input_error or goal_reached:
             break
+    if refill and not goal_reached and not collection_budget['exhausted']:
+        specs = _collection_specs(_refill_sources(), plans)
+        publish()
     gate = asyncio.Semaphore(8)
     transport = (httpx.AsyncClient(trust_env=False, verify=TLS, follow_redirects=False, timeout=15)
                  if specs else contextlib.nullcontext())

@@ -213,6 +213,8 @@ JSON marks each item as `passed`, `failed` or `pending` and includes per-service
 
 **Refill an existing collection.** `collect --collection "Work" --want 20 --no-sources --input my-list.txt --json` fills Work to 20 members. If it already has 20, no file or feed is opened. Use a collection ID or a unique active name. Without `--collection` the destination is the public base. The JSON summary includes `collection_before`, `collection_size`, `added` and, for a requested size, `goal_met`.
 
+When a local file supplies the last needed address, `collect --want` skips the remaining files and feeds. Its report counts through the matching line, including any comments and duplicates before it. The current file gets `stop_reason: want_reached`. A separate `--max-items` below the number still needed remains a hard limit and reports the first excess address.
+
 In `run`, `--want` counts successful checks. Use `--max-items` to cap new collection members separately. Both commands accept `--collect-max-requests` and `--collect-max-bytes` for the whole collection phase. In `collect` alone, `--max-requests` and `--run-max-bytes` also apply to collection. In `run` they remain check budgets.
 
 ```sh
