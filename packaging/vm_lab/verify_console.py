@@ -1,6 +1,6 @@
 """Verify one finished PWBTEST/1 console log, without starting or contacting a VM.
 
-Continuity here means equality at the three observation points. Sampling cannot
+Continuity here means equality at the observation points. Sampling cannot
 rule out index/PID reuse between them. The host must supply its own run nonce
 and ensure a clean VM exit. A console transcript alone cannot attest isolation.
 """
@@ -16,18 +16,29 @@ MAX_BYTES = 8 * 1024 * 1024
 _NONCE = re.compile(r'[0-9a-f]{32}')
 _KERNEL = re.compile(rb'[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9._+-]*')
 _NUMBER = re.compile(rb'[1-9][0-9]{0,9}')
+_BYTES = re.compile(rb'0|[1-9][0-9]{0,19}')
+
+
+def _pair(stage):
+    return ((b'rx_' + stage, _BYTES), (b'tx_' + stage, _BYTES))
+
+
 # None denotes a sampled process or interface number. Order is part of the wire format.
 _FIELDS = (
     (b'arch', b'aarch64'), (b'kernel', _KERNEL), (b'offline', b'1'), (b'tun_dev', b'1'),
     (b'pid_start', None), (b'if_start', None), (b'auth', b'401'),
-    (b'provider_before', b'1'), (b'provider_after', b'1'),
+    *_pair(b'start'), *_pair(b'a'), (b'provider_before', b'1'),
+    *_pair(b'provider'), *_pair(b'b'), (b'provider_after', b'1'),
     (b'if_after_provider', None), (b'pid_after_provider', None),
+    *_pair(b'reload'), *_pair(b'probes'), *_pair(b'c'),
     (b'if_after_reload', None), (b'pid_after_reload', None),
     (b'udp_dns_reject', b'1'), (b'udp_443_reject', b'1'), (b'tcp_dns_reject', b'1'),
     (b'provider_attempts', b'0'), (b'ipv6', b'rejected'),
     (b'delivered', b'3'),
-    (b'socks_bad_password', b'rejected'), (b'socks_auth', b'accepted'),
-    (b'socks_delivered', b'1'), (b'cleanup', b'1'), (b'done', b'1'),
+    *_pair(b'socks_bad_start'), *_pair(b'socks_bad_end'), (b'socks_bad_password', b'rejected'),
+    *_pair(b'socks_good_start'), *_pair(b'socks_good_end'), (b'socks_auth', b'accepted'),
+    (b'socks_delivered', b'1'), (b'if_after_socks', None), (b'pid_after_socks', None),
+    (b'cleanup', b'1'), (b'done', b'1'),
 )
 
 
@@ -36,7 +47,7 @@ def _error(code):
 
 
 def verify_console(raw: bytes, nonce: str):
-    """Report only fixed codes and conclusions. Never echo guest or host input."""
+    """Return redacted conclusions and, only on success, guest interface deltas."""
     if type(nonce) is not str or not _NONCE.fullmatch(nonce):
         return _error('invalid_nonce')
     if type(raw) is not bytes or len(raw) > MAX_BYTES:
@@ -44,6 +55,7 @@ def verify_console(raw: bytes, nonce: str):
     expected_nonce = nonce.encode('ascii')
     index = 0
     samples = {}
+    counters = {}
     for line in io.BytesIO(raw):
         # Ignore arbitrary boot noise, but never salvage a protocol record
         # embedded in other output or accept an unterminated final marker.
@@ -66,6 +78,22 @@ def verify_console(raw: bytes, nonce: str):
             if not _NUMBER.fullmatch(value) or int(value) > 2**31 - 1:
                 return _error('invalid_sample')
             samples[name] = value
+        elif expected is _BYTES:
+            if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
+                return _error('invalid_counter')
+            direction, stage = name.split(b'_', 1)
+            current = int(value)
+            previous = counters.get(direction, 0)
+            if current < previous:
+                return _error('counter_decreased')
+            # A request with a marker must move both directions. Rejected
+            # probes must transmit but need not have incoming data.
+            if current == previous and (stage in (b'a', b'b', b'c', b'socks_good_end')
+                                        or direction == b'tx' and stage in (b'probes', b'socks_bad_end')):
+                return _error('counter_stalled')
+            counters[direction] = current
+            if stage == b'start':
+                samples[name] = current
         elif expected is _KERNEL:
             if len(value) > 64 or not expected.fullmatch(value):
                 return _error('invalid_release')
@@ -74,10 +102,14 @@ def verify_console(raw: bytes, nonce: str):
         index += 1
     if index != len(_FIELDS):
         return _error('incomplete')
-    tun = samples[b'if_start'] == samples[b'if_after_provider'] == samples[b'if_after_reload']
-    process = samples[b'pid_start'] == samples[b'pid_after_provider'] == samples[b'pid_after_reload']
-    return dict(code='stable' if tun and process else 'changed', experiment_complete=True,
-                tun_continuous=tun, process_continuous=process)
+    tun = len({v for k, v in samples.items() if k.startswith(b'if_')}) == 1
+    process = len({v for k, v in samples.items() if k.startswith(b'pid_')}) == 1
+    result = dict(code='stable' if tun and process else 'changed', experiment_complete=True,
+                  tun_continuous=tun, process_continuous=process)
+    if tun and process:
+        result.update(guest_tun_rx_bytes=counters[b'rx'] - samples[b'rx_start'],
+                      guest_tun_tx_bytes=counters[b'tx'] - samples[b'tx_start'])
+    return result
 
 
 def _read_capture(path):
