@@ -10,6 +10,7 @@ from collections import Counter, defaultdict, deque
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import date
+import hashlib
 import hmac
 import json
 from pathlib import Path
@@ -239,6 +240,56 @@ def _public(row, storage):
 
 def _provider_name(value):
     return ' '.join(unicodedata.normalize('NFKC', value).split())
+
+
+def _provider_labels(conn):
+    from . import provider_report
+    # Reading the queue must not resolve credentials or load every
+    # account's history. Hide labels from locked or removed stores.
+    names = {}
+    for (provider,) in conn.execute(
+            "SELECT DISTINCT p.provider FROM personal p JOIN accesses a ON a.id=p.id "
+            "WHERE p.status!='delete_pending' AND p.revision=a.access_revision "
+            "AND (p.expires='' OR p.expires>=?)", (date.today().isoformat(),)):
+        try:
+            label = provider_report._provider_label(_provider_name(provider))
+        except provider_report.ReportError:
+            continue
+        key = label.casefold()
+        if label.isprintable() and key not in ('__proto__', 'constructor', 'prototype'):
+            names[key] = min(label, names.get(key, label))
+    return names
+
+
+def _limit_digest(key):
+    return hashlib.sha256(key.encode('utf-8')).digest()
+
+
+def _file_limits(conn, labels):
+    """Read only from the unlocked in-memory index. None means damaged settings."""
+    try:
+        table = conn.execute("SELECT type FROM sqlite_master WHERE name='private_provider_limits'").fetchone()
+        if table is None:
+            return {}
+        if table[0] != 'table':
+            return None
+        saved = {}
+        for digest, ceiling in conn.execute(
+                'SELECT digest, ceiling FROM private_provider_limits LIMIT ?', (MAX_ROWS + 1,)):
+            if (not isinstance(digest, bytes) or len(digest) != 32 or digest in saved or len(saved) >= MAX_ROWS
+                    or type(ceiling) is not int or not 1 <= ceiling <= CHECK_WORKERS):
+                return None
+            saved[digest] = ceiling
+        return {key: saved[digest] for key in labels if (digest := _limit_digest(key)) in saved}
+    except (sqlite3.Error, UnicodeError):
+        return None
+
+
+def _effective_limits(session, stored):
+    limits = session.copy()
+    for key, count in stored.items():
+        limits[key] = min(count, limits.get(key, count))
+    return limits
 
 
 class _CheckQueue:
@@ -586,48 +637,71 @@ class PersonalDesk:
         suffix = {'txt': 'txt', 'clash': 'yaml', 'sing-box': 'json'}[fmt]
         return dict(content=content, filename=f'my-proxies.{suffix}', skipped=len(items) - len(data))
 
+    def _save_provider_limits(self, limits):
+        # The file vault serializes the whole RAM database. Its normal save
+        # path re-locks on failure and discards the unsaved in-memory copy.
+        conn = self._db['file']
+        try:
+            with conn:
+                conn.execute('BEGIN IMMEDIATE')
+                conn.execute('CREATE TABLE IF NOT EXISTS private_provider_limits('
+                             'digest BLOB PRIMARY KEY NOT NULL, ceiling INTEGER NOT NULL)')
+                # An incompatible schema must not be reported as a successful reset.
+                conn.execute('SELECT digest, ceiling FROM private_provider_limits LIMIT 0')
+                conn.execute('DELETE FROM private_provider_limits')
+                conn.executemany('INSERT INTO private_provider_limits(digest, ceiling) VALUES(?,?)',
+                                 ((_limit_digest(key), count) for key, count in limits.items()))
+        except sqlite3.Error:
+            raise PersonalError('vault_write') from None
+        self._save_file()
+
     def _limits(self, body):
-        from . import provider_report
         if self.closed:
             raise PersonalError('unavailable')
+        storage = body.get('storage', 'session')
         if body:
-            if set(body) != {'limits'}:
+            if 'limits' not in body or set(body) - {'limits', 'storage'}:
                 raise PersonalError('invalid_request')
             if self.running or self.sync.busy:
                 raise PersonalError('busy')
+            if storage not in ('session', 'file'):
+                raise PersonalError('select_storage')
+            if storage == 'file' and self._file is None:
+                raise PersonalError('vault_locked')
             if type(body['limits']) is not dict or len(body['limits']) > MAX_ROWS:
                 raise PersonalError('invalid_limits')
         if 'system' not in self._db and self.path.exists():
             self._db['system'] = _connect(self.path)
-        # Reading the queue must not resolve credentials or load every
-        # account's history. Hide labels from locked or removed stores.
-        names = {}
-        for conn in self._db.values():
-            for (provider,) in conn.execute(
-                    "SELECT DISTINCT p.provider FROM personal p JOIN accesses a ON a.id=p.id "
-                    "WHERE p.status!='delete_pending' AND p.revision=a.access_revision "
-                    "AND (p.expires='' OR p.expires>=?)", (date.today().isoformat(),)):
-                try:
-                    label = provider_report._provider_label(_provider_name(provider))
-                except provider_report.ReportError:
-                    continue
-                key = label.casefold()
-                if label.isprintable() and key not in ('__proto__', 'constructor', 'prototype'):
-                    names[key] = min(label, names.get(key, label))
+        names, file_names = {}, {}
+        for store, conn in self._db.items():
+            labels = _provider_labels(conn)
+            if store == 'file':
+                file_names = labels
+            for key, label in labels.items():
+                names[key] = min(label, names.get(key, label))
+        saved = _file_limits(self._db['file'], file_names) if self._file is not None else {}
         if body:
-            limits = {}
+            replacement = {}
+            allowed = file_names if storage == 'file' else names
             for name, count in body['limits'].items():
                 if (type(name) is not str or not 1 <= len(name) <= 80 or not name.isprintable()
                         or type(count) is not int or not 1 <= count <= CHECK_WORKERS):
                     raise PersonalError('invalid_limits')
                 key = _provider_name(name).casefold()
-                if key not in names:
+                if key not in allowed:
                     raise PersonalError('unknown_provider')
-                if key in limits:
+                if key in replacement:
                     raise PersonalError('invalid_limits')
-                limits[key] = count
-            self._provider_limits = limits
-        limits, queue = self._provider_limits, self._check_queue
+                replacement[key] = count
+            if storage == 'file':
+                if saved is None and replacement:
+                    raise PersonalError('invalid_limits')
+                self._save_provider_limits(replacement)
+                saved = replacement
+            else:
+                self._provider_limits = replacement
+        limits = _effective_limits(self._provider_limits, saved or {})
+        queue = self._check_queue
         active, queued, limited = {}, {}, []
         if queue is not None:
             for key, pending in queue.pending.items():
@@ -637,12 +711,18 @@ class PersonalDesk:
                     active[names[key]] = queue.active[key]
                 if pending:
                     queued[names[key]] = len(pending)
-                    if queue.active[key] == limits.get(key):
+                    if queue.active[key] == queue.limits.get(key):
                         limited.append(names[key])
-        return dict(providers=sorted(names.values(), key=str.casefold),
-                    limits={names[k]: n for k, n in limits.items() if k in names},
-                    global_limit=CHECK_WORKERS, running=self.running, active=active, queued=queued,
-                    limited=limited)
+        result = dict(providers=sorted(names.values(), key=str.casefold),
+                      limits={names[k]: n for k, n in limits.items() if k in names},
+                      global_limit=CHECK_WORKERS, running=self.running, active=active, queued=queued,
+                      limited=limited)
+        if self._file is not None:
+            result.update(file_unlocked=True, file_limits_invalid=saved is None,
+                          file_providers=sorted((names[key] for key in file_names), key=str.casefold),
+                          file_limits={names[k]: n for k, n in (saved or {}).items()},
+                          session_limits={names[k]: n for k, n in self._provider_limits.items() if k in names})
+        return result
 
     def start(self, items, body):
         from . import personal_profiles
@@ -661,12 +741,23 @@ class PersonalDesk:
         items = list(personal_profiles.eligible(items, task, minutes, retry, time.time()))
         if not items:
             raise PersonalError('interval_active')
+        # A scheduled run may be the first action after unlocking. Never
+        # depend on a prior visit to the limit editor to enforce a ceiling.
+        limits = self._provider_limits
+        if self._file is not None:
+            conn = self._db['file']
+            labels = _provider_labels(conn)
+            saved = _file_limits(conn, labels)
+            if saved is None and any(item['storage'] == 'file' or _provider_name(item['provider']).casefold() in labels
+                                     for item in items):
+                raise PersonalError('invalid_limits')
+            limits = _effective_limits(limits, saved or {})
         self.stop.clear()
         self.progress = dict(checked=0, total=len(items), skipped=count - len(items))
         # A schedule can still be collecting the previous job's result when
         # a new manual check starts. Each worker owns a fresh pair of counters.
         self.outcomes = Counter()
-        self._check_queue = _CheckQueue(items, self._provider_limits)
+        self._check_queue = _CheckQueue(items, limits)
         self.worker = threading.Thread(target=self._worker, args=(items, config, rules), daemon=True,
                                        name='personal-check')
         try:
