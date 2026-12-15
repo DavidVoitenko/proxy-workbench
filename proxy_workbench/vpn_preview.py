@@ -53,6 +53,49 @@ def _activity(data):
         raise VpnError('store_unavailable') from None
 
 
+def _local_routes():
+    """Expose counts and built-in guidance only. A route table cannot certify a tunnel."""
+    from . import vpn_conflicts as conflicts
+
+    def failed(reason='invalid_document'):
+        return dict(version=1, verdict='invalid_input', reason=reason,
+                    complete=False, can_enable_tunnel=False, findings=[])
+
+    def valid_count(value):
+        return type(value) is int and 0 <= value <= conflicts.MAX_ROUTES
+
+    try:
+        report = conflicts.analyze_local()
+        if type(report) is not dict or type(report.get('version')) is not int or report['version'] != 1:
+            return failed()
+        verdict = report['verdict']
+        if verdict == 'invalid_input':
+            return failed('file_unreadable' if report.get('reason') == 'file_unreadable' else 'invalid_document')
+        if (verdict not in ('conflict_signal', 'review_needed', 'incomplete') or report['complete'] is not False
+                or report['os'] not in conflicts.OSES or type(report['findings']) is not list
+                or len(report['findings']) > len(conflicts.FINDING_CODES)):
+            return failed()
+        counts = {key: report['counts'][key] for key in ('ipv4_routes', 'ipv6_routes', 'ignored_routes')}
+        if not all(map(valid_count, counts.values())) or not 1 <= sum(counts.values()) <= conflicts.MAX_ROUTES:
+            return failed()
+        findings = []
+        for item in report['findings']:
+            code, count = item['code'], item['count']
+            if (code not in conflicts.FINDING_CODES or item['basis'] not in ('evidence', 'assumption', 'missing')
+                    or item['severity'] not in ('info', 'warning', 'conflict')
+                    or (count is not None and not valid_count(count))):
+                return failed()
+            help_text = {lang: conflicts.guidance(code, lang, report['os']) for lang in conflicts.LANGUAGES}
+            findings.append(dict(code=code, basis=item['basis'], severity=item['severity'], count=count,
+                                 help=help_text))
+        return dict(version=1, verdict=verdict, complete=False, can_enable_tunnel=False,
+                    counts=counts, findings=findings)
+    except (OSError, RuntimeError):
+        return failed('file_unreadable')
+    except (TypeError, ValueError, LookupError, OverflowError):
+        return failed()
+
+
 class Preview:
     def __init__(self, desk):
         self.desk = desk
@@ -106,6 +149,12 @@ class Preview:
             return vpn_distribution.inventory(self.desk.path.parent)
         if body == {'action':'activity'}:
             return _activity(self.desk.path.parent)
+        if action == 'local-routes':
+            if body.get('confirm') is not True:
+                raise VpnError('confirmation_required')
+            if set(body) != {'action', 'confirm'}:
+                raise VpnError('invalid_request')
+            return _local_routes()
         if action == 'platform-evidence':
             from . import vpn_platform_evidence
             if set(body) != {'action', 'document'} or body['document'] is None:
