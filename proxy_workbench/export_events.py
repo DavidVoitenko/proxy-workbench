@@ -62,9 +62,13 @@ def _pointer(root):
     return pointer
 
 
-def _status(root, pointer):
+def _status(root, pointer, generation=None):
     """Return the generation folder and its status, which must match the pointer."""
-    folder = root / 'generations' / pointer['generation']
+    name = generation or pointer['generation']
+    proofs = exportsvc._publication_window(pointer)
+    if name != pointer['generation'] and name not in proofs:
+        raise ValueError
+    folder = root / 'generations' / name
     if folder.is_symlink():
         raise ValueError
     status = exportsvc._report_json(folder / 'status.json')
@@ -72,8 +76,13 @@ def _status(root, pointer):
             or status['schema_version'] not in exportsvc.SUPPORTED_SCHEMA_VERSIONS
             or type(status.get('exported')) is not int or not 0 <= status['exported'] < 2**53
             or type(status.get('published_at')) not in (int, float) or not 0 < status['published_at'] < 8.64e12
-            or any(status.get(k) != pointer.get(k) for k in
-                   ('generation', 'kind', 'state', 'published_at', 'expires_at', 'schema_version', 'manifest'))):
+            or status.get('generation') != name or status.get('kind') != 'published'):
+        raise ValueError
+    if name == pointer['generation']:
+        if any(status.get(k) != pointer.get(k) for k in
+               ('state', 'published_at', 'expires_at', 'schema_version', 'manifest')):
+            raise ValueError
+    if proofs and proofs.get(name) != exportsvc._publication_digest(status):
         raise ValueError
     return folder, status
 
@@ -112,9 +121,9 @@ def _verify_files(folder, status):
                 raise ValueError
 
 
-def _event(root, pointer):
+def _event(root, pointer, generation=None):
     """Read only fixed fields of a committed generation. Never read legacy root files."""
-    folder, status = _status(root, pointer)
+    folder, status = _status(root, pointer, generation)
     reason = status.get('stop_reason')
     if (status['state'] not in ('complete', 'partial', 'empty') or reason not in _FINISHED
             or status.get('selection_requested') != 0):
@@ -170,14 +179,39 @@ def _backoff(db):
     return failures, min(at, int(time.time()) + RETRY_AFTER_MAX)
 
 
-def _deliver(db, root, pointer, event, endpoint, key):
-    """Run one bounded cycle of up to three attempts. Return True when nothing remains to send."""
+class _Withdrawn(Exception):
+    """A previously committed generation can no longer be verified."""
+
+
+def _read_event(root, pointer, name):
+    current = name == pointer['generation']
+    if not current:
+        # A damaged current pointer cannot authorize historical sends.
+        _status(root, pointer)
+    try:
+        return _event(root, pointer, name)
+    except (OSError, ValueError, KeyError, TypeError, RecursionError):
+        if current and _pointer(root) == pointer:
+            raise
+        # Old files can disappear at any point, including during retry sleep.
+        raise _Withdrawn from None
+
+
+def _deliver(db, root, pointer, event, endpoint, key, generation, once):
+    """Return True on success, False on failure, None if no longer authorized."""
+    proof = exportsvc._publication_window(pointer).get(generation)
     for attempt in range(1, 4):
-        if _pointer(root) != pointer:
-            with db:
-                _record(db, 'superseded', key)
-            _log('superseded')
-            return True
+        latest = _pointer(root)
+        if latest != pointer:
+            # A newer commit must not reset the attempt budget for a retained
+            # release. A manual --once call is pinned to the original pointer.
+            if (once or latest is None or not proof
+                    or exportsvc._publication_window(latest).get(generation) != proof):
+                return None
+        if attempt > 1 or latest != pointer:
+            pointer = latest
+            if _read_event(root, pointer, generation) != event or _pointer(root) != pointer:
+                return None
         reply = {}
         try:
             status = _post(endpoint, event, key, reply)
@@ -219,48 +253,109 @@ def _deliver(db, root, pointer, event, endpoint, key):
     return False
 
 
+def _event_id(name):
+    return hashlib.sha256(name.encode('ascii')).hexdigest()
+
+
+def _superseded(db, name):
+    if db is not None:
+        with db:
+            _record(db, 'superseded', _event_id(name))
+    _log('superseded')
+
+
+def _resume(db, names, now):
+    """Only resume a recent sender. First opt-in starts at the active release."""
+    for index in range(len(names) - 1, -1, -1):
+        key = _event_id(names[index])
+        row = db.execute('SELECT attempted_at, delivered_at FROM delivery WHERE event_id=?', (key,)).fetchone()
+        if row:
+            attempted, delivered = row
+            if type(attempted) is int and 0 <= now - attempted <= BACKOFF_MAX:
+                if delivered is not None:
+                    return names[index + 1:] or names[-1:]
+                latest = db.execute('SELECT result FROM outcome WHERE event_id=? ORDER BY seq DESC LIMIT 1',
+                                    (key,)).fetchone()
+                if latest != ('superseded',):
+                    return names[index:]
+            break
+    return names[-1:]
+
+
+def _pending(db, pointer, previous, pending, first):
+    """Keep the unsent suffix in publication order, bounded by the current pointer."""
+    now = time.time()
+    names = list(exportsvc._publication_window(pointer)) or [pointer['generation']]
+    if first:
+        names = _resume(db, names, now)
+    elif previous in names:
+        start = names.index(previous) + 1
+        names = [name for name in names[:start] if name in pending] + names[start:]
+    for name in pending:
+        if name not in names:
+            _superseded(db, name)
+    return {name: pending.get(name, now) for name in names}
+
+
 def _watch(root, once, db=None, endpoint=None):
-    """Follow the active pointer. A failed watcher keeps running and honors the stored backoff."""
-    seen = pending = None
+    """Replay only the bounded, still committed window in continuous send mode."""
+    first, waiting = True, False
+    seen, pending = None, {}
     while True:
         pointer = _pointer(root)
         if pointer is None:
             if once:
                 _log('no_publication')
-            seen = pending = None
-        elif pointer['generation'] != seen:
-            seen = pointer['generation']
-            key = hashlib.sha256(seen.encode('ascii')).hexdigest()
-            if pending is not None and db is not None:
-                # The pointer is a snapshot. An undelivered predecessor is not replayed.
-                with db:
-                    _record(db, 'superseded', pending[2])
-            pending = None
+            for name in pending:
+                _superseded(db, name)
+            pending.clear()
+        elif pointer != seen:
+            active = pointer['generation']
+            if once or db is None:
+                pending = {active: time.time()}
+            else:
+                pending = _pending(db, pointer, seen and seen['generation'], pending, first)
+            waiting = False
+        first, seen = False, pointer
+        while pending:
+            name = next(iter(pending))
+            key = _event_id(name)
+            current = name == pointer['generation']
+            if not current and not 0 <= time.time() - pending[name] <= BACKOFF_MAX:
+                _superseded(db, name)
+                del pending[name]
+                continue
             if db is not None and db.execute(
                     'SELECT 1 FROM delivery WHERE event_id=? AND delivered_at IS NOT NULL', (key,)).fetchone():
                 _log('already_delivered')
-            else:
-                event = _event(root, pointer)
+                del pending[name]
+                continue
+            retry_at = _backoff(db)[1] if db is not None and not once else 0
+            if retry_at > time.time():
+                if not waiting:
+                    _log('backoff', retry_at=retry_at)
+                    waiting = True
+                break
+            try:
+                event = _read_event(root, pointer, name)
                 if event is None:
                     _log('incomplete')
                 elif db is None:
                     _log('preview', event=event)
                 else:
-                    pending = [pointer, event, key, False]
-        if pending is not None:
-            # --once is an explicit manual attempt. The watcher, including after a
-            # restart, waits for the receiver backoff shared by all generations.
-            retry_at = 0 if once else _backoff(db)[1]
-            if retry_at > time.time():
-                if not pending[3]:
-                    _log('backoff', retry_at=retry_at)
-                    pending[3] = True
-            elif _deliver(db, root, pending[0], pending[1], endpoint, pending[2]):
-                pending = None
-            elif once:
-                return 1
-            else:
-                pending[3] = True
+                    result = _deliver(db, root, pointer, event, endpoint, key, name, once)
+                    if result is None:
+                        if once:
+                            _superseded(db, name)
+                        break  # Reconcile the changed pointer before retrying.
+                    if not result:
+                        if once:
+                            return 1
+                        waiting = True
+                        break
+            except _Withdrawn:
+                _superseded(db, name)
+            del pending[name]
         if once:
             return 0
         time.sleep(POLL_SECONDS)
