@@ -1781,6 +1781,11 @@ class WorkbenchService(apiv1.Service):
             scoped = sorted(allowed) if allowed is not None else None
             if store is None:
                 items, total = [], 0
+            elif call.query.get('compact') is True:
+                # Status dashboards can skip the original, potentially large
+                # filter document. Keep counts and rows on the same snapshot.
+                items = store.job_summaries(collection_ids=scoped, limit=limit, offset=offset)
+                total = store.count_jobs(collection_ids=scoped)
             else:
                 jobs = store.jobs(collection_ids=scoped, limit=limit, offset=offset)
                 items = [_job_dict(job) for job in jobs]

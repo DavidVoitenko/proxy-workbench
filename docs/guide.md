@@ -4,6 +4,8 @@
 
 ## New in the development checkout
 
+Use `GET /v1/jobs?compact=true` for a smaller [job list](api.md). To investigate failures, [compare two saved checks](check-explanation.md) with `proxy-workbench explain-check first.json --compare second.json`. Read [how service failures are interpreted](target-health.md) before attributing an outage.
+
 Under **Sources**, set [concurrent check limits by provider](provider-limits.md). Choose an unlocked encrypted file to retain a setting across restarts. Session limits stay in memory.
 
 Use **Review a purchase** to [inspect an imported batch](purchase-history.md) by provider and date. Enter the refund deadline in UTC. The report separates unchecked entries from access failures and site errors. Check the timestamps and counters before sharing the JSON.

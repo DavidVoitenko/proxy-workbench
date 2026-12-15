@@ -79,6 +79,15 @@ lost, resend the identical request with its original key.
   unfinished checks at the goal. Started requests still count. Both
   `count_what` and enabled goal cancellation require `want`.
 
+## List jobs for a status dashboard
+
+Use `GET /v1/jobs?compact=true&limit=50` with `jobs.read` to skip loading large filter documents.
+The response retains the normal order, collection restrictions, total and pagination.
+Each item contains `id`, `kind`, `state`, `stream`, `profile_id`, `profile_revision`,
+`collection_id`, `created_at`, `started_at` and `finished_at`.
+Pass `compact=true` on subsequent pages along with the cursor. Omit the option for full
+items including `scope` and `input_digest`. Both forms refer to the same jobs.
+
 ## Read progress and decide what to do next
 
 Poll `GET /v1/jobs/{id}?progress=true`. When enabled, `check_as_collected`

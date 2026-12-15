@@ -198,6 +198,42 @@ class ResilienceTests(unittest.TestCase):
 
 
 class ScopedJobReadsTests(unittest.TestCase):
+    def test_compact_listing_preserves_scope_order_and_cursor_without_loading_jobs(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            db.migrate(home)
+            conn = db.connect(home)
+            try:
+                store = jobs.JobStore(conn)
+                for group in ('mine', 'theirs', 'mine', 'other'):
+                    scope = jobs.Scope(group, 'profile', 1, filters={'label': 'document-only' * 180})
+                    store.submit('scan', scope)
+            finally:
+                conn.close()
+            client = apiv1.ApiV1(api.WorkbenchService(home), Keys(collections=('mine',)))
+
+            def page(query):
+                result = client.handle(request('GET', '/v1/jobs', query=query))
+                self.assertEqual(result.status_code, 200, result.body)
+                return result.json()
+
+            full = page('')
+            self.assertEqual(full['items'], page('compact=false')['items'])
+            self.assertEqual(full['total'], 2)
+            with patch.object(jobs.JobStore, '_job_from_row', side_effect=AssertionError('loaded full job')):
+                one = page('compact=true&limit=1')
+                self.assertEqual(one['total'], 2)
+                two = page('compact=true&limit=1&cursor=' + one['next_cursor'])
+                self.assertIsNone(two['next_cursor'])
+            both = one['items'] + two['items']
+            self.assertEqual(both, [{k: v for k, v in job.items() if k not in ('scope', 'input_digest')}
+                                    for job in full['items']])
+            self.assertNotIn('document-only', json.dumps(both))
+            self.assertLess(len(json.dumps(both)), len(json.dumps(full['items'])) // 2)
+            bad = client.handle(request('GET', '/v1/jobs', query='compact=maybe'))
+            self.assertEqual(bad.status_code, 400)
+
     def test_retry_key_cannot_return_an_unrelated_job(self):
         conn = sqlite3.connect(':memory:')
         try:

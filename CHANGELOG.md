@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Added
 
+- Request `GET /v1/jobs?compact=true` to skip loading the original filter document and digest on status pages. Read each job scope only once when polling its progress.
+- Stop starting new CLI feed downloads after a local batch has already met the goal or used the budget. Filter unrelated providers before decoding saved histories.
+- Inspect transferred archives with `offline-kit verify --details`. Compare saved file assessments with `--baseline` and check reports with `--compare`. Review usage trends with `group-metrics --history`.
+- Import additional Russian, Ukrainian, German and Spanish column labels. Refuse ambiguous headers. Separate CONNECT and target errors. Bound DNS retries and discard incomplete TCP timing samples.
+- Inspect the same SQLite snapshot before restoring a backup. Reject recognized subscription tokens, credential-bearing device lists and private WireGuard keys.
 - Save per-provider check limits inside an unlocked encrypted file. The lower of two limits applies if a session limit is also set.
 - Review route and leak observations from the desktop and export redacted results. Inspect a WireGuard profile or trusted network snapshot offline.
 - Filter a group plan export by name or tag. Supply public group and tag names to Bash, Zsh, Fish or PowerShell completion.

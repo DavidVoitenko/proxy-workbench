@@ -1505,7 +1505,7 @@ ROUTES = (
                 Field('profile_id', 'string', max_len=128),
                 Field('max_seconds', 'int', minimum=1, maximum=3600)) + CHECK_LIMITS, tags=('checks',)),
     Route('GET', '/v1/jobs', 'jobs.list', 'jobs.read', 'jobs inside the scope of the key',
-          paginated=True, query=PAGE_QUERY, tags=('jobs',)),
+          paginated=True, query=PAGE_QUERY + (Field('compact', 'bool'),), tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
           query=(Field('progress', 'bool'),), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/pause', 'jobs.pause', 'jobs.control', 'pause a job',
