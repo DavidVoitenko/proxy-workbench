@@ -48,7 +48,25 @@ def _http_reason(status):
     return {3: 'http_3xx', 4: 'http_4xx', 5: 'http_5xx'}.get(status // 100)
 
 
+def _http_code(error):
+    if (type(error) is str and len(error) == 8 and error.startswith('HTTP_')
+            and error[5:].isascii() and error[5:].isdigit()):
+        return int(error[5:])
+    return None
+
+
 def _reason(sample):
+    status = sample.get('status')
+    proxy_status = sample.get('proxy_status')
+    recorded = _http_code(sample.get('error'))
+    coded = _http_code(sample.get('error_code'))
+    if proxy_status is not None:
+        # CONNECT rejection is a response from the proxy, not the service.
+        if (type(proxy_status) is not int or not 400 <= proxy_status <= 599
+                or any(v is not None and (type(v) is not int or v != proxy_status)
+                       for v in (status, recorded, coded))):
+            return 'other'
+        return 'proxy_auth' if proxy_status == 407 else 'connect'
     # A configured target can accept a non-2xx response. A subsequent body
     # check can still fail, independently of that accepted status.
     error = sample.get('error_code') or sample.get('error')
@@ -56,19 +74,23 @@ def _reason(sample):
         return 'assertion'
     if error == 'BODY_TOO_LARGE':
         return 'response_limit'
-    status = sample.get('status')
+    if len({v for v in (status, recorded, coded) if type(v) is int}) > 1:
+        return 'other'
+    # The historical AUTH_FAILED classifier grouped HTTP 401 and 407.
+    if status is None and recorded == 401 and error == 'AUTH_FAILED':
+        return 'http_4xx'
+    # A timeout while consuming an accepted response supersedes its status.
+    stage, code = diagnostics.classification(error) if isinstance(error, str) else ('', '')
+    if code in ('TIMEOUT', 'TCP_TIMEOUT', 'DNS_TIMEOUT'):
+        return 'timeout'
     if type(status) is int:
         reason = _http_reason(status)
         if reason:
             return reason
-    if not isinstance(error, str):
-        return 'other'
     # HTTP_401 is a target response, not evidence of proxy authentication.
-    if len(error) == 8 and error.startswith('HTTP_') and error[5:].isascii() and error[5:].isdigit():
-        return _http_reason(int(error[5:])) or 'other'
-    stage, code = diagnostics.classification(error)
-    if code in ('TIMEOUT', 'TCP_TIMEOUT', 'DNS_TIMEOUT'):
-        return 'timeout'
+    explicit = coded if sample.get('error_code') else recorded
+    if explicit is not None:
+        return _http_reason(explicit) or 'other'
     if code == 'AUTH_FAILED':
         return 'proxy_auth'
     if code in ('HTTP_3XX', 'HTTP_4XX', 'HTTP_5XX'):
@@ -122,6 +144,124 @@ def attempt_outcomes(row, config):
     """A successful HTTP status alone does not establish a successful check."""
     return [('passed' if sample['ok'] else _reason(sample)) if sample is not None else None
             for sample in valid_attempts(row, config)]
+
+
+def _control_result(control, url, row, control_at, now):
+    """Use only the original, matching HTTP probe and contemporaneous device checks."""
+    if control is None:
+        return 'missing'
+    from .proxytool import TARGET_OUTAGE_WINDOW_S
+
+    checked, until = row.get('checked_at'), row.get('valid_until')
+    if any(type(t) not in (int, float) or not 0 < t < 2**53 for t in (now, checked, control_at)):
+        return 'invalid'
+    if (not 0 <= now - control_at <= TARGET_OUTAGE_WINDOW_S
+            or not 0 <= now - checked <= TARGET_OUTAGE_WINDOW_S
+            or until is not None and (type(until) not in (int, float) or not now < until < 2**53)):
+        return 'stale'
+    if isinstance(control, diagnostics.ControlVerdict):
+        control = vars(control)
+    if type(control) is not dict:
+        return 'invalid'
+    probes = control.get('probes')
+    if (type(probes) not in (tuple, list) or type(control.get('checked')) is not int
+            or type(control.get('limit')) is not int or not len(probes) == control['checked'] <= control['limit']
+            or any(type(p) is not dict or type(p.get('ok')) is not bool for p in probes)):
+        return 'invalid'
+    device_checks = diagnostics.CONTROL_CHECKS
+    if len(probes) <= len(device_checks) or any(
+            p.get('kind') != required.kind or p.get('target') != required.target
+            for p, required in zip(probes, device_checks)):
+        return 'incomplete'
+    matches = [p for p in probes if p.get('kind') == 'http' and p.get('target') == url]
+    if len(matches) != 1:
+        return 'incomplete'
+    if not all(p['ok'] for p in probes[:len(device_checks)]):
+        return 'device_network' if control.get('state') == 'device_network' else 'invalid'
+    probe = matches[0]
+    status = probe.get('status')
+    if type(status) is not int or probe.get('proxy_status') is not None:
+        return 'incomplete'
+    if control.get('state') == 'ok' and probe['ok'] and 200 <= status < 400:
+        return 'reachable'
+    if control.get('state') == 'target_outage' and not probe['ok']:
+        if status == 429 and probe.get('code') in (None, 'RATE_LIMITED', 'HTTP_429'):
+            return 'rate_limit'
+        if status == 503 and probe.get('code') in (None, 'TARGET_OUTAGE', 'HTTP_503'):
+            return 'http_503'
+    return 'inconclusive'
+
+
+def _series_reason(sample):
+    """Do not infer a 429/503 rejection from a generic bucket or a partial body."""
+    if sample['ok']:
+        return 'passed'
+    reason = _reason(sample)
+    if reason not in ('rate_limit', 'http_5xx'):
+        return reason
+    status = sample.get('status')
+    if status is None:
+        status = _http_code(sample.get('error')) or _http_code(sample.get('error_code'))
+    if type(status) is not int or status not in (429, 503):
+        return 'other' if reason == 'rate_limit' else reason
+    code = 'RATE_LIMITED' if status == 429 else 'HTTP_5XX'
+    stages = (None, 'target', 'rate_limit') if status == 429 else (None, 'target')
+    if (sample.get('error_stage') not in stages
+            or sample.get('outcome') not in (None, reason)
+            or any(sample.get(key) not in (None, '', f'HTTP_{status}', code)
+                   for key in ('error', 'error_code'))):
+        return 'other'
+    return 'rate_limit' if status == 429 else 'http_503'
+
+
+def assess_series(row, config, target, *, now, control=None, control_at=None):
+    """Explain one target's saved series. Never perform a direct control or retry.
+
+    A control is an existing diagnostics.ControlVerdict or its to_dict() result.
+    All times are Unix seconds. Only numbered slots within this profile count.
+    """
+    if not isinstance(row, dict) or not isinstance(config, dict):
+        raise InvalidIssueQuery
+    targets = config.get('targets')
+    if (type(target) is not int or type(targets) is not list or not 0 <= target < len(targets)
+            or type(targets[target]) is not dict or type(targets[target].get('url')) is not str
+            or not targets[target]['url'].strip()):
+        raise InvalidIssueQuery
+    planned = config.get('attempts')
+    if type(planned) is not int or not 1 <= planned <= 100:
+        planned = None
+    counts = {}
+    uncertain = row.get('last_observation_state', 'measured') != 'measured'
+    for index, sample in enumerate(valid_attempts(row, config)):
+        if sample is None:
+            raw = row['samples'][index]
+            if not isinstance(raw, dict) or type(raw.get('target')) is not int or raw['target'] == target:
+                uncertain = True
+            continue
+        if sample['target'] != target:
+            continue
+        if not planned or 'attempt' not in sample or sample['attempt'] > planned:
+            uncertain = True
+            continue
+        reason = _series_reason(sample)
+        counts[reason] = counts.get(reason, 0) + 1
+    observed = sum(counts.values())
+    complete = not uncertain and observed == planned
+    direct = _control_result(control, targets[target]['url'], row, control_at, now)
+    attribution = 'unknown'
+    if not complete:
+        finding = 'incomplete'
+    elif counts.keys() <= {'connect', 'timeout', 'dns', 'tls', 'proxy_auth'}:
+        finding = 'connection'
+        attribution = 'connection'
+    elif len(counts) != 1:
+        finding = 'mixed'
+    else:
+        finding = next(iter(counts))
+        if finding in ('rate_limit', 'http_503') and observed >= 2 and direct == finding:
+            attribution = 'target'
+    return dict(target=target, planned=planned, observed=observed, counts=counts, complete=complete,
+                finding=finding, control=direct, attribution=attribution)
 
 
 def issue(row, size, target, kind, reason):
