@@ -54,7 +54,7 @@ Trust rules
 * Unlimited groups are not metered by the manager, so their usage is unknown.
 * Unknown values are ``null`` in JSON and omitted from Prometheus.
 * ``assigned`` counts the addresses explicitly selected for a group.
-  ``working`` comes only from a file the owner passes on purpose. Without a
+  ``working`` requires an explicit file or verified local publication. Without a
   fresh reading a badge shows the budget and never claims availability.
 * Outputs contain only counts, byte totals, periods, states, Unix timestamps
   and pseudonyms. Never names, tags, pools, ports, addresses, members,
@@ -188,9 +188,9 @@ def _group_sample(group, held, now):
     return entry
 
 
-def _collect(data_dir, now, key):
+def _collect(data_dir, now, key, *, snapshot=None):
     """``(sample, assigned)`` from one read of the snapshot."""
-    state, groups, reserved = read_snapshot(data_dir)
+    state, groups, reserved = read_snapshot(data_dir) if snapshot is None else snapshot
     result = dict(schema=SCHEMA_VERSION, t=int(now), snapshot=state, configured=None,
                   reservations_open=None, groups={})
     if state not in (OK, ABSENT):
@@ -490,7 +490,7 @@ def write_outputs(out_dir, data, *, keep=DEFAULT_KEEP):
 
 
 # Badges and home dashboards. One sample, the explicitly assigned addresses
-# and, only when the owner passes a file on purpose, local working counts.
+# and optionally local working counts.
 BADGE_SCHEMA = 1
 DASHBOARD_FILE = 'group-dashboard.json'
 SHIELDS_DIR = 'shields'
@@ -745,8 +745,11 @@ def _parser():
                         help=f'samples kept in the history (default {DEFAULT_KEEP})')
     parser.add_argument('--badges', type=Path, metavar='DIR',
                         help=f'replace {DASHBOARD_FILE} and {SHIELDS_DIR}/<group>.json in this dedicated folder')
-    parser.add_argument('--working', type=Path, metavar='FILE',
-                        help='opt in to local working counts per pseudonym (badges and dashboard only)')
+    readings = parser.add_mutually_exclusive_group()
+    readings.add_argument('--working', type=Path, metavar='FILE',
+                          help='use local working counts per pseudonym (badges and dashboard only)')
+    readings.add_argument('--working-from-publication', action='store_true',
+                          help='count fresh matches from the verified local publication (badges and dashboard only)')
     parser.add_argument('--working-max-age', type=_max_age, metavar='SECONDS',
                         help=f'drop working counts older than this (default {WORKING_MAX_AGE})')
     parser.add_argument('--label', type=home_metrics._label,
@@ -776,8 +779,9 @@ def main(argv=None):
     except SystemExit as stop:
         return stop.code
     if args.history is not None:
-        if any(value is not None for value in (args.key_file, args.format, args.write, args.keep, args.badges,
-                                                args.working, args.working_max_age, args.label)):
+        if args.working_from_publication or any(value is not None for value in (
+                args.key_file, args.format, args.write, args.keep, args.badges,
+                args.working, args.working_max_age, args.label)):
             # The trend report takes no other options; say so like the parser does.
             sys.stderr.write('{"error": "invalid_arguments"}\n')
             return 2
@@ -786,9 +790,10 @@ def main(argv=None):
         except KeyboardInterrupt:
             return 130
     board_wanted = args.badges is not None or args.format == 'dashboard'
+    has_readings = args.working is not None or args.working_from_publication
     if ((args.badges is not None and args.format is not None)
-            or (not board_wanted and (args.working is not None or args.label is not None))
-            or (args.working is None and args.working_max_age is not None)):
+            or (not board_wanted and (has_readings or args.label is not None))
+            or (not has_readings and args.working_max_age is not None)):
         sys.stderr.write('{"error": "invalid_arguments"}\n')
         return 2
     printing = args.write is None and (args.badges is None or args.format is not None)
@@ -809,11 +814,21 @@ def main(argv=None):
             except (OSError, ValueError):
                 _log('invalid_working')
                 return 2
-        data, assigned = _collect(args.data, time.time(), key)
+        now = time.time()
+        snapshot = read_snapshot(args.data)
+        data, assigned = _collect(args.data, now, key, snapshot=snapshot)
         board = None
         if board_wanted:
-            board = dashboard(data, assigned, working,
-                              max_age=args.working_max_age or WORKING_MAX_AGE)
+            max_age = args.working_max_age or WORKING_MAX_AGE
+            if args.working_from_publication:
+                from . import group_working
+                groups = {pseudonym(group['id'], key): group for group in snapshot[1]} if data['groups'] else {}
+                working, dropped = group_working.read(args.data, groups, now, max_age)
+            board = dashboard(data, assigned, working, max_age=max_age)
+            if args.working_from_publication:
+                board['working_source'] = 'publication'
+                if dropped:
+                    board['working_dropped'][dropped] += len(data['groups'])
         missing = data['snapshot'] == UNAVAILABLE and not args.data.is_dir()
         badge_dir = None
         if args.badges is not None:

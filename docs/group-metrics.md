@@ -206,8 +206,39 @@ The command writes a JSON document for Homepage, Homarr or Dashy and one [shield
 
 The two counts are kept apart:
 
-- `assigned` is the number of addresses explicitly selected for the group. It's `null` when the group draws from a pool, a tag or all addresses, because that set is resolved only while the port runs. Assigned addresses aren't necessarily working.
-- `working` comes only from a file you pass with `--working FILE`. Workbench doesn't check, probe or count working addresses for this command. Without a fresh reading `working` is `null` and the badge shows only the budget: what is known about usage, balance and limit.
+- `assigned` counts manually selected addresses. A group defined only by filters, a pool or a tag has no fixed selection and reports `null`.
+- `working` uses either a verified local publication or a supplied file. Without a fresh reading the field is `null` and the badge shows only the known assignment and budget.
+
+### Count addresses in the current publication
+
+```sh
+python -m proxy_workbench group-metrics --data ./data --working-from-publication --format dashboard
+python -m proxy_workbench group-metrics --data ./data --working-from-publication --working-max-age 900 --badges ./group-badges
+```
+
+The command reads the current complete publication under `exports/` and checks
+the pointer, scope, file sizes and checksums. All groups use one generation.
+Each group counts distinct published addresses with a successful measurement
+and an explicit unexpired lifetime. Both the publication and the measurements
+must fall within `--working-max-age`. Republishing an old result cannot renew
+its measurement. `working_checked_at` is the oldest check included in that
+group's count.
+
+The group port's country, protocol, latency, manual selection, tags, active
+pool membership and local denylist rules apply. This reads local tag or pool
+data when the group requires it. No listener or probe starts. The count says
+which published addresses passed those checks. It cannot confirm that a
+port is running, a slot is free or a particular destination is reachable.
+
+If no fresh measurement matches, `working` stays `null`. Only the explicit
+file can report a measured zero. An expired publication increments
+`working_dropped.stale` for every group. A missing, incomplete, damaged or
+replaced publication increments `working_dropped.rejected` instead. The
+dashboard and badges are still rewritten with budget information so an
+earlier green count cannot survive. The `snapshot` field continues to
+describe the separate group configuration.
+
+### Supply a local measurement file
 
 The working file is a local JSON document that you or your own script write, keyed by the pseudonyms of the samples:
 
@@ -233,7 +264,7 @@ A dropped reading never reappears: every run builds the output from the current 
 {"configured": 2, "generated_at": 1700000000, "groups": {"g3f0c…": {"assigned": 3, "limit_bytes": 1000000, "limited": true, "period": "day", "remaining_bytes": 750000, "reservation_open": false, "reset_at": 1700006400, "state": "working", "used_bytes": 250000, "used_bytes_lower_bound": null, "working": 2, "working_age_seconds": 600, "working_checked_at": 1699999400}, "g9a1d…": {"assigned": null, "limit_bytes": 500000, "limited": true, "period": "month", "remaining_bytes": null, "reservation_open": true, "reset_at": 1701388800, "state": "reserved", "used_bytes": null, "used_bytes_lower_bound": 100000, "working": null, "working_age_seconds": null, "working_checked_at": null}}, "schema": 1, "snapshot": "ok", "working_dropped": {"rejected": 0, "stale": 0, "unmatched": 0}, "working_max_age_seconds": 3600, "working_source": "file"}
 ```
 
-The budget fields are the same as in the sample. `working_source` is `file` with `--working` and `none` without it. Then `working_dropped` and `working_max_age_seconds` are `null`. In a Homepage `customapi` widget, map a field by its path, for example `groups.g3f0c9a1d2b4e5f60.working`.
+The budget fields are the same as in the sample. `working_source` is `publication` with `--working-from-publication`, `file` with `--working` and `none` by default. In the default mode `working_dropped` and `working_max_age_seconds` are `null`. In a Homepage `customapi` widget, map a field by its path, for example `groups.g3f0c9a1d2b4e5f60.working`.
 
 `state` is the first that applies:
 
@@ -265,7 +296,8 @@ To show a badge in a README, publish `shields/<pseudonym>.json` to a public addr
 | `--badges DIR` | Write `group-dashboard.json` and `shields/`. Can be combined with `--write`, not with `--format`. Logs `{"result": "badges_written", "snapshot", "badges", "removed", "working", "dropped"}`. |
 | `--format dashboard` | Print the dashboard document to stdout. |
 | `--working FILE` | Opt in to working counts. Only with `--badges` or `--format dashboard`. Read before anything is written. |
-| `--working-max-age SECONDS` | 60 to 10000000, default 3600. Only with `--working`. |
+| `--working-from-publication` | Count fresh published measurements for `--badges` or `--format dashboard`. Mutually exclusive with `--working FILE`. |
+| `--working-max-age SECONDS` | 60 to 10000000, default 3600. Requires either working-count source. |
 | `--label TEXT` | Badge label. Only with `--badges` or `--format dashboard`. |
 
 `--history` accepts none of these options. Exit codes are the same as below. An invalid working file gives code 2 and changes nothing. A badge folder that can't be written gives code 1 and `{"result": "write_failed"}`.
@@ -299,4 +331,8 @@ To show a badge in a README, publish `shields/<pseudonym>.json` to a public addr
 
 Команда `--history ФАЙЛ` читает уже записанную историю и для каждой группы последней читаемой выборки показывает расход за последние сутки и момент исчерпания лимита в текущем окне. Сравниваются только точные счётчики одного псевдонима при неизменных периоде и лимите в одном окне и без открытого резерва. Сброс окна или счётчика, смена условий и резерв начинают отсчёт заново. Если данных мало, есть крупные разрывы, резерв открыт или история устарела, прогноз равен `unknown`, а поле `reason` объясняет причину.
 
-Значки и данные для домашних панелей: `--badges ПАПКА` пишет `group-dashboard.json` для Homepage, Homarr и Dashy и по одному файлу shields.io на группу в `shields/`, а `--format dashboard` печатает тот же JSON. Команда ничего не публикует и не рисует. Поле `assigned` — число адресов, явно выбранных для группы (`null` для групп из пула, метки или всех адресов). Число рабочих адресов `working` берётся только из локального файла, который владелец явно передаёт флагом `--working ФАЙЛ`. Без свежего показания значок показывает только известный расход, остаток, лимит и состояние и не утверждает, что адреса работают. Показания для чужих псевдонимов, из будущего, больше числа назначенных адресов или старше `--working-max-age` (по умолчанию 3600 секунд) убираются из выдачи и считаются в `working_dropped`. Повреждённый файл отклоняется целиком без записи. Значки групп, которых больше нет, удаляются; при повреждённом или недоступном снимке все значки становятся красными `check failed`.
+Параметр `--badges ПАПКА` записывает `group-dashboard.json` для Homepage, Homarr и Dashy и по одному документу shields.io на группу. Параметр `--format dashboard` выводит тот же JSON. Поле `assigned` показывает число адресов, выбранных вручную.
+
+Чтобы получить число рабочих адресов без отдельного файла, выполните `python -m proxy_workbench group-metrics --data ./data --working-from-publication --format dashboard`. Учитываются успешные проверки в актуальной локальной публикации с учётом фильтров группы. Возраст показывается по самому старому учтённому замеру. Если нет подходящих свежих результатов или публикация повреждена, `working` равно `null`. Старое зелёное показание в значке заменяется сведениями о лимите. Команда не запускает проверок и ничего не отправляет в сеть.
+
+Собственные замеры по-прежнему можно передать через `--working ФАЙЛ`. Выберите один источник показаний. Для обоих действует `--working-max-age` (по умолчанию 3600 секунд). Повреждённый файл ручных замеров отклоняется целиком без записи.
