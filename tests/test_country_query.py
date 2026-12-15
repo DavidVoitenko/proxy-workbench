@@ -134,3 +134,18 @@ class CountryQueryTests(unittest.TestCase):
                 self.assertEqual(page['skipped_invalid'], 2)
                 self.assertEqual(page['filter_stats']['in_scope'], 2)
                 self.assertEqual(page['filter_stats']['hidden']['country'], 1)
+
+    def test_long_payloads_with_different_country_spelling_keep_counts_and_detail(self):
+        cache = self.indexed()
+        suffix = b',"padding":"' + b'x' * 1800 + b'"'
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            self.store(conn, 1, country='de', suffix=suffix)
+            self.store(conn, 3, country='ch', suffix=suffix + ',"note":"é"'.encode())
+            self.store(conn, 4, country='ch', suffix=suffix + b',"note":"\xff"')
+            self.store(conn, 5, country='CH', suffix=suffix + br',"co\u0075ntry":"DE"')
+        for _ in range(2):
+            page = self.page(sort='recommended', detail_tokens=1)
+            self.assertEqual((page['total'], page['skipped_invalid']), (3, 1))
+            self.assertEqual(page['filter_stats']['hidden']['country'], 4)
+            self.assertTrue(all(row['detail_token'] for row in page['rows']))
+        self.assertEqual(cache.saved[-1], 4)
