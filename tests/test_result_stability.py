@@ -73,7 +73,7 @@ class StabilityTests(unittest.TestCase):
         self.assertFalse(any(c['passed'] for c in data['recent_checks']))
         self.assertEqual(data['stability'], dict(checks_24h=11, passed_24h=7, checks_7d=13, passed_7d=9,
                                                  last_ok=NOW - 28, recent_checks=10, recent_passed=7,
-                                                 score=70, limited=False, first_seen=None, failure_streak=2,
+                                                 score=70, limited=False, first_seen=None, failure_streak=2, stable=False,
                                                  avg_latency_ms_24h=120, latency_samples_24h=7,
                                                  avg_latency_ms_7d=120, latency_samples_7d=9))
         self.assertEqual(data['history'], self.row['history'])
