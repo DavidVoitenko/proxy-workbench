@@ -56,6 +56,7 @@
     discard();
     const area = el('div'), status = hint(''), select = el('select');
     select.append(new Option(t('This session', 'Этот сеанс'), 'session'),
+                  new Option(t('Encrypted file', 'Зашифрованный файл'), 'file'),
                   new Option(t('System password store', 'Системное хранилище'), 'system'));
     select.value = storage;
     const bar = el('div');
@@ -97,6 +98,10 @@
     }
     function render(data) {
       area.replaceChildren();
+      if (storage === 'file' && !data.file_unlocked) {
+        area.append(hint(t('Unlock the encrypted file first.', 'Сначала откройте зашифрованный файл.')));
+        return;
+      }
       if (data.pending_cleanup) {
         area.append(hint(t('Some credentials still need deletion. Unlock the store and retry.',
           'Не все секреты удалены. Разблокируйте хранилище и повторите удаление.')),
@@ -157,6 +162,7 @@
     run('status', {}, render);
   }
   document.addEventListener('pwb:language', reset);
+  document.addEventListener('pwb:vault-change', reset);
   document.addEventListener('pwb:tab', () => { if (currentTab !== 'sources') reset(); });
   window.addEventListener('pagehide', reset);
   reset();

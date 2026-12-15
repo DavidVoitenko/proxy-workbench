@@ -13,7 +13,7 @@ from . import db, personal, providers, secrets as vaults
 
 SOURCE = 'webshare'
 INTERVAL = 3600
-STORES = ('session', 'system')
+STORES = ('session', 'system', 'file')
 
 
 def _exists(conn):
@@ -248,6 +248,7 @@ class Sync:
         conn = self.desk._db.get(storage)
         account = _account(conn)
         status = dict(storage=storage, connected=bool(account), busy=self.busy,
+                      file_unlocked=self.desk._file is not None,
                       system_available=self.desk._vault('system') is not None, pending_cleanup=0)
         if _exists(conn):
             status['pending_cleanup'] = conn.execute('SELECT COUNT(*) FROM provider_cleanup').fetchone()[0]
@@ -324,6 +325,8 @@ class Sync:
         finally:
             with self.desk.lock:
                 self.busy = False
+                if storage == 'file' and not self.desk.closed:
+                    self.desk._save_file()
                 self._schedule()
 
     def handle(self, action, body):
@@ -361,12 +364,14 @@ class Sync:
                     raise personal.PersonalError('preview_expired')
                 self._ready(pending.plan)
                 _apply(store, pending.plan, token=pending.token, automatic=automatic)
+                self.desk._save_file()
                 self._schedule()
                 return dict(self._status(storage), **pending.plan.summary())
             conn = self.desk._db.get(storage)
             account = _account(conn)
             if action == 'provider-cleanup' and _exists(conn):
                 _cleanup(self.desk._store(storage))
+                self.desk._save_file()
                 return self._status(storage)
             if not account:
                 raise personal.PersonalError('provider_conflict')
@@ -382,5 +387,6 @@ class Sync:
                 conn.execute('UPDATE provider_account SET automatic=?', (automatic,))
             else:
                 raise personal.PersonalError('invalid_request')
+            self.desk._save_file()
             self._schedule()
             return self._status(storage)

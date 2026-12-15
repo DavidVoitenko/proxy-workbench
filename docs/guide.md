@@ -1,0 +1,643 @@
+# Proxy Workbench user guide
+
+[Home](../README.md) · [Русский](guide.ru.md) · [All guides](README.md)
+
+## What it does
+
+Free proxy lists go stale quickly. Proxy Workbench turns candidates into a list measured against your own success criteria:
+
+1. **Collect:** choose from a catalog of **150 entries**; **106 supported feeds** are enabled by default for new installations. You can also import your own list. Addresses are normalized and deduplicated.
+2. **Check:** make real requests through each candidate to one or more target URLs. Set accepted HTTP status codes, body text or hash, retry threshold, timeouts, and optional reputation or anonymity checks.
+3. **Use:** filter and export the results, connect to the local rotating gateway at `127.0.0.1:8899`, or read the latest published list from the API. Pools and schedules can refresh it.
+
+The interface and its local API bind to loopback by default. The headless service can be exposed deliberately with a separate API token.
+
+## Explore saved results
+
+These features are included in [version 3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0).
+
+- **Getting started** guides you through comparing results, reviewing failures, importing a list, or transferring settings. To try the interactive demo offline, open `docs/demo.html` in your browser. Keep `demo.js` and `demo.css` beside it. The demo uses fictional measurements and never contacts a proxy.
+- In **Results**, select two to five rows and click **Compare**. The comparison uses saved checks. A dash means the measurement is missing. **Details → Recent checks** shows up to 20 comparable observations. The strip runs from oldest to newest, and the table lists the newest first.
+- Before starting, choose **Review check settings** on the Check page. The local review flags duplicate services, inconsistent response checks and ineffective timeout settings. Simulate successes and failures for one address to see the per-service threshold and early stopping. The example uses no network requests and saves nothing.
+- Use **Results → Manage views** to find a view by name, country, tag or collection. Review the filters and columns before applying, renaming or duplicating a view. **Use current filters** shows the changes before replacing the saved settings. Deletion requires confirmation. If another window changed the same view, reload it before editing again.
+- In **Manage views → Compare views**, choose A and B to compare all matching measurements in the same local snapshot. Overlap counts each address once. Latency uses available values only. Swap A and B without rereading the database, or refresh to recalculate. The summary CSV omits names, filters and addresses.
+- In **Results → Service diagnostics**, compare attempts across all pages, including early stops, missing data and mixed outcomes. Switch between all result states and the current tab. A warning means the service never passed on at least 80% of five or more distinct comparable addresses. Each comparable address had a successful response from a different service during the same measurement. Check the service and its response rules before drawing conclusions. No new checks run. Export aggregate counts by service number as CSV.
+- In **Results → Country matching**, choose the endpoint, the observed exit, or either. When a country is selected, the table explains each match. Unknown locations can be excluded, included as unverified, or flagged for measurement. Flagging a row starts no checks. The summary and the country column in fresh downloads refer to the endpoint. Selecting a country in the summary restores endpoint matching and excludes unknowns.
+- In **Results**, choose **Recommended** and open **Why this ranking?** to see how quality, past checks, independent publishers and source performance contribute to the score. Compare two rows on the page or pin one to compare on another page. The pin keeps one snapshot in this tab and clears when the result scope changes. A rating only determines order. It does not certify freshness or availability.
+- Choose **Details** on a result to inspect the exact measurement, including its access revision and the admission rules from the table. Filter recorded attempts by success, failure or reason. HTTP status and check outcome are shown separately. If the record or profile has changed, refresh the table and select the row again.
+- In **Details → Analyze history**, compare two consecutive groups of 5, 10, 20, 50 or 100 saved checks. Each group uses the outcome recorded at the time and includes latency only for timed successes. The log shows up to 200 comparable checks through the selected measurement. Filter by outcome or first recorded failure category and download matching rows as CSV with UTC timestamps and no addresses.
+- In **Results → Check quality over time → Changes by address**, compare the latest measurement for each address across two consecutive periods of 1, 7 or 30 days. Separate new failures, recoveries and gaps. Filter by last failure or by a minimum change in latency between two successful checks. The summary CSV contains counts only. No checks are started.
+- If an export is empty, choose **Profile diagnostics** in Results. The report uses the latest measurement for each address in the published profile, including failed addresses absent from the export. It shows how many addresses were analyzed, any unreadable rows and the 20,000-address limit when reached. The local diagnostic package contains at most 25 example rows. Review it before sharing because it can contain addresses.
+- In **Service diagnostics**, choose a failure reason or **Inspect measurements** under a service. Browse failed, mixed, missing and skipped measurements across all pages. Open **Details** to review the saved attempts for that service. Several failures can belong to one measurement. The summary CSV still excludes addresses.
+- In **Results → Service diagnostics → What if the success threshold changed?**, adjust how many recorded successes each service needs. The selection stays fixed. Missing, invalid, duplicated and unnumbered attempts do not count as successes or failures. A change is counted only if both outcomes are certain. This is a local analysis of the success rule alone. Download the counts for all thresholds as CSV.
+- Checking a row switches bulk actions to **Selected**. Use **Review** in the selection bar to search across pages, remove matches or keep only matches. Changes take effect when you apply the selection. Multiple measurements for one address share a checkbox. Comparison uses the measurement you first selected, even after you turn the page.
+- If a saved measurement cannot be decoded or its address disagrees with the stored key, Results skips it and shows the count before filters. Refresh the table to read it again or open **Local database backups** to inspect available copies. Neither action modifies the database.
+- In the **Targets matrix**, select a service cell to inspect the saved attempts for that measurement. Switch services or filter by outcome without running a new check. The dash means there are no usable attempts for that service.
+- To open a specific results page, enter its number below the table and press **Enter**. Use **«** or **»** for the first or last page. Your filters and selected addresses carry across pages.
+- In **Selected addresses**, choose **Save to collection**. Create a private collection or pick an existing one. The preview includes checked addresses across all pages, even those hidden by search. For an existing collection, it separates new addresses from those already present. Only new addresses are added. Your selection and check scope stay unchanged. If a measurement changed, refresh and reselect it.
+- Bulk changes to tags, favorites and notes open a preview for the selected addresses, current page or all matching rows. Duplicate measurements share one address. **Fill empty notes only** preserves existing notes. Replacing or clearing notes requires a separate confirmation. Use **Action history** to undo the change as a group.
+- In **Sources**, preview a TXT, URI, CSV or JSON list before applying it. Browse rejected entries or duplicates by reason. Choose **Correct** beside a rejected record and enter one replacement address without credentials. Each correction recalculates the preview, including duplicates. The original file stays unchanged. Changing the source, collection, format or column mapping resets the corrections. Replacement requires confirmation of removals and cannot empty the list.
+- Open **Sources → Import history** to search by current list name or batch ID and filter by list or status. **Open report** shows the recorded changes and rejected rows. The CSV includes all matching row numbers and reason codes, even across pages. It omits addresses, source names and original text. Cancelled or failed attempts may have counts only.
+- After a replacement, choose **Recover removed addresses** in the report. Preview the addresses still missing from the original list or include those that have since returned. **Create private list** copies only entries still in the local database. The original list and check scope stay unchanged.
+- In **Sources → Compare two collections**, choose A and B. Switch between shared addresses, entries unique to either list and all differences. Matching uses protocol, host and port. The overlap percentage is the shared count divided by the number of distinct addresses in the two lists. Search filters all pages. Open an address in A or B without changing the scan scope. The CSV contains totals and search counts only.
+- In **Sources**, open **Addresses of the selected collection**. Search by address or port and choose **Also in other collections** or **Only in this collection**. Filters cover the entire list, with 50 addresses per page. Adding or removing addresses affects only the open collection. The scan scope is selected separately.
+- After a restart, **Review paused jobs** on the Scan tab opens the saved queue. The list shows the newest jobs first and lets you page back through older ones. Review the saved collection, profile revision and counters before choosing **Resume**. Confirming puts the same job back on the queue and may start network requests. **Find interrupted jobs** only moves abandoned work to the paused list after the heartbeat timeout. Completed measurements are kept.
+- In **Pools & Schedules → Jobs**, choose **Progress**. The latest 50 events appear first. Use the controls to browse older or newer events, jump to the beginning or end, and focus on job transitions, item outcomes, or issues and stops. The filtered log covers the entire job. The viewer omits raw event data, addresses and item identifiers.
+- **Check quality over time** groups saved measurements from the current export profile and network into hourly or daily intervals for 24 hours, 7 days, or 30 days. The success rate describes recorded checks. P50 and P95 use successful checks with a measured latency. Large databases show a partial-history notice when the read limit is reached.
+- **Auto-refresh** follows new measurements while the quality panel is open in the visible Results tab. During a scan, intermediate updates are grouped into 15-second intervals. A completed check or a new export updates the panel immediately. Turn it off to hold the displayed figures for review. The timestamp indicates which data you are reading.
+- Turn on **Compare with previous period** under **Check quality over time** to see how many addresses recovered or started failing. Each address checked in both periods contributes one result per period, its latest. Success rates change in percentage points. Latency comparisons include only addresses with successful timings in both periods.
+- **Compare networks (ASN)** shows the latest check per address in each network, including failures, success rates and latency percentiles. The table shows up to 50 networks by address count. A network may serve several proxy vendors. New tracked checks record only the network number from the optional local ASN database. Older checks without that number stay unclassified. Period changes count addresses present on the same network in both periods.
+- Expand **Failure analysis** under **Check quality over time** to see how many checks failed for each reason and how many distinct addresses were affected. Expand a reason to see the affected hours or days and a suggested next step. Each failed check counts once. Percentages use all checks in that period. The change in percentage points is hidden for incomplete readings or periods with no checks.
+- In **Compare**, choose a reference address to see signed changes in time and success rate. **Differences only** hides matching rows. Missing values stay blank and do not produce deltas.
+- In **Results**, remove one filter or clear filters while keeping the success threshold and collection. **Undo filter change** restores the previous tab and page within the same snapshot. When no rows match, the table lists the first blocking condition per address. **Rejected by rules** shows saved measurements excluded by the current policy, separately from failed checks.
+- In **Results → Recent actions**, choose **Full history** to explore the last 50 actions. Filter by action, status or time range, search by name or local date, and reverse the order. **Review undo** shows the affected counts before you confirm. If newer edits conflict, the app leaves the data unchanged. The review does not display addresses, tag names or note text.
+- Open **Details → Personal marks** on a published result to edit its star, tags and note together. One save creates one undoable action. Closing the dialog keeps drafts by address until you reload or close the tab. If another window edits the same field, compare the saved version with your draft. Choose **Keep my edits** to review the merged draft before saving, or **Use saved version** to discard your changes.
+- In **Results → Favorites, tags and notes**, combine a mark, an exact tag and a phrase from a note. Search ignores case across every page. Click a tag in a row to filter by it. Saved views remember the mark and tag. Clear the note search before saving a view. In **Recent actions**, undoing a star or tag keeps later edits to other fields. If the same field changed, the app leaves the entire selection untouched.
+- In **Results → Fresh**, choose TXT, CSV or JSON under **Fresh results file** and click **Download fresh rows**. This collects every filtered page in table order, up to 50,000 rows. The Top setting and checkbox selection do not limit this file. Each address must still qualify in the publication and the local table when the file is prepared. CSV and JSON include country, measurement time, expiry, latency and minimum target reliability. Notes, tags and raw samples stay local. The original download buttons keep serving unchanged snapshots, which can include rows that have since expired.
+- In **Results**, expand **Current measurements in the full snapshot** to see how many would still be current in 5, 15 and 60 minutes without new checks. The panel covers the entire publication, independent of filters. It shows the next and last deadlines in local time. Once every measurement expires, downloads for that snapshot stop.
+- In **Results → Country distribution**, open **All countries and statuses** to compare fresh, expired, failed, rejected and undated results across every filtered page. Select a country to narrow the results. **Clear country filter** leaves your other filters in place. The CSV includes only endpoint country codes and counts. A blank code means the country is unknown.
+- **Targets matrix** follows the current page and filters. Each cell shows how many recorded attempts succeeded and the median latency of successful attempts. Choose **Only failures or missing checks** to focus on services that need review.
+- In **Check quality over time**, select the time range and comparison options, then choose **Preview quality report**. Save the exact preview as standalone HTML or print to PDF with browser headers and footers off. The document omits target names, individual addresses and network identifiers. Read limits are flagged.
+- **Preview anonymous report** previews totals from the last published export, with a comparison when the earlier report is compatible. Save the preview as standalone HTML or print to PDF with browser headers and footers turned off. The report omits addresses, targets, logs and keys.
+- Under **Pools & Schedules**, local alerts can watch either a minimum count or the percentage of checked addresses that matched, before the export limit. Only a complete check with a known denominator can trigger a percentage alert. Recovery requires comparable checks under the same rule. System notifications require separate permission. Keep the application and tab open. Browser suspension can delay notifications. Up to 20 recent alerts are stored locally.
+
+## 📸 Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="assets/screenshots/scan-dark.png" alt="Scan page with targets and live progress"><br><sub><b>Scan</b> — configure targets and follow progress</sub></td>
+<td width="50%"><img src="assets/screenshots/results-dark.png" alt="Results page with proxy filters and ranking"><br><sub><b>Results</b> — review, filter, rank, and export</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="assets/screenshots/details-dark.png" alt="Details for individual proxy check attempts"><br><sub><b>Details</b> — inspect individual attempts and errors</sub></td>
+<td width="50%"><img src="assets/screenshots/results-light.png" alt="Results page in light theme"><br><sub><b>Light theme</b> — switch from the header</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="assets/screenshots/sources-dark.png" alt="Sources page with bundled catalog and custom lists"><br><sub><b>Sources</b> — bundled catalog and your own lists</sub></td>
+<td width="50%"><img src="assets/screenshots/gateway-dark.png" alt="Gateway page showing local route controls while offline"><br><sub><b>Rotating Gateway</b> — connection setup and route controls; offline until started</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="assets/screenshots/pools-dark.png" alt="Pools and schedules page with target, reserve and schedule controls"><br><sub><b>Pools &amp; Schedules</b> — desired size, reserve, and refresh rules</sub></td>
+<td width="50%"><img src="assets/screenshots/keys-dark.png" alt="API Keys page showing access controls without secrets"><br><sub><b>API Keys</b> — permissions and limits; no secrets shown</sub></td>
+</tr>
+</table>
+
+<sub>Proxy results, metrics, and locations shown here are synthetic; IPs use RFC 5737 documentation ranges. The Sources catalog is the bundled catalog. No working public proxy is implied.</sub>
+
+## 🧭 The eight tabs
+
+**In development after 3.1.0.** New installs start with four tabs. Use **Advanced mode** for all eight. Under **Sources → Add my proxies**, paste a list or choose a text file. You can [check, manage and use separate logins on the same address](personal.md).
+
+| Tab | What you do there |
+| --- | --- |
+| **Scan** | Choose target sites and success rules, use a preset or tune the check, start and resume a scan, and follow live progress. |
+| **Results** | Inspect fresh, expired, failed, and unknown results; filter and sort proxies; review individual attempts; build TXT, CSV, JSON, PAC, Clash, and sing-box exports. |
+| **Rotating Gateway** | See gateway health and pool size, copy its local HTTP/SOCKS5 endpoint, and get client setup examples. |
+| **Mobile & Clients** | Copy or download sing-box and Clash/Mihomo configs. Set up Telegram through a link, or a QR code after enabling authenticated LAN mode. |
+| **Sources** | Select supported public feeds, import your own lists, inspect source yield and errors, and manage the optional country database. |
+| **Pools & Schedules** | Keep a target number of passing proxies for a list and profile; set refresh intervals, quiet hours, and budgets. |
+| **API Keys** | Issue and manage scoped keys for the authenticated `/v1` control API. Secrets are shown once. |
+| **How it works** | Read setup guidance, investigate empty results and run diagnostics. Create a verified database backup, choose a saved copy and preview its restoration into an empty folder. |
+
+Open **Find a tool** in the header or press **Ctrl+K** (**⌘K** on macOS). Type a tool name such as “backup” in the interface language. Use the arrow keys to choose a match and Enter to jump to it.
+
+To transfer settings, use **How it works → Save settings to a file**. On the destination computer, choose **Import settings or views** and review the changes against its saved settings. Confirm to apply them or cancel to keep editing. A partial JSON file updates the fields it contains. If the saved settings change while the preview is open, you can preview the same file again.
+
+Database backups do not include personal marks. In **How it works → Back up personal marks**, choose **Save marks to JSON** to keep favorites and tags. Note text is opt-in. The file contains plain-text addresses and the selected marks. Keep it private. To restore, choose **Restore marks**, select the fields and review the counts. Tags and favorites are merged. To replace conflicting note text, explicitly enable replacement before confirming. You can undo the entire import in **Results → Recent actions**. The import does not add addresses to collections or start checks.
+
+To transfer saved views, set the filters and **Columns** in **Results** and click **Save view**. In **How it works**, choose **Export saved views**. Open the JSON on the other computer with **Import settings or views**. The preview shows which views will be added or skipped. If a name is already in use for different filters or columns, the incoming view gets a numbered name such as “Weekly (2)”.
+
+In **Results → Compare export reports**, choose two completed reports by date. The table shows how many candidates were checked, matched and exported at the time. For matching settings, it also shows changes in counts and how many addresses were added, removed or present in both files. Older reports with incomplete settings show the original counts. The app normally keeps the latest three export generations.
+
+The interface has dark and light themes and 12 languages. HTTP(S), SOCKS4, SOCKS5 and IPv6 are supported. Checks can use several target URLs, repeated attempts, status/body/hash conditions, a local denylist, optional DNSBL zones, and an optional anonymity judge. The full options are documented in the [CLI](#-command-line), [gateway](#-rotating-proxy-gateway), and [API](#-local-api-use-the-proxies-from-your-own-code) sections below.
+
+## 🚀 Quick start
+
+Choose the build for your system. The [latest release](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) has installers, portable archives, checksums, and a Python wheel.
+
+| System | Install or run | Requirements |
+| --- | --- | --- |
+| **macOS, Apple Silicon** | Download `proxy-workbench-3.1.0-macos-arm64.dmg`; drag the app into Applications. | No Python needed |
+| **macOS, Intel** | Download `proxy-workbench-3.1.0-macos-x86_64.dmg`; drag the app into Applications. | No Python needed |
+| **Windows x64** | Run `proxy-workbench-3.1.0-windows-x64-setup.exe`; a portable ZIP and separate CLI `.exe` are also available. | No Python needed |
+| **Linux, or any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pypa.io/pipx/) |
+| **Source checkout** | `Start.bat` on Windows, `Start.command` on macOS, or `./run.sh` on Linux. | Python 3.11+ |
+| **Docker server/NAS** | Set distinct `PROXY_WORKBENCH_API_TOKEN` and `PROXY_WORKBENCH_GATEWAY_TOKEN` and run `docker compose up -d --build` with [`compose.yml`](../compose.yml). | Docker; headless CLI/API/gateway, no GUI |
+
+`proxy-workbench` without arguments starts the application: the interface opens in your browser, and on macOS a menu bar item shows what is happening and offers pause, start, “start at login” and quit. Starting it a second time reaches the one that is already running instead of opening a rival. `proxy-workbench run …` and the other commands below work the same way as `./run.sh …`.
+
+```sh
+proxy-workbench                  # the application: interface + menu bar + one instance
+proxy-workbench gui              # the interface alone, no menu bar
+proxy-workbench --no-desktop     # the same, spelled the other way
+proxy-workbench --print-paths    # which data/cache/log folders this launch would use
+```
+
+Installed builds keep their data in your own per-user folders (`%LOCALAPPDATA%\proxy-workbench`, `~/Library/Application Support/proxy-workbench` or `~/.local/share/proxy-workbench`) and never write into their own program folder; a source checkout keeps `data/` next to the project; `PROXY_WORKBENCH_DATA` overrides all of it. Portable mode is opt-in: put an empty `proxy-workbench-portable.json` next to the program and it keeps its data beside itself.
+
+Release installers are **not code-signed**. macOS Gatekeeper or Windows SmartScreen may ask you to confirm the first run. Compare the published SHA-256 checksum if you want to verify the downloaded file; a checksum does not establish the publisher's identity.
+
+1. In **Scan**, add your target URL and success rules (status code and, when useful, expected text). A proxy must pass each selected target.
+2. Press **Find and check**. You can stop and later resume from saved progress.
+3. In **Results**, review attempts, select filters and sort order, press **Build export**, and download the format you need.
+
+Closing the browser tab does not stop the check. Quitting from the menu bar (or `Ctrl+C` in a terminal launch) stops it.
+
+**Scope and limits:** free proxy addresses can disappear or change without notice; a passing check applies to the targets and time measured, not every site or future connection. Country lookup needs the optional offline database, and anonymity classification needs a judge endpoint. The local gateway handles TCP through HTTP or SOCKS5; it does not support SOCKS5 UDP ASSOCIATE. Docker runs without the browser GUI.
+
+## 🧭 How it works
+
+```mermaid
+flowchart LR
+    A["Public lists<br/>(sources.json)"] --> C["Normalize &<br/>de-duplicate"]
+    B["Your TXT files"] --> C
+    C --> D{"Local denylist /<br/>DNSBL"}
+    D -- listed --> X["Excluded"]
+    D -- "clean / unknown" --> E["N real requests<br/>per service<br/>through the proxy"]
+    E --> J["Optional judge:<br/>transparent / anonymous / elite"]
+    J --> F["SQLite profile<br/>(resumable)"]
+    F --> G["Rank: quality / speed"]
+    G --> H["proxies.txt · ranked.csv · ranked.json<br/>http.txt · https.txt · socks4.txt · socks5.txt"]
+```
+
+**Scoring.** `speed` sorts by median time of a full successful request (connect + TLS + response), `stability` by the lowest jitter. `quality` uses
+
+```text
+score = 100 × (lowest success rate among targets) / (1 + (median_ms + stdev_ms) / 1000)
+```
+
+so a proxy has to be both reliable _for every service_ and fast to rank high.
+
+**Profiles.** Target URLs, checks, headers, request profile, cleanliness policy, attempts, timeout and response-size limit together form a _profile_. Re-running the same profile resumes it; changing any of them starts a separate result set, so old and new measurements never mix.
+
+## 💻 Command line
+
+`proxy-workbench <command>` (pipx or the `.exe`), `./run.sh <command>` in a source folder on macOS/Linux, or `.venv\Scripts\python proxytool.py <command>` in a source folder on Windows. Messages follow your system language (English or Russian); set `PROXY_WORKBENCH_LANG=en` or `ru` to choose. `--help` lists every option with examples.
+
+**Check your own list once without writing a database.** Use a UTF-8 file with one proxy per line and your service targets in `service.json`.
+
+```sh
+./run.sh test --input my-list.txt --config service.json --workers 8 --max-per-host 2 --deadline 30 --json
+```
+
+You can combine addresses and multiple `--input` files. The checker measures each distinct address once, keeps first-seen order and leaves the published list untouched. Use `--allow-private-endpoints` for your own hostnames or non-public IPs. Credentials in URLs are rejected. Set `--max-requests` and `--run-max-bytes` to bound the entire run. For early stopping, use `--want` with `--count-what endpoint` or `ip`. Confirmed exit addresses require `scan` with a judge.
+
+`test`, `collect` and `run` accept UTF-8 input files with or without a BOM. Put one address on each line. Leave a space or tab before a trailing `# comment`. The line limit counts the full line in bytes, including comments and line endings. A BOM counts towards the first line of each file.
+
+The checker applies `data/denylist.txt` before TCP or HTTP work. Use one IP, IPv4/IPv6 CIDR or exact proxy address per line. An exact address includes the scheme and port. The CLI accepts another file through `--denylist-file`. In `test --json`, `blocked` counts local policy rejections among failed items. They carry `E_SCOPE_DENYLIST`, `local_rule` and zero requests. Background jobs read the current file when they start. A missing default file means no local rules. An unreadable enabled file stops checks before connecting.
+
+JSON marks each item as `passed`, `failed` or `pending` and includes per-service outcomes under `items[].targets` in configuration order. Exit code 0 means every valid address passed or the requested goal was met. Exit code 1 means a failed or incomplete check, and 2 means invalid input.
+
+**Keep only the addresses that passed.** The checker validates all input files before sending the first request. Use `--passed-only` to print one passing proxy URL per line in input order, or add `--format hostport` to omit the protocol.
+
+```sh
+./run.sh test --input my-list.txt --config service.json --want 5 --passed-only
+```
+
+With `--json`, this option filters `items` and sets `passed_only` to `true`. Counts and exit codes still describe the entire check. Requests already in flight can yield extra matches after the goal is met.
+
+**Refill an existing collection.** `collect --collection "Work" --want 20 --no-sources --input my-list.txt --json` fills Work to 20 members. If it already has 20, no file or feed is opened. Use a collection ID or a unique active name. Without `--collection` the destination is the public base. The JSON summary includes `collection_before`, `collection_size`, `added` and, for a requested size, `goal_met`.
+
+For `POST /v1/checks/collect`, poll `GET /v1/jobs/{id}?progress=true` to see `sources_done`, `sources_total`, `active_requests`, `requests`, `bytes`, `added` and `collection_size` at the top level. Source counts describe the current pass. Resuming the job deducts saved costs from its limits. If you set `budget.max_items`, `budget_remaining.items` counts how many more members this job may add. An address added manually during a pause changes the collection size without spending that allowance.
+
+When a local file supplies the last needed address, `collect --want` skips the remaining files and feeds. Its report counts through the matching line, including any comments and duplicates before it. The current file gets `stop_reason: want_reached`. A separate `--max-items` below the number still needed remains a hard limit and reports the first excess address.
+
+Once the requested collection size is saved, `collect --want` and API collect jobs cancel other downloads and pending retries. Requests already started and bytes received still count. Completed pages are kept, but a partial list never replaces the last full cached version. A successful job can finish with `sources_done` below `sources_total`. Use `run --want` to set a goal for successful checks.
+
+**Start checking while lists are loading.** Use `run --check-as-collected --want 5 --cancel-on-goal` with your configured lists and check profile. Existing members and local inputs can start the first batch. Later batches contain newly saved members of the selected collection. Each batch has a fixed job queue. The check request and byte limits, host spacing, rate and match count span all batches. The check deadline starts with the first batch and includes waits between batches. Source limits remain separate. Once the goal is met, remaining downloads stop. Add `--cancel-on-goal` to close unfinished checks too. Without `--check-as-collected`, `run` waits for collection to finish.
+
+Resuming a paused API collection skips lists that finished successfully in that job. Interrupted lists and changed source plans or local filtering rules require a fresh request. Starting a new job reads the selected lists again.
+
+In `run`, `--want` counts successful checks. Use `--max-items` to cap new collection members separately. Both commands accept `--collect-max-requests` and `--collect-max-bytes` for the whole collection phase. In `collect` alone, `--max-requests` and `--run-max-bytes` also apply to collection. In `run` they remain check budgets.
+
+```sh
+# Collect from all sources and check every candidate against example.com
+./run.sh run
+
+# Check against your own endpoint
+./run.sh run --url https://example.org/health
+
+# Several services, status/body/hash checks: copy the example config first
+cp service.example.json data/service.json
+./run.sh run --config data/service.json
+
+# Only your own list, no public sources, separate data folder
+./run.sh run --no-sources --input data/my-proxies.txt --data data/my-run
+
+# Resume after Ctrl+C / re-check everything from scratch
+./run.sh scan --config data/service.json
+./run.sh scan --config data/service.json --recheck
+
+# Export without new requests
+./run.sh export --top 500 --sort quality
+./run.sh export --top 0 --sort speed --min-success 1
+./run.sh export --protocol socks5 --max-latency 800 --sort stability
+
+# Need just 20 working German or Dutch SOCKS5 proxies, fast
+./run.sh update-geoip          # once: offline country database (DB-IP Lite, ~7 MB)
+./run.sh run --country DE,NL --protocol socks5 --want 20 --attempts 1
+
+# Refresh only the proxies that currently pass
+./run.sh scan --recheck-passing
+# ...or keep the list fresh automatically every 30 minutes (Ctrl+C to stop)
+./run.sh run --want 50 --watch 30
+
+# Rate anonymity with an echo judge and keep only elite proxies
+./run.sh run --judge-url http://judge.example/azenv.php --min-anonymity elite
+
+# Tune performance and cleanliness
+./run.sh run --workers 256 --rate 100 --timeout 8 --connect-timeout 3 --attempts 3
+./run.sh run --no-fail-fast   # always run every attempt, e.g. for research
+./run.sh run --dnsbl --dnsbl-zone bl.example.org --strict-clean
+
+# Bound what one run may spend, and say what --want is counting
+./run.sh run --max-requests 500000 --run-max-bytes 2147483648
+./run.sh run --want 20 --count-what ip
+
+# Measure the pipeline on a local fixture: no network, no public proxies
+./run.sh bench --bench-items 2000 --bench-n 20
+
+# Delete local databases and exports (keeps settings and denylist)
+./run.sh clear-data --yes
+```
+
+<details>
+<summary><b>Service config format</b> (<code>data/service.json</code>)</summary>
+
+```json
+{
+  "request_profile": "workbench",
+  "reputation": { "local_enabled": true, "dnsbl_enabled": false, "dnsbl_zones": [], "timeout": 2.5, "strict": false },
+  "anonymity": { "judge_url": "http://judge.example/azenv.php" },
+  "targets": [
+    {
+      "url": "https://example.com/",
+      "method": "GET",
+      "statuses": [200],
+      "contains": "Example Domain",
+      "headers": {}
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `url` | Required HTTP/HTTPS URL. Redirects are not followed — use the final URL or allow the redirect status. |
+| `method` | `GET` (default) or `HEAD`. |
+| `statuses` | Accepted status codes, default 200–299. |
+| `contains` | UTF-8 text that must be present in the body. |
+| `not_contains` | Fail if this UTF-8 text appears, for example on a maintenance page. |
+| `content_type` | Required media type. Parameters such as charset are ignored. |
+| `min_body_bytes`, `max_body_bytes` | Inclusive size bounds. The run's byte limits still apply. |
+| `json_assertions` | Up to 32 conditions on JSON fields. For example, `[{"path":"items.0.ready","op":"equals","value":true}]`. |
+| `sha256` | Expected SHA-256 of the full body. |
+| `headers` | Safe headers only: `Accept*`, `Cache-Control`, `Pragma`, `User-Agent`, `X-Request-ID`, `X-Client-Version`. |
+| `request_profile` | `workbench`, `standard` or `minimal` — neutral User-Agent/Accept presets. |
+| `reputation` | Local denylist and DNSBL policy. |
+| `anonymity.judge_url` | Optional echo endpoint for anonymity levels (see [FAQ](#-faq)). |
+
+Use `exists`, `equals`, `not_equals`, `type`, `contains`, `min` and `max` with dot-separated JSON paths. Add `exists` without a value if a field checked with `not_equals` must be present. The checker distinguishes booleans from numbers. A new response rule selects a version 3 profile so older successful measurements cannot silently satisfy it.
+
+For several independent targets, `scan` and `run` can use spare worker capacity within the host limit. Try `--workers 8 --max-per-host 3` on your own services, or set `"max_per_host": 3` in the body of a check, recheck or quick-test API request. The default is 1. The checker respects request pacing, byte budgets and early termination. If a failure could end the check, subsequent targets wait. In `ranked.json`, `probe_targets` records attempts, successes, reliability and skipped targets separately.
+
+To find two distinct IPs in a saved collection, send `{"want": 2, "count_what": "ip", "min_host_interval_s": 0.25}` to `POST /v1/checks/check` or `POST /v1/checks/recheck`. The pause applies between checks of the same host. Two ports on one IP count once. The default unit `endpoint` counts them separately. Only literal IP addresses count in IP mode. Resuming the same job credits its still-valid matches.
+
+For the fastest return after the first match, use `test`, `scan` or `run` with `--want 1 --cancel-on-goal`, or send `{"want": 1, "cancel_on_goal": true}` to either check route. The default lets in-flight replies finish. With cancellation enabled, unfinished checks stay pending and keep their previous results. Started requests and bytes already read still count toward the budget. The job can be `partial` with `goal_met: true` when some addresses remain unchecked.
+
+Both routes accept `protocol` with values `all` (the default), `http`, `https`, `socks4` or `socks5`. For example, `{"protocol": "socks5", "budget": {"max_items": 20}}` queues up to 20 SOCKS5 or SOCKS5H addresses from the selected collection. The protocol filter applies before the item limit. The job counters and export use the same protocol selection as `scan --protocol`.
+
+Use top-level `"workers": 4` and `"rate": 20` on `check`, `recheck` or `quick-test` to limit a job to four worker slots and 20 request starts per second. The API accepts whole numbers from 1 to 128 for `workers` and 1 to 100 for `rate`. Omitting either keeps its existing default. These settings persist on resume and retry. After the run, `GET /v1/jobs/{id}` reports the number of workers allocated, `peak_inflight` for busy slots and `peak_requests` for concurrent transport requests. Slots waiting for pacing or the traffic budget do not inflate `peak_requests`.
+
+While a check runs, use `GET /v1/jobs/{id}?progress=true` to see the last committed queue counts under `progress`. The response includes `total`, `finished`, `unfinished`, `by_state` and the latest event number `last_seq`. Finished items include rejections and failures. Omitting `progress` skips the queue count. Job lists, details and events remain readable while a batch is being written. If the next response stalls, the worker saves completed results and releases the database for pause and cancel requests.
+
+For a running check, the same request also returns the latest saved measurement counters at the top level. `sampled_at` is the Unix timestamp of that sample. `active_requests` counts requests in flight, `peak_requests` is the maximum so far, and `requests` includes those still waiting for a reply. During long waits the worker refreshes the sample about once a second. Until the current run has a sample, use the queue counts and treat missing counters as unknown.
+
+After the run, read `GET /v1/jobs/{id}`. Compare `found` with `requested` or check `goal_met`. A `partial` job can have met the goal with addresses still pending. A `succeeded` job can have checked everything and fallen short. The response includes `stop_reason`, `checked`, `pending`, `passed`, `unique_ips`, `requests` and `bytes` for searches.
+
+After a pause or cancellation, the job details show the last counters saved by the worker. For a limited check, `budget_remaining` reports the unused `requests`, `bytes` and `seconds` for the limits that apply. Resuming the same job preserves spending against both job and profile limits. Time spent paused does not count. While a resumed job is queued or running, use `?progress=true` to see the committed queue.
+
+The background worker saves request and byte counts together with each batch of results. After a crash, recovery keeps the last committed counts, including requests already sent while waiting for a response. An unfinished address stays pending. Work since the last save can be lost if the process exits abruptly.
+
+For saved URL profiles, the job reports `min_success`. Each target must meet this fraction of successful attempts and have at least one success. The worker uses the saved `fail_fast.min_success`, defaulting to two thirds when absent. Named profiles apply each service's own rules. A failed optional service stops consuming requests once it cannot recover. Other services continue while the profile can still pass.
+
+Named services can set `max_latency_ms`. The worker compares it with the slowest successful response across that service's URLs. An equal time passes. A slower success ends that service with `E_TARGET_LATENCY_EXCEEDED`. Independent alternatives can run together while enough services could still pass. Waiting for the shared traffic budget counts toward the job deadline and is excluded from response times and individual request timeouts.
+
+`POST /v1/jobs/{id}/resume` continues a paused check. `POST /v1/jobs/{id}/retry` creates a new job with the same search settings and budgets. It keeps the original queue order, skips completed items and excludes blocked or removed members. The response reports these exclusions in `excluded_blocked` when present. Reuse the same `Idempotency-Key` to retrieve the same retry after a lost response.
+
+An unexpected HTTP 429 or an unexpected 503 with a future `Retry-After` stops new requests for the current batch. Completed measurements stay in history. Unfinished proxies remain pending and the active publication stays unchanged. Explicitly accepted statuses still follow the target's configured rules.
+
+Without a valid `Retry-After`, an isolated 503 counts as a failed check. The checker holds up to two such results per target until it has more evidence or the batch ends. If three distinct proxy hosts fail solely with unexpected 503s from the same target within 60 seconds, it reports a suspected service outage (`TARGET_UNAVAILABLE`). Those checks stay pending. Another HTTP response from that target breaks the streak. Ports, protocols and repeated attempts on one host count as one signal. The checker makes no extra requests to infer an outage.
+
+A broken response never satisfies a body rule. Decoded bytes received before a connection drops still use the check budget. If the remaining budget cannot complete a recheck, the previous result is preserved.
+
+### Collect and check in one API job
+
+Submit `POST /v1/checks/run` with a bearer key and an `Idempotency-Key`. The body below uses a previously saved profile and collection. Replace both IDs with your own.
+
+```json
+{"collection_id":"work","profile_id":"office","want":5,"max_seconds":60,
+ "prioritize_sources":true,"collect_budget":{"max_requests":4,"max_items":200},
+ "budget":{"max_requests":80},"cancel_on_goal":true}
+```
+
+The worker reads the configured lists, freezes the selected collection once and checks it under the same job ID. Use `GET /v1/jobs/{id}?progress=true` to see `phase` (`collect` or `check`), collection costs under `collect`, and check costs at the top level. Both phases share the deadline. The check timer fields `time_to_first_pass_s` and `time_to_n_s` appear when those milestones are reached. After the queue is fixed, retrying checks the remaining eligible items without collecting again. CLI `run --check-as-collected` supports overlapping phases.
+
+The combined job reuses fresh results by default. Set `reuse_fresh` to false to force new checks. For `POST /v1/checks/check`, set it to true to opt in. Reuse respects collection, network, profile revision and access identity. `recheck` always measures again.
+
+**Stream committed results.** `GET /v1/jobs/{id}/results?wait_s=5&limit=100` returns server-sent events in completion order. The key needs `jobs.read`, `read.results` and `read.results.detail` for the job's collection. Reconnect with the last event ID in `cursor`. Each connection can wait up to ten seconds. An empty stream means there are no new results in this window. A `check.result` event contains a credential-free address and measurement fields. `reused` distinguishes cached observations. Check `passed` on new measurements, since `state=done` only indicates completion.
+
+Set `history=true` for an optional recheck hint. For passing addresses the worker examines up to 64 earlier observations from the same profile revision and filters for the same scope. After three completed intervals from a successful check to the next observed failure, it suggests checking again after half the median interval or at expiry, whichever is earlier. The actual failure time is unknown. This hint does not extend validity or create a schedule.
+
+**Optional check settings** for `run`, `scan` and `test`
+
+- `--confirm-passed` requires one extra successful HTTP request per URL after the initial checks pass. Confirmation uses the same rules and budgets. An incomplete confirmation leaves the address pending. Supported for URL profiles only.
+- `--adaptive-timeout` uses each target's last eight successful response times after five successes. The timeout is at most the configured value and at least half that value. An error resets the estimate. The equivalent JSON profile options are `confirm_passed` and `adaptive_timeout`.
+- `run --prioritize-sources` favors lists with more uniquely contributed passing addresses per second of download time. The default sample floor is 20 checks. `source compare ID1 ID2 --collection work --profile-id office --survival --json` reports efficiency and observed survival at 5, 15 and 60 minutes. Missing follow-ups are excluded.
+- When the OS reports a disconnected network, checks stop with `LOCAL_NETWORK_UNAVAILABLE`. The previous publication stays active. Unexpected 503s from one target are correlated across the batches of a single streaming CLI run.
+- On Linux and macOS, each scan estimates available memory at startup. The response buffer allowance uses up to one quarter of that estimate, subject to existing limits and a minimum of one slot. This does not cap total process memory.
+
+`test --json` and `GET /v1/jobs/{id}` report a partial run with `stop_reason` set to `RATE_LIMITED` or `TARGET_UNAVAILABLE`, the HTTP `target_status`, zero-based `target_index` and `next_attempt_at` (Unix time, or null if unknown). Wait until that time before manually retrying. Watch mode honors the later of the next scheduled check and the supplied retry time. Separate jobs do not share this pause.
+
+</details>
+
+<details>
+<summary><b>Source list format</b> (<code>proxy_workbench/sources.json</code>)</summary>
+
+A JSON array of strings, one per source:
+
+Fresh installations select the **all-supported** set (106 feeds), including the new catalog sources. The unchanged old 55-source default is upgraded while preserving pauses. Custom selections stay unchanged. In the Sources catalog choose **all-supported**, or run `./run.sh source set all-supported`; **quick** selects 8 feeds for a shorter collection. Catalog visibility (117 public-free entries) is separate from readable HTTP/SOCKS feeds: documentation, Tor/MTProto data and unsupported or restricted formats are not downloaded as proxy lists.
+
+- `https://…/list.txt` — plain HTTP/CONNECT list (`IP:port` or `scheme://IP:port`);
+- `socks4 https://…/list.txt` / `socks5 https://…/list.txt` — SOCKS lists without a scheme;
+- `auto https://…/list.txt` — protocol unknown: every address is tried as HTTP, SOCKS4 and SOCKS5;
+- `text https://…` — any web page, CSV or HTML table: every `ip:port` in it is collected;
+- `http-fields https://…` — `IP:port:country` lines;
+- `geonode https://proxylist.geonode.com/api/proxy-list?...` — paginated Geonode JSON API.
+
+Remote lists are streamed with limits (32 MiB, 64 KiB per line, 500,000 candidates, 5 redirects by default; see `--source-max-*`). Per-source results are written to `data/sources-report.json`. Authenticated proxies, hostnames and non-public IPs are rejected. `--detect-protocols` tries addresses without a protocol from your own `--input` files as HTTP, SOCKS4 and SOCKS5.
+
+</details>
+
+<details>
+<summary><b>All CLI options</b></summary>
+
+Run `./run.sh --help` for the complete list: `--input`, `--sources`, `--no-sources`, `--source-timeout`, `--url`, `--config`, `--request-profile`, `--attempts`, `--timeout`, `--workers`, `--rate`, `--max-bytes`, `--denylist-file`, `--local-denylist/--no-local-denylist`, `--dnsbl`, `--dnsbl-zone`, `--reputation-timeout`, `--strict-clean`, `--judge-url`, `--min-anonymity`, `--connect-timeout`, `--fail-fast/--no-fail-fast`, `--protocol`, `--max-latency`, `--country`, `--want`, `--count-what`, `--max-requests`, `--run-max-bytes`, `--geoip-db`, `--recheck`, `--recheck-passing`, `--watch`, the `bench`, `update-geoip` and `serve` commands with `--bench-items`, `--bench-n`, `--host`, `--port`, `--api-token`, `--top`, `--sort`, `--min-success`, `--data`.
+
+| Flag | What it actually is |
+| --- | --- |
+| `--workers N` | **A ceiling, not a number of simultaneous checks.** The pipeline starts fewer threads when there is less work, when the source list is small, or when the rate limit says so; `N` is the most that may ever run at once. Raising it above the default (128) can only help a run that is genuinely concurrency-bound. |
+| `--rate N` | Space request starts across a check, including the judge, speed test and capability checks. A wait for the byte budget cannot build up a burst of starts. Replies can still overlap within the worker and host limits. |
+| `--max-requests N` | Request budget for one run. `0` means no ceiling. When requests are scarce, the checker prioritizes finishing checks already in progress. With one target and three attempts, six requests can complete two addresses. An early rejection frees unused attempts. Incomplete addresses stay pending. |
+| `--run-max-bytes N` | Byte budget for one run, counted over what the run actually transferred. `0` means no ceiling. Same rule as above. |
+| `--want N` | In `test`, `scan` and `run`, stop starting requests as soon as N matches are confirmed. Responses already in flight can yield extra matches. Incomplete checks stay pending. The default `0` checks everything. |
+| `--min-host-interval S` | Wait S seconds after a check finishes before checking another port on the same host. A positive pause serializes that host even with multiple slots. Different hosts can still run in parallel. The default `0` uses only the per-host concurrency limit. |
+| `--count-what endpoint\|ip\|exit` | What `--want` counts: candidate endpoints, unique IPs behind them, or IPs a check confirmed as the exit address. These are three different numbers, and the default (`endpoint`) is the one that is easiest to reach. |
+| `bench` | Runs the pipeline against a **local synthetic fixture** and prints throughput, time to first result and time to N. No sockets, no DNS, no public proxies — a number from `bench` is a measurement of the pipeline, not of the internet. |
+
+</details>
+
+## 🔁 Rotating proxy gateway
+
+The gateway uses matching proxies from the latest export. By default, it listens on this computer at `127.0.0.1:8899`. To share it with another device on a trusted local network, explicitly enable LAN access with `./run.sh gui --lan`. The QR code contains the computer’s LAN address and a session password. Treat it as a password.
+
+The local endpoint is **HTTP/SOCKS5 TCP only**. SOCKS5 UDP ASSOCIATE, Telegram calls and games that require UDP are not implemented by this local gateway; use a dedicated VPN/tunnel for those workloads.
+
+```sh
+curl -x http://127.0.0.1:8899 https://example.org/
+curl -x socks5h://127.0.0.1:8899 https://example.org/
+```
+
+- Every new TCP connection takes the next proxy (`--rotate random` picks at random).
+- If a proxy fails, the same connection is retried through another one (up to 3). A proxy that fails twice rests for 5 minutes.
+- Plain `http://` requests reach HTTP proxies directly, because many of them allow CONNECT only to port 443.
+
+On a server, start it with `./run.sh gateway` and narrow the pool with the usual filters, for example `gateway --protocol socks5 --country DE --max-latency 1500`. Binding to a network address requires `--host 0.0.0.0 --lan` and a password: `--gateway-token <secret>`, or the `PROXY_WORKBENCH_GATEWAY_TOKEN` variable; when it is not given the gateway makes one and prints it. Clients then log in with any user name and that password, over HTTP Basic or SOCKS5 user/password.
+
+**The gateway password is not the API token.** They are separate identities on purpose: whoever knows the password you handed to a phone must not be able to read the published snapshot, and a leaked API token must not be a working proxy. Pass `--api-token` to `serve` and `--gateway-token` to `gateway`; `compose.yml` shows both variables.
+
+Browser without extensions: use `http://127.0.0.1:8765/pac` as the automatic proxy configuration URL. It serves the 10 best matching proxies and accepts the same filters as the API, for example `/pac?country=DE`. `/clash` returns a complete Clash / Mihomo config.
+
+## 🔑 API and keys: `/v1`
+
+The GUI and `./run.sh serve` default to `http://127.0.0.1:8765`. The separate `make_control_api` server defaults to port 8766. Use the actual port printed at startup. On loopback, `/v1/health` and `/v1/version` work without a key. Protected operations need a key with the corresponding permissions.
+
+Create the first administrator key locally in **API Keys** or with `./run.sh api-key bootstrap`. The secret appears once. Set `PROXY_WORKBENCH_ADMIN_KEY` in your environment to manage keys. Use a separate read-only key to retrieve results.
+
+```sh
+# Set PROXY_WORKBENCH_ADMIN_KEY first
+./run.sh api-key list
+./run.sh api-key create --name reader --permission read.results --permission read.status
+# Set KEY_ID to the key you want to manage. Choose one operation.
+# ./run.sh api-key rotate --key-id "$KEY_ID"
+# ./run.sh api-key revoke --key-id "$KEY_ID"
+```
+
+Set `PROXY_WORKBENCH_KEY` to the read-only key for these examples. See the [API guide](api.md) and [OpenAPI document](../proxy_workbench/openapi.json).
+
+```sh
+curl -H "Authorization: Bearer $PROXY_WORKBENCH_KEY" http://127.0.0.1:8765/v1/service
+curl -H "Authorization: Bearer $PROXY_WORKBENCH_KEY" http://127.0.0.1:8765/v1/results
+```
+
+```python
+import os
+import httpx
+
+key = os.environ["PROXY_WORKBENCH_KEY"]
+r = httpx.get("http://127.0.0.1:8765/v1/results",
+              headers={"Authorization": f"Bearer {key}"}, timeout=10)
+r.raise_for_status()
+for item in r.json()["items"]:
+    print(item["proxy"])
+```
+
+```js
+const key = process.env.PROXY_WORKBENCH_KEY;
+const r = await fetch("http://127.0.0.1:8765/v1/results", {
+  headers: { Authorization: `Bearer ${key}` },
+});
+if (!r.ok) throw new Error(String(r.status));
+for (const item of (await r.json()).items) console.log(item.proxy);
+```
+
+**What a key may do.** Permissions (`read.results`, `jobs.submit`, `export.create`, `admin.keys`, …) say *which* operations are allowed; the resource scope says *over what*: a key scoped to a collection does not see another collection's results, jobs, export artifacts or pool, and an object outside the scope answers exactly as a missing one does. Exporting vault references through the API requires `export.secret`. The separate **My proxies** workflow can export plaintext credentials with explicit confirmation.
+
+If the list is empty, `./run.sh diagnose zero` reports the stage, counters and suggested action.
+
+## 🔌 Local API: use the proxies from your own code
+
+While the GUI is open, a read-only API runs on `http://127.0.0.1:8765` (this computer only). On a server, start it with `./run.sh serve` (Windows: `.venv\Scripts\python proxytool.py serve`). It serves the latest export and picks up every new one automatically, so it can run next to `run --watch`.
+
+| Request | Returns |
+| --- | --- |
+| `GET /random` | one random working proxy; `limit=5` for several |
+| `GET /proxies` | all working proxies, best first (the export order) |
+| `GET /pac` | proxy auto-config for browsers with the 10 best matching proxies |
+| `GET /clash` | Clash / Mihomo config with an automatic fastest-proxy group |
+| `GET /status` | how many are available, when the export was built, which services were checked |
+
+Filters for `/random` and `/proxies`: `protocol=http\|https\|socks4\|socks5`, `country=DE,NL`, `max_latency=800` (ms), `anonymity=anonymous\|elite`, `limit=N`, `format=json\|txt\|hostport`.
+
+```sh
+curl "http://127.0.0.1:8765/random?protocol=socks5&country=DE&format=txt"
+# socks5://203.0.113.7:1080
+```
+
+```python
+import httpx
+
+proxy = httpx.get("http://127.0.0.1:8765/random?protocol=http&max_latency=1500&format=txt").text.strip()
+print(httpx.get("https://example.org/", proxy=proxy, timeout=15).status_code)
+```
+
+JSON rows contain `proxy`, `protocol`, `host`, `port`, `country`, `exit_ip`, `exit_country`, `anonymity`, `latency_ms`, `jitter_ms`, `reliability`, `uptime`, `checks`, `score`, `checked_at`. The GUI shows the address with a **Copy** button under the download buttons; change the port with `gui.py --api-port 9000` or turn it off with `--no-api`.
+
+To reach the API from other machines (for example from Docker), bind it to a network address and set a token: `serve --host 0.0.0.0 --api-token <secret>` or the `PROXY_WORKBENCH_API_TOKEN` variable. Clients then send `Authorization: Bearer <secret>`.
+
+## 🐳 Docker (headless CLI)
+
+Run scans on a server or NAS without installing Python. The image contains the CLI only; the browser GUI stays on your own machine.
+
+```sh
+docker build -t proxy-workbench .
+mkdir -p data
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/data:/app/data" \
+  proxy-workbench run --url https://example.org/health --judge-url http://judge.example/azenv.php
+```
+
+Serve fresh proxies to other containers: one container re-checks, the other answers API requests from the same data folder.
+
+```sh
+# Set distinct values for PROXY_WORKBENCH_API_TOKEN and PROXY_WORKBENCH_GATEWAY_TOKEN.
+docker run -d --name pw-check --user "$(id -u):$(id -g)" -v "$PWD/data:/app/data" proxy-workbench run --want 50 --watch 30
+docker run -d --name pw-api --user "$(id -u):$(id -g)" -p 127.0.0.1:8765:8765 -e PROXY_WORKBENCH_API_TOKEN \
+  -v "$PWD/data:/app/data" proxy-workbench serve --host 0.0.0.0
+docker run -d --name pw-gateway --user "$(id -u):$(id -g)" -p 127.0.0.1:8899:8899 -e PROXY_WORKBENCH_GATEWAY_TOKEN \
+  -v "$PWD/data:/app/data" proxy-workbench gateway --host 0.0.0.0 --lan
+```
+
+The [GitHub Container Registry image](https://github.com/DavidVoitenko/proxy-workbench/pkgs/container/proxy-workbench) is available as `ghcr.io/davidvoitenko/proxy-workbench:3.1.0` and `ghcr.io/davidvoitenko/proxy-workbench:latest`.
+
+## 📁 Where your data lives
+
+Run `proxy-workbench --print-paths` to locate the data folder. See [Privacy and responsible use](privacy.md) for network destinations, credentials and browser storage.
+
+| How you run it | Data folder |
+| --- | --- |
+| Source checkout (`./run.sh`, `Start.bat`, `Start.command`) | `data/` next to the project (git-ignored) |
+| pipx / `pip install` | the per-user data folder for your operating system |
+| Installed build (`.app`, `.exe`) | your own per-user folders: `~/Library/Application Support/proxy-workbench` on macOS, `%LOCALAPPDATA%\proxy-workbench` on Windows, `$XDG_DATA_HOME/proxy-workbench` on Linux |
+| Portable build (only if you ask for it) | next to the program, inside the `.app` or beside the `.exe` |
+
+An installed program **never** writes into its own folder: `.app` bundles and `Program Files` are read-only, and a build that tried would not start. Portable mode is opt-in (a `proxy-workbench-portable.json` file next to the program) and never happens just because a folder happens to be writable.
+
+| Path | Content |
+| --- | --- |
+| `data/proxies.sqlite3` | candidates, profiles, jobs and observations |
+| `data/personal.sqlite3` | addresses and metadata for persistent entries in **My proxies** |
+| `data/exports/` | `proxies.txt`, `ranked.csv`, `ranked.json`, `http.txt`, `https.txt`, `socks4.txt`, `socks5.txt`, `hostport.txt`, `proxychains.txt`, `proxy.pac`, `clash.yaml`, `status.json` |
+| `data/sources-report.json` | per-source rows, rejects and errors |
+| `data/geoip/dbip-country-lite.csv.gz` | optional offline country database |
+| `data/denylist.txt` | your IP / CIDR / proxy rules (`#` comments allowed) |
+| `data/gui-settings.json` | GUI settings |
+
+In **Sources → My proxies**, import up to 1,000 lines at a time. Session entries stay in memory until the app exits. Persistent entries use the OS vault for credentials. Explicitly confirming an export with credentials creates a plaintext file.
+
+`./run.sh clear-data --yes` removes the main database, runtime reports and exports. It leaves settings, the denylist, personal entries, annotations, backups, browser storage and downloaded copies.
+
+## 🛠 Troubleshooting
+
+- **macOS blocks `Start.command`:** right-click → Open once, or run `./run.sh` from Terminal.
+- **Windows says Python is missing:** install Python 3.11+ from python.org with the *py launcher* option enabled.
+- **Wrong Python / broken environment:** delete only the `.venv/` folder and start the launcher again.
+- **“Data folder is busy”:** another GUI or CLI process uses the same `data/` folder — stop it first.
+- **No results:** check the **Sources** report, your denylist, DNSBL zones and whether the target URL itself is reachable.
+
+## ❓ FAQ
+
+**Does this make me anonymous?**
+No. Proxy Workbench measures _reachability and latency_. A public proxy sees your IP, your destination and — for plain HTTP — your traffic. Never send passwords, cookies or tokens through untrusted public proxies. Proxy Workbench itself sends no telemetry and has no accounts.
+
+**How long does a full scan take?**
+There is no fixed duration: it depends on the number of candidates, their timeouts, the target services, and your connection. Use fewer sources or the **Quick** preset for a shorter run. Progress is saved so you can stop and resume later.
+
+**Why did a proxy that works in my browser fail here?**
+Redirects are not followed, TLS certificates are verified, and each target must pass on its own threshold. Check **Details** for the exact error of every attempt.
+
+**What do transparent / anonymous / elite mean, and which judge should I use?**
+A *judge* is any page that echoes back the IP and headers it received — for example an `httpbin`-style `/get` endpoint or an `azenv.php` script (ideally one you host yourself). Proxy Workbench asks it once directly to learn your public IP (kept in memory only, never saved), then once through every working proxy:
+
+| Level | Meaning |
+| --- | --- |
+| `transparent` | your real IP is visible to the site |
+| `anonymous` | your IP is hidden, but the proxy announces itself (`Via`, `X-Forwarded-For`, …) |
+| `elite` | neither your IP nor proxy headers are visible |
+| `unknown` | the judge request through the proxy failed |
+
+Use an **`http://`** judge: through an HTTPS tunnel a proxy cannot add headers, so every proxy would look elite.
+
+**I only need a few proxies. Do I have to wait for the whole list?**
+No. Set **Stop after finding** in the GUI or `--want 20` in the CLI. Addresses that worked in earlier scans are tried first, the rest in random order, and the scan stops as soon as 20 match. Run it again later to continue where it stopped. The **Quick** preset (1 attempt, short timeouts) makes it even faster.
+
+**Free proxies die quickly. How do I keep my list working?**
+Press **Re-check only matching proxies** (or `./run.sh scan --recheck-passing`): only the proxies that currently pass are measured again. `--watch 30` repeats this every 30 minutes and rewrites the export files each time. Sort by **uptime** to put the proxies that survived the most re-checks first.
+
+**How do I get proxies from a specific country?**
+Download the country database once (**Sources → Country database**, or `./run.sh update-geoip`), then enter the countries (`DE, NL`) in the GUI or pass `--country DE,NL`. Addresses from other countries are skipped before any request is sent. Results from a country-limited run are kept, so a later run for all countries does not check them again. Country data: [DB-IP](https://db-ip.com) (CC BY 4.0) plus the country field of Geonode sources.
+
+**What does “clean” mean?**
+The IP is not in your local denylist and (if enabled) not listed by the DNSBL zones you chose. It is a reputation signal, not a guarantee of safety.
+
+**Can I use my own proxy list only?**
+Yes: `--no-sources --input my.txt`, or paste/upload a TXT on the **Sources** tab.
+
+**What may I check?**
+Check only endpoints and sources you are allowed to use, and follow the applicable service terms and laws.
+
+## 🗺 Roadmap
+
+- [x] Interface in 12 languages
+- [x] `pipx install` and a single `proxy-workbench` command
+- [x] Desktop app: macOS menu bar, Windows installer, per-user data folders
+- [x] Persistent pools, schedules, profiles with revisions and list import
+- [x] API keys with permissions, scope, rotation and audit
+- [x] Diagnostics funnel, backups and restore with preview
+- [x] Checking authenticated proxies in **My proxies**
+- [ ] Signed and notarized builds, automatic updates
+- [ ] PyPI package
+- [x] Anonymity level detection (transparent / anonymous / elite)
+- [x] Per-protocol `host:port` exports
+- [x] Country column and filters from a local GeoIP database
+- [x] “Find N and stop” mode and presets
+- [x] Re-check only matching proxies, `--watch` auto-refresh and uptime history
+- [x] Source ratings and proxychains export
+- [x] Docker image for headless servers
+
+Have an idea? Open a [feature request](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) or start a [discussion](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+
+## 🤝 Contributing
+
+[Read the contribution guide](../CONTRIBUTING.md)
+
+Bug reports, new sources, translations and code are welcome — open an [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) or a pull request. Tests run entirely on local mocks:
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+For a 15-minute API and memory test on macOS or Linux, run `python -m tests.soak_api --seconds 900` from the repository. Four clients poll job state while a worker rechecks 24 synthetic addresses per job. It uses a temporary database and a loopback HTTP server. The last JSON line reports response times, HTTP status counts, database checks and resident memory for the combined process, including the clients.
+
+Found a vulnerability? Please report it privately through [GitHub security advisories](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) rather than a public issue.
+
+If Proxy Workbench saved you time, **a ⭐ on GitHub helps other people find it.**
+
+## ⚖️ Responsible use
+
+[Privacy and responsible use](privacy.md) explains what connects, how to opt out and what stays on your device. Proxy Workbench sends no telemetry.
+
+Test only authorized endpoints. Respect site rules and local laws. Do not bypass access controls or harm others. Keep passwords, payment details and API keys out of traffic through public proxies.
+
+## 📜 License
+
+[MIT](../LICENSE). Built-in source lists belong to their respective maintainers; their content, availability and licensing may change at any time.

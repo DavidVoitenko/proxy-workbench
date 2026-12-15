@@ -34,6 +34,12 @@
     check_first: ['Check this proxy first.', 'Сначала проверьте этот прокси.'],
     disconnect_first: ['Stop the private gateway first.', 'Сначала остановите личный шлюз.'],
     provider_conflict: ['Disconnect the provider before changing managed passwords.', 'Для смены пароля управляемой записи сначала отключите провайдера.'],
+    vault_password: ['Use 12 to 1,024 characters.', 'Используйте от 12 до 1024 символов.'],
+    vault_unauthorized: ['Wrong passphrase or damaged file.', 'Неверная парольная фраза или файл повреждён.'],
+    vault_changed: ['The file changed on disk. Reopen it before making changes.', 'Файл изменился на диске. Откройте его заново.'],
+    vault_write: ['Unable to save. Check disk space and reopen the encrypted file.', 'Не удалось сохранить. Проверьте место на диске и откройте файл заново.'],
+    vault_size: ['The encrypted file exceeds 64 MB. Reopen it to restore the previous list.', 'Файл превышает 64 МБ. Откройте его заново, чтобы вернуть предыдущий список.'],
+    mixed_storage: ['Edit encrypted entries separately.', 'Изменяйте записи из зашифрованного файла отдельно.'],
   };
 
   function node(tag, className = '', ...children) {
@@ -65,6 +71,7 @@
   const limitTitle = () => tr('Traffic limit (MB)', 'Лимит трафика (МБ)');
   const sessionTitle = () => tr('This session only', 'Только на время сеанса');
   const systemTitle = () => tr('System password store', 'Системное хранилище паролей');
+  const fileTitle = () => tr('Encrypted file', 'Зашифрованный файл');
   const warning = () => tr(
     'Use only trusted proxies. The operator and anyone monitoring an unencrypted HTTP or SOCKS5 connection can see your login and password.',
     'Используйте только доверенные прокси. Оператор и наблюдатели в сети могут видеть логин и пароль при подключении по HTTP или SOCKS5 без шифрования.'
@@ -101,7 +108,8 @@
     panel = null;
     root.replaceChildren(node('div', 'button-row',
       button(tr('Add my proxies', 'Добавить свои прокси'), () => openPanel(add), 'primary'),
-      button(tr('My proxies', 'Мои прокси'), () => openPanel(list))));
+      button(tr('My proxies', 'Мои прокси'), () => openPanel(list)),
+      button(fileTitle(), () => openPanel(vault))));
   }
   function openPanel(build) {
     reset();
@@ -109,7 +117,8 @@
     status.setAttribute('role', 'status');
     panel = area;
     root.append(node('div', 'card-title',
-      node('h2', '', build === add ? tr('Add my proxies', 'Добавить свои прокси') : tr('My proxies', 'Мои прокси')),
+      node('h2', '', build === vault ? fileTitle() :
+        build === add ? tr('Add my proxies', 'Добавить свои прокси') : tr('My proxies', 'Мои прокси')),
       button(tr('Close', 'Закрыть'), reset)), status, area);
     const active = () => panel === area;
     async function run(task, done) {
@@ -134,6 +143,48 @@
       }
     }
     build(area, status, run, active);
+  }
+
+  function vault(area, status, run) {
+    function render(data) {
+      area.replaceChildren();
+      if (!data.supported) {
+        area.append(hint(tr('Encrypted storage requires the packaged cryptography and SQLite support.',
+          'Для шифрования нужны библиотека cryptography и поддержка сериализации в SQLite.')));
+        return;
+      }
+      if (data.unlocked) {
+        area.append(hint(tr('Unlocked for this app until locked or closed. Select Encrypted file when importing.',
+          'Открыт для приложения до блокировки или выхода. При импорте выберите «Зашифрованный файл».')),
+          button(tr('Lock file', 'Заблокировать файл'), () => run(() => post('vault-lock', {}), done)));
+        return;
+      }
+      const password = input('password'), repeat = input('password');
+      password.required = true;
+      password.minLength = 12;
+      password.maxLength = repeat.maxLength = 1024;
+      area.append(hint(tr('personal.pwv holds the addresses, notes and credentials. Use 12 or more characters. A lost passphrase cannot be recovered.',
+        'В personal.pwv хранятся адреса, заметки и пароли. Используйте фразу от 12 символов. Восстановить забытую фразу нельзя.')),
+        label(tr('Passphrase', 'Парольная фраза'), password));
+      if (!data.exists) area.append(label(tr('Repeat passphrase', 'Повторите фразу'), repeat));
+      area.append(button(data.exists ? tr('Unlock file', 'Открыть файл') : tr('Create encrypted file', 'Создать зашифрованный файл'), () => {
+        if (!password.reportValidity()) return;
+        if (!data.exists && password.value !== repeat.value) {
+          status.textContent = tr('Passphrases differ.', 'Фразы не совпадают.');
+          repeat.value = '';
+          return;
+        }
+        const value = password.value;
+        password.value = repeat.value = '';
+        run(() => post(data.exists ? 'vault-unlock' : 'vault-create', {password:value, confirm:true}), done);
+      }, 'primary'));
+      password.focus();
+    }
+    function done(data) {
+      document.dispatchEvent(new CustomEvent('pwb:vault-change'));
+      render(data);
+    }
+    run(() => post('vault-status', {}), render);
   }
 
   function add(area, status, run, active) {
@@ -198,6 +249,9 @@
         preview.append(hint(tr('System password store unavailable.', 'Системное хранилище недоступно.')));
       }
       storage.append(new Option(sessionTitle(), 'session'));
+      if (plan.file_unlocked) storage.append(new Option(fileTitle(), 'file'));
+      else preview.append(hint(tr('To save in an encrypted file, unlock it before pasting your list.',
+        'Для сохранения в зашифрованный файл откройте его до вставки списка.')));
       const save = button(tr('Import valid lines', 'Добавить распознанные строки'), () => {
         const fields = details.values();
         if (!fields || !storage.value) return;
@@ -289,7 +343,8 @@
         const row = node('tr', '', node('td', '', label(String(index + 1), box)));
         const canonical = /^(?:https?|socks5h?):\/\/(?:[a-z0-9.-]+|\[[a-f0-9:]+\]):\d+$/i.test(item.proxy);
         const address = node('td', 'mono', canonical ? item.proxy : '—', ' ', node('span', 'badge subtle', tr('Mine', 'Свой')));
-        if (item.auth) address.append(node('div', 'hint', '•••• · ', item.storage === 'session' ? sessionTitle() : systemTitle()));
+        if (item.auth) address.append(node('div', 'hint', '•••• · ',
+          item.storage === 'file' ? fileTitle() : item.storage === 'session' ? sessionTitle() : systemTitle()));
         if (item.managed) address.append(node('div', 'hint', 'Webshare · ', tr('Endpoint', 'Адрес'), ' ', item.provider_country || '—'));
         if (item.id === activeId) address.append(node('span', 'badge pass', tr('Gateway', 'Шлюз')));
         const state = Object.hasOwn(statuses, item.status) ? item.status : 'unavailable';

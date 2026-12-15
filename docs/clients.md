@@ -92,4 +92,6 @@ Expect one local route. This middleware sets `request.meta["proxy"]` and `dont_r
 
 ## Verification scope
 
-Local tests used a temporary authenticated Workbench gateway and a loopback upstream. HTTPX 0.29.0 and Requests 2.34.2 (the copy bundled with pip) each received a single HTTP 429 response. The upstream received no gateway password. Playwright launch arguments were checked against the installed 1.58.0 Python API and tested with a stand-in. Scrapy was checked with a request stand-in. Browser startup and a live Scrapy crawl remain unverified.
+The local integration check used HTTPX 0.29.0, Requests 2.34.2, Scrapy 2.20.0 and Playwright 1.66.0 with installed Chrome. Each client made one request through a password-protected loopback gateway. The test server received all four requests without the gateway password. Additional checks verified that HTTPX and Requests returned HTTP 429 without retrying.
+
+To repeat this test, install the four clients and the project dependencies in a dedicated environment. Run `python -m tests.local_clients` with Chrome installed. The fixture accepts requests on loopback and never forwards them to an origin. To use Playwright's own Chromium in your client code, leave out the optional `channel="chrome"` argument.

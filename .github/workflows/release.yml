@@ -15,6 +15,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 env:
   PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
@@ -46,7 +48,7 @@ jobs:
           HTTP_PROXY: ''
           HTTPS_PROXY: ''
           NO_PROXY: 127.0.0.1,localhost
-        run: python -m unittest discover -s tests -v
+        run: python packaging/run_tests.py
       - name: Build reproducible source archive and checksum
         run: |
           mkdir -p dist
@@ -60,6 +62,12 @@ jobs:
             found { print }
           ' CHANGELOG.md > dist/notes.md
           test -s dist/notes.md || echo "See CHANGELOG.md." > dist/notes.md
+      - name: Attest the final release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: |
+            dist/proxy-workbench-*.tar.gz
+            dist/proxy-workbench-*.tar.gz.sha256
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v3
         with:
@@ -94,6 +102,12 @@ jobs:
           python -m venv install-test
           install-test/bin/python -m pip install dist/*.whl
           python packaging/smoke.py install-test/bin/proxy-workbench
+      - name: Attest the final release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: |
+            dist/*.whl
+            dist/*.whl.sha256
       - name: Attach the wheel to the release
         uses: softprops/action-gh-release@v3
         with:
@@ -133,6 +147,16 @@ jobs:
             $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower()
             "$hash  $($_.Name)" | Set-Content -Encoding ascii "$($_.FullName).sha256"
           }
+      - name: Attest the final release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: |
+            dist/proxy-workbench-gui.exe
+            dist/proxy-workbench-cli.exe
+            dist/proxy-workbench-*-windows-x64-portable.zip
+            dist/proxy-workbench-*-windows-x64-setup.exe
+            dist/proxy-workbench-*.manifest.json
+            dist/*.sha256
       - name: Attach the artifacts to the release
         uses: softprops/action-gh-release@v3
         with:
@@ -208,6 +232,14 @@ jobs:
         run: |
           cd dist
           shasum -a 256 proxy-workbench-*.zip proxy-workbench-*.dmg proxy-workbench-*.manifest.json > SHA256SUMS-macos-${{ matrix.arch }}
+      - name: Attest the final release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: |
+            dist/proxy-workbench-*-macos-${{ matrix.arch }}.zip
+            dist/proxy-workbench-*-macos-${{ matrix.arch }}.dmg
+            dist/proxy-workbench-*.manifest.json
+            dist/SHA256SUMS-macos-${{ matrix.arch }}
       - name: Attach the artifacts to the release
         uses: softprops/action-gh-release@v3
         with:
@@ -262,22 +294,43 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write
+      attestations: write
       packages: write
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - name: Log in to GitHub Container Registry
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
-      - name: Publish and verify the multi-platform index
+      - name: Build and verify the multi-platform index
+        id: index
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           build="$image:build-${GITHUB_RUN_ID}"
-          docker buildx imagetools create --tag "$build" "$build-amd64" "$build-arm64"
+          docker buildx imagetools create --metadata-file index.json --tag "$build" "$build-amd64" "$build-arm64"
           verify_platforms() {
             docker buildx imagetools inspect --raw "$1" | jq -e \
               '[.manifests[].platform | select(.os=="linux") | .architecture] | sort == ["amd64","arm64"]'
           }
           verify_platforms "$build"
-          docker buildx imagetools create --tag "$image:${TAG#v}" --tag "$image:latest" "$build"
-          verify_platforms "$image:${TAG#v}"
-          verify_platforms "$image:latest"
+          digest=$(jq -er '."containerimage.descriptor".digest | select(test("^sha256:[a-f0-9]{64}$"))' index.json)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      - name: Attest the tested image before moving either public tag
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-name: ${{ steps.index.outputs.image }}
+          subject-digest: ${{ steps.index.outputs.digest }}
+          create-storage-record: false
+      - name: Publish and verify the attested digest
+        env:
+          IMAGE: ${{ steps.index.outputs.image }}
+          DIGEST: ${{ steps.index.outputs.digest }}
+        run: |
+          docker buildx imagetools create --metadata-file published.json \
+            --tag "$IMAGE:${TAG#v}" --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
+          test "$(jq -er '."containerimage.descriptor".digest' published.json)" = "$DIGEST"
+          for tag in "${TAG#v}" latest; do
+            actual=$(docker buildx imagetools inspect --raw "$IMAGE:$tag" | sha256sum | cut -d' ' -f1)
+            test "sha256:$actual" = "$DIGEST"
+          done

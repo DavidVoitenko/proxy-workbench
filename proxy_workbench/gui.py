@@ -1979,18 +1979,82 @@ class App:
                 if core.export_file(self.data/'exports', name, generation=status.get('generation')).is_file()]
 
 
-    def gateway_lan_mode(self):
-        """What the listener must be told: LAN on/off and which adapter.
+    @staticmethod
+    def _gateway_addresses():
+        # Restrict the desktop toggle to a concrete, locally routed private
+        # address. Never silently fall back to binding every interface.
+        import ipaddress
+        networks = [ipaddress.ip_network(cidr) for cidr in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')]
+        return tuple(sorted(host for host in gateway.lan_interfaces()
+                            if any(ipaddress.ip_address(host) in network for network in networks)))
 
-        ``resolve_bind`` refuses an interface without the opt-in, so the two
-        travel together.  A non-loopback ``--gateway-host`` is already an
-        explicit request to be reachable, and it does not need the flag twice.
-        """
-        host = (getattr(self, 'gateway_bind', None) or {}).get('host') or '127.0.0.1'
-        lan = getattr(self, 'gateway_lan', None)
-        if lan is None:
-            lan = not api.is_loopback(host)
-        return bool(lan), getattr(self, 'gateway_interface', None)
+    def preview_gateway_lan(self):
+        with self.mutex:
+            runner = getattr(self, 'gateway', None)
+            if runner is None or runner.lan or not getattr(self, 'gateway_bind', None):
+                raise ValueError(tr('Сначала запустите локальный шлюз.', 'Start the local gateway first.'))
+            addresses = self._gateway_addresses()
+            if not addresses:
+                raise ValueError(tr('Не найден адрес частной сети.', 'No private network address is available.'))
+            confirmation = secrets.token_urlsafe(24)
+            self._gateway_preview = (confirmation, time.monotonic() + 60, runner, addresses)
+            return dict(address=addresses[0], port=runner.port, confirmation=confirmation)
+
+    def toggle_gateway_lan(self, payload):
+        if not isinstance(payload, dict) or type(payload.get('enabled')) is not bool:
+            raise ValueError('enabled')
+        with self.mutex:
+            runner = getattr(self, 'gateway', None)
+            preview = getattr(self, '_gateway_preview', None)
+            self._gateway_preview = None
+            if payload['enabled']:
+                if (set(payload) != {'enabled', 'confirmation'} or not preview
+                        or payload['confirmation'] != preview[0] or time.monotonic() >= preview[1]
+                        or runner is not preview[2] or preview[3] != self._gateway_addresses()):
+                    raise ValueError(tr('Подтвердите доступ к текущей сети ещё раз.',
+                                        'Confirm access to the current network again.'))
+                self.stop_gateway()
+                try:
+                    self._open_gateway(preview[3])
+                except (OSError, ValueError, RuntimeError):
+                    if self.gateway is None:
+                        self._open_gateway()
+                    raise
+            elif runner is not None and runner.lan:
+                self.stop_gateway()
+                self._open_gateway()
+            self.live_state.wake()
+            return dict(enabled=payload['enabled'])
+
+    def gateway_network_changed(self, watcher=None):
+        """Revoke LAN access before asking for fresh consent on another route."""
+        with self.mutex:
+            if watcher is not None and watcher is not getattr(self, '_gateway_watch', None):
+                return
+            self._gateway_preview = None
+            runner = getattr(self, 'gateway', None)
+            if runner is not None and runner.lan:
+                self.stop_gateway()
+                self._gateway_network_reset = True
+                self._open_gateway()
+                self.live_state.wake()
+
+    def _watch_gateway_lan(self, stop, addresses):
+        # The standalone GUI has no desktop platform observer. Nothing is
+        # sent to a remote service, and there is no timer while LAN is off.
+        while not stop.wait(2):
+            try:
+                current = self._gateway_addresses()
+            except (OSError, ValueError):
+                current = ()
+            if current != addresses:
+                try:
+                    self.gateway_network_changed(stop)
+                except (OSError, ValueError):
+                    # A listener that did not stop remains visible. Retry
+                    # until it really closes or its owner ends this session.
+                    continue
+                return
 
     def gateway_traffic(self):
         runner = getattr(self, 'gateway', None)
@@ -2040,6 +2104,7 @@ class App:
                        available=published.get('available', 0))
         return dict(snapshot, address=address, copy_address=copy_address, bind_host=bind_host,
                     listen_host=listen_host, lan=bool(getattr(runner, 'lan', False)),
+                    lan_reset=bool(getattr(self, '_gateway_network_reset', False)),
                     mobile_ready=mobile_ready, udp_supported=False,
                     username='workbench' if token else None,
                     password=token if token else None, proxies=snapshot['available'],
@@ -2049,41 +2114,59 @@ class App:
                     disconnect_hint=tr('Отключение: уберите прокси в приложении или остановите ротирующий прокси.',
                                        'To disconnect: remove the proxy in your app, or stop the rotating proxy.'))
 
-    def start_gateway(self):
-        """A way back in: recreate the listener after Stop, same host, port and token."""
-        runner = getattr(self, 'gateway', None)
-        if runner is not None:
-            return self.gateway_state()
+    def _open_gateway(self, addresses=(), *, interface=None, password=None):
+        """Caller holds the lifecycle lock. A normal start is always local."""
         bind = getattr(self, 'gateway_bind', None)
-        if bind is None:
+        if not bind or getattr(self, '_gateway_closing', False):
             raise ValueError('Ротирующий прокси отключён при запуске приложения (--no-gateway).')
-        lan, interface = self.gateway_lan_mode()
-        with self.mutex:
+        if addresses:
+            interface = interface or addresses[0]
+            if interface not in addresses or addresses != self._gateway_addresses():
+                raise ValueError(tr('Адрес сети изменился.', 'The network address has changed.'))
+            password = password or gateway.new_gateway_token()
+        try:
+            runner = gateway.Background(self.data, bind['host'], bind['port'],
+                                        token=password or self.gateway_token,
+                                        binding=self.gateway_binding(), lan=bool(addresses), interface=interface)
+        except (OSError, ValueError, RuntimeError):
+            raise ValueError(tr('Не удалось запустить шлюз. Проверьте порт и адрес.',
+                                'Could not start the gateway. Check the port and address.')) from None
+        self.gateway = runner
+        bind['port'] = runner.port
+        if addresses:
+            self._local_gateway_token, self.gateway_token = self.gateway_token, password
+            self._gateway_network_reset = False
+            self._gateway_watch = threading.Event()
             try:
-                # `bind=` is the pool/profile the user chose on the gateway
-                # page: without it the listener served the whole published
-                # export whatever the page said, and the pool picker was a
-                # control that did nothing.  `lan=`/`interface=` are the
-                # opt-in that makes `--lan` reach the socket.
-                self.gateway = gateway.Background(self.data, bind['host'], bind['port'],
-                                                  token=self.gateway_token,
-                                                  bind=self.gateway_binding(),
-                                                  lan=lan, interface=interface)
-            except (OSError, ValueError) as exc:
-                self.gateway = None
-                raise ValueError(f'Не удалось запустить ротирующий прокси: {exc}. Проверьте порт и адрес.') from None
-        return self.gateway_state()
+                threading.Thread(target=self._watch_gateway_lan, args=(self._gateway_watch, addresses),
+                                 daemon=True, name='gateway-network').start()
+            except RuntimeError:
+                self.stop_gateway()
+                raise ValueError('Не удалось запустить наблюдение за сетью.') from None
+
+    def start_gateway(self):
+        with self.mutex:
+            if getattr(self, 'gateway', None) is None:
+                self._open_gateway()
+            return self.gateway_state()
 
     def stop_gateway(self):
-        """A clear way out of the connection path: the listener really stops."""
-        runner = getattr(self, 'gateway', None)
-        if runner is None:
-            raise ValueError('Ротирующий прокси не запущен.')
+        """A stop revokes LAN approval. Restarting never reopens a shared socket."""
         with self.mutex:
+            runner = getattr(self, 'gateway', None)
+            if runner is None:
+                raise ValueError('Ротирующий прокси не запущен.')
+            self._gateway_preview = None
             try:
                 runner.close()
-            except Exception as exc:
-                raise ValueError(f'Не удалось остановить ротирующий прокси: {exc}') from None
+            except Exception:
+                raise ValueError('Не удалось остановить ротирующий прокси.') from None
+            if getattr(runner, '_closed', True) is False:
+                raise ValueError('Не удалось остановить ротирующий прокси.')
+            if getattr(self, '_gateway_watch', None) is not None:
+                self._gateway_watch.set()
+                self._gateway_watch = None
+                self.gateway_token = self._local_gateway_token
             self.gateway = None
         return dict(stopped=True, address=None)
 
@@ -5256,6 +5339,166 @@ class App:
 
     # -- bulk scope -------------------------------------------------------
 
+    def _action_row(self, payload):
+        """Resolve the clicked measurement again, including its page and filters."""
+        changed = 'Область изменилась: обновите таблицу и повторите действие.'
+        values, token = payload.get('proxies'), payload.get('detail_token')
+        query = payload.get('query')
+        if (payload.get('scope') != 'selected' or not isinstance(query, dict)
+                or not isinstance(values, list) or len(values) != 1
+                or not isinstance(token, str) or not re.fullmatch('[0-9a-f]{64}', token)):
+            raise ValueError(changed)
+        proxy = values[0]
+        normalize = core.normalize_custom if payload['op'] == 'copy' else core.normalize
+        if not isinstance(proxy, str) or normalize(proxy) != proxy:
+            raise ValueError('Нужен публичный IP-адрес, порт и протокол без логина или пароля.')
+        plan = self.result_plan(self.query_of(query))
+        if not plan['profile'] or plan['digest'] != payload.get('scope_digest'):
+            raise ValueError(changed)
+        rows, _, _, cfg = self.scoped_rows(plan, offset=plan['offset'], limit=plan['limit'], detail_tokens=True)
+        row = next((item for item in rows if item['proxy'] == proxy and item.get('detail_token') == token), None)
+        if row is None:
+            raise ValueError(changed)
+        return plan, row, cfg
+
+    def _recheck_row(self, plan, row, cfg):
+        """Run one frozen queue immediately. Leave the published pool untouched."""
+        from . import jobrunner, jobs
+        changed = 'Область изменилась: обновите таблицу и повторите действие.'
+        proxy, profile = row['proxy'], plan['profile']
+        collection = row.get('collection_id')
+        if (not collection or profile == 'unprofiled' or plan['collection'] not in ('', collection)
+                or plan['measured_collection'] not in ('', collection)
+                or row.get('profile_id') != profile or row.get('access_id') != core.PUBLIC_ACCESS_ID
+                or row.get('access_revision') != 1 or row.get('access_ref')
+                or row.get('credentials_state') == 'reference' or row.get('network_id') != core.snapshot_network(cfg)):
+            raise ValueError(changed)
+        # A standalone refresh must not launch direct judge or DNSBL calls or
+        # replace a service-specific verdict with an unrelated HTTP verdict.
+        if (not cfg.get('targets') or cfg.get('anonymity') or cfg.get('capabilities')
+                or not all(isinstance(item, dict) and item.get('url') for item in cfg['targets'])
+                or (cfg.get('reputation') or {}).get('dnsbl_enabled')):
+            raise ValueError(tr('Для этого профиля запустите полную проверку.',
+                                'Run a full check for this profile.'))
+        with core.Workbench(self.data) as workbench:
+            conn, store = workbench.conn, workbench.jobs()
+            revision = row.get('profile_revision')
+            endpoint = schema.endpoint_id(proxy)
+
+            def unchanged():
+                active = jobrunner.resolve_profile(workbench, profile, active=True)
+                return (active == (profile, revision, cfg)
+                        and revision == (plan['status'].get('profile_revision') or 1)
+                        and conn.execute('SELECT 1 FROM membership m JOIN collections c ON c.id=m.collection_id '
+                                         'JOIN endpoints e ON e.id=m.endpoint_id '
+                                         'WHERE m.collection_id=? AND m.endpoint_id=? AND e.canonical=? '
+                                         'AND c.archived_at IS NULL', (collection, endpoint, proxy)).fetchone()
+                        and not conn.execute('SELECT 1 FROM results WHERE profile_id=? AND endpoint_id=? '
+                                             'AND access_id=? AND (profile_revision>? OR access_revision>1)',
+                                             (profile, endpoint, core.PUBLIC_ACCESS_ID, revision)).fetchone()
+                        and self._verified_detail_record(conn, plan, cfg, proxy, row['detail_token']))
+
+            if not unchanged():
+                raise ValueError(changed)
+            if store.jobs(state='running', limit=1):
+                raise jobs.Busy()
+            denylist = core.load_local_denylist(self.data)
+            if denylist.error or denylist.match(proxy):
+                raise ValueError(tr('Проверьте локальный denylist.', 'Check the local denylist.'))
+            config = dict(cfg)
+            args = argparse.Namespace(attempts=cfg['attempts'], timeout=cfg['timeout'], max_bytes=cfg['max_bytes'])
+            config['targets'] = core.validate_targets(copy.deepcopy(cfg['targets']), args,
+                                                      request_profile=cfg.get('request_profile'))['targets']
+            core.probe_plan(config)
+            core.validate_speedtest(config.get('speedtest'))
+            minimum = jobrunner._saved_min_success(cfg)
+            deadline = QUICK_TEST_DEADLINE_S
+            job_id = core.submit_scan_job(workbench, conn, 'recheck', profile=profile, profile_revision=revision,
+                                          collection_id=collection, candidates=[proxy],
+                                          budgets={'workers': 1, 'max_seconds': deadline})
+            state = {}
+
+            async def probe(address, config, limiter):
+                result = await core.check_proxy(address, config, limiter)
+                # Another client can edit a profile or remove a member during
+                # I/O. Pin the final validation to the engine's write transaction.
+                try:
+                    if not conn.in_transaction:
+                        conn.execute('BEGIN IMMEDIATE')
+                    valid = store.job(job_id).state == 'running' and unchanged()
+                except (jobs.JobError, ValueError, sqlite3.Error):
+                    valid = False
+                if not valid:
+                    raise core.MeasurementDeferred('E_CONFLICT_REVISION', changed)
+                return result
+
+            async def screen(address, config):
+                return await core.screen_proxy(address, config.get('reputation') or {}, denylist)
+
+            try:
+                asyncio.run(core.scan(conn, config, workers=1, progress=False, recheck=True,
+                                      probe=probe, screen=screen,
+                                      profile_id=profile, profile_revision=revision, collection_id=collection,
+                                      job_id=job_id, job_store=store, min_success=minimum, denylist=denylist,
+                                      max_age_seconds=self.status_max_age(plan['status']),
+                                      deadline_s=deadline, run_state=state))
+                if state.get('checked') != 1 or state.get('store_failures') or state.get('job_item_failures'):
+                    state['state'] = 'partial'
+                job = store.record_execution(job_id, state)
+            except Exception:
+                conn.rollback()
+                store.fail(job_id, reason_code=jobs.CODE_INTERRUPTED)
+                raise ValueError(tr('Проверка прервана.', 'Check interrupted.')) from None
+        return dict(op='recheck', scope='selected', count=1, job=dict(id=job_id, state=job.state),
+                    stored=job.state == 'succeeded', passed=bool(state.get('passed')))
+
+    def _row_action(self, payload):
+        from . import jobs
+        op = payload['op']
+        if op == 'copy':
+            plan, row, _ = self._action_row(payload)
+            proxy = row['proxy']
+            if (row['freshness'] != FRESHNESS_FRESH or payload.get('format') not in ('uri', 'hostport')
+                    or (plan['published'] and proxy not in plan['snapshot'].admitted)):
+                raise ValueError('Обновите таблицу и выберите свежие результаты.')
+            return dict(op=op, scope='selected', count=1,
+                        text=proxy if payload['format'] == 'uri' else proxy.partition('://')[2])
+        busy = 'Проверка уже идёт. Сначала остановите её.'
+        if op not in ('recheck', 'denylist'):
+            raise ValueError('Неизвестная массовая операция.')
+        if self.running():
+            raise ValueError(busy)
+        try:
+            with exclusive_lock(self.data / 'workbench.lock'):
+                plan, row, cfg = self._action_row(payload)
+                if self.running():
+                    raise ValueError(busy)
+                if op == 'recheck':
+                    return self._recheck_row(plan, row, cfg)
+                proxy = row['proxy']
+                with self.mutex, self.history.lock, _settings_lock(self.data):
+                    (settings, side), _, _ = self._restored_denylist({'removed': []})
+                    if not settings['reputation']['local_enabled']:
+                        raise ValueError(tr('Включите локальный denylist.', 'Enable the local denylist.'))
+                    if core.load_local_denylist(self.data).match(proxy):
+                        return dict(op=op, scope='selected', count=0, added=[])
+                    text = '\n'.join(filter(None, (settings['denylist'].rstrip(), proxy)))
+                    candidate = self._prepare_settings(dict(settings, denylist=text))
+                    previous = self._history_document()
+                    entry = self.record_history('denylist', 'denylist: 1', {'kind': 'denylist', 'removed': [proxy]},
+                                                count=1, document=previous)
+                    try:
+                        _write_imported_settings(self.data, candidate, True, side)
+                    except (OSError, ValueError):
+                        self.history.write(previous)
+                        raise
+                    entry.pop('undo', None)
+                    return dict(op=op, scope='selected', count=1, added=[proxy], history=entry)
+        except (RuntimeError, jobs.Busy):
+            raise ValueError(busy) from None
+        except jobs.JobError:
+            raise ValueError('Область изменилась: обновите таблицу и повторите действие.') from None
+
     def resolve_scope(self, payload):
         """Server-side scope resolution: the browser sends a filter, not rows."""
         scope = (payload or {}).get('scope')
@@ -5303,6 +5546,8 @@ class App:
         op = payload.get('op')
         if op not in BULK_OPS:
             raise ValueError('Неизвестная массовая операция.')
+        if 'detail_token' in payload:
+            return self._row_action(payload)
         scope = payload.get('scope', 'selected')
         if scope not in BULK_SCOPES:
             raise ValueError('Неизвестная область массовой операции.')
@@ -6048,8 +6293,56 @@ class App:
     def pools_store(self, workbench):
         return workbench.pools()
 
+    def pool_alerts_view(self):
+        """Read only active counts and recent schedule outcomes, without running a refill or a tick."""
+        conn = self.read_connection()
+        if conn is None:
+            return dict(pools=[], schedules=[])
+
+        def reference(*parts):
+            # Local alert history needs a stable comparison key, never a
+            # pool name, account, profile or schedule payload.
+            value = json.dumps([str(self.data), *parts], separators=(',', ':'))
+            return hashlib.sha256(value.encode()).hexdigest()[:24]
+
+        with closing(conn):
+            # PoolStatus.served counts only active rows. The primary key
+            # starts with pool_id, so unmonitored pools need no member scan.
+            pools = [dict(id=name, minimum=minimum, served=served, ref=reference('pool', name, minimum, *scope))
+                     for name, minimum, served, *scope in conn.execute(
+                         "SELECT p.id,p.minimum,(SELECT count(*) FROM pool_member m "
+                         "WHERE m.pool_id=p.id AND m.state='active'),"
+                         "p.collection_id,p.profile_id,p.profile_revision,p.policy_json FROM pools p "
+                         "WHERE p.minimum>0 ORDER BY p.id")]
+            schedules = {name: dict(id=name, ref=reference('schedule', name, *scope), missed=0)
+                         for name, *scope in conn.execute(
+                             'SELECT id,pool_id,kind,interval_minutes,timezone FROM schedules '
+                             'WHERE enabled=1 AND paused=0 ORDER BY id')}
+            if schedules:
+                # The run log has no time index. Bound the work even when
+                # it spans years, and skip unfinished jobs when looking for
+                # consecutive unsuccessful runs. A wake-up can merge many
+                # missed slots into one request with a single missed count.
+                recent = {}
+                for name, state, missed in conn.execute(
+                        'SELECT schedule_id,state,missed FROM schedule_run ORDER BY rowid DESC LIMIT 512'):
+                    if name not in schedules:
+                        continue
+                    if name not in recent:
+                        recent[name] = []
+                        schedules[name]['missed'] = missed or 0
+                    states = recent[name]
+                    if len(states) < 2 and state not in ('requested', 'queued', 'running', 'paused'):
+                        states.append(state)
+                for name, states in recent.items():
+                    if len(states) == 2 and all(s in ('failed', 'skipped', 'timed_out') for s in states):
+                        schedules[name]['missed'] = max(2, schedules[name]['missed'])
+            return dict(pools=pools, schedules=list(schedules.values()))
+
     def pools_view(self, query=None):
         query = query or {}
+        if query.get('alerts') == ['1']:
+            return self.pool_alerts_view()
         wanted = str((query.get('id') or [''])[0] or '')
         with core.Workbench(self.data) as workbench:
             store = self.pools_store(workbench)
@@ -7157,6 +7450,11 @@ class App:
 
     def close(self):
         self.live_state.close()
+        with self.mutex:
+            self._gateway_closing = True
+            if getattr(self, 'gateway', None) is not None:
+                with suppress(ValueError):
+                    self.stop_gateway()
         if getattr(self, 'version_notice', None) is not None:
             self.version_notice.close()
         if getattr(self, 'personal', None) is not None:
@@ -7206,7 +7504,7 @@ UI_ASSETS = {
     **{f'/{name}.js': (ROOT / 'ui' / f'{name}.js', 'text/javascript')
        for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
-                    'gateway-traffic', 'client-examples', 'issue-report', 'version-notice')},
+                    'gateway-traffic', 'gateway-lan', 'client-examples', 'issue-report', 'version-notice')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
@@ -7879,6 +8177,10 @@ class Handler(BaseHTTPRequestHandler):
                 except AnnotationChanged as exc:
                     return self.respond(409, dict(error=str(exc)))
                 return self.respond(200, result)
+            if path == '/api/gateway/lan/preview':
+                return self.respond(200, self.app.preview_gateway_lan())
+            if path == '/api/gateway/lan':
+                return self.respond(200, self.app.toggle_gateway_lan(payload))
             if path == '/api/gateway/start':
                 return self.respond(200, self.app.start_gateway())
             if path == '/api/gateway/stop':
@@ -8054,35 +8356,30 @@ def main(argv=None):
             for line in server.app.api_key_banner():
                 print(line, flush=True)
     if not args.no_gateway:
-        server.app.gateway_bind = dict(host=args.gateway_host, port=args.gateway_port)
-        # `--lan` used to print a warning and then die in the argument list:
-        # the listener never heard about it, so a phone could not connect and
-        # the flag was a lie.  Both values now travel to `Background`, which
-        # is what `start_gateway` does too, so the button on the connect page
-        # and the command line build the same listener.
-        server.app.gateway_lan = bool(args.lan) or not api.is_loopback(args.gateway_host)
-        server.app.gateway_interface = args.gateway_interface or None
-        if server.app.gateway_interface and not server.app.gateway_lan:
-            print(tr('Интерфейс LAN задан без --lan; интерфейс игнорируется.',
-                     'A LAN interface was given without --lan; it is ignored.'), flush=True)
-            server.app.gateway_interface = None
+        # A saved address or environment variable is not consent to share.
+        # Only the explicit --lan invocation applies for this process.
+        local = api.is_loopback(args.gateway_host)
+        host = args.gateway_host if local and args.gateway_host != 'localhost' else gateway.DEFAULT_HOST
+        server.app.gateway_bind = dict(host=host, port=args.gateway_port)
+        if not args.lan and (not local or args.gateway_interface):
+            print(tr('Доступ из сети выключен. Для включения требуется --lan.',
+                     'Network access is off. Use --lan to enable it.'), flush=True)
         gateway_token = args.gateway_token
         if not gateway_token:
-            # The gateway password is generated per GUI instance and is never
-            # persisted in settings, files or logs.  It is a different identity
-            # from the GUI session token, so a phone profile and a QR code can
-            # never carry the secret that administers this interface.
             gateway_token = server.app.gateway_token
-        if args.lan and api.is_loopback(args.gateway_host):
-            # LAN mode is an explicit opt-in with a visible state.
-            print(tr('Внимание: ротирующий прокси открыт в локальной сети; пароль доступа есть в QR.',
-                     'Warning: the rotating proxy is open on the local network; its password is in the QR.'), flush=True)
         try:
-            server.app.gateway = gateway.Background(args.data, args.gateway_host, args.gateway_port,
-                                                    token=gateway_token,
-                                                    bind=server.app.gateway_binding(),
-                                                    lan=server.app.gateway_lan,
-                                                    interface=server.app.gateway_interface)
+            with server.app.mutex:
+                if args.lan:
+                    addresses = server.app._gateway_addresses()
+                    if not addresses:
+                        raise ValueError(tr('Не найден адрес частной сети.', 'No private network address is available.'))
+                    interface = args.gateway_interface
+                    if not interface and not local and args.gateway_host not in ('0.0.0.0', '::', ''):
+                        interface = args.gateway_host
+                    server.app._open_gateway(addresses, interface=interface, password=gateway_token)
+                else:
+                    server.app.gateway_token = gateway_token
+                    server.app._open_gateway()
         except (OSError, ValueError) as exc:
             print(tr(f'Ротирующий прокси не запущен: {exc}. Проверьте порт и адрес.',
                      f'Rotating proxy not started: {exc}. Check the port and bind address.'), flush=True)
@@ -8106,8 +8403,6 @@ def main(argv=None):
         if api_server:
             api_server.shutdown()
             api_server.server_close()
-        if getattr(server.app, 'gateway', None):
-            server.app.gateway.close()
         server.app.close()
         server.server_close()
 

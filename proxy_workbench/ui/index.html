@@ -14,6 +14,7 @@
   <script src="/personal.js" defer></script>
   <script src="/providers.js" defer></script>
   <script src="/gateway-traffic.js" defer></script>
+  <script src="/gateway-lan.js" defer></script>
   <script src="/version-notice.js" defer></script>
   <script src="/issue-report.js" defer></script>
   <script src="/client-examples.js" defer></script>
@@ -73,6 +74,7 @@
           </svg>
         </span>
         <span data-i18n="nav.gateway">Rotating Gateway</span>
+        <small id="gateway-lan-badge" hidden>LAN</small>
       </button>
 
       <button class="nav" data-tab="mobile">
@@ -596,9 +598,14 @@
                   </label>
                   <label>
                     <span data-i18n="speed.url">Speed test URL (Mbit/s)</span>
-                    <input id="speedtest-url" type="url" spellcheck="false" placeholder="https://speed.cloudflare.com/__down?bytes=5000000">
+                    <input id="speedtest-url" type="url" spellcheck="false" aria-describedby="speedtest-budget" placeholder="https://speed.cloudflare.com/__down?bytes=5000000">
+                  </label>
+                  <label>
+                    <span data-i18n="speed.byteCap">Speed test limit per address, bytes</span>
+                    <input id="speedtest-bytes" type="number" min="10000" max="200000000" step="1" value="5000000" aria-describedby="speedtest-budget">
                   </label>
                 </div>
+                <p class="hint" id="speedtest-budget" role="status" aria-live="polite"></p>
                 <div class="scan-fail-options">
                   <label class="toggle-switch-card fast-fail-banner scan-fast-fail">
                     <div class="toggle-switch-wrap">
@@ -1357,6 +1364,11 @@
         <div class="connect-head">
           <strong data-tool-destination data-i18n="connect.title">Connection path</strong>
           <span class="connect-lan" id="connect-lan"></span>
+        </div>
+        <div class="button-row">
+          <button type="button" class="button light" id="gateway-lan-toggle" role="switch"
+                  aria-checked="false" aria-describedby="gateway-lan-status" disabled>LAN</button>
+          <span class="hint" id="gateway-lan-status" role="status"></span>
         </div>
         <ol class="connect-steps">
           <li class="connect-step">
@@ -2128,6 +2140,10 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <label>
             <span data-i18n="pool.reserve">Reserve</span>
             <input id="pool-reserve" type="number" value="2" min="0" max="1000">
+          </label>
+          <label>
+            <span data-i18n="pool.minimum">Minimum</span>
+            <input id="pool-minimum" type="number" value="0" min="0" max="1000">
           </label>
         </div>
         <div class="button-row">

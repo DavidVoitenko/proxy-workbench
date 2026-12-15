@@ -72,8 +72,13 @@ jobs:
           NO_PROXY: "127.0.0.1,localhost"
         run: python packaging/run_tests.py --shard-index ${{ matrix.shard-index }} --shard-count ${{ matrix.shard-count }}
 
-      - name: Check UI JavaScript syntax
-        run: node --check proxy_workbench/ui/app.js
+      - name: Check UI dictionaries and JavaScript syntax
+        shell: bash
+        run: |
+          python packaging/locale_coverage.py --strict --summary
+          for file in proxy_workbench/ui/*.js proxy_workbench/ui/i18n/*.js; do
+            node --check "$file"
+          done
 
   # Builds what users install and runs a GUI -> check -> API -> gateway flow against local mocks.
   # macOS is intentionally covered as an installed wheel/source-package path; this job does

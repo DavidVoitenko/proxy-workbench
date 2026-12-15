@@ -3947,9 +3947,9 @@ class Transport:
 
     # -- 2. a bounded download -------------------------------------------
 
-    async def download(self, target, *, options, reuse=False):
+    async def download(self, target, *, options, reuse=False, trace=None):
         from . import probes
-        trace = probes.TransferTrace(url=target.url, connection='cold')
+        trace = trace or probes.TransferTrace(url=target.url, connection='cold')
         started = time.perf_counter()
         trace.begin(started)
         try:
@@ -3960,13 +3960,26 @@ class Transport:
                     trace.status = response.status_code
                     if response.status_code != 200:
                         return trace.fail(f'HTTP_{response.status_code}', time.perf_counter())
-                    async for chunk in response.aiter_bytes(chunk_size=min(8192, target.max_bytes)):
-                        trace.add(min(len(chunk), target.max_bytes - trace.bytes), time.perf_counter())
+                    # Measure payload bytes without decompression or rechunking.
+                    # A fixed-size iterator loses its buffered tail on timeout.
+                    length = response.headers.get('content-length', '')
+                    expected = int(length) if re.fullmatch('[0-9]{1,20}', length) else None
+                    chunks = response.aiter_bytes() if response.is_stream_consumed else response.aiter_raw()
+                    async for chunk in chunks:
+                        if not chunk:
+                            continue
+                        accepted = min(len(chunk), target.max_bytes - trace.bytes)
+                        trace.add(accepted, time.perf_counter())
                         if trace.bytes >= target.max_bytes:
+                            # Do not read past the reservation to discover EOF.
+                            trace.truncated = accepted < len(chunk) or expected != trace.bytes
                             break
-                    trace.connect_ms = round((time.perf_counter() - started) * 1000, 2)
-                    return trace.finish(time.perf_counter())
+                    if expected is not None and trace.bytes != expected:
+                        trace.truncated = True
+                    return trace.finish(trace.last_byte_at or time.perf_counter())
         except Exception as exc:
+            if trace.bytes and isinstance(exc, (httpx.RemoteProtocolError, httpx.ReadError)):
+                return trace.fail('CONTENT_TRUNCATED', time.perf_counter())
             return trace.fail(diagnostics.classification(exc)[1], time.perf_counter())
 
     # -- raw socket behind the proxy --------------------------------------
@@ -4223,14 +4236,22 @@ class _ReservedDownload:
     def __init__(self, transport, usage):
         self.transport, self.usage = transport, usage
 
-    async def download(self, target, *, options, reuse=False):
+    async def download(self, target, *, options, reuse=False, trace=None):
         from dataclasses import replace
+        from . import probes
         usage = self.usage
-        usage['bytes'] = usage['max_bytes']  # conservative on interruption
-        trace = await self.transport.download(replace(target, max_bytes=usage['max_bytes']),
-                                              options=options, reuse=reuse)
-        usage['bytes'] = trace.bytes
-        return trace
+        extra = probes.download_kwargs(self.transport, reuse=reuse, trace=trace)
+        usage['bytes'] = usage['max_bytes']  # conservative for older readers
+        try:
+            result = await self.transport.download(replace(target, max_bytes=usage['max_bytes']),
+                                                   options=options, **extra)
+        except BaseException:
+            # The whole-probe deadline cancels the reader before it can return.
+            if trace is not None and trace.started_at is not None:
+                usage['bytes'] = trace.bytes
+            raise
+        usage['bytes'] = result.bytes
+        return result
 
 
 class _BudgetedProbeTransport:
@@ -4772,10 +4793,8 @@ async def measure_speed(proxy, config, rate):
     """Download throughput through the proxy in Mbit/s, counted from the first response byte.
 
     The window, the minimums and the "one chunk is not a measurement" rule are
-    :mod:`probes`' -- this function only supplies the bytes.  A transfer that is
-    too small, too short or unfinished therefore comes back
-    ``state='insufficient'`` **without a number**, instead of the old hand-made
-    arithmetic that divided a single chunk by an arbitrary window.
+    :mod:`probes`' -- this function only supplies the bytes. Only confirmed
+    measurements populate mbps. Partial estimates stay separate.
     """
     from . import probes
     test = config['speedtest']
@@ -4785,6 +4804,7 @@ async def measure_speed(proxy, config, rate):
         transport = _ReservedDownload(Transport(proxy, config), usage)
         measurement = await probes.run_speed_test(target, options, transport)
     result = dict(measurement.to_public())
+    result['max_bytes'] = usage['max_bytes']
     # The historical keys stay: the row, the profile evaluation and the export
     # all read them.  `ms` is the whole-probe time the old row carried.
     result['mbps'] = measurement.mbps
@@ -8770,6 +8790,8 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
         errors.add('E_STATE_LATENCY')
     targets = []
     counters = ('http_responses', 'outcomes', 'reference_checks')
+    speed = row.get('speed') or {}
+    speed_fields = ('state', 'code', 'bytes', 'max_bytes', 'mbps', 'partial', 'partial_mbps')
     for index, target in enumerate(row.get('probe_targets', ())):
         fields = {name: target.get(name) for name in (
             'ok', 'code', 'stage', 'status', 'attempts', 'successes', 'reliability', 'skipped', 'bytes', 'total_ms')}
@@ -8778,7 +8800,8 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
                 successes=row.get('successes', 0), requests=measurement_requests(row),
                 bytes=measurement_bytes(row), latency_ms=row.get('latency_ms'),
                 jitter_ms=row.get('jitter_ms'), min_target_reliability=row.get('min_target_reliability'),
-                mbps=(row.get('speed') or {}).get('mbps'), aborted=bool(row.get('aborted')),
+                mbps=speed.get('mbps'), aborted=bool(row.get('aborted')),
+                **({'speed': {k: speed[k] for k in speed_fields if k in speed}} if speed else {}),
                 errors=sorted(errors), targets=targets,
                 **{k: row[k] for k in counters if k in row},
                 **({'confirmed': row['confirmed']} if 'confirmed' in row else {}))
@@ -8979,6 +9002,10 @@ def test_proxies(args):
                 continue
             latency = f"{row['latency_ms']:.0f} ms" if row['latency_ms'] is not None else '—'
             speed = f"; {row['mbps']} Mbit/s" if row['mbps'] else ''
+            if (sample := row.get('speed')) and sample.get('partial'):
+                speed = tr(f" · частично, {sample['bytes']} байт", f" · partial, {sample['bytes']} bytes")
+                if sample.get('partial_mbps') is not None:
+                    speed += f" · ~{sample['partial_mbps']} Mbit/s"
             errors = ', '.join(row['errors'])
             print(f"{'OK  ' if row['ok'] else 'FAIL'} {row['proxy']}  {row['successes']}/{row['requests']}  "
                   f"{latency}{speed}" + (f"  {errors}" if errors else ''))

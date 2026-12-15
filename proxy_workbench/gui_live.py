@@ -58,7 +58,7 @@ class LiveState:
 
     def wake(self):
         with self._changed:
-            self._next_check = 0
+            self._next_check = self._refresh_at = 0
             self._changed.notify_all()
 
     def close(self):

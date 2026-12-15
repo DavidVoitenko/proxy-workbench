@@ -28,6 +28,28 @@ python C:\path\to\proxy-workbench\packaging\verify_release.py (Get-Item .\*-wind
 
 For the source and wheel on Linux, run `sha256sum -c *.tar.gz.sha256 *.whl.sha256` with both downloads present. A checksum detects differences from the listed bytes. Someone who can replace both an artifact and its checksum can also make them agree. The workflow does not issue build attestations.
 
+## Verify the build origin
+
+The workflow after 3.1.0 uses [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) for each attached file, including checksum files. It also attests the digest of the tested multi-platform container index. The earlier 3.1.0 release and local development builds predate this step.
+
+Use an authenticated [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify). Set `COMMIT` to the full commit hash you independently reviewed and `FILE` to the downloaded file path. On macOS or Linux run
+
+```sh
+gh attestation verify "${FILE:?select a downloaded file}" \
+  --repo DavidVoitenko/proxy-workbench \
+  --signer-workflow DavidVoitenko/proxy-workbench/.github/workflows/release.yml \
+  --source-digest "${COMMIT:?set the expected commit}"
+```
+
+In PowerShell, after setting `$File` and `$Commit`, use
+
+```powershell
+gh attestation verify $File --repo DavidVoitenko/proxy-workbench --signer-workflow DavidVoitenko/proxy-workbench/.github/workflows/release.yml --source-digest $Commit
+if ($LASTEXITCODE -ne 0) { throw 'Build origin verification failed' }
+```
+
+For the container, replace the file with the full `oci://ghcr.io/davidvoitenko/proxy-workbench@sha256:…` reference. Verify the digest you intend to run. A missing attestation leaves the origin unverified. An attestation covers the bytes and their build workflow. It cannot establish who uploaded an identical file later. Check the platform signature and publisher separately.
+
 ## Configure a release runner
 
 With no macOS signing configuration the workflow requests an unsigned build. A local ad-hoc signature may be present. The manifest records `signed: false`.

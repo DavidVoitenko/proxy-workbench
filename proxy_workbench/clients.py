@@ -124,14 +124,15 @@ def httpx_client(*, port=None):
     return httpx.Client(proxy=proxy, trust_env=False)
 
 
-def launch_chromium(playwright, *, port=None, headless=True):
-    """Launch Chromium with a running sync_playwright() instance."""
+def launch_chromium(playwright, *, port=None, headless=True, channel=None):
+    """Launch bundled Chromium or a supported browser channel via sync_playwright()."""
     gateway = _gateway(port)
     gateway.available()
     proxy = {'server': gateway.server}
     if gateway.password:
         proxy.update(username='workbench', password=gateway.password)
-    return playwright.chromium.launch(proxy=proxy, headless=headless)
+    options = {'channel': channel} if channel else {}
+    return playwright.chromium.launch(proxy=proxy, headless=headless, **options)
 
 
 class ScrapyGatewayMiddleware:

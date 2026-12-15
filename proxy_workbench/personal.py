@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import date
 import hmac
@@ -18,7 +19,7 @@ import sqlite3
 import threading
 import time
 
-from . import db, proxytool as engine, secrets as vaults
+from . import db, file_vault, proxytool as engine, secrets as vaults
 
 
 MAX_ROWS = 1000
@@ -213,6 +214,7 @@ class PersonalDesk:
         self._factory = system_vault_factory
         self._system = None
         self._session = None
+        self._file = None
         self._db = {}
         self.lock = threading.RLock()
         self.ticket = None
@@ -225,6 +227,8 @@ class PersonalDesk:
         self.sync = Sync(self)
 
     def _vault(self, storage):
+        if storage == 'file':
+            return self._file
         if storage == 'session':
             if self._session is None:
                 self._session = vaults.SessionVault()
@@ -262,7 +266,8 @@ class PersonalDesk:
             self.timer = threading.Timer(PREVIEW_SECONDS, self._expire, args=(ticket,))
             self.timer.daemon = True
             self.timer.start()
-        return dict(result, ticket=ticket if entries else None, system_available=self._vault('system') is not None)
+        return dict(result, ticket=ticket if entries else None, system_available=self._vault('system') is not None,
+                    file_unlocked=self._file is not None)
 
     def add(self, body):
         token = body.get('ticket')
@@ -314,7 +319,7 @@ class PersonalDesk:
 
     def _items(self):
         from .provider_sync import linked
-        for storage in ('session', 'system'):
+        for storage in ('session', 'system', 'file'):
             if storage == 'system' and storage not in self._db and self.path.exists():
                 self._db[storage] = _connect(self.path)
             if storage in self._db:
@@ -486,6 +491,12 @@ class PersonalDesk:
             # Never carry a raw transport exception out of this thread.
             with self.lock:
                 self.progress['error'] = 'unavailable'
+        finally:
+            with self.lock:
+                try:
+                    self._save_file()
+                except PersonalError:
+                    self.progress['error'] = 'vault_locked'
 
     async def _check(self, items, config, rules):
         from . import personal_check
@@ -552,49 +563,120 @@ class PersonalDesk:
                 raise PersonalError('busy')
             self.listener = None
 
+    def _file_status(self):
+        return dict(supported=file_vault.supported(), exists=self.path.with_name(file_vault.FILENAME).exists(),
+                    unlocked=self._file is not None)
+
+    def _lock_file(self):
+        if self._file is None:
+            return
+        self._file.close()
+        self._file = None
+        self._db.pop('file').close()
+        self._forget()
+        self.sync._forget()
+        self.sync._schedule()
+
+    def _save_file(self):
+        if self._file is None:
+            return
+        try:
+            self._file.save(self._db['file'])
+        except Exception as exc:
+            # A failed save must not look like a committed update. Relocking
+            # discards the in-memory copy, so reopening reads the last good one.
+            try:
+                if self.listener and self.listener.gateway.vault is self._file:
+                    with suppress(PersonalError, OSError, RuntimeError):
+                        self._close_listener()
+            finally:
+                self._lock_file()
+            code = str(exc) if isinstance(exc, file_vault.VaultError) else 'vault_write'
+            raise PersonalError(code) from None
+
+    def _file_action(self, action, body):
+        if action == 'vault-lock':
+            if self.listener and self.listener.gateway.vault is self._file:
+                raise PersonalError('disconnect_first')
+            self._save_file()
+            self._lock_file()
+        elif action in ('vault-create', 'vault-unlock'):
+            if self._file is not None:
+                raise PersonalError('vault_exists')
+            if action == 'vault-create' and body.get('confirm') is not True:
+                raise PersonalError('confirmation_required')
+            conn = _connect(':memory:')
+            try:
+                conn.execute('PRAGMA temp_store=MEMORY')
+                conn.execute('PRAGMA secure_delete=ON')
+                self._file = file_vault.FileVault(self.path.with_name(file_vault.FILENAME), conn,
+                                                  body.get('password'), create=action == 'vault-create')
+            except Exception as exc:
+                conn.close()
+                code = str(exc) if isinstance(exc, file_vault.VaultError) else 'vault_write'
+                raise PersonalError(code) from None
+            self._db['file'] = conn
+            self.sync._schedule()
+        else:
+            raise PersonalError('invalid_request')
+        return self._file_status()
+
     def handle(self, action, body):
         if type(body) is not dict:
             raise PersonalError('invalid_request')
         if action.startswith('provider-'):
             return self.sync.handle(action, body)
         with self.lock:
-            if self.closed:
-                raise PersonalError('unavailable')
-            if action == 'list':
-                return self.listing()
-            if action == 'preview':
-                return self.preview(body)
-            if action == 'discard':
-                if self.ticket and body.get('ticket') == self.ticket[0]:
-                    self._forget()
-                return {}
-            if action == 'stop':
-                self.stop.set()
-                return {}
-            if action == 'disconnect':
-                self._close_listener()
-                return self.listing()
-            if self.running or self.sync.busy:
-                raise PersonalError('busy')
-            if action == 'import':
-                return self.add(body)
-            items = self._selected(body)
-            if action == 'connect':
-                return self._open_listener(items, body)
-            if (self.listener and action in ('rotate', 'update', 'delete', 'check')
-                    and any(item['id'] == self.listener.access_id for item in items)):
-                raise PersonalError('disconnect_first')
-            if action == 'rotate':
-                return self.rotate(items, body)
-            if action == 'delete':
-                return self.delete(items)
-            if action == 'update':
-                return self.update(items, body)
-            if action == 'check':
-                return self.start(items, body)
-            if action == 'export':
-                return self.export(items, body)
-            raise PersonalError('invalid_request')
+            result = self._dispatch(action, body)
+            if action in ('import', 'update', 'delete', 'rotate'):
+                self._save_file()
+            return result
+
+    def _dispatch(self, action, body):
+        if self.closed:
+            raise PersonalError('unavailable')
+        if action == 'vault-status':
+            return self._file_status()
+        if action == 'list':
+            return self.listing()
+        if action == 'preview':
+            return self.preview(body)
+        if action == 'discard':
+            if self.ticket and body.get('ticket') == self.ticket[0]:
+                self._forget()
+            return {}
+        if action == 'stop':
+            self.stop.set()
+            return {}
+        if action == 'disconnect':
+            self._close_listener()
+            return self.listing()
+        if self.running or self.sync.busy:
+            raise PersonalError('busy')
+        if action.startswith('vault-'):
+            return self._file_action(action, body)
+        if action == 'import':
+            return self.add(body)
+        items = self._selected(body)
+        if (action in ('rotate', 'update', 'delete') and any(i['storage'] == 'file' for i in items)
+                and any(i['storage'] != 'file' for i in items)):
+            raise PersonalError('mixed_storage')
+        if action == 'connect':
+            return self._open_listener(items, body)
+        if (self.listener and action in ('rotate', 'update', 'delete', 'check')
+                and any(item['id'] == self.listener.access_id for item in items)):
+            raise PersonalError('disconnect_first')
+        if action == 'rotate':
+            return self.rotate(items, body)
+        if action == 'delete':
+            return self.delete(items)
+        if action == 'update':
+            return self.update(items, body)
+        if action == 'check':
+            return self.start(items, body)
+        if action == 'export':
+            return self.export(items, body)
+        raise PersonalError('invalid_request')
 
     def close(self):
         with self.lock:
@@ -603,10 +685,16 @@ class PersonalDesk:
             self._forget()
             self.stop.set()
             worker = self.worker
-            self._close_listener()
+            with suppress(PersonalError, OSError, RuntimeError):
+                self._close_listener()
         if worker and worker.is_alive():
             worker.join(timeout=3)
         with self.lock:
+            # Worker cancellation can outlive the join timeout (for example
+            # a pending DNS lookup). It may no longer mutate this index.
+            with suppress(PersonalError):
+                self._save_file()
+            self._lock_file()
             for conn in self._db.values():
                 conn.close()
             self._db.clear()

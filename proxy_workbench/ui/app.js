@@ -88,8 +88,6 @@ const messages = {
     'sidebar.local': 'Runs on your device',
     'sidebar.data': 'Data and results are stored<br>in the local data folder.',
     'common.saveSettings': 'Save settings',
-    'common.close': 'Close',
-    'common.cancel': 'Cancel',
     'common.delete': 'Delete',
     'common.busy': 'Working…',
     'common.refresh': 'Refresh',
@@ -146,8 +144,6 @@ const messages = {
     'output.ranking': 'Ranking',
     'output.count': 'Number of proxies',
     'output.countHint': '0 — all matching. Does not affect how much is checked.',
-    'sort.quality': 'Quality: stability + speed',
-    'sort.speed': 'Speed: fastest first',
     'monitor.eyebrow': 'CURRENT CHECK',
     'monitor.speed': 'Proxies / sec',
     'monitor.eta': 'Time remaining (approx.)',
@@ -286,12 +282,9 @@ const messages = {
     'monitor.recheckShort': 'Database',
     'monitor.recheckPassingTitle': 'Re-check only matching proxies that passed thresholds',
     'monitor.recheckTitle': 'Re-check all database addresses with current settings',
-    'sort.recommended': 'Recommended (quality + uptime)',
     'sort.quality': 'Quality (speed + response)',
     'sort.speed': 'Speed (fastest ping)',
-    'sort.stability': 'Stability (lowest jitter)',
     'sort.uptime': 'Uptime (most verified)',
-    'sort.bandwidth': 'Bandwidth (Mbit/s)',
     'results.byUptime': 'By uptime',
     'col.uptime': 'Uptime',
     'col.uptimeHint': 'Passed re-checks / all checks',
@@ -366,6 +359,22 @@ const messages = {
     'col.mbps': 'Mbit/s',
     'col.mbpsHint': 'Download speed from the speed test',
     'speed.url': 'Speed test file (optional)',
+    'speed.byteCap': 'Speed test limit per address, bytes',
+    'speed.off': 'Speed test off. Enter a file URL to enable it.',
+    'speed.capRange': 'Enter a whole number from 10,000 to 200,000,000 bytes.',
+    'speed.volume': 'One download per qualifying address per pass, up to {bytes} bytes of file data each. Network overhead is extra.',
+    'speed.collection': 'If all {count} current collection members qualify, allow up to {mb} MB.',
+    'speed.example': 'For 100 qualifying addresses, allow up to {mb} MB.',
+    'speed.unknown': 'Queue size and pass count are unknown.',
+    'speed.pending': 'The actual pass count is unknown.',
+    'speed.readTimeout': 'Read timeout per chunk, {seconds} s.',
+    'speed.tooSmall': 'A speed reading requires at least 1,048,576 bytes.',
+    'speed.partial': 'Partial',
+    'speed.insufficient': 'Insufficient sample',
+    'speed.failed': 'Download failed',
+    'speed.timeout': 'Timed out',
+    'speed.amount': '{bytes} bytes received',
+    'speed.limit': 'Limit {bytes} bytes',
     'speed.hint': 'Every proxy that works for your services downloads this file once, and the table shows its real download speed in Mbit/s. Leave empty to skip; it adds a few seconds per working proxy.',
     'check.prefilter': 'Quick pre-check, connections',
     'check.prefilterHint': 'Drops addresses that do not even accept a connection before the full check. 0 — off.',
@@ -528,7 +537,6 @@ const messages = {
     'svc.loading': 'Loading the catalog…',
     'svc.empty': 'No service matches these filters.',
     'svc.selected': 'Selected services: {count}',
-    'svc.cost': 'per pass: {requests} requests, {bytes} per service, weight {weight}',
     'svc.applySelection': 'Check the selection',
     'svc.applied': 'Set {id} applied: {targets} checks, {fields} fields set. Save the settings or start a check.',
     'svc.applyFailed': 'The set was not applied',
@@ -808,7 +816,6 @@ const messages = {
     'target.sha256': 'Response body SHA-256 (optional)',
     'target.sha256Placeholder': 'Expected response hash',
     'error.app': 'Application error',
-    'error.langPack': 'Не удалось загрузить этот языковой пакет.',
     'error.timeout': 'The request took too long; the operation may still finish in the background.',
     'error.network': 'The server is unreachable. Is the application still running?',
     'error.langPack': 'This language pack failed to load.',
@@ -818,7 +825,6 @@ const messages = {
     'error.statusRange': 'HTTP codes must be between 100 and 599.',
     'error.headersJson': 'Service headers must be valid JSON.',
     'error.urlRequired': 'Enter a URL for every service.',
-    'error.fileTooLarge': 'Maximum 20 MB per file.',
     'error.fileNotReady': 'The file is not ready yet.',
     'toast.saved': 'Settings saved.',
     'toast.exporting': 'Building files with the selected filters.',
@@ -2140,8 +2146,6 @@ const messages = {
     'sidebar.local': 'Работает на вашем устройстве',
     'sidebar.data': 'Данные и результаты хранятся<br>в локальной папке data.',
     'common.saveSettings': 'Сохранить настройки',
-    'common.close': 'Закрыть',
-    'common.cancel': 'Отмена',
     'common.delete': 'Удалить',
     'common.busy': 'Работаю…',
     'common.refresh': 'Обновить',
@@ -2198,8 +2202,6 @@ const messages = {
     'output.ranking': 'Ранжирование',
     'output.count': 'Количество прокси',
     'output.countHint': '0 — все подходящие. На объём проверки не влияет.',
-    'sort.quality': 'Качество: стабильность + скорость',
-    'sort.speed': 'Скорость: самые быстрые первыми',
     'monitor.eyebrow': 'ТЕКУЩАЯ ПРОВЕРКА',
     'monitor.speed': 'Прокси / сек',
     'monitor.eta': 'Осталось примерно',
@@ -2338,12 +2340,9 @@ const messages = {
     'monitor.recheckShort': 'Всю базу',
     'monitor.recheckPassingTitle': 'Перепроверить только адреса, прошедшие отбор',
     'monitor.recheckTitle': 'Перепроверить всю базу заново',
-    'sort.recommended': 'Рекомендуемые (качество + аптайм)',
     'sort.quality': 'Качество (скорость + отклик)',
     'sort.speed': 'Скорость (минимальный пинг)',
-    'sort.stability': 'Стабильность (мин. разброс)',
     'sort.uptime': 'Живучесть (проверенные)',
-    'sort.bandwidth': 'Пропускная способность (Mbit/s)',
     'results.byUptime': 'По живучести',
     'col.uptime': 'Живучесть',
     'col.uptimeHint': 'Пройдено перепроверок / всего проверок',
@@ -2418,6 +2417,22 @@ const messages = {
     'col.mbps': 'Мбит/с',
     'col.mbpsHint': 'Скорость загрузки по замеру',
     'speed.url': 'Файл для замера скорости (необязательно)',
+    'speed.byteCap': 'Лимит замера на адрес, байт',
+    'speed.off': 'Замер скорости выключен. Для включения укажите URL файла.',
+    'speed.capRange': 'Введите целое число от 10 000 до 200 000 000 байт.',
+    'speed.volume': 'За один проход каждый подходящий адрес скачает до {bytes} байт файла без учёта служебного трафика.',
+    'speed.collection': 'Если пройдут все {count} адресов текущей коллекции, понадобится до {mb} МБ.',
+    'speed.example': 'На 100 прошедших адресов понадобится до {mb} МБ.',
+    'speed.unknown': 'Размер очереди и число прошедших адресов пока неизвестны.',
+    'speed.pending': 'Число прошедших адресов пока неизвестно.',
+    'speed.readTimeout': 'Ожидание очередного блока до {seconds} с.',
+    'speed.tooSmall': 'Для замера скорости требуется минимум 1 048 576 байт.',
+    'speed.partial': 'Частично',
+    'speed.insufficient': 'Мало данных',
+    'speed.failed': 'Ошибка загрузки',
+    'speed.timeout': 'Истёк таймаут',
+    'speed.amount': 'Получено {bytes} байт',
+    'speed.limit': 'Лимит {bytes} байт',
     'speed.hint': 'Каждый прокси, прошедший ваши сервисы, один раз скачивает этот файл, и в таблице видна реальная скорость загрузки в Мбит/с. Оставьте пустым, чтобы не замерять; замер добавляет несколько секунд на каждый рабочий прокси.',
     'check.prefilter': 'Быстрая предпроверка, соединений',
     'check.prefilterHint': 'Отсеивает адреса, которые даже не принимают подключение, до полной проверки. 0 — выключено.',
@@ -2580,7 +2595,6 @@ const messages = {
     'svc.loading': 'Каталог загружается…',
     'svc.empty': 'По этим фильтрам сервисов нет.',
     'svc.selected': 'Выбрано сервисов: {count}',
-    'svc.cost': 'за проход: {requests} запросов, {bytes} на сервис, вес {weight}',
     'svc.applySelection': 'Проверять выбранное',
     'svc.applied': 'Набор {id} применён: проб {targets}, полей задано {fields}. Сохраните настройки или запустите проверку.',
     'svc.applyFailed': 'Набор не применён',
@@ -2869,7 +2883,6 @@ const messages = {
     'error.statusRange': 'HTTP-код должен быть от 100 до 599.',
     'error.headersJson': 'Заголовки сервиса должны быть корректным JSON.',
     'error.urlRequired': 'Введите URL каждого сервиса.',
-    'error.fileTooLarge': 'Максимум 20 МБ на файл.',
     'error.fileNotReady': 'Файл ещё не готов.',
     'toast.saved': 'Настройки сохранены.',
     'toast.exporting': 'Формируем файлы по выбранным фильтрам.',
@@ -5871,6 +5884,32 @@ function zones() {
   return el ? el.value.split(/[\s,]+/).map(value => value.trim()).filter(Boolean) : [];
 }
 
+function speedBudgetText(bytes, members, mayGrow, enabled, timeout) {
+  if (!Number.isSafeInteger(bytes) || bytes < 10000 || bytes > 200000000) return t('speed.capRange');
+  const known = Number.isSafeInteger(members) && members > 0;
+  const lines = enabled ? [] : [t('speed.off')];
+  lines.push(t('speed.volume', {bytes:fmt(bytes)}));
+  // Neither the stop goal nor the previous run's candidate count is a queue
+  // limit. Quote the current collection as a scenario, not a prediction.
+  const count = known ? members : 100;
+  const mb = Math.ceil(count * bytes / 1000) / 1000;
+  lines.push(t(known ? 'speed.collection' : 'speed.example', {count:fmt(count), mb:fmt(mb)}));
+  lines.push(t(known && !mayGrow ? 'speed.pending' : 'speed.unknown'));
+  if (Number.isFinite(timeout) && timeout > 0) lines.push(t('speed.readTimeout', {seconds:fmt(timeout)}));
+  if (bytes < 1048576) lines.push(t('speed.tooSmall'));
+  return lines.join(' ');
+}
+
+function updateSpeedBudget() {
+  const note = $('speedtest-budget');
+  if (!note) return;
+  const selected = $('collection-scope')?.value;
+  const item = collectionsState.items.find(entry => selected ? entry.id === selected : entry.kind === 'public');
+  const mayGrow = $('use_sources')?.checked || Boolean($('proxies')?.value.trim());
+  note.textContent = speedBudgetText(Number($('speedtest-bytes').value), item?.members, mayGrow,
+                                    Boolean($('speedtest-url').value.trim()), Number($('timeout')?.value));
+}
+
 function getSettings() {
   const copy = {...settings};
   const val = (id, fallback='') => {
@@ -5896,7 +5935,8 @@ function getSettings() {
   copy.denylist = val('denylist');
   copy.request_profile = val('request-profile', 'workbench');
   copy.anonymity = {judge_url: val('judge-url').trim()};
-  copy.speedtest = {url: val('speedtest-url').trim(), max_bytes: (settings.speedtest && settings.speedtest.max_bytes) || 5000000};
+  copy.speedtest = {url: val('speedtest-url').trim(),
+    max_bytes: Number(val('speedtest-bytes', settings.speedtest?.max_bytes ?? 5000000))};
   copy.min_anonymity = val('min_anonymity', 'any');
   copy.protocol = val('protocol', 'all');
   copy.countries = val('countries');
@@ -6154,11 +6194,13 @@ function fill(value, saved = true) {
   if ($('strict-clean')) $('strict-clean').checked = !!reputation.strict;
   if ($('judge-url')) $('judge-url').value = (value.anonymity && value.anonymity.judge_url) || '';
   if ($('speedtest-url')) $('speedtest-url').value = (value.speedtest && value.speedtest.url) || '';
+  if ($('speedtest-bytes')) $('speedtest-bytes').value = value.speedtest?.max_bytes ?? 5000000;
   if ($('min_anonymity')) $('min_anonymity').value = value.min_anonymity || 'any';
   if ($('protocol')) $('protocol').value = value.protocol || 'all';
   if ($('countries')) $('countries').value = value.countries || '';
   if ($('fail_fast')) $('fail_fast').checked = value.fail_fast !== false;
   renderCollectionScope(value.collection || '');
+  updateSpeedBudget();
   if ($('targets')) {
     $('targets').replaceChildren();
     if (Array.isArray(value.targets)) value.targets.forEach(addTarget);
@@ -6991,10 +7033,10 @@ function renderState(value) {
         delete node.dataset.qrValue;
         node.classList.remove('has-qr');
         node.innerHTML = `
-          <div class="qr-placeholder-wrap" title="${esc(t('gateway.mobileUnavailable'))}">
+          <div class="qr-placeholder-wrap" title="${esc(t('connect.lanOptIn'))}">
             <div class="qr-placeholder-icon">📱</div>
             <div class="qr-placeholder-title">${esc(t('gateway.lanModeTitle'))}</div>
-            <div class="qr-placeholder-desc">${esc(t('gateway.mobileUnavailableShort'))}</div>
+            <div class="qr-placeholder-desc">${esc(t('connect.lanOptIn'))}</div>
           </div>
         `;
         return;
@@ -7052,7 +7094,9 @@ function renderState(value) {
   });
   if ($('copy-page')) $('copy-page').disabled = snapshotUnavailable || value.running;
   if ($('action-copy-selected')) $('action-copy-selected').disabled = snapshotUnavailable || value.running;
-  document.querySelectorAll('[data-copy-proxy]').forEach(node => { node.disabled = snapshotUnavailable; });
+  document.querySelectorAll('[data-copy-proxy]').forEach(node => {
+    node.disabled = snapshotUnavailable || node.dataset.fresh !== 'true' || node.getAttribute('aria-busy') === 'true';
+  });
   // A stale/error snapshot cannot be rebuilt into a useful export from the UI;
   // the user must re-check first. A partial snapshot remains explicitly labelled
   // and can still be exported as a partial result.
@@ -8336,6 +8380,104 @@ function openRanking(data, index) {
   first.focus();
 }
 
+function speedReading(speed, detail=false) {
+  if (!speed || typeof speed !== 'object') return '—';
+  const partial = speed.partial === true || (speed.state === 'error' && speed.bytes > 0);
+  const confirmed = !partial && (!speed.state || speed.state === 'ok') && Number.isFinite(speed.mbps);
+  const parts = [];
+  if (confirmed) {
+    parts.push(speed.mbps.toFixed(1) + (detail ? ' ' + t('col.mbps') : ''));
+  } else if (partial) {
+    parts.push(t('speed.partial'));
+    if (Number.isFinite(speed.partial_mbps)) {
+      parts.push('≈' + speed.partial_mbps.toFixed(1) + (detail ? ' ' + t('col.mbps') : ''));
+    }
+  } else if (speed.state === 'insufficient') parts.push(t('speed.insufficient'));
+  else if (speed.state === 'error') parts.push(t('speed.failed'));
+  else return '—';
+  if (detail) {
+    if (Number.isSafeInteger(speed.bytes) && speed.bytes >= 0) parts.push(t('speed.amount', {bytes:fmt(speed.bytes)}));
+    if (Number.isSafeInteger(speed.max_bytes)) parts.push(t('speed.limit', {bytes:fmt(speed.max_bytes)}));
+    if (['TIMEOUT', 'READ_TIMEOUT', 'WHOLE_PROBE_TIMEOUT'].includes(speed.code)) parts.push(t('speed.timeout'));
+    if (typeof speed.code === 'string' && /^[A-Z0-9_]{1,48}$/.test(speed.code)) parts.push(speed.code);
+  }
+  return parts.join(' · ');
+}
+
+let rowCheckRunning = false;
+
+async function syncRowDenylist() {
+  const field = $('denylist');
+  if (!field || !savedSettingsForm) return;
+  const current = await currentSettingsPayload();
+  if (typeof current?.denylist !== 'string') return;
+  // Keep unsaved local edits when a row action or its undo changes the file.
+  const lines = text => String(text || '').split(/\r?\n/);
+  const before = new Set(lines(savedSettingsForm.denylist));
+  const after = new Set(lines(current.denylist));
+  const pending = lines(field.value).filter(line => !before.has(line) || after.has(line));
+  for (const line of after) if (line && !before.has(line) && !pending.includes(line)) pending.push(line);
+  field.value = field.value === savedSettingsForm.denylist ? current.denylist : pending.join('\n');
+  savedSettingsForm.denylist = current.denylist;
+  updateLineCounts();
+}
+
+async function runRowAction(data, row, button) {
+  const current = () => !resultState.loading && data === resultData && data?.scope_digest &&
+    data.scope_digest === resultState.digest && row?.detail_token && data.rows.includes(row);
+  if (!current() || !/^(?:https?|socks4|socks5h?):\/\/(?:\[[a-f\d:.]+\]|[a-z\d.-]+):\d{1,5}$/i.test(row.proxy)) {
+    toast(t('toast.scopeChanged'), true);
+    return;
+  }
+  const op = button.dataset.rowAction;
+  const body = {op, scope:'selected', proxies:[row.proxy], detail_token:row.detail_token,
+    query:resultQuery(), scope_digest:data.scope_digest};
+  if (op === 'copy') {
+    if (row.freshness !== 'fresh' || state.export?.stale || state.export?.state === 'error') {
+      toast(t('phase.stale'), true);
+      return;
+    }
+    body.format = button.dataset.copyProxy;
+  } else {
+    if (state.running || rowCheckRunning) { toast(t('common.busy'), true); return; }
+    if (op === 'denylist' && !confirm(t('confirm.denylist', {count:1}) + '\n' + row.proxy)) return;
+  }
+  if (op === 'recheck') rowCheckRunning = true;
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  try {
+    const result = await api('/api/results/bulk', body, {timeoutMs:60000});
+    if (op === 'copy') {
+      const expected = body.format === 'uri' ? row.proxy : row.proxy.split('://')[1];
+      if (!current() || result.text !== expected || JSON.stringify(body.query) !== JSON.stringify(resultQuery())) {
+        toast(t('toast.scopeChanged'), true);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(result.text);
+        markCopied(button, '✓');
+        toast(t('results.copied'));
+      } catch { toast(t('toast.copyFailed'), true); }
+      return;
+    }
+    if (result.history) pushHistory(result.history);
+    if (op === 'denylist') {
+      await syncRowDenylist();
+      toast(t('toast.banned', {count:fmt(result.count)}));
+    } else {
+      toast(t(!result.stored ? 'measure.unavailable' : result.passed ? 'toast.tested' : 'measure.failed'),
+        !result.stored || !result.passed);
+    }
+    loadResults();
+  } catch (error) {
+    toast(error.message || t('toast.scopeChanged'), true);
+  } finally {
+    if (op === 'recheck') rowCheckRunning = false;
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+  }
+}
+
 function renderResults(data) {
   const page = data ? data.rows : [];
   const start = data ? data.offset : 0;
@@ -8361,8 +8503,6 @@ function renderResults(data) {
     badge.textContent = fmt(curPage) + ' / ' + fmt(totalPages);
     badge.setAttribute('aria-label', t('results.pageStatus',{page:fmt(curPage),pages:fmt(totalPages),total:fmt(total)}));
   }
-  const copyTitle = esc(t('results.copyProxy') || 'Copy proxy address');
-
   updateRankingTools(data);
   renderFreshFile(data, state.export);
   renderResultFilters(data);
@@ -8386,7 +8526,14 @@ function renderResults(data) {
       proto = 'http';
     }
     const protoBadge = `<span class="proto-tag proto-${esc(proto)}">${esc(proto.toUpperCase())}</span>`;
-    const proxyCell = `<div class="proxy-cell">${protoBadge}<span class="proxy-text">${esc(addrText)}</span><button class="copy-proxy-btn" data-copy-proxy="${esc(rawProxy)}" title="${copyTitle}" aria-label="${copyTitle}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button></div>`;
+    const copies = ['uri', 'hostport'].map(format => {
+      const text = format === 'uri' ? 'URI' : 'host:port';
+      const label = esc(t('results.copyProxy') + ' · ' + text);
+      return `<button type="button" class="button text chip" data-row-action="copy" data-copy-proxy="${format}"
+        data-fresh="${row.freshness === 'fresh'}" title="${label}" aria-label="${label} · ${esc(rawProxy)}"
+        ${row.freshness === 'fresh' ? '' : 'disabled'}>${text}</button>`;
+    }).join('');
+    const proxyCell = `<div class="proxy-cell">${protoBadge}<span class="proxy-text">${esc(addrText)}</span>${copies}</div>`;
     const detailsBtn = `<button class="button chip details-btn" data-details="${index}"><span class="details-icon">↗</span> <span>${esc(t('results.details'))}</span></button>`;
     const isChecked = selectedProxies.has(row.proxy) ? 'checked' : '';
     const flag = getCountryFlag(row.country);
@@ -8404,7 +8551,7 @@ function renderResults(data) {
       <td data-col="col-score"><span class="score ${scoreClass}">${Number.isFinite(scoreVal) ? scoreVal.toFixed(1) : '—'}</span>${rankingScoreButton(row,index)}${renderFreshnessBadge(row)}</td>
       <td data-col="col-latency">${latencyBadge(row.latency_ms)}</td>
       <td data-col="col-jitter">${latencyBadge(row.jitter_ms)}</td>
-      <td data-col="col-speed">${row.speed && row.speed.mbps != null ? esc(Number(row.speed.mbps).toFixed(1)) : '—'}</td>
+      <td data-col="col-speed" title="${esc(speedReading(row.speed, true))}">${esc(speedReading(row.speed))}</td>
       <td data-col="col-success">${(Number(row.min_target_reliability) * 100).toFixed(0)}%</td>
       <td data-col="col-uptime">${esc(checkRatio(row.history))}</td>
       <td data-col="col-cleanliness">${reputationBadge(row)}</td>
@@ -8416,6 +8563,10 @@ function renderResults(data) {
         <div class="row-actions-group">
           ${favBtn}
           ${testBtn}
+          <button type="button" class="button chip" data-row-action="recheck" data-recheck-proxy
+            title="${esc(t('quick.recheckFull'))}" aria-label="${esc(t('quick.recheckFull'))} · ${esc(rawProxy)}">⟳</button>
+          <button type="button" class="button chip" data-row-action="denylist"
+            title="${esc(t('results.banSelected'))}" aria-label="${esc(t('results.banSelected'))} · ${esc(rawProxy)}">⊘</button>
           ${tgBtn}
           ${detailsBtn}
         </div>
@@ -8468,6 +8619,8 @@ function renderResults(data) {
   $('result-rows').querySelectorAll('.quick-test-btn').forEach(btn => {
     btn.onclick = async e => {
       e.stopPropagation();
+      if (rowCheckRunning || state.running) { toast(t('common.busy'), true); return; }
+      rowCheckRunning = true;
       const proxy = btn.dataset.testProxy;
       btn.disabled = true;
       btn.innerHTML = '⏳';
@@ -8495,6 +8648,7 @@ function renderResults(data) {
         btn.innerHTML = '✕';
         toast(err.message, true);
       } finally {
+        rowCheckRunning = false;
         setTimeout(() => {
           btn.disabled = false;
           if (!btn.classList.contains('pass') && !btn.classList.contains('fail')) {
@@ -8507,38 +8661,13 @@ function renderResults(data) {
 
   updateSelectionUI();
 
-  if (!$('result-rows')._copyDelegated) {
-    $('result-rows')._copyDelegated = true;
-    $('result-rows').addEventListener('click', async event => {
-      const btn = event.target.closest('[data-copy-proxy]');
-      if (!btn) return;
+  rowsContainer.querySelectorAll('[data-row-action]').forEach(button => {
+    const index = button.closest('tr').querySelector('[data-details]').dataset.details;
+    button.onclick = event => {
       event.stopPropagation();
-      if (state.export && (state.export.stale || state.export.state === 'error')) {
-        toast(t('phase.stale'), true);
-        return;
-      }
-      const proxy = btn.dataset.copyProxy;
-      try {
-        await navigator.clipboard.writeText(proxy);
-        markCopied(btn, '✓');
-        toast(proxy + ' · ' + (t('results.copied') || 'Скопировано!'));
-      } catch {
-        toast(t('toast.copyFailed'), true);
-      }
-    });
-  }
-
-  // One delegated handler for the re-check chips, because the chips are created
-  // after the row is rendered and a re-render replaces the rows.
-  if (!$('result-rows')._recheckDelegated) {
-    $('result-rows')._recheckDelegated = true;
-    $('result-rows').addEventListener('click', async event => {
-      const btn = event.target.closest('[data-recheck-proxy]');
-      if (!btn) return;
-      event.stopPropagation();
-      await bulkAction('recheck', {scope: 'selected', proxies: [btn.dataset.recheckProxy], button: btn});
-    });
-  }
+      return runRowAction(data, page[Number(index)], button);
+    };
+  });
 
   // The rows were just rebuilt, so the hidden columns have to be hidden in the
   // new cells too; otherwise the cells slide under the wrong headers.
@@ -9243,6 +9372,8 @@ function renderDetails(row) {
         <div class="dnsbl-pill-group">${dnsblBadges}</div>
       </div>
       ${verdict.local_rule ? `<div class="rep-stat-col"><span class="rep-stat-label">${esc(t('details.localRule'))}</span><code class="local-rule-code">${esc(verdict.local_rule)}</code></div>` : ''}
+      ${row.speed ? `<div class="rep-stat-col"><span class="rep-stat-label">${esc(t('sort.bandwidth'))}</span>
+        <div class="rep-stat-val">${esc(speedReading(row.speed, true))}</div></div>` : ''}
       <div class="rep-stat-col">
         <span class="rep-stat-label">${esc(t('col.anonymity'))}</span>
         <div class="rep-stat-val">${anonymityBadge(row)}${row.anonymity && row.anonymity.exit_ip ? ` <span class="exit-ip-badge">IP: ${esc(row.anonymity.exit_ip)}</span>` : ''}</div>
@@ -11509,6 +11640,7 @@ async function confirmHistoryUndo() {
   try {
     const result = await api('/api/history/undo', {id:item.id, preview_token:token});
     if (result.undone !== item.id) throw new Error();
+    if (result.kind === 'denylist') await syncRowDenylist();
     recentActions = recentActions.map(entry => entry.id === item.id ? {...entry, undone:true} : entry);
     const message = t('results.undone', {summary:actionInfo(item).title});
     loadResults();
@@ -12890,6 +13022,14 @@ function resetScenarioFields() {
 }
 
 function setupEnhancedListeners() {
+  if ($('speedtest-budget')) {
+    for (const id of ['speedtest-url', 'speedtest-bytes', 'use_sources', 'proxies', 'collection-scope', 'timeout']) {
+      $(id)?.addEventListener('input', updateSpeedBudget);
+    }
+    document.addEventListener('pwb:language', updateSpeedBudget);
+    document.addEventListener('pwb:collection', updateSpeedBudget);
+    updateSpeedBudget();
+  }
   // Select All Proxies
   const selectAll = $('select-all-proxies');
   if (selectAll) selectAll.onchange = () => selectMeasurements(resultData,selectAll.checked);
@@ -13052,6 +13192,7 @@ function setupEnhancedListeners() {
         }
       }
       highlightChangedInputs(changed);
+      updateSpeedBudget();
       syncScanToResults();
       syncAllPresetChips();
       updateIdentity();
@@ -13993,6 +14134,7 @@ function useCollection(id) {
   select.value = id;
   collectionsState.selected = id;
   updateCollectionNote();
+  if (typeof updateSpeedBudget === 'function') updateSpeedBudget();
   const item = collectionsState.items.find(entry => entry.id === id);
   toast(t('col.scopeSet', {name: item ? item.name : id}));
 }
@@ -15413,6 +15555,7 @@ function poolPhases(row) {
 }
 
 function renderPools(view) {
+  document.dispatchEvent?.(new Event('pwb:pools-updated'));
   poolsState.pools = view.pools || [];
   poolsState.collections = view.collections || [];
   poolsState.profiles = view.profiles || [];
@@ -15582,6 +15725,7 @@ function setupPoolsListeners() {
         id: (($('pool-name') || {}).value || '').trim(),
         collection_id: (($('pool-collection') || {}).value || '') || undefined,
         desired: Number(($('pool-desired') || {}).value || 1),
+        minimum: Number(($('pool-minimum') || {}).value || 0),
         reserve: Number(($('pool-reserve') || {}).value || 0)
       });
       const note = $('pool-note');
@@ -15598,6 +15742,7 @@ function setupPoolsListeners() {
 }
 
 function renderSchedules(view) {
+  document.dispatchEvent?.(new Event('pwb:pools-updated'));
   const list = $('sched-list');
   const rows = view.schedules || [];
   if (list) {

@@ -9,6 +9,7 @@ back through the API and the rotating gateway. No public network is touched.
 from __future__ import annotations
 
 import json
+import secrets
 import shutil
 import subprocess
 import sys
@@ -134,7 +135,8 @@ def main(command):
         catalog.raise_for_status()
         assert catalog.json().get('sources'), 'the installed source catalog is empty'
         for resource in ('bootstrap.js', 'quick-start.js', 'source-compare.js', 'personal.js',
-                         'providers.js', 'gateway-traffic.js', 'client-examples.js', 'issue-report.js', 'version-notice.js',
+                         'providers.js', 'gateway-traffic.js', 'gateway-lan.js', 'client-examples.js',
+                         'issue-report.js', 'version-notice.js',
                          'privacy.md', 'privacy.ru.md'):
             response = client.get('/' + resource)
             response.raise_for_status()
@@ -142,6 +144,16 @@ def main(command):
         private = client.post('/api/personal/list', json={})
         private.raise_for_status()
         assert private.json()['items'] == [], 'new session should have an empty private list'
+        # Native SQLite and AEAD must both be present in the installed app.
+        # This data directory is private to the disposable test process.
+        phrase = secrets.token_urlsafe(24)
+        credentials = {'password': phrase}
+        for action, body, unlocked in (
+                ('create', {**credentials, 'confirm': True}, True), ('lock', {}, False),
+                ('unlock', credentials, True), ('lock', {}, False)):
+            reply = client.post('/api/personal/vault-' + action, json=body)
+            reply.raise_for_status()
+            assert reply.json()['unlocked'] is unlocked and phrase not in reply.text
         for language in ('de', 'es', 'fr', 'it', 'ja', 'pl', 'pt', 'tr', 'uk', 'zh'):
             pack = client.get(f'/i18n/{language}.js')
             pack.raise_for_status()

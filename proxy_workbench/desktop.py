@@ -2968,11 +2968,12 @@ class DesktopHost:
         available = int(export.get('available') or 0)
         total = int(export.get('rows_total') or 0)
         gateway = run.get('gateway') or {}
+        lan = bool(gateway.get('lan') or getattr(getattr(self.app, 'gateway', None), 'lan', False))
         headline = _headline(run, available)
         autostart = autostart_status(self.layout, platform=self.platform)
         result = dict(
             ok=True,
-            badge=str(available) if available else '—',
+            badge=('LAN · ' if lan else '') + (str(available) if available else '—'),
             headline=headline,
             url=self.url,
             pid=os.getpid(),
@@ -2984,7 +2985,7 @@ class DesktopHost:
                       expired=int(export.get('expired_count') or 0),
                       stale=bool(export.get('stale')), published=bool(export.get('published')),
                       state=export.get('state') or ('missing' if not export else 'ok')),
-            gateway=dict(running=bool(gateway), address=gateway.get('address') or '',
+            gateway=dict(running=bool(gateway), lan=lan, address=gateway.get('address') or '',
                          in_use=int(gateway.get('in_use') or 0),
                          mobile_ready=bool(gateway.get('mobile_ready'))),
             vault=self.describe_vault(),
@@ -3214,6 +3215,10 @@ class DesktopHost:
             self.platform_state['network_state'] = str(status)
         if not initial and (changed or (status and source == 'system')):
             self.platform_state['network_changed_at'] = time.time()
+            revoke = getattr(self.app, 'gateway_network_changed', None)
+            if revoke:
+                with contextlib.suppress(ValueError, OSError):
+                    revoke()
         journal(self.layout, 'platform.network', source=source, status=status, initial=initial,
                 previous=list(previous or ()), current=list(current or ()))
         return self.platform_state
@@ -3286,6 +3291,8 @@ def tray_menu(status):
     vault = status['vault'] or {}
     notice = status.get('migration')
     lines = [dict(label=status['headline'], enabled=False)]
+    if (status.get('gateway') or {}).get('lan'):
+        lines.append(dict(label=tr('Доступ из сети включён', 'LAN access is on'), enabled=False))
     parts = [tr(f'в пуле: {pool["available"]}', f'in the pool: {pool["available"]}')]
     if pool['in_use']:
         parts.append(tr(f'занято {pool["in_use"]}', f'{pool["in_use"]} in use'))

@@ -101,7 +101,7 @@ def main(argv=None):
     formats.add_argument('--json', action='store_true', help='emit the full report as JSON')
     formats.add_argument('--summary', action='store_true', help='omit key lists')
     parser.add_argument('--strict', action='store_true',
-                        help='exit 1 for missing, blank or extra keys and placeholder differences')
+                        help='exit 1 for missing, blank, duplicate or extra keys and placeholder differences')
     args = parser.parse_args(argv)
     try:
         report = audit()
@@ -115,7 +115,7 @@ def main(argv=None):
         print(json.dumps(report, indent=2))
     else:
         print('\n'.join(report_text(report, args.summary)))
-    return int(args.strict and any(row['missing'] or row['placeholder_mismatches'] or row['extra']
+    return int(args.strict and any(row['missing'] or row['placeholder_mismatches'] or row['extra'] or row['duplicates']
                                    for row in report['locales'].values()))
 
 

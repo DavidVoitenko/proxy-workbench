@@ -29,4 +29,4 @@ Check the file you changed, then select your language in the app and review the 
 
 **Reading the numbers.** Coverage counts nonblank English keys present in each dictionary before fallback. The last duplicate declaration wins. Placeholder differences are reported separately. The audit cannot judge translation quality or cover labels defined directly in feature scripts such as `personal.js` and `issue-report.js`.
 
-The strict command exits with status 1 for any missing, blank or extra keys or placeholder differences. Existing gaps can keep it red after a useful fix. The regular regression test allows [specific existing gaps](../tests/test_locale_coverage.py) and rejects new ones. Remove a shared exception when every affected pack has caught up.
+The strict command exits with status 1 when a translation is missing, blank, duplicated, extra or uses different placeholder names. The [regression test](../tests/test_locale_coverage.py) applies the same checks to every shipped dictionary.

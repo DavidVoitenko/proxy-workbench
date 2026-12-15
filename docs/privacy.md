@@ -30,6 +30,8 @@
 
 ## What stays on the device
 
+The optional encrypted file `personal.pwv` keeps addresses, metadata and secrets together. Once unlocked, they are available to the running app and its local tabs until you lock the file or quit. Store a backup separately. The app cannot recover a forgotten passphrase.
+
 The optional private gateway accepts connections from any program on this computer without a password. It binds to a temporary port on `127.0.0.1` for one selected login. Closing a tab leaves it running. Use **Stop private gateway** or quit the app. A browser session belongs to one tab. Other programs on the same computer can imitate a browser, so only run Workbench on a trusted device.
 
 Find the data folder with `proxy-workbench --print-paths`. The main database (`proxies.sqlite3`) contains addresses, profiles, jobs and observations. Settings, input files, logs, notes, reports, exports and backups may contain sensitive details. Review them before sharing. Browser storage remembers interface preferences.
