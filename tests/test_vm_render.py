@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import runpy
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -62,7 +63,7 @@ class VmRenderTests(unittest.TestCase):
         self.assertEqual(config['external-controller'], '127.0.0.1:19871')
         self.assertEqual(config['secret'], self.secret)
         self.assertFalse(config['allow-lan'] or config['geo-auto-update'] or config['profile']['store-selected'])
-        self.assertEqual(config['log-level'], 'silent')
+        self.assertEqual(config['log-level'], 'info')
         self.assertEqual(config['proxy-providers'], {
             'Approved': {'type': 'file', 'path': './approved.json', 'health-check': {'enable': False}},
         })
@@ -84,3 +85,38 @@ class VmRenderTests(unittest.TestCase):
                     self.render(*args)
         with self.assertRaises(TypeError):
             self.render(self.secret, self.password, destination='192.0.2.2')
+
+    def test_guest_payloads_are_framed_dns_and_reserved_version_udp(self):
+        with patch.object(sys, 'path', [str(RENDERER.parents[1]), *sys.path]):
+            from vm_lab import prepare
+        probes = prepare.probe_payloads()
+        self.assertEqual(set(probes), {'udp_dns', 'tcp_dns', 'udp_443'})
+        question = bytes.fromhex('5057 0100 0001 0000 0000 0000') + b'\x03pwb\x07invalid\0\0\x01\0\x01'
+        self.assertEqual(probes['udp_dns'], question)
+        self.assertEqual(probes['tcp_dns'], len(question).to_bytes(2, 'big') + question)
+        packet = probes['udp_443']
+        self.assertEqual(len(packet), 1200)
+        self.assertEqual(packet[:5], bytes.fromhex('c0 0a0a0a0a'))
+        self.assertEqual(packet[5:23], b'\x08pwb-test\x08vm-probe')
+        self.assertFalse(any(packet[23:]))
+
+    def test_negative_checks_share_the_one_shot_positive_control(self):
+        script = RENDERER.with_name('guest-init').read_text(encoding='ascii')
+        deliver = script.split('deliver() {', 1)[1].split('\n}', 1)[0]
+        self.assertEqual(deliver.count('respond '), 1)
+        ordered = ['respond "$1" "$2" &', 'probe udp_dns UDP 53', 'probe udp_443 UDP 443',
+                   'probe tcp_dns TCP 53', '192.0.2.1 80 >receipt', 'wait "$fixture"']
+        offsets = [deliver.index(item) for item in ordered]
+        self.assertEqual(offsets, sorted(offsets))
+        probe = script.split('probe() {', 1)[1].split('\n}', 1)[0]
+        self.assertEqual(probe.count('listening || fail'), 2)
+        self.assertIn('rejected "$2" "$3" && fail stale_verdict', probe)
+        self.assertIn('[ "$end_tx" -gt "$start_tx" ] || fail', probe)
+        self.assertIn('rejected "$2" "$3" || fail', probe)
+        self.assertIn('[ ! -s probe_reply ] || fail', probe)
+        self.assertIn(f'0100007F:{19882:04X} ', script)
+        self.assertNotIn('cat private.log', script)
+        after = script.split('deliver C 19882\n', 1)[1]
+        self.assertEqual([line for line in after.splitlines() if line.startswith('note ')][:6],
+                         ['note udp_dns_reject 1', 'note udp_443_reject 1', 'note tcp_dns_reject 1',
+                          'note provider_attempts 0', 'note ipv6 untested', 'note delivered 3'])

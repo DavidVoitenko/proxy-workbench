@@ -28,7 +28,8 @@ def render_lab(secret: str, password: str) -> dict[str, bytes]:
     config = {
         'mode': 'rule', 'allow-lan': False, 'bind-address': '127.0.0.1',
         'external-controller': '127.0.0.1:19871', 'secret': secret,
-        'log-level': 'silent', 'geo-auto-update': False, 'profile': {'store-selected': False},
+        # The guest checks per-flow rule decisions in its private RAM log.
+        'log-level': 'info', 'geo-auto-update': False, 'profile': {'store-selected': False},
         'ipv6': False, 'dns': {'enable': False}, 'sniffer': {'enable': False},
         'tun': {
             'enable': True, 'device': 'pwbtest0', 'stack': 'gvisor',
