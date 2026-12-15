@@ -4340,7 +4340,7 @@ def _budgeted_transport(transport, rate=None):
     return _BudgetedProbeTransport(transport, rate)
 
 
-def _reference_length_change(target, response, usage):
+def _reference_length(target, response, usage):
     """Require a complete, unencoded GET with a corroborated exact length."""
     expected = target.get('max_body_bytes')
     if (not expected or expected != target.get('min_body_bytes') or usage['max_bytes'] != expected
@@ -4348,7 +4348,9 @@ def _reference_length_change(target, response, usage):
             or any(name in response.headers for name in ('content-encoding', 'transfer-encoding', 'content-range'))):
         return None
     observed = usage.get('observed_bytes', usage['bytes'])
-    if observed != expected and response.headers.get('content-length') == str(observed):
+    if response.headers.get('content-length') == str(observed):
+        if observed == expected:
+            return 'matched'
         return 'longer' if observed > expected else 'shorter'
     return None
 
@@ -4356,7 +4358,10 @@ def _reference_length_change(target, response, usage):
 async def request_once(proxy, target, config, rate, *, client_factory=None, body_observer=None):
     from . import http_outcomes, pipeline as chain
     start = None
-    length_change = None
+    expected = target.get('max_body_bytes')
+    exact_length = (type(expected) is int and expected > 0
+                    and type(target.get('min_body_bytes')) is int and expected == target['min_body_bytes'])
+    length = None
     adaptive = isinstance(rate, _CheckRun) and config.get('adaptive_timeout')
     result = dict(ok=False, status=None, ms=None, bytes=0, error=None)
     try:
@@ -4406,8 +4411,8 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                         raise
                     finally:
                         result['bytes'] = usage['bytes']
-                        if target.get('sha256'):
-                            length_change = _reference_length_change(target, response, usage)
+                        if exact_length:
+                            length = _reference_length(target, response, usage)
                     if profile is not None:
                         from . import probes
                         answer = probes.ProbeResponse(
@@ -4471,6 +4476,10 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
             result['error_stage'] = 'assertion'
         if 'outcome' not in result:
             result['outcome'] = http_outcomes.classify(result)
+        if ((length == 'longer' and result['error'] != 'BODY_TOO_LARGE')
+                or (length == 'shorter' and result['error'] != 'BODY_TOO_SMALL')
+                or (length == 'matched' and not result['ok'])):
+            length = None
         if target.get('sha256'):
             # evaluate_response checks the fingerprint before JSON assertions.
             if result['ok'] or result['error'] == 'JSON_ASSERT':
@@ -4479,8 +4488,11 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                 result['reference'] = 'mismatch'
             else:
                 result['reference'] = 'unverified'
-                if length_change and result['error'] in ('BODY_TOO_LARGE', 'BODY_TOO_SMALL'):
-                    result['reference_length'] = length_change
+                if length in ('longer', 'shorter'):
+                    result['reference_length'] = length
+        elif exact_length:
+            # Keep length-only evidence separate from SHA-256 counters.
+            result['exact_length'] = length or 'unverified'
     return result
 
 

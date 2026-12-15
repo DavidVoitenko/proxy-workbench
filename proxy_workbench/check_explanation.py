@@ -346,6 +346,47 @@ def _attempt(sample, index, target_scheme, known, timings):
 
 # --- whole check -------------------------------------------------------------
 
+def _integrity(sample):
+    """Use only the selected attempt's comparison, never a body cap or aggregate."""
+    digest = sample.get('reference')
+    direction = sample.get('reference_length')
+    length = sample.get('exact_length')
+    codes = [sample[k] for k in ('error', 'error_code', 'code') if sample.get(k) is not None]
+    mismatch = 'HASH_MISMATCH' in codes or sample.get('outcome') == 'hash_mismatch'
+    if not mismatch and not any(k in sample for k in ('reference', 'reference_length', 'exact_length')):
+        return None
+    status = _status(sample.get('status'))
+    if (sample.get('proxy_status') is not None or sample.get('budget_limited', False) is not False
+            or (sample.get('status') is not None and status is None)
+            or status in (407, 429, 503)
+            or any(not isinstance(code, str) or code != codes[0] for code in codes)):
+        return 'unverified'
+    ok, outcome = sample['ok'], sample.get('outcome')
+    code = codes[0] if codes else None
+    if 'exact_length' in sample:
+        if 'reference' in sample or 'reference_length' in sample or status != 200:
+            return 'unverified'
+        if length == 'matched' and ok and not codes and outcome in (None, 'passed'):
+            return 'length_matched'
+        direction = length
+    elif 'reference_length' in sample:
+        if digest != 'unverified' or status != 200:
+            return 'unverified'
+    elif digest == 'matched':
+        # A JSON assertion can fail after the fingerprint has matched.
+        if ((ok and not codes and outcome in (None, 'passed'))
+                or (not ok and code == 'JSON_ASSERT' and outcome in (None, 'assertion'))):
+            return 'matched'
+    elif digest == 'mismatch' or (mismatch and 'reference' not in sample):
+        if not ok and code in (None, 'HASH_MISMATCH') and outcome in (None, 'hash_mismatch'):
+            return 'hash_mismatch'
+    if not ok and direction == 'longer' and code == 'BODY_TOO_LARGE' and outcome in (None, 'response_limit'):
+        return 'longer'
+    if not ok and direction == 'shorter' and code == 'BODY_TOO_SMALL' and outcome in (None, 'assertion'):
+        return 'shorter'
+    return 'unverified'
+
+
 def _row_attempt(sample, number, targets, single, known):
     target = sample.get('target')
     details = targets[target] if type(target) is int and 0 <= target < len(targets) else None
@@ -355,7 +396,11 @@ def _row_attempt(sample, number, targets, single, known):
         # Per-target timings belong to this attempt only if it was the only one.
         for key in ('ttfb_ms', 'transfer_ms', 'connect_ms', 'handshake_ms'):
             timings[key] = _ms(details.get(key))
-    return _attempt(sample, number, scheme, known, timings)
+    item = _attempt(sample, number, scheme, known, timings)
+    integrity = _integrity(sample)
+    if integrity is not None:
+        item['integrity'] = integrity
+    return item
 
 
 def _row_attempts(row, known):
@@ -402,6 +447,8 @@ def attempt_summary(row, number):
             or any(step['status'] not in STAGE_STATES for step in item['stages'])):
         raise ReportFormatError('invalid_sample')
     result = {k: item[k] for k in ('verdict', 'owner', 'kind', 'status', 'proxy_status', 'total_ms')}
+    if 'integrity' in item:
+        result['integrity'] = item['integrity']
     result['stages'] = [{k: step[k] for k in ('stage', 'status', 'elapsed_ms', 'duration_ms')}
                         for step in item['stages']]
     return result
@@ -624,6 +671,15 @@ _STATE_NAMES = {
     'skipped': ('не требуется', 'not needed'), 'not_reached': ('не начат', 'not reached'),
     'unknown': ('нет данных', 'no data'),
 }
+_INTEGRITY_NAMES = {
+    'matched': ('SHA-256 совпал с эталоном.', 'SHA-256 matched the reference.'),
+    'length_matched': ('Длина совпала. Совпадение содержимого не подтверждено.',
+                       'Length matched. Content equality is unverified.'),
+    'hash_mismatch': ('SHA-256 отличается от эталона.', 'SHA-256 differed from the reference.'),
+    'longer': ('Ответ длиннее эталона.', 'The response was longer than the reference.'),
+    'shorter': ('Ответ короче эталона.', 'The response was shorter than the reference.'),
+    'unverified': ('Недостаточно данных для сверки с эталоном.', 'Insufficient evidence to compare the reference.'),
+}
 
 
 def _stage_lines(stages, lang, indent):
@@ -690,6 +746,11 @@ def render(explanation, lang=None):
         if item['index'] == e['decisive_attempt']:
             head += _t(' ← определила итог', ' ← decided the result', lang)
         lines.append(head)
+        if 'integrity' in item:
+            message = _t(*_INTEGRITY_NAMES[item['integrity']], lang)
+            if item['integrity'] in ('longer', 'shorter', 'hash_mismatch'):
+                message += _t(' Причина различия неизвестна.', 'The cause of the difference is unknown.', lang)
+            lines.append('  ' + message)
         lines += _stage_lines(item['stages'], lang, '  ')
     if e['attempts_shown'] < e['attempts_total']:
         lines.append(_t(f'Показаны первые {e["attempts_shown"]}; выберите попытку через --attempt N.',

@@ -73,6 +73,40 @@ The output contains only fixed codes, numbers and translated sentences. It keeps
 
 From Python, call `check_explanation.explain(report, lang='en')` with a decoded report and `check_explanation.render(result)` for the text.
 
+## Compare one response with a reference
+
+When a saved attempt records a reference check, its `integrity` field
+describes that attempt alone. The field appears in `attempts[]` and in the
+local attempt summary. It is absent when the attempt has no reference
+evidence. The walkthrough never fetches a reference or repeats the check.
+
+| Value | Meaning |
+| --- | --- |
+| `matched` | SHA-256 matched the expected digest. A later JSON rule can still fail. |
+| `hash_mismatch` | The recorded SHA-256 comparison found different content. |
+| `longer` | The recorded response was longer than the exact expected length. |
+| `shorter` | The recorded response was shorter than the exact expected length. |
+| `length_matched` | The length alone matched. Equally long responses can have different content. |
+| `unverified` | A reference check was recorded but the available evidence is incomplete or contradictory. |
+
+For your service, supply a SHA-256 rule or set `min_body_bytes` and
+`max_body_bytes` to the same positive integer. An ordinary body cap gives
+no expected length. For a length-only rule the checker now records
+`samples[].exact_length`. For a digest rule it uses the existing
+`samples[].reference` and, where established, `reference_length`.
+Length evidence requires a complete HTTP 200 GET with a matching
+Content-Length for the observed bytes, no content or transfer encoding,
+no range response and no smaller run budget. This uses only bytes already
+received. In particular, the stored byte count can equal the cap even
+when the checker confirmed a longer response.
+
+The reader never copies the expected digest, headers or response content.
+It never infers an individual result from a target summary, another retry
+or the current profile. A difference alone cannot establish who changed
+the content. Review the reference version and encoding before interpreting
+it. Older checks without an exact-length marker cannot establish direction
+from a size error alone.
+
 ## One attempt in a local failure report
 
 Use the desktop's read-only SQLite snapshot. Choose a job from
