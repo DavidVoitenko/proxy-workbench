@@ -3,7 +3,9 @@
 import argparse
 import asyncio
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+import socket
+import struct
 
 HOST = '127.0.0.1'
 MAX_CLIENTS = 32
@@ -11,6 +13,17 @@ IDLE_SECONDS = 60
 BLOCK = 16 * 1024
 # Illustrative one-way delay in ms and per-direction rate in KiB/s.
 PROFILES = {'3g': (120, 128), 'poor-wifi': (60, 512)}
+# Reproducible fault scenarios. Connection counts restart with each lab run.
+SCENARIOS = {
+    'slow-response': {'delay_ms': 1000, 'rate_kib_s': 64},
+    'mid-stream-drop': {'disconnect_after_bytes': 16 * 1024, 'disconnect_connections': 1},
+    'recover-after-failures': {'fail_first_connections': 3},
+}
+MAX_SCENARIO_CONNECTIONS = 100
+# --self-check sends this many bytes through the lab to its own echo fixture.
+SELF_CHECK_BYTES = 64 * 1024
+SELF_CHECK_SECONDS = 60
+SETTLE_SECONDS = 0.2
 
 
 @dataclass(frozen=True)
@@ -20,23 +33,39 @@ class Settings:
     delay_ms: int = 0
     rate_kib_s: int = 0
     disconnect_after_bytes: int = 0
+    disconnect_connections: int = 0
+    fail_first_connections: int = 0
 
     def __post_init__(self):
         for name, low, high in (
             ('gateway_port', 1, 65535), ('listen_port', 0, 65535),
             ('delay_ms', 0, 10000), ('rate_kib_s', 0, 1024 * 1024),
             ('disconnect_after_bytes', 0, 2**63 - 1),
+            ('disconnect_connections', 0, MAX_SCENARIO_CONNECTIONS),
+            ('fail_first_connections', 0, MAX_SCENARIO_CONNECTIONS),
         ):
             value = getattr(self, name)
             if type(value) is not int or not low <= value <= high:
                 raise ValueError(f"--{name.replace('_', '-')} must be an integer in {low}..{high}")
         if self.listen_port == self.gateway_port:
             raise ValueError('Choose a different port for the lab and the gateway')
-        if not (self.delay_ms or self.rate_kib_s or self.disconnect_after_bytes):
+        if self.disconnect_connections and not self.disconnect_after_bytes:
+            raise ValueError('--disconnect-connections requires --disconnect-after-bytes')
+        if not (self.delay_ms or self.rate_kib_s or self.disconnect_after_bytes or self.fail_first_connections):
             raise ValueError('Select a profile or enable at least one impairment')
 
+    def outcome(self, index, payload_bytes=None):
+        """Planned fate of the admitted connection with this zero-based index."""
+        if index < self.fail_first_connections:
+            return 'failed'
+        if self.disconnect_after_bytes and (
+                not self.disconnect_connections or index < self.fail_first_connections + self.disconnect_connections):
+            if payload_bytes is None or self.disconnect_after_bytes <= payload_bytes:
+                return 'cut'
+        return 'complete'
 
-async def _pump(reader, writer, settings, idle):
+
+async def _pump(reader, writer, settings, idle, cutoff):
     """Timestamp incoming blocks so the one-way delay overlaps across a burst."""
     loop = asyncio.get_running_loop()
     queue = asyncio.Queue(maxsize=8)
@@ -52,7 +81,7 @@ async def _pump(reader, writer, settings, idle):
 
     async with asyncio.TaskGroup() as group:
         group.create_task(receive())
-        remaining = settings.disconnect_after_bytes
+        remaining = cutoff
         while True:
             ready, data = await queue.get()
             if not data:
@@ -88,14 +117,14 @@ async def _close(writers):
             writer.transport.abort()
 
 
-async def _session(reader, writer, settings):
+async def _session(reader, writer, settings, cutoff):
     upstream = None
     try:
         async with asyncio.timeout(5):
             source, upstream = await asyncio.open_connection(HOST, settings.gateway_port, limit=BLOCK)
         async with asyncio.timeout(IDLE_SECONDS) as idle, asyncio.TaskGroup() as group:
-            group.create_task(_pump(reader, upstream, settings, idle))
-            group.create_task(_pump(source, writer, settings, idle))
+            group.create_task(_pump(reader, upstream, settings, idle, cutoff))
+            group.create_task(_pump(source, writer, settings, idle, cutoff))
     except* OSError:
         # Refusal, idle timeout, peer reset or the requested disconnect.
         pass
@@ -103,17 +132,34 @@ async def _session(reader, writer, settings):
         await _close((writer, upstream) if upstream is not None else (writer,))
 
 
+def _reset(writer):
+    """Refuse an admitted client with a reset, before any gateway contact."""
+    try:
+        writer.get_extra_info('socket').setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('ii', 1, 0))
+    except (OSError, AttributeError):
+        pass  # The client then observes EOF instead of a reset.
+    writer.transport.abort()
+
+
 @asynccontextmanager
 async def listen(settings):
     """Yield the actual loopback port and own all sessions until context exit."""
     clients = set()
     stopping = False
+    admitted = 0
 
     def accept(reader, writer):
+        nonlocal admitted
         if stopping or len(clients) >= MAX_CLIENTS:
             writer.close()
             return
-        task = sessions.create_task(_session(reader, writer, settings))
+        outcome = settings.outcome(admitted)
+        admitted += 1
+        if outcome == 'failed':
+            _reset(writer)
+            return
+        cutoff = settings.disconnect_after_bytes if outcome == 'cut' else 0
+        task = sessions.create_task(_session(reader, writer, settings, cutoff))
         clients.add(task)
 
         def release(done):
@@ -140,34 +186,167 @@ async def listen(settings):
                     task.cancel()
 
 
+def _describe(settings):
+    rate = f'{settings.rate_kib_s} KiB/s' if settings.rate_kib_s else 'unlimited'
+    cutoff = f'{settings.disconnect_after_bytes} bytes' if settings.disconnect_after_bytes else 'off'
+    if settings.disconnect_connections:
+        cutoff += f' on first {settings.disconnect_connections} forwarded connection(s)'
+    text = f'delay {settings.delay_ms} ms, rate {rate}, disconnect {cutoff}'
+    if settings.fail_first_connections:
+        text += f', reset first {settings.fail_first_connections} connection(s)'
+    return text
+
+
 async def _run(settings):
     async with listen(settings) as port:
-        rate = f'{settings.rate_kib_s} KiB/s' if settings.rate_kib_s else 'unlimited'
-        cutoff = f'{settings.disconnect_after_bytes} bytes' if settings.disconnect_after_bytes else 'off'
-        print(f'Network lab {HOST}:{port} -> {HOST}:{settings.gateway_port} '
-              f'(delay {settings.delay_ms} ms, rate {rate}, disconnect {cutoff})', flush=True)
+        print(f'Network lab {HOST}:{port} -> {HOST}:{settings.gateway_port} ({_describe(settings)})', flush=True)
         await asyncio.Event().wait()
+
+
+@asynccontextmanager
+async def _echo_fixture():
+    """Own temporary loopback echo peer. Yields its port and accepted-connection list."""
+    accepted = []
+
+    async def echo(reader, writer):
+        try:
+            while data := await reader.read(BLOCK):
+                writer.write(data)
+                await writer.drain()
+            writer.write_eof()
+        except OSError:
+            pass
+
+    def accept(reader, writer):
+        accepted.append(writer)
+        peers.create_task(echo(reader, writer))
+
+    server = await asyncio.start_server(accept, HOST, 0, start_serving=False, limit=BLOCK)
+    async with server, asyncio.TaskGroup() as peers:
+        try:
+            await server.start_serving()
+            yield server.sockets[0].getsockname()[1], accepted
+        finally:
+            server.close()
+            for writer in accepted:
+                writer.transport.abort()
+
+
+async def _attempt(port, payload):
+    """Send the payload once, half-close and collect the echo until EOF or error."""
+    received = bytearray()
+    try:
+        reader, writer = await asyncio.open_connection(HOST, port, limit=BLOCK)
+    except OSError:
+        return bytes(received)
+
+    async def read():
+        while chunk := await reader.read(BLOCK):
+            received.extend(chunk)
+
+    try:
+        async with asyncio.TaskGroup() as group:
+            group.create_task(read())
+            writer.write(payload)
+            await writer.drain()
+            writer.write_eof()
+    except* OSError:
+        pass  # Reset, broken pipe or EOF on a closed transport.
+    finally:
+        writer.transport.abort()
+    return bytes(received)
+
+
+async def _settled(condition):
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + SETTLE_SECONDS
+    while not condition() and loop.time() < deadline:
+        await asyncio.sleep(0.01)
+    return condition()
+
+
+async def _self_check(settings, out=print):
+    """Run the scenario against an own echo fixture and compare with the plan."""
+    payload = bytes(range(256)) * (SELF_CHECK_BYTES // 256)
+    # Planned failures, then planned cuts, then one attempt that should complete.
+    attempts = settings.fail_first_connections + 1
+    if settings.outcome(attempts - 1, len(payload)) == 'cut':
+        attempts += settings.disconnect_connections
+    rate = settings.rate_kib_s * 1024
+    minimum = 0.8 * (2 * settings.delay_ms / 1000 + (len(payload) / rate if rate else 0))
+    loop = asyncio.get_running_loop()
+    counts = {'failed': 0, 'cut': 0, 'complete': 0}
+    try:
+        async with asyncio.timeout(SELF_CHECK_SECONDS), _echo_fixture() as (fixture_port, accepted):
+            settings = replace(settings, gateway_port=fixture_port)
+            async with listen(settings) as port:
+                out(f'Self-check {HOST}:{port} -> own echo fixture {HOST}:{fixture_port} ({_describe(settings)})')
+                for index in range(attempts):
+                    expected = settings.outcome(index, len(payload))
+                    before = len(accepted)
+                    started = loop.time()
+                    received = await _attempt(port, payload)
+                    elapsed = loop.time() - started
+                    if received == payload:
+                        observed = 'complete'
+                    elif len(received) == len(payload):
+                        observed = 'corrupted'
+                    else:
+                        observed = 'cut' if await _settled(lambda: len(accepted) > before) else 'failed'
+                    out(f'attempt {index + 1}/{attempts}: {observed} (expected {expected}), '
+                        f'{len(received)}/{len(payload)} bytes back, {elapsed:.2f} s')
+                    if observed != expected:
+                        out(f'Self-check FAILED at attempt {index + 1}: {observed}, expected {expected}')
+                        return 1
+                    if observed == 'complete' and elapsed < minimum:
+                        out(f'Self-check FAILED at attempt {index + 1}: {elapsed:.2f} s, expected >= {minimum:.2f} s')
+                        return 1
+                    counts[observed] += 1
+    except TimeoutError:
+        out(f'Self-check FAILED: not finished within {SELF_CHECK_SECONDS} s')
+        return 1
+    if expected != 'complete':
+        final = 'no recovery planned (cutoff applies to every connection)'
+    else:
+        final = f"{'recovered' if attempts > 1 else 'completed'} on attempt {attempts}"
+    out(f"Self-check passed: {counts['failed']} reset, {counts['cut']} cut, {final}; fixture and lab closed")
+    return 0
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument('--gateway-port', type=int, required=True, help='Running QA gateway on 127.0.0.1')
+    parser.add_argument('--gateway-port', type=int, help='Running QA gateway on 127.0.0.1 (required unless --self-check)')
     parser.add_argument('--listen-port', type=int, default=0, help='Lab port on 127.0.0.1 (default automatic)')
-    parser.add_argument('--profile', choices=PROFILES, help='Preset, overridden by individual options')
+    parser.add_argument('--profile', choices=[*PROFILES, *SCENARIOS],
+                        help='Preset or fault scenario, overridden by individual options')
     parser.add_argument('--delay-ms', type=int, help='One-way delay in milliseconds (0 disables)')
     parser.add_argument('--rate-kib-s', type=int, help='KiB/s per connection in each direction (0 unlimited)')
-    parser.add_argument('--disconnect-after-bytes', type=int, default=0,
+    parser.add_argument('--disconnect-after-bytes', type=int,
                         help='Close when either direction has forwarded this many bytes (0 disables)')
+    parser.add_argument('--disconnect-connections', type=int,
+                        help='Apply the cutoff only to the first N forwarded connections (0 means all)')
+    parser.add_argument('--fail-first-connections', type=int,
+                        help=f'Reset the first N connections without contacting the gateway (0..{MAX_SCENARIO_CONNECTIONS})')
+    parser.add_argument('--self-check', action='store_true',
+                        help='Verify the settings against an own temporary loopback echo fixture, then exit')
     args = parser.parse_args(argv)
-    delay, rate = PROFILES.get(args.profile, (0, 0))
+    if args.self_check == (args.gateway_port is not None):
+        parser.error('Use either --gateway-port or --self-check')
+    values = dict(zip(('delay_ms', 'rate_kib_s'), PROFILES.get(args.profile, (0, 0))))
+    values.update(SCENARIOS.get(args.profile, {}))
+    for name in ('delay_ms', 'rate_kib_s', 'disconnect_after_bytes', 'disconnect_connections',
+                 'fail_first_connections'):
+        if getattr(args, name) is not None:
+            values[name] = getattr(args, name)
     try:
-        settings = Settings(args.gateway_port, args.listen_port,
-                            delay if args.delay_ms is None else args.delay_ms,
-                            rate if args.rate_kib_s is None else args.rate_kib_s,
-                            args.disconnect_after_bytes)
+        if args.self_check:
+            # Validate before opening anything; the fixture port replaces this placeholder.
+            settings = Settings(args.listen_port % 65535 + 1, args.listen_port, **values)
+            return asyncio.run(_self_check(settings))
+        settings = Settings(args.gateway_port, args.listen_port, **values)
         asyncio.run(_run(settings))
     except KeyboardInterrupt:
-        pass
+        return 130 if args.self_check else 0
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     return 0

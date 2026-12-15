@@ -723,22 +723,47 @@ def current_publication(rows: Sequence[Mapping[str, Any]], scope: Scope, access:
     if not all(type(value) is str and value.strip() for value in identity):
         return None
     deadlines = []
+    numbers = (float, int)
+    # With no optional filters and no reputation verdict, reliability is
+    # the only remaining quality rule. Decide the policy part once.
+    simple = (not policy.denied and policy.protocol in (None, 'all')
+              and policy.country_criterion is None and not policy.countries
+              and not policy.exclude_hosting and not policy.strict
+              and policy.min_anonymity == 'any' and policy.max_latency_ms is None
+              and not policy.required_capabilities)
+    minimum = policy.min_success
+    latest = 0.0
     for row in rows:
-        if (type(row) is not dict or row.get('error') or row.get('error_code')
-                or row.get('collection_id') != scope.collection_id
-                or row.get('profile_id') != scope.profile_id or row.get('profile_revision') != scope.profile_revision
-                or row.get('network_id') != scope.network_id
-                or row.get('access_id') != access.access_id or row.get('access_revision') != access.access_revision):
+        if type(row) is not dict or row.get('error') or row.get('error_code'):
             return None
-        checked = _number(row.get('checked_at'))
-        until = _number(row.get('valid_until'))
-        # A valid checked_at plus a passing quality rule (including positive
-        # reliability) guarantees OBSERVATION_OK after the error checks above.
-        if (checked is None or checked > now or until is None or until <= now
-                or _quality_reason(row, policy) is not None):
+        try:
+            profile_rev, access_rev = row['profile_revision'], row['access_revision']
+            if (type(profile_rev) is not int or type(access_rev) is not int
+                    or row['collection_id'] != scope.collection_id or row['profile_id'] != scope.profile_id
+                    or profile_rev != scope.profile_revision or row['network_id'] != scope.network_id
+                    or row['access_id'] != access.access_id or access_rev != access.access_revision):
+                return None
+            checked, until = row['checked_at'], row['valid_until']
+            if type(checked) not in numbers or type(until) not in numbers:
+                return None
+            checked, until = float(checked), float(until)
+        except (KeyError, OverflowError):
             return None
+        # now is finite. This also rejects NaNs, either infinity, and the
+        # exact expiry boundary, keeping the recorded deadline unchanged.
+        if not 0 < checked <= now < until < math.inf:
+            return None
+        # A direct pass is sufficient proof only. Leave conversions, legacy
+        # scores and the threshold tolerance to the full quality check.
+        score = row.get('min_target_reliability')
+        if (not simple or row.get('reputation') is not None
+                or type(score) not in numbers or not minimum <= score <= 1):
+            if _quality_reason(row, policy) is not None:
+                return None
         deadlines.append(until)
-    return _selection_status(SELECTION_COMPLETE, DETAIL_OK, policy.max_age_seconds, max(deadlines),
+        if until > latest:
+            latest = until
+    return _selection_status(SELECTION_COMPLETE, DETAIL_OK, policy.max_age_seconds, latest,
                              len(deadlines), 0, {}, generation, published_at, False), deadlines
 
 

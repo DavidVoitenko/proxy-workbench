@@ -5,6 +5,7 @@ Keep the safe settings of your existing [group ports](group-ports.md) in one loc
 ```sh
 python -m proxy_workbench.group_plan export --data DATA > groups.yaml
 # edit groups.yaml
+python -m proxy_workbench.group_plan check groups.yaml
 python -m proxy_workbench.group_plan plan  --data DATA groups.yaml
 python -m proxy_workbench.group_plan apply --data DATA groups.yaml --confirm PLAN_ID
 ```
@@ -47,6 +48,40 @@ Before the first write it copies the current `group-ports.json` to `group-plan-b
 
 The result is checked by reading the file again. If any save or check fails, the backup is written back and the error is reported. Errors are printed to stderr as `{"error": "code"}`, sometimes with the `index` of the group in the file. They never repeat values from the file. Old backups are kept. Delete them yourself when you no longer need them.
 
+## Check a file in CI
+
+`check` validates a settings file on its own. It needs no `--data`, and it does not read the data folder, `group-ports.json` or the database. Nothing is written.
+
+```sh
+python -m proxy_workbench.group_plan check groups.yaml           # or: proxy-workbench group-plan check groups.yaml
+python -m proxy_workbench.group_plan check --strict groups.yaml  # warnings fail too
+```
+
+It prints one JSON report to stdout and exits with `0` when the file is clean or `1` when it has findings. `--strict` also fails on warnings. Usage errors exit with `2`. Unlike `plan`, it reports every problem at once:
+
+```json
+{"format": 1, "ok": false, "groups": 2,
+ "errors": [{"code": "invalid_type", "index": 0, "field": "port"},
+            {"code": "duplicate_port", "index": 1, "field": "port", "first": 0}],
+ "warnings": [],
+ "unverified": [{"code": "group_exists", "field": "id", "indexes": [0, 1]}]}
+```
+
+- `index` is the position in `groups`. `field` is the field name. Unknown keys are input text, so their `field` is `null`. Findings never contain values, addresses or secrets. `invalid_json` reports only `line` and `column`.
+- File codes: `invalid_file`, `file_too_large`, `invalid_encoding`, `json_subset_required`, `invalid_json`.
+- Document and group codes: `invalid_document` (with `reason`), `duplicate_field` (a key repeated in one object, `nested` when deeper inside a field), `secret_in_file`, `invalid_group` (no `id`, a bad `id` or a group that is not an object), `unsupported_field`, `duplicate_group` (with `first`).
+- Value codes: `invalid_type` and `invalid_value`, judged by the same rules as the app. `plan` reports these as `invalid_group`.
+- `duplicate_port`: two listed groups ask for the same port. `first` is the earlier index.
+- Warnings: `no_groups` for an empty list, `no_fields` for a group that only has an `id`.
+
+`unverified` lists conditions that only `plan` can confirm against the current configuration:
+
+- `group_exists`: each `id` must already exist.
+- `port_unique_with_current`: a new port must not be used by a group that is not listed or whose port is not set in the file.
+- `budget_usage_after_edit`: how a new limit or period treats current usage depends on stored counters. Usage is never reset.
+
+`check` does not test whether a port is free on the computer. `plan` and `apply` refuse with the same structural codes as before and still stop at the first error.
+
 ## Порты групп в файле
 
 Безопасные настройки существующих групп можно хранить в одном файле. Закройте приложение, выгрузите текущие настройки командой `export`, отредактируйте файл, посмотрите изменения командой `plan` и примените их командой `apply --confirm PLAN_ID`.
@@ -54,3 +89,5 @@ The result is checked by reading the file again. If any save or check fails, the
 Файл пишется в JSON. Это подмножество YAML 1.2, поэтому подходит и расширение `.yaml`. Синтаксис, который есть только в YAML, не поддерживается. Можно менять имя, порт, протокол, страну, задержку, метку, пул, лимит и период уже созданных групп. Состав группы, правила доступа, счётчики и резервы файл не меняет. Группы, которых нет в файле, остаются без изменений. Новые группы файл не создаёт и не удаляет существующие.
 
 `apply` не работает, пока открыто приложение. Он также откажет, если после `plan` изменились настройки или сам файл. Перед записью копия `group-ports.json` сохраняется в `group-plan-backups/`. При любой ошибке эта копия возвращается на место. Порты не включаются. Израсходованный трафик не обнуляется.
+
+Перед `plan` файл можно проверить без данных приложения, например в CI: `group-plan check FILE`. Команда не читает папку данных и базу, ничего не пишет и сразу перечисляет все ошибки в JSON с номером группы (`index`) и полем (`field`). Значения из файла, адреса и секреты в отчёт не попадают. Код выхода `0` означает, что ошибок нет, а `1` — что они найдены. С `--strict` к ошибкам приравниваются и предупреждения. В `unverified` перечислено то, что можно подтвердить только по текущей конфигурации: существование групп, свободу порта среди остальных групп и учёт израсходованного трафика.

@@ -21,14 +21,14 @@ A successful command exits with 0 and prints the number of released groups. It c
 
 | File | Contents |
 | --- | --- |
-| `report.html` | Check volumes, pass rates and their denominators. Open the file by itself in a browser, even without Workbench or a connection. |
+| `report.html` | Check volumes, pass rates and their denominators, followed by month-over-month changes. Open the file by itself in a browser, even without Workbench or a connection. |
 | `observations.csv` | One row per released UTC start month and proxy protocol. Columns are `month_utc,protocol,checks,passed,failed`. |
 | `methodology.md` | The selection rules, version, cutoff, limitations and command to repeat the analysis. |
 | `dataset.sqlite` | Only with `--sqlite`. Released rows and latency histograms of passed checks for SQL tools. |
 
 A header-only CSV means no groups met the rules. An unavailable rate is never displayed as zero. Exit status 2 means the export failed. All files are built and checked before the output directory is created. If writing fails, the command removes the files it created and the directory. Correct the problem and run it again.
 
-Without `--sqlite` the command, its output and its three files are unchanged.
+`--sqlite` only adds `dataset.sqlite`. The other three files are identical with and without it.
 
 ## Add the SQLite dataset
 
@@ -67,6 +67,18 @@ Each check contributes once, including repeat measurements of the same host. SOC
 For each month and protocol, **every nonempty outcome must span at least ten distinct IPs**. More ports, logins or checks on one IP cannot meet this threshold. IPv4-mapped IPv6 counts with its IPv4 equivalent. If either outcome falls short, the entire row is withheld, including its denominator. No hidden-group totals or counts of exclusions are exported. Missing rows can reflect filtering, suppression or retention. Suppression can bias the observed pass rate.
 
 Only month, protocol, latency bucket and counts leave the data reader. Raw latency values are never stored. Addresses, domains, labels, credentials, exact times, samples, hashes and per-host identifiers are absent. Review before sharing. A small or homogeneous population may be recognizable from other information or from differences between releases. This is aggregate suppression and provides no formal differential privacy guarantee.
+
+## Compare months
+
+The **Month over month** section of `report.html` uses only released rows and released latency histograms. It adds no identifiers, raw values or rows that the privacy rules withhold.
+
+- A comparison pairs the same protocol in **consecutive UTC calendar months** when both rows are released. December and the following January are consecutive.
+- A missing or withheld month appears as a gap row, for example `No released row for 2024-02`. Months on either side of a gap are never compared, and protocols are never compared with each other.
+- Each pair shows both check counts and their difference, both pass rates as `passed/checks = rate`, and the change in percentage points.
+- Rates and changes are computed from exact counts and rounded half to even to 0.1. A change is the difference of unrounded rates, so it can differ by 0.1 from the difference of displayed rates. A nonzero change below 0.1 points appears as `+<0.1 pp` or `-<0.1 pp`, and `0.0 pp` means no change.
+- Latency compares the share of measured passed checks below 1,000 ms and the bucket that holds the lower median measured check. A pair is compared only when both months have a released histogram in which every nonempty bucket covers at least ten distinct IPs and at least one passed check has a saved latency. Otherwise the row says it was not compared. No average or exact median is shown, because raw latency is not stored.
+
+Repeated checks of the same hosts are correlated, so the report gives no confidence interval or significance test. Profiles, targets and how often checks ran can change between months. The cutoff always falls on a month boundary and checks that finished on or after it are excluded, so the last month is complete. The earliest month may still cover only part of the month if history began mid-month. Treat a change as a description of two released samples, not as a trend in availability.
 
 ## Reproduce the result
 
