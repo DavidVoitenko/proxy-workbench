@@ -126,9 +126,17 @@ class LocalPreview(unittest.TestCase):
 class LocalPreviewBrowser(unittest.TestCase):
     def test_cancel_confirm_and_clear_previous_result_on_failure(self):
         from playwright.sync_api import expect
-        capture = self.enterContext(patch.object(conflicts, 'analyze_local', create=True, side_effect=[
-            sample(), dict(version=1, verdict='invalid_input', reason='file_unreadable', line=None)]))
+        from types import SimpleNamespace
+        from proxy_workbench import vpn_local_routes as local
+        from tests.test_vpn_local_conflicts import V4, V6
         browser.PersonalBrowser.setUp(self)
+        # Keep the entire route adapter and parser on the actual GUI path,
+        # substituting only the guest platform and the two synthetic files.
+        self.enterContext(patch.object(local, '_PROC', self.home))
+        self.enterContext(patch.object(local, 'sys', SimpleNamespace(platform='linux', byteorder='little')))
+        (self.home/'route').write_text(V4, encoding='ascii')
+        (self.home/'ipv6_route').write_text(V6, encoding='ascii')
+        capture = self.enterContext(patch.object(local, 'snapshot', wraps=local.snapshot))
         panel = self.page.locator('#vpn-preview')
         panel.get_by_role('button', name='VPN setup', exact=True).click()
         check = panel.locator('#vpn-local-routes')
@@ -139,14 +147,16 @@ class LocalPreviewBrowser(unittest.TestCase):
         self.page.on('dialog', lambda dialog: dialog.accept())
         check.click()
         expect(panel).to_contain_text('Route conflict detected')
-        expect(panel).to_contain_text('IPv4 · 6 · IPv6 · 3')
+        expect(panel).to_contain_text('IPv4 · 3 · IPv6 · 1')
         finding = conflicts.guidance('ipv4_split_default', 'en', 'linux')
         panel.get_by_text(finding['title'], exact=False).first.click()
         expect(panel.get_by_text(finding['cause'], exact=True)).to_be_visible()
         for marker in PRIVATE:
             self.assertNotIn(marker, panel.inner_text())
+        (self.home/'route').write_text(CANARY, encoding='ascii')
         check.click()
         expect(check).to_be_enabled()
         expect(panel).not_to_contain_text('Route conflict detected')
-        expect(panel).not_to_contain_text('IPv4 · 6')
+        expect(panel).not_to_contain_text('IPv4 · 3')
+        expect(panel).not_to_contain_text(CANARY)
         self.assertEqual(capture.call_count, 2)

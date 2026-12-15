@@ -53,7 +53,7 @@ _TOOLS = {
     'offline-kit/install': '--kit= --data=',
     'vpn-policy/validate': '--blocklist=',
     'vpn-policy/dry-run': '--file= --app= --exit-id= --answer= --blocklist=',
-    'vpn-conflicts': '--format= --json --data-dir= --lang= --guidance',
+    'vpn-conflicts': '--local --format= --json --data-dir= --lang= --guidance',
     'vpn-readiness': '--data= --leaks= --conflicts=',
     'group-plan/export': '--data= --group= --tag=',
     'group-plan/check': '--strict',

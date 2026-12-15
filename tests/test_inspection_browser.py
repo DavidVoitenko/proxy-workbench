@@ -226,6 +226,11 @@ class SchedulePauseBrowser(unittest.TestCase):
         expect(schedule).to_contain_text('Skipped due to repeated proxy failures on the last run 1')
         expect(schedule).to_contain_text('Earliest retry')
         expect(schedule).not_to_contain_text(calendar.A)
+        listing = page.locator('#jobs-list')
+        expect(listing).to_contain_text('Skipped due to confirmed proxy failures 1')
+        listing.locator('[data-job-select]').first.click()
+        expect(page.locator('#jobs-progress')).to_contain_text('Earliest retry')
+        expect(page.locator('#jobs-progress')).not_to_contain_text(calendar.A)
         self.assertEqual(scenario.calls, [])
 
 

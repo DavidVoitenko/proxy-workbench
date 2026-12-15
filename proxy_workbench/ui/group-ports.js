@@ -56,6 +56,11 @@
     invalid_config: uiLabel('group.checkGroupPortsJsonInTheData'),
   })[code] || uiLabel('group.couldNotCompleteTheRequestRefreshThe');
 
+  function targets() {
+    return new Map((data.targets || []).filter(t => typeof t?.id === 'string' &&
+      /^[a-f0-9]{64}$/.test(t.id) && typeof t.label === 'string').map(t => [t.id, t.label]));
+  }
+
   function edit(group = {}) {
     const form = node('form');
     form.id = 'group-ports-form';
@@ -76,6 +81,13 @@
     port.max = '65535';
     port.required = true;
     const protocol = options(data.protocols.map(id => [id, id === 'all' ? uiLabel('group.any') : id]), group.protocol || 'all');
+    const choices = targets();
+    if (group.target_id && !choices.has(group.target_id)) {
+      choices.set(group.target_id, uiLabel('group.targetGone'));
+    }
+    const target = options([['', uiLabel('group.any')], ...choices], group.target_id || '');
+    target.name = 'target_id';
+    target.title = uiLabel('group.targetHelp');
     const country = input('country', group.country || '');
     country.placeholder = 'US';
     country.maxLength = 2;
@@ -103,6 +115,7 @@
       field(uiLabel('group.groupName'), name), field(uiLabel('group.localPort'), port),
       field(uiLabel('group.pool'), pool), field(uiLabel('group.addresses'), selection),
       field(uiLabel('group.tag'), tag), field(uiLabel('group.protocol'), protocol),
+      ...(choices.size ? [field(uiLabel('group.target'), target)] : []),
       field(uiLabel('group.endpointCountry'), country), field(uiLabel('group.maxLatencyMs'), latency),
       field(uiLabel('group.trafficLimitBytes'), limit), field(uiLabel('group.limitPeriod'), period)),
       node('p', 'hint', uiLabel('group.allFiltersApplyTogetherSavingLeavesThe')),
@@ -117,6 +130,7 @@
       const payload = {action:'save', name:name.value.trim(), port:Number(port.value), pool_id:pool.value,
         protocol:protocol.value, country:country.value, max_latency:Number(latency.value), tag:tag.value.trim(),
         limit_bytes:limit.value === '' ? null : Number(limit.value), period:period.value};
+      if (choices.size) payload.target_id = target.value;
       if (group.id) payload.id = group.id;
       if (selection.value !== 'keep') payload.members = selection.value === 'selected' ? selected : null;
       request(payload);
@@ -227,6 +241,7 @@
     const warning = empty.length ? uiLabel('live.emptyGroups') + ' · ' + empty.join(', ') : '';
     if (emptyGroups.textContent !== warning) emptyGroups.textContent = warning;
     const line = (tag, cells) => node('tr', '', ...cells.map(value => node(tag, '', value)));
+    const checks = targets();
     const rows = data.groups.map(group => {
       function actionButton(action, text, run, primary = false) {
         const control = button(text, run, primary);
@@ -250,7 +265,8 @@
       }
       actions.append(actionButton('policy', uiLabel('group.policy') +
         (Number.isInteger(group.rule_count) ? ' (' + group.rule_count + ')' : ''), () => editPolicy(group)));
-      const filters = [group.pool_id, group.tag && '#' + group.tag, group.country,
+      const filters = [group.target_id && (checks.get(group.target_id) || uiLabel('group.targetGone')),
+        group.pool_id, group.tag && '#' + group.tag, group.country,
         group.protocol !== 'all' && group.protocol, group.max_latency && '≤ ' + group.max_latency + (' ' + uiLabel('group.ms')),
         group.member_count && uiLabel('group.selected') + ' ' + group.member_count].filter(Boolean);
       const state = group.running ? uiLabel('group.on') : uiLabel('group.off');
@@ -297,7 +313,8 @@
       if (['save','delete','policy-set','policy-clear'].includes(payload?.action)) closeEditor(false);
       draw();
     } catch (error) {
-      if (id === revision) notice.textContent = errorText(error.code);
+      if (id === revision) notice.textContent = (payload?.action === 'save' && error.code === 'invalid_target')
+        ? uiLabel('group.targetInvalid') : errorText(error.code);
     } finally {
       if (payload) {
         busy = false;

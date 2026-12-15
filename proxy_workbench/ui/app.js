@@ -2429,6 +2429,28 @@ const messages = {
     'workspace.pause.skipped': 'Skipped due to repeated proxy failures on the last run',
     'workspace.pause.earliest': 'Earliest retry',
     'workspace.pause.note': 'Three confirmed proxy failures in a week trigger a 15-minute pause. Each further failure doubles it, up to 6 hours. A confirmed success clears it. Website and network errors do not count.',
+    'workspace.group.target': 'Successful check for',
+    'workspace.group.targetGone': 'Saved check unavailable',
+    'workspace.group.targetInvalid': 'The check profile changed. Refresh and choose the check again.',
+    'workspace.group.targetHelp': 'Uses a confirmed response from the current publication. If the check changes, this group stays empty until you select a valid check.',
+    'workspace.purchase.networkExpected': 'Expected proxy address network',
+    'workspace.purchase.notRequested': 'Skip this comparison',
+    'workspace.purchase.checkPublic': 'Compare with the local public list',
+    'workspace.purchase.addressHint': 'Compares the saved proxy address, including protocol and port. The exit IP may differ. No requests are sent.',
+    'workspace.purchase.publicTitle': 'In the public list',
+    'workspace.purchase.notListed': 'No match in this list',
+    'workspace.purchase.match': 'Matches the order',
+    'workspace.purchase.mismatchType': 'Different network type',
+    'workspace.purchase.noPublic': 'Public list unavailable. The comparison is inconclusive.',
+    'workspace.purchase.noNetwork': 'Local network data unavailable. The address type is unknown.',
+    'workspace.purchase.itemNumber': 'Item number',
+    'workspace.jobs.skippedPause': 'Skipped due to confirmed proxy failures',
+    'workspace.jobs.emptyQueue': 'No eligible entries remained. The previous publication was kept.',
+    'workspace.vpn.localRoutes': 'Check device routes',
+    'workspace.vpn.localRoutesConfirm': 'Read the routing table on this computer once? The check makes no changes. Only counts and findings appear in the panel.',
+    'workspace.vpn.localRoutesScope': 'This check excludes the tunnel plan and system proxy. VPN protection remains unverified.',
+    'workspace.vpn.localRoutesFailed': 'Could not read or interpret the local routes. Try again or review a saved route export.',
+    'workspace.vpn.localRoutesReview': 'Some routes need review',
     'workspace.traffic.refresh': "Refresh",
     'workspace.traffic.gatewayTraffic': "Gateway traffic",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Could not load gateway statistics.",
@@ -5365,6 +5387,28 @@ const messages = {
     'workspace.pause.skipped': 'Пропущено при последнем запуске из-за повторных отказов прокси',
     'workspace.pause.earliest': 'Ближайшее время повтора',
     'workspace.pause.note': 'После трёх подтверждённых отказов прокси за неделю включается пауза на 15 минут. Каждый следующий отказ удваивает её до 6 часов. Успешная проверка снимает паузу. Ошибки сайта и сети не учитываются.',
+    'workspace.group.target': 'Успешная проверка для',
+    'workspace.group.targetGone': 'Сохранённая проверка недоступна',
+    'workspace.group.targetInvalid': 'Профиль проверки изменился. Обновите список и выберите проверку заново.',
+    'workspace.group.targetHelp': 'Учитывается подтверждённый ответ из текущей публикации. При смене проверки группа останется пустой до выбора действующей проверки.',
+    'workspace.purchase.networkExpected': 'Ожидаемая сеть адреса прокси',
+    'workspace.purchase.notRequested': 'Не сравнивать',
+    'workspace.purchase.checkPublic': 'Сравнить с локальным публичным списком',
+    'workspace.purchase.addressHint': 'Сравнивается сохранённый адрес прокси с учётом протокола и порта. IP выхода может отличаться. Сетевых запросов нет.',
+    'workspace.purchase.publicTitle': 'Есть в публичном списке',
+    'workspace.purchase.notListed': 'Совпадений в этом списке нет',
+    'workspace.purchase.match': 'Соответствует заказу',
+    'workspace.purchase.mismatchType': 'Другой тип сети',
+    'workspace.purchase.noPublic': 'Публичный список недоступен. Результат сравнения неизвестен.',
+    'workspace.purchase.noNetwork': 'Не удалось получить локальные данные о сети. Тип адреса неизвестен.',
+    'workspace.purchase.itemNumber': 'Номер записи',
+    'workspace.jobs.skippedPause': 'Пропущено из-за подтверждённых отказов прокси',
+    'workspace.jobs.emptyQueue': 'Подходящих записей не осталось. Предыдущая публикация сохранена.',
+    'workspace.vpn.localRoutes': 'Проверить маршруты устройства',
+    'workspace.vpn.localRoutesConfirm': 'Один раз прочитать таблицу маршрутов этого компьютера? Проверка ничего не меняет. В панели появятся только счётчики и выводы.',
+    'workspace.vpn.localRoutesScope': 'Проверка не учитывает план туннеля и системный прокси. Защита VPN не подтверждена.',
+    'workspace.vpn.localRoutesFailed': 'Не удалось прочитать или разобрать маршруты устройства. Повторите проверку или выберите сохранённый снимок маршрутов.',
+    'workspace.vpn.localRoutesReview': 'Некоторые маршруты требуют проверки',
     'workspace.traffic.refresh': "Обновить",
     'workspace.traffic.gatewayTraffic': "Трафик шлюза",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Не удалось получить статистику шлюза.",
@@ -18171,6 +18215,13 @@ function applyProgressWidths(root) {
   });
 }
 
+function jobDeferral(progress) {
+  if (Number.isSafeInteger(progress.quarantine_skipped) && progress.quarantine_skipped > 0) {
+    return t('workspace.jobs.skippedPause') + ' ' + fmt(progress.quarantine_skipped);
+  }
+  return progress.stop_reason === 'E_STATE_NO_OBSERVATION' ? t('workspace.jobs.emptyQueue') : '';
+}
+
 function jobProgressBar(progress) {
   if (!progress || !progress.total) return '';
   const done = progress.finished || 0;
@@ -18218,6 +18269,7 @@ function renderJobs(view) {
           <div class="text-muted">${esc(fmt(progress.finished || 0))} / ${esc(fmt(progress.total || 0))}</div>
           ${jobProgressBar(progress)}
           <div>${byState}</div>
+          ${jobDeferral(progress) ? `<div class="catalog-id">${esc(jobDeferral(progress))}</div>` : ''}
         </div>
         <div class="catalog-cell catalog-cell-choice">
           <div class="catalog-actions">
@@ -18263,6 +18315,15 @@ function renderJobDetail(view) {
         [t('jobs.slept'), duration(progress.slept_s || 0)],
         [t('jobs.lastSeq'), fmt(progress.last_seq || 0)]
       ];
+      if (progress.quarantine_skipped > 0) {
+        parts.push([t('workspace.jobs.skippedPause'), fmt(progress.quarantine_skipped)]);
+        const retry = progress.quarantine_until;
+        if (Number.isFinite(retry) && retry > Date.now() / 1000 && retry < 8640000000000) {
+          parts.push([t('workspace.pause.earliest'), new Date(retry * 1000).toLocaleString(lang)]);
+        }
+      } else if (progress.stop_reason === 'E_STATE_NO_OBSERVATION') {
+        parts.push([t('jobs.state'), t('workspace.jobs.emptyQueue')]);
+      }
       // A `label` around a read-only value announces nothing useful, so this
       // is a description list instead: the term is the counter's name and the
       // value is what it currently reads.

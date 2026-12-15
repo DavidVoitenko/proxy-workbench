@@ -574,6 +574,15 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     limit.min = '1';
     limit.max = '1000000000000';
     field(text('country'), country);
+    const network = node('select'), overlap = node('input');
+    network.name = 'network_type';
+    network.append(new Option(text('notRequested'), ''));
+    const kinds = ['mobile', 'hosting', 'residential', 'isp'];
+    for (const kind of kinds) network.append(new Option(label(kind), kind));
+    field(text('networkExpected'), network);
+    overlap.name = 'public_overlap';
+    overlap.type = 'checkbox';
+    field(text('checkPublic'), overlap);
     field(uiLabel('personal.trafficLimitMb'), limit);
     const days = node('input');
     days.type = 'number';
@@ -583,7 +592,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     days.required = true;
     field(text('renewalDays'), days);
     const build = button(label('build'), () => form.requestSubmit());
-    form.append(rows, hint(text('renewalHint')), build);
+    form.append(rows, hint(text('addressHint')), hint(text('renewalHint')), build);
     area.append(hint(text('hint')), form);
     let revision = 0;
     form.addEventListener('input', () => {
@@ -599,6 +608,8 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
         if (input.value || input.required) request[key] = input.value + 'Z';
       }
       if (country.value) request.country = country.value;
+      if (network.value) request.network_type = network.value;
+      if (overlap.checked) request.public_overlap = true;
       if (limit.value) request.traffic_limit_mb = limit.valueAsNumber;
       const current = ++revision;
       const active = () => panel === area && revision === current;
@@ -609,7 +620,11 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
         const report = await api('/api/personal/purchase-history', request);
         if (!active()) return;
         if (report.schema !== 'purchase-history/1' || !report.renewal ||
-            report.conditions?.renewal_days !== request.renewal_days) throw new Error();
+            report.conditions?.renewal_days !== request.renewal_days ||
+            report.conditions.network_type !== request.network_type ||
+            report.conditions.public_overlap !== request.public_overlap ||
+            Boolean(report.network) !== Boolean(request.network_type) ||
+            Boolean(report.public_overlap) !== Boolean(request.public_overlap)) throw new Error();
         const summary = report.summary;
         if (!summary.items) {
           status.textContent = text('empty');
@@ -640,6 +655,44 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
         row(text('traffic'), count(report.traffic.total_bytes));
         if (report.refund) row(text('deadline'), report.refund.deadline);
         result.append(node('table', '', body));
+        if (report.network || report.public_overlap) {
+          const claims = report.network, listing = report.public_overlap;
+          if (!Array.isArray(report.items) || report.items.length !== summary.items) throw new Error();
+          const fields = [text('itemNumber')];
+          const details = node('tbody');
+          if (claims) {
+            fields.push(label('networkType'), text('networkExpected'));
+            row(text('match'), count(claims.matched));
+            row(text('mismatchType'), count(claims.mismatched));
+            row(label('networkType') + ' · ' + label('unspecified'), count(claims.unknown));
+            if (claims.state !== 'ready') result.append(hint(text('noNetwork')));
+          }
+          if (listing) {
+            fields.push(text('publicTitle'));
+            row(text('publicTitle'), count(listing.matched));
+            row(text('notListed'), count(listing.not_listed));
+            row(text('publicTitle') + ' · ' + label('unspecified'), count(listing.unknown));
+            if (listing.state !== 'ready') result.append(hint(text('noPublic')));
+          }
+          for (const entry of report.items) {
+            const cells = [count(entry.item)];
+            if (claims) {
+              cells.push(kinds.includes(entry.network_type) ? label(entry.network_type) : label('unspecified'));
+              cells.push(entry.network_match === 'matched' ? text('match') :
+                entry.network_match === 'mismatched' ? text('mismatchType') : label('unspecified'));
+            }
+            if (listing) cells.push(entry.public_overlap === 'matched' ? text('publicTitle') :
+              entry.public_overlap === 'not_listed' ? text('notListed') : label('unspecified'));
+            details.append(node('tr', '', ...cells.map(value => node('td', '', value))));
+          }
+          const table = node('table', '', node('thead', '', node('tr', '',
+            ...fields.map(value => node('th', '', value)))), details);
+          const region = node('div', 'table-wrap', table);
+          region.tabIndex = 0;
+          region.setAttribute('role','region');
+          region.setAttribute('aria-label', text('acceptance'));
+          result.append(region);
+        }
         if (!report.coverage.complete || report.traffic.lower_bound) result.append(hint(text('partial')));
         if (report.traffic.exceeded) result.append(hint(text('limit')));
         if (report.refund?.passed) result.append(hint(text('expired')));
