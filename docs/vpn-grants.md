@@ -44,6 +44,7 @@ store.renew(grant_id, available=pool.candidates(), ttl=7 * vpn_grants.DAY)
 store.revoke(grant_id)          # idempotent
 store.revoke_all()
 store.journal(50)               # newest first
+store.activity()                # per-grant summary, read-only (see below)
 ```
 
 The value of `token` is `pwg_` followed by 43 URL-safe characters, which
@@ -75,10 +76,45 @@ in `repr`. `IssuedGrant` and `GrantStore` cannot be pickled.
   URL, address, access ID or name. Consecutive repeats are combined into one
   entry, and the journal keeps at most 256 entries.
 
+## Device activity
+
+`store.activity(quiet_after=3 * vpn_grants.DAY)` summarises each stored grant
+for the owner, for example to show that a relative's device has not fetched
+its profile for three days. The call only reads the store and writes nothing,
+not even the journal. The result is JSON-safe and holds no token, verifier,
+access ID, revision, storage, address or profile content.
+
+For each grant the report gives:
+
+- `state` (`active`, `expired`, `revoked`, `stale`), `expired`,
+  `created_at`, `expires_at`, `ended_at` and `renewals`.
+- `uses` and `last_success_at`: the total of successful requests and the time
+  of the last one. They are kept with the grant and are exact regardless of
+  the journal size.
+- `idle_for`: seconds since the last success, or since issue if the device
+  never succeeded. `quiet` is true for an active grant idle for at least
+  `quiet_after` seconds (60 seconds to 90 days, otherwise `invalid_threshold`).
+- `denials`: refusal counts by reason (`revoked`, `expired`, `stale`,
+  `unavailable`, and `access_changed` for the request or renewal that found
+  a changed access and made the grant stale), plus `denied`,
+  `last_denied_at` and `last_denial`.
+- `history_complete`: true when the journal still holds the grant's `issued`
+  entry. Otherwise older refusals have been dropped from the bounded journal,
+  and `denials` covers only the retained window.
+
+Requests with an unknown or malformed token cannot be tied to a grant. They
+are counted in `unknown_denials` and `last_unknown_denial_at`. The `window`
+object describes the journal: `since` (time of the oldest entry), `entries`,
+`limit` and `truncated`, which is true once older entries have been dropped.
+`clock_rollback` has the same meaning as in `status()`. All times are whole
+seconds of the store's effective clock. Grants removed after the 30-day
+retention no longer appear in the report.
+
 ## Maintenance commands
 
 ```
 python -m proxy_workbench.vpn_grants --data DATA status
+python -m proxy_workbench.vpn_grants --data DATA activity
 python -m proxy_workbench.vpn_grants --data DATA journal
 python -m proxy_workbench.vpn_grants --data DATA revoke grt_…
 python -m proxy_workbench.vpn_grants --data DATA revoke-all
