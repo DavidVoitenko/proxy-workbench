@@ -91,4 +91,12 @@ Preparation verifies the three boot files, unpacked kernel and both representati
 
 The guest first checks for loopback only. It starts the core on a single documentation address route and checks that a controller call without its bearer token returns 401. A local fixture accepts a single authenticated CONNECT and replies itself. The test requires a specific response and an increase in the TUN transmit counter for each of three requests. It uses provider A, replaces it with B via the provider API, then reloads the same configuration via `PUT /configs` and expects B again. Finally it stops the process and checks that only loopback remains.
 
+### Rejection checks inside the guest
+
+After the reload and before delivery C, the guest sends three probes to `192.0.2.1` through the same IPv4 TUN route. The checks cover a DNS A question for `pwb.invalid` over UDP/53, a 1,200-byte datagram with a reserved QUIC version on UDP/443, and the length-prefixed DNS question over TCP/53. Each check requires a fresh increase in the TUN transmit counter, no application reply, and a new `REJECT` decision for that protocol, address and port in the core's private in-memory log. A timeout alone cannot pass. The console records only fixed results.
+
+The guest checks that provider B's single-use HTTP listener is listening on guest loopback before and after each probe. That same listener must still accept the authenticated positive control C on the first connection. `provider_attempts 0` means that none of the three negative probes consumed that listener. It excludes the three successful control deliveries. This is a check of the selected HTTP fixture, with no external packet capture or remote DNS service.
+
+`udp_443_reject 1` covers the tested UDP port and payload. The experiment performs no QUIC handshake. It also reports `ipv6 untested` because the isolated guest has no routed IPv6 test destination. A missing route cannot establish that an IPv6 policy worked.
+
 The verifier rejects incomplete, stale and mixed captures. Exit 0 means matching PID and interface index at the three observation points. Exit 1 means the experiment ran and identifiers changed. Exit 2 means invalid evidence. Matching samples cannot exclude an interruption between observations. The experiment covers Linux ARM64 only, with no external network, physical adapters, DNS service, host routes or firewall changes. It does not validate whole-device VPN operation.

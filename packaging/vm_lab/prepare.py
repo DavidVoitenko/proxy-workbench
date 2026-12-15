@@ -37,6 +37,16 @@ def local(path, digest):
     return verified(path.read_bytes(), digest)
 
 
+def probe_payloads():
+    """Fixed guest-only probes. No DNS resolution, keys or QUIC handshake."""
+    # One A question for pwb.invalid. TCP DNS includes a two-byte size.
+    query = struct.pack('!6H', 0x5057, 0x0100, 1, 0, 0, 0) + b'\x03pwb\x07invalid\0\0\x01\0\x01'
+    # Long header with a reserved QUIC version and two synthetic connection IDs.
+    header = b'\xc0\x0a\x0a\x0a\x0a\x08pwb-test\x08vm-probe'
+    return {'udp_dns': query, 'tcp_dns': struct.pack('!H', len(query)) + query,
+            'udp_443': header.ljust(1200, b'\0')}
+
+
 def prepare(boot, archive, parent):
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
@@ -49,6 +59,7 @@ def prepare(boot, archive, parent):
     nonce, token = secrets.token_hex(16), secrets.token_hex(16)
     password = secrets.token_hex(16)
     payload = render_lab(token, password)
+    payload.update(probe_payloads())
     payload['basic'] = base64.b64encode(('fixture:' + password).encode())
     payload.update(nonce=nonce.encode(), token=token.encode(), core=core, modloop=modules)
     files = {'run/pwb/' + name: raw for name, raw in payload.items()}
