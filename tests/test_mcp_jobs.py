@@ -191,6 +191,7 @@ class MonitorJobsTest(LoopbackCase):
         finally:
             conn.close()
         manager = api.key_manager(home)
+        self.addCleanup(manager.conn.close)
         reader = manager.bootstrap_admin(local_trusted=True, name='mcp-jobs', permissions=('jobs.read',),
                                          scope={'collections': ['mine']})
         control = self.start(api.make_api_server(home, port=0))
@@ -256,6 +257,7 @@ class StdioDialogTest(LoopbackCase):
             [sys.executable, '-m', 'proxy_workbench.mcp_status', '--api-port', str(server.server_port),
              '--gateway-port', '1'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, env=env, text=True)
+        self.addCleanup(process.stdout.close)
         self.addCleanup(process.wait, 10)
         self.addCleanup(process.stdin.close)
 
