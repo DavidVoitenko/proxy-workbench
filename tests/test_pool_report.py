@@ -100,6 +100,14 @@ class PoolReportTests(unittest.TestCase):
         self.assertIn('6 of 8 published addresses are within their check lifetime.', page)
         self.assertEqual(os.stat(self.out).st_mode & 0o777, 0o600)
 
+    def test_packaged_command_dispatches_to_the_same_reader(self):
+        from proxy_workbench import __main__ as cli
+        self.publish(pool())
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(cli.main(['pool-report', '--data', str(self.home),
+                                       '--output', str(self.out)]), 0)
+        self.assertClean(self.out.read_text(encoding='utf-8'))
+
     def test_metrics_follow_the_publication(self):
         self.publish(pool())
         summary = report.write(str(self.home), str(self.out))

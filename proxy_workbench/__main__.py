@@ -227,6 +227,9 @@ def main(argv=None):
     if argv[:1] == ['provider-audit']:
         from . import provider_audit
         return provider_audit.main(argv[1:])
+    if argv[:1] == ['pool-report']:
+        from . import pool_report
+        return pool_report.main(argv[1:])
     if argv[:1] == ['research-report']:
         from . import research_report
         return research_report.main(argv[1:])

@@ -9,7 +9,7 @@ For saved check history by month, use the [research report](research-report.md).
 Point `--data` at the Workbench data directory, one level above `exports/`. Name a new `.html` file outside that directory.
 
 ```sh
-python -m proxy_workbench.pool_report --data ./data --output ./pool-snapshot.html
+python -m proxy_workbench pool-report --data ./data --output ./pool-snapshot.html
 ```
 
 On success the command prints the number of available rows and exits with 0. On any error it prints a fixed message without paths and exits with 2. Then no file is created.

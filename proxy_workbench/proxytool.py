@@ -8314,6 +8314,7 @@ Additional commands (use COMMAND --help)
   export-events, vpn-grants activity             inspect delivery and subscription history
   completion, group-plan, profile-gallery        terminal tools and saved settings
   audit-compare                                 compare two offline audit periods
+  pool-report                                  standalone HTML of the active pool
   provider-audit, exit-audit, research-report    private reports and aggregate studies
   pool-alerts, home-metrics                      monitor saved publications
   corporate-ca, corporate-check                 one explicitly scoped HTTPS check
@@ -8344,6 +8345,7 @@ EPILOG_RU = """примеры:
   export-events, vpn-grants activity             история доставки и выдачи подписок
   completion, group-plan, profile-gallery        автодополнение, группы и профили
   audit-compare                                 сравнение двух периодов
+  pool-report                                  сводка текущего пула в одном HTML-файле
   provider-audit, exit-audit, research-report    стоимость и статистика проверок
   pool-alerts, home-metrics                      мониторинг сохранённых публикаций
   corporate-ca, corporate-check                 доверие для выбранной проверки HTTPS

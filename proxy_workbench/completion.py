@@ -68,6 +68,7 @@ _TOOLS = {
     'corporate-check': '--data= --pem= --confirm-sha256= --origin= --target= --proxy=',
     'corporate-ca': '--pem= --confirm-sha256=',
     'provider-audit': '--report= --terms= --output= --html= --invoice-csv=',
+    'pool-report': '--data= --output=',
     'research-report': '--db= --before= --output= --sqlite',
     'source-assessment': '--data= --input= --source-format= --collection= --profile= --profile-revision= --output= --baseline=',
     'pool-alerts': '--data= --min= --once --interval= --send --notify --dry-run',
