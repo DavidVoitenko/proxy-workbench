@@ -1170,8 +1170,9 @@ class Rate:
             return await budget.reserve(max_bytes) if budget is not None else None
         async with self.lock:
             self.check()
-            delay = self.next - time.monotonic()
-            if delay > 0:
+            # A coarse event-loop clock can wake us early on Windows.
+            # Recheck the real admission time before charging a request.
+            while (delay := self.next - time.perf_counter()) > 0:
                 if budget is not None:
                     budget.check_available()
                 if self.control is None:
@@ -1182,7 +1183,7 @@ class Rate:
                             await self._interrupted.wait()
                     self.check()
             reservation = await budget.reserve(max_bytes) if budget is not None else None
-            self.next = time.monotonic() + self.interval
+            self.next = time.perf_counter() + self.interval
             return reservation
 
 

@@ -305,11 +305,11 @@ class ScanIntegrationRegressions(unittest.IsolatedAsyncioTestCase):
         starts = []
 
         def client(*args, **kwargs):
-            starts.append(('http' if not starts else 'judge', time.monotonic()))
+            starts.append(('http' if not starts else 'judge', time.perf_counter()))
             return http.client(*args, **kwargs)
 
         async def download(transport, target, *, options, reuse=False):
-            starts.append(('speed', time.monotonic()))
+            starts.append(('speed', time.perf_counter()))
             trace = probes.TransferTrace(url=target.url)
             trace.begin(1.0)
             trace.status = 200
@@ -319,7 +319,7 @@ class ScanIntegrationRegressions(unittest.IsolatedAsyncioTestCase):
         manifest = b'#EXTM3U\nsegment.ts\n'
 
         async def send(transport, request, *, options):
-            starts.append((request.stage, time.monotonic()))
+            starts.append((request.stage, time.perf_counter()))
             body = manifest if request.stage == 'cap_manifest' else b'part'
             return probes.ProbeResponse(status=200, body=body, url=request.url)
 

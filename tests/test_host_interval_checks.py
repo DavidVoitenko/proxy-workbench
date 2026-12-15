@@ -34,9 +34,9 @@ class HostIntervalChecks(unittest.TestCase):
 
     def client(self, proxy, config):
         async def handler(request):
-            self.starts[proxy] = time.monotonic()
+            self.starts[proxy] = time.perf_counter()
             status = await self.reply(proxy)
-            self.ends[proxy] = time.monotonic()
+            self.ends[proxy] = time.perf_counter()
             return httpx.Response(status, content=b'ok')
         return httpx.AsyncClient(transport=httpx.MockTransport(handler), trust_env=False)
 
@@ -107,4 +107,4 @@ class HostIntervalChecks(unittest.TestCase):
         self.assertEqual((report['stop_reason'], report['found'], report['pending']), ('want_reached', 1, 1))
         # The stop reason alone cannot distinguish immediate wakeup from a
         # waiter that only exits when the 1.5 s job deadline expires.
-        self.assertLess(time.monotonic() - self.ends[OTHER], .75)
+        self.assertLess(time.perf_counter() - self.ends[OTHER], .75)

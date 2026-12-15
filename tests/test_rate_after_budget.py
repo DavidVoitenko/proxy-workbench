@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import socket
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -28,7 +29,7 @@ class RateAfterBudgetTests(unittest.TestCase):
 
     def client(self, proxy, config):
         async def handler(request):
-            self.starts.append(asyncio.get_running_loop().time())
+            self.starts.append(time.perf_counter())
             number = len(self.starts)
             if number == 1:
                 # The first response holds the entire 32-byte allowance for
@@ -80,3 +81,24 @@ class RateAfterBudgetTests(unittest.TestCase):
     def test_deadline_during_pacing_charges_only_the_completed_first_request(self):
         result = self.check_cli('--deadline', '.25', rate=1, delay=0, expected=1)
         self.assertEqual((result['stop_reason'], result['requests'], result['checked']), ('deadline_exceeded', 1, 1))
+
+
+class EarlyWakeupTests(unittest.IsolatedAsyncioTestCase):
+    async def test_short_timer_does_not_authorize_an_early_request(self):
+        clock = [0.0]
+        waits = []
+
+        async def wake_early(delay):
+            waits.append(delay)
+            clock[0] += .016 if len(waits) == 1 else delay
+
+        limiter = p.Rate(50)
+        with patch.object(p.time, 'perf_counter', side_effect=lambda: clock[0]), \
+                patch.object(p.asyncio, 'sleep', side_effect=wake_early):
+            await limiter.wait()
+            await limiter.wait()
+        self.assertEqual(len(waits), 2)
+        self.assertAlmostEqual(waits[0], .020)
+        self.assertAlmostEqual(waits[1], .004)
+        self.assertAlmostEqual(clock[0], .020)
+        self.assertAlmostEqual(limiter.next, .040)

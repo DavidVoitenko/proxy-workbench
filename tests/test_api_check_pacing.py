@@ -5,6 +5,7 @@ from pathlib import Path
 import socket
 import tempfile
 from types import SimpleNamespace
+import time
 import unittest
 from unittest.mock import patch
 
@@ -39,7 +40,7 @@ class ApiCheckPacingTests(unittest.TestCase):
 
     def client(self, proxy, config):
         async def handler(request):
-            self.starts.append(asyncio.get_running_loop().time())
+            self.starts.append(time.perf_counter())
             self.calls.append((proxy, str(request.url)))
             self.active += 1
             self.peak = max(self.peak, self.active)

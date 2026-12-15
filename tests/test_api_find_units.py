@@ -41,10 +41,10 @@ class ApiFindUnits(unittest.TestCase):
 
     def client(self, proxy, config):
         async def answer(request):
-            self.starts.append((proxy, time.monotonic()))
+            self.starts.append((proxy, time.perf_counter()))
             # The reply itself takes longer than the required post-check pause.
             await asyncio.sleep(.03)
-            self.ends.append(time.monotonic())
+            self.ends.append(time.perf_counter())
             return httpx.Response(200, content=b'healthy')
         return httpx.AsyncClient(transport=httpx.MockTransport(answer), trust_env=False)
 

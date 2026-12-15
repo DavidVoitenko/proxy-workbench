@@ -123,7 +123,10 @@ class CheckerBackoffTests(unittest.TestCase):
     def test_stale_responses_cannot_accumulate_an_outage(self):
         self.status, self.delay = 503, None
         self.addrs = self.addrs[:4]
-        with patch.object(p, 'TARGET_OUTAGE_WINDOW_S', 0):
+        # Each reply falls outside the real window. A zero-length window
+        # and a coarse OS clock can put several replies on the same tick.
+        with patch.object(p, 'time', wraps=time) as clock:
+            clock.monotonic.side_effect = lambda: self.now + len(self.calls) * (p.TARGET_OUTAGE_WINDOW_S + 1)
             _, report = self.direct('--workers', '1', '--rate', '0')
         self.assertEqual((report['requests'], report['failed'], report['pending']), (4, 4, 0))
 
