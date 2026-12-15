@@ -2,6 +2,7 @@
 import asyncio
 from contextlib import nullcontext
 import errno
+import json
 import threading
 
 
@@ -24,6 +25,23 @@ def recover_current(app, expected, callback):
 def port_busy(error):
     return (getattr(error, 'errno', None) in (errno.EADDRINUSE, 10048)
             or getattr(error, 'winerror', None) == 10048)
+
+
+def local_profile(port, kind) -> str:
+    """Describe only the live IPv4 loopback endpoint selected by the caller."""
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError('invalid_port')
+    if type(kind) is not str or kind not in ('pac', 'clash'):
+        raise ValueError('invalid_kind')
+    host = '127.0.0.1'
+    if kind == 'pac':
+        return ('function FindProxyForURL(url, host) {\n'
+                f'  return "PROXY {host}:{port}";\n'
+                '}\n')
+    # JSON is a YAML subset. No inbound listener, controller or health URL.
+    proxy = dict(name='Workbench', type='http', server=host, port=port)
+    return json.dumps({'mode': 'rule', 'allow-lan': False, 'proxies': [proxy],
+                       'rules': ['NETWORK,UDP,REJECT', 'MATCH,' + proxy['name']]}, indent=2) + '\n'
 
 
 class Heartbeat:

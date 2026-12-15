@@ -13,7 +13,29 @@ If the worker exits while Workbench is waiting for it to acknowledge a stop, Wor
 
 Restarting interrupts current connections. Recovery revokes LAN sharing even if you enabled it while the network signal was waiting. If the local port is busy, sharing stays off after a retry. Review the current network and confirm LAN access again if you want to share it. The personal gateway and system proxy settings are separate.
 
-These controls change the local rotating gateway only. Existing PAC and Clash exports describe upstream proxies. The browser interface and the API have their own ports.
+## Local PAC and Clash profiles
+
+After the gateway starts, check the address in **Rotating Gateway** and
+open its **Clash** tab. The two local gateway downloads use the active
+`127.0.0.1` port, including a port chosen during recovery. They work even
+when no pool export exists. An empty pool still cannot carry traffic.
+
+- `gateway.pac` selects the local HTTP proxy for each request. It has no
+  direct fallback. A browser may prompt for the gateway credentials.
+- `gateway.yaml` describes one HTTP proxy named `Workbench`. The file uses
+  JSON syntax, which is valid YAML. It disables LAN access and rejects UDP.
+  It adds no listening port or automatic test URL.
+
+Neither file includes a username or password. If the gateway requires
+authentication, use `workbench` and the current **gateway** password in
+the client. For Clash, supply `username` and `password` on the Workbench
+proxy entry in your private copy. Keep the resulting file private.
+
+Download the profile again if the port changes. A previously downloaded
+file keeps the old port. Requests for an old port or a stopped or shared
+gateway are refused. The separate `proxy.pac` and `clash.yaml` pool
+exports keep describing upstream proxies. The browser interface and the
+API have their own ports.
 
 ## When the browser interface cannot open
 
