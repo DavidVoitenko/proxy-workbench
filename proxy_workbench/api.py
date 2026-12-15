@@ -1892,7 +1892,7 @@ class WorkbenchService(apiv1.Service):
 
     def _op_jobs_results(self, call):
         """Read a bounded SSE window. Do not retain a SQLite snapshot while waiting."""
-        from . import proxytool
+        from . import db, proxytool
         job_id = str(call.params['id'])
         for permission in ('jobs.read', 'read.results'):
             apiv1.require_permission(call.principal, permission, self.clock())
@@ -1900,6 +1900,10 @@ class WorkbenchService(apiv1.Service):
             job = self._read_job(store, call, job_id)
             if job.kind not in ('check', 'recheck', 'quick_test', 'run'):
                 raise apiv1.field_error('id', 'expected a check job')
+            # After a server restart no in-memory history can reject a bad
+            # sequence. Validate it before sending the SSE headers.
+            if 'cursor_seq' in call.query and not 0 < call.query['cursor_seq'] < 2**63:
+                raise apiv1.field_error('cursor', 'expected a positive result sequence')
 
         def read():
             after = int(call.query.get('cursor_seq', 0))
@@ -1912,38 +1916,42 @@ class WorkbenchService(apiv1.Service):
                     job = self._read_job(store, call, job_id)
                     rows = store.result_events(job, after_seq=after, limit=size)
                     end = store.last_seq(job_id)
-                    hints = {}
-                    if call.query.get('history'):
-                        for seq, _, endpoint, _, _, _, raw in rows:
-                            try:
-                                verdict = json.loads(raw)
-                            except (ValueError, TypeError, RecursionError):
-                                continue
-                            if isinstance(verdict, dict) and verdict.get('collection_id') == job.collection_id:
-                                hints[seq] = store.recheck_hint(job, endpoint, verdict)
-                for seq, at, item, state, address, measured_in, raw in rows:
-                    after = seq
-                    if not address or proxytool.normalize_custom(address) != address:
-                        continue
-                    try:
-                        row = json.loads(raw)
-                    except (ValueError, TypeError, RecursionError):
-                        continue
-                    if not isinstance(row, dict) or row.get('collection_id') != job.collection_id:
-                        continue
-                    data = dict(proxy=address, state=state, reused=measured_in != job_id)
-                    if hints.get(seq):
-                        data['history'] = hints[seq]
-                    if measured_in == job_id and type(row.get('check_passed')) is bool:
-                        data['passed'] = row['check_passed']
-                    if type(row.get('confirmed')) is bool:
-                        data['confirmed'] = row['confirmed']
-                    for field in ('checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'):
-                        value = row.get(field)
-                        if type(value) in (float, int) and 0 <= value < float('inf'):
-                            data[field] = value
-                    remaining -= 1
-                    yield dict(seq=seq, at=at, type='check.result', job_id=job_id, item_id=item, data=data)
+                    batch = []
+                    for seq, at, item, state, address, measured_in, raw in rows:
+                        after = seq
+                        if not address or proxytool.normalize_custom(address) != address:
+                            continue
+                        try:
+                            row = json.loads(raw)
+                        except (ValueError, TypeError, RecursionError):
+                            continue
+                        # A reused measurement may belong to a prior job. Its
+                        # own recorded identity must still match the journal.
+                        endpoint = db.endpoint_id(address)
+                        if (not isinstance(row, dict) or row.get('collection_id') != job.collection_id
+                                or row.get('job_id', measured_in) != measured_in
+                                or row.get('proxy', address) != address
+                                or row.get('profile_id', job.profile_id) != job.profile_id
+                                or row.get('profile_revision', job.profile_revision) != job.profile_revision
+                                or row.get('endpoint_id', endpoint) != endpoint):
+                            continue
+                        data = dict(proxy=address, state=state, reused=measured_in != job_id)
+                        if call.query.get('history'):
+                            hint = store.recheck_hint(job, endpoint, row)
+                            if hint:
+                                data['history'] = hint
+                        if measured_in == job_id and type(row.get('check_passed')) is bool:
+                            data['passed'] = row['check_passed']
+                        if type(row.get('confirmed')) is bool:
+                            data['confirmed'] = row['confirmed']
+                        for field in ('checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'):
+                            value = row.get(field)
+                            if type(value) in (float, int) and 0 <= value < float('inf'):
+                                data[field] = value
+                        batch.append(dict(seq=seq, at=at, type='check.result', job_id=job_id, item_id=item, data=data))
+                # Release the read transaction before yielding to a slow client.
+                remaining -= len(batch)
+                yield from batch
                 if len(rows) == size:
                     continue
                 after = max(after, end)
