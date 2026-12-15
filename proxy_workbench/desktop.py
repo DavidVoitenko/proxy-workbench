@@ -540,6 +540,13 @@ def apply_migration(plan, *, execute=False):
 _VERSION_PART = re.compile(r'(\d+|[A-Za-z]+)')
 
 
+def _update_fields(items):
+    fields = dict(items)
+    if len(fields) != len(items):
+        raise UpdateError('Duplicate key in update metadata.')
+    return fields
+
+
 def compare_versions(left, right):
     """-1/0/1 for two dotted versions; a pre-release tag sorts before its release.
 
@@ -594,6 +601,21 @@ class UpdateManifest:
         if missing:
             raise UpdateError(tr(f'В манифесте обновления нет: {", ".join(missing)}.',
                                  f'The update manifest is missing: {", ".join(missing)}.'))
+        if not isinstance(payload['sha256'], str) or not re.fullmatch('[a-fA-F0-9]{64}', payload['sha256']):
+            raise UpdateError('Invalid sha256 in update manifest.')
+        for name in ('size', 'min_data_schema', 'max_data_schema'):
+            value = payload.get(name)
+            if value is not None and (type(value) is not int or value < int(name == 'size')):
+                raise UpdateError(f'Invalid {name} in update manifest.')
+        low, high = payload.get('min_data_schema'), payload.get('max_data_schema')
+        if low is not None and high is not None and low > high:
+            raise UpdateError('Invalid database schema range.')
+        for name in ('version', 'url', 'signature', 'key_id', 'channel'):
+            value = payload.get(name)
+            if value is not None and (not isinstance(value, str) or not value.strip()):
+                raise UpdateError(f'Invalid {name} in update manifest.')
+        if payload.get('released_at') is not None and type(payload['released_at']) not in (int, float):
+            raise UpdateError('Invalid release timestamp.')
         known = {name for name in ('version', 'url', 'sha256', 'size', 'channel', 'released_at',
                                    'min_data_schema', 'max_data_schema', 'signature', 'key_id', 'notes_url')}
         return cls(version=str(payload['version']), url=str(payload['url']),
@@ -611,7 +633,7 @@ class UpdateManifest:
     def from_file(cls, path):
         path = Path(path)
         try:
-            payload = json.loads(path.read_text(encoding='utf-8'))
+            payload = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=_update_fields)
         except OSError as exc:
             raise UpdateError(tr(f'Не удалось прочитать манифест обновления {path}: {exc}.',
                                  f'Cannot read the update manifest {path}: {exc}.')) from exc
@@ -677,11 +699,16 @@ def find_update(current_version, manifest, *, channel=None):
 def data_schema_version(data):
     """``PRAGMA user_version`` of the database in a data folder, or None."""
     path = Path(data) / 'proxies.sqlite3'
-    if not path.is_file():
-        return None
     try:
-        with closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True)) as conn:
-            return int(conn.execute('PRAGMA user_version').fetchone()[0])
+        if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+            return None
+        from . import db
+        uri = path.absolute().as_uri() + '?mode=ro'
+        if not any(Path(str(path) + suffix).exists() for suffix in ('-wal', '-shm', '-journal')):
+            uri += '&immutable=1'
+        with closing(sqlite3.connect(uri, uri=True)) as conn:
+            version, app_id = db.read_header(conn)
+            return version if app_id in (0, db.APPLICATION_ID) else None
     except (sqlite3.Error, ValueError, OSError):
         return None
 
@@ -721,6 +748,15 @@ def schema_compatible(data, manifest):
     version = data_schema_version(data)
     supported = supported_schema_version()
     if version is None:
+        try:
+            (Path(data) / 'proxies.sqlite3').lstat()
+        except FileNotFoundError:
+            pass
+        except OSError:
+            return SchemaCompatibility(False, None, supported, manifest, 'Cannot inspect the database.')
+        else:
+            return SchemaCompatibility(False, None, supported, manifest, tr(
+                'Невозможно подтвердить схему существующей базы.', 'Cannot verify the existing database schema.'))
         return SchemaCompatibility(True, None, supported, manifest, tr(
             'базы ещё нет - обновление не может её сломать', 'no database yet - an update cannot break it'))
     if version > supported:
@@ -788,18 +824,23 @@ def verify_artifact(path, manifest, *, platform=None, runner=None, finder=None):
     path = Path(path)
     manifest = read_manifest(manifest)
     platform = sys.platform if platform is None else platform
-    if not path.is_file():
+    if path.is_symlink() or not path.is_file() or not path.stat().st_size:
         return Verification(False, path, '', False, False, SignatureInfo(False, reason=tr(
             'файла нет', 'the file is missing')), tr('файла нет', 'the file is missing'))
     size = path.stat().st_size
     digest = sha256_file(path)
     digest_matches = digest.lower() == manifest.sha256.lower()
     size_matches = manifest.size is None or int(manifest.size) == size
-    signature = signature_of(path, platform=platform, runner=runner, finder=finder)
+    signature = (signature_of(path.absolute(), platform=platform, runner=runner, finder=finder)
+                 if digest_matches and size_matches else SignatureInfo(False))
     if not digest_matches:
         reason = tr('контрольная сумма не совпала', 'the checksum does not match')
     elif not size_matches:
         reason = tr('размер не совпал с манифестом', 'the size does not match the manifest')
+    elif manifest.signature or manifest.key_id:
+        reason = tr('Для подписи манифеста нужен доверенный ключ.',
+                    'Use update_preflight with a trusted key to verify the manifest signature.')
+        return Verification(False, path, digest, True, True, signature, reason)
     else:
         reason = tr('файл соответствует манифесту', 'the file matches the manifest')
     return Verification(digest_matches and size_matches, path, digest, digest_matches, size_matches,
@@ -819,10 +860,11 @@ class UpdatePlan:
     backup: Path
     receipt: Path
     executable: bool = True
+    previous_digest: str = ''
 
     @property
     def ready(self):
-        return self.verification.ok and self.compatibility.compatible
+        return self.executable and self.verification.ok and self.compatibility.compatible
 
     def as_dict(self):
         return dict(ready=self.ready, target=str(self.target), backup=str(self.backup),
@@ -858,103 +900,154 @@ def _backup_path(source, now=None):
     return source.parent / f'{source.name}-{BACKUP_PREFIX}{stamp}'
 
 
-def _update_target(executable):
-    """Where a new build is installed: replace the running program in place."""
-    return Path(executable).resolve()
+def _isolated_file(path, *, saved=False):
+    """The legacy byte-copy API is not an installer or a package extractor."""
+    path = Path(path)
+    if (path.is_symlink() or not path.is_file() or path.suffix != ('.previous' if saved else '')
+            or path.samefile(sys.executable) or path.stat().st_mode & 0o111):
+        return False
+    with path.open('rb') as stream:
+        return not stream.read(4).startswith((b'MZ', b'#!', b'PK', b'\x7fELF'))
 
 
 def plan_update(layout, manifest, artifact, *, executable=None, platform=None, runner=None, now=None):
-    """Verify the artifact, check schema compatibility and reserve a data backup.
-
-    Refusal happens here, before a single byte of user data is touched.
-    """
+    """Preview a local file transfer. Never replace the interpreter or a running program."""
     manifest = read_manifest(manifest)
-    executable = Path(executable or sys.executable)
+    target = Path(executable or sys.executable).absolute()
+    artifact = Path(artifact).absolute()
     verification = verify_artifact(artifact, manifest, platform=platform, runner=runner)
     compatibility = schema_compatible(layout.data, manifest)
-    return UpdatePlan(layout=layout, manifest=manifest, artifact=Path(artifact), verification=verification,
-                      compatibility=compatibility, target=_update_target(executable),
-                      backup=_backup_path(layout.data, now=now),
-                      receipt=layout.data / UPDATE_STATE_NAME)
+    root = layout.data.parent.resolve()
+    allowed = (executable is not None and not layout.data.is_symlink() and root != root.parent
+               and all(path.resolve().is_relative_to(root) and not path.resolve().is_relative_to(layout.data.resolve())
+                       and _isolated_file(path) for path in (target, artifact))
+               and not target.samefile(artifact))
+    return UpdatePlan(layout=layout, manifest=manifest, artifact=artifact, verification=verification,
+                      compatibility=compatibility, target=target, executable=allowed,
+                      previous_digest=sha256_file(target) if allowed else '',
+                      backup=_backup_path(layout.data, now=now), receipt=layout.data / UPDATE_STATE_NAME)
+
+
+def _backup_digest(folder):
+    """Bind the pending receipt to all saved content, including settings."""
+    digest = hashlib.sha256()
+    for path in sorted(folder.rglob('*')):
+        if path.is_symlink():
+            raise UpdateError('A backup cannot contain symbolic links.')
+        if path.is_file():
+            digest.update(str(path.relative_to(folder)).encode('utf-8') + b'\0')
+            digest.update(sha256_file(path).encode('ascii'))
+    return digest.hexdigest()
+
+
+def _check_saved_data(plan):
+    backup = plan.backup
+    if backup.is_symlink() or not backup.is_dir():
+        raise UpdateError('The pre-update backup is missing.')
+    database = backup / 'proxies.sqlite3'
+    version = plan.compatibility.data_version
+    if version is not None:
+        if database.is_symlink() or not database.is_file():
+            raise UpdateError('Missing database backup.')
+        with closing(sqlite3.connect(database.absolute().as_uri() + '?mode=ro&immutable=1', uri=True)) as conn:
+            if (version > supported_schema_version() or conn.execute('PRAGMA user_version').fetchone()[0] != version
+                    or conn.execute('PRAGMA quick_check(1)').fetchone() != ('ok',)):
+                raise UpdateError('The saved database is not compatible with the previous program.')
+    elif database.exists():
+        raise UpdateError('Unexpected database in the saved data.')
+    return _backup_digest(backup)
 
 
 def apply_update(plan, *, execute=False):
-    """Back up the data folder, install the artifact, and roll back on any failure.
-
-    With ``execute=False`` this is a dry run: it returns the plan result without
-    touching data, the program directory, or the backup location.
-    """
+    """Legacy isolated file copy only. Signed installer previews never call this."""
     if not plan.ready:
         reasons = [plan.verification.reason] if not plan.verification.ok else []
         if not plan.compatibility.compatible:
             reasons.append(plan.compatibility.reason)
+        if not plan.executable:
+            reasons.append('Executable and installer replacement is disabled.')
         return UpdateResult(False, plan, errors=tuple(reasons))
     if not execute:
         return UpdateResult(False, plan, backup=plan.backup, receipt=plan.receipt, preview=True)
-    backup = _copy_tree(plan.layout.data, plan.backup, database=plan.layout.data / 'proxies.sqlite3')
-    errors = []
-    staged = plan.target.with_name(plan.target.name + '.new')
-    installed = None
-    previous = None
+    pending = plan.receipt.with_name(UPDATE_STATE_NAME + '.pending')
+    previous = plan.target.with_name(plan.target.name + '.previous')
+    backup = staged = installed = None
     try:
-        _write_json(plan.receipt.parent / (UPDATE_STATE_NAME + '.pending'),
-                    dict(schema=1, started_at=time.time(), from_version=None, to_version=plan.manifest.version,
-                         backup=str(backup) if backup else None, target=str(plan.target),
-                         sha256=plan.verification.digest, signed=plan.verification.signed))
+        if (not _isolated_file(plan.target) or not _isolated_file(plan.artifact)
+                or plan.manifest.signature or plan.manifest.key_id
+                or sha256_file(plan.target) != plan.previous_digest
+                or schema_compatible(plan.layout.data, plan.manifest) != plan.compatibility
+                or any(os.path.lexists(file) for file in (previous, pending, plan.backup, plan.receipt))):
+            raise UpdateError('Stale plan or unresolved previous update.')
+        with tempfile.NamedTemporaryFile(dir=plan.target.parent, delete=False) as stage:
+            staged = Path(stage.name)
         shutil.copy2(plan.artifact, staged)
-        if plan.target.exists():
-            previous = plan.target.with_name(plan.target.name + '.previous')
-            shutil.copy2(plan.target, previous)
+        if (sha256_file(staged) != plan.manifest.sha256 or staged.stat().st_mode & 0o111
+                or (plan.manifest.size is not None and staged.stat().st_size != plan.manifest.size)):
+            raise UpdateError('The staged file does not match the verified artifact.')
+        backup = _copy_tree(plan.layout.data, plan.backup, database=plan.layout.data / 'proxies.sqlite3')
+        if not backup:
+            raise UpdateError('Could not back up the data directory.')
+        backup_digest = _check_saved_data(plan)
+        with previous.open('xb') as saved, plan.target.open('rb') as original:
+            shutil.copyfileobj(original, saved)
+        if sha256_file(previous) != plan.previous_digest:
+            raise UpdateError('The previous file changed during staging.')
+        record = dict(schema=1, started_at=time.time(), version=plan.manifest.version,
+                      backup=str(backup), target=str(plan.target), sha256=plan.verification.digest,
+                      signed=plan.verification.signed, signature=plan.verification.signature.as_dict(),
+                      previous_sha256=plan.previous_digest, backup_sha256=backup_digest)
+        _write_json(pending, record)
         os.replace(staged, plan.target)
         installed = plan.target
-    except OSError as exc:
-        errors.append(str(exc))
-    if errors:
-        # Nothing was moved yet in most failure cases, so the previous program
-        # may never have been copied; only restore when it exists.
-        rolled = _restore_program(plan.target, previous) if previous is not None else False
-        _unlink(staged)
-        return UpdateResult(False, plan, backup=backup, rolled_back=rolled, errors=tuple(errors))
-    _write_json(plan.receipt, dict(schema=1, applied_at=time.time(), version=plan.manifest.version,
-                                   target=str(plan.target), backup=str(backup) if backup else None,
-                                   sha256=plan.verification.digest, signed=plan.verification.signed,
-                                   signature=plan.verification.signature.as_dict()))
+        _write_json(plan.receipt, dict(record, applied_at=time.time()))
+    except (OSError, sqlite3.Error, UpdateError) as exc:
+        # Never replace an intact target with a partially copied previous file.
+        restored = installed is not None and _restore_program(plan.target, previous)
+        if staged is not None and installed is None:
+            _unlink(staged)
+        return UpdateResult(False, plan, backup=backup, rolled_back=restored, errors=(str(exc),))
     return UpdateResult(True, plan, installed=installed, backup=backup, receipt=plan.receipt)
 
 
 def rollback(plan, *, execute=False):
-    """Put the previous program back and restore the data folder from the backup.
-
-    A database written by a newer build is kept aside under its own name
-    instead of being deleted: F24 promises a restore, not a lossless downgrade.
-    """
+    """Restore a verified pair. Retain the newer data separately, never downgrade it in place."""
     if not execute:
         return UpdateResult(False, plan, backup=plan.backup, preview=True)
     previous = plan.target.with_name(plan.target.name + '.previous')
-    restored = _restore_program(plan.target, previous) if previous.is_file() else False
-    errors = []
-    if plan.backup and Path(plan.backup).is_dir():
-        current = Path(plan.layout.data)
-        stamp = time.strftime('%Y%m%d-%H%M%S')
-        set_aside = current.parent / f'{current.name}-from-newer-{stamp}'
-        if current.exists():
+    pending = plan.receipt.with_name(UPDATE_STATE_NAME + '.pending')
+    current = plan.layout.data
+    aside = current.parent / (current.name + '-from-newer-' + time.strftime('%Y%m%d-%H%M%S'))
+    try:
+        if (not plan.ready or not _isolated_file(previous, saved=True) or not _isolated_file(plan.target)
+                or current.is_symlink() or pending.is_symlink() or not pending.is_file()
+                or os.path.lexists(aside)):
+            raise UpdateError('No safe rollback is available.')
+        record = json.loads(pending.read_text(encoding='utf-8'), object_pairs_hook=_update_fields)
+        if (not isinstance(record, dict) or record.get('schema') != 1 or record.get('version') != plan.manifest.version
+                or record.get('target') != str(plan.target) or record.get('backup') != str(plan.backup)
+                or record.get('sha256') != plan.manifest.sha256
+                or record.get('previous_sha256') != plan.previous_digest
+                or sha256_file(previous) != plan.previous_digest
+                or record.get('backup_sha256') != _check_saved_data(plan)):
+            raise UpdateError('The pending update does not match the saved program and data.')
+        with tempfile.TemporaryDirectory(dir=current.parent) as temp:
+            restored = Path(temp) / 'restored'
+            shutil.copytree(plan.backup, restored, symlinks=True)
+            if _backup_digest(restored) != record['backup_sha256']:
+                raise UpdateError('The restored copy does not match the backup.')
+            os.replace(current, aside)
             try:
-                os.replace(current, set_aside)
-            except OSError as exc:
-                errors.append(str(exc))
-                set_aside = None
-        if set_aside is not None:
-            try:
-                shutil.copytree(plan.backup, current)
-            except OSError as exc:
-                errors.append(str(exc))
-                if set_aside and set_aside.exists():
-                    os.replace(set_aside, current)
-    _unlink(plan.receipt.with_name(plan.receipt.name + '.pending'))
-    if plan.receipt.exists():
-        plan.receipt.unlink()
-    return UpdateResult(False, plan, backup=plan.backup, rolled_back=restored,
-                        errors=tuple(errors) or (tr('откат выполнен', 'rollback done'),))
+                os.replace(restored, current)
+                os.replace(previous, plan.target)
+            except OSError:
+                if current.exists():
+                    os.replace(current, restored)
+                os.replace(aside, current)
+                raise
+    except (OSError, ValueError, sqlite3.Error, UpdateError) as exc:
+        return UpdateResult(False, plan, backup=plan.backup, errors=(str(exc),))
+    return UpdateResult(False, plan, backup=plan.backup, rolled_back=True)
 
 
 # --------------------------------------------------------------------------
@@ -2827,10 +2920,15 @@ class DesktopHost:
 
     def __init__(self, layout, argv=(), *, platform=None, tray=True):
         self.layout = layout
+        self.platform = sys.platform if platform is None else platform
+        self.platform_options = None
+        if self.platform in ('linux', 'win32') or any(
+                item.split('=', 1)[0] in ('--tray-icon', '--platform-tray') for item in argv):
+            from . import platform_tray
+            self.platform_options, argv = platform_tray.options_from(argv, layout=layout)
         self.argv = [item for item in argv if item not in HOST_FLAGS]
         self.background = '--background' in argv
         self.tray_requested = bool(tray) and '--no-tray' not in argv
-        self.platform = sys.platform if platform is None else platform
         self.started_at = time.time()
         self.token = secrets.token_hex(16)
         self.lock = InstanceLock(layout)
@@ -3212,8 +3310,15 @@ class DesktopHost:
                                          platform=self.platform)
         self.observer.start()
         if self.tray_requested:
-            self.tray = Tray(self.layout, self.control.address if self.control else '',
-                             self.token, on_event=self.tray_event, on_spawn=self.tray_spawned)
+            address = self.control.address if self.control else ''
+            if self.platform_options and self.platform_options.wanted(self.platform):
+                from .platform_tray import PlatformTray
+                self.tray = PlatformTray(self.layout, address, self.token,
+                                         options=self.platform_options, platform=self.platform,
+                                         on_event=self.tray_event)
+            else:
+                self.tray = Tray(self.layout, address, self.token, on_event=self.tray_event,
+                                 on_spawn=self.tray_spawned)
             self.tray.reap(self.previous)
             self.tray.start()
         return self
@@ -3443,7 +3548,11 @@ def main(argv=None):
         print(exc, file=sys.stderr, flush=True)
         return 2
     os.environ.update({DATA_ENV: str(layout.data), CACHE_ENV: str(layout.cache), LOGS_ENV: str(layout.logs)})
-    host = DesktopHost(layout, argv)
+    try:
+        host = DesktopHost(layout, argv)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr, flush=True)
+        return 2
     if not host.claim():
         return host.forward()
     try:

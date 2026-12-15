@@ -29,7 +29,7 @@ DESKTOP_ARGS = frozenset({
     '--print-paths', '--portable', '--status', '--quit', '--update-notice',
     '--autostart', '--autostart-status', '--migrate-preview',
     # host flags
-    '--background', '--no-tray',
+    '--background', '--no-tray', '--platform-tray', '--tray-icon',
     # interface flags, forwarded to proxy_workbench.gui
     '--data', '--port', '--api-port', '--no-api', '--no-browser',
     '--gateway-port', '--gateway-host', '--gateway-interface', '--gateway-token', '--no-gateway', '--lan',
@@ -71,7 +71,7 @@ def cli_commands():
 def _has_cli_command(argv):
     """Find the verb without mistaking an option's value for a command."""
     commands = cli_commands()
-    values = _CLI_VALUE_OPTIONS | {'--api-port', '--gateway-port', '--gateway-host', '--gateway-interface'}
+    values = _CLI_VALUE_OPTIONS | {'--api-port', '--gateway-port', '--gateway-host', '--gateway-interface', '--tray-icon'}
     index = 0
     while index < len(argv):
         token = argv[index]
@@ -105,6 +105,39 @@ def resolve(argv):
     return 'cli', argv
 
 
+def _launches_app(argv):
+    """True for the double-click, ``gui``, ``--no-desktop`` and the host flags.
+
+    Used only when routing itself failed, so it cannot ask the CLI parser.  A
+    command line that may be a CLI verb (and so a frozen build's worker) is left
+    alone: its failure keeps the old behaviour.
+    """
+    if not argv:
+        return True
+    return (argv[0] == INTERFACE_ONLY or NO_DESKTOP in argv
+            or argv[0].split('=', 1)[0] in DESKTOP_ARGS)
+
+
+def _start(module, argv):
+    """Run the desktop host or the interface; explain expected launch failures.
+
+    ``SystemExit`` (help, version, GUI exit codes), ``KeyboardInterrupt`` and
+    programming errors pass through untouched; see ``startup_help``.
+    """
+    try:
+        if module == 'interface':
+            from . import gui
+            return gui.main(argv)
+        from . import desktop
+        return desktop.main(argv)
+    except Exception as exc:
+        from . import startup_help
+        code = startup_help.report(exc, argv)
+        if code is None:
+            raise
+        return code
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == ['doctor']:
@@ -112,15 +145,20 @@ def main(argv=None):
         # dependencies before asking the normal parser to resolve a verb.
         from . import doctor
         return doctor.main(argv[1:])
-    target, argv = resolve(argv)
-    if target == 'interface':
-        from . import gui
-        return gui.main(argv)
-    if target == 'desktop':
-        from . import desktop
-        return desktop.main(argv)
+    try:
+        target, routed = resolve(argv)
+    except ImportError as exc:
+        # Routing imports the CLI parser and with it httpx: a missing package
+        # fails here, before the launch is even known to be the application.
+        from . import startup_help
+        code = startup_help.report(exc, argv) if _launches_app(argv) else None
+        if code is None:
+            raise
+        return code
+    if target in ('interface', 'desktop'):
+        return _start(target, routed)
     from . import proxytool
-    return proxytool.main(argv)
+    return proxytool.main(routed)
 
 
 if __name__ == '__main__':

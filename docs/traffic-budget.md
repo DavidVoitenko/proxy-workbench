@@ -61,4 +61,7 @@ report `limit_bytes`, `used_bytes`, `remaining_bytes`, `exhausted`, `period`,
 `period_start` and `reset_at`. Dates are Unix seconds, or `None` for
 `period="total"`. The budget object lives in memory. The owner of a listener
 must save `used_bytes` and `period_start` and supply them when restoring the
-same allowance. A crash can lose usage since the last saved snapshot.
+same allowance. The built-in group and personal managers reserve the remaining
+balance before opening a metered listener. If the last session was interrupted,
+the exact final count is unknown. Its balance remains reserved. Standalone
+listeners created directly in code need their own persistence policy.

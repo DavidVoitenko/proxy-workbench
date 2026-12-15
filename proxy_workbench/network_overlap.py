@@ -6,6 +6,8 @@ from itertools import combinations, islice
 import re
 import time
 
+from . import network_facts
+
 
 MAX_ITEMS = 10_000
 MAX_PROVIDERS = 64
@@ -53,6 +55,23 @@ def _lookup(lookup, ip):
     return None, ''
 
 
+def _facts(lookup, facts, ip):
+    asn, org = _lookup(lookup, ip)
+    explicit = facts.lookup(ip) if facts else None
+    if not explicit:
+        # The standard ASN index includes a name-based hosting heuristic.
+        # It is never evidence for a network type.
+        return asn, org, 'unknown', False
+    number = explicit['asn']
+    if number and asn and number != asn:
+        # Two local sources disagree about this address. Do not mix their
+        # owners or silently attach a type to the wrong autonomous system.
+        return None, '', 'unknown', True
+    if number:
+        asn, org = number, _label(explicit['org'], 200) or org
+    return asn, org, explicit['network_type'], False
+
+
 def _weekly(item):
     history = item.get('history')
     if not isinstance(history, dict) or item.get('status') in ('delete_pending', 'unavailable'):
@@ -83,9 +102,11 @@ class _Stats:
     measured: set = field(default_factory=set)
     successful: set = field(default_factory=set)
     asns: dict = field(default_factory=lambda: defaultdict(set))
+    types: Counter = field(default_factory=Counter)
 
-    def observe(self, network, asn, org, passed, trimmed):
+    def observe(self, network, asn, org, passed, trimmed, kind):
         self.items += 1
+        self.types[kind] += 1
         self.history_truncated += int(trimmed)
         if network is None:
             self.unknown_family += 1
@@ -106,6 +127,7 @@ class _Stats:
     def public(self):
         measured = len(self.measured)
         return dict(**_families(self.networks), networks=len(self.networks), unknown_family=self.unknown_family,
+                    network_types={key: self.types[key] for key in network_facts.TYPES},
                     asns=len(self.asns), unknown_asn=self.unknown_asn, unknown_org=self.unknown_org,
                     measured_7d=measured, successful_7d=len(self.successful),
                     success_rate_7d=len(self.successful) / measured if measured else None,
@@ -113,13 +135,16 @@ class _Stats:
                     history_truncated=self.history_truncated)
 
 
-def report(items, asn_db=None):
+def report(items, asn_db=None, *, facts=None):
     """Count distinct IPv4 /24 and IPv6 /64 prefixes in a bounded local snapshot.
 
     Success means at least one successful access in a measured prefix. Only
     personal_history's weekly counts qualify. Neither a status string nor
     the current availability of a site establishes a weekly denominator.
     """
+    facts, error = network_facts.configured() if facts is None else (facts, None)
+    evidence = network_facts.status(facts, error)
+    evidence['asn_conflicts'] = 0
     deadline = time.monotonic() + MAX_SECONDS
     lookup = getattr(asn_db, 'lookup', None)
     if not callable(lookup):
@@ -142,18 +167,19 @@ def report(items, asn_db=None):
                 break
             providers[label] = _Stats()
         ip = _address(item.get('proxy'))
-        network, asn, org = None, None, ''
+        network, asn, org, kind = None, None, '', 'unknown'
         if ip is not None:
             network = (ip.version, int(ip) >> (8 if ip.version == 4 else 64))
             if ip not in cache:
-                cache[ip] = _lookup(lookup, ip)
-            asn, org = cache[ip]
+                cache[ip] = _facts(lookup, facts, ip)
+            asn, org, kind, conflict = cache[ip]
+            evidence['asn_conflicts'] += int(conflict)
             if asn is not None and org:
                 if names.setdefault(asn, org) != org:
                     names[asn] = ''
         passed, trimmed = _weekly(item)
-        overall.observe(network, asn, org, passed, trimmed)
-        providers[label].observe(network, asn, org, passed, trimmed)
+        overall.observe(network, asn, org, passed, trimmed, kind)
+        providers[label].observe(network, asn, org, passed, trimmed, kind)
     if not reason and overall.items == MAX_ITEMS and (total is None or total > overall.items):
         reason = 'item_limit'
     if total is None and not reason:
@@ -185,10 +211,12 @@ def report(items, asn_db=None):
     pairs.sort(key=lambda pair: (-pair['shared_networks'], -pair['shared_asns'], pair['left'], pair['right']))
     unknown = providers[''].items if '' in providers else 0
     truncated = bool(reason or len(pairs) > MAX_PAIRS or any(r['organizations_truncated'] for r in rows))
-    incomplete = bool(truncated or unknown or overall.unknown_family or overall.unknown_asn or overall.unknown_org
+    incomplete = bool(truncated or error or (facts and overall.types['unknown'])
+                      or unknown or overall.unknown_family or overall.unknown_asn or overall.unknown_org
                       or overall.history_truncated or overall.unmeasured_items_7d or '' in names.values())
     return dict(total=total, processed=overall.items, limit=MAX_ITEMS, provider_limit=MAX_PROVIDERS,
                 seconds_limit=MAX_SECONDS, stop_reason=reason, truncated=truncated, incomplete=incomplete,
-                asn_available=lookup is not None, unknown_provider=unknown, shared_networks=len(shared),
+                asn_available=lookup is not None or bool(facts and facts.with_asn), network_facts=evidence,
+                unknown_provider=unknown, shared_networks=len(shared),
                 shared_asns=len(shared_asns), **overall.public(), providers=rows,
                 overlap_count=len(pairs), overlaps=pairs[:MAX_PAIRS])

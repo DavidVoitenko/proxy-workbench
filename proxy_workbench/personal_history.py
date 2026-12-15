@@ -73,16 +73,18 @@ class _Event(NamedTuple):
     latency: float | None
     country: str | None
     traffic: int
+    family: int | None
 
 
-def _event(at, origin, task, status, latency, country, traffic):
+def _event(at, origin, task, status, latency, country, traffic, family=None):
     if (not _number(at) or not isinstance(origin, str) or not isinstance(task, str)
             or ((origin or task) and (not _ORIGIN.fullmatch(origin) or not re.fullmatch('[a-f0-9]{24}', task)))):
         raise ValueError('invalid_history')
     return _Event(at, origin, task, status if isinstance(status, str) and status in STATUSES else 'unknown',
                   latency if _number(latency) else None,
                   country.upper() if isinstance(country, str) and re.fullmatch('[a-zA-Z]{2}', country) else None,
-                  traffic if type(traffic) is int and 0 <= traffic <= 2**40 else 0)
+                  traffic if type(traffic) is int and 0 <= traffic <= 2**40 else 0,
+                  family if type(family) is int and family in (4, 6) else None)
 
 
 def _events(raw):
@@ -92,7 +94,7 @@ def _events(raw):
         raise ValueError('invalid_history')
     items = json.loads(raw)
     if (not isinstance(items, list) or len(items) > MAX_HISTORY
-            or not all(isinstance(item, list) and len(item) == 7 for item in items)):
+            or not all(isinstance(item, list) and len(item) in (7, 8) for item in items)):
         raise ValueError('invalid_history')
     return [_event(*item) for item in items]
 
@@ -111,12 +113,12 @@ def _legacy_event(revision, rotated, checked, status, latency, country):
     return None
 
 
-def record(conn, access_id, revision, target, status, latency_ms, checked_at, *, country=None, traffic_bytes=0):
+def record(conn, access_id, revision, target, status, latency_ms, checked_at, *, country=None, traffic_bytes=0, family=None):
     """Append once under the desk lock. The caller owns the transaction."""
     if type(revision) is not int or revision < 1 or not _number(checked_at):
         return False
     origin, task = _profile(target)
-    event = _event(checked_at, origin, task, status, latency_ms, country, traffic_bytes)
+    event = _event(checked_at, origin, task, status, latency_ms, country, traffic_bytes, family)
     access = conn.execute("""SELECT a.created_at,a.rotated_at,p.checked_at,p.status,p.latency_ms,p.country
         FROM personal p JOIN accesses a ON a.id=p.id
         WHERE p.id=? AND p.revision=? AND a.access_revision=p.revision AND p.status!='delete_pending'""",
@@ -245,7 +247,7 @@ def summary(conn, now=None):
                     sites[event.task] = (_Totals(), dict(profile_id=event.task, origin=event.origin, last_ok=None))
                 totals, site = sites[event.task]
                 totals.add(event, site=True)
-                site.update(status=event.status, checked_at=event.at)
+                site.update(status=event.status, checked_at=event.at, exit_family=event.family)
                 if event.status == 'passed':
                     site['last_ok'] = event.at
         recent = recent[-10:]
@@ -260,6 +262,7 @@ def summary(conn, now=None):
                            success_7d=week_data['success_rate'], avg_latency_ms=week_data['avg_latency_ms'],
                            traffic_bytes_7d=week.traffic, recent_checks=len(recent), recent_passed=sum(recent),
                            score=score, failure_streak=streak, quarantined=streak >= 3,
+                           exit_family=details[0].get("exit_family") if details else None,
                            truncated=trimmed_at is not None, trimmed_at=trimmed_at,
                            stable=(len(recent) >= 5 and score >= 80 and streak == 0 and day.passed > 0),
                            sites=details)

@@ -1901,6 +1901,11 @@ class Gateway:
         except (ValueError, UnicodeError, KeyError):
             writer.write(b'HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n')
             return await writer.drain()
+        policy = getattr(self.pool, 'route_policy', None)
+        if policy is not None and not policy.allows_http(
+                target.decode('ascii') if path is None else authority, fields, host, port, 443 if path is None else 80):
+            return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\nConnection: close\r\n',
+                                      tr('Адрес запрещён правилами группы.', 'Destination blocked by group policy.').encode())
         sticky = 'strict' if (session and binding.option('sticky') == 'strict') else None
         try:
             lease, upstream = await self._connect_request(host, port, forward=path is not None,
@@ -1981,6 +1986,10 @@ class Gateway:
         port = struct.unpack('>H', await reader.readexactly(2))[0]
         if version != 5 or command != 1 or host is None:
             writer.write(b'\x05\x07\x00\x01' + bytes(6))
+            return await writer.drain()
+        policy = getattr(self.pool, 'route_policy', None)
+        if policy is not None and not policy.allows(host, port):
+            writer.write(b'\x05\x02\x00\x01' + bytes(6))
             return await writer.drain()
         try:
             request, session, pool_name = client_options(user.decode('utf-8', 'replace'))

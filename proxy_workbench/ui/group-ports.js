@@ -4,6 +4,8 @@
   if (!root) return;
   const path = '/api/group-ports';
   let data, timer, busy = false, editor, notice, table, revision = 0;
+  let addGroup, openerKey;
+  const rowButtons = new Map();
 
   function node(tag, className = '', ...children) {
     const element = document.createElement(tag);
@@ -18,6 +20,22 @@
     return control;
   }
   const field = (text, input) => node('label', '', node('span', '', text), input);
+
+  // Editors are inline and non-modal. A poll can replace their opening
+  // button, so remember its group and action rather than a detached node.
+  function showEditor(content, title, key) {
+    openerKey = key;
+    notice.textContent = '';
+    editor.setAttribute('aria-label', title);
+    editor.replaceChildren(content);
+    editor.hidden = false;
+  }
+  function closeEditor(restore = true) {
+    editor.hidden = true;
+    editor.replaceChildren();
+    if (restore) (rowButtons.get(openerKey) || addGroup).focus();
+    openerKey = null;
+  }
   const options = (values, value) => {
     const select = node('select');
     for (const [id, label] of values) select.append(new Option(label, id));
@@ -25,6 +43,8 @@
     return select;
   };
   const errorText = code => ({
+    invalid_policy: uiLabel('group.policyInvalid'),
+    invalid_target: uiLabel('group.policyInvalid'),
     empty_group: uiLabel('group.noFreshProxiesMatchThisGroupCheck'),
     duplicate_port: uiLabel('group.anotherGroupAlreadyUsesThisPort'),
     port_unavailable: uiLabel('group.cannotOpenThisPortChooseAnotherNumber'),
@@ -37,7 +57,6 @@
   })[code] || uiLabel('group.couldNotCompleteTheRequestRefreshThe');
 
   function edit(group = {}) {
-    notice.textContent = '';
     const form = node('form');
     form.id = 'group-ports-form';
     const input = (name, value, type = 'text') => {
@@ -87,11 +106,12 @@
       field(uiLabel('group.endpointCountry'), country), field(uiLabel('group.maxLatencyMs'), latency),
       field(uiLabel('group.trafficLimitBytes'), limit), field(uiLabel('group.limitPeriod'), period)),
       node('p', 'hint', uiLabel('group.allFiltersApplyTogetherSavingLeavesThe')),
-      node('div', 'button-row', submit, button(uiLabel('group.cancel'), () => editor.replaceChildren())));
+      node('div', 'button-row', submit, button(uiLabel('group.cancel'), () => closeEditor())));
     form.addEventListener('submit', event => {
       event.preventDefault();
       if (selection.value === 'selected' && !selected.length) {
         notice.textContent = errorText('invalid_selection');
+        selection.focus();
         return;
       }
       const payload = {action:'save', name:name.value.trim(), port:Number(port.value), pool_id:pool.value,
@@ -101,31 +121,139 @@
       if (selection.value !== 'keep') payload.members = selection.value === 'selected' ? selected : null;
       request(payload);
     });
-    editor.replaceChildren(form);
+    showEditor(form, group.id ? uiLabel('group.edit') + ' · ' + group.name : uiLabel('group.addGroup'),
+      group.id ? 'edit:' + group.id : null);
     name.focus();
   }
 
+  async function editPolicy(group) {
+    const view = node('section');
+    const title = uiLabel('group.policyFor', {name:group.name});
+    const close = button(uiLabel('personal.close'), () => closeEditor());
+    view.append(node('p', 'hint', t('common.busy')), close);
+    showEditor(view, title, 'policy:' + group.id);
+    close.focus();
+    const current = () => editor.firstElementChild === view && root.contains(view);
+    const code = node('textarea', 'mono-textarea');
+    code.rows = 7;
+    code.spellcheck = false;
+    code.autocomplete = 'off';
+    code.maxLength = 131072;
+    const target = node('input');
+    target.autocomplete = 'off';
+    target.spellcheck = false;
+    target.maxLength = 254;
+    const file = node('input');
+    file.type = 'file';
+    file.accept = '.json,application/json';
+    const result = node('p', 'hint');
+    result.setAttribute('role', 'status');
+    const invalid = () => { result.textContent = uiLabel('group.policyInvalid'); };
+    const send = (action, fields = {}) => api(path, {id:group.id, action, ...fields});
+    let last = 0;
+    function clear() { ++last; result.textContent = ''; }
+    file.addEventListener('change', async () => {
+      const chosen = file.files[0];
+      file.value = '';
+      if (!chosen) return;
+      clear();
+      const seq = last;
+      if (chosen.size > 131072) return invalid();
+      try {
+        const raw = await chosen.text();
+        if (seq === last && current()) code.value = raw;
+      } catch { if (seq === last && current()) invalid(); }
+    });
+    code.addEventListener('input', clear);
+    target.addEventListener('input', clear);
+    const preview = button(uiLabel('group.policyTest'), async () => {
+      clear();
+      const seq = last;
+      const fields = {target:target.value.trim()};
+      if (code.value.trim()) fields.policy = code.value;
+      try {
+        const reply = await send('policy-test', fields);
+        if (!current() || seq !== last) return;
+        const reason = reply.rule ? uiLabel('group.policyRule', {n:reply.rule})
+          : reply.reason === 'unrestricted' ? uiLabel('group.policyNone') : uiLabel('group.policyDefault');
+        result.textContent = uiLabel(reply.action === 'allow' ? 'group.policyAllow' : 'group.policyBlock') + ' · ' + reason;
+      } catch { if (current() && seq === last) invalid(); }
+    });
+    // Export only the server-validated policy. Never save arbitrary pasted text.
+    const save = button(uiLabel('group.policyExport'), async () => {
+      try {
+        const reply = await send('policy-get');
+        if (current() && reply.policy) {
+          await saveAsFallback(new Blob([JSON.stringify(reply.policy, null, 2) + '\n'],
+            {type:'application/json'}), 'workbench-access-rules.json');
+        }
+      } catch { if (current()) invalid(); }
+    });
+    const apply = button(uiLabel('group.policyApply'), () => {
+      if (!code.value.trim()) return invalid();
+      request({id:group.id, action:'policy-set', policy:code.value});
+    }, true);
+    const remove = button(uiLabel('group.policyClear'), () => {
+      if (confirm(uiLabel('group.policyClearConfirm'))) request({id:group.id, action:'policy-clear'});
+    });
+    try {
+      const reply = await send('policy-get');
+      if (!current()) return;
+      code.value = reply.policy ? JSON.stringify(reply.policy, null, 2) : '';
+      code.placeholder = '{"schema":1,"rules":[{"match":"qa.example","action":"allow"}]}';
+      apply.disabled = file.disabled = code.readOnly = group.running;
+      remove.disabled = group.running || !reply.policy;
+      save.disabled = !reply.policy;
+      const waiting = document.activeElement === close;
+      view.replaceChildren(node('h3', '', title),
+        node('p', 'hint', uiLabel('group.policyHint')), field(uiLabel('group.policyInput'), code),
+        field(uiLabel('group.policyImport'), file), field(uiLabel('group.policyMatch'), target),
+        node('div', 'button-row', preview, save, apply, remove, close), result);
+      if (waiting && currentTab === 'gateway') (group.running ? target : code).focus();
+    } catch (error) {
+      if (current()) {
+        closeEditor(document.activeElement === close);
+        notice.textContent = errorText(error.code);
+      }
+    }
+  }
+
   function draw() {
+    addGroup.disabled = false;
+    const focused = table.contains(document.activeElement) && document.activeElement.dataset.groupAction;
+    rowButtons.clear();
     const line = (tag, cells) => node('tr', '', ...cells.map(value => node(tag, '', value)));
     const rows = data.groups.map(group => {
+      function actionButton(action, text, run, primary = false) {
+        const control = button(text, run, primary);
+        const key = action + ':' + group.id;
+        control.dataset.groupAction = key;
+        control.setAttribute('aria-label', text + ' · ' + group.name + ' · ' + group.port);
+        if (action === 'edit' || action === 'policy') control.setAttribute('aria-haspopup', 'dialog');
+        rowButtons.set(key, control);
+        return control;
+      }
       const command = action => request({action, id:group.id});
       const actions = node('div', 'button-row');
       if (group.running) {
-        actions.append(button(uiLabel('group.stopPort'), () => command('stop')));
+        actions.append(actionButton('power', uiLabel('group.stopPort'), () => command('stop')));
       } else {
-        actions.append(button(uiLabel('group.startPort'), () => command('start'), true),
-          button(uiLabel('group.edit'), () => edit(group)),
-          button(uiLabel('group.delete'), () => {
+        actions.append(actionButton('power', uiLabel('group.startPort'), () => command('start'), true),
+          actionButton('edit', uiLabel('group.edit'), () => edit(group)),
+          actionButton('delete', uiLabel('group.delete'), () => {
             if (confirm(uiLabel('group.deleteGroup') + ' “' + group.name + '”?')) command('delete');
           }));
       }
+      actions.append(actionButton('policy', uiLabel('group.policy') +
+        (Number.isInteger(group.rule_count) ? ' (' + group.rule_count + ')' : ''), () => editPolicy(group)));
       const filters = [group.pool_id, group.tag && '#' + group.tag, group.country,
         group.protocol !== 'all' && group.protocol, group.max_latency && '≤ ' + group.max_latency + (' ' + uiLabel('group.ms')),
         group.member_count && uiLabel('group.selected') + ' ' + group.member_count].filter(Boolean);
       const state = group.running ? uiLabel('group.on') : uiLabel('group.off');
       const available = !group.available ? uiLabel('group.0NoMatches') : String(group.available);
       const budget = group.budget;
-      const traffic = budget ? (budget.exhausted ? errorText('budget_exhausted') :
+      const traffic = budget?.unconfirmed ? uiLabel('personal.balanceHeld') :
+        budget ? (budget.exhausted ? errorText('budget_exhausted') :
         humanBytes(budget.used_bytes) + ' / ' + humanBytes(budget.limit_bytes)) : '—';
       return line('td', [group.name, node('code', '', group.host + ':' + group.port), state,
         filters.join(' · ') || uiLabel('group.currentExport'), available, traffic, actions]);
@@ -134,12 +262,15 @@
       uiLabel('group.available'), uiLabel('group.traffic'), uiLabel('group.actions')];
     table.replaceChildren(rows.length ? node('table', 'imp-table', node('thead', '', line('th', headings)),
       node('tbody', '', ...rows)) : node('p', 'hint', uiLabel('group.noGroupsSavedYet')));
+    if (focused && !busy && currentTab === 'gateway') (rowButtons.get(focused) || addGroup).focus({preventScroll:true});
   }
 
   async function request(payload) {
     if (busy) return;
     clearTimeout(timer);
     const id = ++revision;
+    const trigger = document.activeElement;
+    const returnKey = editor.contains(trigger) ? openerKey : trigger?.dataset?.groupAction;
     if (payload) {
       busy = true;
       root.inert = true;
@@ -148,13 +279,27 @@
     try {
       const next = await api(path, payload);
       if (id !== revision) return;
+      // A partial response must not replace the last usable snapshot, enable
+      // the editor before its options exist or break the refresh timer.
+      if (!Array.isArray(next?.groups) || !Array.isArray(next.pools) ||
+          !Array.isArray(next.protocols) || next.groups.some(group => !group || typeof group.id !== 'string')) {
+        notice.textContent = errorText();
+        return;
+      }
       data = next;
-      if (payload?.action === 'save' || payload?.action === 'delete') editor.replaceChildren();
+      if (['save','delete','policy-set','policy-clear'].includes(payload?.action)) closeEditor(false);
       draw();
     } catch (error) {
       if (id === revision) notice.textContent = errorText(error.code);
     } finally {
-      if (payload) { busy = false; root.inert = false; }
+      if (payload) {
+        busy = false;
+        root.inert = false;
+        if (id === revision && currentTab === 'gateway' && (document.activeElement === document.body || document.activeElement === trigger)) {
+          const next = trigger?.isConnected ? trigger : rowButtons.get(returnKey) || addGroup;
+          next.focus();
+        }
+      }
       if (id === revision && currentTab === 'gateway' && data?.groups.some(group => group.running)) {
         timer = setTimeout(() => request(), 5000);
       }
@@ -163,11 +308,23 @@
 
   function render() {
     editor = node('div');
+    editor.hidden = true;
+    editor.setAttribute('role', 'dialog');
+    editor.setAttribute('aria-modal', 'false');
+    editor.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !event.isComposing && !busy) {
+        event.preventDefault();
+        closeEditor();
+      }
+    });
     table = node('div', 'table-wrap');
     notice = node('p', 'hint');
     notice.setAttribute('role', 'status');
+    addGroup = button(uiLabel('group.addGroup'), () => { if (data) edit(); });
+    addGroup.disabled = !data;
+    addGroup.setAttribute('aria-haspopup', 'dialog');
     root.replaceChildren(node('div', 'card-title', node('h2', '', uiLabel('group.groupPorts')),
-      button(uiLabel('group.addGroup'), () => { if (data) edit(); }),
+      addGroup,
       button(uiLabel('group.refresh'), () => { notice.textContent = ''; request(); })),
       node('p', 'hint', uiLabel('group.onlyFreshExportedProxiesAreEligibleAny')),
       editor, notice, table);

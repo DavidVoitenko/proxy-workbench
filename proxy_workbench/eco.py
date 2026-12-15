@@ -1,4 +1,4 @@
-"""Opt-in resource ceilings for future checks in one desktop session."""
+"""Opt-in resource ceilings for future checks and schedule firings in one desktop session."""
 from __future__ import annotations
 
 import os
@@ -65,4 +65,5 @@ def action(app, payload):
     with app.mutex:
         if payload:
             app.eco_enabled = payload['enabled']
+            app.schedule_eco()
         return dict(advice, enabled=getattr(app, 'eco_enabled', False) is True)

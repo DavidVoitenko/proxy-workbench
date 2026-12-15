@@ -320,20 +320,17 @@ class Selection:
 
     def as_status(self) -> dict[str, Any]:
         """Fields for ``status.json`` / ``/v1/status`` (§4.3)."""
-        return {
-            'state': self.state,
-            'state_detail': self.state_detail,
-            'max_age_seconds': self.max_age_seconds,
-            'expires_at': self.expires_at,
-            'checked': len(self.admitted),
-            'admitted': len(self.admitted),
-            'rejected': len(self.rejected),
-            'admission_counts': dict(self.counts),
-            'generation': self.generation,
-            'published_at': self.published_at,
-            'static_ttl_enforced': not self.static,
-            'static_ttl_notice': STATIC_TTL_NOTICE if self.static else None,
-        }
+        return _selection_status(self.state, self.state_detail, self.max_age_seconds, self.expires_at,
+                                 len(self.admitted), len(self.rejected), self.counts,
+                                 self.generation, self.published_at, self.static)
+
+
+def _selection_status(state, state_detail, max_age_seconds, expires_at, admitted, rejected,
+                      counts, generation, published_at, static):
+    return dict(state=state, state_detail=state_detail, max_age_seconds=max_age_seconds,
+                expires_at=expires_at, checked=admitted, admitted=admitted, rejected=rejected,
+                admission_counts=dict(counts), generation=generation, published_at=published_at,
+                static_ttl_enforced=not static, static_ttl_notice=STATIC_TTL_NOTICE if static else None)
 
 
 @dataclass(frozen=True)
@@ -631,7 +628,9 @@ def _quality_reason(row: Mapping[str, Any], policy: Policy) -> tuple[str, dict[s
             hosting = policy.hosting_of(proxy)
         if hosting:
             return 'E_SCOPE_HOSTING', {'provider': row.get('provider')}
-    verdict = row.get('reputation') if isinstance(row.get('reputation'), Mapping) else None
+    verdict = row.get('reputation')
+    if verdict is not None and not isinstance(verdict, Mapping):
+        verdict = None
     status = (verdict or {}).get('status')
     if status == 'listed':
         return 'E_STATE_REPUTATION_LISTED', {'status': status}
@@ -651,6 +650,8 @@ def _quality_reason(row: Mapping[str, Any], policy: Policy) -> tuple[str, dict[s
     reliability = reliability_fraction(row.get('min_target_reliability', row.get('reliability')))
     if not reliability or reliability + 1e-12 < policy.min_success:
         return 'E_STATE_MIN_SUCCESS', {'reliability': reliability, 'required': policy.min_success}
+    if not policy.required_capabilities:
+        return None
     missing = set(policy.required_capabilities) - capabilities_of(row)
     if missing:
         return 'E_SCOPE_CAPABILITY', {'missing': sorted(missing)}
@@ -701,6 +702,44 @@ def admit(row: Mapping[str, Any] | None, scope: Scope, access: Access, policy: P
     if reason:
         return build(False, *reason)
     return build(True, None)
+
+
+def current_publication(rows: Sequence[Mapping[str, Any]], scope: Scope, access: Access,
+                        policy: Policy, now: float, *, published_at: float | None,
+                        generation: str | None) -> tuple[dict[str, Any], list[float]] | None:
+    """Prove a complete fresh selection without retaining per-row explanations.
+
+    Only plain decoded records with exact identity and explicit times qualify.
+    Any ambiguity delegates the entire selection to the normal admission path.
+    Callers with callbacks must never run their policy twice.
+    """
+    if (type(rows) not in (list, tuple) or not rows or not math.isfinite(now)
+            or type(scope.profile_revision) is not int
+            or type(access.access_revision) is not int
+            or any(fn is not None for fn in (policy.deny_match, policy.protocol_of, policy.country_of,
+                                             policy.exit_country_of, policy.hosting_of))):
+        return None
+    identity = scope.collection_id, scope.profile_id, scope.network_id, access.access_id
+    if not all(type(value) is str and value.strip() for value in identity):
+        return None
+    deadlines = []
+    for row in rows:
+        if (type(row) is not dict or row.get('error') or row.get('error_code')
+                or row.get('collection_id') != scope.collection_id
+                or row.get('profile_id') != scope.profile_id or row.get('profile_revision') != scope.profile_revision
+                or row.get('network_id') != scope.network_id
+                or row.get('access_id') != access.access_id or row.get('access_revision') != access.access_revision):
+            return None
+        checked = _number(row.get('checked_at'))
+        until = _number(row.get('valid_until'))
+        # A valid checked_at plus a passing quality rule (including positive
+        # reliability) guarantees OBSERVATION_OK after the error checks above.
+        if (checked is None or checked > now or until is None or until <= now
+                or _quality_reason(row, policy) is not None):
+            return None
+        deadlines.append(until)
+    return _selection_status(SELECTION_COMPLETE, DETAIL_OK, policy.max_age_seconds, max(deadlines),
+                             len(deadlines), 0, {}, generation, published_at, False), deadlines
 
 
 def select(rows: Iterable[Mapping[str, Any]], scope: Scope, access: Access, policy: Policy,

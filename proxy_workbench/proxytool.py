@@ -3512,6 +3512,10 @@ def target_config(args, denylist=None):
     judge = {'judge_url': args.judge_url} if getattr(args, 'judge_url', None) else config.get('anonymity')
     speedtest = ({'url': args.speedtest_url, 'max_bytes': args.speedtest_bytes} if getattr(args, 'speedtest_url', None)
                  else config.get('speedtest'))
+    if getattr(args, 'speedtest_timeout', None) is not None:
+        if not isinstance(speedtest, dict) or not speedtest.get('url'):
+            raise ValueError('--speedtest-timeout requires a speed test URL')
+        speedtest = dict(speedtest, timeout_s=args.speedtest_timeout)
     validated = validate_targets(targets, args,
                                  request_profile=getattr(args, 'request_profile', None) or config.get('request_profile'),
                                  reputation=config.get('reputation'),
@@ -3531,7 +3535,7 @@ MAX_SPEEDTEST_BYTES = 200_000_000
 
 
 def validate_speedtest(config):
-    """A normalized download test ({url, max_bytes}) or None when it is off."""
+    """A normalized download test, omitting the optional timeout for old profiles."""
     if not config or not config.get('url'):
         return None
     url = config['url']
@@ -3543,7 +3547,11 @@ def validate_speedtest(config):
     size = config.get('max_bytes', SPEEDTEST_BYTES)
     if type(size) is not int or not 10_000 <= size <= MAX_SPEEDTEST_BYTES:
         raise ValueError('speedtest.max_bytes: от 10000 до 200000000')
-    return {'url': url, 'max_bytes': size}
+    result = {'url': url, 'max_bytes': size}
+    if config.get('timeout_s') is not None:
+        from . import probes
+        result['timeout_s'] = probes.validate_speed_timeout(config['timeout_s'])
+    return result
 
 
 _RESPONSE_CHECKS = frozenset({'content_type', 'not_contains', 'min_body_bytes', 'max_body_bytes', 'json_assertions'})
@@ -4800,8 +4808,15 @@ async def measure_speed(proxy, config, rate):
     """
     from . import probes
     test = config['speedtest']
-    target = probes.validate_speed_target({'url': test['url'], 'max_bytes': int(test.get('max_bytes') or 5_000_000)})
+    target = probes.validate_speed_target({'url': test['url'], 'max_bytes': int(test.get('max_bytes') or 5_000_000),
+                                           'timeout_s': test.get('timeout_s')})
     mode, options = rate.plan_for(config) if isinstance(rate, _CheckRun) else probe_plan(config)
+    if target.timeout_s is not None and target.timeout_s > options.whole_probe_timeout_s:
+        # The scanner derives this estimate from unrelated service attempts.
+        # Extend only this download's local copy. The outer job deadline,
+        # per-read timeout, connection timeout and byte reservation still apply.
+        from dataclasses import replace
+        options = replace(options, whole_probe_timeout_s=target.timeout_s)
     async with _probe_io(target.max_bytes, rate) as usage:
         transport = _ReservedDownload(Transport(proxy, config), usage)
         measurement = await probes.run_speed_test(target, options, transport)
@@ -8317,6 +8332,9 @@ def parser():
                            'https://speed.cloudflare.com/__down?bytes=5000000'))
     p.add_argument('--speedtest-bytes', type=int, default=SPEEDTEST_BYTES,
                    help=tr('сколько байт скачивать при замере скорости', 'bytes to download for the speed test'))
+    p.add_argument('--speedtest-timeout', type=float, metavar='SECONDS',
+                   help=tr('общий таймаут одной загрузки для замера скорости (0.1–600 с)',
+                           'total timeout for each speed test download (0.1–600 seconds)'))
     p.add_argument('--judge-url', help=tr('echo-endpoint для проверки анонимности (transparent/anonymous/elite)', 'echo endpoint for the anonymity check (transparent/anonymous/elite)'))
     p.add_argument('--min-anonymity', choices=anonymity.MIN_LEVELS, default='any',
                    help=tr('минимальный уровень анонимности для экспорта; нужен --judge-url', 'minimum anonymity level for the export; needs --judge-url'))

@@ -732,7 +732,11 @@ def validate(settings):
     speedtest = clean['speedtest']
     if not isinstance(speedtest, dict) or not isinstance(speedtest.get('url', ''), str):
         raise ValueError('speedtest.url: ожидается http(s) URL')
+    speed_timeout = speedtest.get('timeout_s')
     speedtest = dict(url=speedtest.get('url', '').strip(), max_bytes=speedtest.get('max_bytes', core.SPEEDTEST_BYTES))
+    if speed_timeout is not None:
+        from . import probes
+        speedtest['timeout_s'] = probes.validate_speed_timeout(speed_timeout)
     core.validate_speedtest(speedtest if speedtest['url'] else None)
     if type(speedtest['max_bytes']) is not int:
         raise ValueError('speedtest.max_bytes: от 10000 до 200000000')
@@ -909,6 +913,8 @@ def _view_plan(existing, requested, names):
 def _settings_changes(before, after):
     """Report normalized changes without returning addresses or free text."""
     def summary(field, value):
+        if field == 'speedtest.timeout_s' and value is None:
+            return 'value', None
         if field == 'source_selection':
             return 'redacted', None
         if isinstance(value, (list, dict)):
@@ -928,8 +934,8 @@ def _settings_changes(before, after):
         if old == new:
             return
         if field in ('reputation', 'anonymity', 'speedtest'):
-            for key in new:
-                compare(f'{field}.{key}', old[key], new[key])
+            for key in dict.fromkeys((*new, *old)):
+                compare(f'{field}.{key}', old.get(key), new.get(key))
             return
         if field == 'targets' and len(old) == len(new):
             extra = False
@@ -1757,6 +1763,11 @@ class App:
         for key in ('reputation', 'anonymity', 'speedtest'):
             if key in incoming:
                 merged[key] = {**current[key], **incoming[key]}
+        # A complete legacy speed test has an automatic timeout. Restoring
+        # it must not inherit a custom deadline from the current settings.
+        speed = incoming.get('speedtest') or {}
+        if 'url' in speed and 'max_bytes' in speed and 'timeout_s' not in speed:
+            merged['speedtest'].pop('timeout_s', None)
 
         # The legacy URL list and a modern catalog selection describe the same
         # field. Migrate a flat list on its own so the current selection cannot
@@ -1902,40 +1913,48 @@ class App:
                               expired_count=0, stale=False, empty_export=False)
             return _Publication(snapshot.state, snapshot.generation, status, now)
         policy = self.snapshot_policy(status)
-        selection = admission.select(snapshot.rows, self.snapshot_scope(status), self.snapshot_access(),
-                                     policy, now, published_at=status.get('generated_at'),
-                                     generation=snapshot.generation)
+        scope, access = self.snapshot_scope(status), self.snapshot_access()
+        context = dict(published_at=status.get('generated_at'), generation=snapshot.generation)
         # Keep publication totals separate from today's freshness verdict.
         for key in ('state', 'checked', 'passed'):
             status['published_' + key] = status.get(key)
-        status.update(selection.as_status())
-        status['available'] = len(selection.admitted)
-        status['expired_count'] = sum(1 for item in selection.rejected
-                                      if item.reason_code in admission.TIME_REASONS)
+        compact = admission.current_publication(snapshot.rows, scope, access, policy, now, **context)
+        if compact is not None:
+            summary, deadlines = compact
+            status.update(summary)
+            admitted_rows = snapshot.rows
+            next_change = min(deadlines)
+        else:
+            selection = admission.select(snapshot.rows, scope, access, policy, now, **context)
+            status.update(selection.as_status())
+            admitted_rows = selection.admitted
+            deadlines = []
+            next_change = math.inf
+            for item in selection.admissions:
+                if item.admitted:
+                    deadlines.append(item.valid_until)
+                # Rejected rows can change their reason at a time boundary too.
+                if item.valid_until is not None and item.valid_until > now:
+                    next_change = min(next_change, item.valid_until)
+                if item.time_state == admission.TIME_FUTURE:
+                    next_change = min(next_change, item.checked_at - policy.future_tolerance_seconds)
+        status['available'] = status['admitted']
+        status['expired_count'] = sum(n for reason, n in status['admission_counts'].items()
+                                      if reason in admission.TIME_REASONS)
         status['rows_total'] = len(snapshot.rows)
-        status['stale'] = selection.state == admission.SELECTION_STALE or (
-            selection.state == admission.SELECTION_EMPTY and selection.state_detail == admission.DETAIL_ALL_FAILED)
-        status['empty_export'] = selection.state == admission.SELECTION_EMPTY
+        status['stale'] = status['state'] == admission.SELECTION_STALE or (
+            status['state'] == admission.SELECTION_EMPTY and status['state_detail'] == admission.DETAIL_ALL_FAILED)
+        status['empty_export'] = status['state'] == admission.SELECTION_EMPTY
         status['reader_state'] = snapshot.state
         status['published'] = snapshot.state in (SNAPSHOT_OK, SNAPSHOT_LEGACY)
         if not status['published']:
             status['state'] = 'error'
             status['state_detail'] = snapshot.detail or 'pointer_unreadable'
             status['stale'] = False
-        deadlines = []
-        next_change = math.inf
-        for item in selection.admissions:
-            if item.admitted:
-                deadlines.append(item.valid_until)
-            # Even a rejected row can change its reason when its time runs out.
-            if item.valid_until is not None and item.valid_until > now:
-                next_change = min(next_change, item.valid_until)
-            if item.time_state == admission.TIME_FUTURE:
-                next_change = min(next_change, item.checked_at - policy.future_tolerance_seconds)
         visible = frozenset(row['proxy'] for row in snapshot.rows
                             if isinstance(row, dict) and isinstance(row.get('proxy'), str) and row['proxy'])
-        admitted = visible if not selection.rejected else frozenset(
-            row['proxy'] for row in selection.admitted if isinstance(row.get('proxy'), str))
+        admitted = visible if not status['rejected'] else frozenset(
+            row['proxy'] for row in admitted_rows if isinstance(row.get('proxy'), str))
         return _Publication(snapshot.state, snapshot.generation, status, now,
                             visible, tuple(sorted(deadlines)), next_change, admitted)
 
@@ -2107,11 +2126,20 @@ class App:
             self._open_gateway(free_port=payload['free_port'])
             return dict(port=self.gateway.port, address=self.gateway_state()['address'])
 
+    def _reserved_group_ports(self):
+        # Called from a group listener thread. Never wait for the UI's
+        # lifecycle lock while another thread may be shutting down a listener.
+        return {p for p in (getattr(getattr(self, 'gateway', None), 'port', None),
+                            getattr(self.personal.listener, 'port', None),
+                            getattr(self, '_gui_port', None), getattr(self, '_api_port', None)) if p}
+
     def groups(self):
-        from .group_ports import GroupPorts
+        from .group_ports import GroupPorts, GroupPortError
         with self.mutex:
+            if getattr(self, '_gateway_closing', False):
+                raise GroupPortError('closed')
             if self.group_ports is None:
-                self.group_ports = GroupPorts(self.data)
+                self.group_ports = GroupPorts(self.data, other_ports=self._reserved_group_ports)
             return self.group_ports
 
     def gateway_traffic(self):
@@ -3772,8 +3800,12 @@ class App:
                     'WHERE m.collection_id=?', (collection,)))
         identity = "json_type(payload,'$.proxy')='text' AND json_extract(payload,'$.proxy')=proxy"
         projection = identity if search else 'NULL'
+        included_codes = frozenset()
         if country_first:
             projection = (f"CASE WHEN {identity} THEN CAST(json_extract(payload,'$.country') AS BLOB) END")
+            # The projection already holds bytes. Convert the small filter once
+            # instead of allocating a decoded string for every excluded row.
+            included_codes = frozenset(code.encode('utf-8') for code in criterion.include)
         # Keep SQLite from flattening the subquery and repeating json_valid
         # for each sort key and filter. Decode the bytes per row so invalid
         # UTF-8 inside a stored JSON string cannot abort the SQLite iterator.
@@ -3796,10 +3828,11 @@ class App:
                f'FROM ({source} LIMIT -1 OFFSET 0)')
         if sql_order:
             sql += ' ORDER BY ' + plan['order']
+        visible = plan['visible']
         for raw, short, eligible, proxy, rowid, projected in conn.execute(sql, params):
             if not eligible and counts is None:
                 continue
-            if plan['visible'] is not None and proxy not in plan['visible']:
+            if visible is not None and proxy not in visible:
                 continue
             if (members is not None and proxy not in members) or proxy in excluded:
                 continue
@@ -3809,7 +3842,7 @@ class App:
             try:
                 payload = raw.decode('utf-8') if raw is not None else None
                 if (country_first and projected and len(projected) == 2 and projected.isalpha()
-                        and projected.upper().decode('ascii') not in criterion.include
+                        and projected.upper() not in included_codes
                         and isinstance(proxy, str) and proxy.strip()
                         and payload.count('"proxy"') == 1 and payload.count('"country"') == 1
                         and '\\u' not in payload and '\0' not in payload):
@@ -6644,6 +6677,19 @@ class App:
         activated[spec_id] = time.time() if at is None else float(at)
         self.schedule_activations.write({'activated': activated})
 
+    def schedule_eco(self):
+        """Hand this session's eco switch to the schedule runtime of its folder.
+
+        The runtime is the one the job runner and the wake handler of this
+        process tick; it only tightens new calendar firings and stores nothing.
+        """
+        from .schedule_runtime import runtime_for
+        enabled = getattr(self, 'eco_enabled', False) is True
+        runtime_for(self.data).eco = enabled
+        if getattr(self, 'personal', None) is not None:
+            self.personal.schedule.eco = enabled
+        return enabled
+
     def schedules_view(self, query=None):
         """Every schedule with its next run, its state and its counters."""
         query = query or {}
@@ -6675,6 +6721,7 @@ class App:
                         selected=wanted or None,
                         persistence=engine.persistence(),
                         power=engine.report()['power'],
+                        eco=getattr(self, 'eco_enabled', False) is True,
                         detail=next((item for item in rows if item['id'] == wanted), None))
 
     def schedule_action(self, payload):
@@ -7566,6 +7613,9 @@ class App:
         self.live_state.close()
         with self.mutex:
             self._gateway_closing = True
+            groups, self.group_ports = getattr(self, 'group_ports', None), None
+            if groups is not None:
+                groups.close()
             if getattr(self, 'gateway', None) is not None:
                 with suppress(ValueError):
                     self.stop_gateway()
@@ -7573,8 +7623,6 @@ class App:
             self.version_notice.close()
         if getattr(self, 'personal', None) is not None:
             self.personal.close()
-        if getattr(self, 'group_ports', None) is not None:
-            self.group_ports.close()
         self.stop()
         if self._job_runner is not None:
             self._job_runner.stop()
@@ -8458,6 +8506,7 @@ def make_server(data, port=0, *, execute_jobs=False):
         server.server_bind()
         server.server_activate()
         server.app = App(data, execute_jobs=execute_jobs)
+        server.app._gui_port = server.server_port
         server.app.version_notice.start()
         with suppress(personal.PersonalError, sqlite3.Error, OSError):
             server.app.personal.sync.start()
@@ -8568,6 +8617,7 @@ def main(argv=None):
             print(tr(f'Локальное API не запущено: порт {args.api_port} занят.', f'Local API not started: port {args.api_port} is busy.'), flush=True)
         else:
             server.app.api_url = f'http://127.0.0.1:{api_server.server_port}'
+            server.app._api_port = api_server.server_port
             threading.Thread(target=api_server.serve_forever, daemon=True).start()
             # The old line named the deprecated `/proxies` and said nothing about
             # `/v1` or about the key that door needs, so a user who launched the

@@ -238,6 +238,7 @@ def _public(row, storage):
 class PersonalDesk:
     def __init__(self, data, *, system_vault_factory=_system_vault):
         from .provider_sync import Sync
+        from .personal_schedule import Schedule
         self.path = Path(data) / PRIVATE_DB
         self._factory = system_vault_factory
         self._system = None
@@ -253,6 +254,7 @@ class PersonalDesk:
         self.progress = {}
         self.closed = False
         self.sync = Sync(self)
+        self.schedule = Schedule(self)
 
     def _vault(self, storage):
         if storage == 'file':
@@ -357,13 +359,19 @@ class PersonalDesk:
                 usage = {}
                 if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_traffic'").fetchone():
                     usage = dict(conn.execute('SELECT id,bytes FROM private_traffic'))
+                held = {}
+                if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_holds'").fetchone():
+                    held = dict(conn.execute('SELECT id,ceiling FROM private_holds'))
                 for row in _records(conn):
                     result = _public(row, storage)
                     result['history'] = history.get(row['id'])
                     used = usage.get(row['id'], 0)
                     if self.listener and self.listener.access_id == row['id']:
-                        used += self.listener.total_bytes()
-                    result.update(traffic_bytes=used, over_limit=bool(row['limit_mb'] and used >= row['limit_mb']*1_000_000))
+                        used += max(0, self.listener.total_bytes() - self.listener.accounted_bytes)
+                    elif row['id'] in held:
+                        result['reserved_bytes'] = held[row['id']]
+                    charged = max(used, result.get('reserved_bytes', 0))
+                    result.update(traffic_bytes=used, over_limit=bool(row['limit_mb'] and charged >= row['limit_mb']*1_000_000))
                     if row['id'] in managed:
                         result.update(managed=True, provider_country=managed[row['id']])
                     yield result
@@ -461,6 +469,9 @@ class PersonalDesk:
         return dict(self.listing(), failed=failed)
 
     def export(self, items, body):
+        family = body.get('exit_family')
+        if family is not None and (type(family) is not int or family not in (4, 6)):
+            raise PersonalError('invalid_selection')
         stable = body.get('stable_only', False)
         task = body.get('profile_id', '')
         if type(stable) is not bool or not isinstance(task, str) or (task and not re.fullmatch('[a-f0-9]{24}', task)):
@@ -485,6 +496,8 @@ class PersonalDesk:
             if item['status'] in ('expired', 'delete_pending'):
                 continue
             history = item.get('history') or {}
+            if family is not None and history.get('exit_family') != family:
+                continue
             if stable and not history.get('stable'):
                 continue
             if task and not any(s['profile_id'] == task and s['status'] == 'passed'
@@ -545,6 +558,9 @@ class PersonalDesk:
             raise PersonalError('interval_active')
         self.stop.clear()
         self.progress = dict(checked=0, total=len(items), skipped=count - len(items))
+        # A schedule can still be collecting the previous job's result when
+        # a new manual check starts. Each worker owns a fresh pair of counters.
+        self.outcomes = Counter()
         self.worker = threading.Thread(target=self._worker, args=(items, config, rules), daemon=True,
                                        name='personal-check')
         self.worker.start()
@@ -589,10 +605,10 @@ class PersonalDesk:
                         access = self._access(store, item)
                     endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
                     options = {'countries': countries} if countries else {}
-                    status, latency, country, observation, transferred = await personal_check.check_one(
+                    status, latency, country, observation, transferred, family = await personal_check.check_one(
                         store, access, endpoint, config, limiter, rules, **options)
                 except (PersonalError, vaults.SecretError):
-                    status, latency, country, observation, transferred = 'vault_locked', None, None, 'vault_locked', 0
+                    status, latency, country, observation, transferred, family = 'vault_locked', None, None, 'vault_locked', 0, None
                 with self.lock:
                     if self.closed or self.stop.is_set():
                         return
@@ -606,12 +622,13 @@ class PersonalDesk:
                         dbconn.execute('BEGIN IMMEDIATE')
                         if not personal_history.record(dbconn, item['id'], item['revision'], config['targets'][0],
                                                        observation, latency, stamp, country=country,
-                                                       traffic_bytes=transferred):
+                                                       traffic_bytes=transferred, family=family):
                             continue
                         dbconn.execute('UPDATE personal SET checked_at=?,latency_ms=?,status=?,country=? '
                                        'WHERE id=? AND revision=?',
                                        (stamp, latency, status, country, item['id'], item['revision']))
                     self.progress['checked'] += 1
+                    self.outcomes[status] += 1
 
         async with asyncio.TaskGroup() as group:
             workers = [group.create_task(consume()) for _ in range(min(8, len(items)))]
@@ -635,7 +652,8 @@ class PersonalDesk:
         if type(enforce) is not bool:
             raise PersonalError('invalid_request')
         if enforce and item['limit_mb']:
-            budget = TrafficBudget(item['limit_mb'] * 1_000_000, used_bytes=item['traffic_bytes'])
+            charged = max(item['traffic_bytes'], item.get('reserved_bytes', 0))
+            budget = TrafficBudget(item['limit_mb'] * 1_000_000, used_bytes=charged)
             if budget.exhausted:
                 raise PersonalError('budget_exhausted')
         store = self._store(item['storage'])
@@ -646,22 +664,64 @@ class PersonalDesk:
             raise PersonalError('blocked')
         store.conn.execute('CREATE TABLE IF NOT EXISTS private_traffic('
                            'id TEXT PRIMARY KEY REFERENCES personal(id) ON DELETE CASCADE, bytes INTEGER NOT NULL)')
+        store.conn.execute('CREATE TABLE IF NOT EXISTS private_holds('
+                           'id TEXT PRIMARY KEY REFERENCES personal(id) ON DELETE CASCADE, ceiling INTEGER NOT NULL)')
         with store.resolve(access.id, access_revision=item['revision']):
-            self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'],
-                                             traffic_budget=budget)
+            if budget:
+                # Persist the maximum liability before accepting any bytes.
+                # A crash cannot silently replenish the same allowance.
+                store.conn.execute('INSERT OR REPLACE INTO private_holds VALUES(?,?)',
+                                   (access.id, item['limit_mb'] * 1_000_000))
+                if item['storage'] == 'file':
+                    self._save_file()
+            try:
+                self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'],
+                                                 traffic_budget=budget)
+            except Exception:
+                if budget:
+                    self._settle_hold(store.conn, access.id, item.get('reserved_bytes'))
+                    if item['storage'] == 'file':
+                        self._save_file()
+                raise
             self.listener.storage = item['storage']
+            self.listener.accounted_bytes = 0
+            self.listener.prior_hold = item.get('reserved_bytes')
+            if self.listener.prior_hold is not None:
+                self.listener.prior_hold = max(item['traffic_bytes'], self.listener.prior_hold)
         return self.listing()
 
+    @staticmethod
+    def _settle_hold(conn, access_id, prior):
+        if prior is None:
+            conn.execute('DELETE FROM private_holds WHERE id=?', (access_id,))
+        else:
+            conn.execute('INSERT OR REPLACE INTO private_holds VALUES(?,?)', (access_id, prior))
+
     def _close_listener(self):
-        if self.listener:
-            self.listener.close()
-            if self.listener.thread.is_alive():
+        listener = self.listener
+        if listener is None:
+            return
+        stopped = False
+        try:
+            listener.close()
+            if listener.thread.is_alive():
                 raise PersonalError('busy')
-            listener, self.listener = self.listener, None
+            stopped = True
+        finally:
             conn = self._db[listener.storage]
-            conn.execute('INSERT INTO private_traffic(id,bytes) VALUES(?,?) '
-                         'ON CONFLICT(id) DO UPDATE SET bytes=bytes+excluded.bytes',
-                         (listener.access_id, listener.total_bytes()))
+            observed = listener.total_bytes()
+            delta = max(0, observed - listener.accounted_bytes)
+            with conn:
+                conn.execute('BEGIN IMMEDIATE')
+                conn.execute('INSERT INTO private_traffic(id,bytes) VALUES(?,?) '
+                             'ON CONFLICT(id) DO UPDATE SET bytes=bytes+excluded.bytes',
+                             (listener.access_id, delta))
+                if stopped:
+                    prior = listener.prior_hold
+                    self._settle_hold(conn, listener.access_id, None if prior is None else prior + observed)
+            listener.accounted_bytes += delta
+            if stopped:
+                self.listener = None
 
     def _file_status(self):
         return dict(supported=file_vault.supported(), exists=self.path.with_name(file_vault.FILENAME).exists(),
@@ -687,7 +747,7 @@ class PersonalDesk:
             # discards the in-memory copy, so reopening reads the last good one.
             try:
                 if self.listener and self.listener.gateway.vault is self._file:
-                    with suppress(PersonalError, OSError, RuntimeError):
+                    with suppress(PersonalError, OSError, RuntimeError, sqlite3.Error):
                         self._close_listener()
             finally:
                 self._lock_file()
@@ -724,6 +784,12 @@ class PersonalDesk:
     def handle(self, action, body):
         if type(body) is not dict:
             raise PersonalError('invalid_request')
+        # Plans own a lock and re-enter the desk to verify a saved profile.
+        # Never acquire that lock while holding the SQLite/desk lock.
+        if action == 'schedule':
+            if body.get('action') not in ('list', 'create', 'delete'):
+                raise PersonalError('invalid_request')
+            return self.schedule.action(body)
         if action.startswith('provider-'):
             return self.sync.handle(action, body)
         with self.lock:
@@ -755,7 +821,10 @@ class PersonalDesk:
             self.stop.set()
             return {}
         if action == 'disconnect':
-            self._close_listener()
+            try:
+                self._close_listener()
+            finally:
+                self._save_file()
             return self.listing()
         if self.running or self.sync.busy:
             raise PersonalError('busy')
@@ -789,13 +858,14 @@ class PersonalDesk:
         raise PersonalError('invalid_request')
 
     def close(self):
+        self.schedule.close()
         with self.lock:
             self.closed = True
             self.sync.close()
             self._forget()
             self.stop.set()
             worker = self.worker
-            with suppress(PersonalError, OSError, RuntimeError):
+            with suppress(PersonalError, OSError, RuntimeError, sqlite3.Error):
                 self._close_listener()
         if worker and worker.is_alive():
             worker.join(timeout=3)

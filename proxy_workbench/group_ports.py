@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import closing
+import ipaddress
 import json
 from pathlib import Path
 import re
@@ -9,7 +10,7 @@ import secrets
 import sqlite3
 import threading
 
-from . import api, db, desktop, gateway, geoip, proxytool
+from . import api, db, desktop, gateway, geoip, proxytool, route_policy
 from .backup_guard import contains_credential
 from .traffic_budget import TrafficBudget
 
@@ -36,7 +37,7 @@ def _label(value, limit=80):
 
 def _validate(group):
     if (not isinstance(group, dict)
-            or set(group) != _FIELDS | {'id', 'selection', 'used_bytes', 'period_start'}
+            or set(group) - {'route_policy'} != _FIELDS | {'id', 'selection', 'used_bytes', 'period_start'}
             or not isinstance(group['id'], str) or not _ID.fullmatch(group['id'])
             or not _label(group['name'])
             or (group['pool_id'] != '' and not _label(group['pool_id'], 128))
@@ -57,6 +58,10 @@ def _validate(group):
     if group['period_start'] is not None and group['period_start'] >= 253_399_622_400:
         # Keep calendar arithmetic inside Python's datetime range.
         raise GroupPortError('invalid_group')
+    if 'route_policy' in group:
+        if not isinstance(group['route_policy'], dict):
+            raise GroupPortError('invalid_policy')
+        route_policy.Policy(group['route_policy'])
     ids = group['selection']
     if ids is not None and (not isinstance(ids, list) or not ids or
                             any(not isinstance(item, str) or not _ID.fullmatch(item) for item in ids)):
@@ -97,11 +102,34 @@ class _GroupPool(gateway.Pool):
         super().__init__(*args, **kwargs)
         self.exports = exports
         self.group = group
+        self.route_policy = route_policy.Policy(group['route_policy']) if 'route_policy' in group else None
         self.scope = scope
         self._reserved_ports = reserved_ports
         self._selection = set(group['selection'] or ())
         self._refresh_lock = threading.Lock()
         self._stamp = None
+
+    def _local_loop(self, host, port, reserved):
+        if port not in reserved:
+            return False
+        ip = proxytool._source_ip_literal(host.strip('[]').rstrip('.'))
+        if ip is None:
+            # Do not resolve a name that could alias a local listener at dial time.
+            return True
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        return ip.is_unspecified or ip.is_loopback or ip.is_private or ip.is_link_local
+
+    def available(self, request=None, now=None, binding=None):
+        # A sibling listener may have started since the last refresh. Sample
+        # its ports once per selection rather than once per candidate.
+        with self.lock:
+            choices = super().available(request, now, binding)
+            reserved = self._reserved_ports()
+            if self._stamp and self._stamp[-1] == reserved:
+                return choices
+            return [proxy for proxy in choices
+                    if not self._local_loop(self.index[proxy]['host'], self.index[proxy]['port'], reserved)]
 
     def refresh(self):
         # /status and the gateway's refresh task may run at the same time.
@@ -119,12 +147,16 @@ class _GroupPool(gateway.Pool):
                     stamp = (view, members, tagged, rules.digest, reserved)
                     if self._stamp == stamp:
                         return self.matching(binding=self.default_binding)
-                    filtered = api.select(view.fresh, self.filters, now=now)
+                    # Ports share the publication's country index. Avoid a full
+                    # geography pass per group, but keep the normal selection,
+                    # scope checks and denylist authoritative on the subset.
+                    candidates = view.by_country(view.fresh, self.filters.get('countries'))
+                    filtered = api.select(candidates, self.filters, now=now)
                     for row in filtered:
                         proxy = row['proxy']
                         # An exported address can itself be a local proxy.
                         # Reject direct loops and chains through sibling ports.
-                        if row['port'] in reserved and api.is_loopback(row['host']):
+                        if self._local_loop(row['host'], row['port'], reserved):
                             continue
                         if members is not None:
                             if proxy not in members:
@@ -159,24 +191,38 @@ class _GroupPool(gateway.Pool):
         return []
 
 
+def _config_stamp(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
 class GroupPorts:
     """One manager per GUI data folder. Only a start action opens a socket."""
 
-    def __init__(self, data):
+    def __init__(self, data, *, other_ports=None):
         self.data = Path(data).resolve()
         self.path = self.data / CONFIG
         self._lock = threading.RLock()
         self._exports = api.Exports(self.data / 'exports')
         self._groups = {}
         self._listeners = {}
+        self._other_ports = other_ports or (lambda: ())
+        self._held = set()
         self._closed = False
         self._damaged = False
         try:
+            self._config_stamp = _config_stamp(self.path)
             if self.path.is_symlink():
                 raise ValueError
-            doc = json.loads(self.path.read_text(encoding='utf-8'))
+            doc = json.loads(self.path.read_text(encoding='utf-8'), object_pairs_hook=route_policy.unique_fields)
             if (not isinstance(doc, dict) or doc.get('schema') != 1
                     or not isinstance(doc.get('groups'), list)):
+                raise ValueError
+            held = doc.get('reserved', [])
+            if not isinstance(held, list) or not all(isinstance(k, str) and _ID.fullmatch(k) for k in held):
                 raise ValueError
             ports = set()
             for group in doc['groups']:
@@ -185,15 +231,30 @@ class GroupPorts:
                     raise ValueError
                 self._groups[group['id']] = group
                 ports.add(group['port'])
+            if not set(held).issubset(self._groups):
+                raise ValueError
+            self._held = set(held)
         except FileNotFoundError:
             pass
         except _READ_ERRORS:
             self._groups.clear()
             self._damaged = True
 
-    def _write(self, groups):
+    def _check_config(self):
+        # A stale manager must neither start with the old rules nor
+        # overwrite a policy changed or damaged outside this process.
         try:
-            desktop._write_json(self.path, {'schema': 1, 'groups': list(groups.values())})
+            if self._config_stamp != _config_stamp(self.path):
+                raise GroupPortError('invalid_config')
+        except OSError:
+            raise GroupPortError('invalid_config') from None
+
+    def _write(self, groups):
+        self._check_config()
+        try:
+            desktop._write_json(self.path, {'schema': 1, 'groups': list(groups.values()),
+                                            'reserved': sorted(self._held.intersection(groups))})
+            self._config_stamp = _config_stamp(self.path)
         except OSError:
             raise GroupPortError('storage_failed') from None
         self._groups = groups
@@ -231,11 +292,15 @@ class GroupPorts:
             raise GroupPortError('duplicate_port')
         self._write({**self._groups, identifier: group})
 
-    @staticmethod
-    def _budget(group):
+    def _budget(self, group):
         if group['limit_bytes'] is None:
             return None
-        return TrafficBudget(group['limit_bytes'], used_bytes=group['used_bytes'],
+        # A previous process may have stopped before its final checkpoint.
+        # Never offer the balance of an unresolved session a second time.
+        used = group['used_bytes']
+        if group['id'] in self._held:
+            used = max(used, group['limit_bytes'])
+        return TrafficBudget(group['limit_bytes'], used_bytes=used,
                              period=group['period'], period_start=group['period_start'])
 
     def _pool(self, group):
@@ -253,7 +318,7 @@ class GroupPorts:
     def _reserved_ports(self):
         # Edits replace the dictionary as a whole. A gateway refresh must
         # never wait behind close(), which waits for the gateway thread.
-        return frozenset(group['port'] for group in self._groups.values())
+        return frozenset(group['port'] for group in self._groups.values()).union(self._other_ports())
 
     def _start(self, group):
         identifier = group['id']
@@ -266,10 +331,20 @@ class GroupPorts:
         if budget is not None and budget.exhausted:
             raise GroupPortError('budget_exhausted')
         self._checkpoint(identifier, budget)
+        if budget is not None:
+            self._held.add(identifier)
+            try:
+                self._write(self._groups)
+            except GroupPortError:
+                self._held.discard(identifier)
+                raise
         try:
             listener = gateway.Background(self.data, host=HOST, port=group['port'], lan=False,
                                           pool_factory=lambda *args, **kwargs: pool, traffic_budget=budget)
         except (OSError, ValueError, RuntimeError):
+            if budget is not None:
+                self._held.discard(identifier)
+                self._write(self._groups)
             raise GroupPortError('port_unavailable') from None
         self._listeners[identifier] = listener
 
@@ -277,11 +352,22 @@ class GroupPorts:
         listener = self._listeners.get(identifier)
         if listener is None:
             return
-        listener.close()
-        if listener.thread.is_alive():
-            raise GroupPortError('stop_failed')
+        try:
+            listener.close()
+            if listener.thread.is_alive():
+                raise GroupPortError('stop_failed')
+        except (RuntimeError, OSError):
+            raise GroupPortError('stop_failed') from None
+        finally:
+            self._checkpoint(identifier, listener.gateway.traffic_budget)
         del self._listeners[identifier]
-        self._checkpoint(identifier, listener.gateway.traffic_budget)
+        if identifier in self._held:
+            self._held.remove(identifier)
+            try:
+                self._write(self._groups)
+            except GroupPortError:
+                self._held.add(identifier)
+                raise
 
     def _checkpoint(self, identifier, budget):
         if budget is None:
@@ -307,6 +393,8 @@ class GroupPorts:
 
     def status(self):
         with self._lock:
+            if self._closed:
+                raise GroupPortError('closed')
             if self._damaged:
                 raise GroupPortError('invalid_config')
             groups = []
@@ -319,13 +407,44 @@ class GroupPorts:
                     pool = self._pool(group)
                     budget = self._budget(group)
                     counters = budget.snapshot() if budget else None
+                    if counters and identifier in self._held and counters['exhausted']:
+                        counters['unconfirmed'] = True
                 pool.refresh()
                 available = len(pool.available(binding=pool.default_binding))
                 groups.append(dict({key: group[key] for key in _FIELDS},
                                    id=identifier, host=HOST, running=listener is not None,
                                    member_count=len(group['selection'] or ()), available=available,
+                                   rule_count=len(pool.route_policy.rules) if pool.route_policy is not None else None,
                                    budget=counters))
             return dict(groups=groups, pools=self._pool_ids(), protocols=list(proxytool.PROTOCOLS))
+
+    def _policy_action(self, payload):
+        identifier = payload.get('id')
+        if not isinstance(identifier, str) or identifier not in self._groups:
+            raise GroupPortError('unknown_group')
+        group = self._groups[identifier]
+        operation = payload['action']
+        fields = set(payload) - {'action', 'id'}
+        if operation == 'policy-get' and not fields:
+            policy = route_policy.Policy(group['route_policy']) if 'route_policy' in group else None
+            return dict(policy=policy.document() if policy is not None else None)
+        if operation == 'policy-test' and fields in ({'target'}, {'target', 'policy'}):
+            if 'policy' in payload:
+                policy = route_policy.Policy(payload['policy'])
+            else:
+                policy = route_policy.Policy(group['route_policy']) if 'route_policy' in group else None
+            return route_policy.dry_run(policy, payload['target'])
+        if identifier in self._listeners:
+            raise GroupPortError('stop_first')
+        updated = group.copy()
+        if operation == 'policy-set' and fields == {'policy'}:
+            updated['route_policy'] = route_policy.Policy(payload['policy']).document()
+        elif operation == 'policy-clear' and not fields:
+            updated.pop('route_policy', None)
+        else:
+            raise GroupPortError('invalid_policy')
+        self._write({**self._groups, identifier: updated})
+        return self.status()
 
     def action(self, payload):
         with self._lock:
@@ -336,6 +455,15 @@ class GroupPorts:
             if not isinstance(payload, dict):
                 raise GroupPortError('invalid_group')
             action = payload.get('action')
+            if action != 'stop':
+                self._check_config()
+            if action in ('policy-get', 'policy-test', 'policy-set', 'policy-clear'):
+                try:
+                    return self._policy_action(payload)
+                except GroupPortError:
+                    raise
+                except ValueError as exc:
+                    raise GroupPortError('invalid_target' if str(exc) == 'invalid_target' else 'invalid_policy') from None
             if action == 'save':
                 self._save(payload)
             else:

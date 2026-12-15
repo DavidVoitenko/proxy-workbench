@@ -146,7 +146,7 @@ ${node('h1', '', label('title')).outerHTML}${hint(label('scope')).outerHTML}${co
       const data = await api('/api/personal/networks', {});
       if (panel !== area) return;
       const rows = node('tbody');
-      const header = node('tr', '', ...[uiLabel('personal.provider'), 'IPv4 /24', 'IPv6 /64', 'ASN',
+      const header = node('tr', '', ...[uiLabel('personal.provider'), 'IPv4 /24', 'IPv6 /64', 'ASN', label('networkType'),
         label('shared'), uiLabel('personal.weekScore') + ' · ' + label('rate')].map(text => node('th', '', text)));
       const percent = new Intl.NumberFormat(lang, {style:'percent', maximumFractionDigits:1});
       for (const p of data.providers) {
@@ -156,13 +156,17 @@ ${node('h1', '', label('title')).outerHTML}${hint(label('scope')).outerHTML}${co
         }
         const share = p.measured_7d && Number.isFinite(p.success_rate_7d)
           ? percent.format(p.success_rate_7d) + ' (' + count(p.successful_7d) + '/' + count(p.measured_7d) + ')' : '—';
+        const types = ['mobile', 'hosting', 'isp', 'unknown'].filter(key => p.network_types?.[key] > 0)
+          .map(key => label(key === 'unknown' ? 'unspecified' : key) + ' × ' + count(p.network_types[key]));
         rows.append(node('tr', '', node('th', '', p.provider || '—'), node('td', '', count(p.ipv4_24)),
           node('td', '', count(p.ipv6_64)), node('td', '', organizations),
+          node('td', '', types.join(' · ') || '—'),
           node('td', '', p.provider ? count(p.shared_networks) : '—'), node('td', '', share)));
       }
       area.replaceChildren(hint(label('networkHint')), node('div', 'table-wrap',
         node('table', 'imp-table', node('thead', '', header), rows)));
       if (data.incomplete) area.append(hint(label('networkPartial')));
+      if (data.network_facts?.state !== 'ready') area.append(hint(label('noFacts')));
       if (data.overlaps.length) {
         const pairs = node('details', '', node('summary', '', label('shared') + ' · ' + count(data.overlap_count)));
         for (const p of data.overlaps) {

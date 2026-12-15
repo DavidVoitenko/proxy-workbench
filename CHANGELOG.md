@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Added
 
+- Give each group its own loopback port and destination rules. Preview a decision offline. Configure a daily, monthly or cumulative traffic budget and review usage after restart.
+- Import private tables, define export templates and see history per login. Compare providers on a common check profile, including costs, subnet overlap and local network facts. Schedule explicitly selected accounts for the current session.
+- Check an installation with `doctor`. Enable optional Windows and Linux tray support, recover a local gateway and use eco mode to reduce parallel checks and defer scheduled work on battery.
+- Run regional QA with pytest and Playwright Test. Review saved HAR redirects and integrity reports offline. Inspect health with the optional read-only MCP server. Send aggregate export events to an explicitly selected local webhook.
+- Validate declarative source lists, move encrypted settings between devices, check local package downloads and prepare package-manager manifests.
 - Preview and sync Webshare direct lists manually or hourly. An invalid provider update preserves the previous list. A local country lookup can use the same HTTPS echo response without issuing a second request.
 - Connect through Python clients for HTTPX, Requests, Playwright and Scrapy. Review gateway traffic by hour or day and expose aggregate Prometheus metrics on the authenticated listener.
 - Recheck individual rows or confirmed groups of up to 50 public addresses without replacing the public export. Filter by HTTP outcomes and transport failures. Estimate transfer budgets and distinguish partial downloads.
@@ -17,6 +22,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Changed
 
+- Speed up publication summaries and country filtering on large result sets. Configure an independent transfer-test deadline. Reuse an opted-in exit lookup for IPv4 or IPv6 evidence.
+- Preserve traffic reservations on interrupted shutdown. Protect manual checks from cancellation by a previous schedule. Restore keyboard focus after editing a group.
 - Move the long manuals into the documentation directory, audit 12 locale dictionaries in CI and improve keyboard navigation on the main screens.
 - Build and verify AMD64 and ARM64 container images. Add build provenance and a disabled-by-default PyPI publishing job. Local builds carry no GitHub attestation.
 - Keep the GUI control token out of public pages. Use a separate browser session and a stricter content security policy. Limit repeated failed remote API and gateway logins. Filter sensitive headers from plain HTTP through unauthenticated upstreams.

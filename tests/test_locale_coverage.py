@@ -21,7 +21,7 @@ class LocaleCoverageTests(unittest.TestCase):
     def test_all_shipped_languages_keep_existing_keys_and_placeholders(self):
         report = TOOL['audit']()
         self.assertEqual(set(report['locales']), LANGUAGES)
-        self.assertGreaterEqual(report['total'], 2360)
+        self.assertGreaterEqual(report['total'], 2519)
         for code, row in report['locales'].items():
             with self.subTest(language=code):
                 self.assertEqual(regressions(row), set(), f'Run python packaging/locale_coverage.py --language {code}')

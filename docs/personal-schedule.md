@@ -1,0 +1,88 @@
+# Repeating private checks
+
+`proxy_workbench.personal_schedule.Schedule` repeats one saved check profile on a fixed list of your own accesses. It runs inside the desk's process and keeps nothing on disk. Closing the application discards every plan. Nothing is created on start: a plan exists only after an explicit, confirmed request.
+
+The schedule never contacts a proxy or a site itself. Each run calls the desk's ordinary `check` action, so the desk applies the denylist, the profile cooldown, quarantine and its own service backoff.
+
+## In the desktop app
+
+Open **Sources → My proxies**. Save a profile under **Checks and profiles**, select up to 200 rows from its storage, then open **Schedules**. Choose an interval in minutes and **Create a schedule** next to the correct profile. Check the target and count before confirming. To stop a plan, use **Remove**. Closing a tab leaves the process running. Quit the app to discard all plans.
+
+In [Eco mode](eco.md), a due private plan waits on confirmed battery power. It rechecks power within a minute. A manual check is still available. A completed scheduled run retains its own counters even if a manual check begins before the result is collected.
+
+## Contract
+
+```python
+schedule = Schedule(desk, clock=time.time)   # desk is a PersonalDesk
+schedule.action({...})                       # one request, returns a status dict
+schedule.close()                             # drop all plans, stop the thread
+```
+
+`desk` provides a reentrant lock, per-job counters, worker identity and the ordinary list, check and stop actions. The keyword `background=False` disables the thread. The caller then drives runs with `run-due`, which is how the tests work.
+
+| `action` | Fields | Effect |
+| --- | --- | --- |
+| `create` | `confirm: true`, `ids`, `storage`, `profile_id`, `interval_min` | Add one plan. The first run is due one interval later. |
+| `list` | none | Return the status of every plan. |
+| `delete` | `id` | Remove the plan. Only the worker started by this plan can be stopped. |
+| `run-due` | none | Finish a completed run, or start at most one due plan. |
+
+Each successful call returns `plans` and `thread`. `create` also returns `created`, and `run-due` returns `started` and `finished`. Refusals raise `PersonalError` with a fixed code:
+
+| Code | Reason |
+| --- | --- |
+| `confirmation_required` | `confirm` is not literally `true`. |
+| `select_storage` | `storage` is neither `session` nor `file`. |
+| `invalid_interval` | `interval_min` is not an integer from 15 to 10080, or is shorter than the profile's own cooldown. |
+| `invalid_selection` | IDs are empty, duplicated, missing, expired, pending deletion, from another storage, or more than 200. Also an unknown profile or plan ID. |
+| `vault_locked` | The encrypted file is locked. |
+| `plan_exists`, `plan_limit` | The same profile and IDs already have a plan, or 20 plans exist. |
+| `invalid_request` | Unknown action or extra fields. |
+| `unavailable` | The schedule is closed. |
+
+The plan keeps the IDs exactly as given. It never adds other accesses, even from the same provider or storage.
+
+## Before every run
+
+The schedule reads the desk listing and pauses the plan instead of checking when any of these holds:
+
+| Reason | Condition |
+| --- | --- |
+| `vault_locked` | The file storage is locked, or was locked and unlocked again since the plan was created. |
+| `profile_changed` | The saved profile was deleted or its rules changed. |
+| `selection_changed` | A selected access was deleted or moved. |
+| `revision_changed` | A password was rotated, or an access expired or became unavailable. |
+| `auth_failed` | The last result of a selected access is a rejected or missing login. |
+
+A paused plan stays paused. Unlocking the file, restoring the profile or fixing the login does not restart it. Delete it and create a new plan.
+
+## Results and backoff
+
+Reopen **Schedules** to refresh the next due time, previous run counters and the reason for a pause. A rejected request or a network failure can end a run before the desk records any completed checks.
+
+| Desk result | Schedule response |
+| --- | --- |
+| Run completed | The next run is due one interval after the run finished. |
+| `target_unavailable` (HTTP 429 or 503), `network_down`, `unavailable` | The next run waits `interval × 2^n`, capped at seven days, where `n` is the number of consecutive failed runs. A completed run resets `n`. |
+| `vault_locked`, a login failure on a selected access | The plan pauses. |
+| `busy` (another check or provider sync) | The plan waits five minutes. |
+| `interval_active`, `disconnect_first` | The plan waits one more interval. |
+| `invalid_selection`, `invalid_record`, `invalid_target`, other codes | The plan pauses. |
+
+Quarantined accesses are skipped by the desk; the schedule never asks for `retry_quarantined`.
+
+Runs missed while the computer slept are not replayed. After waking, each due plan runs once. Only one plan runs at a time, with at least 60 seconds between runs.
+
+## Thread
+
+No thread exists until a plan is active. One daemon thread then wakes when a plan is due, at most every 60 seconds, and every 2 seconds while a run is in progress. The thread exits when no active plan remains or `close()` is called. Unexpected errors pause the active plans and are logged; they are not retried.
+
+## Status privacy
+
+The status contains the plan ID, storage, state, pause reason, interval, number of accesses, due times, failure count and the last result as counts and an error code. Profile names, provider labels, notes, hosts, logins and target URLs are never included. Access IDs and the profile ID are included only for active plans whose storage is open: always for `session`, and for `file` only while the file is unlocked.
+
+## Integration
+
+The desktop uses one scheduler per private desk and closes it before releasing the vaults. The authenticated desktop endpoint `POST /api/personal/schedule` accepts only `create`, `list` and `delete`. The internal clock action `run-due` is unavailable over HTTP. Plans store a digest of the profile rules. The scheduler fetches the actual profile again before each run.
+
+The module detects a relocked file by the identity of `desk._file`, because the desk has no public lock counter.

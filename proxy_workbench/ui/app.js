@@ -360,6 +360,8 @@ const messages = {
     'col.mbpsHint': 'Download speed from the speed test',
     'speed.url': 'Speed test file (optional)',
     'speed.byteCap': 'Speed test limit per address, bytes',
+    'speed.timeCap': 'Total speed test timeout, seconds (blank = automatic)',
+    'speed.deadline': 'Whole download limited to {seconds} s.',
     'speed.off': 'Speed test off. Enter a file URL to enable it.',
     'speed.capRange': 'Enter a whole number from 10,000 to 200,000,000 bytes.',
     'speed.volume': 'One download per qualifying address per pass, up to {bytes} bytes of file data each. Network overhead is extra.',
@@ -2544,6 +2546,39 @@ const messages = {
     'workspace.comparison.shared': "Shared networks",
     'workspace.comparison.networkHint': "Each IPv4 /24 or IPv6 /64 counts once. A measured network succeeds if any check passed in seven days.",
     'workspace.comparison.networkPartial': "Some provider, address, ASN or measurement data is missing or the report reached its limit.",
+    'workspace.personal.balanceHeld': "An interrupted session left its balance reserved.",
+    'error.unexpected': 'The operation could not be completed. Refresh the page and check the settings.',
+    'error.accessDenied': 'Access denied. Check your permissions and the requested address.',
+    'error.sourceRead': 'Could not read the source. Check the list address and format.',
+    'error.input': 'Check the input and try again.',
+    'error.storage': 'Cannot access local data. Check folder permissions and free space.',
+    'error.connection': 'The connection failed. Check your network and the service address.',
+    'error.limit': 'A limit was reached. Reduce the workload or review the limits.',
+    'error.logHidden': 'Unrecognized log entry hidden to protect private data.',
+    'error.retryAfter': 'Wait at least {seconds} seconds before trying again.',
+    'workspace.comparison.networkType': "Network type",
+    'workspace.comparison.mobile': "Mobile",
+    'workspace.comparison.hosting': "Hosting",
+    'workspace.comparison.isp': "Internet provider",
+    'workspace.comparison.unspecified': "Unknown",
+    'workspace.comparison.noFacts': "Local network facts are unavailable. An ISP does not imply a residential connection.",
+    'workspace.group.policy': "Access rules",
+    'workspace.group.policyFor': "Access rules for {name}",
+    'workspace.group.policyHint': "Rules apply in order. With a policy installed, unmatched destinations are blocked. The preview makes no connections.",
+    'workspace.group.policyInput': "JSON rules",
+    'workspace.group.policyImport': "Load a rules file",
+    'workspace.group.policyExport': "Save a rules file",
+    'workspace.group.policyMatch': "Domain or IP to check",
+    'workspace.group.policyTest': "Preview decision",
+    'workspace.group.policyBlock': "Blocked",
+    'workspace.group.policyAllow': "Allowed in this group",
+    'workspace.group.policyRule': "Rule {n}",
+    'workspace.group.policyDefault': "No matching rule",
+    'workspace.group.policyApply': "Apply access rules",
+    'workspace.group.policyClear': "Remove access rules",
+    'workspace.group.policyClearConfirm': "Remove this policy? The group will accept destinations without a matching rule.",
+    'workspace.group.policyInvalid': "Check the rules and destination.",
+    'workspace.group.policyNone': "No access rules",
   },
   ru: {
     'lang.currentName': 'Русский язык',
@@ -2885,6 +2920,8 @@ const messages = {
     'col.mbpsHint': 'Скорость загрузки по замеру',
     'speed.url': 'Файл для замера скорости (необязательно)',
     'speed.byteCap': 'Лимит замера на адрес, байт',
+    'speed.timeCap': 'Общий таймаут замера, с (пусто — автоматически)',
+    'speed.deadline': 'Вся загрузка — до {seconds} с.',
     'speed.off': 'Замер скорости выключен. Для включения укажите URL файла.',
     'speed.capRange': 'Введите целое число от 10 000 до 200 000 000 байт.',
     'speed.volume': 'За один проход каждый подходящий адрес скачает до {bytes} байт файла без учёта служебного трафика.',
@@ -5069,6 +5106,39 @@ const messages = {
     'workspace.comparison.shared': "Общие подсети",
     'workspace.comparison.networkHint': "Каждая подсеть IPv4 /24 или IPv6 /64 учитывается один раз. Подсеть успешна, если за семь дней прошла хотя бы одна проверка.",
     'workspace.comparison.networkPartial': "Для части записей неизвестен провайдер, IP или ASN, нет измерений или достигнут предел отчёта.",
+    'workspace.personal.balanceHeld': "Сеанс прервался. Остаток лимита зарезервирован.",
+    'error.unexpected': 'Не удалось выполнить операцию. Обновите страницу и проверьте настройки.',
+    'error.accessDenied': 'Доступ запрещён. Проверьте права доступа и адрес запроса.',
+    'error.sourceRead': 'Не удалось прочитать источник. Проверьте адрес списка и формат.',
+    'error.input': 'Проверьте введённые данные и повторите попытку.',
+    'error.storage': 'Нет доступа к локальным данным. Проверьте права на папку и свободное место.',
+    'error.connection': 'Соединение не установлено. Проверьте сеть и адрес сервиса.',
+    'error.limit': 'Достигнут лимит. Уменьшите объём работы или проверьте ограничения.',
+    'error.logHidden': 'Нераспознанная строка журнала скрыта для защиты личных данных.',
+    'error.retryAfter': 'Повторите попытку не раньше чем через {seconds} с.',
+    'workspace.comparison.networkType': "Тип сети",
+    'workspace.comparison.mobile': "Мобильная",
+    'workspace.comparison.hosting': "Хостинг",
+    'workspace.comparison.isp': "Интернет-провайдер",
+    'workspace.comparison.unspecified': "Неизвестно",
+    'workspace.comparison.noFacts': "Локальные данные о типах сети недоступны. Метка провайдера не подтверждает домашнее подключение.",
+    'workspace.group.policy': "Правила доступа",
+    'workspace.group.policyFor': "Правила доступа для группы {name}",
+    'workspace.group.policyHint': "Правила действуют по порядку. Если правила включены, адреса без совпадений блокируются. Предпросмотр не создаёт соединений.",
+    'workspace.group.policyInput': "Правила JSON",
+    'workspace.group.policyImport': "Загрузить файл правил",
+    'workspace.group.policyExport': "Сохранить файл правил",
+    'workspace.group.policyMatch': "Домен или IP для проверки",
+    'workspace.group.policyTest': "Проверить решение",
+    'workspace.group.policyBlock': "Запрещено",
+    'workspace.group.policyAllow': "Разрешено в этой группе",
+    'workspace.group.policyRule': "Правило {n}",
+    'workspace.group.policyDefault': "Нет совпадающего правила",
+    'workspace.group.policyApply': "Применить правила доступа",
+    'workspace.group.policyClear': "Удалить правила доступа",
+    'workspace.group.policyClearConfirm': "Удалить правила? Группа будет принимать адреса без совпадающего правила.",
+    'workspace.group.policyInvalid': "Проверьте правила и адрес.",
+    'workspace.group.policyNone': "Правил доступа нет",
   }
 };
 
@@ -5352,6 +5422,7 @@ const serverMessagesEn = {
   'speedtest.url: ожидается http(s) URL': 'speedtest.url: an http(s) URL is expected',
   'speedtest.url: нужен http(s) URL без userinfo': 'speedtest.url: an http(s) URL without userinfo is required',
   'speedtest.max_bytes: от 10000 до 200000000': 'speedtest.max_bytes: from 10000 to 200000000',
+  'E_VALIDATION_FIELD: speedtest.timeout_s: от 0.1 до 600': 'Speed test timeout must be between 0.1 and 600 seconds.',
   'Уровень анонимности: any, anonymous или elite.': 'Anonymity level: any, anonymous or elite.',
   'Остановлено. Завершённые проверки сохранены; scan продолжит проход.': 'Stopped. Finished checks are saved; scan will resume the pass.',
   'Эта папка data уже используется другим запуском.': 'This data folder is already used by another run.',
@@ -5366,42 +5437,214 @@ const serverMessagesEn = {
   'слишком длинный hostname': 'hostname is too long',
   'Не удалось получить список источников с GitHub.': 'Could not get the source list from GitHub.'
 };
-const serverPatternsEn = [
-  [/^Недопустимое значение: (.+)\.$/, 'Invalid value: $1.'],
-  [/^Источник: (.+)\.$/, match => `Source: ${serverText(match[1])}.`],
-  [/^Источник (\d+): строк (\d+), заблокировано (\d+), страниц (\d+), ошибка нет$/, 'Source $1: $2 lines, $3 blocked, $4 pages, no errors'],
-  [/^Источник (\d+): строк (\d+), заблокировано (\d+), страниц (\d+), ошибка (.+)$/, 'Source $1: $2 lines, $3 blocked, $4 pages, error $5'],
-  [/^Проверено (\d+)\/(\d+); ([\d.]+) прокси\/с; осталось ~([\d.]+) мин$/, 'Checked $1/$2; $3 proxies/s; ~$4 min left'],
-  [/^Проверено (\d+)\/(\d+); подходят (\d+); сохранено (\d+)$/, 'Checked $1/$2; matching $3; saved $4'],
-  [/^Уникальных кандидатов в базе: (\d+)$/, 'Unique candidates in database: $1'],
-  [/^Воркеров: (\d+); полный обход; профиль (.+)$/, 'Workers: $1; full sweep; profile $2'],
-  [/^Ошибка: (\w+): проверьте файлы и параметры\.$/, 'Error: $1: check files and parameters.'],
-  [/^Ошибка экспорта: (\w+): проверьте data\/ и denylist\.$/, 'Export error: $1: check data/ and the denylist.'],
-  [/^Удалено: (.+)$/, 'Deleted: $1'],
-  [/^Проверка анонимности: judge (.+)$/, 'Anonymity check: judge $1'],
-  [/^Сохранено (\d+)\. Следующая перепроверка рабочих прокси через (\S+) мин\.$/, 'Saved $1. Next re-check of working proxies in $2 min.'],
-  [/^Не удалось скачать базу стран: (.+)$/, 'Could not download the country database: $1'],
-  [/^База стран обновлена: DB-IP (\S+)\. (.+)$/, 'Country database updated: DB-IP $1. $2'],
-  [/^Не удалось определить внешний IP через judge URL: judge URL не показал внешний IP этого устройства$/, 'Could not detect the external IP via the judge URL: the judge did not show this device’s public IP'],
-  [/^Не удалось определить внешний IP через judge URL: (.+)$/, 'Could not detect the external IP via the judge URL: $1']
-];
+// Only known codes and typed counters may contribute text to an error.
+// The original code stays available to dialogs that handle their own recovery.
+const serverErrorKeys = {
+  session_required: 'error.session', invalid_request: 'error.input', invalid_plan: 'plan.incomplete',
+  invalid_source: 'error.sourceRead', invalid_address: 'workspace.personal.invalidAddress',
+  invalid_target: 'workspace.personal.enterAnHttpOrHttpsAddress', invalid_selection: 'error.input',
+  selection_changed: 'pickedList.stale', collection_changed: 'pickedList.changed',
+  measurement_changed: 'measure.changed', marks_changed: 'batchMarks.conflict',
+  view_changed: 'viewEdit.changed', unsafe_view: 'views.checkCredentials',
+  scope_changed: 'toast.scopeChanged', snapshot_unavailable: 'viewPair.noSnapshot',
+  collection_missing: 'viewPair.noCollection', name_conflict: 'restoreList.nameConflict',
+  preview_expired: 'fix.expired', no_transfer: 'targetHealth.noTransfer',
+  busy: 'results.exportRunning', E_CONFLICT_BUSY: 'results.exportRunning',
+  E_CONFLICT_REVISION: 'toast.scopeChanged', E_CONFLICT_ACCESS_REVISION: 'measure.revisionMismatch',
+  E_VALIDATION_FIELD: 'error.input', E_IMPORT_REVISION: 'fix.expired',
+  E_IMPORT_SIZE: 'error.limit', E_IMPORT_NO_COLLECTION: 'pickedList.changed',
+  E_IMPORT_FORMAT: 'imp.mappingHint', E_IMPORT_ENCODING: 'error.input', E_IMPORT_EMPTY: 'imp.needFile',
+  E_STATE_SNAPSHOT_STALE: 'results.exportStale', E_TIME_TTL_EXPIRED: 'results.exportStale',
+  E_STATE_NO_SNAPSHOT: 'results.noneYet', E_STATE_NO_OBSERVATION: 'measure.unavailable',
+  E_STATE_POOL_EMPTY: 'workspace.clients.ifThePoolIsEmptyRun',
+  E_SECRET_VAULT_LOCKED: 'workspace.provider.unlockThePasswordStore',
+  vault_locked: 'workspace.provider.unlockThePasswordStore', vault_unavailable: 'workspace.personal.passwordStoreUnavailable',
+  E_SECRET_NOT_PROVIDED: 'targetHealth.tip.proxy_auth',
+  E_DATA_WRITE: 'error.storage', E_DATA_READ: 'error.storage', E_AUTH_FORBIDDEN: 'error.accessDenied',
+  E_DATA_BACKUP_FAILED: 'error.storage', E_STATE_JOB_RUNNING: 'results.exportRunning',
+  E_AUTH_MISSING: 'error.accessDenied', E_AUTH_INVALID: 'error.accessDenied',
+  E_AUTH_EXPIRED: 'error.accessDenied', E_AUTH_REVOKED: 'error.accessDenied',
+  E_AUTH_PERMISSION: 'error.accessDenied', E_AUTH_SCOPE: 'error.accessDenied',
+  E_AUTH_REQUIRED: 'error.accessDenied', E_AUTH_RATE_LIMITED: 'targetHealth.tip.rate_limit',
+  E_VALIDATION_SCHEMA: 'error.input', E_VALIDATION_UNKNOWN_FIELD: 'error.input',
+  E_LIMIT_BODY: 'error.limit', E_LIMIT_QUEUE: 'error.limit', E_GATEWAY_SLOT_UNAVAILABLE: 'error.limit',
+  E_GATEWAY_NO_UPSTREAM: 'workspace.clients.ifThePoolIsEmptyRun',
+  E_STATE_NO_PROXIES: 'workspace.clients.ifThePoolIsEmptyRun',
+  E_LIMIT_BUDGET: 'error.limit', E_LIMIT_CONCURRENCY: 'error.limit', BUDGET_EXHAUSTED: 'error.limit',
+  LOCAL_NETWORK_UNAVAILABLE: 'error.connection', DEVICE_NETWORK_DOWN: 'error.connection',
+  TARGET_UNAVAILABLE: 'targetHealth.tip.http_5xx', TARGET_OUTAGE: 'targetHealth.tip.http_5xx',
+  NO_SOURCES: 'error.sourceRead', SOURCE_UNAVAILABLE: 'error.sourceRead',
+  SOURCE_URL_INVALID: 'error.sourceRead', SOURCE_PRIVATE_DESTINATION: 'error.sourceRead',
+  SOURCE_EMPTY: 'error.sourceRead', SOURCE_INVALID_JSON: 'error.sourceRead',
+  SOURCE_INVALID_UTF8: 'error.sourceRead', SOURCE_HTTP_ERROR: 'error.sourceRead',
+  SOURCE_TOO_LARGE: 'error.limit', SOURCE_LINE_TOO_LARGE: 'error.limit',
+  SOURCE_CANDIDATE_LIMIT: 'error.limit', SOURCE_RECORD_LIMIT: 'error.limit',
+  SOURCE_PAGE_LIMIT: 'error.limit', SOURCE_TRUNCATED: 'error.limit',
+  SOURCE_RATE_LIMITED: 'targetHealth.tip.rate_limit', RATE_LIMITED: 'targetHealth.tip.rate_limit',
+  NO_PROXIES: 'workspace.clients.ifThePoolIsEmptyRun',
+};
 
-function serverText(text) {
-  if (typeof text !== 'string') return text;
-  const trimmed = text.trim();
+function serverCodeText(code) {
+  if (typeof code !== 'string' || code.length > 64) return '';
+  if (Object.hasOwn(serverErrorKeys, code)) return t(serverErrorKeys[code]);
+  const advice = (reason, tip = reason) => t('targetHealth.' + reason) + ' · ' + t('targetHealth.tip.' + tip);
+  if (/^HTTP_[345]\d\d$/.test(code)) {
+    if (code === 'HTTP_429') return advice('rate_limit');
+    if (code === 'HTTP_407') return advice('proxy_auth');
+    const tip = code === 'HTTP_403' || code === 'HTTP_401' ? 'error.accessDenied'
+      : code[5] === '5' ? 'targetHealth.tip.http_5xx' : 'targetHealth.tip.status';
+    return 'HTTP ' + code.slice(5) + ' · ' + t(tip);
+  }
+  switch (code) {
+    case 'HTTP_3XX': return advice('http_3xx', 'status');
+    case 'HTTP_4XX': return advice('http_4xx', 'status');
+    case 'HTTP_5XX': return advice('http_5xx');
+    case 'DNS_ERROR': case 'DNS_TIMEOUT': case 'SOURCE_DNS_ERROR': case 'DEVICE_DNS_FAILURE':
+      return advice('dns');
+    case 'TLS_ERROR': case 'TLS_CERT_INVALID': case 'SOURCE_TLS_ERROR':
+      return advice('tls');
+    case 'TIMEOUT': case 'SOURCE_TIMEOUT': case 'TCP_TIMEOUT': case 'ReadTimeout': case 'ConnectTimeout':
+    case 'TimeoutError': case 'E_GATEWAY_DEADLINE':
+      return t('targetHealth.timeout') + ' · ' + t('error.connection');
+    case 'UNREACHABLE': case 'TCP_REFUSED': case 'TCP_RESET': case 'HANDSHAKE_ERROR': case 'ConnectError':
+      return t('error.connection');
+    case 'AUTH_FAILED': case 'E_SECRET_UPSTREAM_AUTH_FAILED': case 'E_SECRET_UPSTREAM_AUTH_REQUIRED':
+      return t('diag.stage.auth') + ' · ' + t('targetHealth.tip.proxy_auth');
+    case 'PermissionError': case 'FileNotFoundError': case 'OperationalError':
+      return t('error.storage');
+    case 'BODY_TOO_LARGE': return advice('response_limit');
+    case 'HASH_MISMATCH': case 'CONTENT_MISMATCH': case 'JSON_ASSERT': case 'CONTENT_TYPE':
+      return advice('assertion');
+    default: return '';
+  }
+}
+
+// Old endpoints report fixed sentences rather than codes. Match them exactly
+// and translate only trusted constants, never interpolated exception details.
+const legacyServerKeys = {
+  'job changed since preview': 'jobs.changed',
+  'Проверка уже идёт. Сначала остановите её.': 'results.exportRunning',
+  'Сначала остановите текущую операцию.': 'results.exportRunning',
+  'Данные уже используются другим процессом.': 'results.exportRunning',
+  'Эта папка data уже используется другим запуском.': 'results.exportRunning',
+  'Сначала запустите проверку.': 'results.noneYet',
+  'Активный профиль не найден. Сначала запустите проверку.': 'results.noneYet',
+  'Нет опубликованного снимка экспорта.': 'results.noneYet',
+  'Снимок экспорта устарел; выполните перепроверку.': 'results.exportStale',
+  'Файл снимка недоступен; выполните проверку заново.': 'freshFile.failed',
+  'Снимок экспорта завершился ошибкой.': 'freshFile.failed',
+  'Обновите страницу приложения.': 'error.session',
+  'Запрос с другого сайта отклонён.': 'error.accessDenied',
+  'Неверный адрес приложения.': 'error.accessDenied',
+  'Проверьте поля настроек.': 'error.input',
+  'Не удалось записать настройки. Проверьте доступ к папке data.': 'error.storage',
+  'Не удалось прочитать данные. Повторите после завершения операции.': 'results.exportRunning',
+  'Слишком большой запрос.': 'error.limit',
+  'Проверьте формат файла и сопоставление колонок.': 'imp.mappingHint',
+  'Некорректный адрес прокси.': 'workspace.personal.invalidAddress',
+  'Не удалось прочитать локальный denylist; обновите список.': 'report.denylistError',
+  'Не удалось получить список источников с GitHub.': 'error.sourceRead',
+  'Система сообщает об отключении сети. Незавершённые проверки отложены.': 'error.connection',
+  'The operating system reports the network is down. Unfinished checks were deferred.': 'error.connection',
+};
+
+const legacyRussian = new Map(Object.entries(serverMessagesEn).map(([ru, en]) => [en, ru]));
+
+function diagnosticPrefix(line) {
+  const code = line.match(/^(?:(?:Ошибка(?: экспорта)?|Error|Export error|Warning|Предупреждение):\s*)?([a-zA-Z0-9_]{1,64})(?:[ :].*)?$/)?.[1];
+  const advice = serverCodeText(code);
+  return advice ? code + ' · ' + advice : '';
+}
+
+function serverText(text, context = {}) {
+  const coded = serverCodeText(context.code);
+  if (coded) return coded;
+  const raw = typeof text === 'string' ? text.trim() : '';
+  const trimmed = legacyRussian.get(raw) || raw;
+  const direct = serverCodeText(trimmed);
+  if (direct) return direct;
+  const prefix = diagnosticPrefix(trimmed);
+  if (prefix) return prefix;
   if (Object.hasOwn(maintenanceErrorKeys, trimmed)) return t(maintenanceErrorKeys[trimmed]);
-  const backupFailure = trimmed.match(/^Не удалось создать резервную копию: ([\s\S]+)$/);
-  if (backupFailure) return t('maint.backupCreateFailed', {error: backupFailure[1]});
-  if (lang !== 'en') return text;
-  if (Object.hasOwn(serverMessagesEn, trimmed)) return serverMessagesEn[trimmed];
-  for (const [pattern, replacement] of serverPatternsEn) {
-    const match = trimmed.match(pattern);
-    if (match) return typeof replacement === 'function' ? replacement(match) : trimmed.replace(pattern, replacement);
+  if (Object.hasOwn(legacyServerKeys, trimmed)) return t(legacyServerKeys[trimmed]);
+  if (trimmed.startsWith('Не удалось создать резервную копию:')) {
+    return t('maint.backupCreateFailed', {error:t('error.storage')});
+  }
+  if (/^(?:База данных занята другой операцией|Данные уже используются другим процессом)/.test(trimmed)) {
+    return t('results.exportRunning');
+  }
+  if (/^(?:Источник:|Source:|Не удалось скачать базу|Could not download the)/.test(trimmed)) return t('error.sourceRead');
+  if (Object.hasOwn(serverMessagesEn, trimmed)) {
+    if (lang === 'en') return serverMessagesEn[trimmed];
+    if (lang === 'ru') return trimmed;
+    if (/^(?:Список|Превышен)/.test(trimmed)) return t('error.limit');
+    if (/^Страны:/.test(trimmed)) return t('geo.countriesHint');
+    if (/^База стран/.test(trimmed)) return t('geo.missing') + ' · ' + t('geo.hint');
+    if (/^Включите источники/.test(trimmed)) return t('error.sourceRead');
+    return t('error.input');
+  }
+  if (context.api) {
+    if (context.status === 401 || context.status === 403) return t('error.accessDenied');
+    if (context.status === 413) return t('error.limit');
+    if (context.status === 429) return t('targetHealth.tip.rate_limit');
+    if (context.status === 408 || context.status === 504) return t('error.timeout');
+    return t('error.unexpected');
+  }
+  // Existing local guidance (for example a diagnostic action or a desktop
+  // layout description) also uses serverText. Do not erase such guidance.
+  if (/^(?:Ошибка(?: экспорта)?|Error|Export error|Warning|Предупреждение):/i.test(trimmed)) {
+    return t('error.unexpected');
+  }
+  if (typeof text !== 'string' || /(?:[a-z][\w+.-]*:\/\/|\b(?:token|secret|password|authorization|api[_-]?key)\s*[:=]|(?:^|\s)(?:\/Users\/|\/home\/|[a-z]:[\\/])|^E_[A-Z_]+)/i.test(trimmed)) {
+    return t('error.unexpected');
   }
   return text;
 }
 
-const serverLog = text => lang === 'en' ? String(text).split('\n').map(serverText).join('\n') : text;
+function serverLogLine(raw) {
+  const line = raw.trim();
+  if (!line) return '';
+  const source = line.match(/^(?:Источник (\d+): строк (\d+), заблокировано (\d+), страниц (\d+), ошибка |Source (\d+): rows (\d+), blocked (\d+), pages (\d+), error )(.+)$/);
+  if (source) {
+    const [number, rows, blocked, pages] = source.slice(source[1] ? 1 : 5);
+    const code = source[9];
+    const reason = serverCodeText(code);
+    const outcome = code === 'нет' || code === 'none' ? t('report.statusDone')
+      : reason ? code + ' · ' + reason : t('error.sourceRead');
+    return [t('report.source', {number}), rows + ' ' + t('sources.lines'), t('col.blocked') + ' ' + blocked,
+      t('cat.pages') + ' ' + pages, outcome].join(' · ');
+  }
+  const pause = line.match(/^(?:Цель|Target) (\d+|\?) (?:вернула|returned) HTTP ([45]\d\d)\. (?:Незавершённые проверки отложены|Unfinished checks were deferred)\.(?: (?:Повторите не раньше чем через |Wait at least )(\d+)(?: с\.| seconds before retrying\.))?$/);
+  if (pause) {
+    const result = t('details.targetService', {number:pause[1]}) + ' · ' + serverCodeText('HTTP_' + pause[2]);
+    return pause[3] ? result + ' ' + t('error.retryAfter', {seconds:pause[3]}) : result;
+  }
+  const checked = line.match(/^(?:Проверено|Checked) (\d+)\/(\d+); (?:подходят|matching) (\d+); (?:сохранено|saved) (\d+)$/);
+  if (checked) return t('results.compareChecked') + ' ' + checked[1] + '/' + checked[2] + ' · '
+    + t('results.comparePassed') + ' ' + checked[3] + ' · ' + t('results.compareExported') + ' ' + checked[4];
+  const progress = line.match(/^(?:Проверено|Checked) (\d+)\/(\d+); (\d+(?:\.\d+)?) (?:прокси|proxies)\/(?:с|s); (?:осталось )?~(\d+(?:\.\d+)?) (?:мин|min left)$/);
+  if (progress) return t('results.compareChecked') + ' ' + progress[1] + '/' + progress[2] + ' · '
+    + t('monitor.speed') + ' ' + progress[3] + ' · ' + t('monitor.eta') + ' ' + t('duration.minutes', {count:progress[4]});
+  const collection = line.match(/^(?:В выбранной коллекции|Selected collection has) (\d+) (?:адресов, добавлено |addresses, )(\d+)(?: added)?\.$/);
+  if (collection) return t('pool.unit.endpoint') + ' ' + collection[1] + ' · ' + t('svc.state.added') + ' ' + collection[2];
+  const job = line.match(/^(?:Задание|job): (job-[a-f0-9]{16})$/);
+  if (job) return t('monitor.job') + ' · ' + job[1];
+  const workers = line.match(/^(?:Воркеров|Workers): (\d+); (?:полный обход; профиль|full pass; profile) ([0-9a-f]{20})$/);
+  if (workers) return t('check.workers') + ' ' + workers[1] + t('job.profile', {profile:workers[2]});
+  const waiting = line.match(/^(?:Сохранено|Saved) (\d+)\. (?:Следующая перепроверка рабочих прокси через|Next re-check of working proxies in) (\d+(?:\.\d+)?) (?:мин|min)\.$/);
+  if (waiting) return t('results.compareExported') + ' ' + waiting[1] + ' · ' + t('watch.label') + ' ' + t('duration.minutes', {count:waiting[2]});
+  if (/^(?:Проверка анонимности: judge|Anonymity check: judge) /.test(line)) return t('plan.judge');
+  if (/^(?:Не удалось определить внешний IP|Could not detect the external IP)/.test(line)) return t('plan.judge') + ' · ' + t('error.connection');
+  if (/^(?:Остановлено\. Завершённые проверки сохранены|Stopped\. Finished checks are saved)/.test(line)) return t('phase.stopped') + ' · ' + t('monitor.callout');
+  const prefix = diagnosticPrefix(line);
+  if (prefix) return prefix;
+  if (/^(?:Ошибка|Error|Export error|Предупреждение|Warning|Не удалось|Could not|E_)/.test(line)
+      || Object.hasOwn(serverMessagesEn, line) || legacyRussian.has(line) || Object.hasOwn(legacyServerKeys, line)
+      || Object.hasOwn(maintenanceErrorKeys, line)) return serverText(line, {api:true});
+  return t('error.logHidden');
+}
+
+const serverLog = text => String(text).split('\n').slice(-600).map(serverLogLine).join('\n');
 
 function applyI18n(root=document) {
   root.querySelectorAll('[data-i18n]').forEach(node => {
@@ -5632,20 +5875,28 @@ async function requestApi(path, body, opts) {
   } catch (error) {
     if (error && (error.name === 'TimeoutError' || error.name === 'AbortError')) throw new Error(t('error.timeout'));
     if (error instanceof TypeError) throw new Error(t('error.network'));
-    throw error;
+    if (error?.code === 'session_required') throw Object.assign(new Error(t('error.session')), {code:'session_required'});
+    throw new Error(t('error.unexpected'));
   }
   if (opts?.download) return response;
   if (wantsEtag && response.status === 304) return UNCHANGED;
   let value = null;
   try { value = await response.json(); } catch (error) { value = null; }
   if (!response.ok) {
-    const error = new Error(value?.code === 'session_required' ? t('error.session') :
-      value && value.error ? serverText(value.error) : t('error.app'));
+    const rawCode = value?.code ?? value?.error?.code;
+    const code = typeof rawCode === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(rawCode) ? rawCode : '';
+    const message = code === 'session_required' ? t('error.session')
+      : serverText(value?.error, {api:true, code, status:response.status});
+    const line = path === '/api/import/preview' && Number.isSafeInteger(value?.line) && value.line > 0 && value.line <= 1000000
+      ? t('fix.first', {line:value.line}) + ' · ' : '';
+    const error = new Error(line + message);
     error.status = response.status;
-    if (typeof value?.code === 'string') error.code = value.code;
+    if (code) error.code = code;
     if (error.code === 'invalid_plan') {
-      error.target = value.target;
-      error.field = value.field;
+      const fields = ['targets','attempts','timeout','connect_timeout','max_bytes','min_success','fail_fast',
+        'min_anonymity','anonymity','request_profile','url','method','statuses','headers','contains','sha256','name'];
+      error.target = Number.isInteger(value.target) && value.target >= 0 && value.target < 20 ? value.target : null;
+      error.field = fields.includes(value.field) ? value.field : null;
     }
     throw error;
   }
@@ -6861,7 +7112,7 @@ function zones() {
   return el ? el.value.split(/[\s,]+/).map(value => value.trim()).filter(Boolean) : [];
 }
 
-function speedBudgetText(bytes, members, mayGrow, enabled, timeout) {
+function speedBudgetText(bytes, members, mayGrow, enabled, timeout, deadline) {
   if (!Number.isSafeInteger(bytes) || bytes < 10000 || bytes > 200000000) return t('speed.capRange');
   const known = Number.isSafeInteger(members) && members > 0;
   const lines = enabled ? [] : [t('speed.off')];
@@ -6873,6 +7124,7 @@ function speedBudgetText(bytes, members, mayGrow, enabled, timeout) {
   lines.push(t(known ? 'speed.collection' : 'speed.example', {count:fmt(count), mb:fmt(mb)}));
   lines.push(t(known && !mayGrow ? 'speed.pending' : 'speed.unknown'));
   if (Number.isFinite(timeout) && timeout > 0) lines.push(t('speed.readTimeout', {seconds:fmt(timeout)}));
+  if (Number.isFinite(deadline) && deadline > 0) lines.push(t('speed.deadline', {seconds:fmt(deadline)}));
   if (bytes < 1048576) lines.push(t('speed.tooSmall'));
   return lines.join(' ');
 }
@@ -6884,7 +7136,8 @@ function updateSpeedBudget() {
   const item = collectionsState.items.find(entry => selected ? entry.id === selected : entry.kind === 'public');
   const mayGrow = $('use_sources')?.checked || Boolean($('proxies')?.value.trim());
   note.textContent = speedBudgetText(Number($('speedtest-bytes').value), item?.members, mayGrow,
-                                    Boolean($('speedtest-url').value.trim()), Number($('timeout')?.value));
+                                    Boolean($('speedtest-url').value.trim()), Number($('timeout')?.value),
+                                    Number($('speedtest-timeout')?.value));
 }
 
 function getSettings() {
@@ -6914,6 +7167,8 @@ function getSettings() {
   copy.anonymity = {judge_url: val('judge-url').trim()};
   copy.speedtest = {url: val('speedtest-url').trim(),
     max_bytes: Number(val('speedtest-bytes', settings.speedtest?.max_bytes ?? 5000000))};
+  const speedTimeout = val('speedtest-timeout', settings.speedtest?.timeout_s ?? '');
+  if (speedTimeout !== '') copy.speedtest.timeout_s = Number(speedTimeout);
   copy.min_anonymity = val('min_anonymity', 'any');
   copy.protocol = val('protocol', 'all');
   copy.countries = val('countries');
@@ -7172,6 +7427,7 @@ function fill(value, saved = true) {
   if ($('judge-url')) $('judge-url').value = (value.anonymity && value.anonymity.judge_url) || '';
   if ($('speedtest-url')) $('speedtest-url').value = (value.speedtest && value.speedtest.url) || '';
   if ($('speedtest-bytes')) $('speedtest-bytes').value = value.speedtest?.max_bytes ?? 5000000;
+  if ($('speedtest-timeout')) $('speedtest-timeout').value = value.speedtest?.timeout_s ?? '';
   if ($('min_anonymity')) $('min_anonymity').value = value.min_anonymity || 'any';
   if ($('protocol')) $('protocol').value = value.protocol || 'all';
   if ($('countries')) $('countries').value = value.countries || '';
@@ -11581,6 +11837,7 @@ const SETTINGS_IMPORT_FIELDS = {
   'anonymity.judge_url': 'anon.judge',
   'speedtest.url': 'speed.url',
   'speedtest.max_bytes': 'settings.importFieldSpeedBytes',
+  'speedtest.timeout_s': 'speed.timeCap',
 };
 
 function settingsImportField(field) {
@@ -11595,6 +11852,7 @@ function settingsImportField(field) {
 
 function settingsImportValue(field, kind, value) {
   const redacted = () => t('settings.importPreviewRedacted');
+  if (field === 'speedtest.timeout_s' && value === null) return t('settings.importPreviewUnset');
   if (kind === 'count') {
     return Number.isInteger(value) ? t('settings.importPreviewCount', {count: value.toLocaleString(lang)}) : redacted();
   }
@@ -11605,7 +11863,7 @@ function settingsImportValue(field, kind, value) {
     const options = {maximumFractionDigits: 12};
     if (field === 'min_success') options.style = 'percent';
     const label = value.toLocaleString(lang, options);
-    if (['timeout', 'connect_timeout'].includes(field)) return `${label} ${t('unit.sec')}`;
+    if (['timeout', 'connect_timeout', 'speedtest.timeout_s'].includes(field)) return `${label} ${t('unit.sec')}`;
     if (field === 'watch') return `${label} ${t('unit.min')}`;
     return label;
   }
@@ -14045,7 +14303,7 @@ function resetScenarioFields() {
 
 function setupEnhancedListeners() {
   if ($('speedtest-budget')) {
-    for (const id of ['speedtest-url', 'speedtest-bytes', 'use_sources', 'proxies', 'collection-scope', 'timeout']) {
+    for (const id of ['speedtest-url', 'speedtest-bytes', 'speedtest-timeout', 'use_sources', 'proxies', 'collection-scope', 'timeout']) {
       $(id)?.addEventListener('input', updateSpeedBudget);
     }
     document.addEventListener('pwb:language', updateSpeedBudget);

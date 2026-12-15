@@ -17,6 +17,21 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Check for releases or prepare a report | [Version notices](version-notice.md) · [Issue preview](issue-report.md) |
 | Contribute a fix or translation | [Contributing](../CONTRIBUTING.md) · [Translation audit](translating.md) · [План разработки](roadmap.ru.md) |
 
+## New in this checkout
+
+| Task | Guide |
+| --- | --- |
+| Review the development lists | [53 требования и 11 идей](roadmap.ru.md) · [34 дополнительных предложения](roadmap-2.ru.md) |
+| Check your own accounts | [Import](personal-import.md) · [History](personal-history.md) · [Schedules](personal-schedule.md) · [Export templates](export-templates.md) |
+| Compare providers | [Report](provider-comparison.md) · [Network overlap](network-overlap.md) · [Local network types](network-facts.md) |
+| Connect a client to a group | [Group ports](group-ports.md) · [Destination rules](route-policy.md) · [Traffic limits](traffic-budget.md) · [Launch one program](launch-local.md) |
+| Recover after a restart | [Installation check](doctor.md) · [Gateway recovery](gateway-recovery.md) · [Windows and Linux tray](platform-tray.md) · [Eco mode](eco.md) |
+| Diagnose a check | [Response integrity](integrity.md) · [Speed deadlines](speed-test.md) · [Error messages](error-messages.md) |
+| Test your own service | [Regional QA](regional-qa.md) · [Saved HAR reports](redirect-report.md) · [Network lab](network-lab.md) |
+| Integrate a local tool | [Read-only MCP](mcp-status.md) · [Export events](export-events.md) · [System proxy preview](system-proxy.md) |
+| Move lists and settings | [Scrapoxy migration](migration-from-scrapoxy.md) · [Settings transfer](settings-transfer.md) · [Source format](source-bundle.md) · [Suggest a source](source-proposal.md) |
+| Check distribution files | [Download warnings](download-warnings.md) · [Update preflight](update-preflight.md) · [Package managers](package-managers.md) |
+
 ## Find a problem
 
 - **No matches.** Open Profile diagnostics for the full check. The Results table describes the published selection. A filter for a refused request can match a proxy that passed the overall profile on other attempts.

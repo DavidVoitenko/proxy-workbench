@@ -11,6 +11,8 @@ Open **Rotating Gateway → Group ports → Add group**. Enter a name and a free
 
 ## Which addresses can be served?
 
+Use [Access rules](route-policy.md) to limit the destinations a client can request. Rules are local to this port. Without a matching rule, a configured policy refuses the request.
+
 Only fresh addresses in the published export are eligible. The local denylist still applies. The gateway rotates among matching addresses and never switches to a different pool when it runs out. The port follows new publications for the same collection, check profile and revision. If those change, stop the port, review the new selection and explicitly restart it.
 
 For a named pool, the address must also be an active pool member and still belong to its collection. Reserves and members in cooldown or probation do not count. A manual selection is fixed when you save it. A tag follows changes to the marks in Results. The gateway normally refreshes its list every two seconds. Existing connections can finish on the original proxy.
@@ -21,7 +23,7 @@ An empty group cannot start. A previously active group that becomes empty refuse
 
 A blank limit allows unlimited traffic. **Zero bytes** blocks transfers. The limit covers relayed bytes in both directions. The daily and monthly periods reset at midnight UTC at the start of the next day or month. The total period has no automatic reset. Changing the period starts a new allowance. An exhausted listener refuses new HTTP requests with **429** and rejects SOCKS5 connections.
 
-The local `group-ports.json` stores profile settings, identifiers for selected endpoints and usage counters. It stores no client credentials or automatic start flag. Counters are saved when you view the running group's status and when you stop it. An abrupt shutdown can lose usage since the last save.
+The local `group-ports.json` stores profile settings, identifiers for selected endpoints and usage counters. It stores no client credentials or automatic start flag. Counters are saved when you view the running group's status and when you stop it. Before opening a metered port the manager reserves the balance on disk. A successful stop releases the unused portion. After an interrupted stop the unresolved allowance remains reserved until the next period or an explicit change of period.
 
 ## Порты групп
 
@@ -33,4 +35,4 @@ The local `group-ports.json` stores profile settings, identifiers for selected e
 
 Пустую группу включить нельзя. Если она опустела во время работы, шлюз вернёт HTTP 502 или откажет в соединении SOCKS5. Проверьте свежесть экспорта, активных участников пула и фильтры. При смене коллекции, профиля или его версии остановите порт, проверьте новый состав и снова включите его.
 
-Пустое поле лимита разрешает неограниченный трафик. Ноль запрещает передачу. Суммируются байты в обоих направлениях. При исчерпании лимита шлюз вернёт HTTP 429 или откажет в соединении SOCKS5. Суточный и месячный лимиты обновляются по UTC. Смена периода начинает отсчёт заново. Расход сохраняется при просмотре состояния и штатной остановке. При аварийном завершении последние изменения могут потеряться.
+Пустое поле лимита разрешает неограниченный трафик. Ноль запрещает передачу. Суммируются байты в обоих направлениях. При исчерпании лимита шлюз вернёт HTTP 429 или откажет в соединении SOCKS5. Суточный и месячный лимиты обновляются по UTC. Смена периода начинает отсчёт заново. Расход сохраняется при просмотре состояния и штатной остановке. При аварийном завершении остаток остаётся зарезервированным до следующего периода или явного изменения периода.

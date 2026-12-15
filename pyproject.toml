@@ -37,6 +37,7 @@ dependencies = [
 
 [project.optional-dependencies]
 mcp = ["mcp==2.3.0"]
+tray = ["pystray==0.19.5; sys_platform == 'win32' or sys_platform == 'linux'", "Pillow==13.0.0; sys_platform == 'win32' or sys_platform == 'linux'"]
 
 [project.urls]
 Documentation = "https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs"
@@ -54,5 +55,5 @@ packages = ["proxy_workbench", "proxy_workbench.demo"]
 package-dir = {"proxy_workbench.demo" = "docs"}
 
 [tool.setuptools.package-data]
-"proxy_workbench.demo" = ["demo.html", "demo.css", "demo.js", "privacy.md", "privacy.ru.md"]
+"proxy_workbench.demo" = ["demo.html", "demo.css", "demo.js", "privacy.md", "privacy.ru.md", "assets/social-preview.png"]
 proxy_workbench = ["*.json", "data/*.json", "ui/*", "ui/i18n/*"]

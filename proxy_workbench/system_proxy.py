@@ -1,0 +1,307 @@
+"""Preview a local proxy route. No native settings reader or writer is installed."""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass, replace
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+from typing import Protocol
+
+from .file_vault import _durable_file, _sync_directory
+from .maintenance import exclusive_lock
+
+
+class ProxyError(Exception):
+    """Fixed codes only. Do not expose configuration data or backend errors."""
+
+
+def _port(value):
+    if type(value) is not int or not 1 <= value <= 65535:
+        raise ProxyError('invalid_port')
+    return value
+
+
+# Deliberately narrow reversible subset. Reject userinfo, PAC URLs and
+# unsupported per-protocol formats instead of persisting an opaque string.
+_HOST = re.compile(r'[A-Za-z0-9][A-Za-z0-9.-]{0,252}')
+
+
+class MacOS:
+    """HTTP and secure web proxy keys of one selected network service."""
+    name = 'macos'
+
+    @staticmethod
+    def target(port):
+        return {'HTTPEnable': 1, 'HTTPProxy': '127.0.0.1', 'HTTPPort': _port(port),
+                'HTTPSEnable': 1, 'HTTPSProxy': '127.0.0.1', 'HTTPSPort': port}
+
+    @classmethod
+    def validate(cls, fields):
+        if type(fields) is not dict or fields.keys() - cls.target(1).keys():
+            raise ProxyError('unsupported_settings')
+        for key, value in fields.items():
+            if key.endswith('Enable'):
+                if type(value) is not int or value not in (0, 1):
+                    raise ProxyError('unsupported_settings')
+            elif key.endswith('Proxy'):
+                if type(value) is not str or not _HOST.fullmatch(value):
+                    raise ProxyError('unsupported_settings')
+            else:
+                _port(value)
+        for scheme in ('HTTP', 'HTTPS'):
+            if fields.get(scheme + 'Enable') and not {scheme + 'Proxy', scheme + 'Port'} <= fields.keys():
+                raise ProxyError('unsupported_settings')
+
+
+class Windows:
+    """Manual proxy fields of one selected user and connection."""
+    name = 'windows'
+
+    @staticmethod
+    def target(port):
+        address = f'127.0.0.1:{_port(port)}'
+        return {'ProxyEnable': 1, 'ProxyServer': f'http={address};https={address}'}
+
+    @classmethod
+    def validate(cls, fields):
+        if type(fields) is not dict or fields.keys() - cls.target(1).keys():
+            raise ProxyError('unsupported_settings')
+        enabled = fields.get('ProxyEnable', 0)
+        value = fields.get('ProxyServer', '')
+        if type(enabled) is not int or enabled not in (0, 1) or type(value) is not str or len(value) > 1024:
+            raise ProxyError('unsupported_settings')
+        if not value and not enabled:
+            return
+        seen = set()
+        for item in value.split(';'):
+            scheme, _, address = item.rpartition('=')
+            if '=' in value or ';' in value:
+                if scheme not in ('http', 'https') or scheme in seen:
+                    raise ProxyError('unsupported_settings')
+                seen.add(scheme)
+            host, _, port = address.rpartition(':')
+            if not _HOST.fullmatch(host) or not re.fullmatch('[0-9]{1,5}', port):
+                raise ProxyError('unsupported_settings')
+            _port(int(port))
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    """Only owned fields, with a stable service or user/connection identifier."""
+    scope: str
+    fields: dict
+    managed: bool
+    pac: bool
+    auto_detect: bool
+    authenticated: bool
+
+
+class Operations(Protocol):
+    def read(self) -> Snapshot: ...
+
+    def compare_exchange(self, expected: Snapshot, replacement: dict) -> bool:
+        """Atomically verify scope, flags and fields, then replace only owned keys.
+
+        Preserve exclusions and unrelated settings. False guarantees no write.
+        A backend unable to meet this contract must remain preview-only.
+        """
+        ...
+
+
+@dataclass(frozen=True)
+class Gateway:
+    """Observation from a trusted local owner of the actual gateway instance."""
+    instance: str
+    host: str
+    port: int
+    available: int
+    personal: bool
+    requires_password: bool
+
+
+def _ready(probe, port, allow_public):
+    try:
+        state = probe(port)
+    except Exception:
+        raise ProxyError('gateway_unavailable') from None
+    if (not isinstance(state, Gateway) or state.host != '127.0.0.1' or _port(state.port) != port
+            or not isinstance(state.instance, str) or not state.instance or state.requires_password is not False
+            or type(state.personal) is not bool or type(state.available) is not int or state.available <= 0):
+        raise ProxyError('gateway_unavailable')
+    if not state.personal and allow_public is not True:
+        raise ProxyError('public_pool_requires_separate_consent')
+    return state.instance, state.personal
+
+
+def _encode(body):
+    payload = json.dumps(body, sort_keys=True, separators=(',', ':')).encode('ascii')
+    return hashlib.sha256(payload).hexdigest().encode('ascii') + b'\n' + payload
+
+
+class Switch:
+    """Blocking session and explicit recovery for injected operations only."""
+
+    def __init__(self, directory, adapter, operations: Operations):
+        self.directory = Path(directory)
+        self.journal = self.directory / 'system-proxy-recovery.json'
+        self.lock = self.directory / 'system-proxy.lock'
+        self.adapter = adapter
+        self.operations = operations
+
+    def _guard(self):
+        if self.directory.is_symlink() or self.lock.is_symlink() or self.journal.is_symlink():
+            raise ProxyError('unsafe_storage')
+        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        info = self.directory.stat()
+        if os.name == 'posix' and (info.st_uid != os.getuid() or info.st_mode & 0o022):
+            raise ProxyError('unsafe_storage')
+        return exclusive_lock(self.lock)
+
+    def _read(self):
+        try:
+            state = self.operations.read()
+        except Exception:
+            raise ProxyError('read_failed') from None
+        if (not isinstance(state, Snapshot) or type(state.scope) is not str or not state.scope
+                or any(flag is not False for flag in
+                       (state.managed, state.pac, state.auto_detect, state.authenticated))):
+            raise ProxyError('unsupported_settings')
+        self.adapter.validate(state.fields)
+        return replace(state, fields=state.fields.copy())
+
+    def _exchange(self, expected, replacement):
+        try:
+            result = self.operations.compare_exchange(expected, replacement.copy())
+        except Exception:
+            raise ProxyError('write_failed') from None
+        if type(result) is not bool:
+            raise ProxyError('write_failed')
+        return result
+
+    def _record(self, state, port):
+        return {'version': 1, 'platform': self.adapter.name, 'port': port, 'before': state.fields.copy(),
+                'scope': hashlib.sha256(state.scope.encode('utf-8')).hexdigest()}
+
+    def _load(self):
+        try:
+            info = self.journal.lstat()
+            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 8192
+                    or os.name == 'posix' and (info.st_uid != os.getuid() or info.st_mode & 0o077)):
+                raise ValueError
+            with self.journal.open('rb') as stream:
+                raw = stream.read(8193)
+            body = json.loads(raw.partition(b'\n')[2])
+            if (type(body) is not dict or set(body) != {'version', 'platform', 'port', 'before', 'scope'}
+                    or type(body['version']) is not int or body['version'] != 1
+                    or body['platform'] != self.adapter.name or type(body['scope']) is not str
+                    or not re.fullmatch('[0-9a-f]{64}', body['scope']) or _encode(body) != raw):
+                raise ValueError
+            self.adapter.validate(body['before'])
+            if self.adapter.target(body['port']) == body['before']:
+                raise ValueError
+            return body
+        except (OSError, ValueError, RecursionError, ProxyError):
+            raise ProxyError('invalid_recovery_journal') from None
+
+    def _save(self, record):
+        try:
+            fd = os.open(self.journal, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            with os.fdopen(fd, 'wb') as stream:
+                stream.write(_encode(record))
+                stream.flush()
+                _durable_file(stream.fileno())
+            _sync_directory(self.directory)
+        except OSError:
+            raise ProxyError('journal_write_failed') from None
+        if self._load() != record:
+            raise ProxyError('invalid_recovery_journal')
+
+    def _retire(self, record):
+        if self._load() != record:
+            raise ProxyError('invalid_recovery_journal')
+        try:
+            self.journal.unlink()
+            _sync_directory(self.directory)
+        except OSError:
+            raise ProxyError('journal_cleanup_failed') from None
+
+    def _restore(self, record):
+        state = self._read()
+        if self._record(state, record['port'])['scope'] != record['scope']:
+            raise ProxyError('scope_changed')
+        if state.fields != record['before']:
+            if state.fields != self.adapter.target(record['port']) or not self._exchange(state, record['before']):
+                raise ProxyError('settings_changed')
+            if self._record(self._read(), record['port']) != record:
+                raise ProxyError('restore_unverified')
+        self._retire(record)
+
+    def recover(self, *, confirmed=False):
+        if confirmed is not True:
+            raise ProxyError('recovery_requires_consent')
+        with self._guard():
+            self._restore(self._load())
+
+    def run(self, port, *, probe, stop, confirmed=False, allow_public=False):
+        """Block until stopped or unhealthy. Restore before leaving the lock."""
+        if confirmed is not True:
+            raise ProxyError('switch_requires_consent')
+        target = self.adapter.target(port)
+        with self._guard():
+            if self.journal.exists():
+                raise ProxyError('recovery_pending')
+            identity = _ready(probe, port, allow_public)
+            state = self._read()
+            if state.fields == target:
+                raise ProxyError('route_already_present')
+            record = self._record(state, port)
+            self._save(record)
+            changed = False
+            try:
+                if stop.is_set():
+                    return
+                if _ready(probe, port, allow_public) != identity:
+                    raise ProxyError('gateway_changed')
+                # A missing reply may mean the write already committed.
+                changed = None
+                changed = self._exchange(state, target)
+                if not changed:
+                    raise ProxyError('settings_changed')
+                while True:
+                    current = self._read()
+                    if current.scope != state.scope or current.fields != target:
+                        raise ProxyError('settings_changed')
+                    if _ready(probe, port, allow_public) != identity:
+                        raise ProxyError('gateway_changed')
+                    if stop.wait(1):
+                        return
+            finally:
+                if changed is False:
+                    self._retire(record)
+                else:
+                    self._restore(record)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument('--dry-run', required=True, action='store_true')
+    parser.add_argument('--platform', required=True, choices=('macos', 'windows'))
+    parser.add_argument('--port', required=True, type=int)
+    args = parser.parse_args(argv)
+    adapter = MacOS if args.platform == 'macos' else Windows
+    try:
+        target = adapter.target(args.port)
+    except ProxyError:
+        parser.error('Choose a port from 1 to 65535.')
+    print('Preview only. No settings read or changed. Gateway availability was not checked.')
+    print(json.dumps(target, sort_keys=True))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

@@ -23,9 +23,17 @@ An omitted scheme defaults to HTTP. Encode reserved URI characters such as `@` a
 
 Each selected access gets a GET request. The checker allows eight concurrent checks and ten request starts per second in total. HTTP 407 and a SOCKS5 password refusal have a dedicated authentication status. A 429 stops the batch and preserves the previous result. Wait before retrying manually. The checker skips expired entries. A warning appears three days before expiry.
 
-To see the exit country, select an authorized HTTPS target that returns exactly one public IP address as plain text or in a JSON field named `ip` or `origin`. Enable local exit lookup before checking. The app reads the existing response and requires a local country database. It records only the country code. Missing or ambiguous data leaves the country blank.
+## Profiles, history and limits
 
-Traffic usage in this table covers relayed bytes through the private gateway for this particular login. The total is saved when that listener stops normally. A crash can lose the current session’s count. The limit warns you when reached. It does not stop traffic. See [gateway accounting](gateway-stats.md) and [storage and recovery](storage.md).
+1. Select the entries you own and enter an authorized target under **My proxies**. Open **Checks and profiles** to specify one HTTP status from 200 to 399, a text match and a minimum interval. An empty status accepts any 2xx. To save the profile, use a URL without a query string. Choose an unlocked encrypted file for persistence or keep the profile for this session.
+2. Loading a profile fills the form without making requests. Start a check manually. A minimum interval of 0 to 10,080 minutes applies to each account and profile. If recent history was truncated, the interval can delay a check until the oldest omitted measurement is out of scope.
+3. **Stable only** requires five definite observations in seven days, at least 80% success over the most recent ten, a success in the last day and no active failure streak. After three confirmed proxy failures in a row the account is quarantined. Select it explicitly and use **Check selected** to retry. Site refusals do not count as proxy failures. See [private history](personal-history.md).
+4. The successful profile filter applies to the table and exports. [Provider comparison](provider-comparison.md) and [network overlap](network-overlap.md) use existing measurements.
+5. For exit country and IP family, choose an authorized HTTPS target returning one public IP as text or in a JSON field named `ip` or `origin`. Enable local exit lookup before checking. From this response, Workbench records only the address family and, when a local country database is available, the country code. The exit IP itself is discarded. Seeing IPv6 on one check does not establish support at every site.
+
+A positive MB limit stops transfers by default. You may disable enforcement before starting the private gateway. Both directions count, with one MB equal to 1,000,000 bytes. A normal stop saves the actual usage. An interrupted session leaves the unused allowance reserved. Check the provider's records before changing the limit. See [traffic limits](traffic-budget.md) and [recovery](storage.md).
+
+For tables and messages from providers see [mixed imports](personal-import.md) and [export templates](export-templates.md).
 
 ## Open an encrypted file
 

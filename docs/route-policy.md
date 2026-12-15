@@ -1,0 +1,69 @@
+# Destination rules for a group port
+
+A [group port](group-ports.md) can restrict which destinations clients may request. Rules apply in order to HTTP requests, HTTP CONNECT and SOCKS5 connections before the gateway selects an upstream proxy.
+
+- `allow` keeps the request in this group. Its existing pool, filters, denylist and traffic limits still apply.
+- `block` refuses the request with HTTP 403 or SOCKS5 reply 02.
+- The first match wins. With a policy installed, an unmatched destination is blocked. An empty list blocks every destination.
+- A group without a policy retains the usual group-port behavior. Clearing a policy removes the destination restriction.
+
+## Desktop editor
+
+Open **Gateway → Group ports → Access rules** on a stopped group. Paste JSON or load a local file, enter a domain or IP and choose **Preview decision**. The preview checks the draft locally without a DNS lookup or connection. **Apply access rules** saves the policy. Start the port after reviewing the outcome. A running group allows inspection only.
+
+## Example file
+
+Save this UTF-8 JSON as `rules.json`.
+
+```json
+{
+  "schema": 1,
+  "rules": [
+    {"match": "private.example.test", "action": "block"},
+    {"match": "*.example.test", "action": "allow"},
+    {"match": "example.test", "action": "allow"},
+    {"match": "192.0.2.1", "action": "block"},
+    {"match": "192.0.2.0/24", "action": "allow"},
+    {"match": "2001:db8::/32", "action": "allow"}
+  ]
+}
+```
+
+Names use ASCII letters, digits and hyphens in dot-separated labels. Case and a final DNS dot are insignificant. A leading `*.` matches one or more subdomain labels and leaves the parent name separate. The suffix must contain at least two labels. IP addresses and CIDR prefixes match literal addresses only. Use canonical network prefixes with host bits set to zero.
+
+**The policy checks the destination supplied by the client.** It does no DNS lookup and cannot determine the eventual IP address of a hostname. It does not inspect the contents of an established tunnel. Ports and paths do not change the decision. HTTP requests with a conflicting or repeated Host header are refused. Direct local gateway status and metrics requests do not create an upstream connection.
+
+Files are limited to 128 KiB and 256 rules. Unknown fields, duplicate JSON keys, credentials, URLs in rules and executable PAC scripts are rejected. There are no direct connections, redirects to other groups or downloads of additional rules.
+
+## Check and apply locally
+
+You can test a file before creating a group. None of these commands starts a listener or connects to the destination.
+
+```sh
+python -m proxy_workbench.route_policy validate rules.json
+python -m proxy_workbench.route_policy dry-run private.example.test --file rules.json
+python -m proxy_workbench.route_policy dry-run https://docs.example.test/guide --file rules.json
+```
+
+The first dry run returns `{"host":"private.example.test","action":"block","rule":1,"reason":"matched"}`. The second allows the request under rule 2. A missing match gives `default_block`. A group without a policy gives `unrestricted`. Omit credentials, queries and fragments. A successful decision, including a block, has exit code 0. Invalid input or a file error has exit code 2.
+
+Replace `DATA` with the data folder and `ID` with the group ID shown by `list`. Stop the group before editing. For CLI changes, quit the local GUI so it releases its instance lock.
+
+```sh
+python -m proxy_workbench.route_policy list --data DATA
+python -m proxy_workbench.route_policy import rules.json --data DATA --group ID
+python -m proxy_workbench.route_policy dry-run 192.0.2.1 --data DATA --group ID
+python -m proxy_workbench.route_policy export saved-rules.json --data DATA --group ID
+```
+
+Import replaces the group's rules after validation. Export creates a new file containing only the policy. Review hostnames and networks before sharing it. A damaged configuration prevents startup of the affected manager. Keep a copy and repair the file before reopening the app. A running listener uses the rules it started with.
+
+To remove the restriction completely, run `python -m proxy_workbench.route_policy clear --data DATA --group ID`. Start the port explicitly in the GUI after reviewing the result.
+
+## Правила назначения для порта группы
+
+Сначала проверьте файл командой `validate`, затем выполните `dry-run` для нужного адреса. Команда показывает решение и номер первого совпавшего правила. Действие `allow` разрешает запрос через текущую группу, а `block` отклоняет его. Если правило не найдено, запрос блокируется. Пустой список запрещает все назначения. Команда `clear` снимает ограничение, поэтому у неё другой результат.
+
+Шаблон `*.example.test` включает поддомены любой глубины. Само имя `example.test` укажите отдельной строкой. IP-адреса и сети проверяются только при обращении по числовому адресу. Имена не разрешаются через DNS. Правила не анализируют содержимое открытого туннеля.
+
+Для импорта через командную строку остановите порт и закройте приложение. После импорта порт остаётся выключенным. При экспорте создаётся новый JSON только с правилами. Перед передачей файла проверьте, можно ли раскрывать указанные в нём имена и адреса.

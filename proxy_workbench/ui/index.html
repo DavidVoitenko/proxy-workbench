@@ -609,6 +609,10 @@
                     <span data-i18n="speed.byteCap">Speed test limit per address, bytes</span>
                     <input id="speedtest-bytes" type="number" min="10000" max="200000000" step="1" value="5000000" aria-describedby="speedtest-budget">
                   </label>
+                  <label>
+                    <span data-i18n="speed.timeCap">Total speed test timeout, seconds (blank = automatic)</span>
+                    <input id="speedtest-timeout" type="number" min="0.1" max="600" step="any" aria-describedby="speedtest-budget">
+                  </label>
                 </div>
                 <p class="hint" id="speedtest-budget" role="status" aria-live="polite"></p>
                 <div class="scan-fail-options">

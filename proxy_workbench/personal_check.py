@@ -75,47 +75,49 @@ def private_client(endpoint, address, auth, config):
                              trust_env=False, follow_redirects=False)
 
 
-def echo_country(body, countries):
+def echo_facts(body, countries):
     """Only an unambiguous HTTPS echo is evidence. Never persist its IP or body."""
-    if countries is None or len(body) > 4096:
-        return None
+    if len(body) > 4096:
+        return None, None
     try:
         text = body.decode('utf-8').strip()
         if text.startswith('{'):
             data = json.loads(text, object_pairs_hook=lambda pairs: pairs)
             addresses = [val for key, val in data if key in ('ip', 'origin')]
             if len(addresses) != 1 or not isinstance(addresses[0], str):
-                return None
+                return None, None
             text = addresses[0]
         if '%' in text:
-            return None
+            return None, None
         ip = ipaddress.ip_address(text)
         if not engine._is_blocked_source_ip(ip):
-            return countries.lookup(str(ip))
+            if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+                ip = ip.ipv4_mapped
+            return (countries.lookup(str(ip)) if countries else None), ip.version
     except (ValueError, RecursionError, TypeError):
         pass
-    return None
+    return None, None
 
 
 async def check_one(store, access, endpoint, config, limiter, rules, *, countries=None):
-    country = None
+    country = family = None
 
     def observe(body):
-        nonlocal country
-        country = echo_country(body, countries)
+        nonlocal country, family
+        country, family = echo_facts(body, countries)
 
     if rules.match(endpoint.canonical):
-        return 'blocked', None, None, 'local_denied', 0
+        return 'blocked', None, None, 'local_denied', 0, None
     try:
         async with asyncio.timeout(config['connect_timeout']):
             address = await resolve_address(endpoint)
         numeric = f'[{address}]' if ':' in address else address
         if rules.match(f'{endpoint.scheme}://{numeric}:{endpoint.port}'):
-            return 'blocked', None, None, 'local_denied', 0
+            return 'blocked', None, None, 'local_denied', 0, None
     except (socket.gaierror, TimeoutError, OSError):
-        return 'dns_error', None, None, 'dns_error', 0
+        return 'dns_error', None, None, 'dns_error', 0, None
     except ValueError:
-        return 'blocked', None, None, 'local_denied', 0
+        return 'blocked', None, None, 'local_denied', 0, None
     try:
         with store.resolve(access.id, access_revision=access.access_revision) as resolved:
             def client(proxy, settings):
@@ -126,13 +128,13 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
 
             sample = await engine.request_once(endpoint.canonical, config['targets'][0], config,
                                                limiter, client_factory=client,
-                                               body_observer=observe if countries else None)
+                                               body_observer=observe if config.get("exit_lookup") else None)
     except vaults.SecretError:
-        return 'vault_locked', None, None, 'vault_locked', 0
+        return 'vault_locked', None, None, 'vault_locked', 0, None
     except engine.MeasurementDeferred:
         reason = ('network_down' if limiter.backoff.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE'
                   else 'target_unavailable')
-        return reason, None, None, reason, 0
+        return reason, None, None, reason, 0, None
     if sample['ok']:
         status = 'passed'
     elif sample.get('status') == 407 or sample.get('proxy_status') == 407 or sample.get('outcome') == 'proxy_auth':
@@ -154,4 +156,4 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
         observation = 'service_error'
     elif sample.get('error_stage') == 'tcp' and sample.get('error') in ('ConnectError', 'ConnectTimeout'):
         observation = 'proxy_error' if sample['error'] == 'ConnectError' else 'proxy_timeout'
-    return status, sample.get('ms'), country, observation, sample.get('bytes') or 0
+    return status, sample.get('ms'), country, observation, sample.get('bytes') or 0, family

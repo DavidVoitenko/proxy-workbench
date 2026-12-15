@@ -30,6 +30,10 @@
 
 ## What stays on the device
 
+Private schedules run only after confirmation and use the selected accounts and profile until removed or the application exits. Scheduled requests disclose the same data to the selected proxy and site as manual checks. A regional QA check contacts your explicit HTTPS echo. A saved HAR report is processed offline. The original HAR can contain credentials and response bodies.
+
+Active group ports on `127.0.0.1` accept requests from other programs on this device. Stop them after use. The optional MCP process exposes aggregate counters to its client. The export-events command only delivers a summary with `--send` to an explicitly configured loopback webhook. The client or webhook can forward information elsewhere. Review its settings before enabling it.
+
 The optional encrypted file `personal.pwv` keeps addresses, metadata and secrets together. Once unlocked, they are available to the running app and its local tabs until you lock the file or quit. Store a backup separately. The app cannot recover a forgotten passphrase.
 
 The optional private gateway accepts connections from any program on this computer without a password. It binds to a temporary port on `127.0.0.1` for one selected login. Closing a tab leaves it running. Use **Stop private gateway** or quit the app. A browser session belongs to one tab. Other programs on the same computer can imitate a browser, so only run Workbench on a trusted device.

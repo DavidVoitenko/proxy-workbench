@@ -1,0 +1,209 @@
+"""Read-only preview of an independently signed local desktop update."""
+from __future__ import annotations
+
+import argparse
+import base64
+from contextlib import closing
+import hashlib
+import json
+from pathlib import Path
+import platform
+import re
+import sqlite3
+import stat
+import sys
+
+from . import db, desktop
+from .branding import PRODUCT_VERSION, PROJECT_URL
+from .i18n import utf8_output
+
+
+FIELDS = frozenset(('product', 'version', 'url', 'size', 'sha256', 'channel', 'min_data_schema',
+                    'max_data_schema', 'target_data_schema', 'key_id', 'signature'))
+MAX_MANIFEST = 64 * 1024
+VERSION = re.compile(r'(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}')
+ROLLBACK = (
+    'Before any change, stop all writers and verify a separate backup of the database and settings.',
+    'Keep the previous program intact until the new version has launched and opened its data successfully.',
+    'On failure, preserve the newer data separately. Restore the previous program with its verified backup.',
+    'Never open a newer database with an older program or change its schema version manually.',
+)
+
+
+class Refusal(Exception):
+    pass
+
+
+def _unique(items):
+    result = {}
+    for key, value in items:
+        if key in result:
+            raise Refusal('duplicate_manifest_key')
+        result[key] = value
+    return result
+
+
+def _stamp(path):
+    if str(path).startswith(('//', '\\\\')):
+        raise Refusal('local_file_required')
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or not info.st_size:
+        raise Refusal('local_file_required')
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _signed_fields(payload):
+    fields = {key: value for key, value in payload.items() if key != 'signature'}
+    return b'proxy-workbench-update-v1\0' + json.dumps(
+        fields, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf-8')
+
+
+def _verify_publisher(payload, publisher_key):
+    # The trust anchor comes from the caller, never the download or its metadata.
+    if not publisher_key or not re.fullmatch('[a-fA-F0-9]{64}', publisher_key):
+        raise Refusal('trusted_public_key_required')
+    public = bytes.fromhex(publisher_key)
+    if payload.get('key_id') != hashlib.sha256(public).hexdigest():
+        raise Refusal('publisher_key_mismatch')
+    try:
+        from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    except (ImportError, OSError):
+        raise Refusal('signature_check_unavailable') from None
+    try:
+        signature = base64.b64decode(payload['signature'], validate=True)
+        Ed25519PublicKey.from_public_bytes(public).verify(signature, _signed_fields(payload))
+    except (InvalidSignature, UnsupportedAlgorithm, ValueError, TypeError):
+        raise Refusal('invalid_publisher_signature') from None
+
+
+def _target(version):
+    machine = platform.machine().lower()
+    if sys.platform == 'darwin' and machine in ('arm64', 'x86_64'):
+        suffix = 'macos-' + machine + '.dmg'
+    elif sys.platform == 'win32' and machine in ('amd64', 'x86_64'):
+        suffix = 'windows-x64-setup.exe'
+    else:
+        raise Refusal('unsupported_desktop_target')
+    return f'proxy-workbench-{version}-{suffix}'
+
+
+def _container(path, size):
+    """Reject obvious format swaps. Never mount, extract or load a candidate."""
+    with path.open('rb') as stream:
+        if path.suffix == '.dmg' and size > 512:
+            stream.seek(-512, 2)
+            header = stream.read(12)
+            return header[:4] == b'koly' and int.from_bytes(header[8:12], 'big') == 512
+        if path.suffix == '.exe':
+            header = stream.read(64)
+            if len(header) != 64 or header[:2] != b'MZ':
+                return False
+            offset = int.from_bytes(header[60:], 'little')
+            if not 64 <= offset <= size - 26:
+                return False
+            stream.seek(offset)
+            pe = stream.read(26)
+            # An Inno Setup bootstrap can be PE32 even for a 64-bit application.
+            return (pe[:4] == b'PE\0\0' and pe[4:6] in (b'\x4c\x01', b'\x64\x86')
+                    and int.from_bytes(pe[22:24], 'little') & 0x2002 == 2
+                    and pe[24:26] in (b'\x0b\x01', b'\x0b\x02'))
+    return False
+
+
+def _database(data):
+    if str(data).startswith(('//', '\\\\')) or data.is_symlink() or not data.is_dir():
+        raise Refusal('local_data_directory_required')
+    pending = data / (desktop.UPDATE_STATE_NAME + '.pending')
+    if pending.exists() or pending.is_symlink():
+        raise Refusal('pending_update')
+    path = data / db.DB_FILENAME
+    journals = [Path(str(path) + suffix) for suffix in ('-wal', '-shm', '-journal')]
+    if any(file.exists() or file.is_symlink() for file in journals):
+        raise Refusal('close_database_first')
+    try:
+        before = _stamp(path)
+    except FileNotFoundError:
+        return None
+    with closing(sqlite3.connect(path.absolute().as_uri() + '?mode=ro&immutable=1', uri=True)) as conn:
+        conn.execute('PRAGMA trusted_schema=OFF')
+        version, identity = db.read_header(conn)
+        if (identity != db.APPLICATION_ID or version < 1 or version > db.SCHEMA_VERSION
+                or not {'endpoints', 'results'}.issubset(db.tables(conn))
+                or conn.execute('PRAGMA quick_check(1)').fetchone() != ('ok',)):
+            raise Refusal('database_not_verified')
+    if (_stamp(path) != before or any(file.exists() or file.is_symlink() for file in journals)
+            or pending.exists() or pending.is_symlink()):
+        raise Refusal('database_changed')
+    return version
+
+
+def preview(manifest, artifact, data, *, publisher_key=None):
+    """Return a decision about the candidate only. No installation capability."""
+    result = dict(ok=False, publisher_verified=False, package_verified=False, applied=False,
+                  backup_created=False, rollback_plan=ROLLBACK, current_version=PRODUCT_VERSION)
+    try:
+        manifest, artifact, data = map(Path, (manifest, artifact, data))
+        pointer = _stamp(manifest)
+        with manifest.open('rb') as stream:
+            raw = stream.read(MAX_MANIFEST + 1)
+        if len(raw) > MAX_MANIFEST:
+            raise Refusal('invalid_manifest')
+        payload = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique)
+        if not isinstance(payload, dict) or not payload.get('signature') or not payload.get('key_id'):
+            raise Refusal('signed_update_manifest_required')
+        if set(payload) != FIELDS or payload['product'] != 'proxy-workbench' or payload['channel'] != 'stable':
+            raise Refusal('invalid_manifest')
+        candidate = desktop.read_manifest(payload)
+        if not VERSION.fullmatch(candidate.version) or desktop.compare_versions(candidate.version, PRODUCT_VERSION) <= 0:
+            raise Refusal('newer_stable_version_required')
+        target = payload['target_data_schema']
+        if (candidate.size is None or candidate.min_data_schema is None or candidate.max_data_schema is None
+                or type(target) is not int or not candidate.min_data_schema <= target <= candidate.max_data_schema):
+            raise Refusal('invalid_schema_contract')
+        _verify_publisher(payload, publisher_key)
+        result.update(publisher_verified=True, version=candidate.version, target_data_schema=target)
+        name = _target(candidate.version)
+        if artifact.name != name or candidate.url != f'{PROJECT_URL}/releases/download/v{candidate.version}/{name}':
+            raise Refusal('wrong_artifact_pointer')
+        original = _stamp(artifact)
+        if original[2] != candidate.size or desktop.sha256_file(artifact) != candidate.sha256:
+            raise Refusal('artifact_mismatch')
+        if not _container(artifact, candidate.size):
+            raise Refusal('unexpected_container')
+        current = _database(data)
+        if _stamp(artifact) != original or _stamp(manifest) != pointer:
+            raise Refusal('changed_during_check')
+        result['package_verified'] = True
+        result['data_schema'] = current
+        if current is not None and not candidate.min_data_schema <= current <= candidate.max_data_schema:
+            raise Refusal('unsupported_database')
+        if not 1 <= target <= db.SCHEMA_VERSION or (current is not None and target < current):
+            raise Refusal('unsafe_schema_transition')
+        result.update(ok=True, code='preview_only')
+    except Refusal as exc:
+        result['code'] = str(exc)
+    except (ValueError, RecursionError, desktop.UpdateError):
+        result['code'] = 'invalid_manifest'
+    except sqlite3.Error:
+        result['code'] = 'database_not_verified'
+    except OSError:
+        result['code'] = 'file_unavailable'
+    return result
+
+
+def main(argv=None):
+    utf8_output()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--manifest', required=True, type=Path)
+    parser.add_argument('--artifact', required=True, type=Path)
+    parser.add_argument('--data', required=True, type=Path)
+    parser.add_argument('--publisher-key', help='independently trusted Ed25519 public key, 64 hexadecimal digits')
+    args = parser.parse_args(argv)
+    result = preview(**vars(args))
+    print(json.dumps(result, indent=2))
+    return 0 if result['ok'] else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

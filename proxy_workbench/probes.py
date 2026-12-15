@@ -45,7 +45,7 @@ __all__ = [
     'Limit', 'LIMITS', 'ProbeOptions', 'validate_options', 'TimeBudget', 'plan_attempts', 'body_budget',
     'PRESETS', 'PRESET_NAMES', 'PRESET_ALIASES', 'resolve_preset', 'presets_manifest',
     'SecretRef', 'TargetProfile', 'validate_target', 'MAX_TARGETS', 'SAFE_HEADERS',
-    'DNS_MODES', 'build_ssl_context', 'SpeedTarget', 'validate_speed_target',
+    'DNS_MODES', 'build_ssl_context', 'SpeedTarget', 'validate_speed_target', 'validate_speed_timeout',
     # basic probes
     'BASIC_PROBES', 'basic_profiles', 'fallback_chain', 'MAX_BASIC_PROBES', 'probes_manifest',
     'ProbePlan', 'build_plan', 'plan_digest',
@@ -903,10 +903,23 @@ class SpeedTarget:
     dns_mode: str = 'proxy'
     scope: str = 'public'
     headers: tuple[tuple[str, str], ...] = ()
+    timeout_s: float | None = None
 
     def to_public(self) -> dict:
-        return {'url': self.url, 'max_bytes': self.max_bytes, 'dns_mode': self.dns_mode,
+        data = {'url': self.url, 'max_bytes': self.max_bytes, 'dns_mode': self.dns_mode,
                 'scope': self.scope, 'headers': dict(self.headers)}
+        # An automatic deadline must preserve the identity of older plans.
+        if self.timeout_s is not None:
+            data['timeout_s'] = self.timeout_s
+        return data
+
+
+def validate_speed_timeout(value):
+    if value is None:
+        return None
+    if type(value) not in (int, float) or not 0.1 <= value <= 600:
+        raise ProbeError(E_VALIDATION_FIELD, 'speedtest.timeout_s: от 0.1 до 600')
+    return float(value)
 
 
 def validate_speed_target(data) -> SpeedTarget | None:
@@ -914,7 +927,8 @@ def validate_speed_target(data) -> SpeedTarget | None:
         return None
     if not isinstance(data, dict):
         raise ProbeError(E_VALIDATION_SCHEMA, 'Цель измерения скорости: ожидается объект.')
-    _reject_unknown(data, ('url', 'max_bytes', 'dns_mode', 'scope', 'headers'), 'Цель измерения скорости')
+    _reject_unknown(data, ('url', 'max_bytes', 'dns_mode', 'scope', 'headers', 'timeout_s'),
+                    'Цель измерения скорости')
     if not str(data.get('url') or '').strip():
         return None
     url = _validate_url(data.get('url'), 'Цель измерения скорости: url')
@@ -930,7 +944,7 @@ def validate_speed_target(data) -> SpeedTarget | None:
             raise ProbeError(E_VALIDATION_TARGET_UNSAFE,
                              f'Цель измерения скорости: заголовок {name} не разрешён для публичной цели.')
     return SpeedTarget(url=url, max_bytes=max_bytes, dns_mode=dns_mode, scope=scope,
-                       headers=tuple(sorted(headers.items())))
+                       headers=tuple(sorted(headers.items())), timeout_s=validate_speed_timeout(data.get('timeout_s')))
 
 
 # --------------------------------------------------------------------------
@@ -1864,12 +1878,15 @@ async def run_speed_test(target: SpeedTarget, options: ProbeOptions, transport, 
     started = time.perf_counter()
     progress = TransferTrace(url=target.url)
     extra = download_kwargs(transport, reuse=reuse, trace=progress)
+    deadline = options.whole_probe_timeout_s
+    if target.timeout_s is not None:
+        deadline = min(deadline, validate_speed_timeout(target.timeout_s))
     try:
-        async with asyncio.timeout(options.whole_probe_timeout_s):
+        async with asyncio.timeout(deadline):
             trace = await transport.download(target, options=options, **extra)
     except (TimeoutError, asyncio.TimeoutError):
         trace = progress.fail(WHOLE_PROBE_TIMEOUT, time.perf_counter(),
-                              detail=f'весь срок {options.whole_probe_timeout_s:g} с исчерпан')
+                              detail=f'весь срок {deadline:g} с исчерпан')
     except asyncio.CancelledError:
         raise
     except Exception as exc:  # a broken proxy raises more than httpx errors

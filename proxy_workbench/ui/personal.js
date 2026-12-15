@@ -314,7 +314,7 @@
     contains.maxLength = 256;
     interval.min = 0;
     interval.max = 10080;
-    let onlyStable = false, profile = '';
+    let onlyStable = false, profile = '', family = null;
     function checkSpec() {
       if (!target.reportValidity() || !expected.reportValidity() || !interval.reportValidity()) return null;
       const request = {target:target.value};
@@ -374,6 +374,70 @@
       clearTimeout(timer);
       run(() => post('stop', {}), () => { timer = setTimeout(refresh, 500); });
     });
+    function schedules(data) {
+      const box = node('details', 'advanced-accordion', node('summary', '', t('sched.title')));
+      const minutes = input('number'), plans = node('div');
+      minutes.min = '15';
+      minutes.max = '10080';
+      minutes.step = '1';
+      minutes.value = '60';
+      const show = result => {
+        plans.replaceChildren();
+        if (!result.plans.length) plans.append(hint(t('sched.empty')));
+        for (const plan of result.plans) {
+          const entry = data.profiles.find(p => p.storage === plan.storage && p.id === plan.profile_id);
+          const next = Math.max(plan.next_at || 0, plan.backoff_until || 0);
+          const when = plan.state === 'paused' ? t('sched.paused') : plan.running ? uiLabel('personal.working') : next ?
+            new Date(next * 1000).toLocaleString(lang) : t('sched.noNext');
+          const remove = button(t('sched.remove'), () => {
+            run(() => post('schedule', {action:'delete', id:plan.id}), show);
+          });
+          plans.append(node('div', 'button-row', node('b', '', entry?.name || plan.id),
+            node('span', '', uiLabel('personal.selected') + ' ' + plan.count + ' · ' + t('pool.nextAttempt') + ' ' + when), remove));
+          const last = plan.last;
+          if (last?.at) {
+            const details = [t('sched.last') + ' ' + new Date(last.at * 1000).toLocaleString(lang)];
+            if (Number.isInteger(last.checked)) {
+              details.push(uiLabel('personal.checked') + ' ' + last.checked,
+                uiLabel('personal.working2') + ' ' + last.passed,
+                uiLabel('personal.errors') + ' ' + last.failed, t('sched.skipped') + ' ' + last.skipped);
+            }
+            plans.append(hint(details.join(' · ')));
+          }
+          const reason = plan.reason || last?.error || last?.outcome;
+          if (reason) {
+            const message = Object.hasOwn(statuses, reason) ? uiLabel(statuses[reason]) :
+              Object.hasOwn(errors, reason) ? uiLabel(errors[reason]) :
+              ['profile_changed', 'revision_changed', 'selection_changed'].includes(reason) ?
+                t('pickedList.stale') : uiLabel('personal.unavailable');
+            plans.append(hint(t('sched.reason') + ' · ' + message));
+          }
+        }
+      };
+      box.addEventListener('toggle', () => {
+        if (box.open) run(() => post('schedule', {action:'list'}), show);
+      });
+      box.append(hint(uiLabel('personal.thisSessionOnly') + ' · ' + t('sched.interval') + ' 15–10080'),
+        label(t('sched.interval'), minutes), plans);
+      for (const profile of data.profiles) {
+        const title = profile.name + ' · ' + (profile.storage === 'file' ? fileTitle() : sessionTitle());
+        const schedule = button(t('sched.create'), () => {
+          const period = Number(minutes.value);
+          if (!Number.isInteger(period) || period < 15 || period > 10080 ||
+            period < (profile.spec.interval_min || 0) || !selected.size || selected.size > 200 ||
+            data.items.some(x => selected.has(x.id) && x.storage !== profile.storage)) {
+            status.textContent = t('error.input') + ' · ' + t('sched.interval') + ' 15–10080 · ' + uiLabel('personal.selected') + ' 1–200';
+            return;
+          }
+          const prompt = [title, profile.spec.target, uiLabel('personal.selected') + ' ' + selected.size,
+            t('sched.interval') + ' ' + period, uiLabel('personal.thisSessionOnly')].join('\n');
+          if (confirm(prompt)) run(() => post('schedule', {action:'create', confirm:true, ids:[...selected],
+            storage:profile.storage, profile_id:profile.id, interval_min:period}), show);
+        });
+        box.append(node('div', 'button-row', node('strong', '', title), schedule));
+      }
+      return box;
+    }
     function render(data) {
       const {summary, running, progress} = data;
       const tasks = new Map();
@@ -382,6 +446,7 @@
       }
       if (!tasks.has(profile)) profile = '';
       const items = data.items.filter(item => (!onlyStable || item.history?.stable) &&
+        (!family || item.history?.exit_family === family) &&
         (!profile || item.history?.sites?.some(s => s.profile_id === profile && s.status === 'passed')));
       const ids = items.map(item => item.id);
       const activeId = data.listener?.id;
@@ -401,6 +466,18 @@
       stable.title = uiLabel('personal.stableHint');
       stable.disabled = Boolean(running);
       filters.append(stable);
+      if (family || data.items.some(row => row.history?.exit_family)) {
+        for (const version of [4, 6]) {
+          const toggle = button('IPv' + version, () => {
+            family = family === version ? null : version;
+            selected.clear();
+            render(data);
+          }, family === version ? 'primary' : 'light');
+          toggle.setAttribute('aria-pressed', String(family === version));
+          toggle.disabled = Boolean(running);
+          filters.append(toggle);
+        }
+      }
       if (tasks.size) {
         const bySite = node('select');
         bySite.append(new Option(uiLabel('personal.allSites'), ''));
@@ -411,6 +488,7 @@
         filters.append(label(uiLabel('personal.specificSite'), bySite));
       }
       area.append(filters);
+      if (Array.isArray(data.profiles)) area.append(schedules(data));
       if (running) {
         status.textContent = uiLabel('personal.checkingProxies');
         timer = setTimeout(refresh, 1500);
@@ -479,9 +557,11 @@
         if (item.expiring) expiry.append(node('span', 'badge warn', uiLabel('personal.dueSoon')));
         const usage = node('td', '', ((item.traffic_bytes || 0) / 1000000).toLocaleString(lang,
           {maximumFractionDigits:3}) + ' / ' + String(item.limit_mb || '—'));
-        if (item.over_limit) usage.append(node('span', 'badge warn', uiLabel('personal.limitReached')));
+        if (item.reserved_bytes) usage.append(node('span', 'badge warn', uiLabel('personal.balanceHeld')));
+        else if (item.over_limit) usage.append(node('span', 'badge warn', uiLabel('personal.limitReached')));
         if (item.history?.quarantined) address.append(node('div', 'badge warn', uiLabel('personal.quarantined')));
-        row.append(address, node('td', '', item.provider || '—'), node('td', '', item.country || '—'),
+        const exit = [item.country, item.history?.exit_family && ('IPv' + item.history.exit_family)].filter(Boolean);
+        row.append(address, node('td', '', item.provider || '—'), node('td', '', exit.join(' · ') || '—'),
           node('td', '', node('span', 'badge ' + badge, uiLabel(statuses[state]))),
           node('td', '', scoreCell(item.history)), node('td', '', delay),
           node('td', '', date), expiry, usage, node('td', '', item.note || '—'));
@@ -638,6 +718,7 @@
             include.checked = false;
             const body = {ids:[...selected], format:format.value, include_credentials:secrets, confirm:secrets};
             if (onlyStable) body.stable_only = true;
+            if (family) body.exit_family = family;
             if (profile) body.profile_id = profile;
             if (format.value === 'template') {
               if (!example(pattern.value)) { refresh(); return; }

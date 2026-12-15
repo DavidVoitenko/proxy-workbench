@@ -21,6 +21,9 @@ class ScheduleRuntime:
         self.db_path = Path(db_path).resolve() if db_path else self.data / db.DB_FILENAME
         self._lock = threading.Lock()
         self._wake = threading.Event()
+        # Set by the desktop interface of this process while its eco switch
+        # is on.  Headless runners never set it, and it is not persisted.
+        self.eco = False
 
     def tick(self, *, woke=False):
         """Submit due and manually requested runs, preserving wake while busy."""
@@ -50,9 +53,10 @@ class ScheduleRuntime:
         # Fresh state observes edits made by another interface or process.
         # Connections never cross threads; requested rows survive a restart.
         from .jobrunner import submit_schedule
+        eco = self.eco is True
         connection, _ = db.open_db(self.db_path)
         try:
-            engine = scheduler.Scheduler(scheduler.SqliteScheduleStore(connection))
+            engine = scheduler.Scheduler(scheduler.SqliteScheduleStore(connection), eco=eco)
             if woke:
                 engine.mark_wake()
             report = engine.tick()
@@ -70,8 +74,9 @@ class ScheduleRuntime:
                     continue
                 # Requests left by an interrupted host obey the same
                 # catch-up policy as the calendar. An old slot cannot run
-                # after a newer slot has already replaced it.
-                if woke or not spec.catch_up:
+                # after a newer slot has already replaced it; eco mode never
+                # replays a backlog either.
+                if woke or eco or not spec.catch_up:
                     newer = connection.execute(
                         'SELECT id FROM schedule_run WHERE schedule_id=? AND started_at>? LIMIT 1',
                         (schedule_id, started_at)).fetchone()
@@ -112,7 +117,7 @@ class ScheduleRuntime:
                                        "WHERE id=? AND state='requested'", (report.at, code, run_id))
                     connection.commit()
                     failed.append(dict(run_id=run_id, code=code))
-            return dict(at=report.at, woke=bool(report.woke), schedules=len(report.decisions),
+            return dict(at=report.at, woke=bool(report.woke), eco=eco, schedules=len(report.decisions),
                         run_requests=len(report.run_requests), submitted=submitted,
                         failed=failed, skipped=skipped)
         finally:

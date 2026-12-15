@@ -47,6 +47,6 @@ Select a site you are authorized to test and start a check. Open **Results → F
 
 [Windows](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-windows-x64-setup.exe) · [macOS Apple Silicon](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-arm64.dmg) · [macOS Intel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-x86_64.dmg) · [Linux and Python](docs/guide.md#-quick-start)
 
-**In development after 3.1.0** — [private accounts and Webshare](docs/personal.md), encrypted storage, live progress and [gateway traffic](docs/gateway-stats.md).
+**In development after 3.1.0** — [private accounts and Webshare](docs/personal.md), [scheduled checks](docs/personal-schedule.md), [provider comparisons](docs/provider-comparison.md) and [group ports](docs/group-ports.md) with [traffic limits](docs/traffic-budget.md).
 
 [User guide](docs/guide.md) · [All documentation](docs/README.md) · [Privacy](docs/privacy.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)

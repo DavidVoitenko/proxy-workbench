@@ -102,6 +102,26 @@ class GroupPortTests(unittest.TestCase):
             self.assertEqual([g['running'] for g in reopened.status()['groups']], [False, False])
             start.assert_not_called()
 
+    def test_country_groups_share_the_publication_index_and_drop_old_matches(self):
+        de = row('http://192.0.2.1:8001', country='DE')
+        us = row('http://192.0.2.2:8002', country='US')
+        unknown = row('http://192.0.2.3:8003')
+        self.publish([de, us, unknown] + [
+            row(f'http://198.51.100.{n}:8000', country='FR') for n in range(1, 101)])
+        self.save(country='DE')
+        self.save(country='US')
+        with patch.object(group_ports.api, 'select', wraps=group_ports.api.select) as select:
+            groups = self.manager.status()['groups']
+            self.assertEqual([g['available'] for g in groups], [1, 1])
+            self.assertEqual([[r['proxy'] for r in call.args[0]] for call in select.call_args_list],
+                             [[de['proxy']], [us['proxy']]])
+            select.reset_mock()
+            self.publish([dict(us, country='DE'), unknown])
+            groups = self.manager.status()['groups']
+            self.assertEqual([g['available'] for g in groups], [1, 0])
+            self.assertEqual([[r['proxy'] for r in call.args[0]] for call in select.call_args_list],
+                             [[us['proxy']], []])
+
     def test_manual_selection_tag_protocol_latency_freshness_and_denylist_intersect(self):
         proxies = [f'http://127.0.0.1:{port}' for port in range(9001, 9006)]
         records = [row(proxy, country='DE') for proxy in proxies]
@@ -173,6 +193,65 @@ class GroupPortTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(group_ports.GroupPortError):
                 self.save(**bad)
         self.assertFalse(self.manager.path.exists())
+
+    def test_interrupted_shutdown_saves_known_usage_without_returning_the_allowance(self):
+        self.publish([row(self.upstream(b'x' * 2048))])
+        group = self.save(limit_bytes=512)
+        self.action(group, 'start')
+        listener = self.manager._listeners[group['id']]
+        self.request(group['port'])
+        self.assertIn(b'429 Too Many Requests', self.request(group['port']))
+        try:
+            with patch.object(listener, 'close', return_value=None):
+                self.manager.close()
+            saved = json.loads(self.manager.path.read_text())
+            self.assertEqual(saved['groups'][0]['used_bytes'], 512)
+            recovered = self.open()
+            self.assertTrue(recovered.status()['groups'][0]['budget']['exhausted'])
+            with self.assertRaisesRegex(group_ports.GroupPortError, 'budget_exhausted'):
+                recovered.action({'action':'start', 'id':group['id']})
+        finally:
+            listener.close()
+
+    def test_active_reservation_fails_closed_but_clean_stop_releases_the_balance(self):
+        self.publish([row(self.upstream(b'small'))])
+        group = self.save(limit_bytes=100000)
+        self.action(group, 'start')
+        held = self.open().status()['groups'][0]['budget']
+        self.assertTrue(held['unconfirmed'])
+        self.assertEqual(held['remaining_bytes'], 0)
+        self.assertTrue(self.request(group['port']).endswith(b'small'))
+        self.action(group, 'stop')
+        budget = self.open().status()['groups'][0]['budget']
+        self.assertGreater(budget['used_bytes'], 0)
+        self.assertGreater(budget['remaining_bytes'], 0)
+
+    def test_unspecified_local_and_other_app_listener_targets_are_excluded(self):
+        upstream = self.upstream(b'never')
+        port = int(upstream.rsplit(':', 1)[1])
+        reserved = set()
+        manager = group_ports.GroupPorts(self.home, other_ports=lambda: reserved)
+        self.addCleanup(manager.close)
+        self.publish([row(upstream)])
+        group = manager.action(dict(action='save', name='isolated', port=free_port()))['groups'][0]
+        manager.action(dict(action='start', id=group['id']))
+        reserved.add(port)
+        self.assertIn(b'502 Bad Gateway', self.request(group['port']))
+        manager.action(dict(action='stop', id=group['id']))
+        for host in ('0.0.0.0', '[::]', '127.0.0.1'):
+            with self.subTest(host=host):
+                self.publish([row(f'http://{host}:{port}')])
+                with self.assertRaisesRegex(group_ports.GroupPortError, 'empty_group'):
+                    manager.action(dict(action='start', id=group['id']))
+
+    def test_closed_gui_never_recreates_a_manager(self):
+        from proxy_workbench.gui import App
+        app = App(self.home)
+        app.close()
+        with patch.object(group_ports.gateway, 'Background') as start:
+            with self.assertRaisesRegex(group_ports.GroupPortError, 'closed'):
+                app.groups()
+            start.assert_not_called()
         self.assertFalse(self.manager._listeners)
 
     def test_duplicate_and_busy_port_refuse_without_fallback_and_changes_require_stop(self):

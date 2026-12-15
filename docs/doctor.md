@@ -19,3 +19,21 @@ The Windows console build accepts `proxy-workbench-cli.exe doctor`. The command 
 - The port check briefly binds IPv4 loopback sockets without listening or connecting. Defaults match the application, with a dynamic GUI port, API port 8765 and gateway port 8899. Use `--port`, `--api-port` and `--gateway-port` to test other choices. A running instance may already own the requested port. Port 0 asks the OS for a temporary free port. Reported ports are released when the check finishes.
 
 The JSON output has `ok`, `checks` and `internet_checked`. Each check includes a stable name, status, code, details, suggested action and structured parameters. No database rows, credentials or data paths are printed. Internet access is never tested. For troubleshooting a completed scan, use `diagnose health` or `diagnose funnel` separately.
+
+## When the application does not start
+
+A launch without a command, `proxy-workbench gui` and `--no-desktop` print a short message instead of a Python traceback when the cause is known. The message names the problem, the next step and the matching `doctor` command, followed by a stable code:
+
+| Code | Cause | What to do |
+| --- | --- | --- |
+| `STARTUP_DEPENDENCY_MISSING` | A required package (for example `httpx`, `keyring`, `cryptography`) cannot be imported | Reinstall the application in the same environment |
+| `STARTUP_ACCESS_DENIED` | The system refused a file, folder or port | Check the data folder permissions or choose another `--data`; allow local ports |
+| `STARTUP_ADDRESS_IN_USE` | A local port is already taken | Close the other copy or program, or pass `--port`, `--api-port` or `--gateway-port` |
+| `STARTUP_DISK_FULL` | No space left on the data disk | Free space or choose another `--data` |
+| `STARTUP_DATABASE` | SQLite could not open or migrate the database | Close other copies and retry; keep the database and its journal files |
+| `STARTUP_DATABASE_NEWER` | The database comes from a newer version | Install that version or choose another `--data` |
+| `STARTUP_DATABASE_FOREIGN` | The data folder holds another application's database | Choose another `--data` |
+
+The message never repeats the error text, arguments, paths or credentials. If you launched with `--data`, the suggested command reminds you to pass the same option without printing its value. The exit code is 1, the same as an unhandled error before this change.
+
+Other failures still end with a traceback, because they indicate a defect that needs a report. Help, `--version`, Ctrl+C and the codes returned by the desktop host are unchanged. Command-line verbs (`scan`, `run` and others) and the worker process of packaged builds keep their own messages. Set `PROXY_WORKBENCH_TRACEBACK=1` to see the original traceback for a known cause as well. A windowed build without a console has nowhere to print the message and keeps its previous crash behaviour.
