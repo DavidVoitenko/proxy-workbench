@@ -52,6 +52,18 @@ class DesktopGallery(unittest.TestCase):
             conn.close()
         self.assertFalse((self.home / 'last-profile.txt').exists())
 
+    def test_identical_reuse_does_not_compete_with_an_active_writer(self):
+        request = self.choice()
+        created = self.post(request)
+        other = profile_gallery.read_install_source('demo-public-api')
+        with exclusive_lock(self.home / 'workbench.lock'):
+            self.assertEqual(self.post(request), dict(created, action='reuse'))
+            # A different profile still needs the ordinary write lock.
+            change = dict(request, id=other.entry.entry_id, sha256=other.sha256)
+            self.assertEqual(self.post(change, 409)['code'], 'unavailable')
+            self.assertEqual(self.post(dict(request, sha256='0'*64), 409)['code'], 'changed')
+        self.assertEqual(self.post(change)['action'], 'create')
+
     def test_rejects_replaced_source_and_busy_folder(self):
         action = self.choice()
         self.assertEqual(self.post(dict(action, sha256='0'*64), 409)['code'], 'changed')

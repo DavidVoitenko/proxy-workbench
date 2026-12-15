@@ -865,6 +865,20 @@ def desktop(app, payload):
     if source.entry.entry_id != payload['id'] or source.sha256 != payload['sha256']:
         raise _fail(E_GALLERY_CONFIRM, 'changed')
     roundtrip(source.entry)
+    # A worker may take the writer lock between two clicks. An identical
+    # installed revision can be returned from one committed read snapshot.
+    # A new profile must still pass every check inside the writer transaction.
+    reader = app.read_connection()
+    if reader is not None:
+        with contextlib.closing(reader):
+            if db.read_header(reader)[0] == db.SCHEMA_VERSION:
+                db.assert_current(reader)
+                action, existing = _install_decision(profiles.ProfileStore(reader), source.entry, 'reuse')
+                if action == 'reuse':
+                    if existing.spec.as_dict() != source.entry.spec.as_dict():
+                        raise _fail(E_GALLERY_ROUNDTRIP, 'profile content mismatch')
+                    return dict(action='reuse', profile_id=existing.ref.profile_id,
+                                revision=existing.ref.revision)
     with app.collection_write() as conn:
         profiles.verify_schema(conn)
         action, _, ref = _write_install(conn, source.entry, 'reuse')
