@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import argparse
+import csv
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP, localcontext
+import io
 import json
 from pathlib import Path
 import re
@@ -23,6 +25,16 @@ ERRORS = ('proxy', 'site', 'network', 'other')
 
 class Invalid(ValueError):
     """Fixed diagnostic codes only."""
+
+    line = None
+
+
+class InvoiceInvalid(Invalid):
+    """Fixed code plus the CSV line number. Never the cell contents."""
+
+    def __init__(self, code, line):
+        super().__init__(code)
+        self.line = line
 
 
 def _require(ok, code='invalid_terms'):
@@ -216,7 +228,138 @@ def _audit_one(data, spec, index, now):
     return item
 
 
-def build(data, terms, *, now=None):
+INVOICE_HEADER = ('provider', 'period_start', 'period_end', 'unit', 'billed_quantity', 'billed_usd')
+INVOICE_UNITS = dict(B=1, kB=10**3, MB=10**6, GB=10**9, TB=10**12,
+                     KiB=2**10, MiB=2**20, GiB=2**30, TiB=2**40)
+INVOICE_MAX_ROWS = 10_000
+INVOICE_LIMIT = 256 * 1024
+_STAMP = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')
+_QUANTITY = re.compile(r'[0-9]{1,15}(?:\.[0-9]{1,9})?')
+
+
+def _stamp(text, line):
+    if not _STAMP.fullmatch(text):
+        raise InvoiceInvalid('invalid_invoice_time', line)
+    try:
+        moment = datetime.strptime(text, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
+    except ValueError:
+        raise InvoiceInvalid('invalid_invoice_time', line) from None
+    return int(moment.timestamp())
+
+
+def parse_invoice_csv(text, *, now):
+    """Strict provider-invoice/1 CSV -> rows. Errors carry a line number, never cell text."""
+    if not isinstance(text, str) or '\x00' in text:
+        raise Invalid('invalid_invoice_csv')
+    reader = csv.reader(io.StringIO(text, newline=''), strict=True)
+    try:
+        header = next(reader, None)
+        if header is None or tuple(header) != INVOICE_HEADER:
+            raise InvoiceInvalid('invalid_invoice_header', 1)
+        rows, seen = [], set()
+        for cells in reader:
+            line = reader.line_num
+            if len(rows) >= INVOICE_MAX_ROWS:
+                raise InvoiceInvalid('invoice_too_many_rows', line)
+            if len(cells) != len(INVOICE_HEADER) or any(c != c.strip() for c in cells):
+                raise InvoiceInvalid('invalid_invoice_row', line)
+            provider, start, end, unit, quantity, usd = cells
+            if not provider:
+                raise InvoiceInvalid('invalid_invoice_row', line)
+            start, end = _stamp(start, line), _stamp(end, line)
+            if not start < end <= now:
+                raise InvoiceInvalid('invalid_invoice_period', line)
+            if unit not in INVOICE_UNITS:
+                raise InvoiceInvalid('invalid_invoice_unit', line)
+            billed = None
+            if quantity:
+                # An empty cell is unknown, never zero.
+                if not _QUANTITY.fullmatch(quantity):
+                    raise InvoiceInvalid('invalid_invoice_quantity', line)
+                with localcontext() as context:
+                    context.prec = 50
+                    exact = Decimal(quantity) * INVOICE_UNITS[unit]
+                if exact != exact.to_integral_value() or exact > MAX_BYTES:
+                    raise InvoiceInvalid('inexact_invoice_quantity', line)
+                billed = int(exact)
+            money = None
+            if usd:
+                try:
+                    money = _usd(usd, rate=False)
+                except Invalid:
+                    raise InvoiceInvalid('invalid_invoice_usd', line) from None
+            key = (provider, start, end)
+            if key in seen:
+                raise InvoiceInvalid('duplicate_invoice_row', line)
+            seen.add(key)
+            rows.append(dict(provider=provider, start=start, end=end, billed_bytes=billed, usd=money, line=line))
+    except csv.Error:
+        raise Invalid('invalid_invoice_csv') from None
+    if not rows:
+        raise Invalid('empty_invoice_csv')
+    return rows
+
+
+def _unit_ratio(a, b):
+    """True when a/b is close (0.1%) to a binary/decimal unit factor: GB read as GiB or back."""
+    for k in (1, 2, 3):
+        for big, small in ((1024**k, 1000**k), (1000**k, 1024**k)):
+            if abs(a * small - b * big) * 1000 <= b * big:
+                return True
+    return False
+
+
+def _invoice(rows, usage):
+    """Compare one provider's detail rows with the gateway meter for exactly the same period."""
+    rows = sorted(rows, key=lambda r: (r['start'], r['end']))
+    for before, after in zip(rows, rows[1:]):
+        if after['start'] < before['end']:
+            # Overlapping rows would count the same traffic twice.
+            raise InvoiceInvalid('overlapping_invoice_rows', max(before['line'], after['line']))
+    quantities = [r['billed_bytes'] for r in rows]
+    known = None if None in quantities else sum(quantities)
+    _require(known is None or known <= MAX_BYTES, 'invoice_limit')
+    usd = None if any(r['usd'] is None for r in rows) else _money(sum(r['usd'] for r in rows))
+    result = dict(rows=len(rows), start=rows[0]['start'], end=rows[-1]['end'], invoice_bytes=known, invoice_usd=usd,
+                  rows_without_quantity=quantities.count(None), reasons=[])
+    if usage is None:
+        result['state'] = 'no_gateway_usage'
+        return result
+    low, high = usage['start'], usage['end']
+    covered = sum(max(0, min(r['end'], high) - max(r['start'], low)) for r in rows)
+    outside = sum(r['end'] - r['start'] for r in rows) - covered
+    result.update(gap_seconds=(high - low) - covered, outside_seconds=outside)
+    if covered != high - low or outside:
+        # Totals over different intervals are not comparable.
+        result['state'] = 'period_mismatch'
+        result['reasons'].append('period_mismatch')
+        return result
+    if known is None:
+        result['state'] = 'incomplete_quantity'
+        result['reasons'].append('missing_quantity')
+        return result
+    local, delta = usage['gateway_bytes'], known - usage['gateway_bytes']
+    reasons = result['reasons']
+    result.update(state='compared', gateway_bytes=local, invoice_minus_gateway_bytes=delta,
+                  difference_percent=str((Decimal(delta) * 100 / local).quantize(Decimal('.01'), rounding=ROUND_HALF_UP))
+                  if local else None,
+                  invoice_minus_terms_billed_bytes=known - usage['billed_bytes'])
+    if delta == 0:
+        reasons.append('equal')
+    if known != usage['billed_bytes']:
+        reasons.append('detail_differs_from_terms_billed')
+    if usd is not None and 'billed_usd' in usage and Decimal(usd) != Decimal(usage['billed_usd']):
+        reasons.append('detail_usd_differs_from_terms')
+    if delta > 0 and usage['failed_bytes'] is not None and delta <= usage['failed_bytes']:
+        reasons.append('not_above_failed_bytes')
+    if delta and local and known and _unit_ratio(known, local):
+        reasons.append('binary_decimal_unit_ratio')
+    if delta and not {'not_above_failed_bytes', 'binary_decimal_unit_ratio'} & set(reasons):
+        reasons.append('unexplained')
+    return result
+
+
+def build(data, terms, *, now=None, invoice=None):
     """Return anonymous provider numbers in the order of the saved report."""
     now = time.time() if now is None else now
     try:
@@ -233,10 +376,23 @@ def build(data, terms, *, now=None):
             context.prec = 50
             items = [_audit_one(data, chosen[name], index, now)
                      for index, name in enumerate(names) if name in chosen]
-        return dict(schema='provider-audit/1', as_of=now, report_at=data['generated_at'],
-                    sample_per_profile=data['sample'], providers=items,
-                    limits=['sample_not_inventory', 'check_bodies_exclude_gateway_and_overhead',
-                            'manual_counters_same_scope_required', 'estimates_not_refund_decisions'])
+            if invoice is not None:
+                grouped = {}
+                for row in invoice:
+                    if row['provider'] not in chosen:
+                        raise InvoiceInvalid('unknown_invoice_provider', row['line'])
+                    grouped.setdefault(row['provider'], []).append(row)
+                for item, name in zip(items, [n for n in names if n in chosen]):
+                    item['invoice'] = (_invoice(grouped[name], item.get('usage')) if name in grouped
+                                       else dict(state='no_rows', rows=0, reasons=[]))
+        limits = ['sample_not_inventory', 'check_bodies_exclude_gateway_and_overhead',
+                  'manual_counters_same_scope_required', 'estimates_not_refund_decisions']
+        result = dict(schema='provider-audit/1', as_of=now, report_at=data['generated_at'],
+                      sample_per_profile=data['sample'], providers=items, limits=limits)
+        if invoice is not None:
+            result['invoice_rows'] = len(invoice)
+            limits.append('invoice_detail_unverified')
+        return result
     except Invalid:
         raise
     except (ValueError, KeyError, TypeError, IndexError, OverflowError):
@@ -310,6 +466,21 @@ def html(result):
                 table(['USD за ГБ', 'По шлюзу', 'По объёму провайдера', 'За неудачные', 'Счёт', 'Счёт минус шлюз'],
                       [[u.get(k, '—') for k in ('rate_usd_per_gb', 'gateway_at_rate_usd', 'billed_volume_at_rate_usd',
                                                 'failed_at_rate_usd', 'billed_usd', 'bill_minus_gateway_cost_usd')]])
+        if 'invoice' in item:
+            inv = item['invoice']
+            notes = dict(no_rows='в детализации нет строк', no_gateway_usage='нет счётчиков шлюза в условиях',
+                          period_mismatch='периоды не совпадают, сравнения нет',
+                          incomplete_quantity='у части строк нет объёма, сравнения нет', compared='сравнено')
+            parts.append(f"<h3>Детализация провайдера</h3><p>{inv['rows']} строк · {notes[inv['state']]}.</p>")
+            if inv['state'] == 'period_mismatch':
+                parts.append(f"<p>Не покрыто детализацией {inv['gap_seconds']} с периода шлюза, "
+                             f"вне периода {inv['outside_seconds']} с.</p>")
+            if inv['state'] == 'compared':
+                table(['Детализация, байт', 'Шлюз, байт', 'Разница, байт', 'Разница, %', 'Детализация минус условия',
+                       'Сумма, USD', 'Пояснения'],
+                      [[inv['invoice_bytes'], inv['gateway_bytes'], inv['invoice_minus_gateway_bytes'],
+                        inv['difference_percent'] or '—', inv['invoice_minus_terms_billed_bytes'],
+                        inv['invoice_usd'] or '—', ', '.join(inv['reasons'])]])
         if 'forecast' in item:
             f = item['forecast']
             parts.append(f"<h3>Прогноз на {f['days']} дн.</h3><p>Замер {f['sample_bytes']} байт за "
@@ -339,12 +510,17 @@ def _path(value):
     return path
 
 
-def _read(value, limit):
+def _raw(value, limit):
     path = _path(value)
     _require(path.is_file(), 'local_file_required')
     with path.open('rb') as handle:
         raw = handle.read(limit + 1)
     _require(len(raw) <= limit, 'input_too_large')
+    return raw
+
+
+def _read(value, limit):
+    raw = _raw(value, limit)
 
     def reject(_):
         raise Invalid('invalid_number')
@@ -358,9 +534,18 @@ def main(argv=None):
     parser.add_argument('--terms', required=True, help='local provider-terms/1 JSON')
     parser.add_argument('--output', help='new JSON file instead of stdout')
     parser.add_argument('--html', help='additional new standalone HTML file')
+    parser.add_argument('--invoice-csv', help='optional provider-invoice/1 CSV traffic detail')
     try:
         args = parser.parse_args(argv)
-        data = build(_read(args.report, 128 * 1024), _read(args.terms, 32 * 1024))
+        now = time.time()
+        invoice = None
+        if args.invoice_csv is not None:
+            try:
+                text = _raw(args.invoice_csv, INVOICE_LIMIT).decode('utf-8-sig')
+            except UnicodeDecodeError:
+                raise Invalid('invalid_invoice_csv') from None
+            invoice = parse_invoice_csv(text, now=now)
+        data = build(_read(args.report, 128 * 1024), _read(args.terms, 32 * 1024), now=now, invoice=invoice)
         text = json.dumps(data, sort_keys=True, separators=(',', ':'), allow_nan=False) + '\n'
         files = []
         if args.output is not None:
@@ -375,10 +560,10 @@ def main(argv=None):
             sys.stdout.write(text)
         return 0
     except Invalid as exc:
-        code = str(exc)
+        code, line = str(exc), exc.line
     except (ValueError, RecursionError, OverflowError, OSError, RuntimeError):
-        code = 'cannot_read_or_write'
-    print(json.dumps({'error': code}), file=sys.stderr)
+        code, line = 'cannot_read_or_write', None
+    print(json.dumps({'error': code} if line is None else {'error': code, 'line': line}), file=sys.stderr)
     return 2
 
 

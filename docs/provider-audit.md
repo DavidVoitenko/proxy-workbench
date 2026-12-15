@@ -117,6 +117,83 @@ also differ from provider accounting for handshakes, retransmissions and
 other traffic. Taxes, minimums and rounding rules may affect a bill. A
 discrepancy alone does not establish overbilling.
 
+## Reconcile a traffic detail CSV
+
+Add `--invoice-csv FILE` to compare billing detail rows from several providers
+with the `usage` gateway counters of each purchase. Without the flag the JSON
+and HTML stay unchanged. The CSV is entered by you, so the command treats it as
+unverified: it checks structure and arithmetic, not the provider's accounting.
+
+```sh
+python -m proxy_workbench.provider_audit --report provider-report.json \
+  --terms terms.json --invoice-csv detail.csv --output audit.json
+```
+
+The neutral `provider-invoice/1` format is UTF-8 CSV (a BOM is allowed), at
+most 256 KiB and 10,000 rows, with exactly this header and six cells per row:
+
+```csv
+provider,period_start,period_end,unit,billed_quantity,billed_usd
+Alpha,2023-11-14T22:13:20Z,2023-11-15T00:00:00Z,MB,700,1.50
+Alpha,2023-11-15T00:00:00Z,2023-11-15T22:13:20Z,B,500000000,
+```
+
+- `provider` must exactly match a provider label in the terms. Unknown labels
+  are rejected. Output identifies providers only by `provider_index`.
+- `period_start` is inclusive and `period_end` exclusive. Both must be UTC in
+  the form `YYYY-MM-DDTHH:MM:SSZ`. Offsets, spaces and plain dates are
+  rejected. Periods must end no later than the time of the run.
+- `unit` is one of `B`, `kB`, `MB`, `GB`, `TB` (powers of 1000) or `KiB`,
+  `MiB`, `GiB`, `TiB` (powers of 1024). Check which one your provider means.
+  `KB` and lowercase spellings are rejected as ambiguous.
+- `billed_quantity` is a plain decimal with up to nine fractional digits. It
+  must convert to whole bytes, so `0.1 GiB` is rejected. An empty cell means
+  unknown, not zero.
+- `billed_usd` is optional. An empty cell means unknown. Amounts follow the
+  price rules above.
+
+Cells with surrounding spaces, blank lines and extra columns are rejected.
+Two rows with the same provider and period are duplicates. Overlapping
+periods of one provider are rejected because the same traffic would be
+counted twice, so do not include a period total next to its daily rows.
+Errors print a fixed code and the CSV line number, for example
+`{"error":"overlapping_invoice_rows","line":3}`, and never cell contents.
+
+Each reviewed provider gets an `invoice` object. Its `state` is:
+
+- `no_rows` when the CSV has no rows for it;
+- `no_gateway_usage` when its terms have no `usage`; totals are shown, with
+  no comparison;
+- `period_mismatch` when the rows do not cover exactly the `usage` interval.
+  `gap_seconds` counts uncovered time and `outside_seconds` time outside it.
+  Nothing is compared;
+- `incomplete_quantity` when any row lacks a quantity;
+- `compared` otherwise.
+
+`invoice_bytes` and `invoice_usd` are sums over the rows, or `null` if any row
+lacks the value. For `compared`, `invoice_minus_gateway_bytes` and
+`difference_percent` use gateway bytes as in `usage`, and
+`invoice_minus_terms_billed_bytes` checks the detail against the billed bytes
+you entered in the terms. The two are never added together. `reasons` lists
+known causes:
+
+- `equal`: detail and gateway agree;
+- `detail_differs_from_terms_billed`, `detail_usd_differs_from_terms`: the
+  detail does not add up to the figures entered in the terms;
+- `not_above_failed_bytes`: the excess is no larger than `failed_bytes`, so a
+  provider billing failed requests could explain it;
+- `binary_decimal_unit_ratio`: the ratio is within 0.1% of 1024ⁿ/1000ⁿ,
+  which suggests GB and GiB were confused;
+- `unexplained`: a difference remains with neither of the two causes above.
+
+With the example terms, the example CSV covers the `usage` interval exactly
+and sums to 1,200,000,000 bytes. It matches the billed bytes in the terms and
+exceeds the gateway by 200,000,000 bytes (+20%). That is more than
+`failed_bytes`, so the reason is `unexplained`. `invoice_usd` is `null`
+because the second row has no amount.
+
+These are hints, not findings. A matching ratio may be a coincidence.
+
 ## Compare plans
 
 For `forecast`, measure both directions across `sample_runs` typical tasks.
