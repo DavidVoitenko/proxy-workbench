@@ -39,18 +39,22 @@ def usage_after_edit(used_bytes, period, period_start, new_period, now):
 class TrafficBudget:
     """One allowance across both directions, listeners and event loops.
 
-    The owner persists used_bytes and period_start if the allowance should
-    survive a new process. A zero ceiling means no transfer is permitted.
+    The owner persists the checkpoint if the allowance should survive a new
+    process. A zero ceiling means no transfer is permitted.
     """
 
     def __init__(self, limit_bytes, *, used_bytes=0, period='total', period_start=None, clock=time.time,
-                 reserve_period=None):
+                 reserve_period=None, spent_until=0, reserve_window=None):
         if any(type(n) is not int or n < 0 for n in (limit_bytes, used_bytes)):
             raise ValueError('traffic limits and usage must be non-negative integers')
         if period not in ('total', 'day', 'month'):
             raise ValueError('unknown traffic period')
         if period_start is not None and (type(period_start) not in (int, float) or not math.isfinite(period_start)):
             raise ValueError('invalid period start')
+        if type(spent_until) is not int or spent_until < 0 or spent_until % 86400:
+            raise ValueError('invalid spent boundary')
+        if reserve_period is not None and reserve_window is not None:
+            raise ValueError('ambiguous reservation callback')
         self._clock = clock
         self._lock = threading.Lock()
         self._active = set()
@@ -62,8 +66,9 @@ class TrafficBudget:
         # A listener may span several windows. Reading the clock or showing
         # status must not reserve an unused window on disk.
         self._reserve_period = reserve_period
+        self._reserve_window = reserve_window
         self._reserved_start = self._start
-        self._last_spent_end = None
+        self._last_spent_end = spent_until
 
     def _calendar_time(self):
         now = self._clock()
@@ -71,29 +76,51 @@ class TrafficBudget:
             raise TrafficLimit
         return now
 
-    def _window_usage(self, *, writing=False):
+    def _window_usage(self):
         # A status poll can observe midnight just before a clock correction.
         # Only a successful write replaces the previous accounting window.
-        if self._reset is not None:
+        if self._reset is not None or self._last_spent_end:
             now = self._calendar_time()
             # A correction into an already spent window cannot borrow the
             # newer balance. Skipped windows never held a charge.
-            if writing and self._last_spent_end is not None and now < self._last_spent_end:
-                raise TrafficLimit
-            if now >= self._reset:
+            if self._last_spent_end and now < self._last_spent_end:
+                return self._start, self._reset, self._used, True
+            if self._reset is not None and now >= self._reset:
                 start, reset = _window(now, self._period)
-                return start, reset, 0
-        return self._start, self._reset, self._used
+                return start, reset, 0, False
+        return self._start, self._reset, self._used, False
 
     def _remaining(self):
-        return max(0, self._limit - self._window_usage()[2])
+        _, _, used, blocked = self._window_usage()
+        return 0 if blocked else max(0, self._limit - used)
+
+    def _boundary(self, start):
+        if start != self._start and self._used:
+            return self._reset
+        return self._last_spent_end
+
+    def checkpoint(self, *, opening=False):
+        """Pin the initial reservation, or settle only bytes actually forwarded."""
+        with self._lock:
+            if opening:
+                start, reset, used, blocked = self._window_usage()
+                if blocked or used >= self._limit:
+                    raise TrafficLimit
+                self._last_spent_end = self._boundary(start)
+                self._start, self._reset, self._used = start, reset, used
+                self._reserved_start = start
+            return dict(used_bytes=self._used, period_start=self._start, spent_until=self._last_spent_end)
 
     def _reserve_for_write(self, start, reset):
-        if self._reserve_period is None or self._reserved_start == start:
+        if self._reserved_start == start or (self._reserve_period is None and self._reserve_window is None):
             return
         # A failed write may have left a newer hold on disk. Never replace
         # it with an older one after a clock correction.
-        if start < self._reserved_start or self._reserve_period(start) is False:
+        if start < self._reserved_start:
+            raise TrafficLimit
+        saved = (self._reserve_window(start, self._boundary(start)) if self._reserve_window is not None
+                 else self._reserve_period(start))
+        if saved is False:
             raise TrafficLimit
         self._reserved_start = start
         # Saving can block across a UTC boundary. Never send against a
@@ -112,8 +139,8 @@ class TrafficBudget:
 
     def snapshot(self):
         with self._lock:
-            start, reset, used = self._window_usage()
-            remaining = max(0, self._limit - used)
+            start, reset, used, blocked = self._window_usage()
+            remaining = 0 if blocked else max(0, self._limit - used)
             return dict(limit_bytes=self._limit, used_bytes=used, remaining_bytes=remaining,
                         exhausted=not remaining, period=self._period, period_start=start,
                         reset_at=reset)
@@ -159,13 +186,14 @@ class _Transfer:
             # Slice the same byte view we measured, including after a save.
             if type(data) is not bytes:
                 data = memoryview(data).cast('B')
-            start, reset, used = budget._window_usage(writing=True)
+            start, reset, used, blocked = budget._window_usage()
+            if blocked:
+                raise TrafficLimit
             size = min(len(data), max(0, budget._limit - used))
             if size:
                 budget._reserve_for_write(start, reset)
                 writer.write(data if size == len(data) else data[:size])
-                if start != budget._start and budget._used:
-                    budget._last_spent_end = budget._reset
+                budget._last_spent_end = budget._boundary(start)
                 budget._start, budget._reset, budget._used = start, reset, used + size
             if used + size < budget._limit:
                 return size

@@ -13,7 +13,7 @@ import time
 
 from . import api, db, desktop, gateway, geoip, proxytool, route_policy
 from .backup_guard import contains_credential
-from .traffic_budget import TrafficBudget, TrafficLimit, usage_after_edit
+from .traffic_budget import TrafficBudget, TrafficLimit, _window, usage_after_edit
 
 
 HOST = '127.0.0.1'
@@ -38,7 +38,7 @@ def _label(value, limit=80):
 
 def _validate(group):
     if (not isinstance(group, dict)
-            or set(group) - {'route_policy'} != _FIELDS | {'id', 'selection', 'used_bytes', 'period_start'}
+            or set(group) - {'route_policy', 'spent_until'} != _FIELDS | {'id', 'selection', 'used_bytes', 'period_start'}
             or not isinstance(group['id'], str) or not _ID.fullmatch(group['id'])
             or not _label(group['name'])
             or (group['pool_id'] != '' and not _label(group['pool_id'], 128))
@@ -59,6 +59,10 @@ def _validate(group):
     if group['period_start'] is not None and group['period_start'] >= 253_399_622_400:
         # Keep calendar arithmetic inside Python's datetime range.
         raise GroupPortError('invalid_group')
+    if 'spent_until' in group:
+        floor = group['spent_until']
+        if type(floor) is not int or not 0 <= floor < 253_399_622_400 or floor % 86400:
+            raise GroupPortError('invalid_group')
     if 'route_policy' in group:
         if not isinstance(group['route_policy'], dict):
             raise GroupPortError('invalid_policy')
@@ -67,6 +71,22 @@ def _validate(group):
     if ids is not None and (not isinstance(ids, list) or not ids or
                             any(not isinstance(item, str) or not _ID.fullmatch(item) for item in ids)):
         raise GroupPortError('invalid_selection')
+
+
+def _spent_until(group):
+    # Older files do not say which earlier windows were charged. Never lend
+    # their saved balance to a date before the only window we can verify.
+    return group.get('spent_until', group['period_start'] or 0)
+
+
+def _validate_window(group):
+    start = group['period_start']
+    if start is not None:
+        actual, reset = _window(start, group['period'])
+        if actual != start or _spent_until(group) >= reset:
+            raise GroupPortError('invalid_group')
+    elif group['period'] != 'total' and group.get('spent_until'):
+        raise GroupPortError('invalid_group')
 
 
 def _active_members(data, pool_id, scope):
@@ -232,6 +252,7 @@ class GroupPorts:
             ports = set()
             for group in doc['groups']:
                 _validate(group)
+                _validate_window(group)
                 if group['id'] in self._groups or group['port'] in ports:
                     raise ValueError
                 self._groups[group['id']] = group
@@ -265,6 +286,7 @@ class GroupPorts:
                 del groups[identifier]
                 held.discard(identifier)
             else:
+                _validate_window(group)
                 groups[identifier] = group
                 if reserved is True:
                     held.add(identifier)
@@ -311,19 +333,31 @@ class GroupPorts:
         if previous and any(group[key] != previous[key] for key in ('period', 'limit_bytes')):
             # Resolve the original allowance before applying new settings.
             # An interrupted listener could have spent its entire old limit.
-            used, start = usage_after_edit(self._charged(previous), previous['period'],
-                                           previous['period_start'], group['period'], self._clock())
-            group.update(used_bytes=used, period_start=start)
+            charged = self._charged(previous)
+            now = self._clock()
+            floor = _spent_until(previous)
+            old_start = previous['period_start']
+            if old_start is not None and charged:
+                _, reset = _window(old_start, previous['period'])
+                if now >= reset:
+                    floor = max(floor, reset)
+                elif previous['period'] != group['period']:
+                    # Preserve the anchor even through a switch to total.
+                    floor = max(floor, old_start)
+            used, start = usage_after_edit(charged, previous['period'], old_start,
+                                           group['period'], max(now, floor))
+            group.update(used_bytes=used, period_start=start, spent_until=floor)
             self._write(identifier, group, reserved=False)
         else:
             self._write(identifier, group)
 
-    def _reserve_period(self, identifier, start):
+    def _reserve_period(self, identifier, start, spent_until):
         with self._storage_lock:
             group = self._groups[identifier]
             if group['period_start'] != start:
                 try:
-                    self._write(identifier, dict(group, used_bytes=0, period_start=start), reserved=True)
+                    self._write(identifier, dict(group, used_bytes=0, period_start=start,
+                                                 spent_until=spent_until), reserved=True)
                 except GroupPortError:
                     # A storage fault is a local refusal, not an upstream failure.
                     raise TrafficLimit from None
@@ -340,7 +374,8 @@ class GroupPorts:
         identifier = group['id']
         return TrafficBudget(group['limit_bytes'], used_bytes=self._charged(group), clock=self._clock,
                              period=group['period'], period_start=group['period_start'],
-                             reserve_period=lambda start: self._reserve_period(identifier, start))
+                             spent_until=_spent_until(group),
+                             reserve_window=lambda start, floor: self._reserve_period(identifier, start, floor))
 
     def _pool(self, group):
         try:
@@ -371,8 +406,6 @@ class GroupPorts:
         if not pool.refresh():
             raise GroupPortError('empty_group')
         budget = self._budget(group)
-        if budget is not None and budget.exhausted:
-            raise GroupPortError('budget_exhausted')
         self._checkpoint(identifier, budget, reserved=True)
         try:
             listener = gateway.Background(self.data, host=HOST, port=group['port'], lan=False,
@@ -403,16 +436,24 @@ class GroupPorts:
     def _checkpoint(self, identifier, budget, *, reserved=None):
         if budget is None:
             return None
+        if reserved is not None:
+            try:
+                state = budget.checkpoint(opening=reserved)
+            except TrafficLimit:
+                raise GroupPortError('budget_exhausted') from None
+            with self._storage_lock:
+                self._write(identifier, dict(self._groups[identifier], **state), reserved=reserved)
+            return
         snapshot = budget.snapshot()
         used, start = snapshot['used_bytes'], snapshot['period_start']
         with self._storage_lock:
             group = self._groups[identifier]
             # Only a relay write can move a live reservation forward. A
             # status snapshot can be idle or already stale at midnight.
-            if reserved is None and start != group['period_start']:
+            if start != group['period_start']:
                 return snapshot
-            if reserved is not None or used != group['used_bytes']:
-                self._write(identifier, dict(group, used_bytes=used, period_start=start), reserved=reserved)
+            if used != group['used_bytes']:
+                self._write(identifier, dict(group, used_bytes=used))
         return snapshot
 
     def _pool_ids(self):

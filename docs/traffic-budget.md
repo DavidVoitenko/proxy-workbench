@@ -51,12 +51,25 @@ gateway stops the affected transfer. Retry after restoring write access.
 
 If the UTC window changes while the reservation is being saved, the gateway
 refuses that write before forwarding any bytes. A new request can reserve
-the current window. Viewing a new period does not discard the running
-listener's previous charge. If the clock moves back into an earlier period
-that this listener already spent from, writes can be refused even when the
-newer balance shows bytes remaining. Check the clock before retrying.
-This protection uses the running budget's history. A restart restores only
-the saved period and counters.
+the current window. Viewing a new period or stopping an idle port after
+midnight preserves the last actual charge.
+
+The manager saves a UTC boundary called `spent_until` alongside the period,
+usage and reservation in the same atomic file replacement. Zero means no
+earlier charge is known. When a later allowance replaces a charged window,
+the boundary advances to the end of that window. If the clock moves behind
+the boundary, the manager and settled group metrics show zero spendable
+bytes. The port refuses new transfers, including after an app restart.
+Correct the clock before retrying. Once the boundary is reached, the
+remaining balance becomes available again. Days or months skipped without
+a charge do not grant additional allowances.
+
+The manager reads older schema 1 files without this field. Since their
+earlier history is unknown, it uses the start of the saved period as a
+conservative boundary. A malformed boundary or inconsistent period blocks
+the configuration. Preserve the file and restore a known good backup.
+The file is local state. Replacing it with an older copy can also roll back
+the recorded counters.
 
 Stopping the port saves both directions together and releases the unused
 balance. If saving fails, retry the stop while the app still has the final
@@ -97,9 +110,13 @@ budget from inside the callback.
 `budget.snapshot()` and `listener.gateway.traffic_snapshot()["budget"]`
 report `limit_bytes`, `used_bytes`, `remaining_bytes`, `exhausted`, `period`,
 `period_start` and `reset_at`. Dates are Unix seconds, or `None` for
-`period="total"`. The budget object lives in memory. The owner of a listener
-must save `used_bytes` and `period_start` and supply them when restoring the
-same allowance. The built-in group and personal managers reserve the remaining
-balance before opening a metered listener. If the last session was interrupted,
-the exact final count is unknown. Its balance remains reserved. Standalone
-listeners created directly in code need their own persistence policy.
+`period="total"`. The budget object lives in memory. A standalone listener
+needs its own persistence policy. To follow the group manager's policy,
+save `budget.checkpoint(opening=True)` with a reservation before starting,
+and settle with `budget.checkpoint()` only after every listener has stopped.
+The checkpoint contains `used_bytes`, `period_start` and `spent_until`.
+Restore these fields with the original limit and period, charging the full
+reserved amount after an interrupted session. Use the two-argument
+`reserve_window(start, spent_until)` callback in place of `reserve_period`
+to save the next window and its boundary together before the first write.
+Both callbacks follow the same locking and refusal rules.
