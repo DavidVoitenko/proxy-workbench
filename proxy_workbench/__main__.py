@@ -149,6 +149,18 @@ def main(argv=None):
     if argv[:1] == ['service-evidence']:
         from . import target_health
         return target_health.main(argv[1:])
+    if argv[:1] == ['integrity']:
+        from . import integrity
+        return integrity.main(argv[1:])
+    if argv[:1] == ['integrity-batch']:
+        from . import integrity_batch
+        return integrity_batch.main(argv[1:])
+    if argv[:1] == ['template-transfer']:
+        from . import export_templates
+        return export_templates.main(argv[1:])
+    if argv[:1] == ['network-lab']:
+        from . import network_lab
+        return network_lab.main(argv[1:])
     if argv[:1] == ['vpn-platform-evidence']:
         from . import vpn_platform_evidence
         return vpn_platform_evidence.main(argv[1:])

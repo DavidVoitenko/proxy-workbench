@@ -313,7 +313,7 @@ async def _self_check(settings, out=print):
     return 0
 
 
-def main(argv=None):
+def _parser():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--gateway-port', type=int, help='Running QA gateway on 127.0.0.1 (required unless --self-check)')
     parser.add_argument('--listen-port', type=int, default=0, help='Lab port on 127.0.0.1 (default automatic)')
@@ -329,6 +329,11 @@ def main(argv=None):
                         help=f'Reset the first N connections without contacting the gateway (0..{MAX_SCENARIO_CONNECTIONS})')
     parser.add_argument('--self-check', action='store_true',
                         help='Verify the settings against an own temporary loopback echo fixture, then exit')
+    return parser
+
+
+def main(argv=None):
+    parser = _parser()
     args = parser.parse_args(argv)
     if args.self_check == (args.gateway_port is not None):
         parser.error('Use either --gateway-port or --self-check')

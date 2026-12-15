@@ -39,8 +39,8 @@ def _names(stream):
 _LIST_INPUT = '--format= --plain= --except-file= --except-name='
 _TOOLS = {
     'wireguard-profile': '--conf= --stdin',
-    'vpn': '--data= --archive= --download --status --rollback',
-    'vpn-leaks': '',
+    'vpn': '--data= --archive= --repair= --download --status --rollback',
+    'vpn-leaks': '--before= --after= --policy=',
     'vpn-grants': '--data=',
     'vpn-grants/status': '',
     'vpn-grants/activity': '',
@@ -56,6 +56,7 @@ _TOOLS = {
     'vpn-conflicts': '--format= --json --data-dir=',
     'vpn-readiness': '--data= --leaks= --conflicts=',
     'group-plan/export': '--data= --group= --tag=',
+    'group-plan/check': '--strict',
     'group-plan/plan': '--data=',
     'group-plan/apply': '--data= --confirm=',
     'domain-blocklist/inspect': _LIST_INPUT,
@@ -79,6 +80,7 @@ def _grammar(names):
     from . import apiv1, diagnostics, dns_lab, doctor, doctor_explain, domain_blocklist
     from . import audit_compare, dev_clients, group_metrics, trusted_networks
     from . import export_events, target_health, vpn_platform_evidence
+    from . import export_templates, integrity, integrity_batch, network_lab
     from . import home_metrics, i18n, profile_gallery, proxytool, vpn_conflicts
 
     cli = proxytool.parser(defaults=False)
@@ -114,6 +116,12 @@ def _grammar(names):
     flags(target_health._parser(), 'service-evidence')
     flags(vpn_platform_evidence._parser(), 'vpn-platform-evidence')
     flags(export_events._parser(), 'export-events')
+    flags(integrity._parser(), 'integrity')
+    flags(integrity_batch._parser(), 'integrity-batch')
+    flags(export_templates._parser(), 'template-transfer')
+    table['value/integrity-batch/--sample-encoding'] = tuple(integrity.SAMPLE_ENCODINGS)
+    flags(network_lab._parser(), 'network-lab')
+    table['value/integrity/report/--sample-encoding'] = tuple(integrity.SAMPLE_ENCODINGS)
     flags(profile_gallery._parser(), 'profile-gallery')
     for path, spec in _TOOLS.items():
         options = spec.split()
@@ -164,6 +172,10 @@ def _grammar(names):
     for sub in set(proxytool.POOL_SUBCOMMANDS) - {'list', 'create', 'watch'}:
         table['arg/pool/' + sub] = names.get('pools', ())
 
+    # --status takes a number only for integrity rule. In other tools it
+    # switches on status output and the next token is still an option.
+    values.discard('--status')
+    table['operand/integrity/rule'] = ('--status',)
     # Never interpolate help text, defaults, paths or arbitrary choice syntax.
     if any(not re.fullmatch(r'[\w/-]+', key) for key in table):
         raise ValueError
@@ -185,6 +197,7 @@ _POSIX = r"""_proxy_workbench_complete() {
             [[ $word == '=' ]] || expect=''
             continue
         fi
+        case "$verb/$sub/$word" in @OPERANDS@) expect=$word; continue ;; esac
         case "$word" in
             --) return 0 ;;
             @VALUES@) expect=$word ;;
@@ -245,6 +258,11 @@ _FISH = r"""function __proxy_workbench_complete
         if test -n "$expect"
             set expect ''
             continue
+        end
+        switch "$verb/$sub/$word"
+            case @OPERANDS@
+                set expect "$word"
+                continue
         end
         switch "$word"
             case '--'
@@ -321,7 +339,7 @@ _POWERSHELL = r"""Register-ArgumentCompleter -Native -CommandName proxy-workbenc
         $word = $node.Extent.Text
         if ($expect) { $expect = ''; continue }
         if ($word -eq '--') { return }
-        if ($values -ccontains $word) { $expect = $word; continue }
+        if ($values -ccontains $word -or $table["operand/$verb/$sub"] -ccontains $word) { $expect = $word; continue }
         if ($word.StartsWith('-')) { continue }
         if (!$verb) { $verb = $word } elseif (!$sub) { $sub = $word } else { $tail = '1' }
     }
@@ -392,9 +410,11 @@ def render(shell, names=None):
     else:
         raise ValueError
     paths = [key.removeprefix('flags/') for key in table if key.startswith('flags/')]
+    operands = [key.removeprefix('operand/') + '/' + word
+                for key, words in table.items() if key.startswith('operand/') for word in words]
     replacements = {'TOOLS': [path for path in paths if '/' not in path],
                     'NESTED': [path for path in paths if '/' in path],
-                    'VALUES': values, 'ACTIONS': actions, 'ARGS': args}
+                    'VALUES': values, 'OPERANDS': operands, 'ACTIONS': actions, 'ARGS': args}
     for key, items in replacements.items():
         script = script.replace('@' + key + '@', _literals(items, sep))
     return script.replace('@TABLE@', '\n'.join(rows))

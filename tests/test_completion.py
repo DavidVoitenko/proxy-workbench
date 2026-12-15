@@ -108,7 +108,8 @@ class CompletionTests(unittest.TestCase):
                     for sub, child in action.choices.items():
                         compare(path + '/' + sub, child)
                 for flag in action.option_strings:
-                    self.assertEqual(flag in values, action.nargs != 0, (path, flag))
+                    expects_value = flag in values or flag in table.get('operand/' + path, ())
+                    self.assertEqual(expects_value, action.nargs != 0, (path, flag))
                     if action.choices:
                         self.assertEqual(set(table[f'value/{path}/{flag}']), set(action.choices), (path, flag))
 
@@ -121,9 +122,10 @@ class CompletionTests(unittest.TestCase):
                 redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             for verb in sorted(routes):
                 with self.subTest(verb=verb):
-                    if verb == 'vpn-leaks':  # accepts stdin and literal help only
+                    if verb == 'vpn-leaks':  # strict non-argparse stdin and paired-file modes
                         self.assertEqual(entry.main([verb, '--help']), 0)
-                        self.assertEqual(set(table['flags/' + verb]), {'--help', '-h'})
+                        self.assertEqual(set(table['flags/' + verb]), {'--help', '-h', '--before', '--after', '--policy'})
+                        self.assertTrue({'--before', '--after', '--policy'} <= set(values))
                         continue
                     with self.assertRaises(Parsed) as captured:
                         entry.main([verb, '--help'])
@@ -199,6 +201,11 @@ show group-plan apply file --con
 show group-plan export --con
 show group-plan export --group Wo
 show group-plan export --tag Loc
+show integrity rule --status 200 --newlines cr
+show integrity report --sample-encoding gz
+show export-events --status --lim
+show network-lab --profile rec
+show group-plan check file --str
 show domain-blocklist compile one two --str
 show domain-blocklist inspect --format ad
 show home-metrics --format pr
@@ -237,7 +244,8 @@ show run '['
         source = setup + self.cli(shell, '--names-stdin', stdin=json.dumps(NAMES)) + 'show() {\n' + invoke + '}\n'
         assignment = ['http', 'https'] if shell == 'bash' else ['--protocol=http', '--protocol=https']
         self.assertEqual(self.shell(args, source + commands), [
-            'vpn-readiness', '--status', 'journal', '--help', '-h', '--exit-id', '--confirm', 'Workgroup', 'LocalTag', '--strict',
+            'vpn-readiness', '--status', 'journal', '--help', '-h', '--exit-id', '--confirm', 'Workgroup', 'LocalTag',
+            'crlf', 'gzip', '--limit', 'recover-after-failures', '--strict', '--strict',
             'adblock', 'prometheus', 'macos-netstat', 'ru', '--kit', '--maintainer', 'Fast', 'Slow', '--before',
             'powershell', 'doctor', '--port-details', 'E_DATA_WRITE', 'compare', 'Europe', 'Test-2', 'Fast', 'PublicDemo',
             'socks4', 'socks5', 'socks4', 'socks5', *assignment, '--format=json', '--check-as-collected',

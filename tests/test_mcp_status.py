@@ -115,7 +115,7 @@ class MonitorTest(unittest.TestCase):
                 async with ClientSession(*streams) as client:
                     await client.initialize()
                     names = {t.name for t in (await client.list_tools()).tools}
-                    self.assertEqual(names, {'gateway_status', 'pool_status', 'job_status'})
+                    self.assertEqual(names, {'gateway_status', 'pool_status', 'job_status', 'job_list'})
                     result = await client.call_tool('pool_status', {})
                     payload = result.model_dump_json()
                     self.assertIn('available', payload)
