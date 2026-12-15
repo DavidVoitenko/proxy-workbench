@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+import stat
 import threading
 from types import SimpleNamespace
 from urllib.parse import urlsplit
@@ -120,15 +121,44 @@ def _passes(row, config):
     return passed
 
 
+def _published_rows(path, entry, count):
+    """Stream Workbench's ranked blocks. The caller publishes no index until the final digest matches."""
+    before = _stamp(path)
+    if (before is None or not stat.S_ISREG(path.lstat().st_mode) or before[2] != entry['bytes']
+            or type(count) is not int or count < 0):
+        raise ValueError
+    digest = hashlib.sha256()
+    decode = json.JSONDecoder(object_pairs_hook=route_policy.unique_fields).decode
+    with path.open('rb') as stream:
+        if stream.peek(3)[:3] != b'[\n{':
+            # Older exports can use different whitespace and array framing.
+            raw = stream.read()
+            digest.update(raw)
+            rows = decode(raw.decode('utf-8'))
+            if not isinstance(rows, list) or len(rows) != count:
+                raise ValueError
+            yield from rows
+        else:
+            digest.update(stream.read(2))
+            for i in range(count):
+                line = stream.readline()
+                suffix = b',\n' if i + 1 < count else b'\n'
+                if not line.startswith(b'{') or not line.endswith(b'}' + suffix):
+                    raise ValueError
+                digest.update(line)
+                yield decode(line[:-len(suffix)].decode('utf-8'))
+            end = stream.read(3)
+            if end != b']\n':
+                raise ValueError
+            digest.update(end)
+    if digest.hexdigest() != entry['sha256'] or _stamp(path) != before:
+        raise ValueError
+
+
 def _evidence(folder, status, scope, config):
     # The API's compact view intentionally drops samples. Read the actual
     # published attempts, never a later result for the same proxy.
-    raw = (folder / 'ranked.json').read_bytes()
-    if hashlib.sha256(raw).hexdigest() != status['manifest']['ranked.json']['sha256']:
-        raise ValueError
-    rows = json.loads(raw, object_pairs_hook=route_policy.unique_fields)
-    if not isinstance(rows, list) or len(rows) != status['exported']:
-        raise ValueError
+    rows = _published_rows(folder / 'ranked.json', status['manifest']['ranked.json'], status['exported'])
     generation, collection, profile, revision, network = scope
     identity = dict(collection_id=collection, profile_id=profile, profile_revision=revision, network_id=network)
     index = {}
@@ -191,7 +221,7 @@ class TargetIndex:
         if not 0 < self._saved['published_at'] <= now < self._saved['expires_at']:
             raise ValueError
         if evidence:
-            key = (scope, tuple(self._choices), self._saved['manifest']['ranked.json']['sha256'],
+            key = (scope, stamp[2], tuple(self._choices), self._saved['manifest']['ranked.json']['sha256'],
                    self._saved['published_at'])
             if key != self._evidence_key:
                 index = _evidence(self._folder, self._saved, scope, self._config)

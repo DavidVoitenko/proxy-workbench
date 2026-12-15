@@ -34,6 +34,10 @@ series, a TCP handshake alone or a result from another measurement cannot
 qualify an address. The denylist and [public quarantine](gateway-stats.md#public-proxy-quarantine)
 still apply.
 
+In the standard export format, each address is decoded separately. The
+group index keeps the check times and a compact record of which targets
+passed. It becomes available only after the manifest checksum matches.
+
 The filter reads the original published attempts locally. It makes no
 additional requests to the site. It follows later publications only for
 the same collection, profile revision, network and target settings.
