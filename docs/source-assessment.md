@@ -43,6 +43,45 @@ on standard error.
   failures among 100 unique endpoints give 0.8 with 90 outcomes unknown.
   That fraction says nothing about how many of the 90 would work today.
 
+## Compare with an earlier report
+
+To see what changed since a previous snapshot of the same list, pass a
+report this command saved earlier:
+
+```sh
+python -m proxy_workbench.source_assessment --data ./workbench-data \
+  --input ./saved-list-new.txt --collection public-base \
+  --profile my-profile --baseline ./assessment-earlier.json
+```
+
+The report gains a `baseline_comparison` object. Without `--baseline` the
+output is unchanged. Only the two aggregate reports are compared: no
+addresses are kept, no list or host is contacted and nothing is published.
+
+- `status` is `comparable` only when both reports use schema version 1,
+  the `saved_results` mode, the same `source_format` and the same
+  `profile_revision`. Otherwise it is `not_comparable` with
+  `source_format_differs` or `profile_revision_differs` in `reasons`, or
+  `unknown` with `baseline_schema_unknown`, `baseline_mode_unknown` or
+  `baseline_fields_unrecognized`. Counts are compared only when comparable.
+- `scope_verified` is always `false`. Reports omit list, collection and
+  profile identity, so the command cannot confirm that the baseline came
+  from the same list, collection and profile. Choose the file yourself.
+- `count_changes` gives current minus baseline for `unique`, `known`,
+  `new`, `passed`, `failed`, `expired`, `inconclusive`, `no_result` and
+  `unknown`.
+- `coverage` is the share of unique endpoints with a measured pass or
+  failure, `(passed + failed) / unique`, for the baseline, the current
+  report and the change. `pass_rate` shows the same three values for the
+  reliability rate. A value is `null` if it cannot be computed, and the
+  change is then `null` as well.
+
+The baseline must be a regular local file outside the data directory, at
+most 64 KiB, and must be internally consistent: for example `unique` must
+equal `known` plus `new`, and `pass_rate` must match `passed` and `failed`.
+A malformed or edited file is refused with `invalid_baseline`. A report
+that already contains `baseline_comparison` can serve as the next baseline.
+
 ## Input and storage limits
 
 Use one regular local UTF-8 file. The default `line` format accepts one
