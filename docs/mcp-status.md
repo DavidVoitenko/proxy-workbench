@@ -2,6 +2,14 @@
 
 An optional local process lets an MCP client read aggregate health and progress from a running Proxy Workbench instance. Nothing starts with the desktop app. Installing this extra does not configure any assistant or operating system service.
 
+For a known job, `job_status` can return `sources_reused` and the
+numeric fields `quarantine_skipped`, `quarantine_before_queue` and
+`quarantine_in_queue`. A combined run can include `phase` and a small
+`collect` object with source, request, byte and membership counts.
+The only stop reasons forwarded here are `E_PUBLIC_QUARANTINE` and
+`E_STATE_NO_OBSERVATION`. The monitor never forwards source identities,
+the resume cursor or the raw checkpoint. See [job counters](api.md#source-reuse-and-scheduled-skips).
+
 ## Start the server
 
 Install from this checkout in an isolated Python environment.

@@ -1479,15 +1479,22 @@ def resolve_collect_sources(args, *, data=None, catalog=None):
         return read_sources_file(explicit)
     # The effective settings document: the stored one, or the defaults for an
     # install that has never saved any. ``read_settings`` migrates on the way.
-    settings = (source_management.read_settings(data) if data is not None
-                else source_catalog.default_settings(catalog))
+    # Comparing a restart cursor is a read, not a settings edit. Running
+    # a real collection still migrates the persisted selection as before.
+    persist = getattr(args, 'persist_selection', True)
+    if data is None:
+        settings = source_catalog.default_settings(catalog)
+    elif persist:
+        settings = source_management.read_settings(data)
+    else:
+        settings = source_management.read_settings(data, persist_migration=False)
     selection = settings.get('source_selection') if isinstance(settings, dict) else None
     if not isinstance(selection, dict):
         if settings is None and data is not None and _source_settings_path(data).exists():
             raise ValueError('Не удалось прочитать настройки источников.')
         return read_sources_file(explicit or bundled_sources_path())
     _plans, migrated = catalog_source_plans(settings, catalog)
-    if data is not None:
+    if data is not None and persist:
         write_source_settings(data, migrated)
     return source_catalog.materialize_selection(migrated, catalog)
 
@@ -2208,21 +2215,23 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
     if origin not in schema.COLLECTION_ORIGINS:
         raise ValueError('origin: неизвестное происхождение членства коллекции')
     pending_writes = 0
-    active_requests = saved_reports = saved_sources = saved_blocked = 0
+    active_requests = saved_reports = saved_sources = saved_blocked = saved_reused = 0
 
     def save_cost():
-        nonlocal saved_reports, saved_sources, saved_blocked
+        nonlocal saved_reports, saved_sources, saved_blocked, saved_reused
         # Source URLs, response content and per-source diagnostics never
         # belong in a worker checkpoint. Include attempts still in flight.
         while saved_reports < len(reports):
             report = reports[saved_reports]
             saved_sources += int('source' in report)
+            saved_reused += int(report.get('resumed') is True)
             saved_blocked += report.get('blocked', 0)
             saved_reports += 1
         on_checkpoint(dict(requests=collection_budget['requests'], bytes=collection_budget['bytes'],
                            active_requests=active_requests, added=collection_budget['items'],
                            raw_rows=total_rows, blocked=saved_blocked,
-                           sources_done=saved_sources, sources_total=len(specs)))
+                           sources_done=saved_sources, sources_total=len(specs),
+                           **({'sources_reused': saved_reused} if saved_reused else {})))
 
     def publish():
         if on_progress:
@@ -2653,8 +2662,11 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         digests = [_feed_digest(plan, denylist) for _, _, plan in specs]
         _completed_feeds.intersection_update(digests)
     gate = asyncio.Semaphore(8)
+    # After an interruption every current list can already be committed.
+    # Preserve the individual resume records without building an HTTP client.
+    needs_transport = specs and (_completed_feeds is None or any(key not in _completed_feeds for key in digests))
     transport = (httpx.AsyncClient(trust_env=False, verify=TLS, follow_redirects=False, timeout=15)
-                 if specs else contextlib.nullcontext())
+                 if needs_transport else contextlib.nullcontext())
     async with transport as client:
         async def fetch(index, kind, url, plan=None):
             from . import source_adapters

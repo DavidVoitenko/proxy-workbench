@@ -529,8 +529,8 @@ class JobRunner:
         if self.collect is not None or not completed or isinstance(completed, (str, bytes)):
             return False
         try:
-            plans = proxytool.resolve_collect_sources(SimpleNamespace(data=self.data, sources=None,
-                                                                       no_sources=False))
+            options = SimpleNamespace(data=self.data, sources=None, no_sources=False, persist_selection=False)
+            plans = proxytool.resolve_collect_sources(options)
             denylist = proxytool.load_local_denylist(self.data)
             if getattr(denylist, 'error', None):
                 return False

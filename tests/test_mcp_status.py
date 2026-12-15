@@ -68,6 +68,21 @@ class MonitorTest(unittest.TestCase):
         control.response = 200, b'{"error":"untrusted-data"}'
         self.assertEqual(view.pool(), {'error':'invalid_response'})
 
+    def test_resume_and_quarantine_counts_are_projected_without_job_scope(self):
+        control, local = self.stub(), self.stub()
+        view = mcp_status.Monitor(api_port=control.server_port, gateway_port=local.server_port)
+        control.response = 200, json.dumps(dict(state='running',phase='collect',
+            sources_reused=2,collect=dict(sources_total=5,sources_done=3,requests=1,completed_feeds=['canary']),
+            scope='canary',quarantine_skipped=False)).encode()
+        self.assertEqual(view.job('abc_1'),dict(state='running',phase='collect',
+            sources_reused=2,collect=dict(sources_total=5,sources_done=3,requests=1)))
+        control.response = 200, json.dumps(dict(state='partial',quarantine_skipped=2,quarantine_before_queue=1,
+            quarantine_in_queue=1,stop_reason='E_PUBLIC_QUARANTINE',notes='canary')).encode()
+        self.assertEqual(view.job('abc_1'),dict(state='partial',quarantine_skipped=2,quarantine_before_queue=1,
+            quarantine_in_queue=1,stop_reason='E_PUBLIC_QUARANTINE'))
+        local.response = 200, b'{"available":1,"quarantined":2,"scope":"canary"}'
+        self.assertEqual(view.gateway(),dict(available=1,quarantined=2))
+
     def test_no_redirects_requests_and_aggregate_supply_are_bounded(self):
         server = self.stub()
         moment = [0]

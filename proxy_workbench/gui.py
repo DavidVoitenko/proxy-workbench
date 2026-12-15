@@ -835,7 +835,7 @@ def save_settings(data, payload):
     return settings
 
 
-def read_settings(data):
+def read_settings(data, *, persist_migration=True):
     """Current settings without a running server; ``None`` when unreadable.
 
     ``source_management`` and the CLI use this to answer "what has the user
@@ -845,7 +845,7 @@ def read_settings(data):
     app = App.__new__(App)
     app.data = Path(data).resolve()
     try:
-        return app.settings()
+        return app.settings() if persist_migration else app._read_settings()[0]
     except (OSError, ValueError):
         return None
 
@@ -7856,6 +7856,20 @@ class App:
                     newer=more if forward else bool(anchor and rows),
                     older=bool(anchor and rows) if forward else more)
 
+    @staticmethod
+    def _add_schedule_progress(store, job, progress):
+        from . import jobs as jobs_module
+        if not jobs_module.schedule_deferrals(job):
+            return
+        execution = {}
+        if job.state != 'queued':
+            execution = (store.checkpoint(job.id, 'execution') or {}).get('state') or {}
+            if not isinstance(execution, dict):
+                return
+            if job.state == 'running' and execution.get('queue_seq') != progress.get('last_seq'):
+                return
+        progress.update(jobs_module.schedule_deferrals(job, execution))
+
     def jobs_view(self, query=None):
         """Page through recent or paused jobs without creating a database on launch."""
         from . import jobs as jobs_module
@@ -7913,6 +7927,8 @@ class App:
                                    collection_id=job.collection_id, profile_id=job.profile_id,
                                    profile_revision=job.profile_revision, created_at=job.created_at,
                                    started_at=job.started_at, finished_at=job.finished_at, progress=progress)
+                if progress is not None and 'quarantine_skipped' in job.scope.filters:
+                    self._add_schedule_progress(store, job, progress)
                 if job.cli_owned:
                     summary_row['cli_owned'] = True
                 if timeline == ['']:
@@ -7922,9 +7938,11 @@ class App:
                 if timeline == ['recent']:
                     body['timeline'] = self.job_event_page(conn, wanted, query)
                     body['detail'] = store.progress(wanted).to_json()
+                    self._add_schedule_progress(store, store.job(wanted), body['detail'])
                     return body
                 try:
                     body['detail'] = store.progress(wanted).to_json()
+                    self._add_schedule_progress(store, store.job(wanted), body['detail'])
                 except Exception:  # noqa: BLE001 - an unknown id is a message, not a crash
                     body['detail'] = None
                 try:
@@ -8691,6 +8709,16 @@ class Handler(BaseHTTPRequestHandler):
                     if self.app.vpn_preview is None:
                         return self.respond(404, dict(code='unavailable'))
                     result = self.app.vpn_preview.action(payload)
+                elif (path == '/api/personal/purchase-history' and type(payload) is dict
+                      and (payload.get('network_type') or payload.get('public_overlap') is True)):
+                    asn = self.app.asn() if payload.get('network_type') else None
+                    conn = None
+                    if payload.get('public_overlap') is True:
+                        with suppress(sqlite3.Error, OSError):
+                            conn = self.app.read_connection()
+                    with closing(conn) if conn is not None else nullcontext():
+                        result = self.app.personal.handle('purchase-history', payload, public_conn=conn,
+                                                          asn_lookup=asn.lookup if asn else None)
                 elif path == '/api/personal/networks':
                     from . import network_overlap
                     if payload:

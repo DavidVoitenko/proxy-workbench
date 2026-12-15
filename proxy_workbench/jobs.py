@@ -215,6 +215,8 @@ class QueueLimit(JobError):
 
 def _plain(value: Any) -> Any:
     """Materialise frozen containers so ``json`` can serialise them."""
+    if type(value) is str:
+        return value
     if isinstance(value, Mapping):
         return {str(key): _plain(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
@@ -251,6 +253,10 @@ def _check_public_payload(value: Any, path: str = 'data') -> None:
     responsibility — a diagnostic string must be a message of `diagnostics.py`,
     never a copy of an exception or a response body.
     """
+    # Both literals are mandatory in _USERINFO_RE. Most values are
+    # hashes or event codes, for which a regex scan is unnecessary.
+    if type(value) is str and ('://' not in value or '@' not in value):
+        return
     if isinstance(value, Mapping):
         for key, item in value.items():
             if str(key).lower() in FORBIDDEN_PAYLOAD_KEYS:
@@ -429,6 +435,33 @@ class Job:
             'collection_id': self.collection_id, 'created_at': self.created_at,
             'started_at': self.started_at, 'finished_at': self.finished_at,
         }
+
+
+def schedule_deferrals(job: Job, execution=None) -> dict:
+    """Safe public counts from one occurrence, never the addresses or the checkpoint."""
+    flags = job.scope.filters
+    if (job.kind not in ('check', 'recheck', 'pool_recheck')
+            or not flags.get('schedule_run_id') or not flags.get('schedule_id')
+            or 'quarantine_skipped' not in flags):
+        return {}
+    original = flags['quarantine_skipped']
+    if type(original) is not int or not 0 <= original < 2**53:
+        return {}
+    saved = execution if isinstance(execution, dict) else {}
+    skipped = saved.get('quarantine_skipped', original)
+    if type(skipped) is not int or not original <= skipped < 2**53:
+        return {}
+    until = saved.get('quarantine_until', flags.get('quarantine_until'))
+    if type(until) not in (int, float) or not 0 < until < 8640000000000 or not skipped:
+        until = None
+    info = dict(quarantine_skipped=skipped, quarantine_until=until,
+                quarantine_before_queue=original, quarantine_in_queue=skipped - original)
+    if job.state == 'partial':
+        reason = saved.get('stop_reason')
+        if ((reason == 'E_PUBLIC_QUARANTINE' and skipped) or
+                (reason == 'E_STATE_NO_OBSERVATION' and not skipped)):
+            info['stop_reason'] = reason
+    return info
 
 
 @dataclass(frozen=True)

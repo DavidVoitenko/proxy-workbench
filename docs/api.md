@@ -152,6 +152,34 @@ eligible items, excluding blocked or removed members. Retrying a run before
 its queue is fixed returns HTTP 409. Afterwards it starts a recheck without
 downloading lists again.
 
+## Source reuse and scheduled skips
+
+A job can resume without downloading completed sources again. The optional
+top-level `sources_reused` counts source plans skipped during collection
+because the same job had already committed them. It is included in
+`sources_done` for a collection or `collect.sources_done` for a combined
+run. It is separate from network request counts, conditional downloads
+and fresh check reuse. The server omits the field if it has no positive
+count. A missing field is not evidence that a request was sent.
+
+For a scheduled public check, `GET /v1/jobs/{id}?progress=true` also
+reports the following fields when the scheduler recorded its decision.
+
+| Field | Meaning |
+| --- | --- |
+| `quarantine_before_queue` | Addresses omitted before the job queue was frozen |
+| `quarantine_in_queue` | Already queued addresses subsequently held back |
+| `quarantine_skipped` | Sum of both counts |
+| `quarantine_until` | Earliest known eligibility time in Unix seconds, otherwise null |
+
+The original queue total excludes the first count and includes the
+second. A blocked item can be finished without being measured. Check
+`checked` for actual measurements. A partial job with no measurements
+can return `E_PUBLIC_QUARANTINE` or `E_STATE_NO_OBSERVATION`. Neither
+replaces an existing publication. The displayed time is a lower bound,
+not a promise that a job will run at that instant. An in-flight job only
+reports execution counters when they match the committed queue position.
+
 ## Stream committed measurements
 
 `GET /v1/jobs/{id}/results` returns a bounded window of server-sent events

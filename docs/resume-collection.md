@@ -25,3 +25,10 @@ The recovery journal uses the existing SQLite job tables. It stores fingerprints
 A paused, interrupted or recovered collection job, and the collection phase of a `run` job, follow the same rules after `resume`. Lists that were fully processed and committed in that job are not requested again, however many times the job stops and resumes. Lists that were being read at the moment of a stop are requested again, and every such attempt counts toward the job's limits.
 
 A restart can happen after the last list was committed but before the job finished or its check queue was sealed. If a limit was used up exactly at that point, the resumed job does not report `E_LIMIT_BUDGET`, because nothing was refused. The result matches an uninterrupted job. If the source selection, a list's URL, mirror or parser, or the local exclusion rules changed in the meantime, the affected list counts as unread. The job then reports the budget stop as usual.
+
+A resume check compares the current selection without saving settings or
+migrating a legacy settings file. When all current sources are complete,
+the collector can produce the individual resume records without creating
+an HTTP client. The optional API field `sources_reused` counts these
+records. It does not disclose identifiers or source URLs. The on-disk
+checkpoint keeps the original list of fingerprints for compatibility.

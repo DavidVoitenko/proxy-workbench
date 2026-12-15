@@ -105,19 +105,30 @@ class Monitor:
 
     def gateway(self):
         result = self._project(self._read('/status', gateway=True),
-                               ('connections', 'failed', 'retries', 'active', 'proxies', 'available', 'resting'))
+                               ('connections', 'failed', 'retries', 'active', 'proxies', 'available', 'resting',
+                                'quarantined'))
         return result if 'available' in result or 'error' in result else {'error': 'invalid_response'}
 
     def job(self, job_id):
         if not isinstance(job_id, str) or not _JOB_ID.fullmatch(job_id):
             return {'error': 'invalid_job'}
         value = self._read('/v1/jobs/' + job_id + '?progress=true', key=True)
-        counters = self._project(value, ('checked', 'pending', 'passed', 'requests', 'bytes', 'active_requests'))
+        source_fields = ('sources_total', 'sources_done', 'sources_reused')
+        counters = self._project(value, ('checked', 'pending', 'passed', 'requests', 'bytes', 'active_requests',
+                                         'quarantine_skipped', 'quarantine_before_queue', 'quarantine_in_queue',
+                                         *source_fields))
         if 'error' not in counters:
             state = value.get('state')
             if state not in JOB_STATES:
                 return {'error': 'invalid_response'}
             counters['state'] = state
+            if value.get('phase') in ('collect', 'check') and isinstance(value.get('collect'), dict):
+                phase = self._project(value['collect'], (*source_fields, 'requests', 'bytes', 'added'))
+                if 'error' not in phase:
+                    counters['phase'] = value['phase']
+                    counters['collect'] = phase
+            if value.get('stop_reason') in ('E_PUBLIC_QUARANTINE', 'E_STATE_NO_OBSERVATION'):
+                counters['stop_reason'] = value['stop_reason']
         return counters
 
     def jobs(self, state=None, limit=20):

@@ -105,6 +105,7 @@ class CheckpointRecovery(unittest.TestCase):
         self.post(self.path + '/resume')
         final = self.execute('succeeded')
         self.assertEqual((final['id'], final['phase'], final['collect']), (self.job, 'check', summary))
+        self.assertEqual(final.get('sources_reused'), 2)
         sealed = self.store.checkpoint(self.job, 'collection')['state']
         self.assertTrue(sealed['queue_ready'])
         self.assertGreaterEqual(sealed['seconds'], saved['seconds'])

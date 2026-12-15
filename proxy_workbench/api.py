@@ -1973,6 +1973,15 @@ class WorkbenchService(apiv1.Service):
                 'cursor_seq': offset + len(items) if items else None,
                 'next_seq': offset + len(items) + 1 if offset + len(items) < total else None}
 
+    @staticmethod
+    def _reused_sources(answer, checkpoint):
+        # The saved fingerprints and input URLs are private. The count is
+        # part of sources_done, never an additional request or a queue item.
+        reused = checkpoint.get('sources_reused')
+        done, total = checkpoint.get('sources_done'), checkpoint.get('sources_total')
+        if all(type(n) is int for n in (reused, done, total)) and 0 < reused <= done <= total:
+            answer['sources_reused'] = reused
+
     def _op_jobs_get(self, call):
         with self._job_reader() as store:
             job = self._read_job(store, call, call.params.get('id'))
@@ -1980,13 +1989,18 @@ class WorkbenchService(apiv1.Service):
             progress = store.queue_progress(job) if call.query.get('progress') else None
             if progress is not None:
                 answer['progress'] = progress
-            check = job.kind in ('check', 'recheck', 'quick_test', 'run')
+            from . import jobs as jobs_module
+            deferred = jobs_module.schedule_deferrals(job)
+            if job.state == 'queued':
+                answer.update(deferred)
+            check = job.kind in ('check', 'recheck', 'quick_test', 'run') or bool(deferred)
             collecting = job.kind in ('collect', 'source')
             if job.kind == 'run':
                 from . import jobrunner
                 saved = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
                 answer['phase'] = 'check' if saved.get('queue_ready') else 'collect'
                 answer['collect'] = jobrunner.collection_summary(saved)
+                self._reused_sources(answer, saved)
                 if job.scope.filters.get('check_as_collected'):
                     answer['check_as_collected'] = True
             tracked = check or collecting
@@ -2009,6 +2023,8 @@ class WorkbenchService(apiv1.Service):
                     active = execution.get('active_requests')
                     if type(active) is int and active >= 0:
                         answer['active_requests'] = active
+                if deferred:
+                    answer.update(jobs_module.schedule_deferrals(job, execution))
                 if tracked:
                     # The checkpoint also contains internal details. Expose
                     # only scoped counts, never feed URLs or global totals.
@@ -2019,6 +2035,8 @@ class WorkbenchService(apiv1.Service):
                     for field in ('requests', 'bytes', *fields):
                         if type(execution.get(field)) is int and execution[field] >= 0:
                             answer[field] = execution[field]
+                    if collecting:
+                        self._reused_sources(answer, execution)
                     minimum = execution.get('min_success')
                     if check and type(minimum) in (int, float) and 0 <= minimum <= 1:
                         answer['min_success'] = minimum

@@ -122,6 +122,7 @@ class ResumeFeeds(unittest.TestCase):
         self.assertEqual(('/v1/jobs/' + resumed['job_id'], resumed['state']), (path, 'succeeded'))
         self.assert_private(path, resumed)
         final = self.details(path)
+        self.assertEqual(final['sources_reused'], 1)
         size = len(BODIES[FIRST]) + len(BODIES[SLOW])
         expected = dict(state='succeeded', requests=3, bytes=size, raw_rows=3, sources_done=2, sources_total=2,
                         added=2, collection_before=1, collection_size=3, goal_met=True, stop_reason='want_reached')
@@ -137,6 +138,7 @@ class ResumeFeeds(unittest.TestCase):
         self.assertEqual(report['state'], 'succeeded', report)
         self.assertCountEqual(self.calls[3:], [FIRST, SLOW])
         new = self.details(fresh)
+        self.assertNotIn('sources_reused', new)
         self.assertEqual((new['requests'], new['bytes'], new['added'], new['collection_before']), (2, size, 0, 3))
         self.assertEqual(self.details(path), final)
 
@@ -146,6 +148,23 @@ class ResumeFeeds(unittest.TestCase):
         self.post(path + '/resume', 'resume')
         resumed, = jobrunner.JobRunner(self.home).run_pending()
         self.assertCountEqual(self.calls[2:], [CHANGED, SLOW])
+        self.assertNotIn('sources_reused',self.details(path))
         self.assertEqual(resumed['state'], 'succeeded', resumed)
         final = self.details(path)
         self.assertEqual((final['requests'], final['added'], final['collection_size']), (4, 3, 4))
+
+    def test_completed_cursor_needs_no_client_allocation_and_preserves_reports(self):
+        plans = self.sources(None)
+        saved = set()
+        def collect():
+            return asyncio.run(p.collect(self.wb.conn, plans, [], collection_id=self.group,
+                                         quiet=True, _completed_feeds=saved))
+        self.waiting.set()
+        first = collect()
+        self.assertEqual(len(saved),2)
+        with patch.object(httpx, 'AsyncClient', side_effect=AssertionError('unexpected transport')):
+            rest = collect()
+        self.assertEqual(rest['sources_total'],first['sources_total'])
+        self.assertEqual([r.get('resumed') for r in rest['sources']], [True,True])
+        self.assertEqual((rest['budget']['requests'],rest['budget']['bytes']),(0,0))
+        self.assertCountEqual(self.calls,[FIRST,SLOW])

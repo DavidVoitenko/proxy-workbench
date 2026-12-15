@@ -1066,7 +1066,7 @@ class PersonalDesk:
             raise PersonalError('invalid_request')
         return self._file_status()
 
-    def handle(self, action, body, *, launch_limits=None):
+    def handle(self, action, body, *, launch_limits=None, public_conn=None, asn_lookup=None):
         if type(body) is not dict:
             raise PersonalError('invalid_request')
         # Plans own a lock and re-enter the desk to verify a saved profile.
@@ -1081,12 +1081,14 @@ class PersonalDesk:
         if action.startswith('provider-') and action not in ('provider-report', 'provider-usage'):
             return self.sync.handle(action, body)
         with self.lock:
+            if action == 'purchase-history':
+                return self._dispatch(action, body, public_conn=public_conn, asn_lookup=asn_lookup)
             result = self._dispatch(action, body, launch_limits=launch_limits)
             if action in ('import', 'update', 'delete', 'rotate', 'disconnect', 'profile-save', 'profile-delete'):
                 self._save_file()
             return result
 
-    def _dispatch(self, action, body, *, launch_limits=None):
+    def _dispatch(self, action, body, *, launch_limits=None, public_conn=None, asn_lookup=None):
         if self.closed:
             raise PersonalError('unavailable')
         if action == 'vault-status':
@@ -1111,7 +1113,7 @@ class PersonalDesk:
                 if action == 'purchase-providers':
                     return dict(providers=purchase_history.providers(self._db))
                 try:
-                    return purchase_history.build(self._db, body)
+                    return purchase_history.build(self._db, body, public_conn=public_conn, asn_lookup=asn_lookup)
                 except purchase_history.PurchaseError as exc:
                     raise PersonalError(exc.code) from None
             if action == 'provider-report':

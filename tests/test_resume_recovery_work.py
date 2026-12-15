@@ -113,6 +113,9 @@ class RepeatedStops(_Fixture):
             reads = self.calls[first:]
             # The resume cursor is the only proof of a committed list.
             self.assertFalse(finished & set(reads), (index, sorted(finished & set(reads))))
+            snapshot = self.store.checkpoint(job.id, 'execution')['state']
+            self.assertEqual(snapshot.get('sources_reused', 0), len(finished))
+            self.assertEqual(len(finished), (0,15,30,45)[index])
             segments.append((len(finished), len(reads), self.writes['execution']))
 
         saved = self.store.checkpoint(job.id, 'execution')['state']
