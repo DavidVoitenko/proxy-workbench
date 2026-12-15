@@ -32,7 +32,10 @@ import threading
 import time
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler
-from itertools import compress
+from array import array
+from collections.abc import Sequence
+from itertools import compress, islice
+import math
 from operator import itemgetter
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -155,7 +158,9 @@ def public_row(row, now=None, *, _timing=None):
         'score': row.get('score'),
         'checked_at': row.get('checked_at'),
         'valid_until': row.get('valid_until'),
-        'collection_id': row.get('collection_id'),
+        # Legacy ranked files can contain arbitrarily shaped JSON. Only
+        # a string can identify a collection or match a restricted key.
+        'collection_id': row.get('collection_id') if isinstance(row.get('collection_id'), str) else None,
         'profile_id': row.get('profile_id'),
         'profile_revision': row.get('profile_revision'),
         'age_seconds': timing['age'],
@@ -265,6 +270,10 @@ class _ExportView:
         self._orders = {}
         self._countries = None
         self._by_name = None
+        self._collections = None
+        # Not carried into the next window: a column is rebuilt from the
+        # retained row order at most once per window, never once per page.
+        self._latencies = {}
 
     def retain_indexes(self, previous, removed):
         """Dropping rows cannot change the relative order of the survivors."""
@@ -286,6 +295,8 @@ class _ExportView:
                         self._countries[code] = keep(self._countries[code])
             # Positions refer to all rows in the generation, including expired ones.
             self._by_name = previous._by_name
+            # So do the collections: a removal only narrows the fresh subset.
+            self._collections = previous._collections
 
     def ordered(self, sort):
         # Only the finite set of supported sorts is cached. Never retain a
@@ -296,6 +307,62 @@ class _ExportView:
             if sort not in self._orders:
                 self._orders[sort] = tuple(sort_rows(self.fresh, sort))
             return self._orders[sort]
+
+    def by_protocol(self, sort, protocol):
+        """Fresh rows of one supported protocol, in exactly ``ordered(sort)`` order.
+
+        Keyed by the finite pair (supported sort, supported protocol), like
+        :meth:`ordered`: a cursor walk over a filtered list used to re-test every
+        published row's protocol on every page.  Nothing a caller chose beyond
+        those two closed sets is retained.
+        """
+        key = (sort if sort in _SORT_KEYS else None, protocol)
+        with self._lock:
+            cached = self._orders.get(key)
+        if cached is None:
+            cached = tuple(row for row in self.ordered(sort) if row.get('protocol') == protocol)
+            with self._lock:
+                cached = self._orders.setdefault(key, cached)
+        return cached
+
+    def selection(self, sort, protocol):
+        """The indexed fresh rows for a sort and an optional protocol filter."""
+        return self.by_protocol(sort, protocol) if protocol else self.ordered(sort)
+
+    def latencies(self, sort, protocol):
+        """``latency_ms`` of :meth:`selection` as one float column, or ``None``.
+
+        A missing latency is NaN, which no bound admits -- the same row the
+        general filter drops.  A value that is not a finite-or-infinite number
+        makes the column unavailable, so such a generation keeps the general
+        per-row path and its exact behaviour.
+        """
+        key = (sort if sort in _SORT_KEYS else None, protocol)
+        with self._lock:
+            if key in self._latencies:
+                return self._latencies[key]
+        column = array('d')
+        try:
+            for row in self.selection(sort, protocol):
+                value = row.get('latency_ms')
+                if value is None:
+                    column.append(math.nan)
+                    continue
+                value = float(value)
+                if value != value:
+                    raise ValueError('NaN latency')
+                column.append(value)
+        except (TypeError, ValueError):
+            column = None
+        with self._lock:
+            return self._latencies.setdefault(key, column)
+
+    def collection_ids(self):
+        """Every ``collection_id`` the generation carries, fresh or not."""
+        with self._lock:
+            if self._collections is None:
+                self._collections = frozenset(row.get('collection_id') for row in self.rows)
+            return self._collections
 
     def find(self, name):
         """The first published match for each public result identifier."""
@@ -342,6 +409,39 @@ class _ExportView:
 #: A pointer whose timestamps are this recent is read again on every request.
 #: Two seconds covers the coarsest common file-system clock (FAT).
 POINTER_SETTLE_SECONDS = 2.0
+
+
+class _LatencyBound(Sequence):
+    """Indexed rows with ``latency_ms <= bound``, in their indexed order.
+
+    Counting and slicing walk a float column and the row tuple in C; only the
+    rows of the requested page are touched.  The rows and the order are those
+    the per-row filter keeps from the same index.
+    """
+
+    def __init__(self, rows, latencies, bound):
+        self._rows, self._latencies, self._bound = rows, latencies, bound
+        self._length = None
+
+    def __iter__(self):
+        return compress(self._rows, map(self._bound.__ge__, self._latencies))
+
+    def __len__(self):
+        if self._length is None:
+            self._length = sum(map(self._bound.__ge__, self._latencies))
+        return self._length
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            start, stop, step = index.indices(len(self))
+            if step < 1:
+                return list(self)[index]
+            return list(islice(iter(self), start, max(start, stop), step))
+        size = len(self)
+        position = index + size if index < 0 else index
+        if not 0 <= position < size:
+            raise IndexError(index)
+        return next(islice(iter(self), position, None))
 
 
 def _copy_result(row, now):
@@ -1069,7 +1169,23 @@ class WorkbenchService(apiv1.Service):
                                  action=tr('читайте опубликованное поколение',
                                            'read the published generation'))
         views = self._freshness_view(query)
-        if views == {'fresh'}:
+        protocol = query.get('protocol')
+        allowed = _scope_values(call.principal, 'collections')
+        # Every row of this generation inside the key's scope: the per-row
+        # collection check could not remove anything.
+        in_scope = allowed is None or view.collection_ids() <= allowed
+        if views == {'fresh'} and not query.get('country'):
+            # Same rows and order as filtering ``ordered(sort)`` by protocol,
+            # without one pass over the whole generation per page.
+            indexed = protocol if protocol in PROTOCOLS and protocol != 'all' else None
+            rows = view.selection(query.get('sort'), indexed)
+            if indexed:
+                query = dict(query, protocol=None)
+            if in_scope:
+                bounded = self._latency_bound(view, query, indexed)
+                if bounded is not None:
+                    return bounded, status, now
+        elif views == {'fresh'}:
             rows = view.ordered(query.get('sort'))
         else:
             rows = sort_rows((row for row in view.rows if row['freshness'] in views), query.get('sort'))
@@ -1088,7 +1204,29 @@ class WorkbenchService(apiv1.Service):
                 or query.get('anonymity') not in (None, '', 'any') or _flag(query, 'exclude_hosting')
                 or query.get('max_age_seconds') is not None):
             rows = self._filter_rows(rows, query, now=clock)
+        if in_scope:
+            return rows, status, now
         return self._guard_objects(rows, call, 'collection_id', 'collections'), status, now
+
+    @staticmethod
+    def _latency_bound(view, query, protocol):
+        """The indexed rows under ``max_latency_ms`` when that is the only filter left.
+
+        A cursor walk with ``max_latency_ms`` used to test every published row
+        on every page.  This answers the same rows, total and order from the
+        window's latency column; any other filter takes the general path.
+        """
+        bound = query.get('max_latency_ms')
+        if bound is None or (query.get('protocol') not in (None, '', 'all') or query.get('collection_id')
+                             or query.get('profile_id') or query.get('profile_revision') is not None
+                             or query.get('min_mbps') or query.get('anonymity') not in (None, '', 'any')
+                             or _flag(query, 'exclude_hosting') or query.get('max_age_seconds') is not None):
+            return None
+        bound = float(bound)
+        column = view.latencies(query.get('sort'), protocol)
+        if column is None or bound != bound:
+            return None
+        return _LatencyBound(view.selection(query.get('sort'), protocol), column, bound)
 
     def _op_results_list(self, call):
         rows, status, now = self._selected_rows(call)
@@ -1099,6 +1237,8 @@ class WorkbenchService(apiv1.Service):
         # The route declares ``count`` (default 1); ``limit`` is not even a
         # parameter of this route, so reading it always gave one row.
         count = min(int(call.query.get('count') or 1), 100)
+        if isinstance(rows, _LatencyBound):
+            rows = list(rows)
         picked = random.sample(rows, min(len(rows), count)) if rows else []
         return {'items': [_copy_result(row, now) for row in picked],
                 'stream_id': f'generation:{status.get("generation") or "none"}',
@@ -1192,7 +1332,9 @@ class WorkbenchService(apiv1.Service):
         profile = query.get('profile_id')
         revision = query.get('profile_revision')
         max_latency = query.get('max_latency_ms')
+        max_latency = None if max_latency is None else float(max_latency)
         min_mbps = query.get('min_mbps')
+        min_mbps = float(min_mbps) if min_mbps else None
         minimum = query.get('anonymity')
         max_age = query.get('max_age_seconds')
         rank = anonymity.LEVEL_RANK
@@ -1209,11 +1351,11 @@ class WorkbenchService(apiv1.Service):
                 continue
             if max_latency is not None:
                 latency = row.get('latency_ms')
-                if latency is None or float(latency) > float(max_latency):
+                if latency is None or float(latency) > max_latency:
                     continue
-            if min_mbps:
+            if min_mbps is not None:
                 mbps = row.get('mbps')
-                if mbps is None or float(mbps) < float(min_mbps):
+                if mbps is None or float(mbps) < min_mbps:
                     continue
             if minimum and minimum != 'any' and \
                     rank.get(row.get('anonymity') or 'unknown', -1) < rank.get(minimum, 0):
