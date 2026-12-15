@@ -5,8 +5,9 @@ import random
 import socket
 import unittest
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
-from proxy_workbench import proxytool as p
+from proxy_workbench import proxytool as p, reputation
 from proxy_workbench.reputation import Denylist
 
 
@@ -14,6 +15,42 @@ class DenylistRanges(unittest.TestCase):
     def setUp(self):
         guard = self.enterContext(patch.object(socket, 'getaddrinfo', side_effect=AssertionError('unexpected DNS')))
         self.addCleanup(guard.assert_not_called)
+
+    def test_numeric_cache_is_bounded_and_never_reuses_an_admission_decision(self):
+        rules = Denylist.from_text('192.0.2.0/28')
+        endpoint = 'http://192.0.2.5:8080'
+        with patch.object(reputation, '_LITERAL_LIMIT', 3):
+            for i in range(32):
+                name = f'192.0.2.{i}'
+                self.assertEqual(rules.match(f'http://{name}:80'), 'cidr' if i < 16 else None)
+                self.assertLessEqual(len(rules._literals), 3)
+            self.assertEqual(rules.match(endpoint), 'cidr')
+            rules.ips.add(ipaddress.ip_address('192.0.2.5'))
+            self.assertEqual(rules.match(endpoint), 'ip')
+            rules.proxies.add(endpoint)
+            self.assertEqual(rules.match(endpoint), 'proxy')
+            self.assertEqual(rules.match('socks5://192.0.2.5:1080'), 'ip')
+            rules.proxies.clear()
+            rules.ips.clear()
+            self.assertEqual(rules.match(endpoint), 'cidr')
+            self.assertIsNone(Denylist.from_text('198.51.100.0/24').match(endpoint))
+        self.assertTrue(all(str(ipaddress.ip_address(host)) == host for host in rules._literals))
+
+    def test_noncanonical_authorities_keep_the_standard_url_and_ip_parser_semantics(self):
+        rules = Denylist.from_text('192.0.2.0/24\n2001:db8::/32')
+        cases = ('https://192.0.2.1:8080/path', 'HTTP://192.0.2.4:80', '//192.0.2.5:123',
+                 'http://[2001:DB8::7]:8000', 'socks5://[2001:db8::9%zone]:8000',
+                 'socks4://[192.0.2.5]:80', 'https://192.0.2.999:80', 'http://192.0.2.001:80',
+                 'http://[2001:db8::1', 'https://a.b.c.invalid:80', 'http://example.invalid:80/192.0.2.7')
+        for endpoint in cases:
+            with self.subTest(endpoint=endpoint):
+                try:
+                    ip = ipaddress.ip_address(urlsplit(endpoint).hostname)
+                    expected = 'cidr' if any(ip in network for network in rules.networks) else None
+                except ValueError:
+                    expected = None
+                self.assertEqual(rules.match(endpoint), expected)
+        self.assertFalse(rules._literals)
 
     def test_adjacent_overlapping_and_single_address_ranges_keep_rule_precedence(self):
         lines = ['192.0.2.0/28', '192.0.2.16/28', '192.0.2.2/31', '192.0.2.33/32',

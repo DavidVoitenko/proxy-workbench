@@ -20,6 +20,10 @@ from .probes import DNSBL_ACCESS, DNSBL_ERROR, DNSBL_QUOTA, DNSBL_TIMEOUT
 MAX_ZONES = 12
 MAX_TIMEOUT = 30.0
 _ZONE_RE = re.compile(r"^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?$")
+# Ordinary normalized endpoints have no credentials, path or query.
+# Leave all other URL forms to the general parser, including zone IDs.
+_ENDPOINT = re.compile(r"(?:https?|socks4|socks5h?)://(?:([a-z0-9.-]{1,253})|\[([a-f0-9:.]{2,45})\]):[0-9]{1,5}")
+_LITERAL_LIMIT = 2048
 
 
 def _network_boundaries(networks):
@@ -47,6 +51,7 @@ class Denylist:
         self.ips = set(ips)
         self.networks = frozenset(networks)
         self._bounds = _network_boundaries(self.networks) if self.networks else None
+        self._literals = {}
         self.proxies = set(proxies)
         self.invalid = list(invalid)
         self.error = error
@@ -111,6 +116,28 @@ class Denylist:
     def rules(self):
         return len(self.ips) + len(self.networks) + len(self.proxies)
 
+    def _address(self, proxy):
+        match = _ENDPOINT.fullmatch(proxy)
+        if match is None:
+            return ipaddress.ip_address(urlsplit(proxy).hostname)
+        host, ipv6 = match.groups()
+        if host is not None:
+            # A hostname cannot match an IP or network rule. Never
+            # resolve it or retain the host in the numeric address cache.
+            if len(host) > 15 or host.count('.') != 3 or not host.replace('.', '').isdigit():
+                return None
+        else:
+            if ':' not in ipv6:
+                return None
+            host = ipv6
+        address = self._literals.get(host)
+        if address is None:
+            address = ipaddress.ip_address(host)
+            if len(self._literals) >= _LITERAL_LIMIT:
+                self._literals.clear()
+            self._literals[host] = address
+        return address
+
     def match(self, proxy):
         if not isinstance(proxy, str) or not proxy:
             return None
@@ -119,9 +146,10 @@ class Denylist:
         if not self.ips and not self.networks:
             return None
         try:
-            parsed = urlsplit(proxy)
-            address = ipaddress.ip_address(parsed.hostname)
+            address = self._address(proxy)
         except (TypeError, ValueError):
+            return None
+        if address is None:
             return None
         if address in self.ips:
             return "ip"
