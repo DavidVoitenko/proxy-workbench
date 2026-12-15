@@ -10,14 +10,19 @@ Collect addresses from public lists or your own files, check them against your s
 
 **Windows · macOS · Linux** &nbsp;|&nbsp; **HTTP(S) · SOCKS4 · SOCKS5** &nbsp;|&nbsp; **12 interface languages**
 
+**English** · [Русский](README.ru.md)
+
+**The 3.1.0 installers have no publisher signature.** Windows or macOS may show a warning. Before opening the file, run the command in the download folder, replacing `FILE` with its exact name.
+
+Windows PowerShell · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
+macOS Terminal · `shasum -a 256 'FILE'`
+
+Compare all 64 characters with the SHA-256 from a trusted source for the same release and filename. **Do not open the file** if the checksum is missing or differs, or if the warning persists. A match does not verify the publisher. [How to check a download](docs/download-warnings.md#if-your-system-warns-about-a-download)
+
 [![CI](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=release)](https://github.com/DavidVoitenko/proxy-workbench/releases/latest)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)
-
-**English** · [Русский](README.ru.md)
-
-The 3.1.0 desktop downloads have no publisher signature. macOS or Windows may warn you. [Check the file and its SHA-256](docs/signing.md) before opening it. Stop if the checksum differs.
 
 [Download](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) · [Website](https://davidvoitenko.github.io/proxy-workbench/) · [Quick start](#-quick-start) · [Interface](docs/guide.md#-the-eight-tabs) · [CLI](docs/guide.md#-command-line) · [API](docs/api.md)
 
@@ -46,6 +51,8 @@ In the development build, [My proxies](docs/provider-limits.md) shares a provide
 ## 🚀 Quick start
 
 Select a site you are authorized to test and start a check. Open **Results → Fresh**, review the responses and copy the matching addresses. Use trusted proxies for the local gateway.
+
+The 3.1.0 installers are unsigned. [Check SHA-256 before opening a download](docs/download-warnings.md#if-your-system-warns-about-a-download).
 
 [Windows](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-windows-x64-setup.exe) · [macOS Apple Silicon](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-arm64.dmg) · [macOS Intel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-x86_64.dmg) · [Linux and Python](docs/guide.md#-quick-start)
 

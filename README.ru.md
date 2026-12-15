@@ -10,14 +10,19 @@
 
 **Windows · macOS · Linux** &nbsp;|&nbsp; **HTTP(S) · SOCKS4 · SOCKS5** &nbsp;|&nbsp; **12 языков интерфейса**
 
+[English](README.md) · **Русский**
+
+**Установщики 3.1.0 выпущены без подписи издателя.** Windows или macOS могут показать предупреждение. До запуска выполните команду в папке загрузки, заменив `FILE` точным именем файла.
+
+Windows PowerShell · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
+Терминал macOS · `shasum -a 256 'FILE'`
+
+Сверьте все 64 символа SHA-256 с суммой из доверенного источника для той же версии и того же имени файла. **Не открывайте файл**, если суммы нет, она отличается или предупреждение осталось. Совпадение не подтверждает издателя. [Как проверить загрузку](docs/download-warnings.md)
+
 [![CI](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 [![Последний релиз](https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=release)](https://github.com/DavidVoitenko/proxy-workbench/releases/latest)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![Лицензия MIT](https://img.shields.io/badge/license-MIT-2ea44f)
-
-[English](README.md) · **Русский**
-
-У сборок 3.1.0 нет подписи издателя. macOS и Windows могут показать предупреждение. [Сверьте SHA-256](docs/signing.md) перед первым запуском. Если сумма отличается, не открывайте файл.
 
 [Скачать](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/) · [Быстрый старт](#-быстрый-старт) · [Интерфейс](docs/guide.ru.md#-восемь-вкладок) · [CLI](docs/guide.ru.md#запуск-через-командную-строку) · [API](docs/api.md)
 
@@ -46,6 +51,8 @@ pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && 
 ## 🚀 Быстрый старт
 
 Выберите сайт, который вы вправе проверять, и запустите проверку. В «Результатах» откройте «Свежие», посмотрите ответы сайта и скопируйте подходящие адреса. Для локального шлюза используйте только доверенные прокси.
+
+Установщики 3.1.0 не подписаны. [Сверьте SHA-256 до запуска](docs/download-warnings.md).
 
 [Windows](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-windows-x64-setup.exe) · [macOS Apple Silicon](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-arm64.dmg) · [macOS Intel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-x86_64.dmg) · [Linux и Python](docs/guide.ru.md#-быстрый-старт)
 
