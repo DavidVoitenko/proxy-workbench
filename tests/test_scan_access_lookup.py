@@ -45,8 +45,15 @@ class ScanAccessLookupTests(unittest.TestCase):
 
     def test_no_index_build_for_reuse_and_no_implicit_commit(self):
         with database(2) as (conn, proxies):
+            # Submitting a job is a write that can install only the three
+            # job-list indexes. Reusing the measurements must create none.
+            before = set(db.indexes(conn))
+            job = tracked_job(conn, proxies)
             original = db.indexes(conn)
-            calls, _ = resume(conn, **tracked_job(conn, proxies))
+            self.assertEqual(set(original), before | {
+                'job_created', 'job_collection_created', 'job_state_created'})
+            self.assertNotIn('accesses_by_endpoint', original)
+            calls, _ = resume(conn, **job)
             self.assertEqual(calls, [])
             self.assertEqual(db.indexes(conn), original)
             conn.execute('BEGIN')
