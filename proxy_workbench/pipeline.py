@@ -368,12 +368,13 @@ class ResourceSnapshot:
     cpu_s: float = 0.0
     blocked_waits: int = 0
     peak_requests: int = 0
+    active_requests: int = 0
 
     def to_public(self) -> dict:
         return {'inflight': self.inflight, 'peak_inflight': self.peak_inflight, 'peak_fds': self.peak_fds,
                 'peak_ram_bytes': self.peak_ram_bytes, 'requests': self.requests, 'bytes': self.bytes,
                 'cpu_s': round(self.cpu_s, 3), 'blocked_waits': self.blocked_waits,
-                'peak_requests': self.peak_requests}
+                'peak_requests': self.peak_requests, 'active_requests': self.active_requests}
 
 
 @dataclass(frozen=True)
@@ -564,7 +565,8 @@ class ResourceGate:
         return ResourceSnapshot(inflight=self._inflight, peak_inflight=self._peak_inflight,
                                peak_fds=self._peak_fds, peak_ram_bytes=self._peak_ram,
                                requests=self._requests, bytes=self._bytes, cpu_s=self.cpu_s,
-                               blocked_waits=self._blocked_waits, peak_requests=self._peak_requests)
+                               blocked_waits=self._blocked_waits, peak_requests=self._peak_requests,
+                               active_requests=self._active_requests)
 
 
 CURRENT_REQUEST_BUDGET = contextvars.ContextVar('scan_request_budget', default=None)

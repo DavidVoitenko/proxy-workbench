@@ -521,8 +521,10 @@ class JobRunner:
                     kwargs['count_what'] = filters['count_what']
                 if self.scan is None:
                     def save_cost(counters):
-                        # The scan owns this transaction. Store just the
-                        # counters and keep the terminal event for finish.
+                        # Every control transition advances the event
+                        # sequence. A resumed run cannot reuse an old
+                        # snapshot as its current in-flight activity.
+                        counters['queue_seq'] = store.last_seq(job.id)
                         if named is None:
                             counters['min_success'] = minimum
                         _account_segment(counters, previous_cost, started, limits)

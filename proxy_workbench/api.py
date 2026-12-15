@@ -1791,16 +1791,31 @@ class WorkbenchService(apiv1.Service):
         with self._job_reader() as store:
             job = self._read_job(store, call, call.params.get('id'))
             answer = _job_dict(job)
-            if call.query.get('progress'):
-                progress = store.progress(job.id)
+            progress = store.progress(job.id) if call.query.get('progress') else None
+            if progress is not None:
                 answer['progress'] = dict(total=progress.total, finished=progress.finished,
                                           unfinished=progress.unfinished, by_state=dict(progress.by_state),
                                           last_seq=progress.last_seq)
             check = job.kind in ('check', 'recheck', 'quick_test')
             target = job.scope.filters.get('want') if check else None
             searching = type(target) is int and target > 0
-            if job.state == 'partial' or (check and job.state in ('succeeded', 'paused', 'cancelled')):
-                execution = (store.checkpoint(job.id, 'execution') or {}).get('state') or {}
+            live = check and job.state == 'running' and progress is not None
+            if live or job.state == 'partial' or (check and job.state in ('succeeded', 'paused', 'cancelled')):
+                checkpoint = store.checkpoint(job.id, 'execution') or {}
+                execution = checkpoint.get('state') or {}
+                if live:
+                    # The execution counters and the queue must come
+                    # from the same commit, including after a restart.
+                    seq = execution.get('queue_seq')
+                    if type(seq) is not int or seq != progress.last_seq:
+                        return answer
+                    stamp = checkpoint.get('at')
+                    if type(stamp) not in (int, float) or not 0 <= stamp < float('inf'):
+                        return answer
+                    answer['sampled_at'] = stamp
+                    active = execution.get('active_requests')
+                    if type(active) is int and active >= 0:
+                        answer['active_requests'] = active
                 if check:
                     # The checkpoint also contains internal details. Expose
                     # only measured counters, never transport or target data.

@@ -4668,6 +4668,7 @@ CANDIDATE_PAGE = 4096
 # Give a waiting pause/cancel and progress readers a turn during a slow
 # check without committing every individual result in a busy stream.
 SCAN_IDLE_COMMIT_S = 0.15
+SCAN_CHECKPOINT_S = 1.0
 
 
 def _candidate_host(proxy):
@@ -5536,11 +5537,22 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         last_commit = time.monotonic()
 
     async def commit_when_idle():
-        # A long wait for the next reply must not keep the SQLite write
-        # lock. Sleep only while a batch is open. The result, observation,
-        # queue item and events are committed together on the scan loop.
+        # A durable worker can spend requests before the first result.
+        # Record that initial wait promptly, then sample long waits at a
+        # bounded rate. Other scans wake only when a batch opens.
+        interval = SCAN_IDLE_COMMIT_S if on_checkpoint is not None else None
         while True:
-            await dirty_batch.wait()
+            try:
+                async with asyncio.timeout(interval):
+                    await dirty_batch.wait()
+            except TimeoutError:
+                if not dirty_batch.is_set():
+                    on_checkpoint(run_counters())
+            if on_checkpoint is not None:
+                interval = SCAN_CHECKPOINT_S
+            if not dirty_batch.is_set():
+                continue
+            # Never keep the SQLite write lock for the next slow reply.
             count = completed
             await asyncio.sleep(SCAN_IDLE_COMMIT_S)
             if dirty_batch.is_set() and count == completed:
@@ -5980,7 +5992,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     passed=passed, found=engine.progress().met, endpoints=passed, unique_ips=len(unique_ips),
                     exit_ips=len(unique_exits), local_denied=status_counts['local_denied'],
                     workers=budgets.worker_ceiling(), peak_inflight=spent.peak_inflight,
-                    peak_requests=spent.peak_requests, rate=rate, requests=spent.requests,
+                    peak_requests=spent.peak_requests, active_requests=spent.active_requests,
+                    rate=rate, requests=spent.requests,
                     bytes=spent.bytes, peak_fds=spent.peak_fds)
 
     def publish():

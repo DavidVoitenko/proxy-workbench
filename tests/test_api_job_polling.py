@@ -170,6 +170,41 @@ class JobPolling(unittest.TestCase):
         newer = get(self.api, '/v1/jobs', key=ADMIN.key_id).json()
         self.assertEqual((len(newer['items']), newer['total']), (2, 2))
 
+    def test_running_sample_is_scoped_to_the_current_queue_even_if_clock_is_unchanged(self):
+        self.writer.commit()
+        store = jobs.JobStore(self.writer, clock=lambda: 12345.0)
+        store.cancel(self.job.id)
+        job = store.submit('check', self.job.scope, [jobs.QueueItem('first'), jobs.QueueItem('second')])
+        store.start(job.id)
+        path = '/v1/jobs/' + job.id
+
+        def poll():
+            return get(self.api, path, key=ADMIN.key_id, query='progress=true').json()
+
+        def sample(requests):
+            store.save_checkpoint(job.id, 'execution', dict(
+                queue_seq=store.last_seq(job.id), requests=requests, active_requests=1, checked=0,
+                pending=2, notes='private-marker', target_index='private-marker'), emit=False)
+
+        sample(1)
+        first = poll()
+        self.assertEqual((first['sampled_at'], first['requests'], first['active_requests']), (12345, 1, 1))
+        self.assertNotIn('private-marker', json.dumps(first))
+        self.assertNotIn('queue_seq', first)
+        store.pause(job.id)
+        store.resume(job.id)
+        store.start(job.id)
+        stale = poll()
+        self.assertGreater(stale['progress']['last_seq'], first['progress']['last_seq'])
+        self.assertTrue({'sampled_at', 'requests', 'active_requests', 'checked'}.isdisjoint(stale))
+        self.writer.execute('BEGIN IMMEDIATE')
+        sample(2)
+        self.assertNotIn('active_requests', poll())
+        self.writer.commit()
+        current = poll()
+        self.assertEqual((current['sampled_at'], current['requests']), (12345, 2))
+        self.writable.assert_not_called()
+
     def test_polling_never_creates_a_database_or_missing_job_tables(self):
         home = Path(self.enterContext(tempfile.TemporaryDirectory()))
         path = home / db.DB_FILENAME
