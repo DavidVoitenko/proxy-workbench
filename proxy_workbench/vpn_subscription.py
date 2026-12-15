@@ -7,6 +7,7 @@ Integration contract (GUI). Every method raises only VpnError with a fixed code.
                         include_credentials=False, confirm_credentials=False)
     answer['grant']    # public dict from GrantStore (id, state, expires_at, selection...)
     answer['url']      # 'http://127.0.0.1:<port>/sub/<token>' - SECRET, show once, never log
+    subs.renew(grant_id, ttl=seconds, confirm=True) -> status(), no URL or token
     subs.revoke(grant_id)  -> public grant summary (idempotent, waits for an in-flight reply)
     subs.status()          -> JSON-safe dict, no token, URL, address or credential
     subs.close()           # idempotent: stops the listener, revokes this session's grants
@@ -79,12 +80,18 @@ def _digest(token):
 
 
 class _Served:
-    __slots__ = ('grant_id', 'kind', 'credentials')
+    __slots__ = ('grant_id', 'kind', 'credentials', 'identities')
 
-    def __init__(self, grant_id, kind, credentials):
-        self.grant_id = grant_id
+    def __init__(self, grant, kind, credentials, available):
+        self.grant_id = grant['id']
         self.kind = kind
         self.credentials = credentials
+        # Keep only the selected opaque proofs. A reopened vault can have
+        # identical public rows but must not be asked for its credentials.
+        self.identities = {}
+        for row in grant['selection']:
+            key = row['id'], row['revision'], row['storage']
+            self.identities[key] = available.identities[key]
 
 
 class _Server(LocalHTTPServer):
@@ -149,8 +156,41 @@ class Subscriptions:
                 self._end(grant['id'])
                 raise
             token = issued.take()
-            self._served[_digest(token)] = _Served(grant['id'], kind, include_credentials)
+            self._served[_digest(token)] = _Served(grant, kind, include_credentials, available)
             return dict(grant=grant, url=f'http://{HOST}:{port}/sub/{token}')
+
+    def renew(self, grant_id, *, ttl, confirm) -> dict:
+        """Reset the lifetime of an active local grant without reissuing its URL."""
+        if confirm is not True:
+            raise VpnError('confirmation_required')
+        with self._lock, self._desk.lock:
+            if self._closed or self._desk.closed:
+                raise VpnError('closed')
+            grant_id = vpn_grants._grant_id(grant_id)
+            served = next((item for item in self._served.values() if item.grant_id == grant_id), None)
+            if served is None:
+                raise VpnError('unknown_grant')
+            vpn_grants._ttl(ttl)
+            # Never prompt for a credential on an inactive grant. The write
+            # transaction below owns the final expiry and revocation checks.
+            grants = self._store.status()['grants']
+            grant = next((row for row in grants if row['id'] == grant_id), None)
+            available = []
+            if grant is not None and grant['state'] == 'active':
+                rows = grant['selection']
+                available = self._pool.candidates()
+                # Missing or rotated accesses go straight to the store so it
+                # can distinguish temporary unavailability from a stale grant.
+                if all(available.identities.get(key) == proof for key, proof in served.identities.items()):
+                    try:
+                        self._pool.approve(rows, confirm=True)
+                        self._render(self._pool.resolve(), served.kind, served.credentials)
+                    finally:
+                        self._pool.revoke()
+                    # A credential prompt or rendering can outlast a check.
+                    available = self._pool.candidates()
+            self._store.renew(grant_id, ttl=ttl, available=available)
+            return self.status()
 
     def revoke(self, grant_id) -> dict:
         """Idempotent; also ends grants left by an earlier run. After it returns
