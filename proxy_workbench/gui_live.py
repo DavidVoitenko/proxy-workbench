@@ -2,6 +2,7 @@
 import hashlib
 import json
 import select
+import socket
 import sqlite3
 import threading
 import time
@@ -14,6 +15,7 @@ ACTIVE_INTERVAL = 0.25
 IDLE_INTERVAL = 1.0
 REFRESH_INTERVAL = 15.0
 HEARTBEAT = 10.0
+WRITE_TIMEOUT = 5.0
 
 
 def encode_state(state):
@@ -50,21 +52,53 @@ class LiveState:
 
     def __init__(self):
         self._changed = threading.Condition()
-        self._readers = 0
+        self._connections = set()
+        self._revision = 0
         self._closed = False
         self._sampling = False
         self._next_check = self._refresh_at = 0
         self._stamp = self._latest = None
 
+    @property
+    def _readers(self):
+        return len(self._connections)
+
     def wake(self):
         with self._changed:
+            self._revision += 1
             self._next_check = self._refresh_at = 0
             self._changed.notify_all()
 
     def close(self):
         with self._changed:
             self._closed = True
+            connections = tuple(self._connections)
             self._changed.notify_all()
+        # A writer stalled in sendall cannot hear the condition. The HTTP
+        # handler still owns the socket and will close it on the way out.
+        for connection in connections:
+            try:
+                connection.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+    def _admit(self, connection):
+        with self._changed:
+            if not self._closed and self._readers >= MAX_STREAMS:
+                # The last tab may have disconnected during an idle wait.
+                # Only wait for a slot when a peer is already going away.
+                try:
+                    leaving = select.select(list(self._connections), [], [], 0)[0]
+                except (ValueError, OSError):
+                    return False
+                if leaving:
+                    self._changed.notify_all()
+                    self._changed.wait_for(lambda: self._closed or self._readers < MAX_STREAMS, timeout=.2)
+            if self._closed or self._readers >= MAX_STREAMS:
+                return False
+            self._connections.add(connection)
+            self._next_check = 0
+            return True
 
     def _next(self, app, previous):
         with self._changed:
@@ -79,6 +113,7 @@ class LiveState:
                 self._changed.wait(timeout=min(wait, IDLE_INTERVAL))
                 return previous, None
             self._sampling = True
+            revision = self._revision
             self._next_check = now + IDLE_INTERVAL
 
         # No stream lock while taking the application mutex or gateway lock.
@@ -88,6 +123,12 @@ class LiveState:
             if stamp != self._stamp or now >= self._refresh_at:
                 tag, payload = encode_state(app.state())
                 with self._changed:
+                    # A wake during state() invalidates even a snapshot
+                    # whose file and activity stamps have not changed.
+                    if self._closed:
+                        return None
+                    if revision != self._revision:
+                        return previous, None
                     if not self._latest or self._latest[0] != tag:
                         frame = b'event: state\nid: ' + tag.encode() + b'\ndata: ' + payload + b'\n\n'
                         self._latest = tag, frame
@@ -104,17 +145,11 @@ class LiveState:
         return latest if latest and latest[0] != previous else (previous, None)
 
     def serve(self, handler):
-        with self._changed:
-            admitted = not self._closed and self._readers < MAX_STREAMS
-            if admitted:
-                self._readers += 1
-                # Check for changes before replaying a cached frame on reconnect.
-                self._next_check = 0
-        if not admitted:
+        if not self._admit(handler.connection):
             return handler.respond(503, dict(code='stream_unavailable'))
         try:
             handler.close_connection = True
-            handler.connection.settimeout(5)
+            handler.connection.settimeout(WRITE_TIMEOUT)
             handler.send_response(200)
             handler.send_header('Content-Type', 'text/event-stream; charset=utf-8')
             handler.send_header('Cache-Control', 'no-store')
@@ -134,13 +169,14 @@ class LiveState:
                 handler.wfile.write(frame or b': keepalive\n\n')
                 handler.wfile.flush()
                 heartbeat = time.monotonic() + HEARTBEAT
-        except (OSError, ValueError, sqlite3.Error, TypeError, KeyError, AttributeError, RecursionError, OverflowError):
+        except (OSError, ValueError, sqlite3.Error, TypeError, LookupError, AttributeError, RecursionError, OverflowError):
             # A closed tab is normal. Once headers went out, never append
             # an HTTP error or raw exception to an event stream.
             return
         finally:
             with self._changed:
-                self._readers -= 1
+                self._connections.remove(handler.connection)
+                self._changed.notify_all()
                 if not self._readers:
                     self._latest = self._stamp = None
                     self._next_check = self._refresh_at = 0
