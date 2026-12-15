@@ -162,8 +162,12 @@ def _observation(raw, scope, endpoint, at):
     return row, last_ok == at
 
 
-def check_history(conn, row, *, recent=False):
-    """Read one bounded, newest-first timeline. The card stops at 20 valid checks."""
+def check_history(conn, row, *, recent=False, observe=None):
+    """Read one bounded, newest-first timeline.
+
+    The compact chart keeps 20 checks. Its optional local observer can still
+    aggregate older validated verdicts within the same candidate and byte caps.
+    """
     checks = []
     result = dict(checks=checks, has_more=False, limited=False)
     identifiers = ('proxy', 'profile_id', 'collection_id', 'network_id', 'access_id')
@@ -221,13 +225,17 @@ def check_history(conn, row, *, recent=False):
             result['has_more'] = True
             break
         saved, passed = observed
+        if observe is not None:
+            observe(saved, passed)
+            if recent and len(checks) == 20:
+                continue
         latency = saved.get('latency_ms')
         check = dict(checked_at=started, passed=passed,
                      latency_ms=latency if passed and _measured(latency) else None)
         if not recent:
             check['reason'] = None if passed else _failure(saved)[1]
         checks.append(check)
-        if recent and len(checks) == 20:
+        if recent and len(checks) == 20 and observe is None:
             break
     return result
 

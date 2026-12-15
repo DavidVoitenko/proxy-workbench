@@ -9,10 +9,11 @@ import re
 import secrets
 import sqlite3
 import threading
+import time
 
 from . import api, db, desktop, gateway, geoip, proxytool, route_policy
 from .backup_guard import contains_credential
-from .traffic_budget import TrafficBudget
+from .traffic_budget import TrafficBudget, TrafficLimit, usage_after_edit
 
 
 HOST = '127.0.0.1'
@@ -202,10 +203,14 @@ def _config_stamp(path):
 class GroupPorts:
     """One manager per GUI data folder. Only a start action opens a socket."""
 
-    def __init__(self, data, *, other_ports=None):
+    def __init__(self, data, *, other_ports=None, clock=time.time):
         self.data = Path(data).resolve()
         self.path = self.data / CONFIG
         self._lock = threading.RLock()
+        # A relay may reserve a new window while the manager waits in close().
+        # Never acquire _lock or a budget lock while holding this file lock.
+        self._storage_lock = threading.RLock()
+        self._clock = clock
         self._exports = api.Exports(self.data / 'exports')
         self._groups = {}
         self._listeners = {}
@@ -243,21 +248,35 @@ class GroupPorts:
     def _check_config(self):
         # A stale manager must neither start with the old rules nor
         # overwrite a policy changed or damaged outside this process.
-        try:
-            if self._config_stamp != _config_stamp(self.path):
-                raise GroupPortError('invalid_config')
-        except OSError:
-            raise GroupPortError('invalid_config') from None
+        with self._storage_lock:
+            try:
+                if self._config_stamp != _config_stamp(self.path):
+                    raise GroupPortError('invalid_config')
+            except OSError:
+                raise GroupPortError('invalid_config') from None
 
-    def _write(self, groups):
-        self._check_config()
-        try:
-            desktop._write_json(self.path, {'schema': 1, 'groups': list(groups.values()),
-                                            'reserved': sorted(self._held.intersection(groups))})
-            self._config_stamp = _config_stamp(self.path)
-        except OSError:
-            raise GroupPortError('storage_failed') from None
-        self._groups = groups
+    def _write(self, identifier, group, *, reserved=None):
+        # Merge a single change with the latest reservations of all ports.
+        # Publish counters and holds together, only after atomic replacement.
+        with self._storage_lock:
+            self._check_config()
+            groups, held = self._groups.copy(), self._held.copy()
+            if group is None:
+                del groups[identifier]
+                held.discard(identifier)
+            else:
+                groups[identifier] = group
+                if reserved is True:
+                    held.add(identifier)
+                elif reserved is False:
+                    held.discard(identifier)
+            try:
+                desktop._write_json(self.path, {'schema': 1, 'groups': list(groups.values()),
+                                                'reserved': sorted(held)})
+                self._config_stamp = _config_stamp(self.path)
+            except OSError:
+                raise GroupPortError('storage_failed') from None
+            self._groups, self._held = groups, held
 
     def _save(self, payload):
         if set(payload) - _FIELDS - {'action', 'id', 'members'}:
@@ -273,8 +292,6 @@ class GroupPorts:
             identifier = secrets.token_hex(8)
             group = dict(id=identifier, protocol='all', country='', max_latency=0, pool_id='', tag='',
                          selection=None, limit_bytes=None, period='total', used_bytes=0, period_start=None)
-        if payload.get('period', group['period']) != group['period']:
-            group.update(used_bytes=0, period_start=None)
         group.update({key: payload[key] for key in _FIELDS if key in payload})
         if isinstance(group['country'], str):
             group['country'] = group['country'].strip().upper()
@@ -290,18 +307,40 @@ class GroupPorts:
         _validate(group)
         if any(other['port'] == group['port'] and key != identifier for key, other in self._groups.items()):
             raise GroupPortError('duplicate_port')
-        self._write({**self._groups, identifier: group})
+        previous = self._groups.get(identifier)
+        if previous and any(group[key] != previous[key] for key in ('period', 'limit_bytes')):
+            # Resolve the original allowance before applying new settings.
+            # An interrupted listener could have spent its entire old limit.
+            used, start = usage_after_edit(self._charged(previous), previous['period'],
+                                           previous['period_start'], group['period'], self._clock())
+            group.update(used_bytes=used, period_start=start)
+            self._write(identifier, group, reserved=False)
+        else:
+            self._write(identifier, group)
+
+    def _reserve_period(self, identifier, start):
+        with self._storage_lock:
+            group = self._groups[identifier]
+            if group['period_start'] != start:
+                try:
+                    self._write(identifier, dict(group, used_bytes=0, period_start=start), reserved=True)
+                except GroupPortError:
+                    # A storage fault is a local refusal, not an upstream failure.
+                    raise TrafficLimit from None
+
+    def _charged(self, group):
+        # A previous process may have stopped before its final checkpoint.
+        # Never offer the balance of an unresolved session a second time.
+        used = group['used_bytes']
+        return max(used, group['limit_bytes'] or 0) if group['id'] in self._held else used
 
     def _budget(self, group):
         if group['limit_bytes'] is None:
             return None
-        # A previous process may have stopped before its final checkpoint.
-        # Never offer the balance of an unresolved session a second time.
-        used = group['used_bytes']
-        if group['id'] in self._held:
-            used = max(used, group['limit_bytes'])
-        return TrafficBudget(group['limit_bytes'], used_bytes=used,
-                             period=group['period'], period_start=group['period_start'])
+        identifier = group['id']
+        return TrafficBudget(group['limit_bytes'], used_bytes=self._charged(group), clock=self._clock,
+                             period=group['period'], period_start=group['period_start'],
+                             reserve_period=lambda start: self._reserve_period(identifier, start))
 
     def _pool(self, group):
         try:
@@ -323,28 +362,24 @@ class GroupPorts:
     def _start(self, group):
         identifier = group['id']
         if identifier in self._listeners:
-            return
+            if self._listeners[identifier].thread.is_alive():
+                return
+            # The listener closed but its last settlement failed.
+            self._stop(identifier)
+            group = self._groups[identifier]
         pool = self._pool(group)
         if not pool.refresh():
             raise GroupPortError('empty_group')
         budget = self._budget(group)
         if budget is not None and budget.exhausted:
             raise GroupPortError('budget_exhausted')
-        self._checkpoint(identifier, budget)
-        if budget is not None:
-            self._held.add(identifier)
-            try:
-                self._write(self._groups)
-            except GroupPortError:
-                self._held.discard(identifier)
-                raise
+        self._checkpoint(identifier, budget, reserved=True)
         try:
             listener = gateway.Background(self.data, host=HOST, port=group['port'], lan=False,
                                           pool_factory=lambda *args, **kwargs: pool, traffic_budget=budget)
         except (OSError, ValueError, RuntimeError):
             if budget is not None:
-                self._held.discard(identifier)
-                self._write(self._groups)
+                self._checkpoint(identifier, budget, reserved=False)
             raise GroupPortError('port_unavailable') from None
         self._listeners[identifier] = listener
 
@@ -352,35 +387,32 @@ class GroupPorts:
         listener = self._listeners.get(identifier)
         if listener is None:
             return
+        budget = listener.gateway.traffic_budget
         try:
             listener.close()
             if listener.thread.is_alive():
                 raise GroupPortError('stop_failed')
-        except (RuntimeError, OSError):
+        except (RuntimeError, OSError, GroupPortError):
+            self._checkpoint(identifier, budget)
             raise GroupPortError('stop_failed') from None
-        finally:
-            self._checkpoint(identifier, listener.gateway.traffic_budget)
+        # Keep the handle until settlement succeeds so stop can retry a
+        # failed write with the exact final counters.
+        self._checkpoint(identifier, budget, reserved=False)
         del self._listeners[identifier]
-        if identifier in self._held:
-            self._held.remove(identifier)
-            try:
-                self._write(self._groups)
-            except GroupPortError:
-                self._held.add(identifier)
-                raise
 
-    def _checkpoint(self, identifier, budget):
+    def _checkpoint(self, identifier, budget, *, reserved=None):
         if budget is None:
             return None
         snapshot = budget.snapshot()
-        group = self._groups[identifier]
         used, start = snapshot['used_bytes'], snapshot['period_start']
-        if used != group['used_bytes'] or start != group['period_start']:
-            updated = dict(group, used_bytes=used, period_start=start)
-            # A failed disk write must not give a stopped listener its
-            # already spent allowance back when it starts again.
-            self._groups[identifier] = updated
-            self._write(self._groups)
+        with self._storage_lock:
+            group = self._groups[identifier]
+            # Only a relay write can move a live reservation forward. A
+            # status snapshot can be idle or already stale at midnight.
+            if reserved is None and start != group['period_start']:
+                return snapshot
+            if reserved is not None or used != group['used_bytes']:
+                self._write(identifier, dict(group, used_bytes=used, period_start=start), reserved=reserved)
         return snapshot
 
     def _pool_ids(self):
@@ -400,6 +432,9 @@ class GroupPorts:
             groups = []
             for identifier, group in self._groups.items():
                 listener = self._listeners.get(identifier)
+                if listener and not listener.thread.is_alive():
+                    self._stop(identifier)
+                    group, listener = self._groups[identifier], None
                 if listener:
                     pool = listener.gateway.pool
                     counters = self._checkpoint(identifier, listener.gateway.traffic_budget)
@@ -443,7 +478,7 @@ class GroupPorts:
             updated.pop('route_policy', None)
         else:
             raise GroupPortError('invalid_policy')
-        self._write({**self._groups, identifier: updated})
+        self._write(identifier, updated)
         return self.status()
 
     def action(self, payload):
@@ -479,7 +514,7 @@ class GroupPorts:
                 elif identifier in self._listeners:
                     raise GroupPortError('stop_first')
                 else:
-                    self._write({key: value for key, value in self._groups.items() if key != identifier})
+                    self._write(identifier, None)
             return self.status()
 
     def close(self):

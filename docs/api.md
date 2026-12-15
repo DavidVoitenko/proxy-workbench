@@ -19,7 +19,7 @@ submit jobs. The key must cover the selected collection.
 
 | POST route | What the worker does | Options |
 | --- | --- | --- |
-| `/v1/checks/run` | Read configured lists, then check the selected collection under one ID | Reuses fresh results by default. Set `reuse_fresh` to `false` to measure again. |
+| `/v1/checks/run` | Read configured lists and check the selected collection under one ID | Reuses fresh results by default. Set `reuse_fresh` to `false` to measure again. |
 | `/v1/checks/check` | Check members selected at submission | Set `reuse_fresh` to `true` to opt in to reuse. |
 | `/v1/checks/recheck` | Measure members selected at submission again | Rejects `reuse_fresh`. |
 | `/v1/checks/collect` | Add members from configured lists without checking them | `want` sets the desired total collection size. |
@@ -53,11 +53,17 @@ workbench_api "$base/jobs/${job_id:?}?progress=true" | jq .
 ```
 
 HTTP `202` means the job was accepted. An initial `items: 0` is normal for
-`run`. It pins the profile revision at submission and builds the check queue
-after collection. Specify `profile_revision` to select a particular revision.
+`run`. It pins the profile revision at submission. Specify `profile_revision`
+to select a particular revision.
 Use a unique `Idempotency-Key` for every new POST action. If a response is
 lost, resend the identical request with its original key.
 
+- Only `POST /v1/checks/run` accepts `"check_as_collected": true`. The worker
+  can start with existing members and check new batches as soon as they
+  are committed. Every batch shares the same job ID, search goal, limits
+  and deadline. When `budget.max_items` caps the queue, earlier batches
+  can fill the available slots. Omit the field or send `false` to wait
+  for collection to finish before selecting members.
 - `collect_budget` limits list requests, decoded bytes and **new members**.
   Existing members cost no item slots. A limited collection can still lead
   to checks of available members. For standalone `collect`, use `budget`.
@@ -75,9 +81,15 @@ lost, resend the identical request with its original key.
 
 ## Read progress and decide what to do next
 
-Poll `GET /v1/jobs/{id}?progress=true`. On a run, `phase` moves from
-`collect` to `check`. Read collection costs under `collect` and check costs
-at the top level. `progress.finished` includes failures. Use `passed` for
+Poll `GET /v1/jobs/{id}?progress=true`. When enabled, `check_as_collected`
+is `true` in both the submission response and the job details. During
+`phase: "collect"`, checks can already finish and `progress.total` can
+grow. A zero pending count at this point can be temporary. The queue is
+fixed once `phase` changes to `"check"`.
+
+Read list costs under `collect` and check costs at the top level.
+`budget_remaining.seconds`, when present, is the shared time remaining.
+`progress.finished` includes failures. Use `passed` for
 successful endpoints and `found`, `requested` and `goal_met` for the search.
 A `partial` job can meet its goal early. A `succeeded` job can exhaust the
 queue with fewer matches than requested.

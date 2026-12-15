@@ -12,7 +12,6 @@ import secrets
 import stat
 import sys
 import tempfile
-from urllib.parse import unquote
 import warnings
 
 from cryptography.exceptions import InvalidTag
@@ -40,23 +39,10 @@ class TransferError(Exception):
     """Fixed messages only. The CLI must never print any part of the input."""
 
 
-def _unique(pairs):
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise ValueError
-    return result
-
-
-def _safe_strings(value):
-    if isinstance(value, dict):
-        return all(_safe_strings(k) and _safe_strings(v) for k, v in value.items())
-    if isinstance(value, list):
-        return all(map(_safe_strings, value))
-    if not isinstance(value, str):
-        return True
-    decoded = unquote(value)
-    return (apikeys.redact(decoded) == decoded and not _SECRET_TEXT.search(decoded)
-            and not diagnostics.QUERY_SECRET_RE.search(decoded) and not backup_guard.contains_credential(decoded))
+def _private_text(value):
+    # Apply transfer-only restrictions to strings inside embedded JSON too.
+    return (apikeys.redact(value) != value or bool(_SECRET_TEXT.search(value))
+            or bool(diagnostics.QUERY_SECRET_RE.search(value)))
 
 
 def _selection(selection):
@@ -102,11 +88,11 @@ def _validated(raw):
     if not 0 < len(raw) <= MAX_JSON:
         raise TransferError(INVALID)
     try:
-        document = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique)
+        document = json.loads(raw.decode('utf-8'), object_pairs_hook=backup_guard.unique_members)
         if not isinstance(document, dict):
             raise ValueError
         encoded = json.dumps(document, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
-        if len(encoded) > MAX_JSON or backup_guard.contains_credential(document) or not _safe_strings(document):
+        if len(encoded) > MAX_JSON or backup_guard.contains_credential(document, extra_check=_private_text):
             raise ValueError
         with tempfile.TemporaryDirectory() as work, closing(gui.App(Path(work))) as app:
             if document.get('kind') == gui.VIEWS_KIND:

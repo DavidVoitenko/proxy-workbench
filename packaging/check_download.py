@@ -5,12 +5,11 @@ import argparse
 import json
 from pathlib import Path
 import re
-import stat
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench.desktop import sha256_file
+from proxy_workbench import update_preflight as preflight
 from proxy_workbench.i18n import tr, utf8_output
 
 
@@ -35,13 +34,10 @@ MESSAGES = {
 }
 
 
-def _stamp(path):
-    if str(path).startswith(('//', '\\\\')):
-        raise ValueError  # An explicit network share is not an offline input.
-    info = path.lstat()
-    if not stat.S_ISREG(info.st_mode) or not info.st_size:
-        raise ValueError
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+def sha256_file(path):
+    before = preflight._stamp(path)
+    with preflight._checked_open(path, before) as stream:
+        return preflight._digest(stream, before[2])
 
 
 def _entry(raw, filename):
@@ -80,23 +76,23 @@ def check_download(download, checksums=None):
     path = Path(download)
     listing = Path(checksums) if checksums is not None else Path(str(path) + '.sha256')
     try:
-        original = _stamp(path)
-    except (OSError, ValueError):
+        original = preflight._stamp(path)
+    except (OSError, ValueError, preflight.Refusal):
         return _result('download_unavailable')
     try:
-        reference = _stamp(listing)
-        with listing.open('rb') as stream:
+        reference = preflight._stamp(listing)
+        with preflight._checked_open(listing, reference) as stream:
             raw = stream.read(MAX_LIST_BYTES + 1)
-    except (OSError, ValueError):
+    except (OSError, ValueError, preflight.Refusal):
         return _result('checksums_unavailable')
     error, expected = _entry(raw, path.name)
     if error:
         return _result(error)
     try:
         actual = sha256_file(path)
-        if _stamp(path) != original or _stamp(listing) != reference:
-            return _result('changed')
-    except (OSError, ValueError):
+        preflight._require_unchanged(path, original)
+        preflight._require_unchanged(listing, reference)
+    except (OSError, ValueError, preflight.Refusal):
         return _result('changed')
     return _result('match' if actual == expected else 'mismatch', expected=expected, actual=actual)
 

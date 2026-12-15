@@ -16,6 +16,8 @@ The denominator is the number of **distinct prefixes with at least one definite 
 
 An isolated success does not establish that every address in that network works today. A current status alone cannot supply historical evidence. Site-specific refusals, rate limits and inconclusive checks cannot by themselves turn a prefix into a measured failure.
 
+When an entry or its history specifies a `revision`, both must have the same positive integer revision. Missing, invalid or mismatched revisions leave that entry unmeasured. An unversioned entry and history are still accepted together. Other logins on the same host can independently supply evidence for that prefix.
+
 ## Coverage and privacy
 
 Only the endpoint IP in the saved address identifies its prefix. A rotating service may use different exit addresses. Hostnames and malformed addresses count as unknown family. Missing ASN mappings count separately among numeric endpoints. Missing or unsafe provider labels still contribute to inventory totals but never establish an overlap between named providers. The report returns aggregate counts, provider labels and ASN information. It omits endpoints, prefix values, logins, site names and raw checks.

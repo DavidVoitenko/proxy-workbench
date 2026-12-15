@@ -1,10 +1,23 @@
 """Health checks for the desktop's own gateway thread. No network probes."""
+from contextlib import nullcontext
 import errno
 import threading
 
 
 CHECK_INTERVAL = 2
 COALESCE_SECONDS = 5
+
+
+def recover_current(app, expected, callback):
+    """A delayed desktop signal must not replace a newer local listener."""
+    if callback is None:
+        return
+    # Check and dispatch under the same reentrant lock as GUI start/stop.
+    # Always revoke sharing, including a LAN bind still opening at the signal.
+    with getattr(app, 'mutex', nullcontext()):
+        current = getattr(app, 'gateway', None)
+        if current is expected or getattr(current, 'lan', False):
+            callback()
 
 
 def port_busy(error):

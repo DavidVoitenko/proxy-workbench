@@ -3346,13 +3346,13 @@ class DesktopHost:
 
     def on_wake(self, slept_s=0.0, source='clock'):
         """The resume, told to the two layers that have to hear about it."""
+        from .gateway_recovery import recover_current
+        listener = getattr(self.app, 'gateway', None)
         with self._wake_lock:
             self.platform_state['last_wake'] = time.time()
             self.platform_state['slept_s'] = round(
                 float(self.platform_state.get('slept_s') or 0.0) + max(0.0, float(slept_s or 0.0)), 3)
-            recover = getattr(self.app, 'gateway_woke', None)
-            if recover:
-                recover()
+            recover_current(self.app, listener, getattr(self.app, 'gateway_woke', None))
             jobs_report = close_job_sleeps(self.layout)
             tick_report = self.tick_after_wake()
         record = dict(source=source, slept_s=float(slept_s or 0.0), jobs=jobs_report,
@@ -3384,6 +3384,8 @@ class DesktopHost:
         change, so it is recorded and does not raise a "the network changed"
         alarm on every start.
         """
+        from .gateway_recovery import recover_current
+        listener = getattr(self.app, 'gateway', None)
         initial = source == 'system' and self._network_reports == 0
         self._network_reports += 1
         changed = current is not None and list(current) != list(self.platform_state.get('network') or [])
@@ -3393,10 +3395,8 @@ class DesktopHost:
             self.platform_state['network_state'] = str(status)
         if not initial and (changed or (status and source == 'system')):
             self.platform_state['network_changed_at'] = time.time()
-            revoke = getattr(self.app, 'gateway_network_changed', None)
-            if revoke:
-                with contextlib.suppress(ValueError, OSError):
-                    revoke()
+            with contextlib.suppress(ValueError, OSError):
+                recover_current(self.app, listener, getattr(self.app, 'gateway_network_changed', None))
         journal(self.layout, 'platform.network', source=source, status=status, initial=initial,
                 previous=list(previous or ()), current=list(current or ()))
         return self.platform_state

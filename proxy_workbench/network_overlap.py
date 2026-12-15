@@ -76,8 +76,12 @@ def _weekly(item):
     history = item.get('history')
     if not isinstance(history, dict) or item.get('status') in ('delete_pending', 'unavailable'):
         return None, False
-    if 'revision' in item and item['revision'] != history.get('revision'):
-        return None, False
+    if 'revision' in item or 'revision' in history:
+        # True and 1.0 compare equal to revision 1 in Python. A versioned
+        # check is evidence only for the same positive integer revision.
+        current, saved = item.get('revision'), history.get('revision')
+        if type(current) is not int or current < 1 or type(saved) is not int or current != saved:
+            return None, False
     checks, passed = history.get('checks_7d'), history.get('passed_7d')
     trimmed = history.get('truncated') is True
     if type(checks) is int and type(passed) is int and checks > 0 and 0 <= passed <= checks:

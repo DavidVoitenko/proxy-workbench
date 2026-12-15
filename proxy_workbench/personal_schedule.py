@@ -174,7 +174,7 @@ class Schedule:
             run, self.inflight = self.inflight, None
             if self.desk.running and run['worker'] is getattr(self.desk, 'worker', None):
                 self.desk.handle('stop', {})
-            self.last_finish = self.clock()
+            self.last_finish = max(run['last_seen'], self.clock())
 
     def _file_ref(self):
         """Identity of the unlocked file vault. A relock yields a new object."""
@@ -215,6 +215,9 @@ class Schedule:
         """Finish the run in flight, otherwise start at most one due plan."""
         result = dict(started=None, finished=None)
         if self.inflight is not None:
+            # Restoring a rolled-back clock must not skip the gap or backoff.
+            # A job cannot have ended before we last saw it running.
+            self.inflight['last_seen'] = max(self.inflight['last_seen'], self.clock())
             if self.desk.running and self.inflight['worker'] is getattr(self.desk, 'worker', None):
                 return result
             result['finished'] = self._finish()
@@ -225,12 +228,16 @@ class Schedule:
         due = [p for p in self.plans.values() if p['state'] == 'active' and self._ready(p) <= now]
         if not due:
             return result
-        if self.eco:
-            from .eco import recommendation
-            if recommendation()['on_battery'] is True:
-                for pending in due:
-                    pending['backoff_until'] = now + MAX_SLEEP
-                return result
+        # A manual worker owns the entire desk. Avoid one expensive listing
+        # and power probe per overdue plan while it is still running.
+        if self.desk.running:
+            for pending in due:
+                self._refused(pending, 'busy', now)
+            return result
+        if self.eco and self._defer_for_power():
+            for pending in due:
+                pending['backoff_until'] = now + MAX_SLEEP
+            return result
         plan = min(due, key=self._ready)
         try:
             if self._start(plan, now):
@@ -242,6 +249,17 @@ class Schedule:
             log.warning('scheduled private check failed to start')
             self._pause(plan, 'unavailable')
         return result
+
+    @staticmethod
+    def _defer_for_power():
+        from .eco import recommendation
+        try:
+            return recommendation()['on_battery'] is True
+        except Exception:
+            # A broken probe must not permanently pause unrelated plans.
+            # Retry on the normal battery cadence, without starting a check.
+            log.warning('private schedule power probe failed')
+            return True
 
     @staticmethod
     def _ready(plan):
@@ -282,7 +300,7 @@ class Schedule:
         body = dict(profile['spec'], ids=list(plan['ids']))
         body.pop('retry_quarantined', None)
         self.desk.handle('check', body)
-        self.inflight = dict(plan=plan['id'], worker=getattr(self.desk, 'worker', None),
+        self.inflight = dict(plan=plan['id'], last_seen=now, worker=getattr(self.desk, 'worker', None),
                              outcomes=self.desk.outcomes, progress=self.desk.progress)
         return True
 
@@ -299,7 +317,7 @@ class Schedule:
 
     def _finish(self):
         run, self.inflight = self.inflight, None
-        now = self.clock()
+        now = run['last_seen']
         self.last_finish = now
         plan = self.plans.get(run['plan'])
         if plan is None:
@@ -308,6 +326,9 @@ class Schedule:
         checked, passed = sum(statuses.values()), statuses.get('passed', 0)
         plan['last'] = dict(at=now, checked=checked, passed=passed, failed=checked - passed,
                             skipped=progress.get('skipped', 0), error=progress.get('error'))
+        if plan['state'] == 'paused':
+            # A vault relock may have been observed before result collection.
+            return plan['id']
         error = progress.get('error')
         if error == 'vault_locked' or 'vault_locked' in statuses:
             self._pause(plan, 'vault_locked')

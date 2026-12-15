@@ -6631,7 +6631,7 @@
     "/v1/checks/run": {
       "post": {
         "operationId": "checks.run",
-        "summary": "collect configured sources then check the selected collection",
+        "summary": "collect configured lists and check members during or after collection",
         "tags": [
           "checks"
         ],
@@ -6846,6 +6846,9 @@
                     "maximum": 86400
                   },
                   "reuse_fresh": {
+                    "type": "boolean"
+                  },
+                  "check_as_collected": {
                     "type": "boolean"
                   },
                   "prioritize_sources": {

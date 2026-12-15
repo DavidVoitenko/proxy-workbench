@@ -22,6 +22,17 @@ def _window(stamp, period):
     return int(start.timestamp()), int(end.timestamp())
 
 
+def usage_after_edit(used_bytes, period, period_start, new_period, now):
+    """Expire the previous window before moving its balance to the new one."""
+    start, end = _window(now if period_start is None else period_start, period)
+    if end is not None and now >= end:
+        used_bytes = 0
+        start, _ = _window(now, new_period)
+    elif period != new_period:
+        start, _ = _window(now, new_period)
+    return used_bytes, start
+
+
 class TrafficBudget:
     """One allowance across both directions, listeners and event loops.
 
@@ -29,7 +40,8 @@ class TrafficBudget:
     survive a new process. A zero ceiling means no transfer is permitted.
     """
 
-    def __init__(self, limit_bytes, *, used_bytes=0, period='total', period_start=None, clock=time.time):
+    def __init__(self, limit_bytes, *, used_bytes=0, period='total', period_start=None, clock=time.time,
+                 reserve_period=None):
         if any(type(n) is not int or n < 0 for n in (limit_bytes, used_bytes)):
             raise ValueError('traffic limits and usage must be non-negative integers')
         if period not in ('total', 'day', 'month'):
@@ -43,6 +55,11 @@ class TrafficBudget:
         self._used = used_bytes
         self._period = period
         self._start, self._reset = _window(clock() if period_start is None else period_start, period)
+
+        # A listener may span several windows. Reading the clock or showing
+        # status must not reserve an unused window on disk.
+        self._reserve_period = reserve_period
+        self._reserved_start = self._start
 
     def _remaining(self):
         if self._reset is not None and (now := self._clock()) >= self._reset:
@@ -105,6 +122,11 @@ class _Transfer:
             # and its charge atomic, without holding the lock across drain().
             size = min(len(data), budget._remaining())
             if size:
+                if budget._reserve_period is not None and budget._reserved_start != budget._start:
+                    # Only the first nonempty write in a new window does I/O.
+                    # If this raises, no bytes leave and the next write retries.
+                    budget._reserve_period(budget._start)
+                    budget._reserved_start = budget._start
                 writer.write(data if size == len(data) else data[:size])
                 budget._used += size
             if budget._used < budget._limit:

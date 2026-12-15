@@ -21,9 +21,9 @@ An empty group cannot start. A previously active group that becomes empty refuse
 
 ## Traffic and storage
 
-A blank limit allows unlimited traffic. **Zero bytes** blocks transfers. The limit covers relayed bytes in both directions. The daily and monthly periods reset at midnight UTC at the start of the next day or month. The total period has no automatic reset. Changing the period starts a new allowance. An exhausted listener refuses new HTTP requests with **429** and rejects SOCKS5 connections.
+A blank limit allows unlimited traffic. **Zero bytes** blocks transfers. The limit covers relayed bytes in both directions. The daily and monthly periods reset at midnight UTC at the start of the next day or month. The total period has no automatic reset. Changing the period or cap retains usage charged in the current window. An exhausted listener refuses new HTTP requests with **429** and rejects SOCKS5 connections.
 
-The local `group-ports.json` stores profile settings, identifiers for selected endpoints and usage counters. It stores no client credentials or automatic start flag. Counters are saved when you view the running group's status and when you stop it. Before opening a metered port the manager reserves the balance on disk. A successful stop releases the unused portion. After an interrupted stop the unresolved allowance remains reserved until the next period or an explicit change of period.
+The local `group-ports.json` stores profile settings, identifiers for selected endpoints and usage counters. It stores no client credentials or automatic start flag. Counters are saved when you view the running group's status and when you stop it. Before opening a metered port the manager reserves the balance on disk. A successful stop releases the unused portion. After a crash the previous reserved amount is charged until its period expires. The next window is reserved just before its first transfer, even on an existing connection. An idle port and status reads do not reserve a new window. See [traffic limits](traffic-budget.md).
 
 ## Порты групп
 
@@ -35,4 +35,4 @@ The local `group-ports.json` stores profile settings, identifiers for selected e
 
 Пустую группу включить нельзя. Если она опустела во время работы, шлюз вернёт HTTP 502 или откажет в соединении SOCKS5. Проверьте свежесть экспорта, активных участников пула и фильтры. При смене коллекции, профиля или его версии остановите порт, проверьте новый состав и снова включите его.
 
-Пустое поле лимита разрешает неограниченный трафик. Ноль запрещает передачу. Суммируются байты в обоих направлениях. При исчерпании лимита шлюз вернёт HTTP 429 или откажет в соединении SOCKS5. Суточный и месячный лимиты обновляются по UTC. Смена периода начинает отсчёт заново. Расход сохраняется при просмотре состояния и штатной остановке. При аварийном завершении остаток остаётся зарезервированным до следующего периода или явного изменения периода.
+Пустое поле лимита разрешает неограниченный трафик. Ноль запрещает передачу. Суммируются байты в обоих направлениях. При исчерпании лимита шлюз вернёт HTTP 429 или откажет в соединении SOCKS5. Суточный и месячный лимиты обновляются по UTC. Смена периода или лимита сохраняет расход за текущий период. Расход сохраняется при просмотре состояния и штатной остановке. После сбоя прежний резерв считается израсходованным до окончания периода. Новый период резервируется перед первой передачей, в том числе по уже открытому соединению. Простой и чтение состояния не тратят новый резерв.

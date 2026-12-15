@@ -2240,6 +2240,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
     tasks = []
     if _batches is not None:
         _batches.readers = tasks
+        if _batches.single_job:
+            _batches.collect_cost = save_cost
 
     def close_local(*, rollback=False):
         nonlocal local_transaction
@@ -5534,7 +5536,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                max_requests=None, max_bytes=None, count_what='endpoint', cancel_on_goal=False,
                max_per_host=1, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
                open_job=None, service_limits=None, include_finished=False, on_checkpoint=None,
-               _batches=None, _gui_progress=False, _finished_only=False):
+               _batches=None, _gui_progress=False, _finished_only=False, _after_item_rowid=None):
     """Check every pending candidate of the profile.
 
     The run *is* the chain of ``pipeline.py`` — the same ``Pipeline``,
@@ -5629,11 +5631,14 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         from .jobs import TERMINAL_ITEM_STATES
         frozen_candidates = set()
         removed = False
+        tail, params = '', (collection_id, job_id)
+        if _after_item_rowid is not None:
+            tail, params = ' AND j.rowid>?', (*params, _after_item_rowid)
         for canonical, item_state, member in db.execute(
                 'SELECT e.canonical, j.state, m.endpoint_id FROM job_item j '
                 'LEFT JOIN endpoints e ON e.id=j.endpoint_id '
                 'LEFT JOIN membership m ON m.endpoint_id=j.endpoint_id AND m.collection_id=? '
-                'WHERE j.job_id=?', (collection_id, job_id)):
+                'WHERE j.job_id=?' + tail, params):
             if _finished_only and item_state not in TERMINAL_ITEM_STATES:
                 continue
             if not canonical or member is None:
@@ -5766,6 +5771,11 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
 
     job_window = _job_window(db, collection_id, job_id, frozen_candidates, finished_candidates,
                              recheck=recheck and not recheck_passing)
+    if _after_item_rowid is not None:
+        # This run only appends while its single writer owns the workbench.
+        # The cursor is process-local. Recovery always re-reads the full queue.
+        job_window = ('SELECT endpoint_id FROM job_item WHERE job_id=? AND rowid>?',
+                      (job_id, _after_item_rowid))
     window = job_window or _collection_window(db, collection_id)
     if (find.enabled or include_finished) and recheck and not recheck_passing and finished_candidates:
         # A durable worker reports the whole job even without a search
@@ -5828,6 +5838,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     done.update(finished_candidates)
     if recheck_passing:
         only = set(previous)
+    if _batches is not None and _batches.collect_cost is not None:
+        _batches.collect_cost()
     db.commit()
 
     # The scope, counted without materialising it: the progress of a sweep of a
@@ -5946,6 +5958,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             if _batches is not None:
                 counters['expensive'] = engine.target_used(EXPENSIVE_TARGET)
             on_checkpoint(counters)
+        if _batches is not None and _batches.collect_cost is not None:
+            _batches.collect_cost()
         db.commit()
         committed = completed
         if dirty_batch is not None:
@@ -6448,6 +6462,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     rate=rate, requests=spent.requests,
                     bytes=spent.bytes, peak_fds=spent.peak_fds)
 
+    if _batches is not None and _batches.single_job and on_checkpoint is not None:
+        _batches.check_cost = lambda: on_checkpoint(run_counters())
+
     def publish(*, file_only=False):
         elapsed = max(0.001, time.monotonic() - started)
         speed = (completed - initial) / elapsed
@@ -6602,6 +6619,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         finally:
             rows.clear()
             if _batches is not None:
+                _batches.check_cost = None
                 _batches.flush_items = None
                 _batches.expensive_requests += engine.target_used(EXPENSIVE_TARGET)
             publish()

@@ -183,14 +183,21 @@ class NetworkFacts:
         return db
 
     def lookup(self, address):
-        try:
-            ip = ipaddress.ip_address(address)
-        except ValueError:
+        # The report passes an already parsed literal. Never let ip_address
+        # reinterpret a JSON boolean, number or packed bytes as a host.
+        if type(address) in (ipaddress.IPv4Address, ipaddress.IPv6Address):
+            ip = address
+        elif isinstance(address, str):
+            try:
+                ip = ipaddress.ip_address(address)
+            except ValueError:
+                return None
+        else:
             return None
-        if ip.version == 6 and ip.scope_id:
-            return None
-        if ip.version == 6 and ip.ipv4_mapped:
-            ip = ip.ipv4_mapped
+        if ip.version == 6:
+            if ip.scope_id:
+                return None
+            ip = ip.ipv4_mapped or ip
         ranges, value = self._ranges[ip.version], int(ip)
         index = bisect_right(ranges, value, key=_START) - 1
         if index < 0 or value > ranges[index][1]:

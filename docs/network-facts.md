@@ -23,6 +23,7 @@ The command prints JSON with a row count, type counts and the number of conflict
 
 * `network`, `asn` and `as_name` are required column names. A blank AS number means unavailable. Otherwise use a positive number below 2³² with or without the `AS` prefix.
 * Use an exact IPv4 or IPv6 CIDR. Sort order is immaterial. Duplicate, nested or overlapping ranges reject the whole file. IPv4-mapped IPv6 prefixes are normalized to IPv4 before overlap detection.
+  For example, `::ffff:c000:200/120` and `192.0.2.0/24` describe the same range. Use just one of them. A native IPv6 range such as `2001:db8::/64` covers both compressed and expanded spellings of its addresses.
 * `as_type`, `is_mobile` and `is_hosting` are optional. A flag can be empty, true, false, 1 or 0. Extra columns are ignored. Keep secrets out of the CSV.
 * A positive mobile or hosting flag supplies the classification. Both true together yield **unknown**. Without either positive flag, an explicit `as_type` of `hosting` or `isp` supplies the AS category. A negative hosting flag conflicting with `as_type=hosting` yields **unknown**.
 * **ISP** identifies an autonomous-system category. It does not establish a residential connection. A Lite-style file containing only a network, country, ASN and organization cannot confirm any of these types. Organization names never supply a type.

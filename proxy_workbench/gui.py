@@ -4234,7 +4234,9 @@ class App:
                 # The signed measurement and its observations share this read transaction.
                 return quality.check_history(conn, row)
             editable = self._annotation_visible(conn, plan, proxy)
-            recent = self.recent_checks(conn, row)
+            from . import result_stability
+            recent, stability = result_stability.detail(
+                conn, row, cfg, plan.get('status') or {}, self.snapshot_access(), time.time())
         except (TypeError, json.JSONDecodeError):
             raise ValueError('Сохранённый результат повреждён.') from None
         except sqlite3.Error:
@@ -4259,6 +4261,7 @@ class App:
         payload['annotation_versions'] = self._annotation_versions(plan, proxy, fields) if editable else None
         payload['generation'] = plan['generation']
         payload['recent_checks'] = recent
+        payload['stability'] = stability
         if detail_token is not None:
             payload['detail_token'] = detail_token
             payload['attempt_outcomes'] = target_health.attempt_outcomes(row, cfg)

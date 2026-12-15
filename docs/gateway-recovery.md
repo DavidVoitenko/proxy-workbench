@@ -5,11 +5,11 @@ Open **Rotating Gateway** to see the current address. If another application hol
 - Choose **Retry** after freeing the port. Workbench tries the same port again.
 - Choose **Choose an available port** to let the operating system allocate a port on loopback. Copy the new address into your clients. Workbench keeps this choice for the current session. A later launch uses the usual startup settings.
 
-The desktop host restarts a running gateway after wake or a network change. It combines closely spaced wake and network signals. Missed schedule intervals use the existing wake dispatcher. A gateway you stopped stays off.
+The desktop host restarts a running gateway after wake or a network change. It combines closely spaced wake and network signals. A gateway you stopped stays off. If you restart it or choose a free port while a signal is waiting, that signal leaves the new local listener running. Missed schedule intervals use the existing wake dispatcher.
 
 The GUI checks that its gateway thread still runs and that its event loop responds. These checks do not contact any proxy or website. A blocked event loop must respond before Workbench can safely close its connections. If a replacement fails immediately, the GUI waits for a manual retry.
 
-Restarting interrupts current connections. LAN sharing is revoked on recovery. Review the current network and confirm LAN access again if you want to share it. The personal gateway and system proxy settings are separate.
+Restarting interrupts current connections. Recovery revokes LAN sharing even if you enabled it while the network signal was waiting. If the local port is busy, sharing stays off after a retry. Review the current network and confirm LAN access again if you want to share it. The personal gateway and system proxy settings are separate.
 
 These controls change the local rotating gateway only. Existing PAC and Clash exports describe upstream proxies. The browser interface and the API have their own ports.
 

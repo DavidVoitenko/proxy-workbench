@@ -33,6 +33,28 @@ already buffered from an upstream but never forwarded. Allow headroom if
 your provider bills those bytes. The gateway does not decrypt HTTPS or
 inspect content to classify downloads.
 
+## Saving a group allowance
+
+A blank limit allows unlimited traffic. Zero blocks transfers. Stop a group
+before editing its settings. Changing a limit or period carries forward the
+bytes already charged in the current window. For example, after spending
+70 of 100 bytes, raising the limit to 120 leaves 50. Temporarily removing
+the limit keeps that charge. Traffic while unlimited is unmetered.
+An expired window contributes nothing to the new one.
+
+The manager reserves the balance in `group-ports.json` before starting a
+metered port. Across a UTC boundary, it reserves the next allowance just
+before forwarding the first bytes, even on an existing connection. An idle
+port can cross midnight without consuming the new allowance. Checking its
+status does not reserve it either. If the reservation cannot be saved, the
+gateway stops the affected transfer. Retry after restoring write access.
+
+Stopping the port saves both directions together and releases the unused
+balance. If saving fails, retry the stop while the app still has the final
+counters. After a crash, the exact usage is unknown. The group treats the
+old reserved amount as spent until its period expires. Changing the limit
+from 100 to 120 after an interrupted session therefore leaves 20 bytes.
+
 ## Listener integration
 
 Pass the budget when creating a dedicated listener. This Python example

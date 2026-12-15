@@ -1,0 +1,234 @@
+"""Estimate the overlap of a saved public source with a closed Workbench database."""
+from __future__ import annotations
+
+import argparse
+from contextlib import ExitStack, closing
+import json
+from pathlib import Path
+import sqlite3
+import sys
+import time
+
+from . import core, db, jobrunner, jobs, orphans, probes, proxytool, quality, source_adapters, source_catalog, sourcedesk
+from .redirect_compare import write_new_file
+
+
+MAX_BYTES = 2 * 1024 * 1024
+MAX_RECORDS = 10_000
+MAX_CANDIDATES = 30_000
+BATCH = 400
+
+
+class Refusal(Exception):
+    """Fixed diagnostic only. Arguments, paths and source data stay private."""
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise Refusal('invalid_arguments')
+
+
+def _local(value):
+    if not value.strip() or '://' in value or value.replace('\\', '/').startswith('//'):
+        raise Refusal('local_path_required')
+    path = Path(value).absolute()
+    if path.is_symlink():
+        raise Refusal('local_path_required')
+    return path
+
+
+def _read(path, kind):
+    if not path.is_file():
+        raise Refusal('regular_file_required')
+    with path.open('rb') as handle:
+        raw = handle.read(MAX_BYTES + 1)
+    if len(raw) > MAX_BYTES or max(raw.count(b'\n'), raw.count(b'\r')) > 2 * MAX_RECORDS:
+        raise Refusal('input_limit')
+    # One page only. The parser sees neither a URL nor any transport.
+    adapter = source_catalog._adapter({'kind': kind}, {})
+    if adapter['kind'] == 'line' and any(len(line) > 4096 for line in raw.splitlines()):
+        raise Refusal('input_limit')
+    try:
+        page = source_adapters.parse_page(raw, adapter, limits=dict(
+            max_bytes=MAX_BYTES, max_records=MAX_RECORDS + 1, max_depth=32,
+            max_nodes=100_000, max_columns=64, max_string=65536))
+    except source_adapters.AdapterError as exc:
+        raise Refusal('invalid_source') from exc
+    rejected = sum(page['rejects'].values())
+    records = len(page['records']) + rejected
+    if page.get('truncated') or records > MAX_RECORDS:
+        raise Refusal('input_limit')
+    addresses = set()
+    occurrences = candidates = 0
+    for record in page['records']:
+        values = record['values']
+        # A bare address in a legacy HTTPS list names an HTTPS proxy.
+        # HTTPS in a structured protocol field means HTTP CONNECT support.
+        if kind == 'https' and '://' not in record['value']:
+            values = ['https://' + record['value']]
+        candidates += len(values)
+        if candidates > MAX_CANDIDATES:
+            raise Refusal('input_limit')
+        accepted = False
+        for value in values:
+            address = proxytool.normalize(value)
+            if address:
+                accepted = True
+                addresses.add(address)
+                occurrences += 1
+        if not accepted:
+            rejected += 1
+    counts = dict(records=records, rejected_records=rejected, unique=len(addresses),
+                  duplicates=occurrences - len(addresses))
+    return counts, addresses
+
+
+def _scope(conn, collection, profile, revision):
+    if not conn.execute('SELECT 1 FROM collections WHERE id=? AND archived_at IS NULL', (collection,)).fetchone():
+        raise Refusal('unknown_collection')
+    key = f'{profile}@{revision}'
+    saved = conn.execute('SELECT id, config, revision, archived_at FROM profiles '
+                         'WHERE id IN (?,?) ORDER BY id=? DESC LIMIT 1', (key, profile, key)).fetchone()
+    if not saved or saved[2] != revision or saved[3] is not None:
+        raise Refusal('unknown_profile_revision')
+    config = json.loads(saved[1])
+    if not isinstance(config, dict):
+        raise Refusal('invalid_profile')
+    network = proxytool.snapshot_network(config)
+    minimum = jobrunner._saved_min_success(config)
+    targets = config.get('targets')
+    if saved[0] == key and targets and all(isinstance(t, dict) and 'id' in t and 'url' not in t for t in targets):
+        # Service profiles store their rule's binary decision. The worker
+        # materializes these targets using the default request profile.
+        network = proxytool.profile_digest(proxytool.DEFAULT_REQUEST_PROFILE)
+        minimum = 0.0
+    policy = core.Policy(min_success=proxytool.policy_min_success(minimum), backfill_legacy_ttl=False,
+                         strict=bool((config.get('reputation') or {}).get('strict')))
+    return core.Scope(collection, profile, revision, network), policy
+
+
+def _verdict(row, endpoint, scope, policy, now):
+    if (row.get('endpoint_id', endpoint) != endpoint or type(row.get('profile_revision')) is not int
+            or type(row.get('access_revision')) is not int):
+        return 'inconclusive'
+    decision = core.admit(row, scope, proxytool.PUBLIC_ACCESS, policy, now)
+    if decision.time_state == core.TIME_EXPIRED:
+        return 'expired'
+    if decision.time_state != core.TIME_OK:
+        return 'inconclusive'
+    code = row.get('error_code') or row.get('error')
+    if code:
+        # A target outage, a local refusal or an unrecognized error is
+        # insufficient evidence about the public endpoint.
+        if code not in (probes.UNREACHABLE, probes.CONNECT_TIMEOUT, probes.HANDSHAKE_TIMEOUT,
+                        probes.HANDSHAKE_PROTOCOL):
+            return 'inconclusive'
+    elif core.reliability_fraction(row.get('min_target_reliability', row.get('reliability'))) is None:
+        return 'inconclusive'
+    if sourcedesk.classify_measurement(row, code)[0] == sourcedesk.OUTCOME_UNKNOWN:
+        return 'inconclusive'
+    if decision.admitted:
+        return 'passed'
+    if decision.reason_code in ('E_STATE_MEASUREMENT_FAILED', 'E_STATE_MIN_SUCCESS'):
+        return 'failed'
+    return 'inconclusive'
+
+
+def _compare(conn, addresses, scope, policy, now):
+    counts = dict(known=0, passed=0, failed=0, expired=0, inconclusive=0)
+    ids = [db.endpoint_id(address) for address in addresses]
+    remaining_bytes = quality.BYTE_LIMIT
+    access = proxytool.PUBLIC_ACCESS
+    for start in range(0, len(ids), BATCH):
+        batch = ids[start:start + BATCH]
+        marks = ','.join('?' * len(batch))
+        # Check payload size before decoding. The primary key of results
+        # permits one row per endpoint in this scope.
+        members = conn.execute(f"""
+            SELECT e.canonical, length(CAST(r.payload AS BLOB))
+            FROM membership m JOIN endpoints e ON e.id=m.endpoint_id
+            LEFT JOIN results r ON r.endpoint_id=e.id AND r.profile_id=? AND r.profile_revision=?
+                AND r.access_id=? AND r.access_revision=? AND r.profile=? AND r.proxy=e.canonical
+            WHERE m.collection_id=? AND m.endpoint_id IN ({marks})""",
+            (scope.profile_id, scope.profile_revision, access.access_id, access.access_revision,
+             scope.profile_id, scope.collection_id, *batch))
+        for proxy, size in members:
+            if proxy in addresses:
+                counts['known'] += 1
+                remaining_bytes -= size or 0
+                if remaining_bytes < 0:
+                    raise Refusal('measurement_limit')
+        rows = proxytool._scoped_measurements(conn, scope.profile_id, scope, access, policy,
+                                              frozen=addresses, compact=True, window=(marks, batch))
+        for _, row, endpoint, _ in rows:
+            counts[_verdict(row, endpoint, scope, policy, now)] += 1
+    measured = counts['passed'] + counts['failed']
+    unknown = len(addresses) - measured
+    return dict(counts, new=len(addresses) - counts['known'], unknown=unknown,
+                no_result=unknown - counts['expired'] - counts['inconclusive'],
+                pass_rate=round(counts['passed'] / measured, 4) if measured else None)
+
+
+def assess(args):
+    data = _local(args.data)
+    if not data.is_dir():
+        raise Refusal('local_data_required')
+    if not (1 <= args.profile_revision <= 2**31 - 1 and 0 < len(args.collection) <= 256
+            and 0 < len(args.profile) <= 256 and '@' not in args.profile):
+        raise Refusal('invalid_scope')
+    source, addresses = _read(_local(args.input), args.source_format)
+    before = orphans._snapshot(data)
+    with ExitStack() as stack:
+        orphans._guard_existing_locks(data, stack)
+        uri = (data / db.DB_FILENAME).as_uri() + '?mode=ro&immutable=1'
+        conn = stack.enter_context(closing(sqlite3.connect(uri, uri=True, timeout=0)))
+        conn.execute('PRAGMA query_only=ON')
+        conn.execute('PRAGMA trusted_schema=OFF')
+        conn.execute('PRAGMA temp_store=MEMORY')
+        conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 4 * 1024 * 1024)
+        if db.read_header(conn) != (db.SCHEMA_VERSION, db.APPLICATION_ID):
+            raise Refusal('unsupported_database')
+        scope, policy = _scope(conn, args.collection, args.profile, args.profile_revision)
+        counts = _compare(conn, addresses, scope, policy, time.time())
+        if orphans._snapshot(data) != before:
+            raise Refusal('database_changed')
+    return dict(schema_version=1, mode='saved_results', source_format=args.source_format,
+                profile_revision=args.profile_revision, **source, **counts)
+
+
+def main(argv=None):
+    parser = _Parser(prog='python -m proxy_workbench.source_assessment', description=__doc__, allow_abbrev=False)
+    parser.add_argument('--data', required=True, help='closed local Workbench data directory')
+    parser.add_argument('--input', required=True, help='one local UTF-8 source file')
+    parser.add_argument('--source-format', choices=source_catalog.USER_SOURCE_FORMATS, default='line')
+    parser.add_argument('--collection', required=True, help='collection ID')
+    parser.add_argument('--profile', required=True, help='profile ID without a revision suffix')
+    parser.add_argument('--profile-revision', type=int, default=1)
+    parser.add_argument('--output', help='new report file outside the data directory, default stdout')
+    try:
+        args = parser.parse_args(argv)
+        report = assess(args)
+        text = json.dumps(report, sort_keys=True, separators=(',', ':')) + '\n'
+        if args.output is None:
+            sys.stdout.write(text)
+        else:
+            path = _local(args.output)
+            if path.resolve().is_relative_to(_local(args.data).resolve()):
+                raise Refusal('output_inside_data')
+            write_new_file(path, text)
+        return 0
+    except Refusal as exc:
+        code = str(exc)
+    except orphans.ReportError:
+        code = 'closed_database_required'
+    except FileExistsError:
+        code = 'output_exists'
+    except (OSError, sqlite3.Error, ValueError, TypeError, RecursionError, OverflowError, AttributeError,
+            jobs.Validation):
+        code = 'cannot_assess'
+    print(json.dumps({'error': code}), file=sys.stderr)
+    return 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

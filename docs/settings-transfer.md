@@ -36,6 +36,24 @@ Open **Help → Settings Management → Import settings or views**. Choose each
 restored JSON file and review the preview before applying it. The original
 and restored JSON files remain in plain text. Keep them private.
 
+## Keeping provider access private
+
+Reconnect Webshare and Proxy-Cheap on the destination computer. Keep API keys,
+API secrets, subscription links and downloaded personal proxy lists out of
+settings and view filters. To move a personal [export template](export-templates.md),
+use **Download template as JSON** and **Load template** in **My proxies**.
+A downloaded list can contain readable passwords even when they are percent-encoded.
+
+Before encryption and again after decryption the command checks embedded JSON,
+nested URLs, header values and common proxy login formats. Unknown headers with
+literal values, duplicate JSON members and excessive URL encoding can stop a
+transfer. If the check fails, no new output is published. Review the original
+in private, remove sensitive values and export again.
+
+SQLite backups are separate. A backup stops when it detects plaintext credentials
+and leaves the original rows in place. Stored references can be copied, but the
+destination still needs access to the corresponding secrets.
+
 ## Compatibility and errors
 
 - Input must be a regular file. Use a new output name outside the application

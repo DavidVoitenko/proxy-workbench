@@ -846,6 +846,84 @@ class JobStore:
             self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': count})
             return count
 
+    def append_run_batch(self, job_id: str, items: Iterable[QueueItem], *, seal: bool = False) -> list[QueueItem]:
+        """Admit public members once while an opted-in API run is collecting.
+
+        The original request digest stays fixed. The worker selects protocols,
+        and this transaction checks membership and seals the final queue.
+        """
+        from .db import PUBLIC_ACCESS_ID
+
+        if type(seal) is not bool or not isinstance(items, Iterable) or isinstance(items, (str, bytes, Mapping)):
+            raise Validation('expected a batch of queue items and a boolean seal')
+        with self._write() as conn:
+            job = self._job(conn, job_id)
+            if (job.kind != 'run' or job.state != 'running' or job.cli_owned
+                    or job.scope.filters.get('check_as_collected') is not True):
+                raise StateConflict('only a running incremental API run can append items')
+            if not conn.execute('SELECT 1 FROM collections WHERE id=? AND archived_at IS NULL',
+                                (job.collection_id,)).fetchone():
+                raise Validation('collection is unavailable')
+            # Resolve the pinned named revision first, then legacy profile IDs.
+            named = f'{job.profile_id}@{job.profile_revision}'
+            profile = conn.execute('SELECT revision, archived_at FROM profiles WHERE id IN (?,?) '
+                                   'ORDER BY id=? DESC LIMIT 1', (named, job.profile_id, named)).fetchone()
+            if not profile or profile[1] is not None or (profile[0] or 1) != job.profile_revision:
+                raise Validation('profile is unavailable')
+            saved = self._get_checkpoint(conn, job_id, 'collection')
+            sealed = bool(saved and saved['state'].get('queue_ready'))
+            limit = job.scope.budgets.get('max_items')
+            if limit is not None and (type(limit) is not int or limit < 0):
+                raise Validation('max_items must be a non-negative integer')
+            # Count on the covering index once. Probe only the incoming keys
+            # for membership and duplicates, including already finished items.
+            total = conn.execute('SELECT count(*) FROM job_item WHERE job_id=?', (job_id,)).fetchone()[0]
+            size = max(1, min(2048, conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 2))
+            source = iter(items)
+            added = []
+            while sealed or limit is None or total < limit:
+                batch = {}
+                for item in islice(source, size):
+                    if (not isinstance(item, QueueItem) or item.item_id != item.endpoint_id
+                            or item.access_id != PUBLIC_ACCESS_ID or item.access_revision != 1):
+                        raise Validation('expected a public endpoint with its default access')
+                    batch.setdefault(item.item_id, item)
+                if not batch:
+                    break
+                marks = ','.join('?' * len(batch))
+                members = dict(conn.execute(
+                    'SELECT m.endpoint_id, j.item_id FROM membership m '
+                    'LEFT JOIN job_item j ON j.job_id=? AND j.item_id=m.endpoint_id '
+                    f'WHERE m.collection_id=? AND m.endpoint_id IN ({marks})',
+                    (job_id, job.collection_id, *batch)))
+                if len(members) != len(batch):
+                    raise Validation('endpoint is outside the collection')
+                fresh = [key for key in batch if members[key] is None]
+                if not fresh:
+                    continue
+                if sealed:
+                    raise StateConflict('the run queue is sealed')
+                if limit is not None:
+                    fresh = fresh[:limit - total]
+                if total + len(fresh) > self.max_queue_items:
+                    raise QueueLimit(f'run exceeds max_queue_items={self.max_queue_items}')
+                values = ','.join(['(?)'] * len(fresh))
+                inserted = conn.execute(
+                    'INSERT INTO job_item(job_id, item_id, endpoint_id, access_id, access_revision, state) '
+                    f"SELECT ?,column1,column1,?,1,'pending' FROM (VALUES {values})",
+                    (job_id, PUBLIC_ACCESS_ID, *fresh))
+                if inserted.rowcount != len(fresh):
+                    raise StateConflict('incomplete run queue batch')
+                added.extend(batch[key] for key in fresh)
+                total += len(fresh)
+            if seal and not sealed:
+                state = saved['state'] if saved else dict(requests=0, bytes=0, seconds=0, added=0)
+                self._put_checkpoint(conn, job_id, 'collection', dict(state, queue_ready=True))
+                self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': len(added), 'phase': 'check'})
+            elif added:
+                self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': len(added)})
+            return added
+
     def freeze_run_queue(self, job_id: str, collection: Mapping[str, Any], select_items) -> dict | None:
         """Snapshot a run's check phase once, including an empty selection.
 

@@ -8,7 +8,9 @@ The schedule never contacts a proxy or a site itself. Each run calls the desk's 
 
 Open **Sources → My proxies**. Save a profile under **Checks and profiles**, select up to 200 rows from its storage, then open **Schedules**. Choose an interval in minutes and **Create a schedule** next to the correct profile. Check the target and count before confirming. To stop a plan, use **Remove**. Closing a tab leaves the process running. Quit the app to discard all plans.
 
-In [Eco mode](eco.md), a due private plan waits on confirmed battery power. It rechecks power within a minute. A manual check is still available. A completed scheduled run retains its own counters even if a manual check begins before the result is collected.
+In [Eco mode](eco.md), a due private plan waits on confirmed battery power. It checks power again in one minute. Switching Eco mode on leaves a running check alone. Switching it off preserves any wait already in progress. A normal “unknown” power reading allows the check. If the power probe itself raises an exception, the scheduler retries the probe in one minute without sending a check.
+
+Manual checks remain available. While a manual check is running, all due plans wait five minutes before trying again. The scheduler skips reading power and loading the access list during that wait. A completed scheduled run retains its own counters even if a manual check begins before the result is collected.
 
 ## Contract
 
@@ -54,7 +56,7 @@ The schedule reads the desk listing and pauses the plan instead of checking when
 | `revision_changed` | A password was rotated, or an access expired or became unavailable. |
 | `auth_failed` | The last result of a selected access is a rejected or missing login. |
 
-A paused plan stays paused. Unlocking the file, restoring the profile or fixing the login does not restart it. Delete it and create a new plan.
+A paused plan stays paused. Unlocking the file, restoring the profile or fixing the login does not restart it. Delete it and create a new plan. If the file was relocked before the last result was collected, that result can still update the counters. The plan stays paused with no next run.
 
 ## Results and backoff
 
@@ -72,6 +74,8 @@ Reopen **Schedules** to refresh the next due time, previous run counters and the
 Quarantined accesses are skipped by the desk; the schedule never asks for `retry_quarantined`.
 
 Runs missed while the computer slept are not replayed. After waking, each due plan runs once. Only one plan runs at a time, with at least 60 seconds between runs.
+
+The scheduler uses the system clock. If the clock moves back during a check, the finish or cancellation time cannot precede the last time the scheduler observed that check running. The gap, interval and service backoff use this same time. If the clock stays behind, the wait can be longer.
 
 ## Thread
 

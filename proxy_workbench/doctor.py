@@ -237,19 +237,61 @@ def inspect(data, *, port=0, api_port=API_PORT, gateway_port=GATEWAY_PORT):
     return HealthReport(tuple(checks))
 
 
-def run(*, data=None, port=0, api_port=API_PORT, gateway_port=GATEWAY_PORT, as_json=False):
+def run(*, data=None, port=0, api_port=API_PORT, gateway_port=GATEWAY_PORT, as_json=False, port_details=False):
     utf8_output()
     report = inspect(data, port=port, api_port=api_port, gateway_port=gateway_port)
+    result = dict(report.to_dict(), internet_checked=False)
+    if port_details:
+        from . import port_diagnostics
+        try:
+            folder = paths.default_data() if data is None else Path(data)
+        except (OSError, RuntimeError, ValueError):
+            folder = None
+        if folder is not None:
+            details = port_diagnostics.inspect(
+                folder, port=None if _installation(paths.PACKAGE) == 'headless' else port,
+                api_port=api_port, gateway_port=gateway_port)
+            result['port_details'] = details
+            if details['conflicts'] or details['duplicate_group_ports'] or details['invalid']:
+                result['ok'] = False
     if as_json:
-        print(json.dumps(dict(report.to_dict(), internet_checked=False), ensure_ascii=False))
+        print(json.dumps(result, ensure_ascii=False))
     else:
         print(report.render())
+        if 'port_details' in result:
+            for entry in result['port_details']['ports']:
+                print(entry['detail'])
+                if entry['conflict'] or not report.ok:
+                    print(entry['action'])
+            if result['port_details']['duplicate_group_ports']:
+                print(tr('Несколько групп используют один порт. Выберите разные порты.',
+                         'Multiple groups use one port. Choose distinct ports.'))
         print(tr('Доступ в интернет не проверялся.', 'Internet access was not tested.'))
-    return 0 if report.ok else 1
+    return 0 if result['ok'] else 1
+
+
+def _explain(code, as_json):
+    from .doctor_explain import explain
+
+    utf8_output()
+    entry = explain(code)
+    known = entry is not None
+    code, title, action = entry or (
+        'UNKNOWN_CODE', tr('Неизвестный код ошибки.', 'Unknown error code.'),
+        tr('Передайте только один код, например doctor --explain E_DATA_WRITE. Не вставляйте журналы и пароли.',
+           'Pass a single code such as doctor --explain E_DATA_WRITE. Keep logs and passwords out of the command.'))
+    if as_json:
+        print(json.dumps(dict(ok=known, code=code, title=title, action=action, internet_checked=False),
+                         ensure_ascii=False))
+    else:
+        print(f'[{code}] {title}\n{action}', file=sys.stdout if known else sys.stderr)
+    return 0 if known else 2
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog='proxy-workbench doctor',
+    argv = sys.argv[1:] if argv is None else argv
+    lookup = any(arg.startswith('--e') and '--explain'.startswith(arg.partition('=')[0]) for arg in argv)
+    parser = argparse.ArgumentParser(prog='proxy-workbench doctor', exit_on_error=not lookup,
                                      description=tr('Проверка установки без сетевых запросов.',
                                                     'Check the installation without network requests.'))
     parser.add_argument('--data', type=Path)
@@ -257,4 +299,19 @@ def main(argv=None):
     parser.add_argument('--port', type=int, default=0)
     parser.add_argument('--api-port', type=int, default=API_PORT)
     parser.add_argument('--gateway-port', type=int, default=GATEWAY_PORT)
+    parser.add_argument('--port-details', action='store_true',
+                        help=tr('Сопоставить порты с сохранёнными локальными настройками.',
+                                'Compare ports with saved local settings.'))
+    parser.add_argument('--explain', metavar='CODE', action='append', default=argparse.SUPPRESS,
+                        help=tr('Объяснить один код ошибки без запуска проверок.',
+                                'Explain one error code without running checks.'))
+    if lookup:
+        # argparse's default errors include offending values. Even a pasted
+        # multi-word log or an option-like secret must stay out of both streams.
+        try:
+            args, extra = parser.parse_known_args(argv)
+        except argparse.ArgumentError:
+            return _explain(None, '--json' in argv)
+        codes = getattr(args, 'explain', ())
+        return _explain(codes[0] if not extra and len(codes) == 1 else None, args.as_json)
     return run(**vars(parser.parse_args(argv)))

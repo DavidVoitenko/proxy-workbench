@@ -2441,6 +2441,14 @@ const messages = {
     'workspace.provider.fewer': "The provider returned fewer active entries. Review the changes before removing saved proxies.",
     'workspace.provider.review': "Review changes",
     'workspace.provider.apply': "Apply changes",
+    'workspace.stability.title': 'Proxy stability',
+    'workspace.stability.day': 'Passed / measured in 24 hours',
+    'workspace.stability.week': 'Passed / measured in 7 days',
+    'workspace.stability.last': 'Last confirmed success',
+    'workspace.stability.score': 'Score out of 100',
+    'workspace.stability.hint': 'The score is the success percentage for up to 10 latest confirmed checks. Site errors, network problems and unclear outcomes are excluded.',
+    'workspace.stability.empty': 'No confirmed proxy checks in the available history.',
+    'workspace.stability.partial': 'Only part of the saved history was read. Counts and scores may be incomplete.',
     'workspace.comparison.title': "Compare my providers",
     'workspace.comparison.load': "Load history",
     'workspace.comparison.scope': "Only saved checks from the last 7 days. No new requests to sites.",
@@ -5035,6 +5043,14 @@ const messages = {
     'workspace.provider.fewer': "Провайдер вернул меньше активных записей. Проверьте изменения перед удалением сохранённых прокси.",
     'workspace.provider.review': "Проверить изменения",
     'workspace.provider.apply': "Применить изменения",
+    'workspace.stability.title': 'Стабильность прокси',
+    'workspace.stability.day': 'Успешно / измерено за 24 часа',
+    'workspace.stability.week': 'Успешно / измерено за 7 дней',
+    'workspace.stability.last': 'Последняя подтверждённая успешная проверка',
+    'workspace.stability.score': 'Оценка из 100',
+    'workspace.stability.hint': 'Оценка равна доле успехов в процентах по последним подтверждённым проверкам, максимум 10. Ошибки сайтов, сбои сети и неясные результаты не учитываются.',
+    'workspace.stability.empty': 'В доступной истории нет подтверждённых проверок прокси.',
+    'workspace.stability.partial': 'Прочитана только часть сохранённой истории. Количество проверок и оценка могут быть неполными.',
     'workspace.comparison.title': "Сравнить моих провайдеров",
     'workspace.comparison.load': "Загрузить историю",
     'workspace.comparison.scope': "Только сохранённые проверки за 7 дней. Новых запросов к сайтам не будет.",
@@ -10483,6 +10499,21 @@ function renderCheckHistory(row) {
   const last = row.history?.last_ok ?? passed[0]?.checked_at;
   const stat = (label, value) => `<div class="rep-stat-col">
     <span class="rep-stat-label">${esc(t(label))}</span><strong>${esc(value)}</strong></div>`;
+  const stability = row.stability;
+  const measured = (passed, checks) => Number.isSafeInteger(checks) && checks > 0 &&
+    Number.isSafeInteger(passed) && passed >= 0 && passed <= checks ? fmt(passed) + ' / ' + fmt(checks) : '—';
+  const score = stability?.score;
+  const confirmed = Number.isInteger(score) && score >= 0 && score <= 100;
+  const summary = row.stability === undefined ? '' : `
+    <h3>${esc(t('workspace.stability.title'))}</h3>
+    ${confirmed ? `<div class="reputation-card-grid">
+      ${stat('workspace.stability.day', measured(stability.passed_24h, stability.checks_24h))}
+      ${stat('workspace.stability.week', measured(stability.passed_7d, stability.checks_7d))}
+      ${stat('workspace.stability.last', time(stability.last_ok))}
+      ${stat('workspace.stability.score', fmt(score) + ' (' + measured(stability.recent_passed, stability.recent_checks) + ')')}
+    </div>` : ''}
+    <p class="hint">${esc(t(confirmed ? 'workspace.stability.hint' : 'workspace.stability.empty'))}</p>
+    ${stability?.limited ? `<p class="hint">${esc(t('workspace.stability.partial'))}</p>` : ''}`;
   const ratio = t('details.passedRatio', {passed:fmt(passed.length), total:fmt(recent.length)});
   const timeline = recent.slice().reverse().map(check =>
     `<span class="${check.passed ? 'is-pass' : 'is-fail'}">${check.passed ? '✓' : '×'}</span>`).join('');
@@ -10496,6 +10527,7 @@ function renderCheckHistory(row) {
       ${stat('col.uptime', checkRatio(row.history))}
       ${stat('details.lastPass', time(last))}
     </div>
+    ${summary}
     ${row.detail_token ? `<button type="button" class="button light chip" id="check-log-open">${esc(t('trend.open'))}</button>` : ''}
     ${recent.length ? `<details>
       <summary>${esc(t('details.recent'))} · ${esc(ratio)}

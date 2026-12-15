@@ -6,6 +6,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Added
 
+- Opt in to checking committed batches during collection through `POST /v1/checks/run` with `check_as_collected`. Batches share an ID and a deadline. Resuming preserves the completed checks and separate transfer budgets.
+- Review endpoint stability in the result history. Inspect a saved list against a closed database. Explain error codes and diagnose conflicting local port assignments with `doctor`.
+
 - Connect a Proxy-Cheap account alongside Webshare. Import saved Proxy-Seller and Proxy-Cheap JSON, Markdown tables and labelled provider records. Keep reusable export templates in the data folder.
 - Compare the latest saved checks across providers and profiles with sample counts, median and p95 latency, failure categories and estimated costs. Compare saved HAR files from multiple regions offline.
 - Read local counters with the n8n node, receive opt-in pool alerts and run a repeatable read API load test. Show startup advice in windowed builds for supported errors. Prepare signed update metadata offline.
@@ -25,6 +28,9 @@ The format follows Keep a Changelog and semantic versioning.
 - Read HTTP response counts, distinct transport, authentication and service outcomes, and explicit SHA-256 comparison results in measurement reports.
 
 ### Changed
+
+- Preserve charges across traffic limit edits. Reserve a new calendar window only when it is used. Protect replacement listeners from delayed wake events, and keep private schedule pauses during clock changes.
+- Tighten account export, backup and package verification checks. Discard ambiguous network facts and avoid returning raw service exception text.
 
 - Resume the CLI collection from committed sources, including interleaved checks. Keep incomplete HTTP responses out of the complete-list cache. Recover SQLite checkpoint failures and prevent the background API worker from taking CLI budgets.
 - Preserve gateway usage during provider credential changes. Require confirmation for shrinking lists. Treat ambiguous network or target failures as inconclusive when assessing private proxy stability.

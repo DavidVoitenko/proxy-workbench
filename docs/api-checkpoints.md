@@ -1,6 +1,6 @@
 # Resuming an interrupted API job
 
-Use the original job ID to read `GET /v1/jobs/{id}?progress=true`. A [combined run](api.md) collects lists first, then fixes its check queue in SQLite. Several lists can be in flight during collection. The `phase` field identifies which part to resume.
+Use the original job ID to read `GET /v1/jobs/{id}?progress=true`. By default a [combined run](api.md) finishes collection before freezing its check queue in SQLite. Set `check_as_collected` to `true` to check committed members during collection. Several lists can be in flight during collection. The `phase` field identifies which part to resume.
 
 | Phase | What survives a restart | What can repeat |
 | --- | --- | --- |
@@ -9,7 +9,13 @@ Use the original job ID to read `GET /v1/jobs/{id}?progress=true`. A [combined r
 
 For a run, read collection costs under `collect` and check costs at the top level. For a standalone collection, use the top-level counters. A new member consumes an item slot only once. A repeated download spends another request and more bytes.
 
-If SQLite fails while saving the check queue, the phase stays at `collect` and `progress.total` stays at zero. The collected members and their costs survive. Resuming the job rebuilds the queue from the collection and skips fully processed, unchanged lists. Checks start only after the queue and the phase change are saved together.
+In the default mode, if SQLite fails while saving the check queue, the phase stays at `collect` and `progress.total` stays at zero. The collected members and their costs survive. Resuming the job rebuilds the queue from the collection and skips fully processed, unchanged lists. Checks start only after the queue and the phase change are saved together.
+
+## Checking as lists arrive
+
+One job owns all batches. While the phase is `collect`, `progress.finished` can already be positive. The total can grow until the queue is sealed. The first batch includes eligible members already in the collection. During recovery the worker reads membership again and keeps the finished rows in the same journal. The in-memory cursor is never used to prove an item was committed.
+
+Collection and checking share a wall-clock deadline. Their requests and bytes use separate limits. Changing the phase cannot renew either allowance. A stop at a search goal cancels unfinished reads. If a batch rolls back, only durable members and verdicts are reused. The worker preserves spent requests when SQLite can still write the recovery record. A failed final seal leaves the job paused, so resuming can seal it without replaying completed checks.
 
 ## Choose the right owner
 

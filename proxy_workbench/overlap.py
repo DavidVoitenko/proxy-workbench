@@ -6,9 +6,11 @@ import time
 
 
 class CheckBatches:
-    """CLI-only state. Each batch has its own immutable queue and journal."""
+    """Share check limits across arrivals. CLI jobs are separate, API runs append."""
 
-    def __init__(self, *, max_requests, max_bytes, deadline_s):
+    def __init__(self, *, max_requests, max_bytes, deadline_s, single_job=False):
+        self.single_job = single_job
+        self.collect_cost = self.check_cost = None
         self.request_limit = max_requests
         self.byte_limit = max_bytes
         self.deadline_s = deadline_s
@@ -51,10 +53,15 @@ class CheckBatches:
             # Only one job may be running. Reopen this batch after the
             # current one has closed, and settle the journal atomically.
             with store._write() as conn:
-                if store.job(job_id).state != 'paused':
-                    raise RuntimeError('The deferred check job changed state')
-                store.resume(job_id)
-                job = store.start(job_id)
+                job = store.job(job_id)
+                if self.single_job:
+                    if job.state != 'running':
+                        return
+                else:
+                    if job.state != 'paused':
+                        raise RuntimeError('The deferred check job changed state')
+                    store.resume(job_id)
+                    job = store.start(job_id)
                 count = 0
                 for proxy, (write, (endpoint, row)) in rows.items():
                     if proxy not in self.resolved:
@@ -66,7 +73,8 @@ class CheckBatches:
                     store.finish_scan_batch(job_id, [(endpoint, 'done', observation, row.get('error_code'))])
                     count += 1
                 reason = self.limiter.backoff.get('stop_reason') if count < len(rows) else None
-                store.finish(job_id, reason_code=reason)
+                if not self.single_job:
+                    store.finish(job_id, reason_code=reason)
             self.summary['checked'] += count
             self.summary['pending'] -= count
             for proxy in rows:
@@ -99,6 +107,8 @@ class CheckBatches:
         # measurement from the collector before its job item is settled.
         if self.flush_items is not None:
             self.flush_items()
+        if self.check_cost is not None:
+            self.check_cost()
 
     def stop_readers(self, reason):
         self.stopped = reason
@@ -200,6 +210,6 @@ class CheckBatches:
                 self.summary['scope_candidates'] += waiting
                 self.summary['pending'] += waiting
                 self.summary['state'] = 'partial'
-        if self.stopped and sum('source' in r for r in report['sources']) < report['sources_total']:
+        if not self.single_job and self.stopped and sum('source' in r for r in report['sources']) < report['sources_total']:
             report.update(stop_reason=self.stopped, stopped_early=True)
         return report, self.summary

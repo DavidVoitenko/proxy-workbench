@@ -47,6 +47,25 @@ class DoctorTests(unittest.TestCase):
                 self.assertTrue(check['action'], check)
         return {check['name']: check for check in report['checks']}
 
+    def test_port_details_are_opt_in_and_report_requested_conflicts(self):
+        self.data.mkdir()
+        for enabled in (False, True):
+            args = ['doctor','--data',str(self.data),'--api-port','0','--gateway-port','0','--json']
+            if enabled:
+                args.extend(['--port-details','--api-port','38175','--gateway-port','38175'])
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = entry.main(args)
+            report = json.loads(out.getvalue())
+            self.assertEqual('port_details' in report,enabled)
+            self.assertNotIn('fixture-private-marker',out.getvalue())
+            if enabled:
+                self.assertEqual(code,1)
+                self.assertFalse(report['ok'])
+                self.assertFalse(report['port_details']['owner_verified'])
+                self.assertEqual(report['port_details']['conflicts'],1)
+                self.assertEqual(report['port_details']['ports'][0]['port'],38175)
+
     def test_module_starts_without_importing_the_cli_or_keyring(self):
         # The child inherits offline_guard, including the prohibition on DNS.
         script = """import runpy, sys

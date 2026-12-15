@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import argparse
 import base64
-from contextlib import closing
+from contextlib import closing, contextmanager
 import hashlib
 import json
+import os
 from pathlib import Path
 import platform
 import re
@@ -46,10 +47,47 @@ def _unique(items):
 def _stamp(path):
     if str(path).startswith(('//', '\\\\')):
         raise Refusal('local_file_required')
-    info = path.lstat()
+    return _file_stamp(path.lstat())
+
+
+def _file_stamp(info):
     if not stat.S_ISREG(info.st_mode) or not info.st_size:
         raise Refusal('local_file_required')
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _require_unchanged(path, before):
+    try:
+        if _stamp(path) == before:
+            return
+    except (OSError, Refusal):
+        pass
+    raise Refusal('changed_during_check')
+
+
+@contextmanager
+def _checked_open(path, before):
+    """Check the opened object too. Path checks alone can miss temporary substitutions."""
+    flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+    with os.fdopen(os.open(path, flags), 'rb') as stream:
+        if _file_stamp(os.fstat(stream.fileno())) != before:
+            raise Refusal('changed_during_check')
+        yield stream
+        if _file_stamp(os.fstat(stream.fileno())) != before:
+            raise Refusal('changed_during_check')
+        _require_unchanged(path, before)
+
+
+def _digest(stream, size):
+    digest = hashlib.sha256()
+    remaining = size
+    while remaining:
+        block = stream.read(min(remaining, desktop.READ_CHUNK))
+        if not block:
+            raise Refusal('changed_during_check')
+        remaining -= len(block)
+        digest.update(block)
+    return digest.hexdigest()
 
 
 def _signed_fields(payload):
@@ -60,7 +98,7 @@ def _signed_fields(payload):
 
 def _verify_publisher(payload, publisher_key):
     # The trust anchor comes from the caller, never the download or its metadata.
-    if not publisher_key or not re.fullmatch('[a-fA-F0-9]{64}', publisher_key):
+    if not isinstance(publisher_key, str) or not re.fullmatch('[a-fA-F0-9]{64}', publisher_key):
         raise Refusal('trusted_public_key_required')
     public = bytes.fromhex(publisher_key)
     if payload.get('key_id') != hashlib.sha256(public).hexdigest():
@@ -72,6 +110,8 @@ def _verify_publisher(payload, publisher_key):
         raise Refusal('signature_check_unavailable') from None
     try:
         signature = base64.b64decode(payload['signature'], validate=True)
+        if base64.b64encode(signature).decode('ascii') != payload['signature']:
+            raise Refusal('invalid_publisher_signature')
         Ed25519PublicKey.from_public_bytes(public).verify(signature, _signed_fields(payload))
     except (InvalidSignature, UnsupportedAlgorithm, ValueError, TypeError):
         raise Refusal('invalid_publisher_signature') from None
@@ -88,26 +128,38 @@ def _target(version):
     return f'proxy-workbench-{version}-{suffix}'
 
 
-def _container(path, size):
+def _artifact_digest(path, before, expected=None):
+    """Use one descriptor for both the digest and the container header."""
+    size = before[2]
+    with _checked_open(path, before) as stream:
+        actual = _digest(stream, size)
+        if expected is not None and actual != expected:
+            raise Refusal('artifact_mismatch')
+        if not _container(stream, path.suffix, size):
+            raise Refusal('unexpected_container')
+    return actual
+
+
+def _container(stream, suffix, size):
     """Reject obvious format swaps. Never mount, extract or load a candidate."""
-    with path.open('rb') as stream:
-        if path.suffix == '.dmg' and size > 512:
-            stream.seek(-512, 2)
-            header = stream.read(12)
-            return header[:4] == b'koly' and int.from_bytes(header[8:12], 'big') == 512
-        if path.suffix == '.exe':
-            header = stream.read(64)
-            if len(header) != 64 or header[:2] != b'MZ':
-                return False
-            offset = int.from_bytes(header[60:], 'little')
-            if not 64 <= offset <= size - 26:
-                return False
-            stream.seek(offset)
-            pe = stream.read(26)
-            # An Inno Setup bootstrap can be PE32 even for a 64-bit application.
-            return (pe[:4] == b'PE\0\0' and pe[4:6] in (b'\x4c\x01', b'\x64\x86')
-                    and int.from_bytes(pe[22:24], 'little') & 0x2002 == 2
-                    and pe[24:26] in (b'\x0b\x01', b'\x0b\x02'))
+    if suffix == '.dmg' and size > 512:
+        stream.seek(-512, 2)
+        header = stream.read(12)
+        return header[:4] == b'koly' and int.from_bytes(header[8:12], 'big') == 512
+    if suffix == '.exe':
+        stream.seek(0)
+        header = stream.read(64)
+        if len(header) != 64 or header[:2] != b'MZ':
+            return False
+        offset = int.from_bytes(header[60:], 'little')
+        if not 64 <= offset <= size - 26:
+            return False
+        stream.seek(offset)
+        pe = stream.read(26)
+        # An Inno Setup bootstrap can be PE32 even for a 64-bit application.
+        return (pe[:4] == b'PE\0\0'
+                and int.from_bytes(pe[22:24], 'little') & 0x2002 == 2
+                and (pe[4:6], pe[24:26]) in ((b'\x4c\x01', b'\x0b\x01'), (b'\x64\x86', b'\x0b\x02')))
     return False
 
 
@@ -145,7 +197,7 @@ def preview(manifest, artifact, data, *, publisher_key=None):
     try:
         manifest, artifact, data = map(Path, (manifest, artifact, data))
         pointer = _stamp(manifest)
-        with manifest.open('rb') as stream:
+        with _checked_open(manifest, pointer) as stream:
             raw = stream.read(MAX_MANIFEST + 1)
         if len(raw) > MAX_MANIFEST:
             raise Refusal('invalid_manifest')
@@ -159,7 +211,7 @@ def preview(manifest, artifact, data, *, publisher_key=None):
             raise Refusal('newer_stable_version_required')
         target = payload['target_data_schema']
         if (candidate.size is None or candidate.min_data_schema is None or candidate.max_data_schema is None
-                or type(target) is not int or not candidate.min_data_schema <= target <= candidate.max_data_schema):
+                or type(target) is not int or not 1 <= candidate.min_data_schema <= target <= candidate.max_data_schema):
             raise Refusal('invalid_schema_contract')
         _verify_publisher(payload, publisher_key)
         result.update(publisher_verified=True, version=candidate.version, target_data_schema=target)
@@ -167,13 +219,11 @@ def preview(manifest, artifact, data, *, publisher_key=None):
         if artifact.name != name or candidate.url != f'{PROJECT_URL}/releases/download/v{candidate.version}/{name}':
             raise Refusal('wrong_artifact_pointer')
         original = _stamp(artifact)
-        if original[2] != candidate.size or desktop.sha256_file(artifact) != candidate.sha256:
+        if original[2] != candidate.size:
             raise Refusal('artifact_mismatch')
-        if not _container(artifact, candidate.size):
-            raise Refusal('unexpected_container')
+        _artifact_digest(artifact, original, candidate.sha256)
         current = _database(data)
-        if _stamp(artifact) != original or _stamp(manifest) != pointer:
-            raise Refusal('changed_during_check')
+        _require_unchanged(artifact, original)
         result['package_verified'] = True
         result['data_schema'] = current
         if current is not None and not candidate.min_data_schema <= current <= candidate.max_data_schema:
@@ -189,6 +239,11 @@ def preview(manifest, artifact, data, *, publisher_key=None):
         result['code'] = 'database_not_verified'
     except OSError:
         result['code'] = 'file_unavailable'
+    if result['publisher_verified']:
+        try:
+            _require_unchanged(manifest, pointer)
+        except Refusal:
+            result.update(ok=False, publisher_verified=False, package_verified=False, code='changed_during_check')
     return result
 
 

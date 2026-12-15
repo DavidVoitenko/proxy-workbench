@@ -209,8 +209,8 @@ def field_error(name, detail, *, code='E_VALIDATION_FIELD', action=None):
 
 
 #: A domain refusal the service layer already decided on, by the domain of its code.
-#: The catalogue has no entry for a code it does not know, so the exception's own
-#: message is used; the code itself stays the one the layer produced.
+#: An upstream exception can include a URL, a local path or credentials.
+#: Only a structured code and a fixed message may cross this boundary.
 DOMAIN_STATUS = (
     ('E_AUTH_', 403), ('E_VALIDATION_', 400), ('E_CONFLICT_', 409),
     ('E_SECRET_', 409), ('E_LIMIT_', 429), ('E_TIME_', 409),
@@ -228,14 +228,14 @@ def _domain_refusal(exc):
     F24: a defect must not be reported as a missing function).
     """
     code = getattr(exc, 'code', None)
-    if not isinstance(code, str) or not code.startswith('E_'):
+    if not isinstance(code, str) or not re.fullmatch(r'E_[A-Z0-9_]{1,78}', code):
         return None
     status = next((value for prefix, value in DOMAIN_STATUS if code.startswith(prefix)), 409)
-    message = getattr(exc, 'message', None) or str(exc)
     if code in MESSAGES:
         return ApiError(code, status=status)
-    return ApiError(code, status=status, message=tr(message, message),
-                    details={'reason': type(exc).__name__})
+    return ApiError(code, status=status,
+                    message=tr('Операция отклонена. Проверьте код ошибки.',
+                               'Operation refused. Check the error code.'))
 
 
 # --------------------------------------------------------------------------
@@ -256,6 +256,7 @@ class Field:
     max_items: int = 512
     min_items: int = 0
     shape: tuple = ()              # nested fields of an object
+    allow_bool_strings: bool = True  # query parameters and legacy request bodies
 
     def spec(self):
         json_type = {'string': 'string', 'int': 'integer', 'float': 'number',
@@ -320,7 +321,7 @@ def _validate_scalar(field, value):
             raise field_error(field.name, f'<= {field.maximum:g}')
         return value
     if field.kind == 'bool':
-        if isinstance(value, str):
+        if field.allow_bool_strings and isinstance(value, str):
             if value.lower() in TRUE_VALUES:
                 return True
             if value.lower() in FALSE_VALUES:
@@ -1234,6 +1235,7 @@ CHECK_SEARCH_BODY = CHECK_BODY + CHECK_LIMITS + (
 )
 CHECK_REUSE_BODY = CHECK_SEARCH_BODY + (Field('reuse_fresh', 'bool'),)
 RUN_BODY = CHECK_REUSE_BODY + (
+    Field('check_as_collected', 'bool', allow_bool_strings=False),
     Field('prioritize_sources', 'bool'),
     Field('collect_budget', 'object', shape=(Field('max_requests', 'int', minimum=1),
                                             Field('max_bytes', 'int', minimum=1),
@@ -1491,7 +1493,7 @@ ROUTES = (
           'collect candidates as a job', mutating=True, async_job=True, body=CHECK_BODY,
           tags=('checks',)),
     Route('POST', '/v1/checks/run', 'checks.run', 'jobs.submit',
-          'collect configured sources then check the selected collection', mutating=True, async_job=True,
+          'collect configured lists and check members during or after collection', mutating=True, async_job=True,
           body=RUN_BODY, tags=('checks',)),
     Route('POST', '/v1/checks/check', 'checks.check', 'jobs.submit', 'check endpoints as a job',
           mutating=True, async_job=True, body=CHECK_REUSE_BODY, tags=('checks',)),

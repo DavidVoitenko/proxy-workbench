@@ -5,10 +5,30 @@ Run the command from the environment where Proxy Workbench is installed. Put `do
 ```sh
 proxy-workbench doctor
 proxy-workbench doctor --json
+proxy-workbench doctor --port-details --json
 python -m proxy_workbench doctor --data ./data
 ```
 
 The Windows console build accepts `proxy-workbench-cli.exe doctor`. The command does not start the desktop app. It reports each problem with a short action. Exit code 0 means all local checks passed, 1 means at least one check failed, and 2 means invalid command syntax.
+
+## Look up an error code
+
+Pass one code from a job, the API, a startup message or a previous installation check. Put `doctor` first. The lookup works offline even if application dependencies are missing. It skips installation checks, reads no data folder or logs, and opens no network sockets. It never resumes or changes a job.
+
+```sh
+python -m proxy_workbench doctor --explain E_DATA_WRITE
+proxy-workbench doctor --explain E_STATE_JOB_INTERRUPTED --json
+proxy-workbench doctor --explain STARTUP_ADDRESS_IN_USE
+proxy-workbench doctor --explain HTTP_429
+```
+
+For `E_DATA_WRITE`, check free space and write permissions before retrying. For a [CLI run](resume-collection.md), repeat the original command with the same options and data folder. For an [API job](api-checkpoints.md), inspect the original job ID and resume only a paused job. Issuing another run can duplicate work.
+
+Set `PROXY_WORKBENCH_LANG=ru` or `PROXY_WORKBENCH_LANG=en` to override the terminal language. Codes stay the same in either language. With `--json`, standard output contains one object with `ok`, `code`, `title`, `action` and `internet_checked` (always false). Exit status 0 means the code was recognized. Unknown or malformed codes return status 2 and `UNKNOWN_CODE`, with a fixed message on standard error in text mode.
+
+Pass only the code. Command arguments can appear in shell history. Keep credentials, URLs and logs out of the command.
+
+With [port details](port-diagnostics.md), matching saved assignments and requested ports appear in the report. Conflicting assignments produce exit code 1. The check does not identify other processes.
 
 ## What the checks cover
 

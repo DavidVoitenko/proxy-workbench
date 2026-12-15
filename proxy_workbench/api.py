@@ -1804,6 +1804,8 @@ class WorkbenchService(apiv1.Service):
                 saved = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
                 answer['phase'] = 'check' if saved.get('queue_ready') else 'collect'
                 answer['collect'] = jobrunner.collection_summary(saved)
+                if job.scope.filters.get('check_as_collected'):
+                    answer['check_as_collected'] = True
             tracked = check or collecting
             target = job.scope.filters.get('want') if tracked else None
             searching = type(target) is int and target > 0
@@ -2483,8 +2485,10 @@ class WorkbenchService(apiv1.Service):
             filters = {'protocol': protocol, 'want': int(body.get('want') or 0)}
             if kind == 'run':
                 filters['collect_budget'] = dict(body.get('collect_budget') or {})
-                if body.get('prioritize_sources'):
-                    filters['prioritize_sources'] = True
+                # An omitted or false opt-in must keep the original run digest.
+                for name in ('prioritize_sources', 'check_as_collected'):
+                    if body.get(name):
+                        filters[name] = True
             for name in ('max_per_host', 'min_host_interval_s', 'count_what', 'cancel_on_goal', 'reuse_fresh'):
                 if name in body:
                     filters[name] = body[name]
@@ -2510,6 +2514,7 @@ class WorkbenchService(apiv1.Service):
             return {'job_id': job.id, 'kind': job.kind, 'state': job.state,
                     'collection_id': collection, 'items': len(items),
                     **({'collect_budget': filters['collect_budget']} if kind == 'run' else {}),
+                    **({'check_as_collected': True} if filters.get('check_as_collected') else {}),
                     'budget': budgets}
         return self._with_workbench(action)
 

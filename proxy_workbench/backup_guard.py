@@ -10,72 +10,140 @@ import json
 import re
 from urllib.parse import unquote
 
+from .probes import SAFE_HEADERS
+
 
 # Match values, not field names in schema documentation, access references,
 # verifier hashes, labels, or the public prefix of an issued workbench key.
 _CREDENTIAL = re.compile(
-    r'(?:^pass|password|passwd|pwd|token|secret|apikey|providerkey|authorization|cookie|signature)$')
+    r'(?:^pass|password|passwd|pwd|token|secret|apikey|providerkey|websharekey|proxycheapkey|'
+    r'authorization|cookie|signature|^auth|^credential[s]?)$')
+_PROVIDERS = {'webshare', 'proxycheap'}
 _REFERENCE = re.compile(r'(?:sec_[0-9a-f]{32}|(?:ref|href|url|auth)-[0-9a-f]{16})\Z')
 _IN_TEXT = re.compile(
     r'://[^/@\s"<>]+@'
+    r'|(?:^|[\s/=])[^\s:/@=]+:[^\s/@]+@'
+    r'|(?:^|[\s/=])[^\s:/@=]+@(?:\[[\da-f:.]+\]|[\w.-]+):\d{1,5}\b'
+    r'|(?:^|[\s/=])(?:\[[\da-f:.]+\]|[\w-]+(?:\.[\w-]+)+):\d{1,5}:[^:@\s]+:\S'
     r'|\bpwk_[A-Za-z0-9_-]{12}_[A-Za-z0-9_-]+'
     r'|\bBearer[ \t]+[A-Za-z0-9_+./=-]+'
     r'|\bBasic[ \t]+[A-Za-z0-9+/]{12,}={0,2}'
+    r'|^[ \t]*Token[ \t]+\S'
     r'|https?://(?:hooks\.[^/\s"]+/|[^/\s"]+/(?:[^/\s"]+/)*(?:web)?hooks?/)[^\s"<>]+',
-    re.IGNORECASE)
-_QUERY = re.compile(r'[?&;]([^?&;=\s]+)=([^&;#\s"<>]+)')
-_HINT = re.compile(r'pass|pwd|token|secret|key|auth|cookie|signature|hook|pwk_|basic\s|bearer\s|@|\\',
-                   re.IGNORECASE)
+    re.IGNORECASE | re.MULTILINE)
+_ASSIGNMENT = re.compile(
+    r'\b(?:(?:webshare|proxy[-_]?cheap|provider)[-_ ]?key|api[-_ ]?(?:key|secret)|'
+    r'authorization|password|passwd|token|secret|cookie)\s*[:=]\s*(\S+)', re.IGNORECASE)
+# A nested URL can introduce another query without an intervening ampersand.
+_QUERY = re.compile(r'[?&;#]([^?&;#=\s]+)=([^?&;#\s"<>]+|(?=\?))')
+_HINT = re.compile(r'pass|pwd|token|secret|key|auth|cookie|signature|hook|pwk_|basic\s|bearer\s|'
+                   r'@|[?&#;%]|:\d{1,5}:', re.IGNORECASE)
 
 
 def _key(name):
-    return name.lower().replace('_', '').replace('-', '')
+    return re.sub(r'[\s_.-]', '', name.lower())
 
 
 def _plaintext(value):
     return (value.strip().lower() not in ('', '<redacted>', '[redacted]', '…', '...')
             and bool(value.strip('*'))
-            and not value.startswith(('vault://', 'keyring://'))
+            and not re.fullmatch(r'(?:vault|keyring)://[^\s?#@]+', value)
             and not _REFERENCE.fullmatch(value))
 
 
-def contains_credential(value, *, field='', webhook=False):
-    """Check values recursively, including old JSON profiles and notification targets."""
+def _layers(value):
+    # Bound work for repeatedly wrapped redirect parameters. Refuse an
+    # ambiguous value instead of trusting a partially decoded string.
+    for _ in range(5):
+        yield value
+        if '%' not in value:
+            return
+        decoded = unquote(value)
+        if decoded == value:
+            return
+        value = decoded
+    yield None
+
+
+def unique_members(pairs):
+    # A SQLite copy preserves duplicate members even if the last one is safe.
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError
+    return result
+
+
+def contains_credential(value, *, field='', webhook=False, extra_check=None):
+    """Inspect stored values and nested exports. Transfer adds stricter text checks."""
     webhook = webhook or 'webhook' in field
+    headers = field.endswith(('headers', 'headersjson', 'headerrefs', 'headerrefsjson'))
     if isinstance(value, dict):
+        # Webshare is the default for a provider preview without a source.
+        provider = (field in _PROVIDERS or field == 'provider'
+                    or value.get('storage') in ('session', 'system', 'file')
+                    or any(isinstance(value.get(key), str) and _key(value[key]) in _PROVIDERS
+                           for key in ('source', 'provider')))
         for key, item in value.items():
+            # URLs can be dictionary keys as well as values.
+            if extra_check or key.lower().startswith('pwk_') or not key.isidentifier():
+                if contains_credential(key, extra_check=extra_check):
+                    return True
             name = _key(key)
-            if field == 'provider' and name == 'key':
+            if '%' in key:
+                for decoded in _layers(key):
+                    if decoded is None:
+                        return True
+                    name = _key(decoded)
+            if (provider and name == 'key') or (field in ('auth', 'credentials') and name in ('key', 'value')):
                 name = 'providerkey'
-            if contains_credential(item, field=name, webhook=webhook):
+            if headers:
+                # The source desk stores references, even for public headers.
+                public = key.lower() in SAFE_HEADERS and 'headerrefs' not in field
+                if (not isinstance(item, str) or '\r' in item or '\n' in item
+                        or (not public and _plaintext(item))):
+                    return True
+            if contains_credential(item, field=name, webhook=webhook, extra_check=extra_check):
                 return True
         return False
     if isinstance(value, list):
-        return any(contains_credential(item, field=field, webhook=webhook) for item in value)
+        return any(contains_credential(item, field=field, webhook=webhook, extra_check=extra_check)
+                   for item in value)
     if isinstance(value, bytes):
-        value = value.decode('utf-8', 'replace')
-    if not isinstance(value, str) or not value:
-        return False
-    if _CREDENTIAL.search(field) and _plaintext(value):
-        return True
-    if webhook and '://' in value and _plaintext(value):
-        return True
-    if '@' not in value and '?' not in value and not _HINT.search(value):
-        return False
-    if value.lstrip().startswith(('{', '[')):
-        try:
-            parsed = json.loads(value)
-        except ValueError:
-            pass
-        else:
-            return contains_credential(parsed, webhook=webhook)
-    if _IN_TEXT.search(value):
-        return True
-    for match in _QUERY.finditer(value):
-        name, item = match.groups()
-        name = _key(unquote(name))
-        if (name in ('key', 'auth', 'sig') or _CREDENTIAL.search(name)) and _plaintext(unquote(item)):
+        value = value.decode('utf-8-sig', 'replace')
+    if not isinstance(value, str):
+        return type(value) in (int, float) and bool(_CREDENTIAL.search(field))
+    for text in _layers(value):
+        if text is None or (extra_check and extra_check(text)):
             return True
+        if (_CREDENTIAL.search(field) or (webhook and '://' in text)) and _plaintext(text):
+            return True
+        if text.lstrip().startswith(('{', '[', '"')):
+            try:
+                parsed = json.loads(text, object_pairs_hook=unique_members)
+            except json.JSONDecodeError:
+                pass  # A free-text field may start with a bracket or quote.
+            except ValueError:
+                return True
+            else:
+                return contains_credential(parsed, field=field, webhook=webhook, extra_check=extra_check)
+        if headers and _plaintext(text):
+            return True
+        if not _HINT.search(text):
+            continue
+        if _IN_TEXT.search(text) or any(_plaintext(m[1]) for m in _ASSIGNMENT.finditer(text)):
+            return True
+        for match in _QUERY.finditer(text):
+            name, item = match.groups()
+            name = _key(unquote(name))
+            if name in ('key', 'auth', 'sig', 'session') or _CREDENTIAL.search(name):
+                if not item or _plaintext(unquote(item)):
+                    return True
+            # A quoted JSON parameter must be parsed before another decode
+            # of the surrounding URL exposes delimiters inside the document.
+            if '%' in item:
+                nested = unquote(item).lstrip()
+                if nested.startswith(('{', '[', '"')) and contains_credential(nested, extra_check=extra_check):
+                    return True
     return False
 
 
@@ -86,6 +154,9 @@ def database_contains_credentials(conn):
         identifier = '"' + table.replace('"', '""') + '"'
         cursor = conn.execute(f'SELECT * FROM main.{identifier}')
         fields = [_key(column[0]) for column in cursor.description]
+        if _key(table) in _PROVIDERS | {'provider', 'provideraccount', 'providercleanup'}:
+            # Even a column named ref must actually hold a reference.
+            fields = ['providerkey' if field in ('key', 'ref') else field for field in fields]
         for row in cursor:
             for field, value in zip(fields, row):
                 if contains_credential(value, field=field):

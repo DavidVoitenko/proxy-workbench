@@ -247,6 +247,7 @@ class _LostCheckpoint(Exception):
         super().__init__('E_DATA_WRITE')
         self.name = name
         self.counters = counters
+        self.related = {}
 
 
 @contextlib.contextmanager
@@ -299,6 +300,18 @@ def _pause_lost_batch(conn, store, job, failure):
         if balance:
             saved['budget_remaining'] = balance
         store.save_checkpoint(job.id, failure.name, saved, emit=False)
+        # A combined run writes both phases through the same transaction.
+        # Retain transport already spent but never resurrect rolled-back
+        # memberships, cursor positions or verdicts from in-memory counters.
+        for name, usage in failure.related.items():
+            other = (store.checkpoint(job.id, name) or {}).get('state') or {}
+            for field in ('requests', 'bytes', 'seconds'):
+                other[field] = max(other.get(field, 0), usage.get(field, 0))
+            other['active_requests'] = 0
+            for field in ('requests', 'bytes', 'seconds'):
+                if field in usage.get('budget_remaining', {}):
+                    other.setdefault('budget_remaining', {})[field] = usage['budget_remaining'][field]
+            store.save_checkpoint(job.id, name, other, emit=False)
         current = store.job(job.id)
         if current.state == 'running':
             current = store.pause(job.id, reason_code='E_DATA_WRITE')
@@ -436,6 +449,11 @@ class JobRunner:
             control.close()
 
     def _collect_segment(self, workbench, job, store, state, limits, previous_cost, started, *, name, want):
+        return asyncio.run(self._collect_into(workbench, job, store, state, limits, previous_cost, started,
+                                              name=name, want=want))
+
+    async def _collect_into(self, workbench, job, store, state, limits, previous_cost, started, *, name, want,
+                            batches=None, save_batch=None):
         """Use the same collector and cumulative checkpoints for both job types."""
         from . import proxytool
         completed_feeds = set()
@@ -488,6 +506,8 @@ class JobRunner:
             if self.collect is None:
                 kwargs['on_checkpoint'] = save_cost
                 kwargs['_completed_feeds'] = completed_feeds
+                if batches is not None:
+                    kwargs['_batches'] = batches
             for key in ('max_requests', 'max_bytes', 'max_items'):
                 if limits.get(key) is not None:
                     kwargs[key] = int(limits[key])
@@ -504,8 +524,14 @@ class JobRunner:
                         raise
                     state.update(state='partial', stop_reason='DEADLINE_EXCEEDED')
                     return None
-            with _batch_checkpoints(workbench.conn, store, job.id, name) as save_batch:
-                result = asyncio.run(self._controlled(workbench, job, collect_once()))
+            if batches is None:
+                with _batch_checkpoints(workbench.conn, store, job.id, name) as save_batch:
+                    result = await self._controlled(workbench, job, collect_once())
+            else:
+                try:
+                    result = await collect_once()
+                finally:
+                    batches.collect_cost = None
             if result is not None:
                 state.update({key: result[key] for key in ('raw_rows', 'blocked', 'sources_total',
                               'collection_before', 'collection_size', 'added', 'requested', 'goal_met')
@@ -593,6 +619,12 @@ class JobRunner:
             stopped = store.cancel(job.id, reason_code='E_CONFLICT_REVISION')
             return {'job_id': job.id, 'state': stopped.state}
         previous_cost = (store.checkpoint(job.id, 'execution') or {}).get('state') or {}
+        interleaved = job.kind == 'run' and filters.get('check_as_collected') is True
+        if interleaved:
+            # Both clocks start together. The producer may have saved a
+            # newer timestamp while the checker was waiting for candidates.
+            source_cost = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
+            previous_cost['seconds'] = max(previous_cost.get('seconds', 0), source_cost.get('seconds', 0))
         checking = job.kind in _CHECK_KINDS
         collecting = job.kind in ('collect', 'source')
         if collecting and limits.get('max_items') is not None:
@@ -652,7 +684,7 @@ class JobRunner:
                 profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
                                                          job.scope.profile_revision, active=job.kind == 'run')
                 config, named, groups = _scan_config(workbench, raw)
-                if job.kind == 'run':
+                if job.kind == 'run' and not interleaved:
                     collected = self._prepare_run(workbench, job, store, limits, started)
                     current = store.job(job.id)
                     if current.state != 'running':
@@ -764,8 +796,16 @@ class JobRunner:
                 if self.scan is None:
                     kwargs['on_checkpoint'] = save_cost
                     kwargs['provider_of'] = proxytool.local_provider_resolver(self.data)
-                with _batch_checkpoints(workbench.conn, store, job.id, 'execution') as save_batch:
-                    asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))
+                if interleaved:
+                    from .run_stream import RunStream
+                    stream = RunStream(self, workbench, job, store, limits, started, scanner, config, kwargs)
+                    save_batch = stream.save_check
+                    collected = stream.execute()
+                    if store.job(job.id).state != 'running':
+                        return dict(job_id=job.id, state=store.job(job.id).state, result={'collect': collected})
+                else:
+                    with _batch_checkpoints(workbench.conn, store, job.id, 'execution') as save_batch:
+                        asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))
                 if named is None:
                     state['min_success'] = minimum
                 if (collected and collected.get('state') == 'partial'

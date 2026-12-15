@@ -24,6 +24,7 @@ from pathlib import Path
 import re
 import sys
 import tempfile
+import warnings
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -60,13 +61,10 @@ def describe(artifact, *, min_data_schema, max_data_schema, target_data_schema, 
         raise Refusal('trusted_public_key_required')
     try:
         before = preflight._stamp(artifact)
+        digest = preflight._artifact_digest(artifact, before)
     except preflight.Refusal as exc:
         raise Refusal(str(exc)) from None
-    size, digest = before[2], desktop.sha256_file(artifact)
-    if not preflight._container(artifact, size):
-        raise Refusal('unexpected_container')
-    if preflight._stamp(artifact) != before:
-        raise Refusal('changed_during_check')
+    size = before[2]
     version = match['version']
     fields = dict(product='proxy-workbench', channel='stable', version=version,
                   url=f'{PROJECT_URL}/releases/download/v{version}/{artifact.name}',
@@ -112,26 +110,40 @@ def encode(payload, public_key):
     return raw
 
 
+def _check_destination(output):
+    if str(output).startswith(('//', '\\\\')):
+        raise Refusal('local_file_required')
+    if output.is_symlink() or output.exists():
+        raise Refusal('output_exists')
+
+
 def write_new(output, raw):
     """Create ``output`` atomically. Never overwrite and never leave a partial file."""
     output = Path(output)
-    if output.exists() or output.is_symlink():
-        raise Refusal('output_exists')
+    _check_destination(output)
     handle, temporary = tempfile.mkstemp(prefix='.update-', suffix='.tmp', dir=output.parent)
     try:
-        with os.fdopen(handle, 'wb') as stream:
+        with os.fdopen(handle, 'w+b') as stream:
             stream.write(raw)
             stream.flush()
             os.fsync(stream.fileno())
+            stream.seek(0)
+            if stream.read(len(raw) + 1) != raw:
+                raise Refusal('output_write_failed')
+            written = os.fstat(stream.fileno())
         try:
             os.link(temporary, output)  # fails instead of replacing a file created meanwhile
         except FileExistsError:
             raise Refusal('output_exists') from None
     finally:
         os.unlink(temporary)
-    if output.read_bytes() != raw:
-        output.unlink()
+    # A different writer may already own the destination. Never remove it.
+    current = output.lstat()
+    if not os.path.samestat(written, current):
         raise Refusal('output_write_failed')
+    with preflight._checked_open(output, preflight._file_stamp(current)) as stream:
+        if stream.read(len(raw) + 1) != raw:
+            raise Refusal('output_write_failed')
 
 
 def read_private_key(from_stdin):
@@ -141,8 +153,10 @@ def read_private_key(from_stdin):
             raise Refusal('private_key_required')
         return line.strip()
     try:
-        return getpass.getpass(PROMPT, stream=sys.stderr).strip()
-    except (EOFError, KeyboardInterrupt):
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', getpass.GetPassWarning)
+            return getpass.getpass(PROMPT, stream=sys.stderr).strip()
+    except (EOFError, KeyboardInterrupt, getpass.GetPassWarning):
         raise Refusal('private_key_required') from None
 
 
@@ -154,19 +168,17 @@ def run(args):
                                  target_data_schema=args.target_data_schema, public_key=args.public_key)
         result['fields'] = fields
         if args.sign:
-            output = args.output.absolute()
-            if output == args.artifact.absolute():
+            output = args.output
+            _check_destination(output)  # before asking for a secret
+            if output.absolute() == args.artifact.absolute():
                 raise Refusal('output_exists')
-            if output.exists() or output.is_symlink():
-                raise Refusal('output_exists')  # before asking for a secret
             payload = sign(fields, read_private_key(args.key_stdin), args.public_key)
             raw = encode(payload, args.public_key)
-            if preflight._stamp(args.artifact) != stamp:
-                raise Refusal('changed_during_check')
+            preflight._require_unchanged(args.artifact, stamp)
             write_new(output, raw)
             result.update(signed=True, written=True, fields=payload)
         result.update(ok=True, code='signed' if args.sign else 'dry_run')
-    except Refusal as exc:
+    except (Refusal, preflight.Refusal) as exc:
         result['code'] = str(exc)
     except desktop.UpdateError:
         result['code'] = 'invalid_manifest'
