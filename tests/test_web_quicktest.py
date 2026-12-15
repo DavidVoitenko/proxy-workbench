@@ -105,6 +105,13 @@ class QuickTestTests(unittest.TestCase):
         self.assertFalse(answer['ok'])
         self.assertEqual(answer['admission'], 'E_SCOPE_DENYLIST')
 
+    def test_unreadable_denylist_stops_a_quick_test_before_dialling(self):
+        (self.home / 'denylist.txt').write_bytes(b'\xff')
+        with mock.patch.object(core, 'check_proxy', new=mock.AsyncMock()) as checker:
+            with self.assertRaisesRegex(ValueError, 'denylist'):
+                self.app.test_proxy({'proxy': self.proxy})
+        checker.assert_not_called()
+
     def test_the_whole_call_has_a_deadline(self):
         async def slow(proxy, config, rate):
             await asyncio.sleep(30)

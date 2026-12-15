@@ -32,7 +32,7 @@ from urllib.parse import urlsplit, urlunsplit, urljoin, parse_qsl, urlencode
 import httpx
 
 from .branding import DEFAULT_REQUEST_PROFILE, PRODUCT_NAME, PRODUCT_VERSION, REQUEST_PROFILES, merge_headers, profile_digest, validate_profile
-from .reputation import Denylist, make_policy, result_allowed, screen_proxy, verdict_blocks
+from .reputation import Denylist, local_denial, make_policy, result_allowed, screen_proxy, verdict_blocks
 from .maintenance import clear_runtime, exclusive_lock
 from . import anonymity
 from . import core
@@ -532,6 +532,17 @@ def normalize_custom(value):
     same syntax and credential checks.
     """
     return _normalize_proxy(value, public_only=False)
+
+
+def load_local_denylist(data, path=None):
+    """Local rules can name private or custom endpoints without admitting them."""
+    return Denylist.from_file(path or Path(data) / 'denylist.txt', normalizer=normalize_custom)
+
+
+def _require_readable_denylist(denylist):
+    if denylist is not None and denylist.error:
+        raise WorkbenchError(tr('Не удалось прочитать локальный список запретов.',
+                                'Could not read the local denylist.'), 'E_VALIDATION_FIELD')
 
 
 def _local_normalizer(allow_private):
@@ -1930,6 +1941,7 @@ async def collect_to_size(db, collection_id, sources, inputs, *, want=0, max_ite
                       unique=db.execute('SELECT COUNT(*) FROM candidates').fetchone()[0],
                       denylist_error=getattr(options.get('denylist'), 'error', None), budget_exhausted=False)
     else:
+        _require_readable_denylist(options.get('denylist'))
         if max_items is not None:
             options['max_items'] = max_items
         if inputs and want and max_items == missing and (collector is None or collector is collect):
@@ -4907,6 +4919,11 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     policy = config.get('reputation', {})
     strict = bool(policy.get('strict', False))
     active_denylist = denylist if policy.get('local_enabled', True) else None
+    _require_readable_denylist(active_denylist)
+    if active_denylist and active_denylist.rules and policy.get('denylist_digest') != active_denylist.digest:
+        # A queued profile can predate an edit to the rule file. Attribute
+        # the rejection to the actual rules without changing profile identity.
+        policy = make_policy(policy, active_denylist)
     if not config.get('anonymity'):
         min_anonymity = 'any'
     encoded = json.dumps(config, sort_keys=True)
@@ -5163,7 +5180,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             '--count-what ip.')
         if progress:
             print(message, file=sys.stderr, flush=True)
-        counts = {'endpoints': passed, 'unique_ips': len(unique_ips), 'exit_ips': len(unique_exits)}
+        counts = {'endpoints': passed, 'unique_ips': len(unique_ips), 'exit_ips': len(unique_exits),
+                  'local_denied': status_counts['local_denied']}
         if run_state is not None:
             run_state.update(profile=profile, state='partial', stop_reason='want_unreachable_exit',
                              scope_candidates=total, checked=initial, pending=max(0, total - initial),
@@ -5378,6 +5396,14 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         except Exception as exc:  # noqa: BLE001 - one row must not end the run
             store_failures.append(type(exc).__name__)
 
+    def reject_local(proxy, stage):
+        verdict = local_denial(proxy, policy, active_denylist)
+        if not verdict:
+            return None
+        rows[proxy] = blocked_result(proxy, verdict)
+        finish(proxy, False)
+        return chain.StageOutcome(stage, False, code='LOCAL_DENIED', failed_stage='reputation')
+
     async def cheap_stage(item, *, stage, limit):
         """The cheap stage: does anything accept a connection at this address?
 
@@ -5389,6 +5415,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         nonlocal unreachable
         proxy = item.endpoint
         limiter.check()
+        denied = reject_local(proxy, stage)
+        if denied is not None:
+            return denied
         with limit.budget:
             if await reachable(proxy, prefilter_timeout):
                 return chain.StageOutcome(stage, True)
@@ -5429,6 +5458,10 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         """
         proxy = item.endpoint
         limiter.check()
+        if not prefilter:
+            denied = reject_local(proxy, stage)
+            if denied is not None:
+                return denied
         limit.budget.before_request = limiter.check
         verdict = None
         if screen is not None:
@@ -5605,7 +5638,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         if journal_failures or store_failures:
             snapshot_state, stop_reason = 'partial', 'E_DATA_WRITE'
         counts = {'endpoints': passed, 'unique_ips': len(unique_ips),
-                  'exit_ips': len(unique_exits)}
+                  'exit_ips': len(unique_exits), 'local_denied': status_counts['local_denied']}
         metrics = engine.live_metrics()
         spent = engine.resources()
         target_info = {k: v for k, v in limiter.backoff.items() if k != 'stop_reason'}
@@ -7855,11 +7888,14 @@ def _direct_result(proxy, row, args):
                 errors=sorted(errors), targets=targets)
 
 
-async def _direct_checks(proxies, config, args):
+async def _direct_checks(proxies, config, args, *, denylist=None):
     """Use the scan pipeline without opening a database or creating jobs."""
     from . import pipeline as chain
     workers = fit_workers(min(args.workers, len(proxies) * min(args.max_per_host, len(config['targets']))))
     rate = _CheckRun(args.rate, config)
+    policy = config.get('reputation') or {}
+    if policy.get('local_enabled', True):
+        _require_readable_denylist(denylist)
     results = {}
     interrupted = {}
 
@@ -7868,6 +7904,12 @@ async def _direct_checks(proxies, config, args):
             yield ('\n'.join(proxies[start:start + CANDIDATE_PAGE]) + '\n').encode('utf-8')
 
     async def measure(item, *, stage, limit):
+        denied = local_denial(item.endpoint, policy, denylist)
+        if denied:
+            report = _direct_result(item.endpoint, blocked_result(item.endpoint, denied), args)
+            report.update(errors=['E_SCOPE_DENYLIST'], local_rule=denied['local_rule'])
+            results[item.endpoint] = report
+            return chain.StageOutcome(stage, False, code='LOCAL_DENIED', failed_stage='reputation')
         limit.budget.before_request = rate.check
         with limit.budget:
             row = await check_proxy(item.endpoint, config, rate)
@@ -7909,6 +7951,7 @@ async def _direct_checks(proxies, config, args):
         reason = 'want_short_' + args.count_what
     report = dict(state=run.state, stop_reason=reason, unique=len(proxies), checked=checked,
                 passed=passed, failed=checked - passed, pending=len(proxies) - checked,
+                blocked=sum('local_rule' in row for row in results.values()),
                 requests=run.counters.requests, bytes=run.counters.bytes,
                 peak_inflight=run.metrics.peak_inflight, found=run.find.met if args.want else passed,
                 requested=args.want, goal_met=run.find.satisfied if args.want else None,
@@ -7953,8 +7996,12 @@ def test_proxies(args):
         return invalid('JUDGE_REQUIRED', 'Для подтверждения выходных IP используйте scan с --judge-url.',
                        'Use scan with --judge-url to confirm exit IPs.')
     try:
-        config = target_config(args)
-        result = asyncio.run(_direct_checks(list(addresses), config, args))
+        denylist = load_local_denylist(args.data, args.denylist_file)
+        config = target_config(args, denylist=denylist)
+        if denylist.error and config['reputation'].get('local_enabled', True):
+            return invalid('DENYLIST_UNAVAILABLE', 'Не удалось прочитать локальный список запретов.',
+                           'Could not read the local denylist.')
+        result = asyncio.run(_direct_checks(list(addresses), config, args, denylist=denylist))
     except (ValueError, OSError, chain.ValidationError, WorkbenchError):
         return invalid('INVALID_CHECK', 'Проверьте конфигурацию и параметры проверки.',
                        'Check the target configuration and measurement options.')
@@ -7967,6 +8014,9 @@ def test_proxies(args):
         for row in result['items']:
             if row['state'] == 'pending':
                 print(f"PENDING {row['proxy']}  {row['errors'][0]}")
+                continue
+            if row.get('local_rule'):
+                print(f"BLOCKED {row['proxy']}  E_SCOPE_DENYLIST ({row['local_rule']})")
                 continue
             latency = f"{row['latency_ms']:.0f} ms" if row['latency_ms'] is not None else '—'
             speed = f"; {row['mbps']} Mbit/s" if row['mbps'] else ''
@@ -9597,8 +9647,7 @@ def main(argv=None):
         return print_proxies(args, countries)
     if args.command == 'bench':
         return bench_chain(args)
-    denylist_path = args.denylist_file or args.data / 'denylist.txt'
-    denylist = Denylist.from_file(denylist_path, normalizer=normalize)
+    denylist = load_local_denylist(args.data, args.denylist_file)
     collect_denylist = Denylist.empty() if args.local_denylist is False else denylist
     # Exclusive OS lock is released even after a crash; read-only exports also lock.
     # The desktop app's job runner and scheduler hold it for a moment every
@@ -9743,6 +9792,8 @@ def main(argv=None):
             if not config['reputation'].get('local_enabled', True):
                 collect_denylist = Denylist.empty()
             profile = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()[:20]
+        if args.command in ('run', 'scan'):
+            _require_readable_denylist(collect_denylist)
         if args.command in ('collect', 'run'):
             # F13: without an explicit `--sources` the collection follows the
             # user's *selection* in the source catalog, not the bundled flat

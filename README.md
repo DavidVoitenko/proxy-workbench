@@ -209,6 +209,8 @@ You can combine addresses and multiple `--input` files. The checker measures eac
 
 `test`, `collect` and `run` accept UTF-8 input files with or without a BOM. Put one address on each line. Leave a space or tab before a trailing `# comment`. The line limit counts the full line in bytes, including comments and line endings. A BOM counts towards the first line of each file.
 
+The checker applies `data/denylist.txt` before TCP or HTTP work. Use one IP, IPv4/IPv6 CIDR or exact proxy address per line. An exact address includes the scheme and port. The CLI accepts another file through `--denylist-file`. In `test --json`, `blocked` counts local policy rejections among failed items. They carry `E_SCOPE_DENYLIST`, `local_rule` and zero requests. Background jobs read the current file when they start. A missing default file means no local rules. An unreadable enabled file stops checks before connecting.
+
 JSON marks each item as `passed`, `failed` or `pending` and includes per-service outcomes under `items[].targets` in configuration order. Exit code 0 means every valid address passed or the requested goal was met. Exit code 1 means a failed or incomplete check, and 2 means invalid input.
 
 **Refill an existing collection.** `collect --collection "Work" --want 20 --no-sources --input my-list.txt --json` fills Work to 20 members. If it already has 20, no file or feed is opened. Use a collection ID or a unique active name. Without `--collection` the destination is the public base. The JSON summary includes `collection_before`, `collection_size`, `added` and, for a requested size, `goal_met`.

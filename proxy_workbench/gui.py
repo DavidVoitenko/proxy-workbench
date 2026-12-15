@@ -33,7 +33,7 @@ from .branding import (PRODUCT_ID, PRODUCT_NAME, PRODUCT_VERSION, REQUEST_PROFIL
                         SOURCE_CATALOG_URL, SOURCES_URL)
 from . import proxytool as core
 from .maintenance import clear_runtime, exclusive_lock
-from .reputation import Denylist, normalize_zones
+from .reputation import normalize_zones
 from . import anonymity
 from . import annotation_transfer
 from . import bulk_marks
@@ -3414,7 +3414,7 @@ class App:
             return [], 0, 0, {}
         try:
             cfg = self.profile_config(conn, plan['profile'])
-            denylist = Denylist.from_file(self.data/'denylist.txt', normalizer=core.normalize)
+            denylist = core.load_local_denylist(self.data)
             if denylist.error:
                 raise ValueError('Не удалось прочитать локальный denylist; обновите список.')
             policy = self.result_policy(plan, cfg, denylist=denylist if denylist.rules else None)
@@ -4108,7 +4108,7 @@ class App:
             raise ValueError('Не удалось прочитать результаты.') from None
         finally:
             conn.close()
-        denylist = Denylist.from_file(self.data/'denylist.txt', normalizer=core.normalize)
+        denylist = core.load_local_denylist(self.data)
         policy = self.result_policy(plan, cfg, denylist=denylist)
         verdict = admission.admit(row, self.snapshot_scope(plan.get('status') or {}),
                                   self.snapshot_access(), policy, time.time(),
@@ -4176,11 +4176,13 @@ class App:
         attempts = max(1, int(config.get('attempts', 1) or 1))
         target_names = [str(item.get('name') or core.public_url(item.get('url', ''))) for item in targets
                         if isinstance(item, dict)]
-        denylist = Denylist.from_file(self.data/'denylist.txt', normalizer=core.normalize)
+        denylist = core.load_local_denylist(self.data)
+        if denylist.error:
+            raise ValueError('Не удалось прочитать локальный denylist.')
         required_anonymity = str(profile_config.get('min_anonymity') or 'any')
         reputation = profile_config.get('reputation') or {}
         strict = bool(reputation.get('strict', False))
-        denied_by = denylist.match(proxy) if not denylist.error else None
+        denied_by = denylist.match(proxy)
         # The volume this click can cost, stated before it is spent.
         planned_requests = attempts * max(1, len(target_names))
         deadline_s = QUICK_TEST_DEADLINE_S
@@ -5093,7 +5095,7 @@ class App:
         """Pin the table's local inputs. Only a page needs the table's sort order."""
         cfg = self.profile_config(conn, profile, required=True)
         excluded = self._comparison_exclusions(conn)
-        denylist = Denylist.from_file(self.data/'denylist.txt', normalizer=core.normalize)
+        denylist = core.load_local_denylist(self.data)
         if denylist.error:
             raise ViewManagementError('snapshot_unavailable')
         country_of = self._result_country_lookup()

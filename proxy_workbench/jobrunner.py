@@ -311,7 +311,8 @@ class JobRunner:
                     return proxytool.resolve_collect_sources(SimpleNamespace(data=self.data, sources=None,
                                                                               no_sources=False))
 
-                kwargs = {'quiet': True}
+                denylist = proxytool.load_local_denylist(self.data)
+                kwargs = {'quiet': True, 'denylist': denylist}
                 for key in ('max_requests', 'max_bytes', 'max_items'):
                     if limits.get(key) is not None:
                         kwargs[key] = int(limits[key])
@@ -351,6 +352,7 @@ class JobRunner:
                 profile, revision, _ = resolve_profile(workbench, job.scope.profile_id,
                                                        job.scope.profile_revision)
                 state.update(proxytool.export(workbench.conn, profile, self.data / 'exports',
+                                              denylist=proxytool.load_local_denylist(self.data),
                                               collection_id=job.scope.collection_id,
                                               profile_revision=revision,
                                               _sample_spans=self._sample_spans,
@@ -390,7 +392,11 @@ class JobRunner:
                         return row
                     probe = named_probe
                 scanner = self.scan or proxytool.scan
+                # Read the current rules at execution, including after a
+                # pause or retry. Keep one snapshot for the job and its export.
+                denylist = proxytool.load_local_denylist(self.data)
                 kwargs = dict(profile_id=profile, profile_revision=revision,
+                              denylist=denylist,
                               collection_id=job.scope.collection_id, job_id=job.id, job_store=store,
                               # A submitted job freezes the items it promises
                               # to measure. Completed items are excluded by the
@@ -417,6 +423,7 @@ class JobRunner:
                 current = store.job(job.id)
                 if current.state == 'running':
                     proxytool.export(workbench.conn, profile, self.data / 'exports',
+                                     denylist=denylist,
                                      collection_id=job.scope.collection_id, profile_revision=revision,
                                      _sample_spans=self._sample_spans,
                                      run_state=state, diagnostic=state.get('state') != 'complete',

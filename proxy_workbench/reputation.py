@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from bisect import bisect_right
 import hashlib
 import inspect
 import ipaddress
@@ -21,12 +22,31 @@ MAX_TIMEOUT = 30.0
 _ZONE_RE = re.compile(r"^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?$")
 
 
+def _network_boundaries(networks):
+    """Sorted start/end pairs for disjoint IPv4 and IPv6 intervals.
+
+    The upper bound is exclusive. Adjacent ranges can merge, including
+    the last address in each family, without overflowing Python integers.
+    """
+    bounds = {4: [], 6: []}
+    for network in sorted(networks, key=lambda n: int(n.network_address)):
+        start = int(network.network_address)
+        end = start + (1 << (network.max_prefixlen - network.prefixlen))
+        family = bounds[network.version]
+        if family and start <= family[-1]:
+            family[-1] = max(family[-1], end)
+        else:
+            family.extend((start, end))
+    return bounds
+
+
 class Denylist:
     """Parsed local rules without any network or filesystem side effects."""
 
     def __init__(self, *, ips=(), networks=(), proxies=(), invalid=(), error=None):
         self.ips = set(ips)
-        self.networks = set(networks)
+        self.networks = frozenset(networks)
+        self._bounds = _network_boundaries(self.networks) if self.networks else None
         self.proxies = set(proxies)
         self.invalid = list(invalid)
         self.error = error
@@ -44,7 +64,7 @@ class Denylist:
         if not isinstance(text, str):
             return cls(error="INVALID_TEXT")
         ips, networks, proxies, invalid = [], [], [], []
-        for raw in text.splitlines():
+        for raw in text.removeprefix("\ufeff").splitlines():
             value = raw.strip()
             if not value or value.startswith("#"):
                 continue
@@ -105,7 +125,8 @@ class Denylist:
             return None
         if address in self.ips:
             return "ip"
-        if any(address in network for network in self.networks):
+        # An odd insertion position falls between a start and its end.
+        if self._bounds and bisect_right(self._bounds[address.version], int(address)) % 2:
             return "cidr"
         return None
 
@@ -314,6 +335,17 @@ async def check_dnsbl(address, zones, timeout, resolver=None, *, max_queries=Non
     return [_zone_dict(item) for item in report.zones]
 
 
+def local_denial(proxy, policy, denylist):
+    """Return a policy refusal before connecting, or None to continue checking."""
+    if denylist is None or not policy.get("local_enabled", True):
+        return None
+    rule = denylist.match(proxy)
+    if rule:
+        return {"status": "local_denied", "checked_at": time.time(),
+                "policy_digest": policy.get("digest"), "local_rule": rule, "dnsbl": []}
+    return None
+
+
 async def screen_proxy(proxy, policy, denylist, resolver=None, *, max_queries=None):
     """Local rules first, then the zones, then one honest rolled-up status.
 
@@ -337,10 +369,9 @@ async def screen_proxy(proxy, policy, denylist, resolver=None, *, max_queries=No
         if denylist.error:
             verdict.update(status="unknown", error=denylist.error)
             return verdict
-        verdict["local_rule"] = denylist.match(proxy)
-        if verdict["local_rule"]:
-            verdict["status"] = "local_denied"
-            return verdict
+        denied = local_denial(proxy, policy, denylist)
+        if denied:
+            return denied
     if not policy.get("dnsbl_enabled"):
         return verdict
     zones = policy.get("dnsbl_zones", [])

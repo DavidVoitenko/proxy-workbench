@@ -1769,7 +1769,8 @@ class WorkbenchService(apiv1.Service):
                     # Return only the finished search counters for this job.
                     guarded[0].update(requested=target, count_what=job.scope.filters.get('count_what', 'endpoint'),
                                       goal_met=execution['found'] >= target)
-                    for field in ('found', 'checked', 'pending', 'passed', 'unique_ips', 'requests', 'bytes'):
+                    for field in ('found', 'checked', 'pending', 'passed', 'unique_ips', 'requests', 'bytes',
+                                  'local_denied'):
                         if type(execution.get(field)) is int:
                             guarded[0][field] = execution[field]
                     guarded[0]['stop_reason'] = execution.get('stop_reason')

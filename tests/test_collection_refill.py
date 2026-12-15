@@ -165,6 +165,26 @@ class CollectionRefillTests(unittest.TestCase):
         self.assertEqual(result['stop_reason'], 'want_reached')
         self.assertEqual(self.conn.execute('SELECT COUNT(*) FROM source_observation').fetchone()[0], 0)
 
+    def test_api_collect_honors_edited_local_rules_without_spending_a_refill_slot(self):
+        response = self.post('collect', 'denylist', want=2)
+        self.assertEqual(response.status_code, 202, response.json())
+        (self.home / 'denylist.txt').write_text('192.0.2.2/31\n', encoding='utf-8-sig')
+
+        @asynccontextmanager
+        async def feed(client, url, *args, **kwargs):
+            self.calls.append(url)
+            body = ('\n'.join(self.rows[1:4]) + '\n').encode()
+            yield httpx.Response(200, content=body, request=httpx.Request('GET', url))
+
+        with patch.object(p, '_source_stream', feed), patch.object(p, 'normalize', p.normalize_custom), \
+                patch.object(p, 'resolve_collect_sources', return_value=['https://fixture.invalid/list']):
+            report, = jobrunner.JobRunner(self.home).run_pending()
+        result = report['result']
+        self.assertEqual((report['state'], result['blocked'], result['added']), ('succeeded', 2, 1))
+        self.assertEqual(result['requests'], 1)
+        self.assertCountEqual([row[0] for row in p.collection_candidates(self.conn, self.group)],
+                              [self.rows[0], self.rows[3]])
+
     def test_run_uses_the_countries_just_collected_and_separate_budgets(self):
         hits = []
 

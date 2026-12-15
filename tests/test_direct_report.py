@@ -100,6 +100,28 @@ class DirectReportTests(unittest.TestCase):
         result = json.loads(out)
         self.assertEqual((code, result['found'], result['stop_reason']), (1, 1, 'want_short_ip'))
 
+    def test_local_denylist_skips_exact_proxy_and_subnet_without_spending_requests(self):
+        rules = self.home / 'local-rules'
+        rules.write_text(f'{A}\n192.0.2.2/32\nedge.invalid:80\n', encoding='utf-8-sig')
+        other = A.replace(':8080', ':8081')
+        code, out, _ = self.cli(A, B, 'edge.invalid:80', other, C, '--denylist-file', str(rules),
+                                '--want', '1', '--max-requests', '2', '--json')
+        report = json.loads(out)
+        self.assertEqual((code, report['requests'], report['passed'], report['blocked']), (0, 2, 1, 3))
+        self.assertEqual([proxy for proxy, _ in self.calls], [other, other])
+        self.assertEqual([i['local_rule'] for i in report['items'][:3]], ['proxy', 'cidr', 'proxy'])
+        for item in report['items'][:3]:
+            self.assertEqual((item['errors'], item['requests'], item['bytes']), (['E_SCOPE_DENYLIST'], 0, 0))
+        self.assertEqual(report['items'][-1]['state'], 'pending')
+
+    def test_unreadable_enabled_rules_abort_before_network(self):
+        path = self.home / 'rules'
+        path.write_bytes(b'\xff')
+        code, out, _ = self.cli(A, '--json', '--denylist-file', str(path))
+        self.assertEqual((code, self.calls, json.loads(out)['error']), (2, [], 'DENYLIST_UNAVAILABLE'))
+        code, out, _ = self.cli(A, '--json', '--denylist-file', str(path), '--no-local-denylist')
+        self.assertEqual((code, json.loads(out)['passed']), (0, 1))
+
     def test_rules_are_prepared_once_per_target_and_never_shared_by_url_or_job(self):
         # Two definitions of the same URL require opposite answers.
         original = json.loads(self.config.read_text())
