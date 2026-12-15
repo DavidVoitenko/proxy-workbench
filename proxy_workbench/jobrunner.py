@@ -292,6 +292,11 @@ def _pause_lost_batch(conn, store, job, failure):
         saved = (store.checkpoint(job.id, failure.name) or {}).get('state') or {}
         for field in ('requests', 'bytes', 'seconds'):
             saved[field] = failure.counters[field]
+        if failure.name == 'execution' and job.kind == 'run' and job.scope.filters.get('check_as_collected') is True:
+            # A rolled-back verdict is uncommitted. A received Retry-After
+            # remains binding even if it arrived during a manual pause.
+            from .run_stream import service_stop
+            saved.update(service_stop(failure.counters))
         saved['active_requests'] = 0
         balance = dict(failure.counters.get('budget_remaining') or {})
         if 'items' in balance:
@@ -618,9 +623,11 @@ class JobRunner:
             # A recovered or retried job has no live proof of that selection.
             stopped = store.cancel(job.id, reason_code='E_CONFLICT_REVISION')
             return {'job_id': job.id, 'state': stopped.state}
-        previous_cost = (store.checkpoint(job.id, 'execution') or {}).get('state') or {}
+        execution = store.checkpoint(job.id, 'execution')
+        previous_cost = (execution or {}).get('state') or {}
         interleaved = job.kind == 'run' and filters.get('check_as_collected') is True
         if interleaved:
+            from .run_stream import restore_costs, service_stop
             # Both clocks start together. The producer may have saved a
             # newer timestamp while the checker was waiting for candidates.
             source_cost = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
@@ -699,14 +706,15 @@ class JobRunner:
                         if cap is not None:
                             key = 'max_' + field
                             limits[key] = _minimum(limits.get(key), max(0, cap - previous_cost.get(field, 0)))
-                if interleaved:
-                    from .run_stream import restore_costs
+                if interleaved and execution is not None:
                     restore_costs(previous_cost, limits)
             if collecting:
                 checkpoint = self._collect_segment(workbench, job, store, state, limits, previous_cost, started,
                                                    name='execution', want=int(filters.get('want') or 0))
             elif _budget_spent(limits):
                 state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
+                if interleaved:
+                    state.update(service_stop(previous_cost, now=workbench.clock(), started=job.created_at))
                 if collected is not None and limits.get('max_seconds') == 0:
                     state['stop_reason'] = 'DEADLINE_EXCEEDED'
                 if checking:

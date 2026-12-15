@@ -11,13 +11,43 @@ def restore_costs(saved, limits, *, collecting=False):
     """Apply surviving balances after normal costs and profile caps."""
     balance = saved.get('budget_remaining')
     if not isinstance(balance, dict):
-        return
+        balance = {}
     for unit in (('requests', 'bytes', 'items') if collecting else ('requests', 'bytes')):
         key = 'added' if unit == 'items' else unit
         cap, left = limits.get('max_' + unit), balance.get(unit)
-        if key not in saved and type(cap) is int and type(left) is int and 0 <= left <= cap:
-            saved[key] = cap - left
-            limits['max_' + unit] = left
+        if key not in saved and type(cap) is int:
+            if type(left) is int and 0 <= left <= cap:
+                saved[key] = cap - left
+                limits['max_' + unit] = left
+            else:
+                # Both parts of a finite allowance are gone. Never assume
+                # the whole cap is available again or invent a spent count.
+                limits['max_' + unit] = 0
+
+
+def service_stop(saved, *, now=None, started=0):
+    """Keep only safe stop metadata, even if a checkpoint lost a field."""
+    status = saved.get('target_status')
+    reason = saved.get('stop_reason')
+    if reason not in ('RATE_LIMITED', 'TARGET_UNAVAILABLE'):
+        if status == 429:
+            reason = 'RATE_LIMITED'
+        elif status == 503 or saved.get('next_attempt_at') is not None:
+            reason = 'TARGET_UNAVAILABLE'
+        else:
+            return {}
+    until = saved.get('next_attempt_at')
+    if type(until) not in (int, float) or not started < until <= 253402300799:
+        until = None
+    elif now is not None and until <= now:
+        return {}
+    result = dict(stop_reason=reason, next_attempt_at=until)
+    if type(status) is int and status in (429, 503):
+        result['target_status'] = status
+    index = saved.get('target_index')
+    if type(index) is int and index >= 0:
+        result['target_index'] = index
+    return result
 
 
 class RunStream:
@@ -37,7 +67,8 @@ class RunStream:
         self.batches.started_at = started
         if self.batches.deadline_s is not None:
             self.batches.deadline = started + self.batches.deadline_s
-        self.sources = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
+        saved = store.checkpoint(job.id, 'collection')
+        self.sources = (saved or {}).get('state') or {}
         self.sealed = bool(self.sources.get('queue_ready'))
         self.collect_limits = dict(job.scope.filters.get('collect_budget') or {})
         for unit in ('requests', 'bytes', 'items'):
@@ -45,7 +76,8 @@ class RunStream:
             if self.collect_limits.get(field) is not None:
                 spent = self.sources.get('added' if unit == 'items' else unit, 0)
                 self.collect_limits[field] = max(0, self.collect_limits[field] - spent)
-        restore_costs(self.sources, self.collect_limits, collecting=True)
+        if saved is not None:
+            restore_costs(self.sources, self.collect_limits, collecting=True)
         self.collect_limits['max_seconds'] = limits.get('max_seconds')
         self.latest = {}
         self.failed = None
@@ -129,18 +161,16 @@ class RunStream:
     async def run(self):
         want = self.options['want']
         saved = (self.store.checkpoint(self.job.id, 'execution') or {}).get('state') or {}
-        until = saved.get('next_attempt_at')
+        stop = service_stop(saved, now=self.workbench.clock(), started=self.job.created_at)
         try:
-            if (saved.get('stop_reason') in ('RATE_LIMITED', 'TARGET_UNAVAILABLE')
-                    and (until is None or until > self.workbench.clock())):
+            if stop:
                 # Resume raced a service stop. Seal the committed members as
                 # for a normal target stop, without starting either transport.
                 self.take_queue(self.batches)
                 progress = self.store.queue_progress(self.job)
-                summary = {k: saved[k] for k in ('stop_reason', 'target_status', 'target_index', 'next_attempt_at',
-                                                 'passed', 'found', 'unique_ips', 'exit_ips', 'local_denied')
+                summary = {k: saved[k] for k in ('passed', 'found', 'unique_ips', 'exit_ips', 'local_denied')
                            if k in saved}
-                summary.update(state='partial', checked=progress['finished'], pending=progress['unfinished'],
+                summary.update(stop, state='partial', checked=progress['finished'], pending=progress['unfinished'],
                                scope_candidates=progress['total'])
             else:
                 _, summary = await self.batches.run(self.collect, self.take_queue, self.check, want)

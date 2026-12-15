@@ -3,8 +3,31 @@
 Use a provider limit when several entries in **My proxies** share one
 provider's connection allowance. Give the entries the same provider label.
 The setting applies to manual checks and [scheduled checks](personal-schedule.md)
-in this app session. It does not control gateway clients, public scans,
-provider synchronization or other instances of Workbench.
+in this app. It does not control gateway clients, public scans, provider
+synchronization or other instances of Workbench.
+
+## Remember a limit
+
+The default **This session** option keeps limits in memory. Closing a tab
+leaves them in effect until the app exits. To reuse a limit after restart,
+unlock your [encrypted file](storage.md), select **Encrypted file** in
+**Provider limits** and save. This option is available for provider names
+already present in that file. A session-only entry cannot create a saved
+limit for a provider missing from the file.
+
+After restarting, unlock the same file. The next check applies saved limits
+automatically, even without opening the limit editor. Locking the file hides
+its settings and leaves only session limits active. If both stores set a
+limit for the same provider, the smaller one applies across all matching
+entries. For example, a saved limit of 2 and a session limit of 5 allow
+two simultaneous checks. Resetting the session limit leaves the saved 2 in
+effect. To remove both, reset each storage choice separately.
+
+The saved table inside `personal.pwv` contains a digest of each normalized
+label and an integer ceiling. It uses the existing encrypted file format.
+No new plaintext settings file is created. Older encrypted files have no
+saved limits until you explicitly save them. The system password store is
+not a destination for these settings.
 
 The desk runs at most eight private checks at once. For example, with
 **Alpha** set to 2 and **Beta** to 1, two Alpha checks and one Beta check can
@@ -24,16 +47,18 @@ a refused request.
 ## Local API
 
 Use the authenticated local GUI route `POST /api/personal/provider-limits`.
-Read it with `{}` to get the current provider labels and queue. Replace the
-entire configuration while idle by sending a body such as
+Read it with `{}` to get the current provider labels and queue. Replace
+the session limits while idle with the following request.
 
 ```json
 {"limits":{"Alpha":2,"Beta":1}}
 ```
 
-Send `{"limits":{}}` to remove every limit. The current desk session keeps
-the settings in memory. Restarting the app clears them. Closing a browser
-tab alone does not stop the app.
+Omitting `storage` is equivalent to `"storage":"session"`. Send
+`{"limits":{}}` to clear session limits. For the unlocked encrypted file,
+send `{"storage":"file","limits":{"Alpha":2}}` to replace its limits or
+`{"storage":"file","limits":{}}` to clear them. Each replacement affects
+only the chosen store, including any previously hidden limits in that store.
 
 A response during a check might look like this.
 
@@ -56,11 +81,26 @@ A response during a check might look like this.
 - `active` and `queued` give nonzero counts for visible labels. They omit
   unnamed entries. `limited` lists providers with both a full allowance and
   waiting work. Other queued entries may be waiting for the global ceiling.
-- A provider stays subject to its session limit if its name disappears and
-  later reappears. A replacement updates the entire set, including settings
-  for currently hidden names.
+- `limits` always shows the effective limits. While the file is unlocked,
+  responses additionally include `file_unlocked: true`, `file_providers`,
+  `file_limits`, `session_limits` and `file_limits_invalid`. Use the separate
+  maps to edit each choice. Use `file_providers` for file saves. A name
+  removed from the file and later restored matches its previous saved
+  ceiling unless the settings have since been replaced.
 - Supply at most 1,000 limits with integer values from 1 through 8.
   Unknown names, duplicate normalized names, extra fields, booleans and
   fractional values are rejected. A rejected replacement changes nothing.
   While checks or provider synchronization are running, writes return HTTP
   409 with `busy`. Reading the queue remains available.
+
+## If saving or loading fails
+
+A locked file refuses writes with `vault_locked`. A changed file or a failed
+encrypted save can relock the file. Reopen it and check the last saved
+values before retrying. No failed save falls back to another store.
+
+If `file_limits_invalid` is true, the app blocks checks of file entries and
+other entries sharing their provider names. Unrelated session checks remain
+available. Explicitly reset the encrypted limits and enter them again.
+An incompatible settings table may also refuse reset. In that case recover
+a known good encrypted backup using the [storage guide](storage.md).
