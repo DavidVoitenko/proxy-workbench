@@ -52,6 +52,23 @@ In **Local check failures**, select a saved job and an attempt, then choose **Ex
 
 [Result details](result-stability.md) show how many timed successes contributed to each daily and weekly mean. A missing failure streak means its length could not be established. For a [reference check](integrity.md), equal length alone cannot establish equal content.
 
+## Verified targets and local purchase checks
+
+Under **Rotating Gateway → Group ports**, choose the saved target by host
+and position. [Group membership](group-ports.md) requires all planned
+attempts for that target to have passed. A changed check is shown as
+unavailable until you choose a valid target or remove the filter.
+
+Use **Sources → Review a purchase** to compare the expected network type
+and check for exact matches in the local public list. This [report](purchase-history.md)
+tests the saved address, protocol and port. It cannot establish the egress
+address or whether anonymous use is possible.
+
+Start with `proxy-workbench doctor` for [local diagnostics](doctor.md).
+The separate `--check-internet` flag makes a direct request to Google.
+In the opt-in VPN panel you can also request a read-only
+[route review](vpn-conflicts.md).
+
 ## Stable results
 
 In **Results → Proxy stability**, choose [Stable only](result-stability.md).

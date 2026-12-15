@@ -23,6 +23,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 [Public stability](result-stability.md) · [Automatic pauses](public-quarantine.md) · [Scheduled checks](scheduled-quarantine.md) · [Recover the gateway](gateway-recovery.md) · [Test network failures](network-lab.md)
 
+[Per-target group ports](group-ports.md) · [Purchase review](purchase-history.md) · [Installation diagnostics](doctor.md) · [Route conflicts](vpn-conflicts.md) · [Resume and skip counts](api.md#source-reuse-and-scheduled-skips)
+
 ## New in this checkout
 
 | Task | Guide |

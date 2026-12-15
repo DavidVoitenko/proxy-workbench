@@ -14,6 +14,7 @@
 
 | Action | Destination and controls |
 | --- | --- |
+| Direct installation check | Only `doctor --check-internet` requests `https://www.google.com/generate_204` directly. DNS can see the host, and `www.google.com` sees the connection IP. No account data, cookies or reports are sent. Omit the flag for offline use. The separate device route check reads local routes only after confirmation and makes no network requests. |
 | Version notice | A manual check or the optional daily check contacts `api.github.com` for public release metadata. Automatic checks start disabled. Disable them under **How it works**. Following release links and opening the issue form use `github.com` in your browser. The issue preview stays on this device. |
 | Developer tools | `dev-clients` uses `workbench.invalid` only to query Git’s local proxy configuration. It does not resolve that example name. With an explicit `check --url`, curl, Git or npm can contact your selected destination via the local gateway. Use a URL without credentials. |
 | Proxy-Seller | The optional active-list request sends your API key as part of the HTTPS path to `proxy-seller.com`. This server may log the key. Workbench disables redirects and system proxies for the request. The key goes into the selected store only after confirmation. Turn off hourly sync or disconnect under **Sources**. A saved JSON import makes no provider request. |

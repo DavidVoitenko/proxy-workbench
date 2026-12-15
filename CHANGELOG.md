@@ -4,6 +4,14 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Source recovery, purchase checks and group ports
+
+- Restrict a group to fresh addresses verified for a saved HTTP target. Retain the restriction across plan updates and verify it before publishing local counts.
+- Compare purchased addresses with an expected network type and the local public collection. Share a report containing numbered rows.
+- Separate source reuse, scheduled skips before submission and later holds in the API and read-only MCP monitor.
+- Add a direct HTTPS check to the installation doctor by explicit request. Preserve offline diagnostics when optional dependencies are missing.
+- Inspect route conflicts with a confirmed local check. Verify the controller listener, accepted socket and credentials at four checkpoints in the isolated Linux lab.
+
 ### Stability and recovery
 
 - Filter public results by confirmed weekly history. Keep that selection when copying, exporting, saving views or rechecking.
