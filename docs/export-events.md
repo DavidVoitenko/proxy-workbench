@@ -66,6 +66,25 @@ such a receipt it starts with the active publication. Older, pruned or
 withdrawn releases can be missed. The outcome log uses `superseded` for a
 pending release that is dropped.
 
+## Scheduled delivery test
+
+Run `python -m unittest tests.test_scheduled_delivery` from the checkout.
+The [test](../tests/test_scheduled_delivery.py) creates an hourly schedule
+through `schedule add` in a temporary data directory and runs one continuous
+`--send` watcher. A controlled clock drives the normal calendar and job
+worker for seven simulated days. Checks use synthetic HTTP responses.
+Only the temporary loopback webhook receives requests.
+
+The test compares 168 completed schedule records with their jobs, reads
+each active generation and checks that all 168 summaries arrive in order.
+Once a day the receiver returns HTTP 503 three times. The test checks the
+failure and subsequent HTTP 204 in `--status --limit 500` and verifies that
+the sender waited for its retry deadline. A separate case commits two
+changes between three-second polls and verifies that the intermediate
+empty publication reaches the receiver. These tests cover the local
+delivery path with accelerated time. Host uptime and an external workflow
+service are outside their scope.
+
 ## Delivery status and outcome log
 
 ```sh

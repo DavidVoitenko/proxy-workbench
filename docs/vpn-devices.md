@@ -74,3 +74,55 @@ An `ok` structure result provides no evidence about installation or traffic.
 Client import, DNS handling, UDP and IPv6 forwarding remain `unknown`.
 In particular the JSON version field alone cannot guarantee remote DNS for
 SOCKS5H. No client binary or device was exercised in these offline tests.
+
+## Transfer preview before export
+
+`compatibility` can also show, before any file leaves the desk, which
+accesses of the selected group each format would carry and why others would
+be skipped. Pass the same credential decision the export will use:
+
+```python
+report = vpn_devices.compatibility(
+    pool.resolve(),                  # fresh, approved selection
+    include_credentials=include,     # bool, same as the planned export
+    confirm=confirm_credentials,     # bool, both true to include passwords
+    version=client_version,          # optional, sing-box only
+    recheck=pool.resolve,            # optional, refuses a stale approval
+)
+```
+
+Without `include_credentials` the function returns the earlier static
+`device_compatibility` summary. With a boolean it returns
+`operation: "device_transfer"` and a `formats` object keyed by `links`,
+`sing-box`, `clash` and `base64`. Each entry has:
+
+| Field | Meaning |
+| --- | --- |
+| `export` | `ready` or `refused`. A refused format produces no file. |
+| `refusal` | `null` or a fixed code: `incompatible_target`, `invalid_exit`, `render_failed`, `render_mismatch`, `incomplete_export` |
+| `included` / `skipped` | Accesses the file would contain / leave out |
+| `credentials_omitted` | Included accesses that need a password entered on the device |
+| `identical` | Included rows indistinguishable from an earlier one, for example two logins on one endpoint without credentials |
+| `reasons` | Skip code → count |
+| `positions` | Outcome code → zero-based positions in the caller's selection (`ready`, `credentials_omitted` or a skip code) |
+
+Every access is rendered alone and the group is rendered once by the real
+renderer. The bytes are parsed back and compared with the expected scheme,
+endpoint, TLS verification and, when included, the login and password. A
+lost password, disabled certificate check, missing member or empty file
+counts as `render_mismatch`. The existing policy stays: one skipped access
+refuses the whole format and never yields a partial or empty file.
+
+The report contains only counts, positions and fixed codes. It has no
+addresses, logins, passwords, exit IDs or links. `device_tested` is always
+`false`. `ready` means the generator produced a matching file. It is no
+evidence that a device imports it or that traffic works. Client import,
+DNS, UDP and IPv6 remain `unknown`.
+
+A missing approval, raw URI, duplicate, or an `Exit` whose entry or source
+was replaced after approval rejects the whole group with the same codes as
+the renderers. These renderers now refuse such substituted objects too.
+`recheck` runs after the report. If it raises or returns a different group
+(other order, rotated password, fewer members), the call fails with
+`approval_expired` and returns no report. The function opens no connection
+and starts no process.
