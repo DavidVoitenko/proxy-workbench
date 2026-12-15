@@ -4254,6 +4254,9 @@ async def _read_probe_body(response, usage):
     async for chunk in response.aiter_bytes(chunk_size=chunk_size):
         remaining = cap - len(body)
         if len(chunk) > remaining:
+            # HTTPX may have already delivered the whole last chunk. Only
+            # count it for length evidence. Never copy or hash the excess.
+            usage['observed_bytes'] = len(body) + len(chunk)
             usage['bytes'] = cap
             raise ValueError('BODY_TOO_LARGE')
         body.extend(chunk)
@@ -4337,9 +4340,23 @@ def _budgeted_transport(transport, rate=None):
     return _BudgetedProbeTransport(transport, rate)
 
 
+def _reference_length_change(target, response, usage):
+    """Require a complete, unencoded GET with a corroborated exact length."""
+    expected = target.get('max_body_bytes')
+    if (not expected or expected != target.get('min_body_bytes') or usage['max_bytes'] != expected
+            or target['method'] != 'GET' or response.status_code != 200
+            or any(name in response.headers for name in ('content-encoding', 'transfer-encoding', 'content-range'))):
+        return None
+    observed = usage.get('observed_bytes', usage['bytes'])
+    if observed != expected and response.headers.get('content-length') == str(observed):
+        return 'longer' if observed > expected else 'shorter'
+    return None
+
+
 async def request_once(proxy, target, config, rate, *, client_factory=None, body_observer=None):
     from . import http_outcomes, pipeline as chain
     start = None
+    length_change = None
     adaptive = isinstance(rate, _CheckRun) and config.get('adaptive_timeout')
     result = dict(ok=False, status=None, ms=None, bytes=0, error=None)
     try:
@@ -4380,6 +4397,8 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                         raise
                     finally:
                         result['bytes'] = usage['bytes']
+                        if target.get('sha256'):
+                            length_change = _reference_length_change(target, response, usage)
                     if profile is not None:
                         from . import probes
                         answer = probes.ProbeResponse(
@@ -4453,11 +4472,24 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                 result['reference'] = 'mismatch'
             else:
                 result['reference'] = 'unverified'
+                if length_change and result['error'] in ('BODY_TOO_LARGE', 'BODY_TOO_SMALL'):
+                    result['reference_length'] = length_change
     return result
 
 
+def _measurement_counts(samples):
+    counts = http_outcomes.counts(samples)
+    if 'reference_checks' in counts:
+        changes = {}
+        for sample in samples:
+            if direction := sample.get('reference_length'):
+                changes[direction] = changes.get(direction, 0) + 1
+        if changes:
+            counts['reference_length_checks'] = changes
+    return counts
+
+
 def summarize(proxy, samples, config):
-    from . import http_outcomes
     successful = [s['ms'] for s in samples if s['ok']]
     reliability = len(successful) / len(samples)
     per_target = []
@@ -4470,7 +4502,7 @@ def summarize(proxy, samples, config):
     return dict(proxy=proxy, reliability=reliability, min_target_reliability=min(per_target),
                 latency_ms=median, jitter_ms=jitter, score=round(score, 5),
                 successes=len(successful), requests=len(samples), checked_at=time.time(), samples=samples,
-                **http_outcomes.counts(samples))
+                **_measurement_counts(samples))
 
 
 def next_history(previous, ok, checked_at):
@@ -4789,7 +4821,7 @@ async def check_proxy(proxy, config, rate, own_ips=None):
 
 def _stamp_evidence(row, outcome):
     """Put the ladder's verdict into the row, so the level is not re-derived."""
-    from . import http_outcomes, probes
+    from . import probes
     row['evidence'] = probes.evidence_for(outcome)
     row['is_working'] = probes.is_working(outcome)
     row['code'] = outcome.code
@@ -4802,7 +4834,7 @@ def _stamp_evidence(row, outcome):
         count = sum(sample['ok'] for sample in samples)
         attempts = target['attempts']
         target.update(successes=count, reliability=count / attempts if attempts else None,
-                      skipped=not attempts, **http_outcomes.counts(samples))
+                      skipped=not attempts, **_measurement_counts(samples))
     return row
 
 
@@ -8904,7 +8936,7 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
         ok = False
         errors.add('E_STATE_LATENCY')
     targets = []
-    counters = ('http_responses', 'outcomes', 'reference_checks')
+    counters = ('http_responses', 'outcomes', 'reference_checks', 'reference_length_checks')
     speed = row.get('speed') or {}
     speed_fields = ('state', 'code', 'bytes', 'max_bytes', 'mbps', 'partial', 'partial_mbps')
     for index, target in enumerate(row.get('probe_targets', ())):
