@@ -10102,7 +10102,7 @@ function renderResultFilters(data) {
     country_basis:t('viewEdit.basis'), country_unknown:t('viewEdit.unknown'),
     q: t('recovery.search'), country: t('col.country'), protocol: t('recovery.protocol'),
     quick: t('recovery.quick'), max_latency: t('col.latency'), min_anonymity: t('col.anonymity'),
-    hosting: t('recovery.hosting'), network_type: uiLabel('comparison.endpointType'), min_success: t('col.success')
+    hosting: t('recovery.hosting'), network_type: t('workspace.comparison.endpointType'), min_success: t('col.success')
   };
   const labels = {
     mark: selected('result-mark'), tag: query.tag || '', note_q: t('personal.active'),
