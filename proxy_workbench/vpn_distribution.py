@@ -80,7 +80,7 @@ def _pins(target):
         return record
 
     try:
-        with _MANIFEST.open('rb') as stream:
+        with _read(_MANIFEST, private=False) as (stream, _):
             raw = stream.read(65537)
         if len(raw) > 65536:
             raise ValueError
@@ -183,6 +183,16 @@ def _archive_bytes(stream, pin):
     return result
 
 
+def _local_archive(archive, pin):
+    try:
+        with _read(_local(archive), private=False) as (stream, info):
+            if info.st_size != pin.archive_size:
+                raise VpnError('archive_mismatch')
+            return _archive_bytes(stream, pin)
+    except FileNotFoundError:
+        raise VpnError('archive_unavailable') from None
+
+
 def _download(pin):
     host = 'github.com'
     path = f'/MetaCubeX/mihomo/releases/download/{pin.version}/{pin.archive}'
@@ -277,25 +287,50 @@ def _writer(root):
         yield
 
 
-@contextmanager
-def _publish(path, *, binary=False):
+def _destination(path):
     try:
-        _safe(path.lstat())
+        info = path.lstat()
     except FileNotFoundError:
-        pass
+        return None
+    _safe(info)
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+@contextmanager
+def _publish(path, *, pin=None, selection=None):
+    root = path.parent
+    original = root.lstat()
+    before = _destination(path)
     fd, temp = tempfile.mkstemp(dir=path.parent, prefix='.stage-')
+    staged = os.fstat(fd)
     try:
-        with os.fdopen(fd, 'wb') as stream:
+        with os.fdopen(fd, 'w+b') as stream:
             yield stream
             stream.flush()
-            if not os.path.samestat(os.fstat(fd), os.lstat(temp)):
-                raise VpnError('changed_file')
-            if binary and os.name == 'posix':
+            if pin and os.name == 'posix':
                 os.fchmod(fd, 0o500)
             os.fsync(fd)
+            if pin:
+                # Verify what was written before replacing any installed file.
+                stream.seek(0)
+                _verify(stream, pin.size, pin.sha256, 'binary_mismatch')
+                if _pins(pin.target).get(pin.version) != pin:
+                    raise VpnError('invalid_manifest')
+        if not os.path.samestat(original, _root(root.parent).lstat()) or before != _destination(path):
+            raise VpnError('changed_file')
+        if selection is not None and selection != _destination(root / 'active.json'):
+            raise VpnError('changed_file')
+        ready = os.lstat(temp)
+        _safe(ready)
+        if not os.path.samestat(staged, ready):
+            raise VpnError('changed_file')
         os.replace(temp, path)
     finally:
-        Path(temp).unlink(missing_ok=True)
+        try:
+            if os.path.samestat(original, root.lstat()) and os.path.samestat(staged, os.lstat(temp)):
+                Path(temp).unlink()
+        except FileNotFoundError:
+            pass
 
 
 def _select(root, current, previous):
@@ -364,16 +399,7 @@ def install(data: Path, *, archive: Path | None = None, download: bool = False) 
         pin = next(iter(pins.values()))
         root = _root(data, create=True)
         original = root.lstat()
-        if download:
-            verified = _download(pin)
-        else:
-            try:
-                with _read(_local(archive), private=False) as (stream, info):
-                    if info.st_size != pin.archive_size:
-                        raise VpnError('archive_mismatch')
-                    verified = _archive_bytes(stream, pin)
-            except FileNotFoundError:
-                raise VpnError('archive_unavailable') from None
+        verified = _download(pin) if download else _local_archive(archive, pin)
         # A download can take minutes. Recheck the directory before writing
         # anything, including the lock file, if it changed while we waited.
         if not os.path.samestat(original, _root(data).lstat()):
@@ -383,11 +409,40 @@ def install(data: Path, *, archive: Path | None = None, download: bool = False) 
             if active and active != pin:
                 _binary(root, active)
                 previous = active
-            with _publish(root / pin.filename, binary=True) as output:
+            with _publish(root / pin.filename, pin=pin) as output:
                 _unpack(verified, pin, output)
             _binary(root, pin)
             _select(root, pin, previous)
         return status(data)
+
+
+def repair(data: Path, *, archive: Path) -> dict:
+    """Restore only the selected release, leaving the rollback record untouched."""
+    with _errors():
+        pins = _pins(_target())
+        root = _root(data)
+        original = root.lstat()
+        with _writer(root):
+            selection = _destination(root / 'active.json')
+            active, _ = _state(root, pins)
+            if selection is None or active is None:
+                raise VpnError('not_installed')
+            verified = _local_archive(archive, active)
+            if not os.path.samestat(original, _root(data).lstat()):
+                raise VpnError('changed_file')
+            try:
+                _binary(root, active)
+            except FileNotFoundError:
+                pass
+            except VpnError as exc:
+                if exc.code != 'binary_mismatch':
+                    raise
+            else:
+                # A retry after a successful atomic replacement is a no-op.
+                return status(data)
+            with _publish(root / active.filename, pin=active, selection=selection) as output:
+                _unpack(verified, active, output)
+            return status(data)
 
 
 def rollback(data: Path) -> dict:
@@ -414,6 +469,8 @@ def main(argv=None):
     parser.add_argument('--data', required=True, type=Path)
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument('--archive', type=Path)
+    action.add_argument('--repair', type=Path, metavar='ARCHIVE',
+                        help='restore the selected release from a local archive without switching versions')
     action.add_argument('--download', action='store_true')
     action.add_argument('--status', action='store_true')
     action.add_argument('--rollback', action='store_true')
@@ -423,6 +480,8 @@ def main(argv=None):
             result = status(args.data)
         elif args.rollback:
             result = rollback(args.data)
+        elif args.repair is not None:
+            result = repair(args.data, archive=args.repair)
         else:
             result = install(args.data, archive=args.archive, download=args.download)
     except VpnError as exc:

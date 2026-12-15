@@ -37,8 +37,21 @@ python -m proxy_workbench.vpn_distribution --data ./data --rollback
 
 When `rollback_available` is true, the rollback command verifies the older file again and selects it. It consumes that rollback choice. Another explicit installation selects the current packaged release. Running processes are unaffected.
 
+## Repair the selected version offline
+
+If `--status` reports `binary_mismatch` or the selected executable has disappeared, supply the original local archive for that version and platform. For example, on a Mac with Apple silicon and v1.19.35 selected, run
+
+```sh
+proxy-workbench vpn --data ./data --repair ./mihomo-darwin-arm64-v1.19.35.gz
+proxy-workbench vpn --data ./data --status
+```
+
+After a rollback, use the older release's archive. The selected release must still appear in the packaged manifest. A wrong archive returns `archive_mismatch`. The command checks the archive even on a retry and leaves an already verified executable in place. It refuses links and unsafe permissions.
+
+Repair checks the extracted bytes and the staged file against the selected pin before replacing the executable atomically. It keeps the selection and rollback record intact. If interrupted, repeat the same command. If the selection record is missing, repair returns `not_installed`. Use `--archive` to install the current release in that case. An invalid selection or a retired release returns `untrusted_version`.
+
 ## Integration
 
-Use `status(data)` for a public JSON-compatible summary. `install(data, archive=path)`, `install(data, download=True)` and `rollback(data)` return that summary after completion. For a private, trusted caller, `resolve(data)` returns a verified absolute path and `resolve_pinned(data)` returns the path, the packaged executable SHA-256 and the version tag. Recheck the staged copy against that digest before execution. An installation record only selects a version. The package supplies the trusted hash and version together. No version probe is run during installation.
+Use `status(data)` for a public JSON-compatible summary. `install(data, archive=path)`, `install(data, download=True)`, `repair(data, archive=path)` and `rollback(data)` return that summary after completion. For a private, trusted caller, `resolve(data)` returns a verified absolute path and `resolve_pinned(data)` returns the path, the packaged executable SHA-256 and the version tag. Recheck the staged copy against that digest before execution. An installation record only selects a version. The package supplies the trusted hash and version together. No version probe is run during installation.
 
 Failures from the installer or resolver use `vpn_exits.VpnError.code`. CLI exit codes are 0 for successful verification, 1 for an unavailable or rejected operation, and 2 for invalid arguments. A future release can retain exactly one prior set of pins under an optional top-level `previous` object with the same `version` and `targets` structure. Retire that object when rollback to the older release should no longer be allowed.

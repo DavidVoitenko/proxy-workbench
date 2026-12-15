@@ -19,6 +19,9 @@ answer = subs.issue(selection, kind='sing-box', ttl=7 * 86400, confirm=True)
 answer['grant']                       # public grant: id, state, expires_at, selection, uses...
 answer['url']                         # http://127.0.0.1:<port>/sub/<token>, shown once
 
+grant_id = answer['grant']['id']
+# Ask for fresh consent to keep this profile and its credential policy.
+status = subs.renew(grant_id, ttl=7 * 86400, confirm=True)
 subs.revoke(grant_id)                 # public summary, idempotent
 subs.status()                         # listening, port, closed, store, rate_limited, served
 subs.close()                          # stop and revoke this session's grants
@@ -32,6 +35,26 @@ subs.close()                          # stop and revoke this session's grants
   that cannot be delivered fails without a token and without a listener.
 - The URL is the only copy of the token. Show it to the owner once and do not
   store, log or put it in `status()`. The store keeps only a verifier.
+
+## Renewing an existing link
+
+Use the public grant ID from `status()['served']` and obtain a fresh
+confirmation for that grant. The URL, selected accounts, format and decision
+to include credentials stay the same. The result is the ordinary `status()`
+response. The URL cannot be displayed again. If it has been lost, revoke the
+grant and issue another one.
+
+The new expiry is the current time plus `ttl` seconds, which can shorten the
+remaining lifetime. The [grant store](vpn-grants.md) accepts 60 seconds to
+90 days. Renewal increases `renewals` without counting a device request.
+It only works for an active grant served by this instance.
+
+Renewal rechecks the entire selection, including ownership, availability,
+recent successful checks, revisions and vault identity. It makes no network
+probe. The store checks expiry and revocation again when writing the new
+deadline. An expired, revoked or stale grant needs a new issue. If the store
+is temporarily busy, retry with fresh consent while the grant is still
+active. A device GET refused during that outage ends the link permanently.
 
 ## What the server does
 

@@ -40,6 +40,78 @@ fn send(gate: &mut Gate, bytes: &[u8]) -> Result<Authorized, Denied> {
 }
 
 #[test]
+fn confirmation_binds_the_revision_and_is_usable_only_once() {
+    let (probe, _) = UnixStream::pair().unwrap();
+    let uid = vpn_helper::KERNEL_PEER_CHECK(&probe);
+    assert_eq!(uid.is_some(), vpn_helper::PEER_UID_SUPPORTED);
+    let mut gate = Gate::new(uid.unwrap_or(UID), Role::Operator, Some(approved()));
+    let command = Command::ApplyProfile(approved());
+    let other = "b".repeat(64);
+    let changed = Revision::parse(&other).unwrap();
+    assert!(gate.issue(Command::Start(changed)).is_err());
+    assert!(gate.issue(Command::ApplyProfile(changed)).is_err());
+    let issued = gate.issue(command).unwrap();
+    assert!(gate.issue(Command::Status).is_err());
+    let id = issued.id();
+    let token = issued.into_token();
+    assert!(token != [0; 32]);
+    let bytes = frame(id, 3, Some(REV), token);
+    let result = send(&mut gate, &bytes);
+    if uid.is_none() {
+        assert!(result.is_err());
+        return;
+    }
+    let authorized = result.unwrap();
+    assert_eq!(authorized.id(), id);
+    assert!(authorized.command() == command);
+    assert!(send(&mut gate, &bytes).is_err());
+    assert_eq!(gate.confirm(command, token), Err(Denied));
+
+    let next = gate.issue(command).unwrap();
+    let next_id = next.id();
+    let next_token = next.into_token();
+    assert!(next_id > id && next_token != token);
+    assert!(send(&mut gate, &frame(next_id, 3, Some(&other), next_token)).is_err());
+    assert!(send(&mut gate, &frame(next_id, 3, Some(REV), next_token)).is_err());
+}
+
+#[test]
+fn confirmation_rejects_old_tokens_even_when_the_id_restarts() {
+    let (probe, _) = UnixStream::pair().unwrap();
+    let uid = vpn_helper::KERNEL_PEER_CHECK(&probe).unwrap_or(UID);
+    let mut old = Gate::new(uid, Role::Observer, None);
+    let issued = old.issue(Command::Status).unwrap();
+    let id = issued.id();
+    let token = issued.into_token();
+    old.cancel();
+    assert_eq!(old.confirm(Command::Status, token), Err(Denied));
+    assert!(send(&mut old, &frame(id, 4, None, token)).is_err());
+
+    let mut fresh = Gate::new(uid, Role::Observer, None);
+    let next = fresh.issue(Command::Status).unwrap();
+    assert_eq!(next.id(), id);
+    let new_token = next.into_token();
+    assert!(token != new_token);
+    assert!(send(&mut fresh, &frame(id, 4, None, token)).is_err());
+    assert!(send(&mut fresh, &frame(id, 4, None, new_token)).is_err());
+}
+
+#[test]
+fn confirmation_wrong_uid_does_not_consume_the_attempt() {
+    let (probe, _) = UnixStream::pair().unwrap();
+    let uid = vpn_helper::KERNEL_PEER_CHECK(&probe).unwrap_or(UID);
+    let mut gate = Gate::new(uid ^ 1, Role::Observer, Some(approved()));
+    assert!(gate.issue(Command::Start(approved())).is_err());
+    assert!(gate.issue(Command::Stop).is_err());
+    let issued = gate.issue(Command::Status).unwrap();
+    let bytes = frame(issued.id(), 4, None, issued.into_token());
+    assert!(send(&mut gate, &bytes).is_err());
+    assert!(gate.issue(Command::Status).is_err());
+    gate.cancel();
+    assert_eq!(gate.issue(Command::Status).unwrap().id(), 2);
+}
+
+#[test]
 fn admits_only_the_confirmed_operation_once() {
     let mut gate = gate(Role::Operator);
     for (opcode, command, profile) in [
