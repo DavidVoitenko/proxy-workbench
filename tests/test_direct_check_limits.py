@@ -161,6 +161,31 @@ class DirectCheckLimits(unittest.TestCase):
         self.assertEqual(sum(status == 'OK' for status, proxy in self.verdicts), 2, self.output)
         self.assertEqual(code, 1, self.output)
 
+    def test_waiting_for_a_byte_reservation_does_not_consume_request_timeout(self):
+        async def reply(proxy):
+            await asyncio.sleep(.055)
+            return 200
+
+        self.reply = reply
+        code = self.check_cli(ADDRESSES, '--json', '--run-max-bytes', '32', '--max-bytes', '1024',
+                              '--timeout', '0.2', '--deadline', '4', workers=len(ADDRESSES))
+        report = json.loads(self.stdout)
+        self.assertEqual((code, self.peak, report['failed']), (0, 1, 0), report)
+        self.assertCountEqual(self.finished, ADDRESSES)
+        self.assertEqual((report['requests'], report['bytes']), (6, 12))
+
+    def test_whole_job_deadline_still_bounds_queue_waits(self):
+        async def delayed(proxy):
+            await asyncio.sleep(2)
+            return 200
+
+        self.reply = delayed
+        code = self.check_cli(ADDRESSES, '--json', '--run-max-bytes', '32',
+                              '--deadline', '0.15', '--timeout', '1', workers=len(ADDRESSES))
+        report = json.loads(self.stdout)
+        self.assertEqual((code, report['stop_reason']), (1, 'deadline_exceeded'))
+        self.assertEqual((len(self.calls), report['requests'], report['pending'], report['failed']), (1, 1, 6, 0))
+
     def test_find_stops_waiting_for_new_requests_but_counts_the_selected_unit(self):
         addresses = [ADDRESSES[0], ADDRESSES[0].replace(':8080', ':8181'), *ADDRESSES[1:]]
         code = self.check_cli(addresses, '--json', '--count-what', 'ip', '--want', '2',

@@ -3319,6 +3319,7 @@ class _CheckRun(Rate):
         self.plan = None
         self.failure_limits = None
         self.minimums = (min_success,) * len(targets)
+        self.timed_rules = ()
         self.optional_services = ()
         self.optional_failures = 0
         try:
@@ -3327,6 +3328,8 @@ class _CheckRun(Rate):
                 if len(rules) != len(targets):
                     raise ValueError('missing service threshold')
                 self.minimums = tuple(rule.min_success for rule in rules)
+                if any(rule.max_latency_ms is not None for rule in rules):
+                    self.timed_rules = tuple(rules)
                 self.optional_services = tuple(rule.id if rule.kind == 'optional' else None for rule in rules)
                 self.failure_limits = tuple(_failure_limit(config['attempts'], threshold)
                                             for threshold in self.minimums)
@@ -3881,7 +3884,7 @@ def _budgeted_transport(transport):
 async def request_once(proxy, target, config, rate):
     from . import pipeline as chain
     await rate.wait()
-    start = time.monotonic()
+    start = None
     result = dict(ok=False, status=None, ms=None, bytes=0, error=None)
     try:
         if isinstance(rate, _CheckRun) and id(target) in rate._targets:
@@ -3889,9 +3892,12 @@ async def request_once(proxy, target, config, rate):
         else:
             profile = _response_profile(target, config['max_bytes'])
         cap = min(config['max_bytes'], profile.max_body_bytes) if profile else config['max_bytes']
-        async with asyncio.timeout(config['timeout']):
+        # Waiting for a peer to release its body reservation is part of the
+        # job deadline, never part of a proxy's round trip or request timeout.
+        async with _probe_io(cap) as usage:
+            start = time.monotonic()
             # Fresh connections make samples comparable (including CONNECT/TLS).
-            async with _probe_io(cap) as usage, proxy_client(proxy, config) as client:
+            async with asyncio.timeout(config['timeout']), proxy_client(proxy, config) as client:
                 headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE), target['headers'])
                 async with client.stream(target['method'], target['url'],
                                          headers=headers) as response:
@@ -3943,7 +3949,8 @@ async def request_once(proxy, target, config, rate):
         result['error'] = 'BODY_TOO_LARGE' if too_large else type(exc).__name__
         result['error_stage'], result['error_code'] = diagnostics.classification(result['error'] if too_large else exc)
     finally:
-        result['ms'] = round((time.monotonic() - start) * 1000, 2)
+        if start is not None:
+            result['ms'] = round((time.monotonic() - start) * 1000, 2)
     return result
 
 
@@ -4082,7 +4089,7 @@ def capability_manifest():
     return probes.probes_manifest()
 
 
-def plan_outcome_of(proxy, config, mode, samples, *, own_ips=None, minimums=None, passed=None):
+def plan_outcome_of(proxy, config, mode, samples, *, own_ips=None, minimums=None, passed=None, timed_rules=()):
     """The ``probes`` verdict of what ``request_once`` already measured.
 
     The samples are the network work; the *level of evidence* is a rule of
@@ -4103,13 +4110,22 @@ def plan_outcome_of(proxy, config, mode, samples, *, own_ips=None, minimums=None
         ok = successes > 0 and successes / len(subset) + 1e-12 >= threshold
         last = subset[-1] if subset else {}
         failure = next((item for item in reversed(subset) if not item['ok']), {})
+        slow = None
+        if timed_rules and timed_rules[index].max_latency_ms is not None:
+            slow = next((item for item in subset if item['ok']
+                         and timed_rules[index].exceeds_latency(item.get('ms'))), None)
+            if slow is not None:
+                # Keep the HTTP sample intact. The response was valid but
+                # missed the service's latency requirement.
+                ok = False
+                failure = slow
         body_limit = int(config.get('max_bytes') or 0) or None
         if type(target.get('max_body_bytes')) is int and target['max_body_bytes'] > 0:
             body_limit = min(body_limit or target['max_body_bytes'], target['max_body_bytes'])
         outcomes.append(probes.TargetOutcome(
             target_id=str(target.get('name') or index), ok=ok,
-            code=failure.get('error_code') or failure.get('error'),
-            stage=failure.get('error_stage'), status=(failure or last).get('status'),
+            code='E_TARGET_LATENCY_EXCEEDED' if slow is not None else failure.get('error_code') or failure.get('error'),
+            stage='target' if slow is not None else failure.get('error_stage'), status=(failure or last).get('status'),
             bytes=sum(item.get('bytes') or 0 for item in subset),
             attempts=len(subset), url=str(target.get('url') or ''),
             total_ms=(failure or last).get('ms'), body_limit=body_limit,
@@ -4155,6 +4171,7 @@ async def check_proxy(proxy, config, rate, own_ips=None):
     if minimums is None and config.get('fail_fast'):
         minimums = (config['fail_fast']['min_success'],) * len(targets)
     optional = rate.optional_services if isinstance(rate, _CheckRun) else ()
+    timed_rules = rate.timed_rules if isinstance(rate, _CheckRun) else ()
     failed_optional = set() if optional else None
     if limits is None:
         limits = (allowed_failures(config),) * len(targets)
@@ -4172,15 +4189,24 @@ async def check_proxy(proxy, config, rate, own_ips=None):
                 continue
             end = index + 1
             if parallel:
-                # Never schedule past a target whose next failure can stop
-                # the check. Attempts of the same target remain sequential.
+                # Do not speculate past a decisive result. Independent
+                # alternatives can overlap while every possible loss in
+                # this batch still leaves the requested quorum reachable.
                 urls = {targets[index]['url']}
+                at_risk = set() if optional else None
                 last = min(len(targets), index + min(budget.hosts.max_per_host, probes.MAX_TARGETS))
                 while end < last:
                     if failed_optional and optional[end] in failed_optional:
                         break
                     limit = limits[end - 1]
-                    if limit is not None and failures[end - 1] >= limit:
+                    if ((timed_rules and timed_rules[end - 1].max_latency_ms is not None)
+                            or (limit is not None and failures[end - 1] >= limit)):
+                        if not optional or not optional[end - 1]:
+                            break
+                        at_risk.add(optional[end - 1])
+                        if len(failed_optional) + len(at_risk) > rate.optional_failures:
+                            break
+                    if at_risk and optional[end] in at_risk:
                         break
                     if targets[end]['url'] in urls:
                         break
@@ -4197,7 +4223,8 @@ async def check_proxy(proxy, config, rate, own_ips=None):
                 samples.append(dict(sample, target=index, attempt=attempt + 1))
                 failures[index] += not sample['ok']
                 limit = limits[index]
-                if limit is not None and failures[index] > limit:
+                slow = timed_rules and sample['ok'] and timed_rules[index].exceeds_latency(sample.get('ms'))
+                if slow or (limit is not None and failures[index] > limit):
                     if optional and optional[index] and len(failed_optional) < rate.optional_failures:
                         # Every URL in a service must meet its threshold. Once
                         # one cannot, spend no further attempts on that service.
@@ -4208,12 +4235,12 @@ async def check_proxy(proxy, config, rate, own_ips=None):
                     row['aborted'] = True
                     row['mode'] = mode.name
                     _stamp_evidence(row, plan_outcome_of(proxy, config, mode, samples,
-                                                         minimums=minimums, passed=False))
+                                                         minimums=minimums, passed=False, timed_rules=timed_rules))
                     return row
                 index += 1
     row = summarize(proxy, samples, config)
     row['mode'] = mode.name
-    _stamp_evidence(row, plan_outcome_of(proxy, config, mode, samples, minimums=minimums))
+    _stamp_evidence(row, plan_outcome_of(proxy, config, mode, samples, minimums=minimums, timed_rules=timed_rules))
     # The judge is asked only through proxies that already work for a target.
     if config.get('anonymity') and own_ips and row['successes']:
         row['anonymity'] = await judge_proxy(proxy, config, rate, own_ips)
@@ -4330,11 +4357,12 @@ async def judge_proxy(proxy, config, rate, own_ips):
     """
     from . import pipeline as chain
     await rate.wait()
-    started = time.monotonic()
+    started = None
     headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE))
     try:
-        async with asyncio.timeout(config['timeout']):
-            async with _probe_io(anonymity.MAX_JUDGE_BYTES) as usage, proxy_client(proxy, config) as client:
+        async with _probe_io(anonymity.MAX_JUDGE_BYTES) as usage:
+            started = time.monotonic()
+            async with asyncio.timeout(config['timeout']), proxy_client(proxy, config) as client:
                 async with client.stream('GET', config['anonymity']['judge_url'], headers=headers) as response:
                     if not 200 <= response.status_code < 300:
                         raise ValueError(f'HTTP_{response.status_code}')

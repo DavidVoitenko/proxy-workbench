@@ -315,6 +315,39 @@ class EvidenceShapeTests(unittest.TestCase):
 class FailFastTests(unittest.TestCase):
     """A stop is allowed only when no completion of the remaining probes can pass."""
 
+    def test_slow_success_is_irreversible_and_later_replies_keep_the_maximum(self):
+        spec = both_required(attempts=3, targets=[support.target(BASIC, min_success=1/3, max_latency_ms=50)])
+        state = profiles.RunState(spec)
+        state.record(BASIC, ok=1, latency_ms=51)
+        self.assertTrue(state.stop().stop)
+        self.assertEqual(state.stop().reason, 'E_VERDICT_REQUIRED_NOT_PASSED')
+        # A caller may still record observations already in flight.
+        state.record(BASIC, ok=1, latency_ms=12)
+        state.record(BASIC, ok=0, latency_ms=900)
+        verdict = state.evaluate()['targets'][BASIC]
+        self.assertEqual(verdict['reason'], 'E_TARGET_LATENCY_EXCEEDED')
+        self.assertEqual((verdict['latency_ms'], verdict['max_latency_ms']), (51, 50))
+        self.assertEqual(state.as_decisions()[0].latency_ms, 51)
+
+    def test_failed_response_cannot_supply_a_missing_or_excessive_latency(self):
+        spec = both_required(attempts=2, targets=[support.target(BASIC, min_success=.5, max_latency_ms=0)])
+        state = profiles.RunState(spec)
+        state.record(BASIC, ok=0, latency_ms=150)
+        self.assertFalse(state.stop().stop)
+        self.assertIsNone(state.evidence(BASIC).latency_ms)
+        state.record(BASIC, ok=1, latency_ms=0)
+        self.assertTrue(state.evaluate()['pass'])
+
+    def test_optional_latency_losses_stop_only_when_quorum_is_unreachable(self):
+        spec = support.spec(optional_rule='any', attempts=3,
+                            targets=[support.target(BASIC), support.target(SEARCH, 'optional', max_latency_ms=10),
+                                     support.target(VIDEO, 'optional', max_latency_ms=40)])
+        state = profiles.RunState(spec)
+        state.record(SEARCH, ok=1, latency_ms=11)
+        self.assertTrue(state.can_pass())
+        state.record(VIDEO, ok=1, latency_ms=41)
+        self.assertEqual(state.stop().reason, 'E_VERDICT_OPTIONAL_NOT_PASSED')
+
     def test_probing_continues_while_the_threshold_is_still_reachable(self):
         spec = both_required(attempts=2, targets=[support.target(BASIC, min_success=0.5),
                                                   support.target(SEARCH)])

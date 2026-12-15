@@ -264,6 +264,10 @@ class TargetRule:
                              sort_keys=True, separators=(',', ':'))
         return hashlib.sha256(payload.encode()).hexdigest()[:16]
 
+    def exceeds_latency(self, latency_ms: float | None) -> bool:
+        """Only measured successful responses can exceed a service's ceiling."""
+        return self.max_latency_ms is not None and latency_ms is not None and latency_ms > self.max_latency_ms
+
 
 def target_fingerprint(target: Any) -> str:
     """Fingerprint of a target's thresholds, from a rule or a mapping."""
@@ -560,13 +564,14 @@ class ProfileSpec:
         if item.attempts <= 0:
             return self._verdict(item, target, 'skipped', 'E_TARGET_SKIPPED', None)
         ratio = item.ok / item.attempts
+        # A slow successful response can end a multi-URL round before
+        # every URL has run. Report the observed cause of that stop.
+        if target.exceeds_latency(item.latency_ms):
+            return self._verdict(item, target, 'fail', 'E_TARGET_LATENCY_EXCEEDED', ratio)
         if ratio + 1e-12 < target.min_success:
             return self._verdict(item, target, 'fail', 'E_TARGET_BELOW_MIN_SUCCESS', ratio)
-        if target.max_latency_ms is not None:
-            if item.latency_ms is None:
-                return self._verdict(item, target, 'fail', 'E_TARGET_LATENCY_MISSING', ratio)
-            if item.latency_ms > target.max_latency_ms:
-                return self._verdict(item, target, 'fail', 'E_TARGET_LATENCY_EXCEEDED', ratio)
+        if target.max_latency_ms is not None and item.latency_ms is None:
+            return self._verdict(item, target, 'fail', 'E_TARGET_LATENCY_MISSING', ratio)
         return self._verdict(item, target, 'pass', None, ratio)
 
     @staticmethod
@@ -657,7 +662,7 @@ class TargetAssessment:
         return {'target_id': self.target_id, 'kind': self.kind, 'state': self.state,
                 'reason': self.reason, 'ok': self.evidence.ok, 'attempts': self.evidence.attempts,
                 'ratio': self.ratio, 'min_success': self.target.min_success,
-                'max_latency_ms': self.target.max_latency_ms}
+                'max_latency_ms': self.target.max_latency_ms, 'latency_ms': self.evidence.latency_ms}
 
 
 @dataclass(frozen=True)
@@ -823,8 +828,12 @@ class RunState:
             raise _fail(E_CONFLICT_REVISION, f'цель {target_id!r}: попытки исчерпаны')
         self._done[target_id] += 1
         self._ok[target_id] += good
-        if latency_ms is not None:
-            self._latency[target_id] = float(latency_ms)
+        if good and latency_ms is not None:
+            # The worker evaluates the maximum duration of successful
+            # responses. A later fast reply cannot erase an earlier slow one.
+            previous = self._latency[target_id]
+            if previous is None or latency_ms > previous:
+                self._latency[target_id] = float(latency_ms)
         self._unknown[target_id] = bool(unknown or self._unknown[target_id])
         self.probes_used += 1
         return self
@@ -845,6 +854,8 @@ class RunState:
 
     def _live(self, target: TargetRule) -> bool:
         """Whether this target can still end in state ``pass``."""
+        if target.exceeds_latency(self._latency[target.id]):
+            return False
         done, ok, left = self._done[target.id], self._ok[target.id], self._left(target.id)
         if left > 0:
             # Best ratio reachable with the attempts that are left.

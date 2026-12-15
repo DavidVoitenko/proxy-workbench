@@ -143,6 +143,30 @@ class CheckerAssertions(unittest.IsolatedAsyncioTestCase):
         client.assert_not_called()
         self.assertFalse(row['is_working'])
 
+    async def test_local_wait_does_not_inflate_request_duration(self):
+        cfg = config()
+        clock = [10.0]
+
+        async def reserve(cap):
+            clock[0] += 5.0
+            return SimpleNamespace(bytes=cap)
+
+        def answer(request):
+            clock[0] += .017
+            return httpx.Response(200, content=BODY)
+
+        budget = SimpleNamespace(reserve=reserve, settle=mock.AsyncMock())
+        token = pipeline.CURRENT_REQUEST_BUDGET.set(budget)
+        try:
+            with fake_http(answer), mock.patch.object(p, 'time', wraps=p.time) as timer:
+                timer.monotonic.side_effect = lambda: clock[0]
+                result = await p.request_once(PROXY, cfg['targets'][0], cfg, p.Rate(0))
+        finally:
+            pipeline.CURRENT_REQUEST_BUDGET.reset(token)
+        self.assertTrue(result['ok'])
+        self.assertEqual(result['ms'], 17)
+        budget.settle.assert_awaited_once()
+
     async def test_json_is_typed_including_nested_values_and_list_membership(self):
         for body, op, expected in [
             (b'{"v":false}', 'equals', 0), (b'{"v":1}', 'equals', True),

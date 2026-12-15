@@ -117,7 +117,8 @@ def _service_evidence(spec, groups, samples):
         subsets = [by_probe.get(index, ()) for index in indices]
         successes = min(sum(sample['ok'] for sample in subset) for subset in subsets)
         rounds = max(map(len, subsets))
-        latency = max((sample['ms'] for subset in subsets for sample in subset if sample['ok']), default=None)
+        latency = max((sample['ms'] for subset in subsets for sample in subset
+                       if sample['ok'] and sample.get('ms') is not None), default=None)
         evidence.append(spec.evidence(service, ok=successes, attempts=rounds, latency_ms=latency))
     return evidence
 
@@ -426,7 +427,8 @@ class JobRunner:
                             # or reject a slow one despite HTTP successes.
                             mode, _ = rate.plan_for(config)
                             outcome = proxytool.plan_outcome_of(proxy, config, mode, row['samples'],
-                                                                minimums=rate.minimums, passed=decision['pass'])
+                                                                minimums=rate.minimums, passed=decision['pass'],
+                                                                timed_rules=rate.timed_rules)
                             proxytool._stamp_evidence(row, outcome)
                         return row
                     probe = named_probe
