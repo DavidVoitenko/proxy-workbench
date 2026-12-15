@@ -6,6 +6,7 @@ from contextlib import closing
 import csv
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
+from fractions import Fraction
 import io
 import json
 import os
@@ -29,6 +30,9 @@ DATASET_SCHEMA = 'research-dataset/1'
 # separate bucket, so released buckets always sum to the passed count.
 LATENCY_EDGES = (100, 250, 500, 1000, 2000, 5000)
 UNMEASURED = len(LATENCY_EDGES) + 1
+# Month-over-month latency compares the share of measured passed checks below
+# this existing bucket edge, so it never needs a value inside a bucket.
+FAST_MS = 1000
 
 
 class ReportError(ValueError):
@@ -230,15 +234,141 @@ def _csv(rows):
     return stream.getvalue()
 
 
-def _html(rows, before):
+def _next(month):
+    year, number = int(month[:4]), int(month[5:])
+    return f'{year + number // 12:04d}-{number % 12 + 1:02d}'
+
+
+def _gap(first, last):
+    """Calendar months strictly between two released months."""
+    months, month = [], _next(first)
+    while month < last:
+        months.append(month)
+        month = _next(month)
+    return months
+
+
+def _tenths(value):
+    """Format an exact rational rounded half to even at 0.1, never via binary floats."""
+    tenths = round(value * 10)
+    sign = '-' if tenths < 0 else ''
+    return f'{sign}{abs(tenths) // 10:,}.{abs(tenths) % 10}'
+
+
+def _percent(part, whole):
+    return _tenths(Fraction(100 * part, whole)) + '%'
+
+
+def _points(old, new):
+    """Change in percentage points from unrounded rates, see _changes."""
+    delta = Fraction(100 * new[0], new[1]) - Fraction(100 * old[0], old[1])
+    if not delta:
+        return '0.0 pp'
+    if not round(delta * 10):
+        # A tiny real change is not shown as zero or with extra decimals.
+        return ('+' if delta > 0 else '-') + '<0.1 pp'
+    return ('+' if delta > 0 else '') + _tenths(delta) + ' pp'
+
+
+def _speed(cells):
+    """Measured passed count, count below FAST_MS and the HTML label of the lower-median bucket."""
+    measured = sorted((lower, upper, n) for lower, upper, n in cells if lower is not None)
+    total = sum(n for _, _, n in measured)
+    if not total:
+        return None
+    fast = sum(n for _, upper, n in measured if upper is not None and upper <= FAST_MS)
+    seen = 0
+    for lower, upper, n in measured:
+        seen += n
+        if 2 * seen >= total:
+            median = f'&lt;{upper:,} ms' if not lower else (f'{lower:,}+ ms' if upper is None
+                                                          else f'{lower:,}-{upper:,} ms')
+            return total, fast, median
+    raise AssertionError('unreachable')
+
+
+def _changes(rows, histograms):
+    """Pair released rows of one protocol in consecutive calendar months.
+
+    Inputs are only rows and histograms that already passed suppression, so
+    every value shown is a released count or a ratio of released counts.
+    Non-adjacent rows become explicit gaps and are never compared.
+    """
+    series = {}
+    for month, protocol, checks, passed, _ in rows:
+        series.setdefault(protocol, []).append((month, checks, passed))
+    cells = {}
+    for month, protocol, lower, upper, n in histograms:
+        cells.setdefault((month, protocol), []).append((lower, upper, n))
+    pairs, gaps = [], []
+    for protocol in sorted(series):
+        ordered = sorted(series[protocol])
+        for old, new in zip(ordered, ordered[1:]):
+            if _next(old[0]) != new[0]:
+                gaps.append((protocol, old[0], new[0], _gap(old[0], new[0])))
+                continue
+            speed = tuple(_speed(cells.get((month, protocol), ())) for month in (old[0], new[0]))
+            pairs.append((protocol, old, new, None if None in speed else speed))
+    return pairs, gaps
+
+
+def _comparison(rows, histograms):
+    pairs, gaps = _changes(rows, histograms)
+    points = lambda old, new: _points(old, new).replace('<', '&lt;')
+    rates, speeds = [], []
+    for protocol, (m1, n1, y1), (m2, n2, y2), speed in pairs:
+        rates.append((protocol, m1, f'<tr><th scope="row">{protocol}</th><td>{m1}</td><td>{m2}</td>'
+                     f'<td>{n1:,}</td><td>{n2:,}</td><td>{n2 - n1:+,}</td>'
+                     f'<td>{y1:,}/{n1:,} = {_percent(y1, n1)}</td><td>{y2:,}/{n2:,} = {_percent(y2, n2)}</td>'
+                     f'<td>{points((y1, n1), (y2, n2))}</td></tr>'))
+        if speed is None:
+            speeds.append(f'<tr><th scope="row">{protocol}</th><td>{m1}</td><td>{m2}</td>'
+                          '<td colspan="5">Not compared. A month lacks a released histogram '
+                          'with measured latency.</td></tr>')
+            continue
+        (t1, f1, b1), (t2, f2, b2) = speed
+        speeds.append(f'<tr><th scope="row">{protocol}</th><td>{m1}</td><td>{m2}</td>'
+                      f'<td>{f1:,}/{t1:,} = {_percent(f1, t1)}</td><td>{f2:,}/{t2:,} = {_percent(f2, t2)}</td>'
+                      f'<td>{points((f1, t1), (f2, t2))}</td><td>{b1}</td><td>{b2}</td></tr>')
+    for protocol, m1, m2, missing in gaps:
+        span = missing[0] if len(missing) == 1 else f'{missing[0]} to {missing[-1]}, {len(missing)} months'
+        rates.append((protocol, m1, f'<tr><th scope="row">{protocol}</th><td>{m1}</td><td>{m2}</td>'
+                     f'<td colspan="6">Not compared. No released row for {span}.</td></tr>'))
+    if not rates:
+        return ('<h2>Month over month</h2><p>No protocol has released rows in two months, '
+                'so no change is available.</p>')
+    rates = ''.join(row for *_, row in sorted(rates))
+    speeds = ''.join(speeds) or '<tr><td colspan="8">No consecutive released months.</td></tr>'
+    # Every substitution is a validated month, a fixed protocol or a number.
+    return f"""<h2>Month over month</h2>
+<p>Rows compare the same protocol in consecutive UTC calendar months when both months are released.
+A missing or withheld month is listed as a gap, and months on either side of it are not compared.
+Changes in percentage points use unrounded rates, so they can differ by 0.1 from the difference of
+the displayed rates. A change below 0.1 points is shown as &lt;0.1. Repeated checks of the same hosts
+are not independent, so no confidence interval or significance test is given. Profiles, targets and
+check frequency can change between months. The earliest month may cover only part of the month.</p>
+<div><table><caption>Pass rate by consecutive month</caption><thead><tr><th scope="col">Protocol</th>
+<th scope="col">From</th><th scope="col">To</th><th scope="col">Checks from</th><th scope="col">Checks to</th>
+<th scope="col">Check change</th><th scope="col">Pass rate from</th><th scope="col">Pass rate to</th>
+<th scope="col">Pass rate change</th></tr></thead><tbody>{rates}</tbody></table></div>
+<p>Latency uses only passed checks with a saved latency, from histograms where every nonempty bucket
+covers at least {MIN_HOSTS} distinct IPs. Fast means below {FAST_MS:,} ms. The median bucket holds the
+lower median measured check. Raw latency values are not stored, so no average or exact median exists.</p>
+<div><table><caption>Passed-check latency by consecutive month</caption><thead><tr><th scope="col">Protocol</th>
+<th scope="col">From</th><th scope="col">To</th><th scope="col">Fast from</th><th scope="col">Fast to</th>
+<th scope="col">Fast share change</th><th scope="col">Median bucket from</th>
+<th scope="col">Median bucket to</th></tr></thead><tbody>{speeds}</tbody></table></div>"""
+
+
+def _html(rows, before, histograms=()):
     checks = sum(row[2] for row in rows)
     passed = sum(row[3] for row in rows)
-    summary = (f'{passed:,} of {checks:,} released checks passed ({100 * passed / checks:.1f}%).'
+    summary = (f'{passed:,} of {checks:,} released checks passed ({_percent(passed, checks)}).'
                if checks else 'No groups meet the inclusion and privacy rules. No pass rate is available.')
     peak = max((row[2] for row in rows), default=0)
     body = []
     for month, protocol, n, yes, no in rows:
-        share = f'{100 * yes / n:.1f}%'
+        share = _percent(yes, n)
         body.append(f'<tr><th scope="row">{month}</th><td>{protocol}</td>'
                     f'<td><progress aria-label="Relative check volume" max="{peak}" value="{n}"></progress> {n:,}</td>'
                     f'<td>{yes:,}</td><td>{no:,}</td><td><meter aria-label="Pass rate" '
@@ -265,7 +395,8 @@ Volume bars are relative to the largest released group. Pass rates run from zero
 <th>Passed</th><th>Failed</th><th>Pass rate</th></tr></thead><tbody>{''.join(body)}</tbody></table></div>
 <p>Each nonempty outcome must cover at least {MIN_HOSTS} distinct public IPs, or the whole row is omitted.
 Gaps may reflect exclusions or suppression. Profiles may differ. These figures describe the released
-sample only and cannot establish current availability.</p></main></html>
+sample only and cannot establish current availability.</p>
+{_comparison(rows, histograms)}</main></html>
 """
 
 
@@ -298,6 +429,13 @@ Otherwise the entire month and protocol row is withheld. Totals cover released r
 A gap may reflect missing records, retention or suppression. Selection can bias rates.
 No addresses, labels, site names or individual timestamps are exported. Suppression cannot
 prevent inference from outside data or differences between successive releases.
+
+The report compares the same protocol in consecutive UTC months when both rows are released.
+A missing or withheld month is a gap and its neighbours are not compared. The change in pass
+rate is the difference of unrounded rates in percentage points, rounded half to even to 0.1.
+Latency compares the share of measured passed checks below {FAST_MS} ms and the bucket holding
+the lower median. It uses only latency histograms in which every nonempty bucket covers at least
+{MIN_HOSTS} distinct IPs. Repeated checks are correlated, so no interval or test is reported.
 """
     if not sqlite:
         return text
@@ -401,7 +539,7 @@ def export(database, output, before, sqlite=False):
     # Build and verify everything before the directory exists.
     files = {name: content.encode('utf-8') for name, content in (
         ('observations.csv', _csv(rows)), ('methodology.md', _method(before, sqlite)),
-        ('report.html', _html(rows, before)))}
+        ('report.html', _html(rows, before, histograms)))}
     if sqlite:
         files[DATASET] = _dataset(rows, histograms, before)
     _write(target, files)
