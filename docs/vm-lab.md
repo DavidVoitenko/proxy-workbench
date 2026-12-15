@@ -125,3 +125,27 @@ The verifier requires both counters to increase for each successful delivery. TX
 Only a complete `stable` receipt includes `guest_tun_rx_bytes` and `guest_tun_tx_bytes`. These are the last readings minus the first, from the guest kernel's perspective. RX counts bytes received from the core through TUN and TX counts bytes sent into TUN. They include protocol headers, control traffic and test probes crossing that interface. The four application response markers each contain one byte. Interface totals cannot measure application payload alone or attribute usage to a user's device.
 
 The verifier rejects incomplete, stale and mixed captures. Exit 0 means matching PID and interface index at four observation points, including after SOCKS5. Exit 1 means the experiment ran and identifiers changed. Exit 2 means invalid evidence. Matching samples cannot exclude an interruption between observations. The experiment covers Linux ARM64 only, with no external network, physical adapters, DNS service, host routes or firewall changes. It does not validate whole-device VPN operation.
+
+## Separate guest firewall crash experiment
+
+This opt-in experiment tests one IPv4 destination inside the diskless ARM64 guest. It uses Linux Netfilter and nftables. The normal continuity experiment and its verifier remain separate. Always use the isolated launcher above. Never source either guest script on a host.
+
+Supply a local directory `alpine_root` with the ten files listed under `FIREWALL_PINS` in [prepare.py](../packaging/vm_lab/prepare.py). The inputs come from Alpine v3.25 aarch64 packages `nftables` 1.1.7-r1, `musl` 1.2.6-r7, `libnftnl` 1.3.2-r0, `libmnl` 1.0.5-r2, `jansson` 2.15.1-r0, `gmp` 6.3.0-r4, `readline` 8.3.3-r1 and `libncursesw` 6.6_p20261114-r0. Verify the signed package index and packages before extraction. Materialize each loader name as a regular, single-link file in its listed subdirectory. Preparation checks each file's SHA-256, rejects links and ignores unrelated files. The host never executes the guest tools.
+
+Using the same verified boot inputs and archive as above, prepare a fresh image and verify its dedicated receipt.
+
+```sh
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --firewall "$alpine_root")
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 65 > "$guest/serial"
+python3 packaging/vm_lab/verify_console.py --firewall --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+1. The guest binds a non-forwarding TCP receiver to the documentation address `192.0.2.1` on its own loopback interface and checks delivery of a fixed marker. It removes the temporary address before starting the core.
+2. Before core startup the guest creates a dedicated IPv4 table with one output rule. Packets to that single destination count toward a drop counter if they leave on an interface other than the test TUN. With the rule armed, the normal authenticated fixture A must still deliver its marker over TUN and both TUN byte counters must increase.
+3. The guest stages the loopback address and a new one-shot receiver as an available fallback, then kills the verified core process. It requires the expected signal exit, disappearance of the process and TUN, and a working loopback route to the target.
+4. Two separate attempts, one second apart, must each increase the kernel drop counter. The same receiver must still be listening and have received no application bytes. An absent route or a timeout alone cannot pass.
+5. The guest deletes only its own firewall table and verifies its absence. The still-running receiver must then accept the final marker. The guest removes the temporary address, checks cleanup and powers off.
+
+Require a normal launcher exit and `firewall_verified` from the dedicated verifier. The receipt counts blocked probes, not packets, since a connection attempt may retransmit. Failure discards all positive conclusions. A forced stop destroys the guest's volatile state and cannot yield a valid receipt. This test covers the staged loopback fallback and one documentation address in a guest without a physical network. It does not establish a system-wide kill switch, external leak prevention, or protection on the user's device.

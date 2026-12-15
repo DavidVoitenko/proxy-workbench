@@ -1,11 +1,14 @@
 """Prepare disposable Linux QA inputs from a pinned, unpacked Alpine Virt ISO."""
 import argparse
 import base64
+from contextlib import ExitStack
 import gzip
 import hashlib
 import json
+import os
 from pathlib import Path
 import secrets
+import stat
 import struct
 import tempfile
 
@@ -22,6 +25,21 @@ PINS = {
     'initramfs-virt': 'ffaef9a2cdd0bb32a5605a79e7fdf4135f5b86c298eb0fd85ceb72498620e7c5',
     'modloop-virt': '6d7a213d43840d95379fc57b8ff9eb23ad054029776cc3f95c9cae10e76aa3e9',
     'Image': '9704c5270982d8e4fabf85a9aa3a0457c130c582be47ec1b8396e784486a779a',
+}
+
+# Alpine v3.25 aarch64. The optional firewall experiment accepts only these
+# extracted files, materialized as regular files under their loader names.
+FIREWALL_PINS = {
+    'lib/ld-musl-aarch64.so.1': '4723e4caefd84b40d4164d62762360d3e7ab0b968eae16ea4aa6781e6d59141e',
+    'lib/libc.musl-aarch64.so.1': '4723e4caefd84b40d4164d62762360d3e7ab0b968eae16ea4aa6781e6d59141e',
+    'usr/sbin/nft': 'f146e671cc003693b59d406f2b1a8d314a29f91dea0b90384fc4ca054e5250db',
+    'usr/lib/libgmp.so.10': 'f21ee50a87bd04fe5f78c3298ad155f07100b217dae92162533a8fe2f47c5fd9',
+    'usr/lib/libjansson.so.4': 'b2175a6e529926259d0b14d8d5da842df58ebdc90080fa495b0f024f024901dc',
+    'usr/lib/libmnl.so.0': '5ef247ecc2ceb439fbaa595b163589670db47304f946e0b169473782a30d8687',
+    'usr/lib/libncursesw.so.6': '6cf4249b5aadaf217330119a4b7d83c99d65c4fb0c69fbe77d082e136780db17',
+    'usr/lib/libnftables.so.1': 'baff3be46416286d9a411b225a2da7cb220989581d8070e0701d1bf0db3e2c07',
+    'usr/lib/libnftnl.so.11': 'bd42212a4254e80376120fcdbc60a4baa44506f0ab0b7940f85cf340f47e3810',
+    'usr/lib/libreadline.so.8': '1ac28f01d2c02db9c4e10678605ba44ea67618cf3ff3cefb1738aa9a54d2c5e4',
 }
 
 
@@ -54,7 +72,31 @@ def socks_frames(password):
             for name, value in [('auth-good', password), ('auth-bad', wrong_password(password))]}
 
 
-def prepare(boot, archive, parent):
+def firewall_files(root):
+    # Read only fixed paths, without following a supplied tree's links or
+    # blocking on a FIFO. Never execute these guest binaries on the host.
+    flags = os.O_RDONLY | os.O_NOFOLLOW
+    files = {}
+    with ExitStack() as stack:
+        root_fd = os.open(root, flags | os.O_DIRECTORY)
+        stack.callback(os.close, root_fd)
+        for path, digest in FIREWALL_PINS.items():
+            *dirs, name = Path(path).parts
+            parent = root_fd
+            for part in dirs:
+                parent = os.open(part, flags | os.O_DIRECTORY, dir_fd=parent)
+                stack.callback(os.close, parent)
+            fd = os.open(name, flags | os.O_NONBLOCK, dir_fd=parent)
+            with os.fdopen(fd, 'rb') as stream:
+                info = os.fstat(fd)
+                if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 2 * 1024**2:
+                    raise ValueError('invalid firewall input')
+                files[name] = verified(stream.read(info.st_size + 1), digest)
+    files['firewall-lab'] = (HERE / 'firewall-lab').read_bytes()
+    return files
+
+
+def prepare(boot, archive, parent, *, firewall=None):
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
     image = verified(gzip.decompress(kernel[start:start + size]), PINS['Image'])
@@ -70,9 +112,13 @@ def prepare(boot, archive, parent):
     payload.update(socks_frames(password))
     payload['basic'] = base64.b64encode(('fixture:' + password).encode())
     payload.update(nonce=nonce.encode(), token=token.encode(), core=core, modloop=modules)
+    programs = ['init', 'run/pwb/core']
+    if firewall is not None:
+        payload.update(firewall_files(firewall))
+        programs.extend(('run/pwb/ld-musl-aarch64.so.1', 'run/pwb/nft'))
     files = {'run/pwb/' + name: raw for name, raw in payload.items()}
     files['init'] = (HERE / 'guest-init').read_bytes()
-    blob = build(base, files)
+    blob = build(base, files, executable=programs)
     folder = Path(tempfile.mkdtemp(prefix='guest-', dir=parent))
     for name, raw in [('Image', image), ('tests.cpio.gz', blob), ('nonce', nonce.encode())]:
         with (folder / name).open('xb') as f:
@@ -84,5 +130,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     for name in ('boot', 'archive', 'parent'):
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--firewall', type=Path, metavar='ALPINE_ROOT',
+                        help='prepare the separate guest crash test with pinned local nftables tools')
     args = parser.parse_args()
-    print(prepare(args.boot, args.archive, args.parent))
+    print(prepare(args.boot, args.archive, args.parent, firewall=args.firewall))

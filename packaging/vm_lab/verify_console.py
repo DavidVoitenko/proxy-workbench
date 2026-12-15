@@ -17,6 +17,7 @@ _NONCE = re.compile(r'[0-9a-f]{32}')
 _KERNEL = re.compile(rb'[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9._+-]*')
 _NUMBER = re.compile(rb'[1-9][0-9]{0,9}')
 _BYTES = re.compile(rb'0|[1-9][0-9]{0,19}')
+_DROPS = re.compile(rb'0|[1-9][0-9]{0,8}')
 
 
 def _pair(stage):
@@ -24,10 +25,21 @@ def _pair(stage):
 
 
 # None denotes a sampled process or interface number. Order is part of the wire format.
-_FIELDS = (
+_BOOT = (
     (b'arch', b'aarch64'), (b'kernel', _KERNEL), (b'offline', b'1'), (b'tun_dev', b'1'),
+)
+_FIRST = (
     (b'pid_start', None), (b'if_start', None), (b'controller_start', b'verified'), (b'auth', b'401'),
     *_pair(b'start'), *_pair(b'a'), (b'provider_before', b'1'),
+)
+_FIREWALL = (
+    *_BOOT, (b'experiment', b'firewall'), (b'local_before', b'received'), (b'guard', b'armed'),
+    *_FIRST, (b'core_exit', b'killed'), (b'fallback', b'loopback'), (b'drops_start', _DROPS),
+    (b'drops_first', _DROPS), (b'drops_second', _DROPS), (b'guard_removed', b'1'),
+    (b'local_after', b'received'), (b'cleanup', b'1'), (b'done', b'1'),
+)
+_FIELDS = (
+    *_BOOT, *_FIRST,
     *_pair(b'provider'), *_pair(b'b'), (b'provider_after', b'1'),
     (b'if_after_provider', None), (b'pid_after_provider', None),
     (b'controller_provider', b'verified'),
@@ -49,13 +61,15 @@ def _error(code):
     return dict(code=code, experiment_complete=False, tun_continuous=None, process_continuous=None)
 
 
-def verify_console(raw: bytes, nonce: str):
+def verify_console(raw: bytes, nonce: str, *, firewall=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     if type(nonce) is not str or not _NONCE.fullmatch(nonce):
         return _error('invalid_nonce')
-    if type(raw) is not bytes or len(raw) > MAX_BYTES:
+    if type(firewall) is not bool or type(raw) is not bytes or len(raw) > MAX_BYTES:
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
+    fields = _FIREWALL if firewall else _FIELDS
+    drops = -1
     index = 0
     samples = {}
     counters = {}
@@ -74,13 +88,17 @@ def verify_console(raw: bytes, nonce: str):
             return _error('wrong_run')
         if name == b'fail':
             return _error('guest_failure')
-        if index >= len(_FIELDS) or name != _FIELDS[index][0]:
+        if index >= len(fields) or name != fields[index][0]:
             return _error('unexpected_metric')
-        _, expected = _FIELDS[index]
+        _, expected = fields[index]
         if expected is None:
             if not _NUMBER.fullmatch(value) or int(value) > 2**31 - 1:
                 return _error('invalid_sample')
             samples[name] = value
+        elif expected is _DROPS:
+            if not _DROPS.fullmatch(value) or int(value) <= drops:
+                return _error('invalid_drop_count')
+            drops = int(value)
         elif expected is _BYTES:
             if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
                 return _error('invalid_counter')
@@ -103,8 +121,11 @@ def verify_console(raw: bytes, nonce: str):
         elif value != expected:
             return _error('unexpected_value')
         index += 1
-    if index != len(_FIELDS):
+    if index != len(fields):
         return _error('incomplete')
+    if firewall:
+        return dict(code='firewall_verified', experiment_complete=True,
+                    guest_firewall_verified=True, blocked_probes=2, local_deliveries=2, cleanup_confirmed=True)
     tun = len({v for k, v in samples.items() if k.startswith(b'if_')}) == 1
     process = len({v for k, v in samples.items() if k.startswith(b'pid_')}) == 1
     result = dict(code='stable' if tun and process else 'changed', experiment_complete=True,
@@ -138,6 +159,9 @@ def _read_capture(path):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    firewall = bool(argv) and argv[0] == '--firewall'
+    if firewall:
+        argv = argv[1:]
     if len(argv) != 3 or argv[0] != '--nonce':
         report = _error('invalid_arguments')
     elif not _NONCE.fullmatch(argv[1]):
@@ -148,11 +172,11 @@ def main(argv=None):
         except (OSError, ValueError):
             report = _error('unreadable_capture')
         else:
-            report = verify_console(raw, argv[1])
+            report = verify_console(raw, argv[1], firewall=firewall)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
-    return 0 if report['code'] == 'stable' else 1
+    return 0 if report['code'] in ('stable', 'firewall_verified') else 1
 
 
 if __name__ == '__main__':
