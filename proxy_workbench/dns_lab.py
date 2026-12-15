@@ -9,6 +9,8 @@ CLI::
 
     python -m proxy_workbench.dns_lab run --server 127.0.0.1:PORT --cases cases.json
         [--transport auto|udp|tcp] [--rounds N] [--timeout SECONDS] [--qps N]
+    python -m proxy_workbench dns-lab compare --server 127.0.0.1:PORT --dot 127.0.0.1:PORT
+        --doh 127.0.0.1:PORT --ca-file ca.pem --cases cases.json
     python -m proxy_workbench.dns_lab self-test [--rounds N] [--transport auto|udp|tcp]
 
 Integration interface (v1, stable):
@@ -17,6 +19,7 @@ Integration interface (v1, stable):
     load_cases(document) -> tuple[Case, ...]          decoded v1 JSON, raises LabInputError
     load_cases_json(raw: bytes) -> tuple[Case, ...]   bounded, rejects duplicate keys
     run_lab(server, cases, *, transport='auto', rounds=1, timeout=1.0, qps=20.0) -> dict
+    compare_lab(server, cases, *, dot, doh, ca_file, rounds=1, timeout=1.0, qps=20.0) -> dict
     self_test(rounds=1, transport='auto') -> dict     in-process fixture, no other I/O
     LoopbackZone(records, *, zones=..., faults=None, delay=0.0, tcp=True)
         context manager; ``.port``; authoritative UDP+TCP fixture on 127.0.0.1 only
@@ -27,12 +30,15 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+from functools import partial
 import ipaddress
 import json
 import math
+from pathlib import Path
 import re
 import secrets
 import socket
+import ssl
 import statistics
 import struct
 import sys
@@ -49,6 +55,8 @@ RCODES = {'NOERROR': 0, 'FORMERR': 1, 'SERVFAIL': 2, 'NXDOMAIN': 3, 'NOTIMP': 4,
 RCODE_NAMES = {value: key for key, value in RCODES.items()}
 EXPECTED_RCODES = ('NOERROR', 'NXDOMAIN')
 TRANSPORTS = ('auto', 'udp', 'tcp')
+COMPARISON = ('udp', 'tcp', 'dot', 'doh')
+HTTP_HEAD_LIMIT = 8192
 ZONE_SUFFIXES = ('test', 'invalid')
 
 UDP_LIMIT = 512            # no EDNS: classic UDP payload limit
@@ -77,6 +85,10 @@ class LabInputError(ValueError):
 
 class Malformed(ValueError):
     """A DNS message that cannot be decoded within the limits."""
+
+
+class _DohError(Exception):
+    pass
 
 
 class _Oversized(Exception):
@@ -119,7 +131,7 @@ def parse_server(text):
     if type(text) is not str or len(text) > 15:
         raise LabInputError('invalid_server')
     host, sep, port = text.partition(':')
-    if host != HOST or not sep or not port.isdigit() or port.startswith('0'):
+    if host != HOST or not sep or not port.isascii() or not port.isdigit() or port.startswith('0'):
         raise LabInputError('invalid_server')
     port = int(port)
     if not 0 < port < 65536:
@@ -144,7 +156,7 @@ def _case(entry, index):
     except LabInputError:
         raise LabInputError('invalid_case_name', index) from None
     qtype, rcode = entry.get('type'), entry.get('rcode', 'NOERROR')
-    if qtype not in TYPES:
+    if type(qtype) is not str or qtype not in TYPES:
         raise LabInputError('invalid_case_type', index)
     if rcode not in EXPECTED_RCODES:
         raise LabInputError('invalid_case_rcode', index)
@@ -304,16 +316,91 @@ def _exchange_udp(port, payload, deadline):
     return data
 
 
+def _framed(sock, payload, deadline):
+    sock.settimeout(_remaining(deadline))
+    sock.sendall(struct.pack('!H', len(payload)) + payload)
+    size, = struct.unpack('!H', _recv_exact(sock, 2, deadline))
+    if size > TCP_LIMIT:
+        raise _Oversized
+    return _recv_exact(sock, size, deadline)
+
+
 def _exchange_tcp(port, payload, deadline):
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.settimeout(_remaining(deadline))
         sock.connect((HOST, port))
-        sock.settimeout(_remaining(deadline))
-        sock.sendall(struct.pack('!H', len(payload)) + payload)
-        size, = struct.unpack('!H', _recv_exact(sock, 2, deadline))
-        if size > TCP_LIMIT:
+        return _framed(sock, payload, deadline)
+
+
+def _lab_context(ca_file):
+    from . import corporate_ca
+    try:
+        # Validate a bounded, certificate-only file. Load that same snapshot
+        # into a dedicated store without system roots or client credentials.
+        _, pem = corporate_ca._inspect(Path(ca_file).absolute())
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        context.verify_mode = ssl.CERT_REQUIRED
+        context.check_hostname = True
+        context.hostname_checks_common_name = False
+        context.load_verify_locations(cadata=pem)
+        return context
+    except (ValueError, OSError, TypeError):
+        raise LabInputError('invalid_ca') from None
+
+
+def _doh(sock, port, payload, deadline):
+    # A single bounded HTTP/1.x POST with explicit framing. No URL parser,
+    # redirect, environment proxy, credentials, cookies or decompression.
+    request = (f'POST /dns-query HTTP/1.1\r\nHost: {HOST}:{port}\r\n'
+               'Content-Type: application/dns-message\r\nAccept: application/dns-message\r\n'
+               f'Content-Length: {len(payload)}\r\nConnection: close\r\n\r\n')
+    sock.settimeout(_remaining(deadline))
+    sock.sendall(request.encode('ascii') + payload)
+    reply = bytearray()
+    while b'\r\n\r\n' not in reply:
+        remaining = HTTP_HEAD_LIMIT - len(reply)
+        if not remaining:
             raise _Oversized
-        return _recv_exact(sock, size, deadline)
+        sock.settimeout(_remaining(deadline))
+        chunk = sock.recv(min(remaining, 1024))
+        if not chunk:
+            raise Malformed('short_http_response')
+        reply.extend(chunk)
+    head, _, body = bytes(reply).partition(b'\r\n\r\n')
+    status, *lines = head.split(b'\r\n')
+    if not re.fullmatch(rb'HTTP/1\.[01] 200(?: [^\r\n]*)?', status):
+        raise _DohError('http_status')
+    fields = {}
+    for line in lines:
+        key, sep, value = line.partition(b':')
+        key = key.lower()
+        if not sep or not re.fullmatch(rb'[a-z0-9-]+', key) or key in (b'transfer-encoding', b'content-encoding'):
+            raise _DohError('http_framing')
+        if key in (b'content-type', b'content-length'):
+            if key in fields:
+                raise _DohError('http_framing')
+            fields[key] = value.strip(b' \t')
+    if fields.get(b'content-type', b'').lower() != b'application/dns-message':
+        raise _DohError('http_media_type')
+    length = fields.get(b'content-length', b'')
+    if not re.fullmatch(rb'[0-9]{1,10}', length) or len(body) > int(length):
+        raise _DohError('http_framing')
+    size = int(length)
+    if size > TCP_LIMIT:
+        raise _Oversized
+    return body + _recv_exact(sock, size - len(body), deadline)
+
+
+def _encrypted(port, payload, deadline, *, context, doh):
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(_remaining(deadline))
+        sock.connect((HOST, port))
+        sock.settimeout(_remaining(deadline))
+        with context.wrap_socket(sock, server_hostname=HOST) as secure:
+            if doh:
+                return _doh(secure, port, payload, deadline)
+            return _framed(secure, payload, deadline)
 
 
 def judge(case, qid, data):
@@ -381,6 +468,12 @@ def _exchange(exchange, port, case, timeout, pace, counters):
     except Malformed:
         # EOF before the promised TCP length is not a timed DNS reply.
         return 'malformed', None, None
+    except _DohError as exc:
+        return exc.args[0], None, None
+    except ssl.SSLCertVerificationError:
+        return 'certificate_error', None, None
+    except ssl.SSLError:
+        return 'tls_error', None, None
     except ConnectionRefusedError:
         return 'unreachable', None, None
     except OSError:
@@ -390,9 +483,8 @@ def _exchange(exchange, port, case, timeout, pace, counters):
     return outcome, flags, elapsed
 
 
-def _attempt(port, case, transport, timeout, pace, counters, fallback_outcomes):
+def _attempt(port, case, transport, timeout, pace, counters, fallback_outcomes, exchange):
     """One logical query; ``auto`` retries over TCP only after a valid TC reply."""
-    exchange = _exchange_tcp if transport == 'tcp' else _exchange_udp
     outcome, flags, elapsed = _exchange(exchange, port, case, timeout, pace, counters)
     if outcome == 'truncated' and transport == 'auto':
         sent = counters['sent']
@@ -424,58 +516,121 @@ def _bump(table, key):
     table[key] = table.get(key, 0) + 1
 
 
-def run_lab(server, cases, *, transport='auto', rounds=1, timeout=1.0, qps=20.0):
-    """Run ``rounds`` sequential passes over ``cases`` against ``server``."""
-    try:
-        _, port = parse_server(server)
-        if not isinstance(cases, tuple) or not all(isinstance(case, Case) for case in cases):
-            cases = load_cases(cases)
-        if transport not in TRANSPORTS:
-            raise LabInputError('invalid_transport')
-        if type(rounds) is not int or not 1 <= rounds <= MAX_ROUNDS:
-            raise LabInputError('invalid_rounds')
-        if type(timeout) not in (int, float) or not TIMEOUT_RANGE[0] <= timeout <= TIMEOUT_RANGE[1]:
-            raise LabInputError('invalid_timeout')
-        if type(qps) not in (int, float) or not QPS_RANGE[0] <= qps <= QPS_RANGE[1]:
-            raise LabInputError('invalid_qps')
-        if not cases or len(cases) > MAX_CASES:
+def _validate(cases, rounds, timeout, qps, width):
+    if type(cases) is tuple:
+        # The public dataclass constructor is not a trusted parser.
+        if not 1 <= len(cases) <= MAX_CASES:
             raise LabInputError('invalid_cases')
-        if len(cases) * rounds > MAX_QUERIES:
-            raise LabInputError('too_many_queries')
-    except LabInputError as error:
-        return _invalid(error.code, error.index)
+        entries = []
+        for index, case in enumerate(cases):
+            if (type(case) is not Case or type(case.addresses) is not frozenset
+                    or len(case.addresses) > MAX_ADDRESSES):
+                raise LabInputError('invalid_case', index)
+            entries.append(dict(name=case.name, type=case.qtype, rcode=case.rcode,
+                                addresses=[str(value) for value in case.addresses]))
+        cases = dict(version=VERSION, cases=entries)
+    cases = load_cases(cases)
+    if type(rounds) is not int or not 1 <= rounds <= MAX_ROUNDS:
+        raise LabInputError('invalid_rounds')
+    if type(timeout) not in (int, float) or not TIMEOUT_RANGE[0] <= timeout <= TIMEOUT_RANGE[1]:
+        raise LabInputError('invalid_timeout')
+    if type(qps) not in (int, float) or not QPS_RANGE[0] <= qps <= QPS_RANGE[1]:
+        raise LabInputError('invalid_qps')
+    if len(cases) * rounds * width > MAX_QUERIES:
+        raise LabInputError('too_many_queries')
+    return cases
 
-    counters = dict(sent=0, tcp_fallbacks=0)
-    pace = _Pacer(qps, time.monotonic() + RUN_BUDGET_S)
+
+def _new_report(cases):
     rows = [dict(index=index, type=case.qtype, expected_rcode=case.rcode,
                  expected_count=len(case.addresses), attempts=0, matched=0,
                  outcomes={}, tcp_fallback_outcomes={}, observed_rcodes={}, samples=[])
             for index, case in enumerate(cases)]
-    outcomes, warnings = {}, dict(recursion_available=0, not_authoritative=0)
+    return dict(cases=rows, summary=dict(sent=0, tcp_fallbacks=0, outcomes={},
+                                        warnings=dict(recursion_available=0, not_authoritative=0)))
+
+
+def _measure(services, cases, rounds, timeout, qps):
+    # Interleave the transports under ONE budget instead of giving each a
+    # fresh 60-second allowance and a separate rate limiter.
+    reports = {name: _new_report(cases) for name in services}
+    paired = {name: [] for name in services}
+    pace = _Pacer(qps, time.monotonic() + RUN_BUDGET_S)
     for _ in range(rounds):
-        for case, row in zip(cases, rows):
-            outcome, flags, elapsed = _attempt(port, case, transport, timeout, pace, counters,
-                                               row['tcp_fallback_outcomes'])
-            row['attempts'] += 1
-            row['matched'] += outcome == 'match'
-            _bump(row['outcomes'], outcome)
-            _bump(outcomes, outcome)
-            if flags is not None:
-                _bump(row['observed_rcodes'], RCODE_NAMES.get(flags & 0xF, f'RCODE{flags & 0xF}'))
-                warnings['recursion_available'] += bool(flags & _RA)
-                warnings['not_authoritative'] += not flags & _AA
-            if elapsed is not None:
-                row['samples'].append(elapsed * 1000)
-    samples = [value for row in rows for value in row['samples']]
-    for row in rows:
-        row['latency_ms'] = _latency(row.pop('samples'))
+        for index, case in enumerate(cases):
+            matches = {}
+            for name, (port, exchange) in services.items():
+                summary, row = reports[name]['summary'], reports[name]['cases'][index]
+                outcome, flags, elapsed = _attempt(port, case, name, timeout, pace, summary,
+                                                   row['tcp_fallback_outcomes'], exchange)
+                row['attempts'] += 1
+                row['matched'] += outcome == 'match'
+                _bump(row['outcomes'], outcome)
+                _bump(summary['outcomes'], outcome)
+                if flags is not None:
+                    _bump(row['observed_rcodes'], RCODE_NAMES.get(flags & 0xF, f'RCODE{flags & 0xF}'))
+                    summary['warnings']['recursion_available'] += bool(flags & _RA)
+                    summary['warnings']['not_authoritative'] += not flags & _AA
+                if elapsed is not None:
+                    row['samples'].append(elapsed * 1000)
+                    if outcome == 'match':
+                        matches[name] = elapsed * 1000
+            # A quick failure must not make one transport look faster.
+            if len(matches) == len(services):
+                for name, ms in matches.items():
+                    paired[name].append(ms)
     total = rounds * len(cases)
-    matched = outcomes.get('match', 0)
-    summary = dict(queries=total, sent=counters['sent'], matched=matched, failed=total - matched,
-                   timeouts=outcomes.get('timeout', 0), tcp_fallbacks=counters['tcp_fallbacks'],
-                   outcomes=outcomes, warnings=warnings, latency_ms=_latency(samples))
-    return dict(version=VERSION, verdict='pass' if matched == total else 'fail',
-                transport=transport, rounds=rounds, summary=summary, cases=rows)
+    for name, report in reports.items():
+        summary, rows = report['summary'], report['cases']
+        samples = [value for row in rows for value in row['samples']]
+        for row in rows:
+            row['latency_ms'] = _latency(row.pop('samples'))
+        outcomes = summary['outcomes']
+        matched = outcomes.get('match', 0)
+        summary.update(queries=total, matched=matched, failed=total - matched,
+                       timeouts=outcomes.get('timeout', 0), latency_ms=_latency(samples))
+        if len(services) > 1:
+            summary['paired_latency_ms'] = _latency(paired[name])
+    return reports
+
+
+def run_lab(server, cases, *, transport='auto', rounds=1, timeout=1.0, qps=20.0):
+    """Run sequential passes against the original UDP/TCP stand."""
+    try:
+        _, port = parse_server(server)
+        if transport not in TRANSPORTS:
+            raise LabInputError('invalid_transport')
+        cases = _validate(cases, rounds, timeout, qps, 1)
+    except LabInputError as error:
+        return _invalid(error.code, error.index)
+    exchange = _exchange_tcp if transport == 'tcp' else _exchange_udp
+    report = _measure({transport: (port, exchange)}, cases, rounds, timeout, qps)[transport]
+    return dict(version=VERSION, verdict='fail' if report['summary']['failed'] else 'pass',
+                transport=transport, rounds=rounds, **report)
+
+
+def compare_lab(server, cases, *, dot, doh, ca_file, rounds=1, timeout=1.0, qps=20.0):
+    """Compare four transports on one case set, with no automatic fallback."""
+    try:
+        _, plain = parse_server(server)
+        _, dot_port = parse_server(dot)
+        _, doh_port = parse_server(doh)
+        cases = _validate(cases, rounds, timeout, qps, len(COMPARISON))
+        context = _lab_context(ca_file)
+    except LabInputError as error:
+        return _invalid(error.code, error.index)
+    services = dict(udp=(plain, _exchange_udp), tcp=(plain, _exchange_tcp),
+                    dot=(dot_port, partial(_encrypted, context=context, doh=False)),
+                    doh=(doh_port, partial(_encrypted, context=context, doh=True)))
+    reports = _measure(services, cases, rounds, timeout, qps)
+    for report in reports.values():
+        summary = report['summary']
+        mismatch = sum(summary['outcomes'].get(code, 0) for code in ('rcode_mismatch', 'answer_mismatch'))
+        summary.update(mismatched=mismatch, missing=summary['failed'] - mismatch)
+    totals = {key: sum(item['summary'][key] for item in reports.values())
+              for key in ('queries', 'sent', 'matched', 'failed', 'mismatched', 'missing')}
+    return dict(version=VERSION, mode='compare', rounds=rounds, transports=reports, summary=totals,
+                verdict='fail' if totals['failed'] else 'pass')
 
 
 # In-process authoritative fixture ----------------------------------------
@@ -711,12 +866,18 @@ def _parser():
         description='Authoritative DNS checks against your own 127.0.0.1 stand. See docs/dns-lab.md.')
     commands = parser.add_subparsers(dest='command', required=True)
     run = commands.add_parser('run', help='query a stand at 127.0.0.1:PORT')
-    run.add_argument('--server', required=True, help='exactly 127.0.0.1:PORT')
-    run.add_argument('--cases', required=True, help='v1 JSON cases file, or - for stdin')
+    compare = commands.add_parser('compare', allow_abbrev=False,
+                                  help='compare UDP, TCP, DoT and DoH on one local test set')
+    for command in (run, compare):
+        command.add_argument('--server', required=True, help='UDP/TCP server, exactly 127.0.0.1:PORT')
+        command.add_argument('--cases', required=True, help='v1 JSON cases file, or - for stdin')
+        command.add_argument('--rounds', type=int, default=1)
+        command.add_argument('--timeout', type=float, default=1.0)
+        command.add_argument('--qps', type=float, default=20.0)
     run.add_argument('--transport', choices=TRANSPORTS, default='auto')
-    run.add_argument('--rounds', type=int, default=1)
-    run.add_argument('--timeout', type=float, default=1.0)
-    run.add_argument('--qps', type=float, default=20.0)
+    compare.add_argument('--dot', required=True, help='TLS server, exactly 127.0.0.1:PORT')
+    compare.add_argument('--doh', required=True, help='HTTPS server, exactly 127.0.0.1:PORT at /dns-query')
+    compare.add_argument('--ca-file', required=True, help='Local PEM trust anchors for this comparison only')
     check = commands.add_parser('self-test', help='run against the built-in loopback fixture')
     check.add_argument('--rounds', type=int, default=1)
     check.add_argument('--transport', choices=TRANSPORTS, default='auto')
@@ -731,6 +892,11 @@ def main(argv=None):
     else:
         try:
             parse_server(args.server)
+            if args.command == 'compare':
+                parse_server(args.dot)
+                parse_server(args.doh)
+                if args.cases.startswith(('//', '\\\\')):
+                    raise LabInputError('cases_unreadable')
             if args.cases == '-':
                 raw = sys.stdin.buffer.read(MAX_INPUT_BYTES + 1)
             else:
@@ -742,8 +908,13 @@ def main(argv=None):
             report = _invalid('cases_unreadable')
         else:
             try:
-                report = run_lab(args.server, load_cases_json(raw), transport=args.transport,
-                                 rounds=args.rounds, timeout=args.timeout, qps=args.qps)
+                cases = load_cases_json(raw)
+                options = dict(rounds=args.rounds, timeout=args.timeout, qps=args.qps)
+                if args.command == 'compare':
+                    report = compare_lab(args.server, cases, dot=args.dot, doh=args.doh,
+                                         ca_file=args.ca_file, **options)
+                else:
+                    report = run_lab(args.server, cases, transport=args.transport, **options)
             except LabInputError as error:
                 report = _invalid(error.code, error.index)
     print(json.dumps(report, sort_keys=True))

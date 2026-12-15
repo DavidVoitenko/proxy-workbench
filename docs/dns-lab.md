@@ -33,7 +33,78 @@ python -m proxy_workbench.dns_lab run --server 127.0.0.1:5353 --cases cases.json
 
 `rcode` is `NOERROR` (default) or `NXDOMAIN`. `NOERROR` requires an explicit `addresses` list, and `[]` means the name exists without records of that type. The A or AAAA records for the queried name must match the list exactly as a set. Pass `--cases -` to read the file from standard input.
 
-## Transport
+## Compare the same cases over four transports
+
+Start your own authoritative, non-recursive test servers on loopback.
+Use one port for both UDP and TCP, another for DNS over TLS (DoT) and
+another for DNS over HTTPS (DoH). For example, with the cases above and
+the public certificate of your local test CA in `lab-ca.pem`, run
+
+```sh
+python -m proxy_workbench dns-lab compare \
+  --server 127.0.0.1:5353 --dot 127.0.0.1:8853 --doh 127.0.0.1:8443 \
+  --ca-file lab-ca.pem --cases cases.json --rounds 3 --timeout 1 --qps 20
+```
+
+All three endpoints must use exactly `127.0.0.1:PORT`. Supply a regular
+local PEM file containing valid CA certificates, including the root.
+DoT and DoH require TLS 1.2 or newer and a current server certificate
+issued by that CA with **IP address 127.0.0.1** in its subject alternative
+names. A DNS name such as `localhost` does not match. The client trusts
+only the supplied CA file for this comparison. It neither installs
+certificates nor loads client keys, passwords or proxy settings.
+
+The client sends a separate UDP, TCP, DoT and DoH query for each case in
+each round. It does not retry truncated UDP answers or fall back from TLS
+to a plaintext connection. The four transports share the 60-second run
+budget, the query rate and the cap of 200 queries. For example, 3 cases
+over 3 rounds use 36 queries. Each timeout includes connection setup,
+TLS negotiation, sending and reading.
+
+DoT uses two-byte DNS length framing. The DoH fixture must accept an
+HTTP/1.1 POST to `/dns-query` and return HTTP 200, the media type
+`application/dns-message`, one explicit Content-Length and an uncompressed
+DNS body. The client accepts up to 8 KiB of HTTP headers and 4 KiB of DNS
+data. It does not follow redirects or support chunked bodies, HTTP/2,
+authentication or cookies.
+
+### Interpret a comparison
+
+The cases file is the reference for all four transports. A difference
+shows where to inspect the fixture and its data. It does not establish
+deliberate tampering. The tool neither chooses a DNS server nor changes
+any system, gateway or VPN settings.
+
+- Start with `summary` for totals across all transports. `sent` counts
+  started attempts, including failed handshakes. `matched` counts correct
+  answers. `mismatched` counts unexpected DNS response codes and address
+  sets. `missing` counts cases with no usable answer, including truncated
+  or malformed replies, TLS errors, timeouts and unstarted queries after
+  budget exhaustion. `failed` is the sum of mismatched and missing.
+- Inspect `transports.udp`, `transports.tcp`, `transports.dot` and
+  `transports.doh`. Each has a summary and numbered cases in input order.
+  Compare `cases[i].outcomes` and `observed_rcodes` at the same zero-based
+  index. For example, UDP `truncated` with three matching stream replies
+  means the UDP result is missing.
+- Use `summary.paired_latency_ms` within each transport to compare timing
+  for the same successful queries. Only a case and round with **four**
+  matching answers contributes a sample to each transport. A sample count
+  of zero means no paired comparison is available. The broader
+  `latency_ms` also includes received replies that failed validation.
+  Each exchange uses a fresh socket, so encrypted timings include TLS.
+- `certificate_error` means the chain, validity or IP identity failed
+  verification. `tls_error` means another TLS failure. Check the local
+  server configuration for `http_status`, `http_media_type` or
+  `http_framing`. An invalid CA file yields `invalid_ca` before any
+  attempt. Neither certificate details nor HTTP contents enter the report.
+
+To exercise the comparison without configuring a server, run
+`python -B -m unittest tests.test_dns_lab_encrypted` from the checkout.
+The tests generate disposable certificates and start local fixtures.
+They also verify rejection of an untrusted self-signed server certificate
+and a trusted certificate for the wrong host.
+
+## Single-server transport options
 
 `--transport auto` (default) uses UDP. If a reply with a matching ID arrives with TC (truncated) set, the query is retried once over TCP with a new ID, and the reply time includes both exchanges. With `udp` a truncated reply is the outcome `truncated`. `tcp` uses TCP only.
 
@@ -66,6 +137,10 @@ Outcome codes are checked in this order:
 Invalid input produces `{"verdict": "invalid_input", "reason": "..."}`, with `case_index` added when one case is at fault.
 
 ## Python interface
+
+`compare_lab(server, cases, *, dot, doh, ca_file, rounds=1, timeout=1.0, qps=20.0)`
+returns the comparison report. Use the same endpoint strings as on the
+command line. The four transports share the same validated cases.
 
 `run_lab(server, cases, *, transport, rounds, timeout, qps)` returns the same report as the CLI. `load_cases(document)` and `load_cases_json(raw)` validate the cases. `LoopbackZone(records, zones=..., faults=...)` is the in-process fixture used by `self_test()` and the tests. It answers only for its zones, returns NXDOMAIN for unknown names in them, returns REFUSED outside them, and never recurses. Its `faults` simulate a faulty server in tests.
 
