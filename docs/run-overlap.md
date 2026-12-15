@@ -1,0 +1,47 @@
+# Measure checking during collection
+
+Run the offline comparison from a source checkout with the project dependencies installed.
+
+```sh
+python packaging/benchmark_run_overlap.py --delay-ms 250 --check-ms 80 --repeats 3
+```
+
+The script prints one JSON document. Each repetition runs four jobs, alternating the order of the two modes. Every job starts with its own empty temporary SQLite database, one worker, one target, a single attempt and no reuse of prior verdicts. The script submits [`POST /v1/checks/run`](api.md), executes the durable queue, and reads the job's result stream and progress through the in-process v1 API. No HTTP server, external list, proxy, real credential or existing database is used. Synthetic source responses and HTTPX MockTransport supply all bytes. A test parser permits documentation addresses and the offline guard records any attempted external access.
+
+| Scenario | Sequential | Overlap |
+| --- | --- | --- |
+| `all` | Read both lists, then check all distinct members. | Set `check_as_collected` to true and check committed members as they arrive. |
+| `want_one` | Read both lists and stop checking at the first pass. | Ask for one pass while the slow list can still be in flight. |
+
+The fast list contains A twice. The slow list contains A and two copies of B. Both requests start before the fast response arrives. The slow source responds on its own timer, independent of check progress. With both responses, five rows become two candidates. In the goal scenario, cancellation before the slow response costs two started list requests but only the fast list's 44 bytes. The sample reports `slow_source` as `cancelled` or `completed`. A sequential job with one untested candidate can finish `partial` with `goal_met` true. An overlapping job that cancels the second list can finish `succeeded` with one collected candidate.
+
+## Reading the comparison
+
+All three primary timings use the same monotonic clock starting just before the POST.
+
+- `first_check` ends at the first mock check request.
+- `first_pass` ends at the first visible successful event from `GET /v1/jobs/{id}/results?limit=1`. The reader polls at approximately 5 ms intervals after the first check response, up to 100 polls plus a final read. Batching, SQLite commits and reader scheduling can delay visibility.
+- `completion` ends after the final progress read. The separate `worker_end` timestamp excludes the final read.
+
+Each scenario contains raw samples, medians and `saved_ms` (sequential median minus overlap median). The `observed` counters come from the fixtures. The `reported` counters come from the API. Exit status 1 and `ok: false` indicate a failed correctness check or an external access attempt. Checks include job identity, deduplication, stored observations, budgets, candidate counts and goal completion. There is no required timing improvement.
+
+The separate `api_first_pass` value converts the API's `time_to_first_pass_s` to milliseconds. At revision `a4609ba`, the sequential scan starts that clock after collection. Overlap includes the wait for its first batch. Use `first_pass` to compare client-visible latency. To make the difference in clock origins easier to see, delay the fast list too.
+
+```sh
+python packaging/benchmark_run_overlap.py --fast-ms 120 --delay-ms 350 --check-ms 40 --repeats 1
+```
+
+Use integer delays in milliseconds. The fast delay defaults to zero. The check delay must be positive, and the sum of the fast and check delays must be less than the slow delay. The slow delay is capped at 600 ms. Repetitions range from one to five.
+
+## Example local measurement
+
+Medians from three repetitions with the first command, rounded to milliseconds.
+
+| Scenario | Mode | First check | First visible pass | Completion |
+| --- | --- | ---: | ---: | ---: |
+| All | Sequential | 263 | 433 | 441 |
+| All | Overlap | 11 | 102 | 359 |
+| Want one | Sequential | 264 | 359 | 361 |
+| Want one | Overlap | 13 | 104 | 111 |
+
+The full runs charged 110 list bytes and 14 check bytes in both modes. All three overlapping goal runs cancelled the slow list. They charged 44 list bytes and 7 check bytes each. Sequential goal runs charged 110 and 7 bytes. All 12 jobs matched the observed costs. This small fixture measures scheduling and publication on one host. It cannot predict latency, throughput or reliability on a live network.
