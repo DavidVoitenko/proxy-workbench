@@ -1606,8 +1606,13 @@ class PipelineConfig:
     carry_fresh_prior: bool = True
     on_result: Callable[[ItemResult], Any] | None = None
     on_want_reached: Callable[[], Any] | None = None
+    #: Scheduling estimate for a complete measurement after the cheap stage.
+    #: Only actual transport calls consume the run's request budget.
+    requests_per_item: int = 1
 
     def __post_init__(self):
+        if type(self.requests_per_item) is not int or self.requests_per_item < 1:
+            raise ValidationError(E_VALIDATION_FIELD, 'config.requests_per_item: целое >= 1.')
         if self.expensive_policy not in EXPENSIVE_POLICIES:
             raise ValidationError(E_VALIDATION_FIELD,
                                   f'expensive_policy={self.expensive_policy!r} не в {EXPENSIVE_POLICIES}.')
@@ -1935,6 +1940,14 @@ class Pipeline:
         self._drained.clear()
         self._target_inflight.clear()
         self._target_used.clear()
+        # A small request limit should fund complete checks, not just
+        # the first sample of every worker. If even one full check cannot
+        # fit, retain best-effort sampling and the existing hard limit.
+        maximum = config.budgets.max_requests
+        self._plan_changed = (asyncio.Condition() if maximum is not None
+                              and 1 < config.requests_per_item <= maximum else None)
+        self._available_for_plans = maximum
+        self._active_plans = 0
         self._deadline = None if config.budgets.deadline_s is None else self._started + config.budgets.deadline_s
         self._gate = ResourceGate(config.budgets, self.clock, limit_provider=lambda: self.concurrency.limit,
                                   deadline=self._deadline)
@@ -2336,6 +2349,34 @@ class Pipeline:
             self.ledger.finish(item.endpoint)
             await self._record(self._result(item, stages, started_wall, started), emit)
             return
+        changed = self._plan_changed
+        if changed is None:
+            await self._check_targets(item, stages, started_wall, started, emit)
+            return
+        cost = self.config.requests_per_item
+        async with changed:
+            while self._active_plans and self._available_for_plans < cost and not self._stopped.is_set():
+                await changed.wait()
+            if not self._check_control() or self._find_satisfied:
+                raise MeasurementDeferred(self._reason or 'want_reached', 'Check stopped before admission.')
+            # With nobody else active a final partial allowance may still
+            # suffice for a conclusive early rejection.
+            self._available_for_plans -= cost
+            self._active_plans += 1
+        try:
+            await self._check_targets(item, stages, started_wall, started, emit)
+        finally:
+            # Reuse unused attempts after a fast failure or a local refusal.
+            # ResourceGate remains the sole authority on real charge limits.
+            spent = sum(max(0, stage.requests) for stage in stages)
+            async with changed:
+                self._available_for_plans += cost - spent
+                self._active_plans -= 1
+                if not self._active_plans or self._available_for_plans >= cost or self._stopped.is_set():
+                    changed.notify_all()
+
+    async def _check_targets(self, item: Item, stages: list[StageOutcome], started_wall: float,
+                             started: float, emit) -> None:
         outcome = await self._stage(item, STAGE_BASIC)
         stages.append(outcome)
         self._counters.basic_checked += 1

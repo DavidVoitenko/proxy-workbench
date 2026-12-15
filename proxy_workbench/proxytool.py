@@ -4640,6 +4640,18 @@ def _check_workers(workers, pending, targets, max_per_host, min_host_interval_s)
     return max(1, min(workers, pending * width))
 
 
+def _requests_per_item(config, pending, maximum, *, judge=False):
+    """Estimate the requests for one complete check only when the cap can bind."""
+    if maximum is None or pending < 2:
+        return 1
+    cost = int(config.get('attempts') or 1) * len(config.get('targets') or ())
+    cost += int(bool(config.get('speedtest'))) + int(judge)
+    for spec in config.get('capabilities') or ():
+        if isinstance(spec, dict):
+            cost += 2 if spec.get('kind') == 'media' else 1
+    return cost if 1 < cost <= maximum < cost * pending else 1
+
+
 def _check_budgets(config, workers, *, source_bytes, max_requests, max_bytes, deadline_s,
                    max_stored_results=4096):
     """Direct tests and database scans share one set of resource limits."""
@@ -5681,9 +5693,14 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         finish(proxy, ok)
         return outcome
 
+    planned_requests = 1
+    if probe is _HTTP_CHECKER or service_limits is not None or expensive_probe is not None:
+        planned_requests = _requests_per_item(
+            config, pending_count, max_requests, judge=expensive_probe is not None and bool(config.get('anonymity')))
     config_chain = chain.PipelineConfig(
         sources=(chain.SourceSpec(source_id=f'collection:{collection_id}', fetch=candidates),),
         budgets=budgets, limits=limits, find=find, on_want_reached=limiter.want_reached,
+        requests_per_item=planned_requests,
         # What the store already proves in the requested unit.  Those verdicts are
         # not measured again, so the chain cannot count them a second time.
         initial_met=seeded,
@@ -8065,6 +8082,7 @@ async def _direct_checks(proxies, config, args, *, denylist=None):
                              deadline_s=args.deadline or None, max_stored_results=1)
     plan = chain.PipelineConfig(
         sources=(chain.SourceSpec(source_id='direct', fetch=source),),
+        requests_per_item=_requests_per_item(config, len(proxies), budgets.max_requests),
         budgets=budgets, limits=chain.Limits(max_per_host=args.max_per_host,
                                             min_host_interval_s=args.min_host_interval),
         find=chain.FindPolicy(n=args.want, what=args.count_what),

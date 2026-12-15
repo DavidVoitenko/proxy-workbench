@@ -1,5 +1,6 @@
 """Public CLI test command, explicit synthetic addresses and no live sockets."""
 import asyncio
+from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
@@ -138,6 +139,68 @@ class DirectCheckLimits(unittest.TestCase):
         self.assertEqual(len(self.calls), 2)
         self.assertCountEqual([proxy for status, proxy in self.verdicts if status == 'OK'], self.finished)
         self.assertEqual(code, 1, self.output)
+
+    def test_slow_check_keeps_its_remaining_attempts_when_a_peer_finishes(self):
+        slow_started = asyncio.Event()
+        fast_finished = asyncio.Event()
+
+        async def skewed(proxy):
+            if proxy == ADDRESSES[1]:
+                slow_started.set()
+                await asyncio.wait_for(fast_finished.wait(), 1)
+                await asyncio.sleep(.01)
+            else:
+                await asyncio.wait_for(slow_started.wait(), 1)
+                if self.finished.count(ADDRESSES[0]) == 2:
+                    fast_finished.set()
+            return 200
+
+        self.reply = skewed
+        code = self.check_cli(ADDRESSES, '--json', '--max-requests', '6', '--deadline', '2',
+                              workers=2, attempts=3)
+        report = json.loads(self.stdout)
+        self.assertEqual((code, self.peak, report['requests'], report['passed']), (1, 2, 6, 2))
+        self.assertEqual(Counter(self.finished), {ADDRESSES[0]: 3, ADDRESSES[1]: 3})
+        self.assertEqual((report['failed'], report['pending'], report['bytes']), (0, 4, 12))
+
+    def test_small_budget_can_fund_parallel_targets_on_two_complete_endpoints(self):
+        code = self.check_cli(ADDRESSES, '--json', '--max-requests', '12', '--max-per-host', '2',
+                              '--no-fail-fast', workers=6, attempts=3, targets=TARGETS)
+        report = json.loads(self.stdout)
+        self.assertEqual((code, self.peak, report['requests'], report['passed']), (1, 4, 12, 2))
+        self.assertEqual(sorted(Counter(self.finished).values()), [6, 6])
+        self.assertEqual(Counter(self.calls), {(addr, target): 3 for addr in ADDRESSES[:2] for target in TARGETS})
+
+    def test_fast_rejection_releases_attempts_without_charging_unused_requests(self):
+        async def respond(proxy):
+            await asyncio.sleep(0)
+            return 503 if proxy == ADDRESSES[0] else 200
+
+        self.reply = respond
+        code = self.check_cli(ADDRESSES, '--json', '--max-requests', '7', '--min-success', '1',
+                              workers=6, attempts=3)
+        report = json.loads(self.stdout)
+        self.assertEqual((code, report['requests'], report['bytes']), (1, 7, 12))
+        self.assertEqual((report['failed'], report['passed'], report['pending']), (1, 2, 3))
+        self.assertEqual(sorted(Counter(self.finished).values()), [1, 3, 3])
+
+    def test_deadline_cancels_the_active_check_without_charging_waiters(self):
+        async def delayed(proxy):
+            await asyncio.sleep(2)
+            return 200
+
+        self.reply = delayed
+        code = self.check_cli(ADDRESSES, '--json', '--max-requests', '3', '--deadline', '.15',
+                              workers=6, attempts=3)
+        report = json.loads(self.stdout)
+        self.assertEqual((code, report['stop_reason']), (1, 'deadline_exceeded'))
+        self.assertEqual((report['requests'], len(self.calls), len(self.cancelled)), (1, 1, 1))
+        self.assertEqual((report['failed'], report['pending']), (0, 6))
+
+    def test_enough_budget_for_the_full_queue_preserves_worker_parallelism(self):
+        code = self.check_cli(ADDRESSES, '--json', '--max-requests', '18', workers=6, attempts=3)
+        report = json.loads(self.stdout)
+        self.assertEqual((code, self.peak, report['requests'], report['passed']), (0, 6, 18, 6))
 
     def test_one_success_before_request_limit_is_not_a_completed_check(self):
         code = self.check_cli(ADDRESSES[:1], '--max-requests', '1', '--no-fail-fast', attempts=2)

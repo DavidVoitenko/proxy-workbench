@@ -25,6 +25,11 @@ def corpus(count=24):
 
 
 class BudgetValidationTests(unittest.TestCase):
+    def test_planned_request_count_has_to_be_a_positive_integer(self):
+        for value in (0, -1, 1.5, True):
+            with self.subTest(value=value), self.assertRaises(pl.ValidationError):
+                support.config([], pl.Runners(), requests_per_item=value)
+
     def test_a_budget_without_a_single_slot_is_refused(self):
         with self.assertRaises(pl.ValidationError) as caught:
             pl.Budgets(max_open_fds=2, fds_per_request=3)
@@ -66,6 +71,32 @@ class BudgetValidationTests(unittest.TestCase):
 
 
 class TotalsTests(unittest.TestCase):
+    def test_plan_estimates_do_not_spend_requests_and_reset_on_resume(self):
+        async def scenario():
+            endpoints = corpus(5)
+            calls = []
+
+            async def basic(item, *, stage, limit):
+                calls.append(item.endpoint)
+                if len(calls) == 1:
+                    return pl.StageOutcome(stage, False, code='LOCAL_DENIED', requests=0)
+                if len(calls) == 2:
+                    engine.control.pause()
+                return pl.StageOutcome(stage, True, requests=3)
+
+            engine = pl.Pipeline(support.config(
+                [support.chunk_source('s', endpoints)], pl.Runners(basic=basic),
+                budgets=pl.Budgets(max_inflight=4, max_requests=6), requests_per_item=3))
+            first = await asyncio.wait_for(engine.run(), 1)
+            self.assertEqual((first.reason, first.resources.requests), ('paused', 3))
+            engine.control.resume()
+            second = await asyncio.wait_for(engine.run(), 1)
+            self.assertEqual((second.reason, second.resources.requests), ('budget_exhausted', 6))
+            self.assertEqual(len(calls), 4)
+            self.assertEqual(len(set(calls)), 4)
+
+        run(scenario())
+
     def test_a_spent_request_budget_ends_the_run(self):
         result = run(pl.run_pipeline(support.config(
             [support.chunk_source('s', corpus(40))],
