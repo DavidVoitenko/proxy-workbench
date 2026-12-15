@@ -254,7 +254,10 @@
         group.protocol !== 'all' && group.protocol, group.max_latency && '≤ ' + group.max_latency + (' ' + uiLabel('group.ms')),
         group.member_count && uiLabel('group.selected') + ' ' + group.member_count].filter(Boolean);
       const state = group.running ? uiLabel('group.on') : uiLabel('group.off');
-      const available = !group.available ? uiLabel('group.0NoMatches') : String(group.available);
+      const pause = group.quarantine_state ? publicPauseText(group) : '';
+      const count = group.available || group.quarantined ? String(group.available) : uiLabel('group.0NoMatches');
+      const available = pause ? node('span', '', count + ' · ' + pause) : count;
+      if (pause) available.title = uiLabel('pause.note');
       const budget = group.budget;
       const traffic = budget?.unconfirmed ? uiLabel('personal.balanceHeld') :
         budget ? (budget.exhausted ? errorText('budget_exhausted') :

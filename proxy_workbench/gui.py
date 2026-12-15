@@ -4608,6 +4608,21 @@ class App:
             recent, stability = result_stability.detail(
                 conn, row, cfg, dict(plan.get('status') or {}, visible=plan['visible']),
                 self.snapshot_access(), time.time())
+            listed_at = None
+            if (stability is not None and row.get('collection_id') == schema.PUBLIC_COLLECTION_ID
+                    and row.get('access_id') == schema.PUBLIC_ACCESS_ID):
+                # The endpoint can also be present in a private collection.
+                # Never read an earlier timestamp belonging to that collection.
+                try:
+                    listed = conn.execute('SELECT added_at FROM membership WHERE collection_id=? AND endpoint_id=?',
+                                          (schema.PUBLIC_COLLECTION_ID, schema.endpoint_id(proxy))).fetchone()
+                except sqlite3.OperationalError as exc:
+                    if not str(exc).startswith(('no such table:', 'no such column:')):
+                        raise
+                    listed = None
+                if (listed and type(listed[0]) in (int, float)
+                        and 0 < listed[0] <= row['checked_at']):
+                    listed_at = listed[0]
         except (TypeError, json.JSONDecodeError):
             raise ValueError('Сохранённый результат повреждён.') from None
         except sqlite3.Error:
@@ -4636,6 +4651,7 @@ class App:
         payload['generation'] = plan['generation']
         payload['recent_checks'] = recent
         payload['stability'] = stability
+        payload['first_seen_in_collection'] = listed_at
         if detail_token is not None:
             payload['detail_token'] = detail_token
             payload['attempt_outcomes'] = target_health.attempt_outcomes(row, cfg)

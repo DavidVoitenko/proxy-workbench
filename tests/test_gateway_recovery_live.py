@@ -103,6 +103,53 @@ class LiveGatewayRecovery(unittest.TestCase):
         self.notice('wake')
         self.assert_replaced()
 
+    def test_one_desktop_resume_recovers_the_port_and_runs_only_one_overdue_check(self):
+        from proxy_workbench import db, jobrunner, proxytool, scheduler
+        from tests.test_workbench import config
+        from tests.workbench_support import add_candidate, store_profile
+
+        home = self.app.data
+        layout = desktop.resolve_layout({desktop.DATA_ENV: str(home)})
+        host = desktop.DesktopHost(layout, tray=False)
+        host.app = self.app
+        bench = self.enterContext(proxytool.Workbench(home))
+        store_profile(bench.conn, 'local-wake', dict(config(), attempts=1))
+        (home / 'last-profile.txt').write_text('local-wake', encoding='utf-8')
+        add_candidate(bench.conn, 'http://11.0.0.15:8080')
+        timer = scheduler.Scheduler(bench.schedules(), power_reader=scheduler.PowerSignal.unknown)
+        timer.add(dict(id='missed', interval_minutes=1, action='check', catch_up=True))
+        now = time.time()
+        bench.schedules().save_state('missed', scheduler.ScheduleState(
+            activated_at=now - 1800, last_run_at=now - 610))
+        bench.conn.commit()
+        calls = []
+
+        def client(proxy, settings):
+            def answer(request):
+                calls.append(proxy)
+                return httpx.Response(200, content=b'healthy')
+            return httpx.AsyncClient(transport=httpx.MockTransport(answer), trust_env=False)
+
+        with patch.object(scheduler, 'read_system_signal', scheduler.PowerSignal.unknown), \
+                patch.object(proxytool, 'proxy_client', client):
+            report = host.on_wake(slept_s=610)
+            key, = report['schedules']['submitted']
+            replacement = self.app.gateway
+            host.on_network(current=['synthetic-change'])
+            self.assertIs(self.app.gateway, replacement)
+            self.assertEqual(host.schedule_tick()['submitted'], [])
+            result, = jobrunner.JobRunner(home).run_pending()
+            self.assertEqual(result['job_id'], key)
+            self.assertEqual(result['state'], 'succeeded', result)
+            self.assertEqual(result['result']['passed'], 1)
+            self.assertEqual(jobrunner.JobRunner(home).run_pending(), [])
+            self.assertEqual(calls, ['http://11.0.0.15:8080'])
+            run, = bench.schedules().recent_runs('missed')
+            self.assertEqual(run['reason'], scheduler.REASON_COALESCED_SLEEP)
+            self.assertEqual(bench.jobs().job(key).collection_id, db.PUBLIC_COLLECTION_ID)
+        self.notice('wake')
+        self.assert_replaced()
+
     def test_lost_listener_yields_to_another_owner_until_explicit_retry(self):
         closed = threading.Event()
 

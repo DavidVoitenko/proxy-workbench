@@ -97,6 +97,20 @@ class StabilityScope(unittest.TestCase):
         health = self.request('/api/results/target-health', dict(action, query=QUERY, mode='view'))
         self.assertEqual(health['rows'], len(self.expected))
 
+    def test_first_appearance_is_the_public_membership_not_another_list_or_a_later_addition(self):
+        endpoint = db.endpoint_id(address(1))
+        with self.conn:
+            private = db.create_collection(self.conn, 'Local test')
+            db.add_member(self.conn, private, endpoint, now=NOW - 9999)
+            db.add_member(self.conn, db.PUBLIC_COLLECTION_ID, endpoint, now=NOW - 500)
+        detail = self.request('/api/result-detail', proxy=address(1))
+        self.assertEqual(detail['first_seen_in_collection'], NOW - 500)
+        self.assertEqual(detail['stability']['first_seen'], NOW - 6)
+        with self.conn:
+            db.remove_member(self.conn, db.PUBLIC_COLLECTION_ID, endpoint)
+            db.add_member(self.conn, db.PUBLIC_COLLECTION_ID, endpoint, now=NOW)
+        self.assertIsNone(self.request('/api/result-detail', proxy=address(1))['first_seen_in_collection'])
+
     def test_expiry_and_edited_history_revoke_download_and_selected_action(self):
         first = self.page()
         original = dict(query=QUERY, scope_digest=first['scope_digest'])

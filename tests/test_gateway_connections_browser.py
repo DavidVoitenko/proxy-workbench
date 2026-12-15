@@ -20,6 +20,41 @@ class GatewayConnectionsBrowser(unittest.TestCase):
     request = live.LiveConnections.request
     tunnel = live.LiveConnections.tunnel
 
+    def test_paused_addresses_are_visible_for_the_public_and_group_listeners(self):
+        import time
+        from playwright.sync_api import expect
+        from proxy_workbench import db
+        from tests import test_gateway_quarantine as evidence
+
+        self.path = self.home / db.DB_FILENAME
+        self.sequence = 0
+        self.now = time.time()
+        evidence.GatewayQuarantine.database(self)
+        evidence.GatewayQuarantine.publish(self, evidence.A)
+        evidence.GatewayQuarantine.save(self, evidence.A)
+        client = self.server.client
+        self.server.app.gateway_bind = {'host':'127.0.0.1', 'port':0}
+        self.server.app.gateway_token = 'synthetic-only'
+        client.post('/api/gateway/start', json={}).raise_for_status()
+        port = free_port()
+        client.post('/api/group-ports', json=dict(action='save',name='Test',port=port)).raise_for_status()
+        self.page.locator('button.nav[data-tab=gateway]').click()
+        groups = self.page.locator('#group-ports')
+        expect(self.button(groups, f'Start port · Test · {port}')).to_be_visible()
+        stats = self.page.locator('#gateway-stats')
+        for area in (groups, stats):
+            expect(area).to_contain_text('Proxies paused after repeated failures 1')
+            expect(area).not_to_contain_text('private-quarantine-canary')
+        # A confirmed success takes effect on the next history refresh.
+        self.now = time.time()
+        evidence.GatewayQuarantine.save(self, evidence.A, (1,), evidence.PASS)
+        expect(stats).to_contain_text('1 in rotation', timeout=20000)
+        expect(stats).not_to_contain_text('Proxies paused')
+        self.button(groups, 'Refresh').click()
+        expect(groups).not_to_contain_text('Proxies paused')
+        self.button(groups, f'Start port · Test · {port}').click()
+        expect(self.button(groups, f'Stop port · Test · {port}')).to_be_visible()
+
     def test_group_connections_are_opt_in_selectively_closed_and_cleared_on_leave(self):
         from playwright.sync_api import expect
 

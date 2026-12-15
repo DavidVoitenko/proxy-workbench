@@ -207,6 +207,29 @@ class FailureBrowser(unittest.TestCase):
 
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME')=='1', 'Chrome tests are opt-in')
+class SchedulePauseBrowser(unittest.TestCase):
+    def test_failed_calendar_occurrence_shows_the_count_and_earliest_retry_in_pools(self):
+        from playwright.sync_api import expect
+        from tests import test_schedule_quarantine as calendar
+
+        scenario = calendar.ScheduleQuarantine()
+        self.addCleanup(scenario.doCleanups)
+        scenario.setUp()
+        self.home = scenario.home
+        scenario.history(calendar.A)
+        scenario.schedule()
+        job = scenario.tick()
+        result = scenario.execute(job)
+        self.assertEqual(result['state'], 'partial')
+        page = chrome(self, 'pools')
+        schedule = page.locator('#sched-list')
+        expect(schedule).to_contain_text('Skipped due to repeated proxy failures on the last run 1')
+        expect(schedule).to_contain_text('Earliest retry')
+        expect(schedule).not_to_contain_text(calendar.A)
+        self.assertEqual(scenario.calls, [])
+
+
+@unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME')=='1', 'Chrome tests are opt-in')
 class UsageBrowser(unittest.TestCase):
     setUp = usage.ProviderUsage.setUp
     add = usage.ProviderUsage.add

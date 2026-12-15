@@ -2424,6 +2424,11 @@ const messages = {
     'workspace.stability.meetsFilter': 'Meets the stability filter',
     'workspace.stability.belowFilter': 'Does not meet the stability filter or lacks enough history',
     'workspace.stability.publishedOnly': 'Publish check results to filter by confirmed history.',
+    'workspace.pause.public': 'Proxies paused after repeated failures',
+    'workspace.pause.unknown': 'Could not check the failure history.',
+    'workspace.pause.skipped': 'Skipped due to repeated proxy failures on the last run',
+    'workspace.pause.earliest': 'Earliest retry',
+    'workspace.pause.note': 'Three confirmed proxy failures in a week trigger a 15-minute pause. Each further failure doubles it, up to 6 hours. A confirmed success clears it. Website and network errors do not count.',
     'workspace.traffic.refresh': "Refresh",
     'workspace.traffic.gatewayTraffic': "Gateway traffic",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Could not load gateway statistics.",
@@ -5355,6 +5360,11 @@ const messages = {
     'workspace.stability.meetsFilter': 'Проходит фильтр стабильности',
     'workspace.stability.belowFilter': 'Не проходит фильтр стабильности или недостаточно истории',
     'workspace.stability.publishedOnly': 'Для отбора по истории сначала опубликуйте результаты проверки в локальном приложении.',
+    'workspace.pause.public': 'Прокси на паузе после повторных отказов',
+    'workspace.pause.unknown': 'Не удалось проверить историю отказов.',
+    'workspace.pause.skipped': 'Пропущено при последнем запуске из-за повторных отказов прокси',
+    'workspace.pause.earliest': 'Ближайшее время повтора',
+    'workspace.pause.note': 'После трёх подтверждённых отказов прокси за неделю включается пауза на 15 минут. Каждый следующий отказ удваивает её до 6 часов. Успешная проверка снимает паузу. Ошибки сайта и сети не учитываются.',
     'workspace.traffic.refresh': "Обновить",
     'workspace.traffic.gatewayTraffic': "Трафик шлюза",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Не удалось получить статистику шлюза.",
@@ -8911,6 +8921,14 @@ function diagnosticNote(report, progress) {
   });
 }
 
+function publicPauseText(snapshot) {
+  const count = snapshot?.quarantined;
+  const labels = [];
+  if (Number.isSafeInteger(count) && count > 0) labels.push(t('workspace.pause.public') + ' ' + fmt(count));
+  if (snapshot?.quarantine_state === 'unavailable') labels.push(t('workspace.pause.unknown'));
+  return labels.join(' · ');
+}
+
 function renderState(value) {
   state = value;
   document.dispatchEvent?.(new Event('pwb:state'));
@@ -9059,7 +9077,13 @@ function renderState(value) {
       tgUrl += `&username=${encodeURIComponent(value.gateway.username)}&password=${encodeURIComponent(value.gateway.password || '')}`;
     }
     if ($('telegram-gateway')) $('telegram-gateway').href = tgUrl;
-    if ($('gateway-stats')) $('gateway-stats').innerHTML = `<span class="pool-dot"></span>${esc(t('gateway.stats', {proxies:fmt(value.gateway.proxies), connections:fmt(value.gateway.connections)}))}`;
+    const gatewayStats = $('gateway-stats');
+    if (gatewayStats) {
+      const pause = publicPauseText(value.gateway);
+      const summary = t('gateway.stats', {proxies:fmt(value.gateway.proxies), connections:fmt(value.gateway.connections)});
+      gatewayStats.innerHTML = `<span class="pool-dot"></span>${esc([summary, pause].filter(Boolean).join(' · '))}`;
+      gatewayStats.title = pause ? t('workspace.pause.note') : '';
+    }
 
     const gwPool = $('gw-pool-size');
     if (gwPool) animateNumber(gwPool, value.gateway.proxies || 0);
@@ -9124,7 +9148,10 @@ function renderState(value) {
         </div>
       `;
     });
-    if ($('gateway-stats')) $('gateway-stats').textContent = t('gateway.offline');
+    if ($('gateway-stats')) {
+      $('gateway-stats').textContent = t('gateway.offline');
+      $('gateway-stats').removeAttribute('title');
+    }
   }
   if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/random?protocol=socks5&format=txt` : '';
   const snapshotUnavailable = exportReport.reader_state === 'broken' ||
@@ -11340,6 +11367,7 @@ function renderCheckHistory(row) {
       ${stat('workspace.stability.week', measured(stability.passed_7d, stability.checks_7d))}
       ${stat('workspace.stability.averageDay', average(stability.avg_latency_ms_24h, stability.latency_samples_24h))}
       ${stat('workspace.stability.averageWeek', average(stability.avg_latency_ms_7d, stability.latency_samples_7d))}
+      ${stat('workspace.personal.firstSeen', time(row.first_seen_in_collection))}
       ${stat('workspace.stability.first', time(stability.first_seen))}
       ${stat('workspace.stability.last', time(stability.last_ok))}
       ${stat('workspace.stability.streak', Number.isSafeInteger(stability.failure_streak) && stability.failure_streak >= 0
@@ -18042,6 +18070,19 @@ function schedCounters(row) {
     .filter(key => typeof counters[key] === 'number' && counters[key])
     .map(key => `${key} ${fmt(counters[key])}`);
   parts.push(`${t('sched.overdue')} ${fmt(row.overdue || 0)}`);
+  const latest = row.recent?.[0]?.counters_json;
+  if (typeof latest === 'string') {
+    // Older, damaged and non-check run records need no history label.
+    let saved;
+    try { saved = JSON.parse(latest); } catch {}
+    if (Number.isSafeInteger(saved?.quarantine_skipped) && saved.quarantine_skipped > 0) {
+      parts.push(t('workspace.pause.skipped') + ' ' + fmt(saved.quarantine_skipped));
+      const until = saved.quarantine_until;
+      if (Number.isFinite(until) && until > Date.now() / 1000 && until < 8640000000000) {
+        parts.push(t('workspace.pause.earliest') + ' ' + new Date(until * 1000).toLocaleString(lang));
+      }
+    }
+  }
   if (row.pause_reason) parts.push(`${t('sched.pauseReason')}: ${row.pause_reason}`);
   return parts.join(' · ');
 }
