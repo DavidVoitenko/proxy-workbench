@@ -1,0 +1,702 @@
+"""Offline walkthrough of one saved check of the built-in HTTP client (roadmap N38).
+
+Input: the JSON the engine already writes, without any new fields:
+
+* a result row, as stored in ``results.payload`` by ``proxytool.check_proxy``
+  (``proxy``, ``samples[]``, ``probe_targets[]``, ``is_working``, ``code``,
+  ``stage``, ``error``...), or a JSON array holding exactly one such row;
+* a ``probes.PlanOutcome.to_public()`` object (``endpoint``, ``ok``,
+  ``evidence``, ``targets[]``).
+
+Output: ordered stages of every attempt with their status and the durations
+that were actually recorded, a verdict (positive, negative or undetermined)
+and who the failure belongs to (proxy, network, site). Nothing is measured
+again and no socket is opened.
+
+Privacy: only fixed tokens, numbers and translated text leave this module.
+The proxy address, target URLs, target names, headers, bodies, ``detail``
+strings, reputation records and credentials are never copied to the output;
+only the proxy scheme and the target scheme are derived from them.
+
+Integration interface:
+    explain(report, *, lang=None, attempt=None) -> dict   # JSON-safe, schema below
+    render(explanation, lang=None) -> str                 # plain text for a terminal
+    load_report(path) -> dict                             # raises ReportFormatError
+    main(argv=None) -> int                                # 0 explained, 2 bad input
+CLI: python -m proxy_workbench.check_explanation REPORT.json [--json] [--lang ru|en] [--attempt N]
+     REPORT may be ``-`` for stdin.
+"""
+from __future__ import annotations
+
+import argparse
+from collections.abc import Mapping
+import datetime as _dt
+import json
+import math
+import re
+import sys
+
+from . import diagnostics, i18n, probes
+
+SCHEMA = 'proxy-workbench/check-explanation'
+VERSION = 1
+MAX_REPORT_BYTES = 8 * 1024 * 1024
+MAX_ATTEMPTS_SHOWN = 32
+
+VERDICTS = ('positive', 'negative', 'undetermined')
+OWNERS = ('proxy', 'network', 'site', 'proxy_or_site', 'local', 'unknown')
+STAGES = ('dns', 'connect', 'handshake', 'tls', 'response', 'transfer', 'checks')
+STAGE_STATES = ('passed', 'failed', 'stopped', 'skipped', 'not_reached', 'unknown')
+
+_PROXY_SCHEMES = frozenset({'http', 'https', 'socks4', 'socks5', 'socks5h'})
+_TARGET_SCHEMES = frozenset({'http', 'https'})
+# Engine values that are not in the diagnostics catalogue but are written today.
+_ENGINE_VALUES = frozenset({
+    'ReadError', 'WriteError', 'CloseError', 'E_PROBE_CONNECT', 'E_CONFIRMATION_FAILED',
+    'E_CONFIRMATION_REQUIRED', 'E_STATE_LATENCY', 'E_TARGET_LATENCY_EXCEEDED',
+    'LOCAL_NETWORK_UNAVAILABLE', 'NetworkError', 'TransportError', 'ConnectionError',
+})
+_HTTP_CODE = re.compile(r'HTTP_[1-5][0-9]{2}')
+_ASSERTION_CODES = frozenset({'CONTENT_MISMATCH', 'HASH_MISMATCH', 'CONTENT_TYPE', 'JSON_ASSERT',
+                              'BODY_TOO_SMALL', 'REDIRECT_LOOP', 'REDIRECT_TOO_MANY'})
+_LATENCY_CODES = frozenset({'E_TARGET_LATENCY_EXCEEDED', 'E_STATE_LATENCY'})
+_BUDGET_CODES = frozenset({'E_LIMIT_BUDGET', 'BUDGET_EXHAUSTED'})
+_NETWORK_CODES = frozenset({'DEVICE_NETWORK_DOWN', 'LOCAL_NETWORK_UNAVAILABLE'})
+# Recorded engine stage -> stage of this walkthrough.
+# Probe-module codes folded onto the catalogue entry that explains them.
+_HELP_ALIASES = {'CONNECT_TIMEOUT': 'TCP_TIMEOUT', 'HANDSHAKE_TIMEOUT': 'HANDSHAKE_ERROR',
+                 'HANDSHAKE_PROTOCOL': 'HANDSHAKE_ERROR', 'READ_TIMEOUT': 'TIMEOUT',
+                 'WHOLE_PROBE_TIMEOUT': 'TIMEOUT'}
+# Values that name the proxy's own handshake, unlike a generic protocol error.
+_PROXY_HANDSHAKE = frozenset({'ProxyError', 'HANDSHAKE_ERROR', 'HANDSHAKE_PROTOCOL', 'HANDSHAKE_TIMEOUT',
+                              'AUTH_FAILED'})
+_STAGE_MAP = {'dns': 'dns', 'tcp': 'connect', 'device_network': 'connect', 'handshake': 'handshake',
+              'auth': 'handshake', 'tls': 'tls', 'target': 'response', 'rate_limit': 'response',
+              'assertion': 'checks', 'assert': 'checks'}
+
+
+class ReportFormatError(ValueError):
+    """The input is not a saved single-check report. ``code`` is stable."""
+
+    def __init__(self, code):
+        super().__init__(code)
+        self.code = code
+
+
+def _t(ru, en, lang):
+    if lang is None:
+        return i18n.tr(ru, en)
+    return ru if lang == 'ru' else en
+
+
+# --- sanitising: only fixed tokens and bounded numbers pass ------------------
+
+def _known_codes():
+    return (set(diagnostics.CODES) | set(diagnostics.EXCEPTION_CODES)
+            | set(probes.MEASUREMENT_CODES) | _ENGINE_VALUES)
+
+
+def _safe_code(value, known):
+    if not isinstance(value, str):
+        return None
+    if value in known or _HTTP_CODE.fullmatch(value):
+        return value
+    return None
+
+
+def _status(value):
+    return value if type(value) is int and 100 <= value <= 599 else None
+
+
+def _ms(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if not math.isfinite(value) or not 0 <= value <= 10_000_000:
+        return None
+    return round(float(value), 2)
+
+
+def _count(value):
+    return value if type(value) is int and 0 <= value <= 1 << 53 else None
+
+
+def _scheme(url, allowed):
+    if not isinstance(url, str) or '://' not in url[:16]:
+        return None
+    scheme = url.partition('://')[0].lower()
+    return scheme if scheme in allowed else None
+
+
+def _timestamp(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return None
+    if not 0 < value < 253402300799:
+        return None
+    return _dt.datetime.fromtimestamp(value, _dt.timezone.utc).replace(microsecond=0).isoformat()
+
+
+# --- reading -----------------------------------------------------------------
+
+def _reject_constant(_name):
+    raise ReportFormatError('invalid_json')
+
+
+def parse_report(raw):
+    """Decode bytes into a report object. Never echoes the content."""
+    if len(raw) > MAX_REPORT_BYTES:
+        raise ReportFormatError('too_large')
+    try:
+        data = json.loads(raw.decode('utf-8'), parse_constant=_reject_constant)
+    except (UnicodeDecodeError, ValueError, RecursionError) as exc:
+        if isinstance(exc, ReportFormatError):
+            raise
+        raise ReportFormatError('invalid_json') from None
+    if isinstance(data, list):
+        if len(data) != 1:
+            raise ReportFormatError('not_single_check')
+        data = data[0]
+    if not isinstance(data, dict):
+        raise ReportFormatError('unsupported_format')
+    _detect(data)
+    return data
+
+
+def load_report(path):
+    if path == '-':
+        raw = sys.stdin.buffer.read(MAX_REPORT_BYTES + 1)
+    else:
+        try:
+            with open(path, 'rb') as handle:
+                raw = handle.read(MAX_REPORT_BYTES + 1)
+        except OSError:
+            raise ReportFormatError('unreadable') from None
+    return parse_report(raw)
+
+
+def _detect(data):
+    if isinstance(data.get('endpoint'), str) and isinstance(data.get('targets'), list) and 'evidence' in data:
+        for item in data['targets']:
+            if not isinstance(item, dict) or not isinstance(item.get('ok'), bool):
+                raise ReportFormatError('invalid_target')
+        if not isinstance(data.get('ok'), bool):
+            raise ReportFormatError('invalid_verdict')
+        return 'plan_outcome'
+    if 'samples' in data or 'probe_targets' in data or (
+            isinstance(data.get('proxy'), str) and ('checked_at' in data or 'error' in data)):
+        samples = data.get('samples', [])
+        if not isinstance(samples, list):
+            raise ReportFormatError('invalid_samples')
+        for item in samples:
+            if not isinstance(item, dict) or not isinstance(item.get('ok'), bool):
+                raise ReportFormatError('invalid_sample')
+        targets = data.get('probe_targets', [])
+        if not isinstance(targets, list) or any(not isinstance(item, dict) for item in targets):
+            raise ReportFormatError('invalid_target')
+        return 'result_row'
+    raise ReportFormatError('unsupported_format')
+
+
+# --- one attempt -------------------------------------------------------------
+
+def _origin(target_scheme):
+    """Only a response inside a verified TLS tunnel is known to come from the site."""
+    return 'site' if target_scheme == 'https' else 'proxy_or_site'
+
+
+def _classify(sample, target_scheme, known):
+    """Return (kind, failing stage, owner, verdict, help code) from recorded facts only."""
+    status, proxy_status = _status(sample.get('status')), _status(sample.get('proxy_status'))
+    error = _safe_code(sample.get('error'), known)
+    code = _safe_code(sample.get('error_code'), known) or error
+    outcome = sample.get('outcome') if isinstance(sample.get('outcome'), str) else None
+    recorded = sample.get('error_stage') if isinstance(sample.get('error_stage'), str) else None
+    origin = _origin(target_scheme)
+    if sample.get('ok') is True:
+        return 'passed', None, None, 'positive', None
+    if proxy_status == 407 or status == 407 or error == 'HTTP_407' or outcome == 'proxy_auth':
+        return 'proxy_auth', 'handshake', 'proxy', 'negative', 'AUTH_FAILED'
+    if proxy_status in (429, 503):
+        return ('rate_limit' if proxy_status == 429 else 'target_unavailable'), 'handshake', 'proxy', \
+            'undetermined', f'HTTP_{proxy_status}'
+    if proxy_status is not None:
+        # The proxy refused the tunnel. Its reason text is not stored, so the
+        # cause may be the proxy itself or a site it could not reach.
+        return 'proxy_rejected', 'handshake', 'proxy_or_site', 'undetermined', f'HTTP_{proxy_status}'
+    if status == 429 or error == 'HTTP_429' or outcome == 'rate_limit':
+        return 'rate_limit', 'response', origin, 'undetermined', 'RATE_LIMITED'
+    if status == 503:
+        return 'target_unavailable', 'response', origin, 'undetermined', 'HTTP_503'
+    if code in _LATENCY_CODES or error in _LATENCY_CODES:
+        return 'latency', 'checks', 'proxy_or_site', 'negative', None
+    if outcome == 'verification_required':
+        return 'blocked', 'checks', origin, 'negative', None
+    if status == 403 or outcome == 'forbidden':
+        return 'blocked', 'response', origin, 'negative', 'HTTP_403'
+    if error == 'BODY_TOO_LARGE' or code == 'BODY_TOO_LARGE':
+        if sample.get('budget_limited') is True:
+            return 'budget', 'transfer', 'local', 'undetermined', 'E_LIMIT_BUDGET'
+        return 'size_rule', 'checks', origin, 'negative', 'BODY_TOO_LARGE'
+    if code in _ASSERTION_CODES or error in _ASSERTION_CODES or recorded in ('assertion', 'assert'):
+        return 'format', 'checks', origin, 'negative', code if code in diagnostics.CODES else 'CONTENT_MISMATCH'
+    if status is not None and error and _HTTP_CODE.fullmatch(error):
+        return 'http_status', 'response', origin, 'negative', error
+    if status is not None:
+        # A reset, a timeout or a protocol error after a valid status line.
+        return 'incomplete', 'transfer', 'unknown', 'undetermined', 'CONTENT_TRUNCATED'
+    if code == 'TARGET_UNAVAILABLE':
+        return 'target_unavailable', 'response', origin, 'undetermined', None
+    if code in _BUDGET_CODES or recorded == 'budget':
+        return 'budget', None, 'local', 'undetermined', 'E_LIMIT_BUDGET'
+    if code in _NETWORK_CODES or recorded == 'device_network':
+        return 'device_network', 'connect', 'network', 'undetermined', 'DEVICE_NETWORK_DOWN'
+    stage, mapped = diagnostics.classification(_HELP_ALIASES.get(code, code)) if code else ('', '')
+    stage = recorded or stage
+    if mapped not in diagnostics.CODES or mapped == 'UNKNOWN_FAILURE':
+        mapped = ''
+    if stage == 'dns' or mapped == 'DNS_ERROR':
+        return 'dns', 'dns', 'network', 'undetermined', 'DNS_ERROR'
+    if stage == 'tcp':
+        return 'tcp', 'connect', 'proxy', 'negative', mapped or 'UNREACHABLE'
+    if stage in ('handshake', 'auth'):
+        if error in _PROXY_HANDSHAKE or code in _PROXY_HANDSHAKE:
+            return 'handshake', 'handshake', 'proxy', 'negative', mapped or 'HANDSHAKE_ERROR'
+        return 'protocol', 'handshake', 'unknown', 'undetermined', None
+    if stage == 'tls':
+        if mapped == 'TLS_CERT_INVALID':
+            return 'tls', 'tls', 'proxy_or_site', 'undetermined', mapped
+        return 'tls', 'tls', 'unknown', 'undetermined', 'TLS_ERROR'
+    if mapped == 'TIMEOUT':
+        return 'timeout', 'response', 'proxy_or_site', 'undetermined', 'TIMEOUT'
+    return 'other', _STAGE_MAP.get(stage), 'unknown', 'undetermined', None
+
+
+def _stages(kind, failed_at, target_scheme, code, timings):
+    """Every stage before the failing one is implied by the protocol order."""
+    total, ttfb, transfer = timings.get('total_ms'), timings.get('ttfb_ms'), timings.get('transfer_ms')
+    connect, handshake = timings.get('connect_ms'), timings.get('handshake_ms')
+    # The built-in transport stamps one moment into connect, handshake and
+    # first byte. Show earlier marks only when they are distinct measurements.
+    distinct = ttfb is not None and connect is not None and handshake is not None and connect <= handshake < ttfb
+    elapsed = {'connect': connect if distinct else None, 'handshake': handshake if distinct else None,
+               'response': ttfb}
+    durations = {'transfer': transfer}
+    if distinct:
+        durations.update(connect=connect, handshake=round(handshake - connect, 2))
+    if kind == 'passed':
+        order = {name: 'passed' for name in STAGES}
+    elif failed_at is None:
+        order = {name: 'unknown' for name in STAGES}
+    else:
+        last = STAGES.index(failed_at)
+        order = {}
+        for index, name in enumerate(STAGES):
+            if index < last:
+                order[name] = 'passed'
+            elif index == last:
+                order[name] = 'stopped' if kind == 'budget' else 'failed'
+            else:
+                order[name] = 'not_reached'
+        if failed_at == 'connect' and code in ('UNREACHABLE', 'ConnectError', 'OSError'):
+            # A generic connect error can hide a resolver failure.
+            order['dns'] = 'unknown'
+    # A TLS failure on an http:// target can only be TLS to an https:// proxy: keep it.
+    if order['tls'] in ('passed', 'not_reached'):
+        if target_scheme == 'http':
+            order['tls'] = 'skipped'
+        elif target_scheme is None and order['tls'] == 'passed':
+            order['tls'] = 'unknown'
+    result = []
+    for name in STAGES:
+        measured = order[name] in ('passed', 'failed', 'stopped')
+        stage = {'stage': name, 'status': order[name],
+                 'elapsed_ms': elapsed.get(name) if measured else None,
+                 'duration_ms': durations.get(name) if measured else None}
+        if order[name] in ('failed', 'stopped') and stage['elapsed_ms'] is None:
+            stage['elapsed_ms'] = total
+        result.append(stage)
+    if kind == 'passed' and total is not None:
+        result[-1]['elapsed_ms'] = total
+    return result
+
+
+def _attempt(sample, index, target_scheme, known, timings):
+    kind, failed_at, owner, verdict, help_code = _classify(sample, target_scheme, known)
+    code = _safe_code(sample.get('error_code'), known) or _safe_code(sample.get('error'), known)
+    recognized = code is not None or (sample.get('error') is None and sample.get('error_code') is None)
+    entry = {
+        'index': index,
+        'target': _count(sample.get('target')),
+        'attempt': _count(sample.get('attempt')),
+        'target_scheme': target_scheme,
+        'result': 'passed' if sample.get('ok') is True else 'failed',
+        'kind': kind, 'verdict': verdict, 'owner': owner,
+        'code': code, 'help_code': help_code, 'code_recognized': recognized,
+        'status': _status(sample.get('status')), 'proxy_status': _status(sample.get('proxy_status')),
+        'total_ms': timings.get('total_ms'), 'bytes': _count(sample.get('bytes')),
+    }
+    entry['stages'] = _stages(kind, failed_at, target_scheme, code, timings)
+    return entry
+
+
+# --- whole check -------------------------------------------------------------
+
+def _row_attempts(row, known):
+    targets = [item for item in row.get('probe_targets') or [] if isinstance(item, dict)]
+    schemes = [_scheme(item.get('url'), _TARGET_SCHEMES) for item in targets]
+    per_target = {}
+    for sample in row.get('samples') or ():
+        target = sample.get('target')
+        if type(target) is int:
+            per_target[target] = per_target.get(target, 0) + 1
+    attempts = []
+    for number, sample in enumerate(row.get('samples') or (), 1):
+        target = sample.get('target')
+        scheme = schemes[target] if type(target) is int and 0 <= target < len(schemes) else None
+        timings = {'total_ms': _ms(sample.get('ms'))}
+        if type(target) is int and 0 <= target < len(targets) and per_target.get(target) == 1:
+            # Per-target timings belong to this attempt only if it was the only one.
+            for key in ('ttfb_ms', 'transfer_ms', 'connect_ms', 'handshake_ms'):
+                timings[key] = _ms(targets[target].get(key))
+        attempts.append(_attempt(sample, number, scheme, known, timings))
+    return attempts
+
+
+def _plan_attempts(plan, known):
+    attempts = []
+    for number, target in enumerate(plan.get('targets') or (), 1):
+        sample = {'ok': target.get('ok'), 'status': target.get('status'), 'error': target.get('code'),
+                  'error_stage': target.get('stage') if not target.get('ok') else None,
+                  'bytes': target.get('bytes'), 'target': number - 1}
+        timings = {key: _ms(target.get(key)) for key in
+                   ('total_ms', 'ttfb_ms', 'transfer_ms', 'connect_ms', 'handshake_ms')}
+        entry = _attempt(sample, number, _scheme(target.get('url'), _TARGET_SCHEMES), known, timings)
+        entry['attempt'] = None
+        entry['attempts_recorded'] = _count(target.get('attempts'))
+        attempts.append(entry)
+    return attempts
+
+
+def _no_attempts(data, known):
+    """Rows written before any HTTP attempt: prefilter, reputation or a limit."""
+    error = _safe_code(data.get('error_code'), known) or _safe_code(data.get('error'), known)
+    if error == 'UNREACHABLE':
+        return 'tcp', 'proxy', 'negative', 'UNREACHABLE'
+    if data.get('reputation') is not None:
+        return 'reputation', 'local', 'undetermined', None
+    if error in _BUDGET_CODES:
+        return 'budget', 'local', 'undetermined', 'E_LIMIT_BUDGET'
+    if error in _NETWORK_CODES:
+        return 'device_network', 'network', 'undetermined', 'DEVICE_NETWORK_DOWN'
+    return 'no_observation', 'unknown', 'undetermined', None
+
+
+def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0):
+    """Reason and owner sentences. Every sentence restates a recorded fact."""
+    reasons = {
+        'passed': (f'Все требования выполнены: ответ получен, правила проверки пройдены '
+                   f'(успешных попыток {passed} из {total}).',
+                   f'All requirements were met: a response arrived and passed the rules '
+                   f'({passed} of {total} attempts succeeded).'),
+        'proxy_auth': ('Прокси ответил 407 или отклонил логин и пароль. До сайта запрос не дошёл.',
+                       'The proxy answered 407 or rejected the login and password. '
+                       'The request never reached the site.'),
+        'proxy_rejected': ('Прокси отказал в установке туннеля. Причина отказа не сохраняется, '
+                           'поэтому неизвестно, виноват ли прокси или недоступный для него сайт.',
+                           'The proxy refused to open the tunnel. Its reason is not stored, so it is '
+                           'unknown whether the proxy or a site it could not reach is at fault.'),
+        'rate_limit': ('Получен ответ 429: запросы ограничены по частоте. Это не доказывает, '
+                       'что прокси неисправен; повторите позже.',
+                       'A 429 answer arrived: requests are rate limited. This does not prove that '
+                       'the proxy is broken; retry later.'),
+        'target_unavailable': ('Получен ответ 503: сервис временно недоступен. Это не доказывает '
+                               'неисправность прокси.',
+                               'A 503 answer arrived: the service is temporarily unavailable. This does '
+                               'not prove that the proxy is broken.'),
+        'blocked': ('Ответ получен, но доступ запрещён (403) или требуется проверка «я не робот».',
+                    'A response arrived, but access was denied (403) or a human verification '
+                    'was required.'),
+        'size_rule': ('Ответ получен, но его размер больше лимита цели.',
+                      'A response arrived, but it is larger than the target limit.'),
+        'format': ('Ответ получен полностью, но не прошёл правила формата или содержимого '
+                   '(тип, JSON, подстрока, хеш или размер).',
+                   'The response arrived in full but failed the format or content rules '
+                   '(type, JSON, substring, hash or size).'),
+        'http_status': ('Получен HTTP-статус, которого цель не ожидает.',
+                        'An HTTP status arrived that the target does not accept.'),
+        'incomplete': ('Статус ответа получен, но передача оборвалась до конца. Обрыв мог произойти '
+                       'у прокси, в сети или у сайта, сохранённых данных недостаточно.',
+                       'A status line arrived, but the transfer broke off before the end. The proxy, '
+                       'the network or the site may have cut it; the saved data cannot tell.'),
+        'dns': ('Имя не разрешилось в адрес на этом устройстве. Работа прокси этой попыткой '
+                'не подтверждена и не опровергнута.',
+                'A name did not resolve to an address on this device. This attempt neither confirms '
+                'nor refutes that the proxy works.'),
+        'device_network': ('На этом устройстве не было сети. Прокси не проверен.',
+                           'This device had no network. The proxy was not tested.'),
+        'tcp': ('Не удалось установить TCP-соединение с прокси (отказ, сброс или нет ответа). '
+                'Контрольная проверка сети в отчёте не записана.',
+                'No TCP connection to the proxy could be made (refused, reset or no answer). '
+                'The report records no network control check.'),
+        'handshake': ('TCP-соединение установлено, но рукопожатие с прокси не удалось.',
+                      'A TCP connection was made, but the proxy handshake failed.'),
+        'protocol': ('Соединение закрылось с ошибкой протокола до получения ответа. '
+                     'Сохранённых данных недостаточно, чтобы назвать виновника.',
+                     'The connection closed with a protocol error before a response. '
+                     'The saved data is not enough to name a culprit.'),
+        'tls': ('TLS-соединение с сайтом не установлено. Сертификат может подменять прокси '
+                'или быть неверным у сайта.',
+                'The TLS connection to the site failed. The proxy may substitute the certificate '
+                'or the site certificate may be wrong.'),
+        'timeout': ('Ответ не пришёл за отведённое время. Медленным мог быть прокси или сайт.',
+                    'No response arrived in time. Either the proxy or the site may have been slow.'),
+        'budget': ('Проверку остановил лимит этого запуска (байты, запросы или время). '
+                   'О прокси вывод не сделан.',
+                   'A limit of this run (bytes, requests or time) stopped the check. '
+                   'No conclusion about the proxy was drawn.'),
+        'latency': ('Ответ получен, но медленнее заданного порога задержки.',
+                    'A response arrived, but slower than the latency threshold.'),
+        'reputation': ('Адрес не проверялся: его исключила проверка репутации до запросов.',
+                       'The address was not tested: the reputation screen excluded it before any request.'),
+        'no_observation': ('В отчёте нет ни одной попытки и нет кода ошибки.',
+                           'The report has no attempts and no error code.'),
+        'no_failure': ('Проверка не засчитана, но неуспешных попыток в отчёте нет '
+                       '(например, не выполнено подтверждение).',
+                       'The check did not pass, but the report holds no failed attempt '
+                       '(for example, a confirmation was not run).'),
+        'other': ('Попытка не удалась, но сохранённый код не позволяет назвать причину.',
+                  'The attempt failed, but the saved code does not identify the cause.'),
+    }
+    owners = {
+        'proxy': ('Прокси', 'The proxy'),
+        'network': ('Сеть этого устройства', 'The network of this device'),
+        'site': ('Сайт (ответ пришёл через проверенный TLS-туннель)',
+                 'The site (the answer came through a verified TLS tunnel)'),
+        'proxy_or_site': ('Прокси или сайт: без TLS нельзя доказать, кто сформировал ответ',
+                          'The proxy or the site: without TLS it cannot be proven who produced the answer'),
+        'local': ('Настройки или лимиты этой проверки', 'Settings or limits of this check'),
+        'unknown': ('Не определено', 'Undetermined'),
+    }
+    verdicts = {'positive': ('положительный', 'positive'), 'negative': ('отрицательный', 'negative'),
+                'undetermined': ('не определён', 'undetermined')}
+    reason = _t(*reasons.get(kind, reasons['other']), lang)
+    if verdict == 'positive' and failed:
+        reason += ' ' + _t(f'Неуспешных попыток: {failed}; итог учитывает порог успешности.',
+                           f'Failed attempts: {failed}; the verdict follows the success threshold.', lang)
+    return reason, (_t(*owners[owner], lang) if owner else None), _t(*verdicts[verdict], lang)
+
+
+def explain(report, *, lang=None, attempt=None):
+    """Explain one saved check. ``attempt`` (1-based) narrows the walkthrough."""
+    if not isinstance(report, Mapping):
+        raise ReportFormatError('unsupported_format')
+    report = dict(report)
+    source = _detect(report)
+    known = _known_codes()
+    if source == 'plan_outcome':
+        attempts = _plan_attempts(report, known)
+        working = report.get('ok') is True
+        row_code = _safe_code(report.get('code'), known)
+        proxy_scheme = _scheme(report.get('endpoint'), _PROXY_SCHEMES)
+        checked = _timestamp(report.get('finished_at'))
+        duration = _ms(report.get('duration_ms'))
+    else:
+        attempts = _row_attempts(report, known)
+        if isinstance(report.get('is_working'), bool):
+            working = report['is_working']
+        else:
+            working = bool(attempts) and all(item['result'] == 'passed' for item in attempts)
+        row_code = _safe_code(report.get('code'), known) or _safe_code(report.get('error_code'), known)
+        proxy_scheme = _scheme(report.get('proxy'), _PROXY_SCHEMES)
+        checked = _timestamp(report.get('checked_at'))
+        duration = None
+    passed = sum(item['result'] == 'passed' for item in attempts)
+    failed = [item for item in attempts if item['result'] == 'failed']
+    decisive = None
+    if working:
+        kind, owner, verdict, help_code = 'passed', None, 'positive', None
+    elif row_code in _LATENCY_CODES:
+        kind, owner, verdict, help_code = 'latency', 'proxy_or_site', 'negative', None
+    elif not attempts:
+        kind, owner, verdict, help_code = _no_attempts(report, known)
+    elif failed:
+        negative = [item for item in failed if item['verdict'] == 'negative']
+        decisive = (negative or failed)[-1]
+        kind, owner, verdict, help_code = (decisive['kind'], decisive['owner'], decisive['verdict'],
+                                           decisive['help_code'])
+    else:
+        kind, owner, verdict, help_code = 'no_failure', 'unknown', 'undetermined', None
+    reason, owner_text, verdict_text = _text(kind, owner, verdict, lang, passed=passed,
+                                             failed=len(failed), total=len(attempts))
+    action = title = None
+    if help_code:
+        help_entry = diagnostics.help_for(help_code, lang=lang or i18n.LANG)
+        if help_entry.known:
+            title, action = help_entry.title, help_entry.action
+    if attempt is not None:
+        if type(attempt) is not int or not 1 <= attempt <= len(attempts):
+            raise ReportFormatError('attempt_out_of_range')
+        shown = [attempts[attempt - 1]]
+    else:
+        shown = attempts[:MAX_ATTEMPTS_SHOWN]
+    stage_only = None
+    if not attempts and kind == 'tcp':
+        stage_only = _stages('tcp', 'connect', None, 'UNREACHABLE', {})
+    return {
+        'schema': SCHEMA, 'version': VERSION, 'lang': lang or i18n.LANG,
+        'network_used': False, 'source_format': source,
+        'proxy_scheme': proxy_scheme, 'checked_at': checked, 'duration_ms': duration,
+        'mode': report.get('mode') if report.get('mode') in probes.MODES else None,
+        'evidence': report.get('evidence') if report.get('evidence') in probes.EVIDENCE else None,
+        'verdict': verdict, 'verdict_text': verdict_text, 'kind': kind,
+        'owner': owner, 'owner_text': owner_text,
+        'code': (decisive or {}).get('code') or row_code, 'title': title,
+        'reason': reason, 'action': action,
+        'decisive_attempt': decisive['index'] if decisive else None,
+        'attempts_total': len(attempts), 'attempts_passed': passed, 'attempts_shown': len(shown),
+        'attempts': shown, 'stages_without_attempts': stage_only,
+    }
+
+
+# --- text --------------------------------------------------------------------
+
+_STAGE_NAMES = {
+    'dns': ('Разрешение имён (если требовалось)', 'Name resolution (if needed)'),
+    'connect': ('TCP-подключение к прокси', 'TCP connection to the proxy'),
+    'handshake': ('Рукопожатие с прокси (вход, CONNECT или SOCKS)', 'Proxy handshake (login, CONNECT or SOCKS)'),
+    'tls': ('TLS с сайтом', 'TLS with the site'),
+    'response': ('Ответ сайта (статус HTTP)', 'Site response (HTTP status)'),
+    'transfer': ('Передача тела ответа', 'Response body transfer'),
+    'checks': ('Правила проверки ответа', 'Response rules'),
+}
+_STATE_NAMES = {
+    'passed': ('пройден', 'passed'), 'failed': ('ошибка', 'failed'), 'stopped': ('остановлен', 'stopped'),
+    'skipped': ('не требуется', 'not needed'), 'not_reached': ('не начат', 'not reached'),
+    'unknown': ('нет данных', 'no data'),
+}
+
+
+def _stage_lines(stages, lang, indent):
+    lines = []
+    for number, stage in enumerate(stages, 1):
+        timing = []
+        if stage['duration_ms'] is not None:
+            timing.append(_t(f'{stage["duration_ms"]:g} мс', f'{stage["duration_ms"]:g} ms', lang))
+        if stage['elapsed_ms'] is not None:
+            timing.append(_t(f'к {stage["elapsed_ms"]:g} мс от начала',
+                             f'at {stage["elapsed_ms"]:g} ms from start', lang))
+        suffix = f' ({"; ".join(timing)})' if timing else ''
+        lines.append(f'{indent}{number}. {_t(*_STAGE_NAMES[stage["stage"]], lang)}: '
+                     f'{_t(*_STATE_NAMES[stage["status"]], lang)}{suffix}')
+    return lines
+
+
+def render(explanation, lang=None):
+    lang = lang or explanation.get('lang')
+    e = explanation
+    lines = [_t('Разбор проверки по сохранённому отчёту (сеть не используется)',
+                'Check walkthrough from a saved report (no network used)', lang)]
+    facts = []
+    if e['proxy_scheme']:
+        facts.append(_t(f'схема прокси {e["proxy_scheme"]}', f'proxy scheme {e["proxy_scheme"]}', lang))
+    if e['checked_at']:
+        facts.append(_t(f'проверено {e["checked_at"]}', f'checked {e["checked_at"]}', lang))
+    if e['duration_ms'] is not None:
+        facts.append(_t(f'длительность {e["duration_ms"]:g} мс', f'duration {e["duration_ms"]:g} ms', lang))
+    if facts:
+        lines.append(' · '.join(facts))
+    headline = _t(f'Итог: {e["verdict_text"]}', f'Result: {e["verdict_text"]}', lang)
+    if e['title']:
+        headline += f' — {e["title"]}'
+    if e['code']:
+        headline += f' [{e["code"]}]'
+    lines += [headline, _t('Почему: ', 'Why: ', lang) + e['reason']]
+    if e['owner_text']:
+        lines.append(_t('Чья ошибка: ', 'Whose failure: ', lang) + e['owner_text'])
+    if e['action']:
+        lines.append(_t('Что сделать: ', 'What to do: ', lang) + e['action'])
+    lines.append(_t(f'Попытки: {e["attempts_total"]}, успешных {e["attempts_passed"]}',
+                    f'Attempts: {e["attempts_total"]}, passed {e["attempts_passed"]}', lang))
+    if e['stages_without_attempts']:
+        lines += _stage_lines(e['stages_without_attempts'], lang, '  ')
+    for item in e['attempts']:
+        head = _t(f'Попытка {item["index"]}', f'Attempt {item["index"]}', lang)
+        if item['target'] is not None:
+            head += _t(f' · цель {item["target"] + 1}', f' · target {item["target"] + 1}', lang)
+        if item['target_scheme']:
+            head += f' ({item["target_scheme"]})'
+        if item['status'] is not None:
+            head += f' · HTTP {item["status"]}'
+        if item['proxy_status'] is not None:
+            head += _t(f' · ответ прокси {item["proxy_status"]}', f' · proxy answer {item["proxy_status"]}', lang)
+        if item['total_ms'] is not None:
+            head += _t(f' · {item["total_ms"]:g} мс', f' · {item["total_ms"]:g} ms', lang)
+        head += ' · ' + (_t('успешно', 'passed', lang) if item['result'] == 'passed'
+                         else _t('не пройдена', 'failed', lang))
+        if item['code']:
+            head += f' [{item["code"]}]'
+        elif not item['code_recognized']:
+            head += _t(' [код не распознан]', ' [unrecognized code]', lang)
+        if item['index'] == e['decisive_attempt']:
+            head += _t(' ← определила итог', ' ← decided the result', lang)
+        lines.append(head)
+        lines += _stage_lines(item['stages'], lang, '  ')
+    if e['attempts_shown'] < e['attempts_total']:
+        lines.append(_t(f'Показаны первые {e["attempts_shown"]}; выберите попытку через --attempt N.',
+                        f'First {e["attempts_shown"]} shown; pick one with --attempt N.', lang))
+    return '\n'.join(lines)
+
+
+_ERRORS = {
+    'unreadable': ('Не удалось прочитать файл отчёта.', 'Could not read the report file.'),
+    'too_large': ('Файл отчёта больше 8 МиБ.', 'The report file is larger than 8 MiB.'),
+    'invalid_json': ('Файл отчёта не является корректным JSON в UTF-8.',
+                     'The report file is not valid UTF-8 JSON.'),
+    'not_single_check': ('В массиве должна быть ровно одна проверка.',
+                         'The array must hold exactly one check.'),
+    'unsupported_format': ('Это не отчёт одной проверки: нужна строка результата или PlanOutcome.',
+                           'This is not a single-check report: expected a result row or a PlanOutcome.'),
+    'invalid_samples': ('Поле samples должно быть списком.', 'The samples field must be a list.'),
+    'invalid_sample': ('Каждая попытка должна быть объектом с логическим полем ok.',
+                       'Each attempt must be an object with a boolean ok field.'),
+    'invalid_target': ('Каждая цель должна быть объектом с логическим полем ok.',
+                       'Each target must be an object with a boolean ok field.'),
+    'invalid_verdict': ('Поле ok должно быть логическим.', 'The ok field must be a boolean.'),
+    'attempt_out_of_range': ('Такой попытки нет в отчёте.', 'The report has no such attempt.'),
+}
+
+
+def error_message(code, lang=None):
+    return _t(*_ERRORS.get(code, _ERRORS['unsupported_format']), lang)
+
+
+def main(argv=None):
+    i18n.utf8_output()
+    parser = argparse.ArgumentParser(
+        prog='python -m proxy_workbench.check_explanation',
+        description=_t('Объяснить одну сохранённую проверку без сетевых обращений.',
+                       'Explain one saved check without network access.', None))
+    parser.add_argument('report', help=_t('JSON-файл отчёта или - для stdin', 'report JSON file or - for stdin', None))
+    parser.add_argument('--json', action='store_true')
+    parser.add_argument('--lang', choices=('ru', 'en'))
+    parser.add_argument('--attempt', type=int)
+    args = parser.parse_args(argv)
+    lang = args.lang or i18n.LANG
+    try:
+        explanation = explain(load_report(args.report), lang=lang, attempt=args.attempt)
+    except ReportFormatError as exc:
+        message = error_message(exc.code, lang)
+        if args.json:
+            print(json.dumps({'schema': SCHEMA, 'version': VERSION, 'error': exc.code, 'message': message},
+                             ensure_ascii=False))
+        else:
+            print(message, file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(explanation, ensure_ascii=False, indent=2))
+    else:
+        print(render(explanation, lang))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
