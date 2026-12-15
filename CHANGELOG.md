@@ -4,6 +4,13 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Gateway and check diagnostics
+
+- Inspect active connections on a local gateway or group port. Close a single relay and see which running groups have no usable addresses.
+- Compare a provider bill with the gateway meter. Separate failed transfers, flag incomplete periods and save an anonymous report.
+- Review failures by job, including observations absent from published results. Distinguish an interrupted 429 response from a saved failure.
+- Index the job list and worker queue when writing the next job. Existing read-only databases remain usable.
+
 ### Added
 
 - Queue a result row while a desktop scan is running. Cancel pending rows separately and copy compatible client settings from a fresh result.

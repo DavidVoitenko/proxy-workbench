@@ -10,6 +10,18 @@ The existing repeated-failure warning compares distinct addresses where another 
 
 ## Local job failures
 
+In **Results → Local check failures**, select a finished job and a reason.
+Use the page controls for additional rows. Refresh the list if a newer
+job has replaced one of the last 20. The authenticated desktop route
+`POST /api/results/local-failures` takes an empty JSON object for the list.
+For a page send the selected `job_id`, optional `quick` category, zero-based
+`offset` and a `limit` from 1 through 50.
+
+For status-only GETs, an HTML 200 response carrying the documented
+[Cloudflare verification signal](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/)
+is classified as a verification request. The checker does not interact
+with the page. Explicit content rules retain their own verdicts.
+
 The regular Results filters operate inside the current published selection when one exists. A check that never entered that selection can still have a saved observation. The separate local report reads one finished job without adding its addresses to Results, downloads or the gateway.
 
 Choose one of the 20 most recently created, finished checks of the public base. An active or paused job becomes eligible only after it ends. The report uses the original position in that job's queue, starting at 1. Positions can have gaps because successes without issues are omitted. Each row gives the check time when available, the number of saved attempts that could be interpreted and the matching categories. It contains no addresses, profile names, raw messages or response bodies.

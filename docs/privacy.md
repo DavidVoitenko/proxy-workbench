@@ -45,6 +45,14 @@ Active group ports on `127.0.0.1` accept requests from other programs on this de
 
 The optional encrypted file `personal.pwv` keeps addresses, metadata and secrets together. Once unlocked, they are available to the running app and its local tabs until you lock the file or quit. Store a backup separately. The app cannot recover a forgotten passphrase.
 
+While a relay is active, its listener keeps the destination host, port,
+transport, counters and a random identifier in memory. Only the authenticated
+desktop view requests these details. The view clears when hidden. The
+private gateway also records session totals and a digest of a valid
+provider label in the selected store. These totals exclude destinations,
+paths and passwords. The invoice amount stays in the browser unless
+you save a report. See [retention and coverage](provider-usage.md).
+
 The optional private gateway accepts connections from any program on this computer without a password. It binds to a temporary port on `127.0.0.1` for one selected login. Closing a tab leaves it running. Use **Stop private gateway** or quit the app. A browser session belongs to one tab. Other programs on the same computer can imitate a browser, so only run Workbench on a trusted device.
 
 Find the data folder with `proxy-workbench --print-paths`. The main database (`proxies.sqlite3`) contains addresses, profiles, jobs and observations. Settings, input files, logs, notes, reports, exports and backups may contain sensitive details. Review them before sharing. Browser storage remembers interface preferences.

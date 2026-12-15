@@ -21,6 +21,12 @@ reloads the configuration and never reacts to site failures. The pool changes
 only when the owner's application explicitly calls `replace`. The exit
 location and IP address never change automatically.
 
+The opt-in `packaging/vpn_core_lab.py --relay-test` fixture holds two
+authenticated transfers open in the pinned macOS core. It selects a row
+from the actual controller, closes that row and requires one surviving
+transfer to deliver its entire response. Only non-forwarding loopback
+responders are available to the isolated process. TUN remains off.
+
 ## Integration
 
 ```python

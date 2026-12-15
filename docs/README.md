@@ -9,6 +9,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Install the desktop app and verify a download | [Quick start](guide.md#-quick-start) · [Signatures and checksums](signing.md) |
 | Import your own proxies and connect Webshare, Proxy-Cheap or Proxy-Seller | [Private accounts](personal.md) · [Свои прокси](personal.ru.md) |
 | Protect credentials and backups | [Storage and recovery](storage.md) · [Provider adapters](provider-adapters.md) |
+| Check a service or diagnose missing results | [Quick start wizard](quick-start.md) · [Local failures by job](target-health.md) |
+| Track gateway use | [Active connections](gateway-stats.md) · [Provider usage and bills](provider-usage.md) |
 | Connect an application | [Python clients](clients.md) · [Gateway traffic and metrics](gateway-stats.md) |
 | Run a scheduled or on-demand check | [Command line](guide.md#-command-line) · [API examples](api.md) · [OpenAPI](../proxy_workbench/openapi.json) |
 | Host the service | [Docker and Compose](docker.md) · [Inspect unused data](orphans.md) |

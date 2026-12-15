@@ -6,6 +6,20 @@ clears the recent activity log.
 
 ## Inspect or close a live connection
 
+Open **Rotating Gateway → Active connections → Show connections**.
+Select the pool gateway, private gateway or an active group port. Refresh
+manually or enable five-second updates. Updates wait while a connection
+action has keyboard focus. Close a row and confirm to stop just that relay.
+Hiding the tab clears the list and stops refreshes.
+
+The local desktop route is `POST /api/gateway/connections` with the GUI
+session token. Request `{"action":"groups"}` for the active group menu.
+Use `{"action":"list","gateway":"pool"}` for the shared listener, or set
+`gateway` to `private` or `group`. For a group, also send its `group_id`.
+To close a row, keep the same listener selection and send `action` set to
+`close`, the row’s `id` and `confirm` set to true. A stale selection returns
+`closed: false`. Refresh after a timeout before deciding whether to try again.
+
 The local GUI can request a snapshot of open relays from a listener. Each
 row shows the client protocol (`http`, `connect` or `socks5`), destination
 host and port, elapsed milliseconds and bytes transferred in each direction.

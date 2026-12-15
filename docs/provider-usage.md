@@ -5,6 +5,21 @@ billing interval. The local meter counts the bytes forwarded by the
 [personal gateway](personal.md) in both directions. It makes no requests to
 a provider, a target or a billing service.
 
+## Compare an invoice in the desktop app
+
+In **Sources**, choose **Check provider usage**. Select the store and the
+provider label used when the connection started. Enter both UTC boundaries
+and the exact number of bytes from the provider. A session ending this
+second can be included from the next second onwards. Refresh the form to
+set the end to the current time.
+
+A positive difference means that the invoice counts more bytes. A negative
+difference means the local meter counts more. The failed subset is already
+included in the total. If the available history starts later, select the
+displayed start time only if you have an invoice for the shorter interval.
+The report withholds comparison for incomplete coverage. The optional JSON
+download omits the label, addresses and credentials.
+
 ## Read the local summary
 
 Send an authenticated `POST /api/personal/provider-usage` or call

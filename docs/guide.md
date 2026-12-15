@@ -16,6 +16,12 @@ Under **Sources**, set [concurrent check limits by provider](provider-limits.md)
 
 Use **Review a purchase** to [inspect an imported batch](purchase-history.md) by provider and date. Enter the refund deadline in UTC. The report separates unchecked entries from access failures and site errors. Check the timestamps and counters before sharing the JSON.
 
+Use **Results → Local check failures** to [review saved failures](target-health.md)
+outside the published pool. On **Rotating Gateway**, [Active connections](gateway-stats.md)
+shows only open relays for the selected listener. In **Sources**, choose
+[Check provider usage](provider-usage.md) to compare a provider’s bill
+with complete private gateway sessions.
+
 The opt-in [VPN preview](vpn-foundation.md) checks personal profiles and saved evidence. Device routing remains off.
 
 Use **Sources** to manage [private accounts](personal.md). The **?** controls explain the judge, DNS blocklists, anonymity ratings, PAC and session settings. In **Results**, copy a fresh address as a URI or host and port, add a local deny rule or recheck the selected records. The history lets you undo a deny rule.
