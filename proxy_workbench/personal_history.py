@@ -4,9 +4,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 import hashlib
+from itertools import groupby
 import json
 import math
 import re
+from statistics import median
 import time
 from typing import NamedTuple
 
@@ -17,6 +19,8 @@ DAY = 86400
 WEEK = 7 * DAY
 MAX_HISTORY = 128
 MAX_HISTORY_BYTES = 16384
+FAILURE_GAP_SECONDS = 3600
+MAX_FAILURE_PERIODS = 5
 PROXY_FAILURES = frozenset({'proxy_error', 'proxy_timeout', 'connect_refused', 'auth_failed', 'auth_required'})
 SITE_FAILURES = frozenset({'blocked', 'verification_required', 'service_error', 'content_mismatch',
                            'hash_mismatch', 'forbidden'})
@@ -251,6 +255,45 @@ class _Totals:
                     traffic_bytes=self.traffic)
 
 
+def _stability_window(events, week, now):
+    """Describe retained evidence. Never extend a failure to the next success or to now."""
+    times = sorted((e for e in events if now - WEEK <= e.at <= now), key=lambda e: e.at, reverse=True)
+    intervals, periods = [], []
+    last_definite = next_success = newer = current = None
+    site_failures = 0
+    # Checks against different profiles may have exactly the same timestamp.
+    # A mixed group has no reliable internal ordering and breaks a series.
+    for stamp, group in groupby(times, key=lambda e: e.at):
+        statuses = [e.status for e in group]
+        if newer is not None:
+            intervals.append(newer - stamp)
+            if newer - stamp > FAILURE_GAP_SECONDS:
+                current = None
+        newer = stamp
+        failures = sum(status in PROXY_FAILURES for status in statuses)
+        site_failures += sum(status in SITE_FAILURES for status in statuses)
+        success = 'passed' in statuses
+        if last_definite is None and (success or failures):
+            last_definite = stamp
+        if failures:
+            if current is None or failures != len(statuses):
+                current = dict(first_at=stamp, last_at=stamp, failures=0, next_success_at=next_success)
+                periods.append(current)
+            current['first_at'] = stamp
+            current['failures'] += failures
+        if failures != len(statuses):
+            current = None
+        if success:
+            next_success = stamp
+    return dict(observations=len(times), access_failures=week.checks - week.passed,
+                site_failures=site_failures, inconclusive=week.unknown - site_failures,
+                last_check_at=times[0].at if times else None, last_definite_at=last_definite,
+                median_interval_s=median(intervals) if intervals else None,
+                max_gap_s=max(intervals, default=None),
+                gaps_over_1h=sum(gap > FAILURE_GAP_SECONDS for gap in intervals),
+                failure_period_count=len(periods), failure_periods=periods[:MAX_FAILURE_PERIODS])
+
+
 def summary(conn, now=None):
     """One current revision per private access, with no endpoint or credential data."""
     now = time.time() if now is None else now
@@ -292,7 +335,7 @@ def summary(conn, now=None):
                            exit_family=events[-1].family if events and events[-1].at >= now - WEEK else None,
                            truncated=trimmed_at is not None, trimmed_at=trimmed_at,
                            stable=(len(recent) >= 5 and score >= 80 and streak == 0 and day.passed > 0),
-                           sites=details)
+                           stability_7d=_stability_window(events, week, now), sites=details)
     return result
 
 

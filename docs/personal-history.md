@@ -21,6 +21,51 @@ The **score** is the rounded success percentage of up to ten most recent definit
 
 Three confirmed proxy failures in succession set the **quarantine** flag. An excluded observation leaves the streak unchanged. A successful check clears it. Quarantine applies only to the affected access revision.
 
+## Check frequency and failure periods
+
+Use the seven-day history to judge how much evidence supports a score. A
+score of 100 based on two checks a week apart tells you little about the
+time between them. The history cannot establish continuous uptime or the
+exact duration of an outage.
+
+The local `POST /api/personal/list` response includes
+`items[].history.stability_7d` for each current access with a history
+summary. It covers retained observations from the last seven days, including
+the exact start of the window. All timestamps are Unix seconds. A missing
+timestamp or interval is `null`.
+
+| Field | Meaning |
+| --- | --- |
+| `observations` | All saved attempts in the window, including inconclusive ones |
+| `access_failures` | Confirmed proxy connection or authentication failures |
+| `site_failures` | Site refusals, service errors, challenges and response mismatches |
+| `inconclusive` | Other attempts without a definite access outcome |
+| `last_check_at` | Latest attempt, including site failures or inconclusive results |
+| `last_definite_at` | Latest success or confirmed access failure |
+| `median_interval_s`, `max_gap_s` | Median and longest interval between distinct check times, in seconds |
+| `gaps_over_1h` | Count of intervals strictly longer than one hour |
+| `failure_period_count`, `failure_periods` | Number of observed failure series and the five most recent, newest first |
+
+The existing `passed_7d` plus the three failure and inconclusive counts
+equals `observations`. Checks against different profiles at the same instant
+count separately but contribute only one point to the interval calculation.
+Intervals require two distinct timestamps. They exclude the time before
+the first sample and the time since the last one.
+
+A series joins consecutive confirmed access failures at most one hour apart.
+A longer gap, success, site failure or inconclusive result separates series.
+If different outcomes share a timestamp, failures at that instant form a
+separate series. This grouping leaves the quarantine streak unchanged.
+
+Each series gives the first and last observed failures (`first_at`, `last_at`),
+the number of failed checks (`failures`) and the first strictly later success
+in the window (`next_success_at`). For example, failures at 09:00 and 09:15
+followed by a success at 11:00 show two failed attempts fifteen minutes apart.
+The time of recovery is unknown. A single failure has equal first and last
+timestamps. A missing later success does not prove the outage is ongoing.
+Check the existing `history.truncated` flag before interpreting a partial
+sample.
+
 ## Site results and providers
 
 A site entry shows the origin, the latest observed outcome and the most recent success for that profile within seven days. A change to the path, query, method, accepted HTTP statuses, required text or expected SHA-256 creates a different profile ID. The history stores an origin and a 24-character hash identifier. Paths, queries, response text, credentials and exit IPs are omitted. Treat the origin and identifier as private metadata.
