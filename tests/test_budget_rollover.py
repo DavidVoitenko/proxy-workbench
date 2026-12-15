@@ -38,7 +38,8 @@ class GroupRollover(unittest.TestCase):
         self.now = MIDNIGHT - 1
         self.enterContext(patch.object(group_ports.gateway, 'Background', Listener))
         pool = SimpleNamespace(default_binding=None, route_policy=None, refresh=lambda: 1,
-                               available=lambda **_: [1])
+                               lock=threading.RLock(), available=lambda **_: [1], quarantined=0,
+                               _quarantine_state='not_applicable', _quarantine_checked_at=None)
         self.enterContext(patch.object(group_ports.GroupPorts, '_pool', return_value=pool))
         self.enterContext(patch.object(group_ports.GroupPorts, '_pool_ids', return_value=[]))
         self.manager = self.open()
