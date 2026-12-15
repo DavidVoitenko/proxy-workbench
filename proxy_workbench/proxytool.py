@@ -5600,7 +5600,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                max_requests=None, max_bytes=None, count_what='endpoint', cancel_on_goal=False,
                max_per_host=1, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
                open_job=None, service_limits=None, include_finished=False, on_checkpoint=None,
-               _batches=None, _gui_progress=False, _finished_only=False, _after_item_rowid=None):
+               _batches=None, _gui_progress=False, _finished_only=False, _after_item_rowid=None,
+               _scheduled_quarantine=False):
     """Check every pending candidate of the profile.
 
     The run *is* the chain of ``pipeline.py`` — the same ``Pipeline``,
@@ -5696,8 +5697,11 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         frozen_candidates = set()
         removed = False
         tail, params = '', (collection_id, job_id)
+        if _scheduled_quarantine:
+            # Deferred calendar rows have no measurement to count as checked.
+            tail = " AND NOT (j.state='blocked' AND j.error_code IS 'E_PUBLIC_QUARANTINE')"
         if _after_item_rowid is not None:
-            tail, params = ' AND j.rowid>?', (*params, _after_item_rowid)
+            tail, params = tail + ' AND j.rowid>?', (*params, _after_item_rowid)
         for canonical, item_state, member in db.execute(
                 'SELECT e.canonical, j.state, m.endpoint_id FROM job_item j '
                 'LEFT JOIN endpoints e ON e.id=j.endpoint_id '
