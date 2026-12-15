@@ -453,6 +453,8 @@ class GroupPorts:
         pool = self._pool(group)
         if not pool.refresh():
             raise GroupPortError('empty_group')
+        # A restarted group can have the same ID and port but different rules.
+        pool.route_binding = secrets.token_hex(16)
         budget = self._budget(group)
         self._checkpoint(identifier, budget, reserved=True)
         try:
@@ -526,11 +528,48 @@ class GroupPorts:
             return None
         return listener
 
-    def active_groups(self):
+    def active_groups(self, *, include_binding=False):
         """Menu for the private GUI, without refreshing pools or checkpointing traffic."""
         with self._lock:
-            return [dict(id=key, name=group['name'], port=group['port'])
-                    for key, group in self._groups.items() if self._connection_listener(key) is not None]
+            result = []
+            for key, group in self._groups.items():
+                listener = self._connection_listener(key)
+                if listener is None:
+                    continue
+                entry = dict(id=key, name=group['name'], port=group['port'])
+                if include_binding:
+                    if not listener.server.is_serving():
+                        continue
+                    entry['binding'] = listener.gateway.pool.route_binding
+                result.append(entry)
+            return result
+
+    def route_binding(self, group_id):
+        with self._lock:
+            listener = self._connection_listener(group_id)
+            if listener is not None and listener.server.is_serving():
+                return listener.gateway.pool.route_binding
+            return None
+
+    def preview_route(self, group_id, binding, target):
+        """Evaluate the policy installed on this listener, never a draft or an upstream."""
+        with self._lock:
+            if binding != self.route_binding(group_id) or not binding:
+                return None
+            policy = self._listeners[group_id].gateway.pool.route_policy
+            decision = route_policy.dry_run(policy, target)
+            # Withhold the normalized host and the matching pattern as well.
+            number = decision['rule']
+            kind = None
+            if number is not None:
+                pattern = policy.rules[number - 1][0]
+                if isinstance(pattern, (ipaddress.IPv4Network, ipaddress.IPv6Network)):
+                    kind = 'cidr'
+                elif isinstance(pattern, str) and pattern.startswith('*.'):
+                    kind = 'suffix'
+                else:
+                    kind = 'exact'
+            return dict(action=decision['action'], reason=decision['reason'], rule=number, kind=kind)
 
     def live_connections(self, group_id):
         """Private GUI view only. A stopped or replaced port has no current rows."""
