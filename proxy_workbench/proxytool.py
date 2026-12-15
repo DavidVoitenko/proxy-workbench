@@ -5124,7 +5124,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                access=None, job_id=None, job_store=None, deadline_s=None,
                max_requests=None, max_bytes=None, count_what='endpoint',
                max_per_host=1, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
-               open_job=None, service_limits=None):
+               open_job=None, service_limits=None, include_finished=False):
     """Check every pending candidate of the profile.
 
     The run *is* the chain of ``pipeline.py`` — the same ``Pipeline``,
@@ -5347,11 +5347,15 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     job_window = _job_window(db, collection_id, job_id, frozen_candidates, finished_candidates,
                              recheck=recheck and not recheck_passing)
     window = job_window or _collection_window(db, collection_id)
-    if find.enabled and recheck and not recheck_passing and finished_candidates:
-        # A resumed recheck skips terminal items, but their confirmed matches
-        # still count. Never seed from another job or from removed members.
+    if (find.enabled or include_finished) and recheck and not recheck_passing and finished_candidates:
+        # A durable worker reports the whole job even without a search
+        # target. Rebuild distinct IPs from this job's live observations.
         for proxy, row in _finished_job_measurements(db, job_id, scope, access, admission_policy):
-            if proxy in finished_candidates and selected(proxy) and counts_as_passed(row):
+            if proxy not in finished_candidates or not selected(proxy):
+                continue
+            status = reputation_status(row)
+            status_counts[status] = status_counts.get(status, 0) + 1
+            if counts_as_passed(row):
                 passed += 1
                 seeded += counted(row)
     # Explicit rechecks do not use old verdicts to select or skip items.

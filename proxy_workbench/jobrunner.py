@@ -169,6 +169,29 @@ def _minimum(*values):
     return min(values) if values else None
 
 
+def _budget_spent(limits):
+    return any(limits.get(key) is not None and limits[key] <= 0
+               for key in ('max_requests', 'max_bytes', 'max_seconds'))
+
+
+def _remaining_check_budget(limits, segment, previous):
+    """Report only finite ceilings, before segment costs become cumulative."""
+    remaining = {}
+    # When a job limit was already spent we did not reload the profile.
+    # Retain its tighter balances rather than reporting a larger allowance.
+    saved = previous.get('budget_remaining') if _budget_spent(limits) else None
+    for field in ('requests', 'bytes', 'seconds'):
+        limit = limits.get('max_' + field)
+        if isinstance(saved, dict) and type(saved.get(field)) in (int, float):
+            limit = _minimum(limit, saved[field])
+        if limit is not None:
+            remaining[field] = max(0, limit - segment.get(field, 0))
+    return remaining
+
+
+_CHECK_KINDS = ('check', 'scan', 'quick_test', 'recheck', 'pool_recheck')
+
+
 class JobRunner:
     def __init__(self, data, *, db_path=None, scan=None, collect=None, poll_seconds=1.0):
         self.data = Path(data).resolve()
@@ -306,6 +329,12 @@ class JobRunner:
             return {'job_id': job.id, 'state': store.job(job.id).state}
         filters, limits = dict(job.scope.filters), dict(job.scope.budgets)
         previous_cost = (store.checkpoint(job.id, 'execution') or {}).get('state') or {}
+        checking = job.kind in _CHECK_KINDS
+        if checking:
+            # CLI and legacy jobs may have recorded the deadline under
+            # another name. Resolve it before charging the previous run.
+            limits['max_seconds'] = _minimum(limits.get('max_seconds'), limits.get('deadline_s'),
+                                             limits.get('timeout_s'))
         for field in ('requests', 'bytes', 'seconds'):
             key = 'max_' + field
             if limits.get(key) is not None:
@@ -313,8 +342,7 @@ class JobRunner:
         state, started = {}, time.monotonic()
         failure_detail = None
         try:
-            if job.kind not in ('check', 'scan', 'quick_test', 'recheck', 'pool_recheck',
-                                'collect', 'source', 'pool_refill', 'export'):
+            if not checking and job.kind not in ('collect', 'source', 'pool_refill', 'export'):
                 raise jobs.Validation('unsupported queued job kind: ' + job.kind)
             stage = scheduler.SOURCE if job.kind in ('collect', 'source') else scheduler.PROBE
             stages = filters.get('stages')
@@ -336,16 +364,36 @@ class JobRunner:
                     view = getattr(snapshot, field)
                     if view.limit is not None:
                         limits['max_' + field] = _minimum(limits.get('max_' + field), view.remaining)
-                if any(limits.get(key) is not None and limits[key] <= 0
-                       for key in ('max_requests', 'max_bytes', 'max_seconds')):
+                if _budget_spent(limits):
                     store.cancel(job.id, reason_code='E_LIMIT_BUDGET')
                     self._record_schedule(workbench, store.job(job.id), {})
                     return {'job_id': job.id, 'state': 'cancelled', 'reason': 'schedule_budget'}
                 workbench.schedules().save_state(schedule_id, schedule_engine.state(schedule_id))
             store.start(job.id)
             store.heartbeat(job.id, runner='durable')
-            if any(limits.get(key) is not None and limits[key] <= 0
-                   for key in ('max_requests', 'max_bytes', 'max_seconds')):
+            if checking and not _budget_spent(limits):
+                profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
+                                                         job.scope.profile_revision)
+                config, named, groups = _scan_config(workbench, raw)
+                if named is not None:
+                    # The schedule and job limits already describe the
+                    # remaining allowance. Charge prior work only against
+                    # the newly loaded profile limits before taking the min.
+                    for field, cap in (('requests', named.budget.max_probes),
+                                       ('seconds', named.budget.max_duration_s)):
+                        if cap is not None:
+                            key = 'max_' + field
+                            limits[key] = _minimum(limits.get(key), max(0, cap - previous_cost.get(field, 0)))
+            if _budget_spent(limits):
+                if checking:
+                    # There is no new scan to recreate the counters. Do
+                    # not copy the costs that will be accumulated below.
+                    for field in ('scope_candidates', 'checked', 'pending', 'passed', 'found',
+                                  'endpoints', 'unique_ips', 'exit_ips', 'local_denied', 'rate'):
+                        if type(previous_cost.get(field)) is int:
+                            state[field] = previous_cost[field]
+                    if type(previous_cost.get('min_success')) in (int, float):
+                        state['min_success'] = previous_cost['min_success']
                 state.update(state='partial', stop_reason='E_LIMIT_BUDGET')
             elif job.kind in ('collect', 'source'):
                 def sources():
@@ -400,13 +448,7 @@ class JobRunner:
                                               _sample_spans=self._sample_spans,
                                               active_profile_path=self.data / 'last-profile.txt'))
             else:
-                profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
-                                                         job.scope.profile_revision)
-                config, named, groups = _scan_config(workbench, raw)
                 minimum = _saved_min_success(raw) if named is None else 0.0
-                if named is not None:
-                    limits['max_requests'] = _minimum(limits.get('max_requests'), named.budget.max_probes)
-                    limits['max_seconds'] = _minimum(limits.get('max_seconds'), named.budget.max_duration_s)
                 if job.kind == 'quick_test':
                     config = dict(config, attempts=1)
                 if stages is not None:
@@ -447,10 +489,12 @@ class JobRunner:
                               min_success=minimum,
                               protocol=filters.get('protocol', 'all'),
                               want=int(filters.get('want') or 0),
-                              deadline_s=limits.get('max_seconds') or limits.get('timeout_s'),
+                              deadline_s=limits.get('max_seconds'),
                               max_requests=limits.get('max_requests'), max_bytes=limits.get('max_bytes'),
                               workers=int(limits.get('workers') or 128), probe=probe,
                               progress=False, run_state=state)
+                if previous_cost:
+                    kwargs['include_finished'] = True
                 if named is not None:
                     kwargs['service_limits'] = _service_limits(named, groups)
                 if 'rate' in limits:
@@ -484,6 +528,10 @@ class JobRunner:
             failure_detail = type(exc).__name__
             state['error'] = getattr(exc, 'code', None) or jobs.CODE_INTERRUPTED
         state['seconds'] = time.monotonic() - started
+        if checking and not failure_detail:
+            remaining = _remaining_check_budget(limits, state, previous_cost)
+            if remaining:
+                state['budget_remaining'] = remaining
         # A resumed job measures only its unfinished items. Persist cumulative
         # job cost so schedule accounting can add precisely the new work even
         # when this segment is smaller than the segment before the pause.

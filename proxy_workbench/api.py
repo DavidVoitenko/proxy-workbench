@@ -1799,7 +1799,7 @@ class WorkbenchService(apiv1.Service):
             check = job.kind in ('check', 'recheck', 'quick_test')
             target = job.scope.filters.get('want') if check else None
             searching = type(target) is int and target > 0
-            if job.state == 'partial' or (check and job.state == 'succeeded'):
+            if job.state == 'partial' or (check and job.state in ('succeeded', 'paused', 'cancelled')):
                 execution = (store.checkpoint(job.id, 'execution') or {}).get('state') or {}
                 if check:
                     # The checkpoint also contains internal details. Expose
@@ -1811,7 +1811,20 @@ class WorkbenchService(apiv1.Service):
                     minimum = execution.get('min_success')
                     if type(minimum) in (int, float) and 0 <= minimum <= 1:
                         answer['min_success'] = minimum
-                reason = execution.get('stop_reason')
+                    remaining = execution.get('budget_remaining')
+                    if isinstance(remaining, dict):
+                        balance = {}
+                        for field in ('requests', 'bytes', 'seconds'):
+                            value = remaining.get(field)
+                            if type(value) is int and value >= 0:
+                                balance[field] = value
+                            elif field == 'seconds' and type(value) is float and 0 <= value < float('inf'):
+                                balance[field] = value
+                        if balance:
+                            answer['budget_remaining'] = balance
+                # When a control action won, the previous segment's stop
+                # reason and target details do not describe the job state.
+                reason = execution.get('stop_reason') if job.state in ('partial', 'succeeded') else None
                 if check and (job.state == 'partial' or searching) and reason in _CHECK_STOP_REASONS:
                     answer['stop_reason'] = reason
                 if searching and type(execution.get('found')) is int:
