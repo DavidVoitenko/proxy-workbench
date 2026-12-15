@@ -1,0 +1,53 @@
+{
+  "version": "v1.19.35",
+  "targets": {
+    "darwin-arm64": {
+      "archive": "mihomo-darwin-arm64-v1.19.35.gz",
+      "archive_sha256": "82964a173f0c8741e22cf361dd9b78da1e8840c02ec0a1af6b5aa849a684aed7",
+      "sha256": "059cdc6ea7b10b4fdbf61be6541160a833a095f53ba1618aec3363a8c37c0f05",
+      "size": 56733090,
+      "archive_size": 20665854,
+      "member": null
+    },
+    "darwin-amd64": {
+      "archive": "mihomo-darwin-amd64-v1.19.35.gz",
+      "archive_sha256": "ead02f9ad65da4d19419a28010c5b08196af80a7861bf947a8eb58682879c0b1",
+      "sha256": "83649fde02efe951e6256e67b657ee69784984480fe9c98710fc599a2ece1c7d",
+      "size": 60832800,
+      "archive_size": 22200322,
+      "member": null
+    },
+    "linux-arm64": {
+      "archive": "mihomo-linux-arm64-v1.19.35.gz",
+      "archive_sha256": "c905e5b269be631c0b0335ea23e26693d168f01ffc6bedcd818f6e7fa86fcf94",
+      "sha256": "482a2c247334e892356598d956d492067d100cc7cc874145b0e0c96e4529db13",
+      "size": 57344126,
+      "archive_size": 20698645,
+      "member": null
+    },
+    "linux-amd64": {
+      "archive": "mihomo-linux-amd64-v1.19.35.gz",
+      "archive_sha256": "1230ba33f77f9da3a79583a4ebaacf12c4fb61884a4e9f178e96ced3f685f72a",
+      "sha256": "0f3f476f9d3ae85bc8f95fe397af7ab822a1c4548a66a2e60d5de176d0c92f4a",
+      "size": 61939838,
+      "archive_size": 22748602,
+      "member": null
+    },
+    "windows-arm64": {
+      "archive": "mihomo-windows-arm64-v1.19.35.zip",
+      "archive_sha256": "1c97ca17a867bad9a5052cb3a3e2773c7ae6da814acb662c6047549ed7c243d2",
+      "sha256": "3e673a3fe151bc27648a04a48067512fc51cf2995703869d4d0ce4045b9a4d16",
+      "size": 55825920,
+      "archive_size": 20084978,
+      "member": "mihomo-windows-arm64.exe"
+    },
+    "windows-amd64": {
+      "archive": "mihomo-windows-amd64-v1.19.35.zip",
+      "archive_sha256": "802bfedf75c9ae55dbf8140941467dffb38750e802a2332dc3f6ad66fc436a18",
+      "sha256": "ae3ac5ffb692123e0ab06a0a2620a73381d945a5222ed9c3a843038e0c203db0",
+      "size": 61185024,
+      "archive_size": 22403183,
+      "member": "mihomo-windows-amd64.exe"
+    }
+  }
+}

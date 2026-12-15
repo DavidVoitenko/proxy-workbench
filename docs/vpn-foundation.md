@@ -1,0 +1,127 @@
+# Personal exits and core preflight
+
+This is an internal, opt-in foundation for a separate process. It does not
+start a tunnel, change a system setting, install a service, download a binary,
+or contact a provider. The intended external core is mihomo (GPL-3.0).
+Proxy Workbench is independent of its authors. No core is linked or bundled.
+
+## Trust boundary
+
+`vpn_exits.from_personal(entry, *, source)` takes an existing
+`personal.Entry`. `vpn_exits.parse_exit(text, *, source)` uses the same
+personal-list parser for one HTTP, HTTPS, SOCKS5 or SOCKS5H entry. Bulk
+importers should use `personal.parse_list` first and review its rejected and
+ambiguous records. Neither adapter reads a vault or a database.
+
+Only a trusted application action may provide `Source.OWNER_APPROVED`.
+A saved login, paid plan, provider name, import field or past check does not
+establish ownership. Never parse the source enum from a subscription, a URL,
+or a client-supplied trust label. Bind approval to the selected personal
+access and its current revision. On credential or provider changes, invalidate
+the old decision and measurements before rebuilding the pool.
+
+| Source | Trust class | Allowed here |
+| --- | --- | --- |
+| `Source.OWNER_APPROVED` | `Trust.OWN` | Explicitly approved personal exits |
+| `Source.ADMITTED_NODE` | `Trust.VERIFIED` | Reserved. This parser cannot admit a node |
+| `Source.IMPORT` | `Trust.UNTRUSTED` | Inspection only |
+
+`Exit` is immutable. Its ID hashes a versioned tuple of scheme, canonical
+host, port, login and TCP transport. The ID survives a password rotation.
+It identifies an exit for deduplication and confers no authority. The model
+holds a private entry in memory. Keep the original credentials in the
+existing vault. Do not retain source URIs or put passwords in labels.
+
+An exit starts without evidence for UDP and IPv6. An IPv6 server address
+does not prove IPv6 forwarding. A trusted measurement adapter can call
+`item.confirmed(udp=False, ipv6=True)` to return a new exit with that
+evidence. Each call replaces both findings. Omitted values remain unknown.
+There is no measurement probe in this module.
+
+## Configuration contract
+
+```python
+from proxy_workbench.vpn_exits import Source, from_personal
+from proxy_workbench.vpn_core import Mihomo, render_config, render_provider, reserve_ports
+
+# Only after independent owner approval of this access revision.
+pool = [from_personal(approved_entry, source=Source.OWNER_APPROVED)]
+with reserve_ports() as bindings:
+    private_config = render_config(pool, bindings)
+    private_provider = render_provider(pool)
+
+# The trusted pin is supplied independently of the executable.
+status = Mihomo(absolute_local_path, trusted_sha256).check(pool)
+event = status.public()
+```
+
+- A pool is a list or tuple of 1–1,000 distinct approved exits. Any invalid
+  member, duplicate ID or missing approval rejects the entire pool. Parser
+  and renderer failures use `VpnError.code`.
+- Both renderers return `PrivateConfig`. Its `to_bytes()` returns UTF-8 JSON,
+  also valid YAML, with plain credentials. Give these bytes only to a private
+  core file or a later authenticated provider adapter. Never log the bytes.
+  For a fixed pool and bindings, ordering and serialization are deterministic.
+- `render_provider` writes only a `proxies` list, sorted by ID. Every name is
+  `exit-<id>`. The standalone configuration embeds the same list. It uses
+  a manual `Personal` group, rejects UDP and routes remaining traffic to the
+  group. No direct fallback, automatic probe, remote provider, TUN, DNS
+  listener, IPv6 forwarding or LAN listener is enabled. HTTPS uses HTTP with
+  TLS and certificate verification. Both SOCKS5 forms map to the core's
+  SOCKS5 type. Resolver behavior has not been validated on a real core.
+- `reserve_ports()` holds two distinct ephemeral TCP ports on `127.0.0.1`
+  without listening. The controller uses `control_port` and `secret`.
+  The mixed inbound uses `mixed_port`, login `workbench` and `password`.
+  Both secrets are independently generated for each reservation.
+  Leaving the context releases both sockets. It does not guarantee a
+  handoff to a future process. A supervisor must handle conflicts by
+  discarding the reservation and preparing a fresh session.
+
+## Preflight and status
+
+`Mihomo(path, sha256, timeout=5).check(pool)` builds its own config and
+accepts no free-form arguments, environment, user config or extra paths.
+It requires an absolute path to a regular executable of at most 256 MiB,
+rejects symlinks and set-ID files, and checks an independently pinned
+64-digit SHA-256 against a private copy. A matching digest verifies the
+copy only. The caller must trust the origin of the pin and executable.
+The check is not an operating-system sandbox.
+
+The POSIX adapter creates a private directory (0700), stages the executable
+at 0600, verifies its digest and changes its mode to 0500. It runs only
+`-v`, checks for a recognizable version prefix within 4 KiB, verifies the
+copy again, and runs `-t -d <private directory> -f <private file>` with a
+new 0600 config. Each child has a separate timeout of at most 30 seconds.
+Home, cache, configuration and working directories point at the temporary
+directory. No user environment is inherited. Output is discarded, and the
+temporary directory is removed on normal completion, refusal and timeout.
+Platforms without these file protections, including Windows pending ACL
+support, report `check_unavailable`.
+
+Use only `status.public()` and `item.public()` in UI responses and events.
+Do not recursively serialize private objects. Exit metadata contains the ID,
+scheme, source, trust and confirmed capabilities only. Status contains
+`operation`, `ok`, `code` and `running`. The latter is always false for this
+check. Codes are `ok`, `invalid_pool`, `invalid_pin`, `wrong_hash`,
+`invalid_binary`, `check_unavailable`, `invalid_version`, `invalid_config`
+and `timeout`. None includes child output, arguments, URLs, paths or ports.
+
+## Remaining integration
+
+The next supervisor owns the process lifetime, authenticated controller,
+readiness checks and recovery. A provider adapter can consume the private
+provider payload after revalidating all approvals. Hot reload, version
+distribution, rollback and changing the active provider are outside this
+contract. No UI, API route, service or traffic routing is enabled here.
+
+The offline tests use synthetic entries and a self-contained executable
+stub for the CLI contract, including replacement between checks, output
+bounds, failure, permissions and cleanup. Real core compatibility, DNS or
+traffic leakage, system integration and cross-platform behavior still need
+their own validation before enabling any data path.
+
+## Pinned external release
+
+[Archive and executable hashes](../proxy_workbench/vpn-cores.json) cover six builds of [mihomo v1.19.35](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35). The archive hashes are the SHA-256 digests of the official release assets. The executable hashes were computed after verifying and decompressing each archive. The app does not bundle or link the core. See its [upstream license](https://github.com/MetaCubeX/mihomo/blob/v1.19.35/LICENSE).
+
+On macOS arm64, an isolated trial of this version accepted the four personal proxy formats using the configuration check. A loopback-only process refused an unauthenticated status read, reloaded a local [file provider](https://wiki.metacubex.one/en/config/proxy-providers/) over the [controller API](https://wiki.metacubex.one/en/api/) and showed the new membership without restarting. The test disabled TUN, DNS, LAN and health probes and denied outbound connections to the core. It does not establish traffic isolation, leak protection, or compatibility on Windows or Linux.
