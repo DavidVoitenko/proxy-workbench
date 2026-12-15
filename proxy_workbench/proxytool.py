@@ -4587,16 +4587,30 @@ class HostSpread:
         self._seen.add(host)
         return True
 
-    def rounds(self):
-        """The kept addresses, one per host per round, in first-seen host order."""
-        later, index = self._later, 0
-        while later:
-            batch = []
-            for host in list(later):
-                batch.append(later[host][index])
-                if index + 1 >= len(later[host]):
-                    del later[host]
+    def rounds(self, *, page_size=None):
+        """Drain in host rounds, optionally packing that order into bounded pages."""
+        if page_size is not None and page_size < 1:
+            raise ValueError('page_size must be positive')
+        # Walk the first round without copying all host keys. Only hosts
+        # with another port need to be kept for the following round.
+        active = self._later.values()
+        batch, index = [], 0
+        while active:
+            following = []
+            for ports in active:
+                batch.append(ports[index])
+                if index + 1 < len(ports):
+                    following.append(ports)
+                if len(batch) == page_size:
+                    yield batch
+                    batch = []
+            self._later.clear()
+            active = following
             index += 1
+            if page_size is None:
+                yield batch
+                batch = []
+        if batch:
             yield batch
 
 #: One page of the scope, as an ordered range over the address index with
@@ -5454,9 +5468,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         """
         if initial == total:
             return
-        # A small search only needs enough input to fill the queue and
-        # yield to its workers. Preserve the full page's selection order.
-        chunk_size = min(CANDIDATE_PAGE, budgets.max_queue_items + 1) if want else CANDIDATE_PAGE
+        # Feed enough input to fill the queue and yield to its workers.
+        # Selection and shuffling still see a full database page.
+        chunk_size = min(CANDIDATE_PAGE, budgets.max_queue_items + 1)
         # Proven addresses first, so the first results of a run are the ones
         # most likely to work.  With an empty known-good index the order is the
         # address order, which is also the cheapest order to insert into SQLite.
@@ -5501,16 +5515,15 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                             body.clear()
                 if body:
                     yield ('\n'.join(body) + '\n').encode('utf-8')
-                if want:
-                    # A page with many ports of a single host can put only
-                    # one item on the queue. Give it a turn before walking
-                    # more pages that may already be unnecessary.
-                    await asyncio.sleep(0)
-                    if limiter._interrupted.is_set():
-                        return
-            for batch in spread.rounds():
-                for start in range(0, len(batch), chunk_size):
-                    yield ('\n'.join(batch[start:start + chunk_size]) + '\n').encode('utf-8')
+                # With many ports of one host a page may enqueue just one
+                # address, or none. Give workers a turn and let the stream
+                # reader check its stop flags before fetching another page.
+                await asyncio.sleep(0)
+                if limiter._interrupted.is_set():
+                    return
+                yield b''
+            for batch in spread.rounds(page_size=chunk_size):
+                yield ('\n'.join(batch) + '\n').encode('utf-8')
 
     rows: dict[str, dict] = {}
     store_failures: list[str] = []

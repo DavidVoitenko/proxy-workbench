@@ -463,6 +463,32 @@ class RamBudgetTests(unittest.TestCase):
 
 
 class HostSpreadTests(unittest.TestCase):
+    def test_packed_rounds_preserve_deferred_order_across_page_boundaries(self):
+        # The second port of b arrives before the second port of a.
+        def address(host, port):
+            return f'http://{host}.invalid:{port}'
+
+        source = [address(host, 8000) for host in 'abc']
+        source += [address(host, 8001) for host in 'bac']
+        source += [address(host, 8002) for host in 'ab']
+        source += [address('a', port) for port in range(8003, 8027)]
+        expected = source[3:6] + [source[7], source[6]] + source[8:]
+        for size in (1, 2, 3, 8, 29, 100):
+            with self.subTest(page_size=size):
+                spread = proxytool.HostSpread()
+                self.assertEqual([x for x in source if spread.admit(x)], source[:3])
+                self.assertEqual(list(spread.rounds(page_size=size)),
+                                 [expected[i:i + size] for i in range(0, len(expected), size)])
+                self.assertEqual(list(spread.rounds(page_size=size)), [])
+
+    def test_invalid_page_size_does_not_consume_a_deferred_port(self):
+        spread = proxytool.HostSpread()
+        spread.admit('http://one.invalid:8000')
+        spread.admit('http://one.invalid:8001')
+        with self.assertRaises(ValueError):
+            next(spread.rounds(page_size=0))
+        self.assertEqual(list(spread.rounds()), [['http://one.invalid:8001']])
+
     def test_many_ports_of_one_host_do_not_come_in_a_row(self):
         # Address order put thousands of ports of one IP next to each other, so
         # every worker waited for that host under the per-host limit.
