@@ -1,10 +1,8 @@
 """Offline review of route and system proxy conflicts before a VPN installation.
 
-VPN-20 / B11. The owner supplies one saved export of the routing table, and
-optionally of the system proxy settings and the planned tunnel. This module
-only parses that data. It never reads the live network, interfaces, processes
-or other user files, never runs an OS command and never treats an adapter
-name as proof that a VPN is present. Every finding is labelled:
+VPN-20 / B11. By default the owner supplies a saved export. Only the explicit
+local action invokes a separate, read-only route adapter. Both modes use the
+same parser. Adapter names never establish that a VPN is present. Every finding is labelled:
 
 * ``evidence``   - directly visible in the supplied data (or declared by the owner);
 * ``assumption`` - an inference from the structure of the data;
@@ -18,6 +16,8 @@ Integration interface
     comparison of ``port_diagnostics.inspect`` for the planned local ports.
 ``analyze(document: dict, *, data_dir=None) -> dict``
     The same for an already decoded envelope v1 dictionary.
+``analyze_local() -> dict``
+    Explicit one-shot route check. Only codes and counts cross the boundary.
 ``read_export(path) -> bytes``
     Bounded read of one regular, non-linked file. Raises ``ExportError(code)``.
 ``render(report, lang=None) -> str``
@@ -29,6 +29,7 @@ Integration interface
     Every code and reason with its category (``CATEGORIES``) in Russian and
     English, for the UI. Contains fixed texts only.
 CLI: ``python -m proxy_workbench.vpn_conflicts FILE [--format F] [--json] [--data-dir DIR] [--lang ru|en]``
+or ``python -m proxy_workbench vpn-conflicts --local [--json] [--lang ru|en]``
 or ``python -m proxy_workbench.vpn_conflicts --guidance``.
 
 Report: ``{'version': 1, 'verdict': <VERDICTS>, 'complete': bool, 'os', 'format',
@@ -1203,6 +1204,25 @@ def analyze_bytes(raw, fmt='auto', *, data_dir=None):
         return _invalid(ExportError('invalid_document'))
 
 
+def analyze_local():
+    """Read the current routing table only when explicitly requested."""
+    from . import vpn_local_routes
+
+    try:
+        report = analyze(vpn_local_routes.snapshot())
+    except vpn_local_routes.ExportError as error:
+        return _invalid(error)
+    except (OSError, ValueError, RuntimeError, OverflowError):
+        return _invalid(ExportError('file_unreadable'))
+    if report['verdict'] == 'invalid_input':
+        return report
+    # Never include an unfiltered snapshot, interface name or command output.
+    return dict(version=1, verdict=report['verdict'], complete=report['complete'],
+                os=report['os'], format=report['format'], counts=report['counts'],
+                findings=[{key: row[key] for key in ('code', 'basis', 'severity', 'count')}
+                          for row in report['findings']])
+
+
 def read_export(path):
     """Read one regular, unlinked file without following a final symlink."""
     path = Path(path)
@@ -1975,9 +1995,12 @@ def render(report, lang=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog='python -m proxy_workbench.vpn_conflicts',
-        description='Offline review of a saved route export. See docs/vpn-conflicts.md.')
+        description='Review a saved route export or explicitly read local routes. See docs/vpn-conflicts.md.',
+        allow_abbrev=False)
     parser.add_argument('file', nargs='?')
-    parser.add_argument('--format', default='auto',
+    parser.add_argument('--local', action='store_true',
+                        help='read the local routing table once without changing settings')
+    parser.add_argument('--format',
                         choices=['auto', 'json', *(name for name in FORMATS if name != 'records')])
     parser.add_argument('--json', action='store_true', help='print the JSON report')
     parser.add_argument('--data-dir', help='compare planned ports with saved Workbench settings')
@@ -1985,18 +2008,30 @@ def main(argv=None):
     parser.add_argument('--guidance', action='store_true',
                         help='print the constant code -> guidance catalog as JSON and exit')
     args = parser.parse_args(argv)
+    if args.local and (args.file is not None or args.format or args.data_dir is not None or args.guidance):
+        parser.error('--local cannot be combined with a file, --format, --data-dir or --guidance')
     if args.guidance:
         if args.file is not None:
             parser.error('--guidance takes no file')
         print(json.dumps(guidance_catalog(), ensure_ascii=False, sort_keys=True))
         return 0
-    if args.file is None:
-        parser.error('a route export file is required')
-    try:
-        report = analyze_bytes(read_export(args.file), args.format, data_dir=args.data_dir)
-    except ExportError as error:
-        report = _invalid(error)
-    print(json.dumps(report, ensure_ascii=False, sort_keys=True) if args.json else render(report, args.lang))
+    if args.local:
+        report = analyze_local()
+    elif args.file is not None:
+        try:
+            report = analyze_bytes(read_export(args.file), args.format or 'auto', data_dir=args.data_dir)
+        except ExportError as error:
+            report = _invalid(error)
+    else:
+        parser.error('a route export file or --local is required')
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, sort_keys=True))
+    elif args.local and report['verdict'] == 'invalid_input':
+        reason = _pick(('Не удалось прочитать локальную таблицу маршрутов. Проверьте сохранённую выгрузку.',
+                        'Could not read the local routing table. Try a saved export.'), _lang(args.lang))
+        print(f"{reason} (invalid_input, {report['reason']})")
+    else:
+        print(render(report, args.lang))
     return EXIT_CODES[report['verdict']]
 
 
