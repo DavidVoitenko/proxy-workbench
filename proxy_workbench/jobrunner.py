@@ -405,6 +405,10 @@ class JobRunner:
                               progress=False, run_state=state)
                 if 'max_per_host' in filters:
                     kwargs['max_per_host'] = int(filters['max_per_host'])
+                if 'min_host_interval_s' in filters:
+                    kwargs['min_host_interval_s'] = float(filters['min_host_interval_s'])
+                if 'count_what' in filters:
+                    kwargs['count_what'] = filters['count_what']
                 if self.scan is None:
                     kwargs['provider_of'] = proxytool.local_provider_resolver(self.data)
                 asyncio.run(self._controlled(workbench, job, scanner(workbench.conn, config, **kwargs)))

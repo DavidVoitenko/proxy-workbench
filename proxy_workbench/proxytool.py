@@ -4462,6 +4462,30 @@ def _prior_successes(conn, profile, window, *, first_only=False):
         f"{limit}", (profile, *bindings))}
 
 
+def _finished_job_measurements(conn, job_id, scope, access, policy):
+    """Recover search progress from this job's observations, even if a later
+    job has since replaced the current result for the same endpoint.
+    """
+    sql = f"""SELECT e.canonical, CAST(r.payload AS BLOB), {_MEASUREMENT_SUMMARY}
+              FROM job_item j JOIN endpoints e ON e.id=j.endpoint_id
+              JOIN (SELECT id, job_id, endpoint_id, profile_id, profile_revision, verdict AS payload
+                    FROM observations) r ON r.id=j.observation_id
+              WHERE j.job_id=? AND j.state='done' AND r.job_id=j.job_id AND r.endpoint_id=j.endpoint_id
+                AND r.profile_id=? AND r.profile_revision=?"""
+    long_digits = _long_integer_pattern()
+    now = time.time()
+    for proxy, raw, short in conn.execute(sql, (job_id, scope.profile_id, scope.profile_revision)):
+        try:
+            row, _ = _decode_measurement(raw, short, long_digits)
+        except (TypeError, ValueError, RecursionError):
+            continue
+        if (isinstance(row, dict) and row.get('proxy') == proxy and row.get('job_id') == job_id
+                and core._identity_reason(row, scope, access, policy) is None
+                and core.observation_state(row) != core.OBSERVATION_MISSING
+                and core.time_state_of(row, now, policy)['state'] == core.TIME_OK):
+            yield proxy, row
+
+
 def _scoped_measurements(conn, profile, scope, access, policy, *, frozen=None, compact=False, window=None):
     """Stream one matching result per endpoint, including its job references.
 
@@ -4899,6 +4923,13 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
     job_window = _job_window(job_id, frozen_candidates, finished_candidates,
                              recheck=recheck and not recheck_passing)
     window = job_window or _collection_window(db, collection_id)
+    if find.enabled and recheck and not recheck_passing and finished_candidates:
+        # A resumed recheck skips terminal items, but their confirmed matches
+        # still count. Never seed from another job or from removed members.
+        for proxy, row in _finished_job_measurements(db, job_id, scope, access, admission_policy):
+            if proxy in finished_candidates and selected(proxy) and counts_as_passed(row):
+                passed += 1
+                seeded += counted(row)
     prior = _scoped_measurements(db, profile, scope, access, admission_policy,
                                  frozen=frozen_candidates, compact=True, window=window)
     for proxy, row, endpoint_id, prior_observation in prior:
@@ -5395,7 +5426,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             snapshot_state = 'partial'
             stop_reason = 'stopped'
         elif reason == 'want_reached':
-            snapshot_state = 'partial'
+            snapshot_state = 'partial' if incomplete else 'complete'
             stop_reason = 'want_reached'
         elif reason == 'items_exhausted':
             snapshot_state, stop_reason = 'complete', 'complete'

@@ -304,6 +304,10 @@ Use `exists`, `equals`, `not_equals`, `type`, `contains`, `min` and `max` with d
 
 For several independent targets, `scan` and `run` can use spare worker capacity within the host limit. Try `--workers 8 --max-per-host 3` on your own services, or set `"max_per_host": 3` in the body of a check, recheck or quick-test API request. The default is 1. The checker respects request pacing, byte budgets and early termination. If a failure could end the check, subsequent targets wait. In `ranked.json`, `probe_targets` records attempts, successes, reliability and skipped targets separately.
 
+To find two distinct IPs in a saved collection, send `{"want": 2, "count_what": "ip", "min_host_interval_s": 0.25}` to `POST /v1/checks/check` or `POST /v1/checks/recheck`. The pause applies between checks of the same host. Two ports on one IP count once. The default unit `endpoint` counts them separately. Only literal IP addresses count in IP mode. Resuming the same job credits its still-valid matches.
+
+After the run, read `GET /v1/jobs/{id}`. Compare `found` with `requested` or check `goal_met`. A `partial` job can have met the goal with addresses still pending. A `succeeded` job can have checked everything and fallen short. The response includes `stop_reason`, `checked`, `pending`, `passed`, `unique_ips`, `requests` and `bytes` for searches.
+
 An unexpected HTTP 429 or an unexpected 503 with a future `Retry-After` stops new requests for the current batch. Completed measurements stay in history. Unfinished proxies remain pending and the active publication stays unchanged. A 503 without a valid delay remains an ordinary request failure. Explicitly accepted statuses still follow the target's configured rules.
 
 `test --json` and `GET /v1/jobs/{id}` report a partial run with `stop_reason` set to `RATE_LIMITED` or `TARGET_UNAVAILABLE`, the HTTP `target_status`, zero-based `target_index` and `next_attempt_at` (Unix time, or null if unknown). Wait until that time before manually retrying. Watch mode honors the later of the next scheduled check and the supplied retry time. Separate jobs do not share this pause.

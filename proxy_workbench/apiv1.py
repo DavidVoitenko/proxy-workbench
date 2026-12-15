@@ -1211,6 +1211,13 @@ CHECK_BODY = (COLLECTION_FIELD,
                                                Field('max_seconds', 'int', minimum=1),
                                                Field('max_cost', 'float', minimum=0))),
               Field('notes', 'string', max_len=512))
+# Only multi-address checks can count distinct hosts or pause between ports.
+# The API worker does not run an exit judge.
+CHECK_SEARCH_BODY = CHECK_BODY + (
+    CHECK_HOST_LIMIT,
+    Field('count_what', choices=('endpoint', 'ip')),
+    Field('min_host_interval_s', 'float', minimum=0, maximum=86400),
+)
 #: One cohort of F21: a window, one profile revision and one admission
 #: threshold.  A comparison is only meaningful inside one of these, and the
 #: route that takes several says so instead of averaging them.
@@ -1463,9 +1470,9 @@ ROUTES = (
           'collect candidates as a job', mutating=True, async_job=True, body=CHECK_BODY,
           tags=('checks',)),
     Route('POST', '/v1/checks/check', 'checks.check', 'jobs.submit', 'check endpoints as a job',
-          mutating=True, async_job=True, body=CHECK_BODY + (CHECK_HOST_LIMIT,), tags=('checks',)),
+          mutating=True, async_job=True, body=CHECK_SEARCH_BODY, tags=('checks',)),
     Route('POST', '/v1/checks/recheck', 'checks.recheck', 'jobs.submit', 'recheck results as a job',
-          mutating=True, async_job=True, body=CHECK_BODY + (CHECK_HOST_LIMIT,), tags=('checks',)),
+          mutating=True, async_job=True, body=CHECK_SEARCH_BODY, tags=('checks',)),
     Route('POST', '/v1/checks/quick-test', 'checks.quick_test', 'jobs.submit',
           'quick test one endpoint as a job, under the common policy', mutating=True, async_job=True,
           body=(COLLECTION_FIELD, Field('endpoint', 'string', required=True, max_len=512),

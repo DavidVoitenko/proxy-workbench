@@ -1760,8 +1760,19 @@ class WorkbenchService(apiv1.Service):
             guarded = self._guard_objects([_job_dict(job)], call, 'id', 'jobs') if job is not None else []
             if not guarded:
                 raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': call.params.get('id')})
-            if job.state == 'partial':
+            target = job.scope.filters.get('want') if job.kind in ('check', 'recheck') else None
+            searching = type(target) is int and target > 0
+            if job.state == 'partial' or (searching and job.state == 'succeeded'):
                 execution = (store.checkpoint(job.id, 'execution') or {}).get('state') or {}
+                if searching and type(execution.get('found')) is int:
+                    # The execution checkpoint also contains internal details.
+                    # Return only the finished search counters for this job.
+                    guarded[0].update(requested=target, count_what=job.scope.filters.get('count_what', 'endpoint'),
+                                      goal_met=execution['found'] >= target)
+                    for field in ('found', 'checked', 'pending', 'passed', 'unique_ips', 'requests', 'bytes'):
+                        if type(execution.get(field)) is int:
+                            guarded[0][field] = execution[field]
+                    guarded[0]['stop_reason'] = execution.get('stop_reason')
                 if execution.get('stop_reason') in ('RATE_LIMITED', 'TARGET_UNAVAILABLE'):
                     guarded[0].update({name: execution.get(name) for name in
                                        ('stop_reason', 'target_status', 'target_index', 'next_attempt_at')})
@@ -2311,6 +2322,8 @@ class WorkbenchService(apiv1.Service):
         supported = (None, 'collect_only') if kind == 'collect' else (None, 'full')
         if mode not in supported:
             raise apiv1.field_error('mode', 'use collect_only for collection or full for checks')
+        if 'count_what' in body and 'want' not in body:
+            raise apiv1.field_error('count_what', 'set want to the required number of matches')
         if body.get('max_seconds') is not None:
             budgets['max_seconds'] = min(body['max_seconds'], budgets.get('max_seconds', body['max_seconds']))
         return budgets
@@ -2339,8 +2352,9 @@ class WorkbenchService(apiv1.Service):
                 workbench, body.get('profile_id') or self.published_profile_id(),
                 body.get('profile_revision'))
             filters = {'protocol': body.get('protocol', 'all'), 'want': int(body.get('want') or 0)}
-            if body.get('max_per_host') is not None:
-                filters['max_per_host'] = body['max_per_host']
+            for name in ('max_per_host', 'min_host_interval_s', 'count_what'):
+                if name in body:
+                    filters[name] = body[name]
             scope = jobs_module.Scope(collection_id=collection,
                                       profile_id=profile_id, profile_revision=revision,
                                       profile_digest=profile_id,
