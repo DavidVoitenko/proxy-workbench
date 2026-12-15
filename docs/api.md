@@ -79,6 +79,14 @@ lost, resend the identical request with its original key.
   unfinished checks at the goal. Started requests still count. Both
   `count_what` and enabled goal cancellation require `want`.
 
+When resuming an overlapping run, Workbench skips committed lists if the
+source configuration and local rules still match. Interrupted requests
+still count. Using the last allowed request does not by itself make a
+completed run partial. With no search goal, all current lists and queued
+checks must be accounted for. A cancelled list can still have work left
+even when the check queue is empty. Inspect the separate `collect`
+summary for collection limits. See [restart scenarios](run-stream-recovery.md).
+
 ## List jobs for a status dashboard
 
 Use `GET /v1/jobs?compact=true&limit=50` with `jobs.read` to skip loading large filter documents.

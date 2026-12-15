@@ -179,6 +179,22 @@ class ApiRunOverlapTests(unittest.TestCase):
         self.assertEqual(final['collect']['added'], 3)
         self.assert_checked(final, A, B)
 
+    def test_last_permitted_request_can_finish_the_entire_run_without_a_search_goal(self):
+        self.submit(budget={'max_requests': 2})
+        final = self.execute()
+        self.assert_checked(final, A, B)
+        self.assertEqual(final['pending'], 0)
+        self.assertEqual(final['budget_remaining']['requests'], 0)
+        self.assertNotEqual(final.get('stop_reason'), 'E_LIMIT_BUDGET')
+
+    def test_full_check_queue_does_not_hide_an_interrupted_source(self):
+        self.stall = True
+        self.submit(budget={'max_requests': 1})
+        final = self.execute('partial')
+        self.assertTrue(self.slow_cancelled)
+        self.assertEqual(final['pending'], 0)
+        self.assertEqual(final['stop_reason'], 'E_LIMIT_BUDGET')
+
     def test_check_request_limit_is_shared_and_distinct_from_collection_requests(self):
         self.rows[SLOW] = [B, C]
         self.submit(budget={'max_requests': 2}, collect_budget={'max_requests': 2})

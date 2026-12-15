@@ -213,12 +213,16 @@ class RunStream:
             except sqlite3.Error as exc:
                 self.failed = exc
                 raise
-        # A match may finish on the last allowed request. In that case the
-        # scanner reports its limit, but the run has met its goal and has
-        # no work left. Never mask a pending item or an incomplete verdict.
-        if (want and summary.get('found', 0) >= want and summary.get('stop_reason') == 'E_LIMIT_BUDGET'
-                and summary.get('pending') == 0 and not self.store.unfinished(self.job.id)):
-            summary.update(state='complete', stop_reason='want_reached')
+        # The last allowed request can be the last required one. Without a
+        # search goal, an empty queue alone is insufficient: a list reader
+        # may have been cancelled before it could commit the next batch.
+        if (summary.get('stop_reason') == 'E_LIMIT_BUDGET' and summary.get('pending') == 0
+                and not self.store.unfinished(self.job.id)):
+            if want and summary.get('found', 0) >= want:
+                summary.update(state='complete', stop_reason='want_reached')
+            elif (not want and summary.get('checked') and summary['checked'] == summary.get('scope_candidates')
+                  and self.sources.get('state') != 'partial' and self._feeds_settled()):
+                summary.update(state='complete', stop_reason='complete')
         self.options['run_state'].update(summary)
 
     def execute(self):
