@@ -352,7 +352,7 @@ Run `./run.sh --help` for the complete list: `--input`, `--sources`, `--no-sourc
 | Flag | What it actually is |
 | --- | --- |
 | `--workers N` | **A ceiling, not a number of simultaneous checks.** The pipeline starts fewer threads when there is less work, when the source list is small, or when the rate limit says so; `N` is the most that may ever run at once. Raising it above the default (128) can only help a run that is genuinely concurrency-bound. |
-| `--rate N` | Requests per second across the whole run. With a rate set, concurrency is reduced to whatever the rate allows, so `--workers` stops being the binding constraint. |
+| `--rate N` | Space request starts across a check, including the judge, speed test and capability checks. A wait for the byte budget cannot build up a burst of starts. Replies can still overlap within the worker and host limits. |
 | `--max-requests N` | Request budget for one run. `0` means no ceiling. When the budget is spent the run **stops**; it does not go on recording the addresses it never got to as failed. |
 | `--run-max-bytes N` | Byte budget for one run, counted over what the run actually transferred. `0` means no ceiling. Same rule as above. |
 | `--want N` | In `test`, `scan` and `run`, stop starting requests as soon as N matches are confirmed. Responses already in flight can yield extra matches. Incomplete checks stay pending. The default `0` checks everything. |

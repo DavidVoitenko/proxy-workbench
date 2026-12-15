@@ -637,22 +637,30 @@ class RequestBudget:
                 await gate.release(extra)
                 await hosts.release(self.host)
 
+    def check_available(self) -> None:
+        """Check total limits without spending a request or reserving any bytes."""
+        try:
+            self.check()
+            if self.before_request is not None:
+                self.before_request()
+            self.gate.check_totals()
+            policy = self.target_policy
+            if (policy is not None and self.requests and policy.max_requests is not None
+                    and self.target_used.get(policy.target_id, 0) >= policy.max_requests):
+                raise TargetBudgetExhausted(E_LIMIT_BUDGET, f'Лимит запросов цели {policy.target_id!r} исчерпан.')
+        except (BudgetExhausted, MeasurementDeferred) as exc:
+            # Some adapters translate transport errors into a result. Keep
+            # the interruption visible to the stage too.
+            self.exhausted = exc
+            raise
+
     async def reserve(self, max_bytes: int) -> Reservation:
         gate = self.gate
         async with gate._cond:
             while True:
-                try:
-                    self.check()
-                    # A peer may have satisfied the search or paused the target
-                    # while this request was waiting for a byte reservation.
-                    if self.before_request is not None:
-                        self.before_request()
-                    gate.check_totals()
-                except (BudgetExhausted, MeasurementDeferred) as exc:
-                    # Some probe adapters translate transport errors to a
-                    # result. Keep the interruption visible to the stage too.
-                    self.exhausted = exc
-                    raise
+                # Recheck under the reservation lock after any wait for
+                # pacing or for other responses to return unused bytes.
+                self.check_available()
                 available = gate.remaining_bytes()
                 if available is not None:
                     available -= gate._reserved_bytes
@@ -665,11 +673,6 @@ class RequestBudget:
                 policy = self.target_policy
                 if policy is not None and self.requests:
                     used = self.target_used.get(policy.target_id, 0)
-                    if policy.max_requests is not None and used >= policy.max_requests:
-                        exc = TargetBudgetExhausted(E_LIMIT_BUDGET,
-                                                    f'Лимит запросов цели {policy.target_id!r} исчерпан.')
-                        self.exhausted = exc
-                        raise exc
                     self.target_used[policy.target_id] = used + 1
                 gate._requests += 1
                 gate._reserved_bytes += cap

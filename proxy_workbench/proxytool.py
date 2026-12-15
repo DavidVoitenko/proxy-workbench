@@ -1066,14 +1066,22 @@ class Rate:
         self._interrupted.set()
         self.check()
 
-    async def wait(self):
+    async def wait(self, *, budget=None, max_bytes=0):
+        """Pace actual admissions, including any wait for a body reservation.
+
+        Hold the start lock only through admission. A stalled request cannot
+        bank a slot and fire alongside later waiters when bytes become free.
+        No request is charged while sleeping for the rate limit.
+        """
         self.check()
         if not self.interval:
-            return
+            return await budget.reserve(max_bytes) if budget is not None else None
         async with self.lock:
             self.check()
             delay = self.next - time.monotonic()
             if delay > 0:
+                if budget is not None:
+                    budget.check_available()
                 if self.control is None:
                     await asyncio.sleep(delay)
                 else:
@@ -1081,7 +1089,9 @@ class Rate:
                         async with asyncio.timeout(delay):
                             await self._interrupted.wait()
                     self.check()
+            reservation = await budget.reserve(max_bytes) if budget is not None else None
             self.next = time.monotonic() + self.interval
+            return reservation
 
 
 #: The four formats the source catalog knows and the flat ``--sources`` list
@@ -3793,11 +3803,23 @@ class Transport:
 
 
 @contextlib.asynccontextmanager
-async def _probe_io(max_bytes):
+async def _probe_io(max_bytes, rate=None):
     """Reserve one request and a body allowance before opening a connection."""
     from . import pipeline as chain
     budget = chain.CURRENT_REQUEST_BUDGET.get()
-    reservation = await budget.reserve(max_bytes) if budget is not None else None
+    try:
+        if isinstance(rate, Rate) and budget is not None:
+            reservation = await rate.wait(budget=budget, max_bytes=max_bytes)
+        else:
+            if rate is not None:
+                await rate.wait()
+            reservation = await budget.reserve(max_bytes) if budget is not None else None
+    except MeasurementDeferred as exc:
+        # A capability adapter can translate exceptions into diagnostics.
+        # The enclosing stage still needs to know this probe never started.
+        if budget is not None:
+            budget.exhausted = exc
+        raise
     cap = reservation.bytes if reservation is not None else max_bytes
     usage = {'max_bytes': cap, 'bytes': 0}
     try:
@@ -3829,15 +3851,32 @@ async def _read_probe_body(response, usage):
     return bytes(body)
 
 
-class _BudgetedProbeTransport:
-    """Apply the same run budget to judge/speed/capability transport calls."""
+class _ReservedDownload:
+    """Keep admission outside the speed test's transfer clock and timeout."""
 
-    def __init__(self, transport):
+    def __init__(self, transport, usage):
+        self.transport, self.usage = transport, usage
+
+    async def download(self, target, *, options, reuse=False):
+        from dataclasses import replace
+        usage = self.usage
+        usage['bytes'] = usage['max_bytes']  # conservative on interruption
+        trace = await self.transport.download(replace(target, max_bytes=usage['max_bytes']),
+                                              options=options, reuse=reuse)
+        usage['bytes'] = trace.bytes
+        return trace
+
+
+class _BudgetedProbeTransport:
+    """Apply pacing and the shared budget to each capability request."""
+
+    def __init__(self, transport, rate=None):
         self.transport = transport
+        self.rate = rate
 
     async def send(self, request, *, options):
         from dataclasses import replace
-        async with _probe_io(request.max_bytes) as usage:
+        async with _probe_io(request.max_bytes, self.rate) as usage:
             usage['bytes'] = usage['max_bytes']  # conservative on interruption
             response = await self.transport.send(replace(request, max_bytes=usage['max_bytes']),
                                                  options=options)
@@ -3847,21 +3886,12 @@ class _BudgetedProbeTransport:
     async def send_stage(self, request, *, options):
         return await self.send(request, options=options)
 
-    async def download(self, target, *, options, reuse=False):
-        from dataclasses import replace
-        async with _probe_io(target.max_bytes) as usage:
-            usage['bytes'] = usage['max_bytes']
-            trace = await self.transport.download(replace(target, max_bytes=usage['max_bytes']),
-                                                  options=options, reuse=reuse)
-            usage['bytes'] = trace.bytes
-            return trace
-
     async def _capability(self, method, request, *, options, spec):
         from dataclasses import replace
         key = 'max_frame_bytes' if method == 'websocket' else 'max_bytes'
         request_cap = request.max_bytes or options.max_body_bytes
         cap = min(request_cap, int(spec.budget.get(key, request_cap)))
-        async with _probe_io(cap) as usage:
+        async with _probe_io(cap, self.rate) as usage:
             usage['bytes'] = usage['max_bytes']
             bounded = replace(spec, budget={**spec.budget, key: usage['max_bytes']})
             trace = await getattr(self.transport, method)(
@@ -3876,14 +3906,15 @@ class _BudgetedProbeTransport:
         return await self._capability('hold', request, options=options, spec=spec)
 
 
-def _budgeted_transport(transport):
+def _budgeted_transport(transport, rate=None):
     from . import pipeline as chain
-    return _BudgetedProbeTransport(transport) if chain.CURRENT_REQUEST_BUDGET.get() is not None else transport
+    if rate is None and chain.CURRENT_REQUEST_BUDGET.get() is None:
+        return transport
+    return _BudgetedProbeTransport(transport, rate)
 
 
 async def request_once(proxy, target, config, rate):
     from . import pipeline as chain
-    await rate.wait()
     start = None
     result = dict(ok=False, status=None, ms=None, bytes=0, error=None)
     try:
@@ -3894,7 +3925,7 @@ async def request_once(proxy, target, config, rate):
         cap = min(config['max_bytes'], profile.max_body_bytes) if profile else config['max_bytes']
         # Waiting for a peer to release its body reservation is part of the
         # job deadline, never part of a proxy's round trip or request timeout.
-        async with _probe_io(cap) as usage:
+        async with _probe_io(cap, rate) as usage:
             start = time.monotonic()
             # Fresh connections make samples comparable (including CONNECT/TLS).
             async with asyncio.timeout(config['timeout']), proxy_client(proxy, config) as client:
@@ -4251,7 +4282,7 @@ async def check_proxy(proxy, config, rate, own_ips=None):
     # they can be, and each one files its own state; a transport that cannot do
     # them says so instead of silently reporting the basic ladder.
     if config.get('capabilities'):
-        row['capabilities'] = await check_capabilities(proxy, config, transport)
+        row['capabilities'] = await check_capabilities(proxy, config, transport, rate=rate)
     return row
 
 
@@ -4273,7 +4304,7 @@ def _stamp_evidence(row, outcome):
     return row
 
 
-async def check_capabilities(proxy, config, transport=None):
+async def check_capabilities(proxy, config, transport=None, *, rate=None):
     """Run the declared capability kinds and file one state per kind.
 
     Each kind is measured by :mod:`probes` against the very same
@@ -4281,7 +4312,7 @@ async def check_capabilities(proxy, config, transport=None):
     real 101 and a real pong came back through this proxy -- never a promise.
     """
     from . import probes
-    transport = _budgeted_transport(transport or Transport(proxy, config))
+    transport = _budgeted_transport(transport or Transport(proxy, config), rate)
     settings = {'mode': 'collect_only', 'capabilities': config.get('capabilities')}
     try:
         plan = probes.build_plan(settings)
@@ -4305,12 +4336,12 @@ async def measure_speed(proxy, config, rate):
     arithmetic that divided a single chunk by an arbitrary window.
     """
     from . import probes
-    await rate.wait()
     test = config['speedtest']
     target = probes.validate_speed_target({'url': test['url'], 'max_bytes': int(test.get('max_bytes') or 5_000_000)})
     mode, options = rate.plan_for(config) if isinstance(rate, _CheckRun) else probe_plan(config)
-    transport = _budgeted_transport(Transport(proxy, config))
-    measurement = await probes.run_speed_test(target, options, transport)
+    async with _probe_io(target.max_bytes, rate) as usage:
+        transport = _ReservedDownload(Transport(proxy, config), usage)
+        measurement = await probes.run_speed_test(target, options, transport)
     result = dict(measurement.to_public())
     # The historical keys stay: the row, the profile evaluation and the export
     # all read them.  `ms` is the whole-probe time the old row carried.
@@ -4356,11 +4387,10 @@ async def judge_proxy(proxy, config, rate, own_ips):
     the exit address the judge itself labelled.  Both now travel into the row.
     """
     from . import pipeline as chain
-    await rate.wait()
     started = None
     headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE))
     try:
-        async with _probe_io(anonymity.MAX_JUDGE_BYTES) as usage:
+        async with _probe_io(anonymity.MAX_JUDGE_BYTES, rate) as usage:
             started = time.monotonic()
             async with asyncio.timeout(config['timeout']), proxy_client(proxy, config) as client:
                 async with client.stream('GET', config['anonymity']['judge_url'], headers=headers) as response:

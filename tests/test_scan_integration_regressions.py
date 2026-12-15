@@ -295,6 +295,61 @@ class ScanIntegrationRegressions(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((state['requests'], state['bytes'], http.bytes_read), (2, 3, 3))
         self.assertEqual(http.read_caps[-1], 1)
 
+    async def test_pacing_is_shared_by_http_judge_download_manifest_and_segment(self):
+        self.seed()
+        cfg = copy.deepcopy(CONFIG)
+        cfg['anonymity'] = {'judge_url': 'http://judge.invalid/'}
+        cfg['speedtest'] = {'url': 'http://speed.invalid/', 'max_bytes': 100_000}
+        cfg['capabilities'] = [{'kind': 'media', 'id': 'media', 'url': 'http://media.invalid/list.m3u8'}]
+        http = self.mock_http()
+        starts = []
+
+        def client(*args, **kwargs):
+            starts.append(('http' if not starts else 'judge', time.monotonic()))
+            return http.client(*args, **kwargs)
+
+        async def download(transport, target, *, options, reuse=False):
+            starts.append(('speed', time.monotonic()))
+            trace = probes.TransferTrace(url=target.url)
+            trace.begin(1.0)
+            trace.status = 200
+            trace.add(10, 1.5)
+            return trace.finish(2.0)
+
+        manifest = b'#EXTM3U\nsegment.ts\n'
+
+        async def send(transport, request, *, options):
+            starts.append((request.stage, time.monotonic()))
+            body = manifest if request.stage == 'cap_manifest' else b'part'
+            return probes.ProbeResponse(status=200, body=body, url=request.url)
+
+        async def probe(proxy, config, rate):
+            return await p.check_proxy(proxy, config, rate, own_ips={'192.0.2.1'})
+
+        state = {}
+        with mock.patch.object(p, 'proxy_client', client), mock.patch.object(p.Transport, 'download', download), \
+                mock.patch.object(p.Transport, 'send', send):
+            await p.scan(self.conn, cfg, workers=1, rate=25, progress=False, probe=probe, run_state=state,
+                         deadline_s=3)
+        self.assertEqual([name for name, _ in starts], ['http', 'judge', 'speed', 'cap_manifest', 'cap_segment'])
+        self.assertEqual((state['requests'], state['bytes']), (5, 4 + 10 + len(manifest) + 4))
+        for (_, a), (_, b) in zip(starts, starts[1:]):
+            self.assertGreaterEqual(b - a, .03, starts)
+
+    async def test_spent_budget_is_reported_before_a_long_pacing_delay(self):
+        self.seed()
+        cfg = dict(CONFIG, attempts=2)
+        http = self.mock_http()
+        for limits in ({'max_requests': 1}, {'max_bytes': 2}):
+            with self.subTest(limits=limits):
+                state = {}
+                http.requests.clear()
+                await p.scan(self.conn, cfg, workers=1, rate=1, progress=False, probe=p.check_proxy,
+                             deadline_s=.3, recheck=True, run_state=state, **limits)
+                self.assertEqual(state['stop_reason'], 'E_LIMIT_BUDGET')
+                self.assertEqual((len(http.requests), state['requests'], state['bytes']), (1, 1, 2))
+                self.assertEqual((state['checked'], state['pending']), (0, 1))
+
     async def test_expensive_stage_shares_budget_without_counting_basic_twice(self):
         self.seed()
         http = self.mock_http()
