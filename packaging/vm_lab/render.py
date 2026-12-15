@@ -1,7 +1,7 @@
 """Private, in-memory fixture documents for the disposable NIC-less Linux guest only.
 
 No sockets, subprocesses or file access. The guest harness is responsible for
-isolation and for running only non-forwarding responders on the two local ports.
+isolation and for running only non-forwarding responders on the local ports.
 """
 import json
 import re
@@ -9,6 +9,11 @@ import re
 
 def _encode(document):
     return (json.dumps(document, sort_keys=True, separators=(',', ':')) + '\n').encode('ascii')
+
+
+def wrong_password(password):
+    """Keep the frame length and username unchanged for the negative control."""
+    return ('1' if password[0] == '0' else '0') + password[1:]
 
 
 def render_lab(secret: str, password: str) -> dict[str, bytes]:
@@ -22,6 +27,12 @@ def render_lab(secret: str, password: str) -> dict[str, bytes]:
         return _encode({'proxies': [{
             'name': name, 'type': 'http', 'server': '127.0.0.1', 'port': port,
             'username': 'fixture', 'password': password, 'tls': False,
+        }]})
+
+    def socks(name, credential):
+        return _encode({'proxies': [{
+            'name': name, 'type': 'socks5', 'server': '127.0.0.1', 'port': 19883,
+            'username': 'fixture', 'password': credential, 'udp': False,
         }]})
 
     destination = '192.0.2.1/32'
@@ -52,4 +63,6 @@ def render_lab(secret: str, password: str) -> dict[str, bytes]:
         'config.json': _encode(config),
         'provider-a.json': provider('lab-a', 19881),
         'provider-b.json': provider('lab-b', 19882),
+        'provider-socks-bad.json': socks('lab-socks-bad', wrong_password(password)),
+        'provider-socks-good.json': socks('lab-socks-good', password),
     }
