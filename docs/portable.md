@@ -55,6 +55,35 @@ The archive is reproducible. Member order, timestamps and permissions are fixed,
 
 `build_portable.extract_kit(kit, folder)` runs the same check first. It then unpacks only into an empty folder that is not a link, using exclusive creates.
 
+## Install or update from an archive
+
+`install` puts an archive you already have into a program folder. It checks the archive first and refuses before writing anything if a check fails.
+
+```sh
+python packaging/build_portable.py install proxy-workbench-3.1.0-windows-x64-portable-kit.zip \
+    --into E:\ProxyWorkbench --sha256 <SHA-256 from the release page> [--dry-run]
+python packaging/build_portable.py install proxy-workbench-3.2.0-windows-x64-portable-kit.zip \
+    --into E:\ProxyWorkbench --sha256 <SHA-256> --update [--manifest FILE]
+```
+
+- `--sha256` is required. It is the trusted checksum from the release page, not one read from the download. The tool compares it with the archive before the archive is opened as a ZIP, and again after all checks.
+- `--into` is the program folder itself. The executables, the marker and `data\`, `cache\` and `logs\` sit directly in it. A fresh install needs a new folder with an existing parent, or an empty folder.
+- `--update` replaces only the program files of an existing portable folder. The folder may hold only the known files, the install receipt and the `data`, `cache` and `logs` folders. Anything else is refused: an unknown name, a link or junction, a foreign marker or receipt, a non-x64 program, or a file left by an interrupted install. Installing an older version over a newer receipt is also refused.
+- The tool never opens `data`, `cache` or `logs`. An update keeps the existing marker byte for byte. If the user deleted the marker, the update does not restore it.
+- `--dry-run` runs every check and prints the plan. It writes nothing.
+- `--manifest` also compares both executables with a build manifest.
+
+Two archive formats are accepted, chosen by file name and then checked strictly:
+
+| Archive | Contents | Marker after a fresh install |
+| --- | --- | --- |
+| `...-portable-kit.zip` (this kit) | the four files in one folder, checked as by `verify` | installed, so portable mode is on |
+| `...-portable.zip` (the older Scoop zip) | exactly the two programs and `portable-README.txt` at the root | none, so portable mode stays opt-in as before |
+
+New files are written next to their final names with exclusive creates and are checked against the archive's member hashes. Only then are they renamed into place. The old files are kept under temporary names until the last file is placed. If any step fails, the previous files come back, and a folder created by this run is removed. Each installed file is hashed again at the end. `proxy-workbench-install.json` records the version, the format, the archive's SHA-256 and each installed file's hash.
+
+Exit codes: `0` installed, updated or planned, with the JSON plan on stdout; `2` refused, with the reason on stderr.
+
 ## Signing and publishing
 
 The kit records the executables' signature state from the build manifest. It does not sign anything, and the ZIP itself is unsigned. The kit is not listed in the Windows build manifest. The Scoop contract in `packaging/package_managers.py` expects the existing `-portable.zip` to keep exactly two executables and the opt-in note, where portable mode is off by default. Publish the kit next to its `.sha256` file.
@@ -66,6 +95,7 @@ The kit records the executables' signature state from the build manifest. It doe
 | Portable marker, `--portable`, `PROXY_WORKBENCH_PORTABLE=1`, data next to the program | existing (`proxy_workbench/desktop.py`) |
 | Scoop ZIP with portable mode off by default | existing (`packaging/build_windows.py`) |
 | Windows portable kit with the marker, verified contents, reproducible checksum | this tool |
+| Checked install and in-place update from the kit or the older zip, data kept | this tool (`install`) |
 | Kit built by `build_windows.py`, CI and release workflow | not yet connected |
 | Linux AppImage | missing |
 | Auto-update that keeps portable mode | not checked against the kit; needs its own task |
