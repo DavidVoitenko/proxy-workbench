@@ -130,6 +130,26 @@ await click('Stop private gateway');
 assert.deepEqual(calls.at(-1),['/api/personal/disconnect',{}]);
 """)
 
+    def test_shared_queue_refresh_preserves_selection_and_explains_skipped_checks(self):
+        self.run_js(r"""
+const listener = {id:'b',url:'http://127.0.0.1:12345',
+  provider_queue:{limit:3,active:2,checks:1,queued:4,timed_out:0}};
+answer({...data, listener, progress:{checked:0,total:0,skipped:3,gateway_wait_skipped:2,expired_skipped:1}});
+await click('My proxies');
+assert.match(root.textContent,/Provider connection limit3/);
+assert.match(root.textContent,/Gateway clients waiting4/);
+assert.match(root.textContent,/Checks skipped after waiting for a provider slot2/);
+assert.match(root.textContent,/Checks skipped because access expired while waiting1/);
+const box = byType('checkbox')[1];
+select(box);
+answer({...data, listener:{...listener,provider_queue:{...listener.provider_queue,queued:0,timed_out:2}}});
+await click('Refresh');
+assert.match(root.textContent,/Gateway clients waiting0/);
+assert.match(root.textContent,/Gateway requests that timed out in the queue2/);
+assert.equal(byType('checkbox')[1], box);
+assert.ok(box.checked);
+""")
+
     def test_independent_selection_password_reset_and_confirmed_blob_only(self):
         self.run_js(r"""
 answer(data);

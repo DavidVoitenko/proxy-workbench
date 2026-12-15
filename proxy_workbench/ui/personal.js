@@ -523,13 +523,34 @@
         status.textContent = uiLabel('personal.checkingProxies');
         timer = setTimeout(refresh, 1500);
       }
-      if (progress?.total) {
+      if (progress?.total || progress?.skipped) {
         area.append(counter(uiLabel('personal.lastCheck'), progress.checked + ' / ' + progress.total));
         if (progress.skipped) area.append(counter(uiLabel('personal.skipCount'), progress.skipped));
+        if (progress.gateway_wait_skipped) area.append(counter(uiLabel('personal.skippedQuota'), progress.gateway_wait_skipped));
+        if (progress.expired_skipped) area.append(counter(uiLabel('personal.skippedExpiry'), progress.expired_skipped));
         if (Object.hasOwn(statuses, progress.error)) area.append(hint(uiLabel(statuses[progress.error])));
       }
       if (data.listener && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(data.listener.url)) {
         const url = data.listener.url;
+        const queue = data.listener.provider_queue;
+        if (queue?.limit != null) {
+          const usage = node('div', 'imp-counters');
+          function showUsage(value) {
+            usage.replaceChildren(counter(uiLabel('personal.connectionLimit'), value.limit),
+              counter(uiLabel('personal.connectedClients'), value.active),
+              counter(uiLabel('personal.sharedChecks'), value.checks),
+              counter(uiLabel('personal.waitingClients'), value.queued),
+              counter(uiLabel('personal.clientTimeouts'), value.timed_out));
+          }
+          showUsage(queue);
+          const update = button(uiLabel('traffic.refresh'), () => run(() => post('list', {}), latest => {
+            if (latest.listener?.id !== activeId || latest.listener.url !== url ||
+                latest.listener.provider_queue?.limit == null) render(latest);
+            else showUsage(latest.listener.provider_queue);
+          }));
+          update.disabled = Boolean(running);
+          area.append(usage, update);
+        }
         if (data.listener.budget?.exhausted) area.append(hint(uiLabel('personal.budgetExceeded')));
         const copy = (title, text) => button(title, async () => {
           try {
