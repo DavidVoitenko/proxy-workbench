@@ -41,6 +41,7 @@ import sqlite3
 import time
 from dataclasses import dataclass, replace
 from email.utils import parsedate_to_datetime
+from itertools import islice
 from typing import Mapping
 from urllib.parse import urlsplit, urlunsplit
 
@@ -62,6 +63,7 @@ __all__ = [
     'SupplierComparison', 'SurvivalStep', 'UNKNOWN_CODES', 'UNKNOWN_CODES_NOT_CONCLUSIVE',
     'classify_measurement', 'compare_cohorts', 'compare_sources', 'compare_suppliers',
     'provider_inventory', 'survival_across_windows', 'wilson_interval',
+    'source_efficiency', 'prioritize_sources', 'survival_at_minutes',
 ]
 
 #: How many endpoint ids go into one ``IN (...)`` clause.  SQLite's default
@@ -2772,6 +2774,169 @@ def _biases(rows, families, overlaps, conditions, sources, threshold, sample_flo
                               tuple(sorted(sources))))
     notes.sort(key=lambda note: (note.code, note.detail))
     return tuple(notes)
+
+
+def source_efficiency(conn, sources, *, collection_id, profile_id, profile_revision=1,
+                      min_success=2/3, now=None, sample_floor=SAMPLE_FLOOR):
+    """Fresh, exclusive admissions per second of the last full download.
+
+    Compare only the chosen sources. A mirror gets no exclusive credit, even
+    if it happened to finish first. A 304 validates the previous generation
+    but its short validation time is not the cost of downloading that list.
+    """
+    from . import core, proxytool
+
+    now = time.time() if now is None else now
+    floor = max(1, sample_floor)
+    rows = {name: dict(source_id=name, measured=0, unique_admitted=0, download_seconds=None,
+                       per_second=None, reason='no_download') for name in sources}
+    ids = list(rows)
+    generations = {}
+    for start in range(0, len(ids), _SQL_BATCH):
+        batch = ids[start:start + _SQL_BATCH]
+        marks = ','.join('?' for _ in batch)
+        for gid, name, begin, end in conn.execute(
+                f'''SELECT g.id, g.source_id, o.started_at, o.ended_at FROM source_generation g
+                    JOIN source_observation o ON o.id=g.observation_id AND o.source_id=g.source_id
+                    WHERE g.source_id IN ({marks}) AND g.active=1 AND o.partial=0
+                    AND o.error IS NULL AND o.outcome='delivered' ''', batch):
+            begin, end = _number(begin), _number(end)
+            if end is None or not 0 < end <= now:
+                continue
+            if now - end >= proxytool.MIN_FRESHNESS_SECONDS:
+                rows[name]['reason'] = 'stale_download'
+                continue
+            generations[gid] = name
+            # The addresses still overlap even if the clock could not
+            # resolve the duration of a very short fetch.
+            if begin is None or not 0 < begin < end:
+                rows[name]['reason'] = 'unknown_duration'
+                continue
+            rows[name].update(download_seconds=end - begin, reason='insufficient_sample')
+    if not generations or not profile_id or not collection_id:
+        return list(rows.values())
+
+    revision_id = f'{profile_id}@{profile_revision}'
+    config = conn.execute('SELECT config FROM profiles WHERE id IN (?,?) ORDER BY id=? DESC LIMIT 1',
+                          (profile_id, revision_id, revision_id)).fetchone()
+    cfg = (_verdict_payload(config[0]) or {}) if config else {}
+    scope = core.Scope(collection_id, profile_id, profile_revision, proxytool.snapshot_network(cfg))
+    policy = core.Policy(min_success=proxytool.policy_min_success(min_success),
+                         strict=bool((cfg.get('reputation') or {}).get('strict')))
+    access = proxytool.PUBLIC_ACCESS
+
+    # Page only actual checks. A large list can have millions of unmeasured
+    # addresses, and candidate_seen includes retired or unrelated answers.
+    def checked():
+        for _, data, endpoint, _ in proxytool._scoped_measurements(
+                conn, profile_id, scope, access, policy, compact=True):
+            if classify_measurement(data, data.get('error_code'))[0] == OUTCOME_UNKNOWN:
+                continue
+            verdict = core.admit(data, scope, access, policy, now)
+            if verdict.time_state == core.TIME_OK:
+                yield endpoint, verdict.admitted
+
+    checks = checked()
+    while batch := dict(islice(checks, _SQL_BATCH)):
+        marks = ','.join('?' for _ in batch)
+        exclusive = {}
+        for endpoint, gid in conn.execute(
+                f'''SELECT s.endpoint_id,g.id FROM membership_source s
+                    JOIN source_generation g ON g.source_id=s.source_id AND g.active=1
+                    JOIN source_generation_entry e ON e.generation_id=g.id AND e.endpoint_id=s.endpoint_id
+                    WHERE s.collection_id=? AND s.endpoint_id IN ({marks})''', (collection_id, *batch)):
+            if gid in generations:
+                name = generations[gid]
+                rows[name]['measured'] += 1
+                exclusive[endpoint] = None if endpoint in exclusive else name
+        for endpoint, name in exclusive.items():
+            if name is not None and batch[endpoint]:
+                rows[name]['unique_admitted'] += 1
+    for row in rows.values():
+        if row['measured'] >= floor and row['download_seconds'] is not None:
+            row.update(per_second=row['unique_admitted'] / row['download_seconds'], reason=None)
+    return list(rows.values())
+
+
+def prioritize_sources(conn, sources, *, collection_id, profile_id, profile_revision=1,
+                       min_success=2/3, now=None, sample_floor=SAMPLE_FLOOR):
+    """Promote proven yields, preserving input order for ties and unproven plans."""
+    from . import proxytool
+    original = list(sources)
+    if len(original) < 2:
+        return original
+    # Resolve each entry separately so the collector retains responsibility
+    # for deduplication and the original records (including adapters) survive.
+    names = [proxytool._collection_specs([item], None)[0][2].source_id for item in original]
+    stats = source_efficiency(conn, names, collection_id=collection_id, profile_id=profile_id,
+                              profile_revision=profile_revision, min_success=min_success,
+                              now=now, sample_floor=sample_floor)
+    rates = {row['source_id']: row['per_second'] or 0 for row in stats}
+    return [item for name, item in sorted(zip(names, original), key=lambda pair: -rates[pair[0]])]
+
+
+def survival_at_minutes(conn, *, sources, cohort, sample_floor=SAMPLE_FLOOR):
+    """One baseline per endpoint, with observed follow-ups at 5, 15 and 60 min.
+
+    Unlike a calendar-window curve, these horizons start at each endpoint's
+    first admitted observation. A missing follow-up is censored independently
+    at each horizon. A confirmed intervening failure ends survival.
+    """
+    horizons = (5, 15, 60)
+    counts = {minute: dict(minutes=minute, sample_size=0, alive=0, rate=None) for minute in horizons}
+    entered = 0
+    sources = tuple(dict.fromkeys(sources))
+    if sources and cohort.profile_id and cohort.collection_id:
+        marks = ','.join('?' for _ in sources)
+        history = conn.execute(
+            f'''SELECT o.endpoint_id,o.started_at,o.verdict,o.error_code,j.collection_id,
+                       o.access_id,o.access_revision
+                FROM observations o LEFT JOIN job j ON j.id=o.job_id
+                WHERE o.profile_id=? AND o.profile_revision=? AND o.started_at>=? AND o.started_at<?
+                AND o.endpoint_id IN (
+                    SELECT s.endpoint_id FROM membership_source s JOIN membership m
+                    ON m.collection_id=s.collection_id AND m.endpoint_id=s.endpoint_id
+                    WHERE s.collection_id=? AND s.source_id IN ({marks}))
+                ORDER BY o.endpoint_id, o.started_at, o.id''',
+            (cohort.profile_id, cohort.profile_revision, cohort.start, cohort.end, cohort.collection_id, *sources))
+        previous = None
+        for endpoint, at, raw, code, job_collection, access, revision in history:
+            data = _verdict_payload(raw) or {}
+            if (cohort.access_ids and access not in cohort.access_ids
+                    or job_collection and job_collection != cohort.collection_id
+                    or data.get('collection_id', job_collection) != cohort.collection_id):
+                continue
+            state, _ = classify_measurement(data, code or data.get('error_code') or data.get('error'))
+            if state == OUTCOME_UNKNOWN:
+                continue
+            reliability = _number(data.get('min_target_reliability'))
+            if reliability is None:
+                reliability = _number(data.get('reliability'))
+            if reliability is not None and not 0 <= reliability <= 1:
+                continue
+            admitted = state == OUTCOME_PASS and _admitted({'reliability': reliability}, cohort.min_success)
+            identity = access, revision, data.get('network_id')
+            if endpoint != previous:
+                if not admitted:
+                    continue
+                previous, baseline, alive, sampled = endpoint, at, True, set()
+                baseline_identity = identity
+                entered += 1
+                continue
+            if identity != baseline_identity:
+                continue
+            alive = alive and admitted
+            minute = int((at - baseline) // 60)
+            if minute in counts and minute not in sampled:
+                sampled.add(minute)
+                counts[minute]['sample_size'] += 1
+                counts[minute]['alive'] += int(alive)
+    for step in counts.values():
+        size = step['sample_size']
+        step['censored'] = entered - size
+        if size >= max(1, sample_floor):
+            step['rate'] = step['alive'] / size
+    return list(counts.values())
 
 
 def survival_across_windows(conn, *, sources, profile_id='', profile_revision=1, collection_id='',

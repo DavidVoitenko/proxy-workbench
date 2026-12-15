@@ -23,6 +23,56 @@ class CheckBatches:
         self.batches = 0
         self.stopped = None
         self.last_row = None
+        self.held = {}
+        self.resolved = set()
+        self.journals = {}
+        self.started_at = time.monotonic()
+        self.batch_offset = 0.0
+
+    def hold(self, limiter, store, job_id, prepare, write):
+        """Retain only the prepared rows whose 503 status is still ambiguous."""
+        for group in limiter.pending_failures():
+            for _, proxy, row in group:
+                if proxy not in self.held:
+                    self.held[proxy] = job_id
+                    self.journals.setdefault(job_id, {})[proxy] = (write, prepare(proxy, row))
+        if job_id in self.journals:
+            self.job_store = store
+
+    def settle(self, *, final=False):
+        if not self.journals:
+            return
+        if final:
+            self.limiter.settle_failures(lambda proxy, *_: self.resolved.add(proxy))
+        store = self.job_store
+        for job_id, rows in list(self.journals.items()):
+            if any(self.limiter.awaiting_evidence(proxy) for proxy in rows):
+                continue
+            # Only one job may be running. Reopen this batch after the
+            # current one has closed, and settle the journal atomically.
+            with store._write() as conn:
+                if store.job(job_id).state != 'paused':
+                    raise RuntimeError('The deferred check job changed state')
+                store.resume(job_id)
+                job = store.start(job_id)
+                count = 0
+                for proxy, (write, (endpoint, row)) in rows.items():
+                    if proxy not in self.resolved:
+                        continue
+                    if not conn.execute('SELECT 1 FROM membership WHERE collection_id=? AND endpoint_id=?',
+                                        (job.collection_id, endpoint)).fetchone():
+                        continue
+                    observation = write(proxy, endpoint, row)
+                    store.finish_scan_batch(job_id, [(endpoint, 'done', observation, row.get('error_code'))])
+                    count += 1
+                reason = self.limiter.backoff.get('stop_reason') if count < len(rows) else None
+                store.finish(job_id, reason_code=reason)
+            self.summary['checked'] += count
+            self.summary['pending'] -= count
+            for proxy in rows:
+                del self.held[proxy]
+                self.resolved.discard(proxy)
+            del self.journals[job_id]
 
     def take_queue(self, db, collection_id, protocol):
         from .jobs import QueueItem
@@ -72,6 +122,11 @@ class CheckBatches:
 
     def combined(self, state):
         result = dict(state)
+        for key in ('time_to_first_pass_s', 'time_to_n_s'):
+            if self.summary.get(key) is not None:
+                result[key] = self.summary[key]
+            elif state.get(key) is not None:
+                result[key] = self.batch_offset + state[key]
         for key in ('scope_candidates', 'checked', 'pending', 'passed', 'endpoints',
                     'local_denied', 'requests', 'bytes', 'unreachable'):
             if key in state or key in self.summary:
@@ -109,9 +164,11 @@ class CheckBatches:
                         self.summary.update(state='partial', stop_reason=reason)
                         self.stop_readers(reason)
                         break
+                    self.batch_offset = time.monotonic() - self.started_at
                     state = await check(queue, limits)
                     self.summary = self.combined(state)
                     self.batches += 1
+                    self.settle()
                     if want and self.summary.get('found', 0) >= want:
                         self.stop_readers('want_reached')
                         break
@@ -130,6 +187,7 @@ class CheckBatches:
                     self.stop_readers('DEADLINE_EXCEEDED')
                     break
         report = producer.result()
+        self.settle(final=True)
         # A committed list can arrive after the final queue was frozen.
         # Its addresses remain available for the next scan.
         if self.stopped:

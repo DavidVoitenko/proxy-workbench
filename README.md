@@ -356,6 +356,32 @@ Without a valid `Retry-After`, an isolated 503 counts as a failed check. The che
 
 A broken response never satisfies a body rule. Decoded bytes received before a connection drops still use the check budget. If the remaining budget cannot complete a recheck, the previous result is preserved.
 
+### Collect and check in one API job
+
+Submit `POST /v1/checks/run` with a bearer key and an `Idempotency-Key`. The body below uses a previously saved profile and collection. Replace both IDs with your own.
+
+```json
+{"collection_id":"work","profile_id":"office","want":5,"max_seconds":60,
+ "prioritize_sources":true,"collect_budget":{"max_requests":4,"max_items":200},
+ "budget":{"max_requests":80},"cancel_on_goal":true}
+```
+
+The worker reads the configured lists, freezes the selected collection once and checks it under the same job ID. Use `GET /v1/jobs/{id}?progress=true` to see `phase` (`collect` or `check`), collection costs under `collect`, and check costs at the top level. Both phases share the deadline. The check timer fields `time_to_first_pass_s` and `time_to_n_s` appear when those milestones are reached. After the queue is fixed, retrying checks the remaining eligible items without collecting again. CLI `run --check-as-collected` supports overlapping phases.
+
+The combined job reuses fresh results by default. Set `reuse_fresh` to false to force new checks. For `POST /v1/checks/check`, set it to true to opt in. Reuse respects collection, network, profile revision and access identity. `recheck` always measures again.
+
+**Stream committed results.** `GET /v1/jobs/{id}/results?wait_s=5&limit=100` returns server-sent events in completion order. The key needs `jobs.read`, `read.results` and `read.results.detail` for the job's collection. Reconnect with the last event ID in `cursor`. Each connection can wait up to ten seconds. An empty stream means there are no new results in this window. A `check.result` event contains a credential-free address and measurement fields. `reused` distinguishes cached observations. Check `passed` on new measurements, since `state=done` only indicates completion.
+
+Set `history=true` for an optional recheck hint. For passing addresses the worker examines up to 64 earlier observations from the same profile revision and filters for the same scope. After three completed intervals from a successful check to the next observed failure, it suggests checking again after half the median interval or at expiry, whichever is earlier. The actual failure time is unknown. This hint does not extend validity or create a schedule.
+
+**Optional check settings** for `run`, `scan` and `test`
+
+- `--confirm-passed` requires one extra successful HTTP request per URL after the initial checks pass. Confirmation uses the same rules and budgets. An incomplete confirmation leaves the address pending. Supported for URL profiles only.
+- `--adaptive-timeout` uses each target's last eight successful response times after five successes. The timeout is at most the configured value and at least half that value. An error resets the estimate. The equivalent JSON profile options are `confirm_passed` and `adaptive_timeout`.
+- `run --prioritize-sources` favors lists with more uniquely contributed passing addresses per second of download time. The default sample floor is 20 checks. `source compare ID1 ID2 --collection work --profile-id office --survival --json` reports efficiency and observed survival at 5, 15 and 60 minutes. Missing follow-ups are excluded.
+- When the OS reports a disconnected network, checks stop with `LOCAL_NETWORK_UNAVAILABLE`. The previous publication stays active. Unexpected 503s from one target are correlated across the batches of a single streaming CLI run.
+- On Linux and macOS, each scan estimates available memory at startup. The response buffer allowance uses up to one quarter of that estimate, subject to existing limits and a minimum of one slot. This does not cap total process memory.
+
 `test --json` and `GET /v1/jobs/{id}` report a partial run with `stop_reason` set to `RATE_LIMITED` or `TARGET_UNAVAILABLE`, the HTTP `target_status`, zero-based `target_index` and `next_attempt_at` (Unix time, or null if unknown). Wait until that time before manually retrying. Watch mode honors the later of the next scheduled check and the supplied retry time. Separate jobs do not share this pause.
 
 </details>

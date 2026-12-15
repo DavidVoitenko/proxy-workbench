@@ -1,6 +1,7 @@
 """Public checks account for transient transport failures and interrupted responses."""
 from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
+import errno
 import gzip
 import io
 import json
@@ -144,3 +145,43 @@ class NetworkStability(unittest.TestCase):
         # Ignoring the interrupted prefix would allow two full replies and
         # incorrectly turn this unfinished recheck into a fresh passing row.
         self.assert_incomplete_recheck(old, [BROKEN, OK, OK], len(PREFIX) + len(OK) + 4)
+
+    def test_os_network_down_defers_the_job_without_erasing_previous_results(self):
+        _, old = self.scan({A: [OK, OK, OK], B: [OK, OK, OK]})
+        before = dict(self.conn.execute('SELECT proxy,payload FROM results'))
+        publication = self.home / 'exports' / 'current.json'
+        pointer = publication.read_bytes()
+        service = apiv1.ApiV1(api.WorkbenchService(self.home), FakeKeys([ADMIN]))
+        body = dict(collection_id=db.PUBLIC_COLLECTION_ID, profile_id=old[A]['profile_id'], workers=1)
+        reply = service.handle(apiv1.Request(
+            'POST', '/v1/checks/recheck', body=json.dumps(body).encode(),
+            headers={'Host': '127.0.0.1', 'Content-Type': 'application/json',
+                     'Idempotency-Key': 'disconnected', 'Authorization': 'Bearer ' + ADMIN.key_id}))
+        self.assertEqual(reply.status_code, 202, reply.json())
+
+        def disconnected(proxy, config):
+            def answer(request):
+                raise httpx.ConnectError('private detail', request=request) from OSError(errno.ENETDOWN, 'offline')
+            return httpx.AsyncClient(transport=httpx.MockTransport(answer), trust_env=False)
+
+        with patch.object(p, 'proxy_client', disconnected):
+            report, = jobrunner.JobRunner(self.home).run_pending()
+        detail = get(service, '/v1/jobs/' + report['job_id'], key=ADMIN.key_id, query='progress=true').json()
+        self.assertEqual((detail['state'], detail['stop_reason']), ('partial', 'LOCAL_NETWORK_UNAVAILABLE'))
+        self.assertEqual((detail['requests'], detail['checked'], detail['pending']), (1, 0, 2))
+        self.assertNotIn('private detail', json.dumps(detail))
+        self.assertNotIn('target_status', detail)
+        self.assertEqual(dict(self.conn.execute('SELECT proxy,payload FROM results')), before)
+        self.assertEqual(publication.read_bytes(), pointer)
+
+    def test_tcp_prefilter_detects_disconnected_network_before_http(self):
+        add_candidate(self.conn, A)
+        self.conn.commit()
+        path = self.home / 'progress.json'
+        with patch.object(p.asyncio, 'open_connection', side_effect=OSError(errno.ENETDOWN, 'offline')), \
+                redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            code = __main__.main(['scan', '--data', str(self.home), '--url', 'https://service.invalid/ok',
+                                  '--prefilter', '1', '--rate', '0', '--progress-file', str(path)])
+        state = json.loads(path.read_bytes())
+        self.assertEqual((code, state['stop_reason'], state['requests']), (1, 'LOCAL_NETWORK_UNAVAILABLE', 0))
+        self.assertEqual(self.conn.execute('SELECT count(*) FROM observations').fetchone()[0], 0)

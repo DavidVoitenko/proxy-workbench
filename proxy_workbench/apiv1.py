@@ -1225,6 +1225,13 @@ CHECK_SEARCH_BODY = CHECK_BODY + CHECK_LIMITS + (
     Field('cancel_on_goal', 'bool'),
     Field('min_host_interval_s', 'float', minimum=0, maximum=86400),
 )
+CHECK_REUSE_BODY = CHECK_SEARCH_BODY + (Field('reuse_fresh', 'bool'),)
+RUN_BODY = CHECK_REUSE_BODY + (
+    Field('prioritize_sources', 'bool'),
+    Field('collect_budget', 'object', shape=(Field('max_requests', 'int', minimum=1),
+                                            Field('max_bytes', 'int', minimum=1),
+                                            Field('max_items', 'int', minimum=1))),
+)
 #: One cohort of F21: a window, one profile revision and one admission
 #: threshold.  A comparison is only meaningful inside one of these, and the
 #: route that takes several says so instead of averaging them.
@@ -1476,8 +1483,11 @@ ROUTES = (
     Route('POST', '/v1/checks/collect', 'checks.collect', 'jobs.submit',
           'collect candidates as a job', mutating=True, async_job=True, body=CHECK_BODY,
           tags=('checks',)),
+    Route('POST', '/v1/checks/run', 'checks.run', 'jobs.submit',
+          'collect configured sources then check the selected collection', mutating=True, async_job=True,
+          body=RUN_BODY, tags=('checks',)),
     Route('POST', '/v1/checks/check', 'checks.check', 'jobs.submit', 'check endpoints as a job',
-          mutating=True, async_job=True, body=CHECK_SEARCH_BODY, tags=('checks',)),
+          mutating=True, async_job=True, body=CHECK_REUSE_BODY, tags=('checks',)),
     Route('POST', '/v1/checks/recheck', 'checks.recheck', 'jobs.submit', 'recheck results as a job',
           mutating=True, async_job=True, body=CHECK_SEARCH_BODY, tags=('checks',)),
     Route('POST', '/v1/checks/quick-test', 'checks.quick_test', 'jobs.submit',
@@ -1497,6 +1507,13 @@ ROUTES = (
           mutating=True, body=(), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/retry', 'jobs.retry', 'jobs.control', 'retry a job as a new job',
           mutating=True, async_job=True, body=(), tags=('jobs',)),
+    Route('GET', '/v1/jobs/{id}/results', 'jobs.results', 'read.results.detail',
+          'committed checks in completion order, also requires jobs.read and read.results',
+          sse=True, query=(Field('cursor', 'string', max_len=512),
+                           Field('limit', 'int', minimum=1, maximum=MAX_PAGE_LIMIT),
+                           Field('history', 'bool'),
+                           Field('wait_s', 'float', minimum=0, maximum=10)),
+          tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}/events', 'jobs.events', 'jobs.read', 'events of one job stream',
           sse=True, query=(Field('cursor', 'string', max_len=512),
                            Field('limit', 'int', minimum=1, maximum=MAX_PAGE_LIMIT)),
@@ -2515,6 +2532,8 @@ class ApiV1:
         # ``job:system``, a name no service answer carries, so a cursor the
         # server itself had handed out could never be used to resume.
         stream_id = query.get('stream') or (f"job:{params['id']}" if 'id' in params else 'system')
+        if route.operation == 'jobs.results':
+            stream_id = f"results:{params['id']}"
         seq = 0
         cursor = query.get('cursor')
         if cursor:

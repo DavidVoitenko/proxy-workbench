@@ -6624,6 +6624,254 @@
         "description": "mutation: Idempotency-Key is required, If-Match or body revision guards concurrent changes. long operation: 202 with a job id, the request is not held"
       }
     },
+    "/v1/checks/run": {
+      "post": {
+        "operationId": "checks.run",
+        "summary": "collect configured sources then check the selected collection",
+        "tags": [
+          "checks"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "description": "one key, one answer; a repeat returns the first one"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "job id and location",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "collection_id": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "profile_id": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "profile_revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "collect_only",
+                      "tcp",
+                      "basic",
+                      "full"
+                    ],
+                    "maxLength": 4096
+                  },
+                  "want": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "max_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400
+                  },
+                  "budget": {
+                    "type": "object",
+                    "properties": {
+                      "max_requests": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "max_bytes": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "max_items": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "max_seconds": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "max_cost": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    }
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "max_per_host": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
+                  },
+                  "workers": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 128
+                  },
+                  "rate": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "http",
+                      "https",
+                      "socks4",
+                      "socks5"
+                    ],
+                    "maxLength": 4096
+                  },
+                  "count_what": {
+                    "type": "string",
+                    "enum": [
+                      "endpoint",
+                      "ip"
+                    ],
+                    "maxLength": 4096
+                  },
+                  "cancel_on_goal": {
+                    "type": "boolean"
+                  },
+                  "min_host_interval_s": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 86400
+                  },
+                  "reuse_fresh": {
+                    "type": "boolean"
+                  },
+                  "prioritize_sources": {
+                    "type": "boolean"
+                  },
+                  "collect_budget": {
+                    "type": "object",
+                    "properties": {
+                      "max_requests": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "max_bytes": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "max_items": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "mutation: Idempotency-Key is required, If-Match or body revision guards concurrent changes. long operation: 202 with a job id, the request is not held"
+      }
+    },
     "/v1/checks/check": {
       "post": {
         "operationId": "checks.check",
@@ -6840,6 +7088,9 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 86400
+                  },
+                  "reuse_fresh": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -7902,6 +8153,117 @@
           }
         ],
         "description": "mutation: Idempotency-Key is required, If-Match or body revision guards concurrent changes. long operation: 202 with a job id, the request is not held"
+      }
+    },
+    "/v1/jobs/{id}/results": {
+      "get": {
+        "operationId": "jobs.results",
+        "summary": "committed checks in completion order, also requires jobs.read and read.results",
+        "tags": [
+          "jobs"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "cursor": {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "history": {
+                  "type": "boolean"
+                },
+                "wait_s": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                }
+              }
+            },
+            "description": "unknown parameters are rejected"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "event stream, text/event-stream"
+          },
+          "400": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "description": "text/event-stream with the same cursor scheme as the listings"
       }
     },
     "/v1/jobs/{id}/events": {

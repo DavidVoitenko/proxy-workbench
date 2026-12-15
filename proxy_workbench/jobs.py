@@ -841,6 +841,31 @@ class JobStore:
             self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': count})
             return count
 
+    def freeze_run_queue(self, job_id: str, collection: Mapping[str, Any], select_items) -> dict | None:
+        """Snapshot a run's check phase once, including an empty selection.
+
+        The submitted input digest covers the request, not the result of
+        collection. Read membership under the same lock as the phase change.
+        """
+        started = time.monotonic()
+        with self._write() as conn:
+            job = self._job(conn, job_id)
+            if job.kind != 'run':
+                raise StateConflict('only a combined run can defer its queue')
+            if job.state != 'running':
+                return None
+            saved = self._get_checkpoint(conn, job_id, 'collection')
+            if saved and saved['state'].get('queue_ready'):
+                return saved['state']
+            if conn.execute('SELECT 1 FROM job_item WHERE job_id=? LIMIT 1', (job_id,)).fetchone():
+                raise StateConflict('the run already has a queue')
+            count = self._insert_items(conn, job_id, select_items())
+            checkpoint = dict(collection, queue_ready=True,
+                              seconds=collection.get('seconds', 0) + (time.monotonic() - started))
+            self._put_checkpoint(conn, job_id, 'collection', checkpoint)
+            self._emit(conn, job_id, 'job.progress', CODE_OK, {'queued': count, 'phase': 'check'})
+            return checkpoint
+
     def queue(self, job_id: str) -> Job:
         """``created`` -> ``queued``: waiting for the single DB writer or a slot."""
         with self._write() as conn:
@@ -993,7 +1018,15 @@ class JobStore:
     def _retry(self, job_id, *, items, scope, kind, idempotency_key, in_collection):
         with self._write() as conn:
             job = self._job(conn, job_id)
-            new_kind = kind or ('recheck' if job.kind in ('scan', 'recheck', 'export') else job.kind)
+            # Retry a run's eligible check items only. A new collection
+            # requires a new submission, never a retry of the fixed queue.
+            new_kind = kind or ('recheck' if job.kind in ('run', 'scan', 'recheck', 'export') else job.kind)
+            if new_kind == 'run':
+                raise StateConflict('retry cannot start collection')
+            if job.kind == 'run':
+                saved = self._get_checkpoint(conn, job_id, 'collection')
+                if not saved or not saved['state'].get('queue_ready'):
+                    raise StateConflict('collection has no check queue to retry')
             if idempotency_key is not None:
                 row = conn.execute(
                     f'SELECT {", ".join(_JOB_COLUMNS)} FROM job WHERE idempotency_key=?',
@@ -1564,6 +1597,63 @@ class JobStore:
         return int(self._conn.execute(
             f'SELECT count(*) FROM job WHERE collection_id IN ({placeholders})',
             tuple(collection_ids)).fetchone()[0])
+
+    def result_events(self, job: Job, *, after_seq: int, limit: int):
+        """Only committed observations still belonging to this job's live collection."""
+        return self._conn.execute(
+            "SELECT v.seq,v.at,i.item_id,i.state,e.canonical,o.job_id,o.verdict "
+            "FROM job_event v CROSS JOIN job_item i ON i.job_id=v.job_id "
+            "AND i.item_id=json_extract(v.data_json,'$.item_id') "
+            "CROSS JOIN observations o ON o.id=i.observation_id AND o.endpoint_id=i.endpoint_id "
+            "CROSS JOIN endpoints e ON e.id=i.endpoint_id "
+            "CROSS JOIN membership m ON m.endpoint_id=e.id AND m.collection_id=? "
+            "CROSS JOIN collections c ON c.id=m.collection_id AND c.archived_at IS NULL "
+            "WHERE v.job_id=? AND v.seq>? AND v.type='item.verdict' "
+            "AND i.state IN ('done','unreachable') AND o.profile_id=? AND o.profile_revision=? "
+            "ORDER BY v.seq LIMIT ?",
+            (job.collection_id, job.id, after_seq, job.scope.profile_id, job.scope.profile_revision, limit)
+        ).fetchall()
+
+    def recheck_hint(self, job: Job, endpoint: str, verdict: Mapping[str, Any]) -> dict:
+        """Estimate an inspection interval from past completed success runs.
+
+        A failure is observed at a check, not at the instant a connection
+        stopped working. This is a scheduling hint, never a new validity TTL.
+        """
+        from statistics import median
+        checked = verdict.get('checked_at')
+        expires = verdict.get('valid_until')
+        if (type(checked) not in (int, float) or type(expires) not in (int, float)
+                or not 0 < checked < expires < float('inf') or verdict.get('check_passed') is not True):
+            return {}
+        rows = self._conn.execute(
+            'SELECT started_at,verdict FROM observations WHERE endpoint_id=? '
+            'AND profile_id=? AND profile_revision=? AND started_at<? ORDER BY started_at DESC LIMIT 64',
+            (endpoint, job.scope.profile_id, job.scope.profile_revision, checked))
+        spans = []
+        failure = first = None
+        for at, raw in rows:
+            try:
+                row = json.loads(raw)
+            except (TypeError, ValueError, RecursionError):
+                continue
+            if not isinstance(row, dict) or any(row.get(k) != verdict.get(k) for k in (
+                    'collection_id', 'network_id', 'access_id', 'access_revision')):
+                continue
+            if row.get('check_passed') is True:
+                first = at
+            elif row.get('check_passed') is False:
+                if first is not None and failure is not None and first < failure:
+                    spans.append(failure - first)
+                failure, first = at, None
+        if first is not None and failure is not None and first < failure:
+            spans.append(failure - first)
+        hint = {'completed_intervals': len(spans)}
+        if len(spans) >= 3:
+            typical = median(spans)
+            hint.update(median_observed_uptime_s=typical,
+                        suggested_recheck_at=min(expires, checked + typical / 2))
+        return hint
 
     def events(self, job_id: str, *, after_seq: int = 0, limit: int = 500,
                types: Sequence[str] | None = None) -> list[JobEvent]:

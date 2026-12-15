@@ -78,7 +78,7 @@ FRESHNESS_MODES = ('fresh', 'expired', 'unknown', 'all')
 # can also store internal failure details and transport diagnostics there.
 _CHECK_STOP_REASONS = (
     'E_LIMIT_BUDGET', 'E_LIMIT_BODY', 'DEADLINE_EXCEEDED', 'budget_exhausted', 'deadline_exceeded',
-    'E_DATA_WRITE', 'E_STATE_NO_OBSERVATION', 'stopped', 'recheck_passing',
+    'E_DATA_WRITE', 'E_STATE_NO_OBSERVATION', 'stopped', 'recheck_passing', 'LOCAL_NETWORK_UNAVAILABLE',
 )
 _SEARCH_STOP_REASONS = (
     'complete', 'want_reached', 'want_short_endpoint', 'want_short_ip', 'want_short_exit',
@@ -1794,8 +1794,13 @@ class WorkbenchService(apiv1.Service):
             progress = store.queue_progress(job) if call.query.get('progress') else None
             if progress is not None:
                 answer['progress'] = progress
-            check = job.kind in ('check', 'recheck', 'quick_test')
+            check = job.kind in ('check', 'recheck', 'quick_test', 'run')
             collecting = job.kind in ('collect', 'source')
+            if job.kind == 'run':
+                from . import jobrunner
+                saved = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
+                answer['phase'] = 'check' if saved.get('queue_ready') else 'collect'
+                answer['collect'] = jobrunner.collection_summary(saved)
             tracked = check or collecting
             target = job.scope.filters.get('want') if tracked else None
             searching = type(target) is int and target > 0
@@ -1829,6 +1834,11 @@ class WorkbenchService(apiv1.Service):
                     minimum = execution.get('min_success')
                     if check and type(minimum) in (int, float) and 0 <= minimum <= 1:
                         answer['min_success'] = minimum
+                    if check:
+                        for field in ('time_to_first_pass_s', 'time_to_n_s'):
+                            value = execution.get(field)
+                            if type(value) in (int, float) and 0 <= value < float('inf'):
+                                answer[field] = value
                     remaining = execution.get('budget_remaining')
                     if isinstance(remaining, dict):
                         balance = {}
@@ -1861,6 +1871,70 @@ class WorkbenchService(apiv1.Service):
                     answer.update({name: execution.get(name) for name in
                                    ('stop_reason', 'target_status', 'target_index', 'next_attempt_at')})
             return answer
+
+    def _op_jobs_results(self, call):
+        """Read a bounded SSE window. Do not retain a SQLite snapshot while waiting."""
+        from . import proxytool
+        job_id = str(call.params['id'])
+        for permission in ('jobs.read', 'read.results'):
+            apiv1.require_permission(call.principal, permission, self.clock())
+        with self._job_reader() as store:
+            job = self._read_job(store, call, job_id)
+            if job.kind not in ('check', 'recheck', 'quick_test', 'run'):
+                raise apiv1.field_error('id', 'expected a check job')
+
+        def read():
+            after = int(call.query.get('cursor_seq', 0))
+            remaining = min(int(call.query.get('limit') or 100), apiv1.MAX_PAGE_LIMIT)
+            until = time.monotonic() + float(call.query.get('wait_s', 0))
+            while remaining:
+                # Bound payload materialization even for long sample histories.
+                size = min(32, remaining)
+                with self._job_reader() as store:
+                    job = self._read_job(store, call, job_id)
+                    rows = store.result_events(job, after_seq=after, limit=size)
+                    end = store.last_seq(job_id)
+                    hints = {}
+                    if call.query.get('history'):
+                        for seq, _, endpoint, _, _, _, raw in rows:
+                            try:
+                                verdict = json.loads(raw)
+                            except (ValueError, TypeError, RecursionError):
+                                continue
+                            if isinstance(verdict, dict) and verdict.get('collection_id') == job.collection_id:
+                                hints[seq] = store.recheck_hint(job, endpoint, verdict)
+                for seq, at, item, state, address, measured_in, raw in rows:
+                    after = seq
+                    if not address or proxytool.normalize_custom(address) != address:
+                        continue
+                    try:
+                        row = json.loads(raw)
+                    except (ValueError, TypeError, RecursionError):
+                        continue
+                    if not isinstance(row, dict) or row.get('collection_id') != job.collection_id:
+                        continue
+                    data = dict(proxy=address, state=state, reused=measured_in != job_id)
+                    if hints.get(seq):
+                        data['history'] = hints[seq]
+                    if measured_in == job_id and type(row.get('check_passed')) is bool:
+                        data['passed'] = row['check_passed']
+                    if type(row.get('confirmed')) is bool:
+                        data['confirmed'] = row['confirmed']
+                    for field in ('checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'):
+                        value = row.get(field)
+                        if type(value) in (float, int) and 0 <= value < float('inf'):
+                            data[field] = value
+                    remaining -= 1
+                    yield dict(seq=seq, at=at, type='check.result', job_id=job_id, item_id=item, data=data)
+                if len(rows) == size:
+                    continue
+                after = max(after, end)
+                delay = until - time.monotonic()
+                if delay <= 0 or job.state not in ('queued', 'running'):
+                    break
+                time.sleep(min(.15, delay))
+
+        return 'results:' + job_id, read()
 
     def _op_jobs_events(self, call):
         job_id = str(call.params.get('id') or '')
@@ -2250,11 +2324,12 @@ class WorkbenchService(apiv1.Service):
 
     def _op_jobs_pause(self, call):
         return self._with_workbench(lambda workbench: _job_dict(
-            self._job_store_of(workbench, call).pause(call.params.get('id'), reason_code='paused_by_user')))
+            self._job_store_of(workbench, call).pause(call.params.get('id'), reason_code='paused_by_user',
+                                                       idempotency_key=call.idempotency_key)))
 
     def _op_jobs_resume(self, call):
         return self._with_workbench(lambda workbench: self._queued_job_dict(
-            self._job_store_of(workbench, call).resume(call.params.get('id'))))
+            self._job_store_of(workbench, call).resume(call.params.get('id'), idempotency_key=call.idempotency_key)))
 
     def _queued_job_dict(self, job):
         from . import jobrunner
@@ -2343,6 +2418,9 @@ class WorkbenchService(apiv1.Service):
     def _op_checks_check(self, call):
         return self._submit_collection_job(call, 'check')
 
+    def _op_checks_run(self, call):
+        return self._submit_collection_job(call, 'run')
+
     def _op_checks_quick_test(self, call):
         """A quick test is a job with a budget, not a request that never returns."""
         return self._submit_collection_job(call, 'quick_test')
@@ -2387,24 +2465,43 @@ class WorkbenchService(apiv1.Service):
                 if endpoint is None:
                     raise apiv1.field_error('endpoint', 'a valid credential-free proxy address is required')
             protocol = body.get('protocol', 'all')
-            items = collection_check_queue(conn, collection, endpoint=endpoint,
-                                           limit=budgets.get('max_items'), protocol=protocol)
+            items = [] if kind == 'run' else collection_check_queue(
+                conn, collection, endpoint=endpoint, limit=budgets.get('max_items'), protocol=protocol)
             profile_id, revision, _ = jobrunner.resolve_profile(
                 workbench, body.get('profile_id') or self.published_profile_id(),
-                body.get('profile_revision'))
+                body.get('profile_revision'), active=kind == 'run')
+            if kind == 'run' and body.get('profile_revision', revision) != revision:
+                raise apiv1.field_error('profile_revision', 'the requested profile revision is unavailable')
             filters = {'protocol': protocol, 'want': int(body.get('want') or 0)}
-            for name in ('max_per_host', 'min_host_interval_s', 'count_what', 'cancel_on_goal'):
+            if kind == 'run':
+                filters['collect_budget'] = dict(body.get('collect_budget') or {})
+                if body.get('prioritize_sources'):
+                    filters['prioritize_sources'] = True
+            for name in ('max_per_host', 'min_host_interval_s', 'count_what', 'cancel_on_goal', 'reuse_fresh'):
                 if name in body:
                     filters[name] = body[name]
             scope = jobs_module.Scope(collection_id=collection,
                                       profile_id=profile_id, profile_revision=revision,
                                       profile_digest=profile_id,
                                       filters=filters, budgets=budgets)
-            job = workbench.jobs().submit(kind, scope, items,
-                                          idempotency_key=call.idempotency_key)
+            idem = call.idempotency_key
+            if kind == 'run' and idem:
+                # The job table has a single namespace, unlike HTTP's
+                # per-principal, per-route replay cache. Keep the durable
+                # key outside the 128-character range of raw API keys.
+                import hashlib
+                identity = json.dumps([call.principal.key_id, call.operation, idem])
+                idem = 'run:' + hashlib.sha512(identity.encode()).hexdigest()
+            try:
+                job = workbench.jobs().submit(kind, scope, items, idempotency_key=idem)
+            except jobs_module.IdempotencyConflict as exc:
+                if kind != 'run':
+                    raise
+                raise apiv1.ApiError(exc.code, status=409) from None
             jobrunner.notify_queued(self.db_path, job)
             return {'job_id': job.id, 'kind': job.kind, 'state': job.state,
                     'collection_id': collection, 'items': len(items),
+                    **({'collect_budget': filters['collect_budget']} if kind == 'run' else {}),
                     'budget': budgets}
         return self._with_workbench(action)
 

@@ -1087,6 +1087,9 @@ def source_key(entry):
 
 
 def _target_pause_message(state):
+    if state.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE':
+        return tr('Система сообщает об отключении сети. Незавершённые проверки отложены.',
+                  'The operating system reports the network is down. Unfinished checks were deferred.')
     index = state.get('target_index')
     label = str(index + 1) if isinstance(index, int) else '?'
     status = state['target_status']
@@ -1118,6 +1121,16 @@ class Rate:
     def want_reached(self):
         """Stop new attempts without cancelling responses already in flight."""
         self._interrupted.set()
+
+    def network_down(self):
+        """Stop on an explicit local interface failure, without blaming a target."""
+        if self.control is None:
+            return
+        if not self.backoff:
+            self.backoff = dict(stop_reason='LOCAL_NETWORK_UNAVAILABLE')
+        self.control.pause()
+        self._interrupted.set()
+        self.check()
 
     def defer(self, target, status, headers):
         """Stop the batch on a rate limit or an explicit service cooldown."""
@@ -2176,7 +2189,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         return answer
     refill = _refill_sources is not None
     specs = [] if refill else _collection_specs(urls, plans)
-    run_id = f'src-{int(clock() * 1000)}-{os.getpid()}'
+    run_id = f'src-{int(clock() * 1000)}-{os.urandom(8).hex()}'
     # Collecting into a named list writes membership there; the public source
     # lists keep filling the public base.  Nothing is ever copied between the two.
     collection_id = ensure_collection(db, collection_id)
@@ -3497,10 +3510,18 @@ def target_config(args, denylist=None):
     judge = {'judge_url': args.judge_url} if getattr(args, 'judge_url', None) else config.get('anonymity')
     speedtest = ({'url': args.speedtest_url, 'max_bytes': args.speedtest_bytes} if getattr(args, 'speedtest_url', None)
                  else config.get('speedtest'))
-    return validate_targets(targets, args,
-                            request_profile=getattr(args, 'request_profile', None) or config.get('request_profile'),
-                            reputation=config.get('reputation'),
-                            denylist=denylist, anonymity_config=judge, speedtest_config=speedtest)
+    validated = validate_targets(targets, args,
+                                 request_profile=getattr(args, 'request_profile', None) or config.get('request_profile'),
+                                 reputation=config.get('reputation'),
+                                 denylist=denylist, anonymity_config=judge, speedtest_config=speedtest)
+    for key in ('adaptive_timeout', 'confirm_passed'):
+        if key in config and type(config[key]) is not bool:
+            raise ValueError(f'{key} must be a boolean')
+        if config.get(key) or getattr(args, key, False):
+            validated[key] = True
+    if validated.get('confirm_passed') and not probe_plan(validated)[0].checks_transfer:
+        raise ValueError('confirm_passed requires HTTP transfer checks')
+    return validated
 
 
 SPEEDTEST_BYTES = 5_000_000
@@ -3563,6 +3584,8 @@ class _CheckRun(Rate):
         self._possible_outages = {}
         self._unavailable = set()
         self.profiles = {}
+        self._latencies = {key: [] for key in self._targets} if config.get('adaptive_timeout') else {}
+        self.max_latency = None
         self.plan = None
         self.failure_limits = None
         self.minimums = (min_success,) * len(targets)
@@ -3570,6 +3593,13 @@ class _CheckRun(Rate):
         self.optional_services = ()
         self.optional_failures = 0
         try:
+            for key in ('adaptive_timeout', 'confirm_passed'):
+                if type(config.get(key, False)) is not bool:
+                    raise ValueError('invalid HTTP option')
+            confirm = config.get('confirm_passed', False)
+            if confirm and service_limits is not None:
+                # Named service profiles have an independent quorum verdict.
+                raise ValueError('confirmation requires a URL profile')
             if service_limits is not None:
                 rules, self.optional_failures = service_limits
                 if len(rules) != len(targets):
@@ -3580,8 +3610,10 @@ class _CheckRun(Rate):
                 self.optional_services = tuple(rule.id if rule.kind == 'optional' else None for rule in rules)
                 self.failure_limits = tuple(_failure_limit(config['attempts'], threshold)
                                             for threshold in self.minimums)
-            if prepare_plan:
+            if prepare_plan or confirm:
                 self.plan = probe_plan(config)
+                if confirm and not self.plan[0].checks_transfer:
+                    raise ValueError('confirmation requires HTTP transfer')
                 if self.failure_limits is None:
                     self.failure_limits = (allowed_failures(config),) * len(targets)
             for target in targets:
@@ -3601,6 +3633,26 @@ class _CheckRun(Rate):
             self.plan = probe_plan(config)
         return self.plan
 
+    def timeout_for(self, target, ceiling):
+        """Allow ample headroom even after a run of fast, valid responses."""
+        recent = self._latencies.get(id(target))
+        if not recent or len(recent) < 5:
+            return ceiling
+        # A new proxy may be slower. Keep at least half the user's allowance,
+        # and let any slow success raise it immediately for this target.
+        return min(ceiling, max(1.0, ceiling / 2, 4 * max(recent) / 1000))
+
+    def observe_latency(self, target, sample):
+        recent = self._latencies.get(id(target))
+        if recent is None:
+            return
+        if not sample['ok']:
+            # A shortened timeout must not keep the next retry on that limit.
+            recent.clear()
+            return
+        recent.append(sample['ms'])
+        del recent[:-8]
+
     def _resolve(self, index, save):
         held = self._possible_outages.pop(index, {})
         if index not in self._unavailable:
@@ -3616,6 +3668,9 @@ class _CheckRun(Rate):
     def settle_failures(self, save):
         for index in tuple(self._possible_outages):
             self._resolve(index, save)
+
+    def pending_failures(self):
+        return (group.values() for group in self._possible_outages.values())
 
     def awaiting_evidence(self, proxy):
         return any(name == proxy for held in self._possible_outages.values()
@@ -4225,6 +4280,7 @@ def _budgeted_transport(transport, rate=None):
 async def request_once(proxy, target, config, rate):
     from . import pipeline as chain
     start = None
+    adaptive = isinstance(rate, _CheckRun) and config.get('adaptive_timeout')
     result = dict(ok=False, status=None, ms=None, bytes=0, error=None)
     try:
         if isinstance(rate, _CheckRun) and id(target) in rate._targets:
@@ -4235,6 +4291,12 @@ async def request_once(proxy, target, config, rate):
         # Waiting for a peer to release its body reservation is part of the
         # job deadline, never part of a proxy's round trip or request timeout.
         async with _probe_io(cap, rate) as usage:
+            if adaptive:
+                timeout = rate.timeout_for(target, config['timeout'])
+                result['timeout_s'] = timeout
+                if timeout < config['timeout']:
+                    config = dict(config, timeout=timeout,
+                                  connect_timeout=min(timeout, config.get('connect_timeout', timeout)))
             start = time.monotonic()
             # Fresh connections make samples comparable (including CONNECT/TLS).
             async with asyncio.timeout(config['timeout']), proxy_client(proxy, config) as client:
@@ -4277,7 +4339,10 @@ async def request_once(proxy, target, config, rate):
     except (chain.BudgetExhausted, MeasurementDeferred):
         raise
     except Exception as exc:
-        if local_os_error(exc) is not None:
+        local = local_os_error(exc)
+        if local is not None:
+            if isinstance(rate, Rate) and _network_down(local):
+                rate.network_down()
             # This machine ran out of sockets: no verdict about the proxy.
             raise
         # Broken proxies raise more than httpx errors (socksio parses raw replies).
@@ -4291,6 +4356,8 @@ async def request_once(proxy, target, config, rate):
     finally:
         if start is not None:
             result['ms'] = round((time.monotonic() - start) * 1000, 2)
+            if adaptive:
+                rate.observe_latency(target, result)
     return result
 
 
@@ -4449,6 +4516,9 @@ def plan_outcome_of(proxy, config, mode, samples, *, own_ips=None, minimums=None
         threshold = minimums[index] if minimums is not None else 1.0
         ok = successes > 0 and successes / len(subset) + 1e-12 >= threshold
         last = subset[-1] if subset else {}
+        if last.get('confirmation') and not last['ok']:
+            # A high average cannot compensate for a failed confirmation.
+            ok = False
         failure = next((item for item in reversed(subset) if not item['ok']), {})
         slow = None
         if timed_rules and timed_rules[index].max_latency_ms is not None:
@@ -4521,14 +4591,42 @@ async def check_proxy(proxy, config, rate, own_ips=None):
                 and budget.hosts.max_per_host > 1 and not budget.hosts.min_interval_s
                 and len(targets) > 1)
     transport = Transport(proxy, config)
-    for attempt in range(config['attempts']):
+    confirm = config.get('confirm_passed') is True
+
+    def report(*, aborted=False, error=None):
+        row = summarize(proxy, samples, config)
+        row['mode'] = mode.name
+        if aborted:
+            row['aborted'] = True
+        outcome = plan_outcome_of(proxy, config, mode, samples, minimums=minimums,
+                                  passed=False if aborted or error else None, timed_rules=timed_rules)
+        if confirm:
+            row['confirmed'] = error is None
+            if error:
+                # Preserve actual ratios, but forbid a later, more lenient
+                # selection from admitting an unconfirmed measurement.
+                if error == 'E_CONFIRMATION_REQUIRED':
+                    error = outcome.code or error
+                row.update(error=error, error_code=error, error_stage=outcome.stage or 'target')
+        return _stamp_evidence(row, outcome)
+
+    for attempt in range(config['attempts'] + int(confirm)):
+        confirming = attempt == config['attempts']
+        if confirming:
+            # URL profiles share one threshold across mandatory targets.
+            # Test the original rounds before another success can lift it.
+            baseline = summarize(proxy, samples, config)
+            if not result_allowed(baseline, minimums[0] if minimums else 1.0):
+                return report(error='E_CONFIRMATION_REQUIRED')
+            if not matches_selection(baseline, max_latency=getattr(rate, 'max_latency', None)):
+                return report(error='E_STATE_LATENCY')
         index = 0
         while index < len(targets):
             if failed_optional and optional[index] in failed_optional:
                 index += 1
                 continue
             end = index + 1
-            if parallel:
+            if parallel and not confirming:
                 # Do not speculate past a decisive result. Independent
                 # alternatives can overlap while every possible loss in
                 # this batch still leaves the requested quorum reachable.
@@ -4561,6 +4659,10 @@ async def check_proxy(proxy, config, rate, own_ips=None):
                 if sample.get('budget_limited'):
                     raise chain.BudgetExhausted(chain.E_LIMIT_BUDGET, 'Response cut short by the byte budget.')
                 samples.append(dict(sample, target=index, attempt=attempt + 1))
+                if confirming:
+                    samples[-1]['confirmation'] = True
+                    if not sample['ok']:
+                        return report(aborted=True, error='E_CONFIRMATION_FAILED')
                 failures[index] += not sample['ok']
                 limit = limits[index]
                 slow = timed_rules and sample['ok'] and timed_rules[index].exceeds_latency(sample.get('ms'))
@@ -4571,16 +4673,9 @@ async def check_proxy(proxy, config, rate, own_ips=None):
                         failed_optional.add(optional[index])
                         index += 1
                         continue
-                    row = summarize(proxy, samples, config)
-                    row['aborted'] = True
-                    row['mode'] = mode.name
-                    _stamp_evidence(row, plan_outcome_of(proxy, config, mode, samples,
-                                                         minimums=minimums, passed=False, timed_rules=timed_rules))
-                    return row
+                    return report(aborted=True, error='E_CONFIRMATION_REQUIRED' if confirm else None)
                 index += 1
-    row = summarize(proxy, samples, config)
-    row['mode'] = mode.name
-    _stamp_evidence(row, plan_outcome_of(proxy, config, mode, samples, minimums=minimums, timed_rules=timed_rules))
+    row = report()
     # The judge is asked only through proxies that already work for a target.
     if config.get('anonymity') and own_ips and row['successes']:
         row['anonymity'] = await judge_proxy(proxy, config, rate, own_ips)
@@ -4748,6 +4843,13 @@ def fit_prefilter(workers, requested):
 #: Connect errors that describe this machine running out of something, not the
 #: proxy being dead.  They are raised instead of becoming ``UNREACHABLE``: a
 #: verdict about the proxy would be wrong, and the adaptive limit must see them.
+NETWORK_DOWN_ERRNOS = frozenset((errno.ENETDOWN, 10050))  # includes Winsock WSAENETDOWN
+
+
+def _network_down(exc):
+    return exc.errno in NETWORK_DOWN_ERRNOS or getattr(exc, 'winerror', None) == 10050
+
+
 LOCAL_CONNECT_ERRNOS = frozenset(getattr(errno, name) for name in
                                  ('EMFILE', 'ENFILE', 'ENOBUFS', 'EADDRNOTAVAIL', 'ENOMEM')
                                  if hasattr(errno, name))
@@ -4758,7 +4860,7 @@ def local_os_error(exc):
     seen = set()
     while exc is not None and id(exc) not in seen:
         seen.add(id(exc))
-        if isinstance(exc, OSError) and exc.errno in LOCAL_CONNECT_ERRNOS:
+        if isinstance(exc, OSError) and (exc.errno in LOCAL_CONNECT_ERRNOS or _network_down(exc)):
             return exc
         exc = exc.__cause__ or exc.__context__
     return None
@@ -4952,14 +5054,17 @@ DEFAULT_MAX_RAM_BYTES = 64 * 1024 * 1024
 MAX_SCAN_RAM_BYTES = 1024 * 1024 * 1024
 
 
-def scan_ram_budget(workers, ram_per_inflight):
-    """Body memory a scan may reserve: one full body per worker, up to a ceiling.
+def scan_ram_budget(workers, ram_per_inflight, *, available_bytes=None):
+    """Reserve up to a quarter of available memory for response bodies.
 
-    A fixed 64 MiB with the default 1 MiB body cap held every scan at 64
-    checks in flight whatever --workers said.
+    Leave room for decoding, TLS, SQLite and other processes. Always permit
+    one measurement, even when its configured maximum exceeds that share.
     """
     wanted = max(DEFAULT_MAX_RAM_BYTES, ram_per_inflight * max(1, int(workers)))
-    return min(wanted, max(MAX_SCAN_RAM_BYTES, ram_per_inflight))
+    ceiling = MAX_SCAN_RAM_BYTES
+    if available_bytes is not None:
+        ceiling = min(ceiling, available_bytes // 4)
+    return min(wanted, max(ceiling, ram_per_inflight))
 
 
 def _check_workers(workers, pending, targets, max_per_host, min_host_interval_s):
@@ -4972,7 +5077,8 @@ def _requests_per_item(config, pending, maximum, *, judge=False):
     """Estimate the requests for one complete check only when the cap can bind."""
     if maximum is None or pending < 2:
         return 1
-    cost = int(config.get('attempts') or 1) * len(config.get('targets') or ())
+    rounds = int(config.get('attempts') or 1) + int(bool(config.get('confirm_passed')))
+    cost = rounds * len(config.get('targets') or ())
     cost += int(bool(config.get('speedtest'))) + int(judge)
     for spec in config.get('capabilities') or ():
         if isinstance(spec, dict):
@@ -4984,11 +5090,17 @@ def _check_budgets(config, workers, *, source_bytes, max_requests, max_bytes, de
                    max_stored_results=4096):
     """Direct tests and database scans share one set of resource limits."""
     from . import pipeline as chain
+    from .memory_limits import available_memory_bytes
+    workers = max(1, int(workers))
     ram = max(int(config.get('max_bytes') or 0), DEFAULT_RAM_PER_INFLIGHT)
+    available = available_memory_bytes() if workers > 1 else None
+    budget = scan_ram_budget(workers, ram, available_bytes=available)
+    slots = min(workers, budget // ram)
+    fds = open_fd_budget(slots)
     return chain.Budgets(
-        max_inflight=max(1, int(workers)), max_open_fds=open_fd_budget(workers),
-        fds_per_request=FDS_PER_REQUEST, max_ram_bytes=scan_ram_budget(workers, ram),
-        ram_per_inflight_bytes=ram, max_queue_items=max(2 * max(1, int(workers)), 64),
+        max_inflight=workers, max_open_fds=fds,
+        fds_per_request=FDS_PER_REQUEST, max_ram_bytes=budget,
+        ram_per_inflight_bytes=ram, max_queue_items=max(2 * min(slots, fds // FDS_PER_REQUEST), 64),
         max_results_pending=64, max_stored_results=max_stored_results, max_source_bytes=source_bytes,
         max_requests=max_requests, max_bytes=max_bytes, deadline_s=deadline_s)
 
@@ -5384,6 +5496,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                             min_success=min_success, service_limits=service_limits)
         if _batches is not None:
             _batches.limiter = limiter
+    limiter.max_latency = max_latency
     denylist = denylist or Denylist.empty()
     policy = config.get('reputation', {})
     strict = bool(policy.get('strict', False))
@@ -5813,20 +5926,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     ready[name] = endpoint, old
         return ready.pop(proxy)
 
-    def store(proxy, row, passed_ok):
-        """Write one measurement, and count it.
-
-        ``passed_ok`` is the verdict the stage that decided this item already
-        made.  It is passed in rather than recomputed so that the stored row, the
-        ``--want`` count and the pass counter cannot disagree about the same
-        measurement: one decision, one number, three places.
-        """
-        nonlocal completed, passed, access_store
-        observation_id = None
-        if not db.in_transaction:
-            db.execute('BEGIN')
-            if dirty_batch is not None:
-                dirty_batch.set()
+    def prepare_measurement(proxy, row):
         country = country_of(proxy)
         if country:
             row['country'] = country
@@ -5846,6 +5946,13 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                                         access=access, collection_id=collection_id,
                                         profile=(profile, int(profile_revision or 1)))
         merged.setdefault('proxy', proxy)
+        return endpoint, merged
+
+    def write_measurement(proxy, endpoint, merged):
+        # A deferred write must retain its original job, not the current
+        # batch's scope, input set, history cache or transport.
+        nonlocal access_store
+        observation_id = None
         payload = encode_result(merged)
         # The measurement of record is written first and the result row points
         # at it, so no stop can leave a result without an observation behind it.
@@ -5865,6 +5972,17 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             merged.get('checked_at'), merged.get('valid_until'),
             merged.get('error_code'), merged.get('error_stage'), job_id or '',
             observation_id))
+        return observation_id
+
+    def store(proxy, row, passed_ok):
+        """Store and count the same verdict that advanced the search goal."""
+        nonlocal completed, passed
+        if not db.in_transaction:
+            db.execute('BEGIN')
+            if dirty_batch is not None:
+                dirty_batch.set()
+        endpoint, merged = prepare_measurement(proxy, row)
+        observation_id = write_measurement(proxy, endpoint, merged)
         completed += 1
         status = reputation_status(merged)
         status_counts[status] = status_counts.get(status, 0) + 1
@@ -5993,9 +6111,14 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         row = rows.pop(proxy, None)
         if row is None:
             return
+        if job_id and job_store is not None:
+            row['check_passed'] = bool(passed_ok)
         limiter.record(proxy, row.get('samples'), passed_ok, row, persist)
 
     def persist(proxy, row, passed_ok):
+        if _batches is not None and proxy in _batches.held:
+            _batches.resolved.add(proxy)
+            return
         try:
             store(proxy, row, passed_ok)
         except Exception as exc:  # noqa: BLE001 - one row must not end the run
@@ -6023,9 +6146,14 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         denied = reject_local(proxy, stage)
         if denied is not None:
             return denied
-        with limit.budget:
-            if await reachable(proxy, prefilter_timeout):
-                return chain.StageOutcome(stage, True)
+        try:
+            with limit.budget:
+                if await reachable(proxy, prefilter_timeout):
+                    return chain.StageOutcome(stage, True)
+        except OSError as exc:
+            if _network_down(exc):
+                limiter.network_down()
+            raise
         unreachable += 1
         rows[proxy] = unreachable_result(proxy)
         finish(proxy, False)
@@ -6096,7 +6224,10 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         except (chain.BudgetExhausted, MeasurementDeferred):
             raise
         except Exception as exc:
-            if local_os_error(exc) is not None:
+            local = local_os_error(exc)
+            if local is not None:
+                if _network_down(local):
+                    limiter.network_down()
                 # Not a verdict: the chain records a failed stage, the limit
                 # shrinks and the address stays pending for the next run.
                 raise
@@ -6205,10 +6336,15 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                                 minimum=1, maximum=budgets.worker_ceiling(),
                                 target_success=0.8, window=16, increase=2, decrease_factor=0.5))
 
+    cached_pass = passed > 0
+
     def run_counters():
         """Numerical progress only. Request charges include work still in flight."""
         spent = engine.resources()
+        timings = engine.live_metrics()
         return dict(scope_candidates=total, checked=completed, pending=max(0, total - completed),
+                    time_to_first_pass_s=0.0 if cached_pass else timings.time_to_first_pass_s,
+                    time_to_n_s=timings.time_to_n_s,
                     passed=passed, found=engine.progress().met, endpoints=passed, unique_ips=len(unique_ips),
                     exit_ips=len(unique_exits), local_denied=status_counts['local_denied'],
                     workers=budgets.worker_ceiling(), peak_inflight=spent.peak_inflight,
@@ -6342,7 +6478,10 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             group.create_task(consume())
     finally:
         try:
-            limiter.settle_failures(persist)
+            if _batches is not None and job_store is not None and job_id:
+                _batches.hold(limiter, job_store, job_id, prepare_measurement, write_measurement)
+            else:
+                limiter.settle_failures(persist)
             commit_results(run_counters() if on_checkpoint is not None else None)
         except BaseException:
             db.rollback()
@@ -8152,6 +8291,15 @@ def parser():
     p.add_argument('--cancel-on-goal', action='store_true',
                    help=tr('test, scan, run — отменить незавершённые проверки при достижении --want',
                            'test, scan, run — cancel unfinished checks once --want is reached'))
+    p.add_argument('--adaptive-timeout', action='store_true',
+                   help=tr('подбирать таймаут по задержкам каждой цели в пределах --timeout',
+                           'adjust each target timeout within --timeout using recent successful replies'))
+    p.add_argument('--confirm-passed', action='store_true',
+                   help=tr('подтвердить проход ещё одним успешным HTTP-ответом каждой цели',
+                           'confirm a passing result with another successful HTTP response per target'))
+    p.add_argument('--prioritize-sources', action='store_true',
+                   help=tr('run — сначала источники с большим числом уникальных совпадений за секунду',
+                           'run — prefer sources with more unique matches per second'))
     p.add_argument('--check-as-collected', action='store_true',
                    help=tr('run — проверять сохранённые адреса, пока загружаются следующие списки',
                            'run — check committed addresses while the next lists are loading'))
@@ -8548,6 +8696,8 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
         return dict(proxy=proxy, ok=ok and not too_slow, requests=measurement_requests(row),
                     bytes=measurement_bytes(row), latency_ms=row.get('latency_ms'))
     errors = {sample['error'] for sample in row.get('samples', ()) if sample.get('error')}
+    if 'confirmed' in row and row.get('error'):
+        errors.add(row['error'])
     if too_slow:
         ok = False
         errors.add('E_STATE_LATENCY')
@@ -8561,7 +8711,8 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
                 bytes=measurement_bytes(row), latency_ms=row.get('latency_ms'),
                 jitter_ms=row.get('jitter_ms'), min_target_reliability=row.get('min_target_reliability'),
                 mbps=(row.get('speed') or {}).get('mbps'), aborted=bool(row.get('aborted')),
-                errors=sorted(errors), targets=targets)
+                errors=sorted(errors), targets=targets,
+                **({'confirmed': row['confirmed']} if 'confirmed' in row else {}))
 
 
 async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=False):
@@ -8570,6 +8721,7 @@ async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=F
     workers = fit_workers(_check_workers(args.workers, len(proxies), config['targets'],
                                          args.max_per_host, args.min_host_interval))
     rate = _CheckRun(args.rate, config, min_success=args.min_success)
+    rate.max_latency = args.max_latency or None
     policy = config.get('reputation') or {}
     if policy.get('local_enabled', True):
         _require_readable_denylist(denylist)
@@ -8653,6 +8805,7 @@ async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=F
     if args.want and not run.find.satisfied and reason == 'items_exhausted':
         reason = 'want_short_' + args.count_what
     report = dict(state=run.state, stop_reason=reason, unique=len(proxies), checked=checked,
+                time_to_first_pass_s=run.metrics.time_to_first_pass_s, time_to_n_s=run.metrics.time_to_n_s,
                 passed=passed, failed=checked - passed, pending=len(proxies) - checked,
                 blocked=blocked,
                 requests=run.counters.requests, bytes=run.counters.bytes,
@@ -8734,7 +8887,7 @@ def test_proxies(args):
     if json_output:
         _print_direct_json(result)
     else:
-        if result.get('target_status'):
+        if result.get('target_status') or result.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE':
             print(_target_pause_message(result), file=sys.stderr)
         for row in result['items']:
             if getattr(args, 'passed_only', False):
@@ -9332,7 +9485,8 @@ def _source_comparison_args(args):
         if value in (None, ''):
             continue
         try:
-            cohort_spec[name] = float(value) if kind == 'number' else int(value)
+            field = {'since': 'start', 'until': 'end'}.get(name, name)
+            cohort_spec[field] = float(value) if kind == 'number' else int(value)
         except (TypeError, ValueError):
             raise WorkbenchError(tr(f'Неверное значение {name}: {value!r}',
                                     f'invalid {name}: {value!r}'), 'E_VALIDATION_FIELD') from None
@@ -9425,6 +9579,8 @@ def _cmd_source_compare(workbench, args):
         raise WorkbenchError(
             tr('Укажите источники: source compare ИД1 ИД2',
                'name the sources: source compare ID1 ID2'), 'E_VALIDATION_FIELD')
+    if collection_id:
+        collection_id = _cli_collection_id(workbench.conn, collection_id)
     cohort = workbench.source_cohort(sources, profile_id=profile_id, collection_id=collection_id,
                                      label='window-1', **cohort_spec)
     windows = max(0, int(getattr(args, 'survival_windows', 0) or 0))
@@ -9434,6 +9590,21 @@ def _cmd_source_compare(workbench, args):
     # into three, which is a detail of its default, not of the question.
     report = workbench.source_comparison(sources, cohort=cohort, **criterion)
     body = report.as_dict()
+    floor = criterion.get('sample_floor', sourcedesk.SAMPLE_FLOOR)
+    if profile_id:
+        selected = collection_id or schema.PUBLIC_COLLECTION_ID
+        body['efficiency_collection'] = selected
+        body['sample_floor'] = max(1, floor)
+        body['efficiency'] = sourcedesk.source_efficiency(
+            workbench.conn, sources, collection_id=selected, profile_id=profile_id,
+            profile_revision=cohort.profile_revision, min_success=cohort.min_success, sample_floor=floor)
+        if with_survival:
+            from dataclasses import replace
+            body['survival_minutes'] = sourcedesk.survival_at_minutes(
+                workbench.conn, sources=sources, cohort=replace(cohort, collection_id=selected), sample_floor=floor)
+    else:
+        body['warnings'].append(tr('Для оценки загрузок и выживаемости по минутам укажите --profile-id.',
+                                   'Set --profile-id for download efficiency and survival by minute.'))
     if with_survival:
         body['survival'] = [step.as_dict() for step in sourcedesk.survival_across_windows(
             workbench.conn, sources=tuple(sorted(sources)),
@@ -9482,6 +9653,19 @@ def _comparison_text(body):
         lines.append(f'цена пригодного {row["source_id"]}: секунд {cost.get("seconds")}, '
                      f'байт {cost.get("bytes")}, попыток {cost.get("attempts")}'
                      + (f' — {cost["reason"]}' if cost.get('reason') else ''))
+    if body.get('efficiency'):
+        lines.append(f'Сейчас в коллекции {body["efficiency_collection"]}, минимум измерений {body["sample_floor"]}')
+        for row in body['efficiency']:
+            rate = row['per_second']
+            value = f'{rate:.3g}/с' if rate is not None else 'нет оценки'
+            duration = row['download_seconds']
+            elapsed = f'{duration:.3g} с' if duration is not None else 'нет свежей загрузки'
+            lines.append(f'{row["source_id"]}  загрузка {elapsed}, проверено {row["measured"]}, '
+                         f'уникальных пригодных {row["unique_admitted"]}, {value}')
+    for step in body.get('survival_minutes') or ():
+        value = _percent(step['rate']) if step['rate'] is not None else 'нет оценки'
+        lines.append(f'Через {step["minutes"]} мин (проверка в течение минуты) выжило '
+                     f'{step["alive"]} из {step["sample_size"]}, {value}, без проверки {step["censored"]}')
     for step in body.get('survival') or ():
         lines.append(f'окно {step["index"] + 1} [{step["start"]:.0f}..{step["end"]:.0f}]: '
                      f'вошло {step["entered"]}, выжило {step["alive"]}, умерло {step["dead"]}, '
@@ -10318,6 +10502,11 @@ def main(argv=None):
                    '--cancel-on-goal requires a positive --want in test, scan or run.'))
     if args.check_as_collected and args.command != 'run':
         p.error(tr('--check-as-collected доступен только для run.', '--check-as-collected requires run.'))
+    if args.prioritize_sources and args.command != 'run':
+        p.error(tr('--prioritize-sources доступен только для run.', '--prioritize-sources requires run.'))
+    if (args.adaptive_timeout or args.confirm_passed) and args.command not in ('test', 'scan', 'run'):
+        p.error(tr('Параметры проверки доступны в test, scan и run.',
+                   'Check options require test, scan or run.'))
     collect_limits = (args.collect_max_items, args.collect_max_requests, args.collect_max_bytes)
     if any(n is not None for n in collect_limits) and args.command not in ('collect', 'run'):
         p.error(tr('Лимиты сбора доступны в collect и run.', 'Collection limits apply to collect and run.'))
@@ -10541,9 +10730,17 @@ def main(argv=None):
                     return min(explicit, check_limit) if explicit is not None else check_limit
                 return explicit
 
+            def selected_sources():
+                sources = resolve_collect_sources(args, data=args.data)
+                if args.prioritize_sources:
+                    from . import sourcedesk
+                    return sourcedesk.prioritize_sources(db, sources, collection_id=args.collection,
+                                                         profile_id=profile, min_success=args.min_success)
+                return sources
+
             def collect_inputs(batches=None):
                 return collect_to_size(
-                    db, args.collection, lambda: resolve_collect_sources(args, data=args.data), args.input,
+                    db, args.collection, selected_sources, args.input,
                     want=args.want if args.command == 'collect' else 0,
                     max_items=args.collect_max_items,
                     max_requests=source_limit(args.collect_max_requests, args.max_requests),
@@ -10724,7 +10921,7 @@ def main(argv=None):
                 else:
                     terminal = 'partial'
                 finish_scan_job(scan_workbench.jobs(), current_job_id[0], terminal, reason)
-                if state_now.get('target_status'):
+                if state_now.get('target_status') or reason == 'LOCAL_NETWORK_UNAVAILABLE':
                     scan_workbench.jobs().save_checkpoint(current_job_id[0], 'execution', state_now)
 
             async def check_as_collected():
@@ -10740,7 +10937,10 @@ def main(argv=None):
                     state = await run_scan(batches=batches, limits=limits, recheck=args.recheck,
                                            recheck_passing=args.recheck_passing, want=args.want,
                                            cancel_on_goal=args.cancel_on_goal)
-                    close_job()
+                    if current_job_id[0] in batches.journals:
+                        scan_workbench.jobs().pause(current_job_id[0], reason_code='awaiting_target_evidence')
+                    else:
+                        close_job()
                     current_job_id[0] = ''
                     return state
 
@@ -10772,7 +10972,8 @@ def main(argv=None):
                             if scan_workbench is not None else None)
                     last_scan_state = asyncio.run(stoppable(request, args.stop_file))
                     close_job()
-                deferred = bool(last_scan_state.get('target_status'))
+                deferred = (bool(last_scan_state.get('target_status')) or
+                            last_scan_state.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE')
                 last_report = export_now(run_state=last_scan_state, diagnostic=deferred)
                 current_published = not deferred
                 if deferred:
@@ -10830,7 +11031,8 @@ def main(argv=None):
                          f'Checked {last_report["checked"]}/{last_report["scope_candidates"]}; matching {last_report["passed"]}; saved {last_report["exported"]}'), flush=True)
         finally:
             phase = 'stopped' if code == 130 else 'error' if code else 'complete'
-            if code == 1 and (last_scan_state or {}).get('target_status'):
+            if code == 1 and last_scan_state and (last_scan_state.get('target_status') or
+                                                  last_scan_state.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE'):
                 phase = 'partial'
             update_progress(dict(phase=phase, exit_code=code))
             db.close()

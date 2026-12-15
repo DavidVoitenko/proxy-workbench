@@ -786,12 +786,12 @@ def history_of(previous: Mapping[str, Any] | None, ok: bool, checked_at: float) 
 _MEASUREMENT_FIELDS = frozenset({
     'job_id', 'observation_id', 'network_id', 'checked_at', 'valid_until', 'last_observation_state',
     'error', 'error_code', 'error_stage', 'expensive_error', 'aborted', 'code', 'stage',
-    'samples', 'requests', 'successes', 'bytes', 'latency_ms', 'jitter_ms', 'score',
+    'samples', 'requests', 'successes', 'bytes', 'latency_ms', 'jitter_ms', 'score', 'confirmed',
     'reliability', 'min_target_reliability', 'mode', 'evidence', 'is_working', 'profile_verdict',
     'probe_targets', 'capabilities', 'anonymity', 'exit_ip', 'exit_country', 'observed_asn',
     'speed', 'mbps', 'speed_bytes', 'speed_ms', 'speed_state', 'reputation',
     'reputation_status', 'reputation_sources', 'freshness', 'time_state', 'age_seconds',
-    'admission_reason', 'admitted', 'observation_state', 'ttl_backfilled', 'published_at',
+    'admission_reason', 'admitted', 'observation_state', 'ttl_backfilled', 'published_at', 'check_passed',
 })
 
 
