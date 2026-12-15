@@ -112,13 +112,72 @@ class CollectSlotTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([row[0] for row in self.db.execute('SELECT source_id FROM source_generation')], ['9'])
         self.assertEqual(self.db.execute('SELECT count(*) FROM membership').fetchone()[0], 1)
 
-    async def test_both_pagination_formats_release_the_slot_between_pages(self):
+    async def test_refill_stops_eight_retry_waits_when_ninth_source_fills_the_collection(self):
+        report = await asyncio.wait_for(p.collect_to_size(
+            self.db, None, lambda: self.plans, [], want=1, quiet=True, sleep=self.hold), 3)
+        self.assertEqual(self.calls, Counter(range(1, 10)))
+        self.assertEqual(self.delays, [1] * 8)
+        self.assertEqual((self.peak, self.active), (8, 0))
+        self.assertEqual(report['stop_reason'], 'want_reached')
+        self.assertEqual(report['budget']['requests'], 9)
+        self.assertEqual([row['source_id'] for row in report['sources']], ['9'])
+        self.assertEqual(self.db.execute('SELECT count(*) FROM source_observation').fetchone()[0], 1)
+
+    def paged_plans(self):
         for i, plan in enumerate(self.plans[:8]):
             plan.kind = 'geonode' if i % 2 else 'page-json'
             if plan.kind == 'page-json':
                 plan.profile = {'kind': plan.kind, 'profile': 'page-number-v1', 'config': {'records_path': 'data'}}
+
+    async def test_both_pagination_formats_release_the_slot_between_pages(self):
+        self.paged_plans()
         with patch.object(p.asyncio, 'sleep', self.hold):
             report = await self.collect_while_paused(.1, max_requests=17)
         self.assertEqual(report['unique'], 17)
         self.assertEqual(sorted(row['pages'] for row in report['sources']), [1] + [2] * 8)
         self.assertEqual(self.db.execute('SELECT count(*) FROM source_generation_entry').fetchone()[0], 17)
+
+    async def test_refill_preserves_finished_pages_and_cancels_page_delays(self):
+        self.paged_plans()
+        with patch.object(p.asyncio, 'sleep', self.hold):
+            report = await asyncio.wait_for(p.collect_to_size(
+                self.db, None, lambda: self.plans, [], quiet=True, want=8, max_items=8), 3)
+        self.assertEqual(self.calls, Counter(range(1, 9)))
+        self.assertEqual(self.delays, [.1] * 7)
+        self.assertEqual((report['raw_rows'], report['added'], len(report['sources'])), (8, 8, 8))
+        self.assertFalse(report['budget_exhausted'])
+        for row in report['sources']:
+            self.assertEqual((row['accepted'], row['pages'], row['error']), (1, 1, None))
+            self.assertEqual((row['partial'], row['complete'], row['stop_reason']), (True, False, 'want_reached'))
+        self.assertEqual(self.db.execute(
+            "SELECT count(*) FROM source_observation WHERE outcome='partial' AND error IS NULL").fetchone()[0], 8)
+        self.assertEqual(self.db.execute('SELECT count(*) FROM source_state').fetchone()[0], 0)
+        self.assertEqual(self.db.execute('SELECT count(*) FROM source_generation').fetchone()[0], 0)
+
+    async def test_partial_refill_preserves_full_cache_and_smaller_hard_cap_still_binds(self):
+        plan = self.plans[-1]
+        body = b'192.0.2.1:8080\n192.0.2.2:8080\n'
+        responses = iter([(200, body), (200, body), (304, b''), (200, body)])
+
+        @asynccontextmanager
+        async def answer(client, url, *args, **kwargs):
+            status, content = next(responses)
+            yield httpx.Response(status, content=content, request=httpx.Request('GET', url))
+
+        with patch.object(p, '_source_stream', answer):
+            await p.collect(self.db, [plan], [], quiet=True)
+            original = p.stored_generation(self.db, plan.source_id)['generation_id']
+            for cached in (False, True):
+                group = p.schema.create_collection(self.db, f'Group {cached}')
+                report = await p.collect_to_size(self.db, group, lambda: [plan], [], want=1, quiet=True)
+                self.assertEqual((report['added'], report['goal_met'], report['budget_exhausted']), (1, True, False))
+                row, = report['sources']
+                self.assertEqual((row['complete'], row['error'], row['stop_reason']), (False, None, 'want_reached'))
+                self.assertEqual(row.get('served_from_cache', False), cached)
+                self.assertEqual(row['http_state'], 'not_modified' if cached else 'http_2xx_nonempty')
+                self.assertEqual(p.stored_generation(self.db, plan.source_id)['generation_id'], original)
+            group = p.schema.create_collection(self.db, 'Smaller hard cap')
+            limited = await p.collect_to_size(self.db, group, lambda: [plan], [], want=2, max_items=1, quiet=True)
+            self.assertEqual((limited['added'], limited['goal_met']), (1, False))
+            self.assertEqual(limited['budget']['exhausted'], ['SOURCE_ITEM_BUDGET'])
+            self.assertEqual(limited['sources'][0]['error'], 'SOURCE_ITEM_BUDGET')

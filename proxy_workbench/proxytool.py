@@ -1958,7 +1958,9 @@ def _write_source_provenance(db, run_id, plan, url, *, started_at, clock, http_s
         generation = record_source_generation(
             db, plan, observation_id, sorted(values), state=outcome, now=ended,
             endpoint_url=final_url or url, estimated_bytes=nbytes, metadata=metadata)
-    if error not in COLLECT_BUDGET_ERRORS:
+    # A successful refill can stop halfway through a list. Leave both its
+    # health history and the validators of its last full answer untouched.
+    if error not in COLLECT_BUDGET_ERRORS and not (partial and error is None):
         record_source_state(db, plan, url, now=ended, etag=etag, last_modified=last_modified,
                             final_url=final_url, success=delivered, error=error, previous=previous,
                             generation=generation, not_modified=not_modified, retry_after=retry_after,
@@ -2042,7 +2044,7 @@ async def collect_to_size(db, collection_id, sources, inputs, *, want=0, max_ite
             options['on_checkpoint'] = save_progress
         if max_items is not None:
             options['max_items'] = max_items
-        if inputs and want and max_items == missing and (collector is None or collector is collect):
+        if want and max_items == missing and (collector is None or collector is collect):
             # A local list can satisfy the goal without even opening the
             # source catalogue. Keep one budget if more input is needed.
             result = await collect(db, (), inputs, collection_id=collection_id,
@@ -2195,6 +2197,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
     window = []
     local_transaction = None
     goal_reached = False
+    tasks = []
 
     def close_local(*, rollback=False):
         nonlocal local_transaction
@@ -2346,6 +2349,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             if collection_budget['items'] >= max_items and not db.execute(
                     'SELECT 1 FROM membership WHERE collection_id=? AND endpoint_id=?',
                     (collection_id, endpoint)).fetchone():
+                if refill:
+                    # Trim the source without exhausting a hard run budget.
+                    raise SourceFetchError('SOURCE_ITEM_BUDGET')
                 _collection_budget_error(collection_budget, 'SOURCE_ITEM_BUDGET')
         if not (isinstance(country, str) and geoip.COUNTRY_CODE.fullmatch(country.upper())):
             country = None
@@ -2483,7 +2489,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                            [(proxy, country) for proxy, _endpoint, country, *_ in rows if country])
 
     def commit():
-        nonlocal pending_writes
+        nonlocal pending_writes, goal_reached
         flush_local()
         close_local()
         flush()
@@ -2492,7 +2498,14 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         db.commit()
         known_members.clear()
         pending_writes = 0
-
+        # Only committed new memberships count. Stop siblings before they
+        # can take a released HTTP slot, retry, or start another page.
+        if refill and not goal_reached and collection_budget['items'] >= max_items:
+            goal_reached = True
+            current = asyncio.current_task()
+            for task in tasks:
+                if task is not current and not task.done():
+                    task.cancel()
 
     def add_detected(value, source=None, public_only=True, seen=None):
         """Unlabeled addresses are tried as every protocol; the checks show which one works."""
@@ -2503,7 +2516,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     for protocol in DETECT_PROTOCOLS]
         return next((o for o in ('accepted', 'blocked') if o in outcomes), 'invalid')
 
-    publish()
+    if not refill or inputs:
+        publish()
     for input_index, path in enumerate(inputs, 1):
         if input_index > 1:
             await asyncio.sleep(0)
@@ -3162,6 +3176,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         page_url = following
                         page += 1
                         commit()
+                        if goal_reached:
+                            error = 'SOURCE_ITEM_BUDGET'
+                            break
                         await asyncio.sleep(.1)
                         continue
                     if kind != 'geonode':
@@ -3195,9 +3212,19 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         break
                     page += 1
                     commit()
+                    if goal_reached:
+                        error = 'SOURCE_ITEM_BUDGET'
+                        break
                     await asyncio.sleep(.1)
 
-            await read_pages()
+            try:
+                await read_pages()
+            except asyncio.CancelledError:
+                if not goal_reached or not pages:
+                    raise
+                # Another source filled the collection while this one
+                # waited between pages. Its completed pages still count.
+                error = 'SOURCE_ITEM_BUDGET'
             total_rows += count
             if bounded_prefix and budget.get('truncated'):
                 # A streaming read the check's own bound cut short.  The lines
@@ -3240,7 +3267,12 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     error = exc.code
             # Buffered rows first: the report's "new" counter is decided there.
             flush()
+            stopped_for_goal = refill and error == 'SOURCE_ITEM_BUDGET'
             delivered = not not_modified and error is None and bool(seen['values'])
+            if stopped_for_goal:
+                error = None
+                if not not_modified:
+                    parse_state, http_state = 'partial', 'http_2xx_nonempty'
             if served is not None:
                 # 304 is an answer, not the absence of one.  The source still
                 # offers everything its last good generation holds, so the run
@@ -3253,13 +3285,13 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 total_rows += served['rows']
                 parse_state = 'not_modified'
             report = dict(source=index, source_id=key, rows=count, invalid=invalid, blocked=blocked,
-                          pages=pages, attempts=attempts, complete=error is None, error=error,
+                          pages=pages, attempts=attempts, complete=error is None and not stopped_for_goal, error=error,
                           format=kind, http_state=http_state, parse_state=parse_state,
                           cache_state='none', new=seen['new'], duplicate=seen['duplicate'],
                           accepted=len(seen['values']), recognized=recognized,
                           rejected=invalid, reject_reasons=reject_reasons,
                           bytes=budget.get('used', 0),
-                          partial=error in COLLECT_BUDGET_ERRORS or error in (
+                          partial=stopped_for_goal or error in COLLECT_BUDGET_ERRORS or error in (
                               'SOURCE_TRUNCATED', 'SOURCE_PAGE_LIMIT', 'SOURCE_RECORD_LIMIT')
                           # The addresses before the candidate limit were stored.
                           or (error == 'SOURCE_CANDIDATE_LIMIT' and bool(seen['values'])),
@@ -3267,11 +3299,12 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                           fallback_used=fallback_used,
                           retry_after=retry_after,
                           endpoint_url=final_url or url)
+            if stopped_for_goal:
+                report['stop_reason'] = 'want_reached'
             if served is not None:
                 report['served_from_cache'] = True
                 report['cache_age_seconds'] = served['age_seconds']
                 report['cache_generation'] = served['generation_id']
-                report['complete'] = error is None
             if record_provenance:
                 # A fetch that failed while a previous answer is still on disk
                 # serves that answer rather than reporting an empty source.
@@ -3315,8 +3348,9 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                          f'Source {index}: rows {count}, blocked {blocked}, pages {pages}, error {error or "none"}'), flush=True)
         try:
             async with asyncio.TaskGroup() as group:
-                tasks = []
                 for index, (kind, url, plan) in enumerate(specs, 1):
+                    if goal_reached:
+                        break
                     tasks.append(group.create_task(fetch(index, kind, url, plan)))
                 if on_checkpoint is not None:
                     # Long first reads and retry delays may have no writes
@@ -3365,6 +3399,8 @@ def source_outcome(entry):
         return 'unavailable'
     if entry.get('served_from_cache'):
         return 'not_modified'
+    if entry.get('stop_reason') == 'want_reached':
+        return 'partial'
     error = entry.get('error')
     if not error:
         return 'empty' if entry.get('parse_state') == 'empty' else 'available'

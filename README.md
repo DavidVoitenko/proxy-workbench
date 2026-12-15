@@ -227,6 +227,8 @@ For `POST /v1/checks/collect`, poll `GET /v1/jobs/{id}?progress=true` to see `so
 
 When a local file supplies the last needed address, `collect --want` skips the remaining files and feeds. Its report counts through the matching line, including any comments and duplicates before it. The current file gets `stop_reason: want_reached`. A separate `--max-items` below the number still needed remains a hard limit and reports the first excess address.
 
+Once the requested collection size is saved, `collect --want` and API collect jobs cancel other downloads and pending retries. Requests already started and bytes received still count. Completed pages are kept, but a partial list never replaces the last full cached version. A successful job can finish with `sources_done` below `sources_total`. Use `run --want` to set a goal for successful checks.
+
 In `run`, `--want` counts successful checks. Use `--max-items` to cap new collection members separately. Both commands accept `--collect-max-requests` and `--collect-max-bytes` for the whole collection phase. In `collect` alone, `--max-requests` and `--run-max-bytes` also apply to collection. In `run` they remain check budgets.
 
 ```sh
