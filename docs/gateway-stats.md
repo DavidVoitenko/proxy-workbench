@@ -4,6 +4,29 @@ The pool gateway and the [private gateway](personal.md) keep separate
 counters in memory. Restarting a listener resets its totals. Stopping it
 clears the recent activity log.
 
+## Inspect or close a live connection
+
+The local GUI can request a snapshot of open relays from a listener. Each
+row shows the client protocol (`http`, `connect` or `socks5`), destination
+host and port, elapsed milliseconds and bytes transferred in each direction.
+The host comes from the proxy request. Ambiguous names are withheld.
+The gateway does not inspect TLS contents or identify the client application.
+
+When a group policy matched, `rule` describes an exact name or address,
+a domain suffix or a CIDR range. Otherwise the field is empty. The pool
+listener can show the selected upstream endpoint without credentials.
+Private listeners always hide the upstream. The endpoint does not establish
+which public IP the destination sees.
+
+Each relay gets a random ID that expires with the connection. Closing one
+ID ends that relay and releases its slot. Transferred bytes remain charged.
+An application can reconnect and receive a new ID. Refresh the list if a
+connection disappears or the two-second control deadline expires.
+
+The live list exists only in listener memory. Finished relays leave no
+destination or connection ID in the activity log. The regular traffic
+snapshot, public status, Prometheus metrics and exports omit the live list.
+
 ## What the counters measure
 
 | Field | Meaning |

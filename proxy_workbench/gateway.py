@@ -50,7 +50,7 @@ import time
 from collections import OrderedDict
 from pathlib import Path
 
-from . import geoip, reputation, secrets as secretstore, socks4, tls
+from . import geoip, reputation, route_policy, secrets as secretstore, socks4, tls
 from .api import Exports, is_loopback, select
 from .auth_backoff import AuthBackoff
 from .gateway_stats import CountedWriter, GatewayStats
@@ -91,6 +91,7 @@ HEALTH_PRIOR = 1.0
 CACHE_LIMIT = 256
 SESSIONS_LIMIT = 10_000
 MAX_CLIENTS = 512
+LIVE_CONTROL_TIMEOUT = 2.0
 #: The one word recorded for an upstream the gateway could not use.
 #:
 #: A refused connection, a handshake that answered with garbage, a ``407`` and a
@@ -1313,6 +1314,40 @@ def split_target(value, default_port):
     return host, int(port)
 
 
+def _relay_destination(transport, host, port, policy):
+    """Keep only a validated target and the shape of the matched rule."""
+    try:
+        target = route_policy._host(host)
+    except ValueError:
+        target = None
+    rule = None
+    if target is not None and type(policy) is route_policy.Policy:
+        decision = policy._decide(target)
+        if decision['action'] == 'allow' and decision['rule']:
+            pattern, _ = policy.rules[decision['rule'] - 1]
+            if isinstance(pattern, (ipaddress.IPv4Network, ipaddress.IPv6Network)):
+                rule = 'cidr'
+            elif isinstance(pattern, str) and pattern.startswith('*.'):
+                rule = 'suffix'
+            else:
+                rule = 'exact'
+    return dict(transport=transport, host=str(target) if target is not None else None, port=port, rule=rule)
+
+
+def _relay_exit(proxy):
+    """Rebuild the endpoint from a strict authority, rejecting any userinfo."""
+    scheme, _, authority = proxy.partition('://')
+    if scheme not in SUPPORTED:
+        return None
+    try:
+        host, port = route_policy._authority(authority, 0)
+    except ValueError:
+        return None
+    if isinstance(host, ipaddress.IPv6Address):
+        host = f'[{host}]'
+    return f'{scheme}://{host}:{port}'
+
+
 def credential_state(source):
     """Describe the credential source of a listener without describing a secret.
 
@@ -1376,6 +1411,7 @@ class Gateway:
         self.tasks = set()
         self.connections = {}
         self.streams = {}
+        self._live = {}
         self.shutting_down = False
         self.closed_sessions = 0
 
@@ -1639,7 +1675,8 @@ class Gateway:
             lease.exchange.finish('error')
         lease.release()
 
-    async def relay(self, client_reader, client_writer, lease, upstream, first=b'', kind='tunnel', body_size=0):
+    async def relay(self, client_reader, client_writer, lease, upstream, first=b'', kind='tunnel', body_size=0,
+                    destination=None):
         """Carry one client exchange over one upstream, and report what it proved.
 
         ``first`` is the client's own request for the plain-HTTP path.  It is
@@ -1657,6 +1694,7 @@ class Gateway:
         transfers = []
         received = []
         task = asyncio.current_task()
+        connection_id = None
         if task is not None:
             self.streams[task] = lease
 
@@ -1682,6 +1720,10 @@ class Gateway:
         try:
             if budget and budget.stopped:
                 raise TrafficLimit
+            if task is not None and destination is not None:
+                connection_id = secrets.token_hex(16)
+                fields = dict(destination, exit=None if self._traffic.private else _relay_exit(proxy))
+                self._live[connection_id] = (task, time.monotonic(), fields, exchange)
             if first:
                 guard = ReplayGuard()
                 try:
@@ -1800,6 +1842,8 @@ class Gateway:
                 transfer.cancel()
             if task is not None:
                 self.streams.pop(task, None)
+            if connection_id is not None:
+                self._live.pop(connection_id, None)
             upstream_writer.close()
             # The credential has been on the wire or was never needed; either
             # way it leaves with the slot.
@@ -1961,7 +2005,7 @@ class Gateway:
             if path is None:
                 writer.write(b'HTTP/1.1 200 Connection established\r\n\r\n')
                 await writer.drain()
-                return lease, upstream, b'', 'tunnel'
+                return lease, upstream, b'', 'tunnel', 0, _relay_destination('connect', host, port, policy)
             # Plain HTTP: one request per connection keeps rotation simple and
             # predictable.  The request is written exactly once, after the tunnel
             # is up, and only to the upstream that owns this lease.
@@ -1973,7 +2017,7 @@ class Gateway:
                      filter(None, (authorization_header(lease.credentials),))]
             payload = b'\r\n'.join([b' '.join([method, target.encode('ascii'), version or b'HTTP/1.1']),
                                     *kept, *extra, b'Connection: close']) + b'\r\n\r\n'
-            return lease, upstream, payload, 'forward', body_size
+            return lease, upstream, payload, 'forward', body_size, _relay_destination('http', host, port, policy)
         except BaseException:
             self._discard(lease, upstream)
             raise
@@ -2045,9 +2089,30 @@ class Gateway:
         except BaseException:
             self._discard(lease, upstream)
             raise
-        return lease, upstream, b'', 'tunnel'
+        return lease, upstream, b'', 'tunnel', 0, _relay_destination('socks5', host, port, policy)
 
     # --- lifecycle -----------------------------------------------------------
+
+    def live_connections(self):
+        """GUI only. Call on the listener loop, which owns both relays and byte updates."""
+        now = time.monotonic()
+        return [dict(id=key, duration_ms=int((now - started) * 1000), **fields, **exchange.bytes)
+                for key, (task, started, fields, exchange) in self._live.items()
+                if not task.done() and not task.cancelling()]
+
+    async def close_connection(self, connection_id):
+        """Cancel the exact relay and let its normal cleanup settle slots and accounting."""
+        if not isinstance(connection_id, str) or not re.fullmatch('[a-f0-9]{32}', connection_id):
+            return False
+        entry = self._live.get(connection_id)
+        if entry is None or self.shutting_down:
+            return False
+        task = entry[0]
+        if task.done() or task.cancelling() or not task.cancel():
+            return False
+        # A concurrent close cannot cancel the same task during its finally block.
+        await asyncio.wait((task,))
+        return True
 
     def set_denylist(self, denylist):
         """Install a denylist and, under ``on_deny='close'``, drop denied streams.
@@ -2291,6 +2356,43 @@ class Background:
     def state(self):
         """The same visible state the GUI and the API show; no secret values."""
         return dict(self.server.gateway.state(), port=self.port, interfaces=lan_interfaces())
+
+    def _live_control(self, *, close=False, connection_id=None):
+        default = False if close else []
+        if self._closed or self.loop.is_closed():
+            return default
+        if threading.current_thread() is self.thread:
+            raise RuntimeError('use Gateway methods on the listener loop')
+        deadline = time.monotonic() + LIVE_CONTROL_TIMEOUT
+
+        async def run():
+            # A stalled loop must never act on an already expired close request.
+            if time.monotonic() >= deadline:
+                raise TimeoutError
+            if self.gateway.shutting_down:
+                return default
+            if close:
+                return await self.gateway.close_connection(connection_id)
+            return self.gateway.live_connections()
+
+        operation = run()
+        try:
+            pending = asyncio.run_coroutine_threadsafe(operation, self.loop)
+        except RuntimeError:
+            operation.close()
+            return default
+        try:
+            return pending.result(max(0, deadline - time.monotonic()))
+        except TimeoutError:
+            pending.cancel()
+            raise
+
+    def live_connections(self):
+        """Return a detached snapshot only for a local operator's explicit request."""
+        return self._live_control()
+
+    def close_connection(self, connection_id):
+        return self._live_control(close=True, connection_id=connection_id)
 
     def set_binding(self, binding):
         """Apply a stored pool choice to the running listener.
