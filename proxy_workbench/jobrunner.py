@@ -699,6 +699,9 @@ class JobRunner:
                         if cap is not None:
                             key = 'max_' + field
                             limits[key] = _minimum(limits.get(key), max(0, cap - previous_cost.get(field, 0)))
+                if interleaved:
+                    from .run_stream import restore_costs
+                    restore_costs(previous_cost, limits)
             if collecting:
                 checkpoint = self._collect_segment(workbench, job, store, state, limits, previous_cost, started,
                                                    name='execution', want=int(filters.get('want') or 0))

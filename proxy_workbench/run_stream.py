@@ -7,6 +7,19 @@ import sqlite3
 from . import jobrunner, overlap
 
 
+def restore_costs(saved, limits, *, collecting=False):
+    """Apply surviving balances after normal costs and profile caps."""
+    balance = saved.get('budget_remaining')
+    if not isinstance(balance, dict):
+        return
+    for unit in (('requests', 'bytes', 'items') if collecting else ('requests', 'bytes')):
+        key = 'added' if unit == 'items' else unit
+        cap, left = limits.get('max_' + unit), balance.get(unit)
+        if key not in saved and type(cap) is int and type(left) is int and 0 <= left <= cap:
+            saved[key] = cap - left
+            limits['max_' + unit] = left
+
+
 class RunStream:
     """Join committed membership batches to the existing scan engine.
 
@@ -32,6 +45,7 @@ class RunStream:
             if self.collect_limits.get(field) is not None:
                 spent = self.sources.get('added' if unit == 'items' else unit, 0)
                 self.collect_limits[field] = max(0, self.collect_limits[field] - spent)
+        restore_costs(self.sources, self.collect_limits, collecting=True)
         self.collect_limits['max_seconds'] = limits.get('max_seconds')
         self.latest = {}
         self.failed = None
@@ -45,11 +59,15 @@ class RunStream:
             raise self.failed
         try:
             self.store.save_checkpoint(self.job.id, phase, counters, emit=False)
-        except Exception as exc:
+        except BaseException as exc:
             self.failed = exc
             raise
 
     def save_check(self, counters):
+        # A concurrent user pause can win before the terminal report is
+        # published. Commit any service stop with the request that caused it.
+        if self.batches.limiter is not None:
+            counters.update(self.batches.limiter.backoff)
         self._save('execution', counters)
 
     def save_collection(self, counters):
@@ -110,8 +128,22 @@ class RunStream:
 
     async def run(self):
         want = self.options['want']
+        saved = (self.store.checkpoint(self.job.id, 'execution') or {}).get('state') or {}
+        until = saved.get('next_attempt_at')
         try:
-            _, summary = await self.batches.run(self.collect, self.take_queue, self.check, want)
+            if (saved.get('stop_reason') in ('RATE_LIMITED', 'TARGET_UNAVAILABLE')
+                    and (until is None or until > self.workbench.clock())):
+                # Resume raced a service stop. Seal the committed members as
+                # for a normal target stop, without starting either transport.
+                self.take_queue(self.batches)
+                progress = self.store.queue_progress(self.job)
+                summary = {k: saved[k] for k in ('stop_reason', 'target_status', 'target_index', 'next_attempt_at',
+                                                 'passed', 'found', 'unique_ips', 'exit_ips', 'local_denied')
+                           if k in saved}
+                summary.update(state='partial', checked=progress['finished'], pending=progress['unfinished'],
+                               scope_candidates=progress['total'])
+            else:
+                _, summary = await self.batches.run(self.collect, self.take_queue, self.check, want)
         except asyncio.CancelledError:
             if self.store.job(self.job.id).state != 'running':
                 return
@@ -138,6 +170,8 @@ class RunStream:
         finally:
             if self.failed is not None:
                 self.conn.rollback()
+                if not isinstance(self.failed, Exception):
+                    raise self.failed
                 phase = 'execution' if 'execution' in self.latest else 'collection'
                 cost = self.latest.pop(phase, self.sources)
                 usage = dict(requests=0, bytes=0, seconds=0)

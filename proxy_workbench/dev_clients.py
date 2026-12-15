@@ -1,0 +1,400 @@
+"""One-shot settings for trusted developer tools and a passwordless loopback gateway.
+
+Integration interface (no other module needs to change):
+
+    plan(tools, port) -> Plan
+        Variables that route curl, Git, pip and npm through
+        ``http://127.0.0.1:PORT``.  Nothing is written: no gitconfig, .npmrc,
+        pip.conf, curlrc, shell profile or system proxy setting.
+    shell_snippets(tools, port, shell='posix'|'powershell') -> (apply, restore)
+        Text for the user's current terminal.  ``apply`` refuses to run when
+        any of its variables is already set, so ``restore`` (unset them all)
+        brings back exactly the previous state.
+    one_shot(tools, port) -> str
+        A POSIX ``env VAR=... PROGRAM`` prefix for a single command.
+    child_environment(tools, port, base=os.environ) -> dict
+        launch_local.KEEP allowlist plus the plan, for subprocess.run(env=...).
+    check(tools, port, url=None, *, runner=subprocess.run) -> list[dict]
+        Fixed read-only actions with fixed programs (``curl``, ``git``,
+        ``pip3``/``pip``, ``npm`` from PATH) in an empty temporary directory.
+        Without ``url`` only the effective configuration is read.  With
+        ``url`` (plain http/https, no user, query or special characters) curl
+        sends one GET, ``git ls-remote`` lists refs and ``npm ping`` pings
+        a registry; probes ignore stored credentials.  pip has no network probe.
+    main(argv) -- CLI: ``plan``, ``restore`` and ``check`` subcommands.
+
+Rules: loopback only, passwordless gateway only (a nonempty
+PROXY_WORKBENCH_GATEWAY_TOKEN stops everything, as in launch_local), no shell,
+no arbitrary programs or arguments, no TLS changes, no installs, no writes
+outside a temporary directory, and raw tool output is never returned.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from . import clients
+from .i18n import tr, utf8_output
+from .launch_local import CREDENTIAL, KEEP
+
+
+TOOLS = ('curl', 'git', 'pip', 'npm')
+SHELLS = ('posix', 'powershell')
+HOST = '127.0.0.1'
+EXCLUSIONS = 'localhost,127.0.0.1,::1'
+TIMEOUT = 20
+# Deliberately narrow: scheme, host, optional port and a plain path. No user
+# information, query, fragment, percent escapes or shell/cmd.exe metacharacters.
+URL = re.compile(r'(https?)://([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)(?::([0-9]{1,5}))?(/[A-Za-z0-9._~/+=-]*)?')
+REDACT = (
+    (re.compile(r'(://)[^/@\s]+@'), r'\1***@'),
+    (re.compile(r'(?i)((?:authorization|_auth(?:token)?|token|password|secret|bearer|basic)[\s:=]+)'
+                r'(?:(?:bearer|basic|token)\s+)?\S+'), r'\1***'),
+)
+USAGE = ('python -m proxy_workbench.dev_clients plan --port N --tool TOOL [--tool TOOL] [--shell posix|powershell] [--json]\n'
+         'python -m proxy_workbench.dev_clients restore --tool TOOL [--shell posix|powershell]\n'
+         'python -m proxy_workbench.dev_clients check --port N --tool TOOL [--url http(s)://host/path] [--json]\n'
+         f'TOOL: {", ".join(TOOLS)} or all')
+
+
+class DevClientError(ValueError):
+    """A refusal with a stable code. The message never echoes user input."""
+
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class Plan:
+    tools: tuple
+    port: int
+    proxy: str
+    variables: dict    # name -> value, exactly what is set and later unset
+    commands: dict     # tool -> fixed argv prefix to use with the plan
+    notes: tuple
+
+
+def _tools(tools):
+    if isinstance(tools, str):
+        tools = [tools]
+    selected = []
+    for tool in tools:
+        for name in (TOOLS if tool == 'all' else (tool,)):
+            if name not in TOOLS:
+                raise DevClientError('invalid_tool', tr(
+                    'Выберите curl, git, pip, npm или all.', 'Choose curl, git, pip, npm or all.'))
+            if name not in selected:
+                selected.append(name)
+    if not selected:
+        raise DevClientError('invalid_tool', tr('Выберите инструмент.', 'Choose a tool.'))
+    return tuple(name for name in TOOLS if name in selected)
+
+
+def _port(port):
+    if isinstance(port, str) and re.fullmatch('[0-9]{1,5}', port):
+        port = int(port)
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise DevClientError('invalid_port', tr('Укажите порт шлюза от 1 до 65535.',
+                                                'Choose a gateway port from 1 to 65535.'))
+    return port
+
+
+def _passwordless():
+    # clients.check_gateway would send this password, and a password-protected
+    # gateway would tempt users to put credentials into proxy URLs.
+    if os.environ.get('PROXY_WORKBENCH_GATEWAY_TOKEN'):
+        raise DevClientError('token', tr(
+            'Настройка инструментов поддерживает только шлюз без пароля. '
+            'Уберите PROXY_WORKBENCH_GATEWAY_TOKEN из окружения.',
+            'Developer tool setup supports passwordless gateways only. '
+            'Remove PROXY_WORKBENCH_GATEWAY_TOKEN from the environment.'))
+
+
+def plan(tools, port):
+    """Return the variables for the selected tools. Nothing is written or started."""
+    tools, port = _tools(tools), _port(port)
+    _passwordless()
+    proxy = f'http://{HOST}:{port}'
+    variables = {'HTTP_PROXY': proxy, 'HTTPS_PROXY': proxy, 'NO_PROXY': EXCLUSIONS,
+                 # curl reads only lowercase http_proxy; other tools accept both.
+                 'http_proxy': proxy, 'https_proxy': proxy, 'no_proxy': EXCLUSIONS}
+    commands, notes = {}, []
+    if 'curl' in tools:
+        # -q must be first: it skips ~/.curlrc, which may set proxy, noproxy or -k.
+        commands['curl'] = ('curl', '-q')
+        notes.append(tr('curl: начинайте команду с curl -q, иначе ~/.curlrc может переопределить прокси.',
+                        'curl: start with curl -q, otherwise ~/.curlrc can override the proxy.'))
+    if 'git' in tools:
+        # Command scope: beats system, global and repository http.proxy without
+        # editing any of them. URL-specific http.<url>.proxy can still win.
+        variables.update(GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='http.proxy', GIT_CONFIG_VALUE_0=proxy)
+        commands['git'] = ('git',)
+        notes.append(tr('git: http.<адрес>.proxy в ваших настройках сильнее; check покажет его область.',
+                        'git: a URL-specific http.<url>.proxy in your config still wins; check reports its scope.'))
+    if 'pip' in tools:
+        variables['PIP_PROXY'] = proxy  # pip: environment beats pip.conf
+        commands['pip'] = ('pip',)
+    if 'npm' in tools:
+        # npm: environment beats project, user and global .npmrc.
+        variables.update(npm_config_proxy=proxy, npm_config_https_proxy=proxy, npm_config_noproxy=EXCLUSIONS)
+        commands['npm'] = ('npm',)
+    notes.append(tr('Используйте только https:// для реестров и репозиториев: по http шлюз видит токены.',
+                    'Use https:// registries and remotes only: over http the gateway sees tokens.'))
+    return Plan(tools, port, proxy, variables, commands, tuple(notes))
+
+
+def shell_snippets(tools, port, shell='posix'):
+    """Return (apply, restore) text. Values contain only digits, dots, colons and letters."""
+    current = plan(tools, port)
+    names = list(current.variables)
+    if shell == 'posix':
+        test = ''.join(f'${{{name}+x}}' for name in names)
+        message = tr('Proxy Workbench: переменные прокси уже заданы. Выполните команду восстановления или откройте новый терминал.',
+                     'Proxy Workbench: proxy variables are already set. Run the restore command or open a new terminal.')
+        lines = [f'if [ -n "{test}" ]; then', f"  echo '{message}' >&2", 'else']
+        lines += [f"  export {name}='{value}'" for name, value in current.variables.items()]
+        lines.append('fi')
+        return '\n'.join(lines), 'unset ' + ' '.join(names)
+    if shell == 'powershell':
+        listed = ','.join(f"'{name}'" for name in names)
+        message = tr('Proxy Workbench: переменные прокси уже заданы. Выполните команду восстановления или откройте новый терминал.',
+                     'Proxy Workbench: proxy variables are already set. Run the restore command or open a new terminal.')
+        lines = [f'if (@({listed}) | Where-Object {{ Test-Path "Env:$_" }}) {{',
+                 f"  Write-Error '{message}'", '} else {']
+        lines += [f"  $env:{name} = '{value}'" for name, value in current.variables.items()]
+        lines.append('}')
+        restore = f'@({listed}) | ForEach-Object {{ Remove-Item "Env:$_" -ErrorAction SilentlyContinue }}'
+        return '\n'.join(lines), restore
+    raise DevClientError('invalid_shell', tr('Выберите posix или powershell.', 'Choose posix or powershell.'))
+
+
+def restore_snippet(tools, shell='posix'):
+    """The restore text without contacting anything. The port does not matter for unset."""
+    return shell_snippets(tools, 1, shell)[1]
+
+
+def one_shot(tools, port):
+    """POSIX prefix for one command; the terminal itself is left unchanged."""
+    current = plan(tools, port)
+    assignments = ' '.join(f"{name}='{value}'" for name, value in current.variables.items())
+    return f'env {assignments}'
+
+
+def child_environment(tools, port, base=None):
+    """Allowlisted environment plus the plan. Credentials and *_PROXY leftovers are dropped."""
+    base = os.environ if base is None else base
+    current = plan(tools, port)
+    env = {name: base[name] for name in KEEP if name in base and name.upper() != 'NO_PROXY'}
+    for name, value in current.variables.items():
+        if os.name == 'nt' and name != name.upper() and name.upper() in current.variables:
+            continue  # Windows names ignore case: one entry each.
+        env[name] = value
+    return env
+
+
+def _url(url):
+    match = URL.fullmatch(url) if isinstance(url, str) and len(url) <= 512 else None
+    port = match.group(3) if match else None
+    host = match.group(2).lower().rstrip('.') if match else ''
+    if (not match or (port is not None and not 1 <= int(port) <= 65535) or CREDENTIAL.search(url)
+            or host == 'localhost' or host.endswith('.localhost') or re.fullmatch(r'[0-9.]+', host)):
+        raise DevClientError('invalid_url', tr(
+            'Укажите http(s)://имя-хоста/путь без логина, параметров и спецсимволов. '
+            'Локальные адреса и IP идут мимо шлюза и не подходят.',
+            'Give http(s)://hostname/path without user, query or special characters. '
+            'Local names and IP addresses bypass the gateway and are refused.'))
+    return url
+
+
+def _program(tool):
+    for name in (('pip3', 'pip') if tool == 'pip' else (tool,)):
+        path = shutil.which(name)
+        if path and not path.startswith(('//', '\\\\')):
+            # Windows npm is npm.cmd; its arguments here are fixed or match URL.
+            if os.name == 'nt' and path.lower().endswith(('.bat', '.cmd')) and tool != 'npm':
+                continue
+            return path
+    return None
+
+
+def _redact(text):
+    line = next((item.strip() for item in text.splitlines() if item.strip()), '')
+    for pattern, replacement in REDACT:
+        line = pattern.sub(replacement, line)
+    return line[:200]
+
+
+def _actions(tool, proxy, url, work):
+    """Yield (name, argv tail, extra env, parser). Every argv element is fixed or a validated URL."""
+    probe_git = {'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.path.join(work, 'empty-gitconfig'),
+                 'GIT_TERMINAL_PROMPT': '0', 'GIT_ALLOW_PROTOCOL': 'http:https',
+                 'GIT_CONFIG_COUNT': '3', 'GIT_CONFIG_KEY_1': 'credential.helper', 'GIT_CONFIG_VALUE_1': '',
+                 'GIT_CONFIG_KEY_2': 'http.followRedirects', 'GIT_CONFIG_VALUE_2': 'false'}
+    quiet_npm = {'npm_config_update_notifier': 'false', 'npm_config_fund': 'false',
+                 'npm_config_audit': 'false'}
+    if tool == 'curl':
+        yield 'version', ['-q', '--version'], {}, lambda out: {'ok': out.startswith('curl ')}
+        if url:
+            def fetched(out):
+                parts = out.split()
+                code = parts[0] if parts and parts[0].isdigit() else '000'
+                used = parts[1] if len(parts) > 1 and parts[1] in ('0', '1') else None
+                return {'ok': code != '000' and used != '0', 'http_status': int(code),
+                        'proxy_used': None if used is None else used == '1'}
+            yield 'probe', ['-q', '-sS', '--proto', '=http,https', '--max-redirs', '0', '--max-time', '10',
+                            '-o', os.devnull, '-w', '%{http_code} %{proxy_used}', url], {}, fetched
+    elif tool == 'git':
+        def effective(out):
+            scope, _, value = out.strip().partition('\t')
+            # Report the scope, never the value: user values may hold credentials.
+            return {'ok': value == proxy, 'scope': scope if scope.isalpha() else None}
+        yield 'config', ['config', '--show-scope', '--get-urlmatch', 'http.proxy',
+                         url or 'https://workbench.invalid/'], {}, effective
+        if url:
+            yield 'probe', ['ls-remote', '--', url], probe_git, \
+                lambda out: {'ok': True, 'refs': sum(1 for line in out.splitlines() if '\trefs/' in line)}
+    elif tool == 'pip':
+        def listed(out):
+            seen = any(line.strip() == f":env:.proxy='{proxy}'" for line in out.splitlines())
+            return {'ok': seen}
+        yield 'config', ['config', 'list'], {'PIP_DISABLE_PIP_VERSION_CHECK': '1', 'PIP_NO_INPUT': '1'}, listed
+    elif tool == 'npm':
+        def keys(out):
+            values = dict(line.partition('=')[::2] for line in out.splitlines() if '=' in line)
+            return {'ok': values.get('proxy') == proxy and values.get('https-proxy') == proxy
+                    and values.get('noproxy') == EXCLUSIONS}
+        yield 'config', ['config', 'get', 'proxy', 'https-proxy', 'noproxy'], \
+            {**quiet_npm, 'npm_config_offline': 'true'}, keys
+        if url:
+            # Empty user and global .npmrc: stored registry tokens are never sent.
+            isolated = {**quiet_npm, 'npm_config_userconfig': os.path.join(work, 'user-npmrc'),
+                        'npm_config_globalconfig': os.path.join(work, 'global-npmrc'),
+                        'npm_config_cache': os.path.join(work, 'npm-cache')}
+            yield 'probe', ['ping', '--registry', url], isolated, lambda out: {'ok': True}
+
+
+def check(tools, port, url=None, *, runner=subprocess.run, timeout=TIMEOUT, verify_gateway=True):
+    """Run fixed read-only actions and return one dict per action. Raises DevClientError."""
+    current = plan(tools, port)
+    if url is not None:
+        url = _url(url)
+    if verify_gateway:
+        try:
+            clients.check_gateway(port=current.port)
+        except clients.GatewayError as exc:
+            raise DevClientError(exc.code, str(exc)) from None
+    results = []
+    with tempfile.TemporaryDirectory(prefix='workbench-dev-clients-') as work:
+        for name in ('empty-gitconfig', 'user-npmrc', 'global-npmrc'):
+            open(os.path.join(work, name), 'w', encoding='utf-8').close()
+        base = child_environment(current.tools, current.port)
+        # Never discover a repository above the empty working directory.
+        base['GIT_CEILING_DIRECTORIES'] = os.path.dirname(work)
+        for tool in current.tools:
+            program = _program(tool)
+            if not program:
+                results.append({'tool': tool, 'action': 'locate', 'ok': False, 'detail': tr(
+                    'Программа не найдена в PATH.', 'Program not found on PATH.')})
+                continue
+            for action, args, extra, parse in _actions(tool, current.proxy, url, work):
+                record = {'tool': tool, 'action': action}
+                try:
+                    done = runner([program, *args], env={**base, **extra}, cwd=work, shell=False,
+                                  stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                  encoding='utf-8', errors='replace', timeout=timeout)
+                except subprocess.TimeoutExpired:
+                    results.append({**record, 'ok': False, 'detail': tr('Превышено время.', 'Timed out.')})
+                    continue
+                except (OSError, ValueError):
+                    results.append({**record, 'ok': False, 'detail': tr('Не удалось запустить.', 'Cannot start.')})
+                    continue
+                facts = parse(done.stdout or '') if done.returncode == 0 or action == 'probe' else {'ok': False}
+                record.update(facts, exit_code=done.returncode)
+                record['ok'] = bool(facts.get('ok')) and done.returncode == 0
+                if not record['ok'] and done.stderr:
+                    record['detail'] = _redact(done.stderr)
+                results.append(record)
+    return results
+
+
+def _arguments(args):
+    options = {'tool': [], 'port': None, 'shell': 'posix', 'url': None, 'json': False}
+    command, rest = (args[0], args[1:]) if args else (None, [])
+    index = 0
+    while index < len(rest):
+        flag = rest[index]
+        if flag == '--json':
+            options['json'] = True
+            index += 1
+            continue
+        if flag not in ('--tool', '--port', '--shell', '--url') or index + 1 >= len(rest):
+            raise DevClientError('usage', USAGE)
+        value = rest[index + 1]
+        if flag == '--tool':
+            options['tool'].append(value)
+        else:
+            options[flag[2:]] = value
+        index += 2
+    if command not in ('plan', 'restore', 'check') or not options['tool'] or (
+            command != 'restore' and options['port'] is None) or (command != 'check' and options['url']):
+        raise DevClientError('usage', USAGE)
+    return command, options
+
+
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args in (['--help'], ['-h']):
+        print(USAGE)
+        return 0
+    try:
+        command, options = _arguments(args)
+        if command == 'restore':
+            print(restore_snippet(options['tool'], options['shell']))
+            return 0
+        if command == 'plan':
+            current = plan(options['tool'], options['port'])
+            apply, restore = shell_snippets(current.tools, current.port, options['shell'])
+            if options['json']:
+                print(json.dumps({'tools': current.tools, 'proxy': current.proxy, 'variables': current.variables,
+                                  'commands': current.commands, 'apply': apply, 'restore': restore,
+                                  'one_shot': one_shot(current.tools, current.port), 'notes': current.notes},
+                                 ensure_ascii=False, indent=2))
+                return 0
+            print(tr('# Применить в текущем терминале (глобальные файлы не меняются):',
+                     '# Apply in this terminal (no global files are changed):'))
+            print(apply)
+            print(tr('# Восстановить:', '# Restore:'))
+            print(restore)
+            if options['shell'] == 'posix':
+                print(tr('# Или для одной команды (дополните своими аргументами):',
+                         '# Or for a single command (append your own arguments):'))
+                for tool in current.tools:
+                    print(one_shot(current.tools, current.port) + ' ' + ' '.join(current.commands[tool]))
+            for note in current.notes:
+                print('# ' + note)
+            return 0
+        results = check(options['tool'], options['port'], options['url'])
+    except DevClientError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2 if exc.code in ('usage', 'invalid_tool', 'invalid_port', 'invalid_shell', 'invalid_url') else 1
+    if options['json']:
+        print(json.dumps(results, ensure_ascii=False, indent=2))
+    else:
+        for item in results:
+            extra = ' '.join(f'{key}={item[key]}' for key in ('scope', 'http_status', 'proxy_used', 'refs')
+                             if key in item)
+            print(f"{'OK  ' if item['ok'] else 'FAIL'} {item['tool']} {item['action']} {extra}".rstrip()
+                  + (f" — {item['detail']}" if item.get('detail') else ''))
+    return 0 if results and all(item['ok'] for item in results) else 1
+
+
+if __name__ == '__main__':
+    utf8_output()
+    raise SystemExit(main())

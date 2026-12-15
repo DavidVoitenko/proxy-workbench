@@ -33,7 +33,7 @@ python packaging/benchmark_run_overlap.py --fast-ms 120 --delay-ms 350 --check-m
 
 Use integer delays in milliseconds. The fast delay defaults to zero. The check delay must be positive, and the sum of the fast and check delays must be less than the slow delay. The slow delay is capped at 600 ms. Repetitions range from one to five.
 
-Current builds also report `run_time_to_first_pass_s` and `run_time_to_n_s` for combined API jobs. They include active collection time once in both modes. The benchmark measures client-visible events separately, including the delay until a result can be read.
+Current builds also report `run_time_to_first_pass_s` and `run_time_to_n_s` for combined API jobs. They include active collection time once in both modes. Samples show these as `run_first_pass` and `run_goal` in milliseconds when available. The benchmark measures client-visible events separately, including the delay until a result can be read.
 
 ## Example local measurement
 
@@ -47,3 +47,9 @@ Medians from three repetitions with the first command, rounded to milliseconds.
 | Want one | Overlap | 13 | 104 | 111 |
 
 The full runs charged 110 list bytes and 14 check bytes in both modes. All three overlapping goal runs cancelled the slow list. They charged 44 list bytes and 7 check bytes each. Sequential goal runs charged 110 and 7 bytes. All 12 jobs matched the observed costs. This small fixture measures scheduling and publication on one host. It cannot predict latency, throughput or reliability on a live network.
+
+## Recovery during overlapping work
+
+If a target asks for a delay while a user pauses the job, the worker records that stop together with the request cost. Resuming before the delay expires returns a partial job with the target status and the original retry time. Neither source downloads nor checks restart. A target stop without a retry time also leaves the run partial. Review the service status before explicitly retrying eligible pending items.
+
+The worker uses a saved remaining balance to recover a missing request, byte or collection item counter when the corresponding cap is known. A sudden process stop can still lose costs that never reached SQLite. After a rolled-back source batch, only previously committed list identities count as complete. The [offline resilience tests](../tests/test_run_stream_resilience.py) also exercise 105 individual batches with duplicate rows, concurrent pause and recovery, and service outages spanning multiple batches.
