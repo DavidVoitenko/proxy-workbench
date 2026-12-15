@@ -497,7 +497,8 @@ class PersonalDesk:
                     charged = max(used, result.get('reserved_bytes', 0))
                     result.update(traffic_bytes=used, over_limit=bool(row['limit_mb'] and charged >= row['limit_mb']*1_000_000))
                     if row['id'] in managed:
-                        result.update(managed=True, provider_country=managed[row['id']])
+                        country, account = managed[row['id']]
+                        result.update(managed=True, provider_country=country, managed_by=account)
                     yield result
 
     def listing(self):

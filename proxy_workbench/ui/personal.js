@@ -598,7 +598,7 @@
         const address = node('td', 'mono', canonical ? item.proxy : '—', ' ', node('span', 'badge subtle', uiLabel('personal.mine')));
         if (item.auth) address.append(node('div', 'hint', '•••• · ',
           item.storage === 'file' ? fileTitle() : item.storage === 'session' ? sessionTitle() : systemTitle()));
-        if (item.managed) address.append(node('div', 'hint', 'Webshare · ', uiLabel('personal.endpoint'), ' ', item.provider_country || '—'));
+        if (item.managed) address.append(node('div', 'hint', item.managed_by ? item.managed_by + ' · ' : '', uiLabel('personal.endpoint'), ' ', item.provider_country || '—'));
         if (item.id === activeId) address.append(node('span', 'badge pass', uiLabel('personal.gateway')));
         const state = Object.hasOwn(statuses, item.status) ? item.status : 'unavailable';
         const badge = state === 'passed' ? 'pass' : state === 'unchecked' ? 'subtle' : 'fail';

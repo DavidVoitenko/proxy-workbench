@@ -78,6 +78,7 @@ class SellerTests(unittest.TestCase):
         self.assertTrue(self.call(desk, 'status')['automatic'])
         entries = desk.handle('list', {})['items']
         self.assertEqual([row['provider'] for row in entries], ['Proxy-Seller'] * 2)
+        self.assertEqual([row['managed_by'] for row in entries], ['Proxy-Seller'] * 2)
         self.private(entries)
         conn = desk._db['system']
         conn.execute('UPDATE provider_account SET next_sync=0')

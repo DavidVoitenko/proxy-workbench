@@ -82,6 +82,7 @@ class ProviderListTests(unittest.TestCase):
         self.connect([cheap(1)])
         self.assertEqual(len(self.vault.refs()), 4)
         self.assertEqual({i['provider'] for i in self.records()}, {'Webshare', 'Proxy-Cheap'})
+        self.assertEqual({i['managed_by'] for i in self.records()}, {'Webshare', 'Proxy-Cheap'})
         before = next(x for x in self.records() if x['provider']=='Webshare')
         self.desk.close()
         self.private((self.home / personal.PRIVATE_DB).read_bytes())
@@ -106,6 +107,7 @@ class ProviderListTests(unittest.TestCase):
         self.connect([cheap(1)])
         old = self.records()[0]['id']
         self.desk.handle('update',dict(ids=[old],provider='Custom',limit_mb=2))
+        self.assertEqual(self.records()[0]['managed_by'], 'Proxy-Cheap')
         conn = self.desk._db['system']
         for table, field, value in [('private_traffic','bytes',175),('private_holds','ceiling',2000000)]:
             conn.execute(f'CREATE TABLE {table}(id TEXT PRIMARY KEY REFERENCES personal(id) ON DELETE CASCADE, '

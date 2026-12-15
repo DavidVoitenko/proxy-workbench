@@ -61,7 +61,11 @@ def _stamp(conn):
 def linked(conn):
     if not _exists(conn):
         return {}
-    return dict(conn.execute('SELECT access_id, provider_country FROM provider_link'))
+    # A user can rename the provider label for grouping or limiting.
+    # Only the ownership prefix identifies the adapter, never expose the row key.
+    return {access: (country, LABELS.get(key.rpartition(':')[0] or SOURCE))
+            for access, country, key in conn.execute(
+                'SELECT access_id, provider_country, row_key FROM provider_link')}
 
 
 def _cleanup(store):

@@ -150,6 +150,16 @@ assert.equal(byType('checkbox')[1], box);
 assert.ok(box.checked);
 """)
 
+    def test_original_provider_is_independent_of_the_display_label(self):
+        self.run_js(r"""
+answer({...data, items:[{...data.items[1],provider:'My label',managed:true,
+                         managed_by:'Proxy-Cheap',provider_country:'DE'}]});
+await click('My proxies');
+assert.match(root.textContent,/Proxy-Cheap · /);
+assert.match(root.textContent,/My label/);
+assert.doesNotMatch(root.textContent,/Webshare/);
+""")
+
     def test_independent_selection_password_reset_and_confirmed_blob_only(self):
         self.run_js(r"""
 answer(data);
