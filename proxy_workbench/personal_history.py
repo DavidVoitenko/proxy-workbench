@@ -173,7 +173,7 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
     return written.rowcount == 1
 
 
-def _rows(conn, now):
+def _rows(conn, now, *, access_ids=None):
     # A read of an existing private database must not create or alter tables.
     exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_history'").fetchone()
     extra = 'h.first_seen,h.prior_ok,h.prior_streak,h.trimmed_at,h.events' if exists else 'NULL,NULL,0,NULL,NULL'
@@ -182,7 +182,15 @@ def _rows(conn, now):
                      p.latency_ms,p.country,{extra}
               FROM personal p JOIN accesses a ON a.id=p.id {join}
               WHERE p.revision=a.access_revision AND p.status!='delete_pending'"""
-    for row in conn.execute(sql):
+    params = ()
+    if access_ids is not None:
+        params = tuple(access_ids)
+        if not params:
+            return
+        # A purchase batch is capped at 500. Avoid loading and decoding the
+        # retained history of every other provider under the private desk lock.
+        sql += ' AND p.id IN (' + ','.join('?' for _ in params) + ')'
+    for row in conn.execute(sql, params):
         key, rev, provider, created, rotated, checked, status, latency, country, first, ok, streak, cut, raw = row
         if first is None:
             first = rotated if rev > 1 else created

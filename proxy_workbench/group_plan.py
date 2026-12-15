@@ -392,16 +392,26 @@ def _apply_locked(data, desired, confirm):
     return dict(applied=True, plan_id=confirm, changed=len(changes), backup=f'{BACKUPS}/{backup.name}')
 
 
-def export(data):
-    """Current safe settings as a starting file. No counters, members or rules."""
+def export(data, *, group=None, tag=None):
+    """Export matching public settings, without counters, members or rules."""
+    for value, maximum in ((group, 80), (tag, 40)):
+        if value is not None and not group_ports._label(value, maximum):
+            raise PlanError('invalid_filter')
     data = _check_folder(data)
     _raw, current, _held = _read_config(data)
-    if current is None:
-        return dict(schema=SCHEMA, groups=[])
-    with closing(_open_manager(data)):
-        pass
-    return dict(schema=SCHEMA, groups=[dict(id=identifier, **{key: group[key] for key in SAFE_FIELDS})
-                                       for identifier, group in current.items()])
+    if current is not None:
+        with closing(_open_manager(data)):
+            pass
+    groups = []
+    for identifier, item in (current or {}).items():
+        if group is not None and item['name'].casefold() != group.casefold():
+            continue
+        if tag is not None and item['tag'].casefold() != tag.casefold():
+            continue
+        groups.append(dict(id=identifier, **{key: item[key] for key in SAFE_FIELDS}))
+    if not groups and (group is not None or tag is not None):
+        raise PlanError('no_matching_groups')
+    return dict(schema=SCHEMA, groups=groups)
 
 
 def main(argv=None):
@@ -411,14 +421,17 @@ def main(argv=None):
     for name in ('export', 'plan', 'apply'):
         command = commands.add_parser(name)
         command.add_argument('--data', type=Path, required=True, help='Data folder of the app')
-        if name != 'export':
+        if name == 'export':
+            command.add_argument('--group', help='Only include groups with this name')
+            command.add_argument('--tag', help='Only include groups with this exact tag')
+        else:
             command.add_argument('file', type=Path, help='JSON (YAML-compatible) settings file')
         if name == 'apply':
             command.add_argument('--confirm', required=True, help='plan_id printed by plan')
     args = parser.parse_args(argv)
     try:
         if args.command == 'export':
-            result = export(args.data)
+            result = export(args.data, group=args.group, tag=args.tag)
         elif args.command == 'plan':
             result = plan(args.data, read_desired(args.file))
         else:

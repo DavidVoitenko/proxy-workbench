@@ -3,6 +3,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 import json
 import unittest
+from unittest.mock import patch
 
 from proxy_workbench import personal, personal_history as history, purchase_history as purchase
 from tests.offline_guard import offline_network
@@ -197,6 +198,16 @@ class PurchaseHistoryTests(unittest.TestCase):
         self.observe('later', 'auth_failed', BOUGHT + 15)
         self.observe('later', 'auth_failed', BOUGHT + 30)
         self.assertEqual(self.build()['summary']['unchecked'], 1)
+
+    def test_small_batch_does_not_decode_an_unrelated_providers_history(self):
+        self.add('ours')
+        self.add('theirs', provider='Other')
+        self.observe('ours', 'passed', NOW - 60)
+        self.observe('theirs', 'passed', NOW - 60)
+        with patch.object(history, '_events', wraps=history._events) as read:
+            data = self.build()
+        self.assertEqual(read.call_count, 1)
+        self.assertEqual(data['summary']['working'], 1)
 
     def test_too_many_items_is_rejected(self):
         self.conn.executemany("INSERT INTO accesses VALUES(?,'e1','none',NULL,1,?,NULL)",

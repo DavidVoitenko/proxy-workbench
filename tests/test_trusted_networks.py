@@ -390,12 +390,12 @@ class CliTests(Base):
                                             captive='no', online=True))
         code, rows = self.run_cli('trust', '--policy', self.policy, '--snapshot', home, '--label', 'home')
         self.assertEqual((code, rows[0]['reason']), (3, 'confirmation_required'))
-        code, rows = self.run_cli('trust', '--policy', self.policy, '--snapshot', home, '--label', 'home', '--confirm')
+        code, rows = self.run_cli('trust', '--policy', self.policy, '--snapshot', home, '--label', 'home', '--confirm-change')
         self.assertEqual((code, rows[0]['networks'][0]['label']), (0, 'home'))
         self.assertNoIdentifiers(self.policy.read_text(encoding='utf-8'))
         rogue = self.write('rogue.json', dict(type='snapshot', medium='wifi', name=HOME_NAME, anchors=[ROGUE_AP],
                                               captive='no', online=True))
-        code, rows = self.run_cli('trust', '--policy', self.policy, '--snapshot', rogue, '--label', 'x', '--confirm')
+        code, rows = self.run_cli('trust', '--policy', self.policy, '--snapshot', rogue, '--label', 'x', '--confirm-change')
         self.assertEqual((code, rows[0]['reason']), (3, 'name_already_trusted'))
         code, rows = self.run_cli('check', '--policy', self.policy, '--snapshot', home, '--profile', 'profile-main',
                                   '--approved', 'profile-main')
@@ -406,7 +406,7 @@ class CliTests(Base):
         self.assertEqual((rows[0]['observe']['reason'], rows[0]['disable']['reason']),
                          ('name_only_match', 'untrusted_network'))
         self.assertEqual(self.run_cli('show', '--policy', self.policy)[1][0]['networks'][0]['anchors'], 1)
-        code, rows = self.run_cli('forget', '--policy', self.policy, '--label', 'home', '--confirm')
+        code, rows = self.run_cli('forget', '--policy', self.policy, '--label', 'home', '--confirm-change')
         self.assertEqual((code, rows[0]['networks']), (0, []))
         code, rows = self.run_cli('check', '--policy', self.policy, '--snapshot', home)
         self.assertEqual(rows[0]['disable']['reason'], 'untrusted_network')

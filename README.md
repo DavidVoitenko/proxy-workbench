@@ -49,4 +49,6 @@ Select a site you are authorized to test and start a check. Open **Results → F
 
 **In development after 3.1.0** — [private accounts, Webshare and Proxy-Cheap](docs/personal.md), [scheduled checks](docs/personal-schedule.md), [provider comparisons](docs/provider-report.md) and [group ports](docs/group-ports.md) with [traffic limits](docs/traffic-budget.md). [VPN setup preview](docs/vpn-foundation.md) checks personal profiles without routing device traffic.
 
+To measure [checking during collection](docs/run-overlap.md), run `python packaging/benchmark_run_overlap.py` from this checkout. The comparison uses local fixtures. [Provider limits](docs/provider-limits.md) apply to manual and scheduled personal checks.
+
 [User guide](docs/guide.md) · [All documentation](docs/README.md) · [Privacy](docs/privacy.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)

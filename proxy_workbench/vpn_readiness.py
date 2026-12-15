@@ -82,7 +82,8 @@ def _leaks(raw):
                     and row['outside_count'] is not None)
         channels[name] = _item(states[row['verdict']], row['reason'], complete=complete)
     complete = all(channels[name]['complete'] for name in vpn_leaks.CHANNELS)
-    return _item(states[verdict], verdict, channels=channels, complete=complete)
+    return _item(states[verdict], verdict, channels=channels, complete=complete,
+                 address_kind=report['address_kind'])
 
 
 def _conflicts(raw):
@@ -104,6 +105,11 @@ def _conflicts(raw):
     return _item(states[verdict], verdict, findings=findings, complete=report['complete'])
 
 
+def evidence_checks(*, leaks=None, conflicts=None):
+    """Analyze the submitted bytes without inspecting the installation or vault."""
+    return dict(leaks=_leaks(leaks), conflicts=_conflicts(conflicts))
+
+
 def assess(data, *, exits=None, leaks=None, conflicts=None):
     """Assess a pinned installation, resolved Exit objects and original export bytes.
 
@@ -113,7 +119,7 @@ def assess(data, *, exits=None, leaks=None, conflicts=None):
     checker = os.name == 'posix' and hasattr(os, 'O_NOFOLLOW')
     checks = dict(core=_core(data),
                   checker=_item('passed', 'checker_supported') if checker else _item('failed', 'check_unavailable'),
-                  exits=_selection(exits), leaks=_leaks(leaks), conflicts=_conflicts(conflicts))
+                  exits=_selection(exits), **evidence_checks(leaks=leaks, conflicts=conflicts))
     checks.update({name: _item('failed', code) for name, code in _MISSING.items()})
     return dict(version=1, checks=checks,
                 can_check_config=all(checks[name]['state'] == 'passed' for name in ('core', 'checker', 'exits')),

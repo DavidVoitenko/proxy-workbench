@@ -58,10 +58,10 @@ The script contains a snapshot of commands, public options, enumerated values an
 By default, completion includes no local names. To add known public identifiers, pass a JSON object to the generator with `--names-stdin`. For example, in Bash or Zsh, run the following command and substitute `zsh` for `bash` when appropriate.
 
 ```bash
-source <(printf '%s\n' '{"collections":["Example"],"profiles":["Fast"],"pools":["Europe"]}' |
+source <(printf '%s\n' '{"collections":["Example"],"profiles":["Fast"],"pools":["Europe"],"groups":["Office"],"tags":["work"]}' |
   proxy-workbench completion bash --names-stdin)
 ```
 
-Try `proxy-workbench pool status Eu`, `proxy-workbench profile show Fa` and `proxy-workbench run --collection Ex`. The three optional arrays accept up to 256 names each. Use 1–32 letters, digits, underscores or hyphens, starting with a letter or digit. The input limit is 64 KiB. Invalid input stops generation. Profile names also work with `profile-gallery export --name` and `source-assessment --profile`. The `group-plan` utility takes group definitions from a file and has no group or tag option. The script never reads that file or suggests grant IDs, confirmation codes, proxy addresses or credentials.
+Try `proxy-workbench pool status Eu`, `proxy-workbench profile show Fa` and `proxy-workbench run --collection Ex`. The five optional arrays accept up to 256 names each. Use 1–32 letters, digits, underscores or hyphens, starting with a letter or digit. The input limit is 64 KiB. Invalid input stops generation. Profile names also work with `profile-gallery export --name` and `source-assessment --profile`. In `group-plan export`, try `--group Of` and `--tag wo`. The script never reads a group plan or suggests grant IDs, confirmation codes, proxy addresses or credentials.
 
 **Only supply names you are comfortable publishing.** They appear in the generated script and can enter shell history. Keep credentials, proxy addresses and private labels out of the list. The generator rejects shell syntax and common credential patterns, but cannot recognize every secret. It never searches your data folder. Pressing Tab does not run Workbench, read the database or send your command line to a helper.

@@ -63,57 +63,97 @@
     bar.className = 'card-title';
     bar.append(el('h2', uiLabel('provider.limits')), button(uiLabel('traffic.refresh'), limits),
       button(uiLabel('personal.close'), reset));
-    root.replaceChildren(bar, hint(uiLabel('provider.limitHint')), message, form);
+    const info = hint(''), selector = el('div');
+    let destination = 'session';
+    root.replaceChildren(bar, selector, info, message, form);
     async function update(payload) {
       if (form.inert || turn !== current) return;
-      form.inert = true;
+      form.inert = selector.inert = true;
       message.textContent = uiLabel('provider.loading');
       try {
         const state = await post('limits', payload);
         if (turn !== current) return;
-        form.replaceChildren();
-        const fields = new Map(), rows = el('div');
-        rows.className = 'field-grid two';
-        for (const name of state.providers) {
-          const field = el('input');
-          field.type = 'number';
-          field.min = '1';
-          field.max = String(state.global_limit);
-          field.step = '1';
-          field.disabled = state.running;
-          field.autocomplete = 'off';
-          field.placeholder = String(state.global_limit);
-          field.value = Object.hasOwn(state.limits, name) ? state.limits[name] : '';
-          const row = el('label');
-          row.append(el('span', name), field);
-          if (state.running) {
-            const count = counts => Object.hasOwn(counts, name) ? counts[name] : 0;
-            row.append(el('span', uiLabel('provider.active') + ' ' + count(state.active) + ' · ' +
-              uiLabel('provider.queued') + ' ' + count(state.queued)));
-          }
-          rows.append(row);
-          fields.set(name, field);
+        const hasFile = state.file_unlocked && (state.file_providers.length || state.file_limits_invalid);
+        if (!hasFile) destination = 'session';
+        selector.replaceChildren();
+        if (hasFile) {
+          const choice = el('select');
+          choice.append(new Option(uiLabel('personal.thisSessionOnly'), 'session'),
+            new Option(uiLabel('personal.encryptedFile'), 'file'));
+          choice.setAttribute('aria-label', uiLabel('personal.passwordStorage'));
+          choice.value = destination;
+          choice.disabled = state.running;
+          choice.addEventListener('change', () => {
+            destination = choice.value;
+            render(state, false);
+          });
+          selector.append(choice);
         }
-        message.textContent = payload.limits ? uiLabel('provider.limitSaved') : '';
-        if (fields.size) {
-          form.append(rows);
-          if (!state.running) {
-            form.onsubmit = event => {
-              event.preventDefault();
-              if (!form.reportValidity()) return;
-              const next = Object.create(null);
-              for (const [name, field] of fields) if (field.value) next[name] = field.valueAsNumber;
-              update({limits:next});
-            };
-            const save = button(uiLabel('provider.limitSave'), () => form.requestSubmit());
-            form.append(save, button(uiLabel('provider.limitReset'), () => update({limits:{}})));
-          }
-        } else message.textContent = uiLabel('provider.limitEmpty');
+        render(state, Boolean(payload.limits));
       } catch {
         if (turn === current) message.textContent = uiLabel('personal.actionFailedCheckTheInputAnd');
       } finally {
-        form.inert = false;
+        form.inert = selector.inert = false;
       }
+    }
+    function render(state, saved) {
+      const file = destination === 'file';
+      const limits = file ? state.file_limits : (state.session_limits || state.limits);
+      const names = file ? state.file_providers : state.providers;
+      const invalid = file && state.file_limits_invalid;
+      const reset = () => update({storage:destination, limits:{}});
+      const resetButton = button(uiLabel(file ? 'provider.limitResetFile' : 'provider.limitReset'), reset);
+      form.replaceChildren();
+      form.onsubmit = null;
+      info.textContent = uiLabel(file ? 'provider.limitPersistentHint' : 'provider.limitHint');
+      message.textContent = saved ? uiLabel(file ? 'provider.limitStored' : 'provider.limitSaved') : '';
+      if (invalid) {
+        message.textContent = uiLabel('provider.limitDamaged');
+        if (!state.running) form.append(resetButton);
+        return;
+      }
+      if (!names.length) {
+        message.textContent = uiLabel('provider.limitEmpty');
+        return;
+      }
+      const fields = new Map(), rows = el('div');
+      rows.className = 'field-grid two';
+      for (const name of names) {
+        const field = el('input');
+        field.type = 'number';
+        field.min = '1';
+        field.max = String(state.global_limit);
+        field.step = '1';
+        field.disabled = state.running;
+        field.autocomplete = 'off';
+        field.placeholder = String(state.global_limit);
+        field.value = Object.hasOwn(limits, name) ? limits[name] : '';
+        field.setAttribute('aria-label', name);
+        const row = el('label');
+        row.append(el('span', name), field);
+        if (state.file_unlocked) {
+          const effective = Object.hasOwn(state.limits, name) ? state.limits[name] : state.global_limit;
+          row.append(el('span', uiLabel('provider.limitEffective') + ' ' + effective));
+        }
+        if (state.running) {
+          const count = counts => Object.hasOwn(counts, name) ? counts[name] : 0;
+          row.append(el('span', uiLabel('provider.active') + ' ' + count(state.active) + ' · ' +
+            uiLabel('provider.queued') + ' ' + count(state.queued)));
+        }
+        rows.append(row);
+        fields.set(name, field);
+      }
+      form.append(rows);
+      if (state.running) return;
+      form.onsubmit = event => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        const next = Object.create(null);
+        for (const [name, field] of fields) if (field.value) next[name] = field.valueAsNumber;
+        update({storage:destination, limits:next});
+      };
+      form.append(button(uiLabel(file ? 'provider.limitSaveFile' : 'provider.limitSave'), () => form.requestSubmit()),
+        resetButton);
     }
     await update({});
   }

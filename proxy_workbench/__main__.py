@@ -143,6 +143,18 @@ def main(argv=None):
     if argv[:1] == ['vpn']:
         from . import vpn_distribution
         return vpn_distribution.main(argv[1:])
+    if argv[:1] == ['wireguard-profile']:
+        from . import wireguard_profile
+        return wireguard_profile.main(argv[1:])
+    if argv[:1] == ['group-metrics']:
+        from . import group_metrics
+        return group_metrics.main(argv[1:])
+    if argv[:1] == ['trusted-networks']:
+        from . import trusted_networks
+        return trusted_networks.main(argv[1:])
+    if argv[:1] == ['dev-clients']:
+        from . import dev_clients
+        return dev_clients.main(argv[1:])
     if argv[:1] == ['completion']:
         from . import completion
         return completion.main(argv[1:])
@@ -191,6 +203,9 @@ def main(argv=None):
     if argv[:1] == ['corporate-ca']:
         from . import corporate_ca
         return corporate_ca.main(argv[1:])
+    if argv[:1] == ['audit-compare']:
+        from . import audit_compare
+        return audit_compare.main(argv[1:])
     if argv[:1] == ['provider-audit']:
         from . import provider_audit
         return provider_audit.main(argv[1:])

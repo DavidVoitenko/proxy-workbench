@@ -637,8 +637,7 @@ class _Parser(argparse.ArgumentParser):
         self.exit(2, '{"applied":false,"reason":"invalid_arguments"}\n')
 
 
-def main(argv=None, *, stdin=None, stdout=None):
-    stdin, stdout = stdin or sys.stdin, stdout or sys.stdout
+def _parser():
     parser = _Parser(prog='python -m proxy_workbench.trusted_networks', description=__doc__.split('\n')[0],
                      allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True, parser_class=_Parser)
@@ -651,12 +650,18 @@ def main(argv=None, *, stdin=None, stdout=None):
     commands.choices['trust'].add_argument('--profile')
     commands.choices['forget'].add_argument('--label', required=True)
     for name in ('trust', 'forget'):
-        commands.choices[name].add_argument('--confirm', action='store_true')
+        commands.choices[name].add_argument('--confirm-change', action='store_true')
     commands.choices['check'].add_argument('--snapshot', required=True)
     for name in ('check', 'interactive'):
         commands.choices[name].add_argument('--profile', dest='check_profile')
         commands.choices[name].add_argument('--approved', action='append', default=[])
     commands.choices['interactive'].add_argument('--mode', choices=MODES, default='sample')
+    return parser
+
+
+def main(argv=None, *, stdin=None, stdout=None):
+    stdin, stdout = stdin or sys.stdin, stdout or sys.stdout
+    parser = _parser()
     args = parser.parse_args(argv)
     try:
         if args.command == 'init':
@@ -668,7 +673,7 @@ def main(argv=None, *, stdin=None, stdout=None):
             _emit(stdout, dict(command='show', networks=policy.summary(), applied=False))
             return 0
         if args.command in ('trust', 'forget'):
-            if not args.confirm:
+            if not args.confirm_change:
                 raise VpnError('confirmation_required')
             if args.command == 'trust':
                 snapshot = parse_event(stamped(_read(args.snapshot), seq=0, observed_at=0.0))

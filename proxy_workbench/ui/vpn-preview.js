@@ -27,6 +27,79 @@
     return {input, label:node('label', 'check-label', input, node('span', '', text))};
   }
   const hint = text => node('p', 'hint', text);
+  const evidence = key => uiLabel('evidence.' + key);
+  function evidencePanel(owner) {
+    const box = node('details', 'advanced-accordion', node('summary', '', evidence('title')),
+      hint(evidence('description')));
+    const output = node('div');
+    output.setAttribute('role','status');
+    const messages = {incomplete:'unknown', review_needed:'unknown', not_supplied:'unknown',
+      invalid_input:'invalid', no_leak_observed:'success', leak_signal:'failure',
+      conflict_signal:'conflict', no_conflict_observed:'consistent'};
+    let revision = 0;
+    function file(key, accept) {
+      const input = node('input');
+      input.type = 'file';
+      input.accept = accept;
+      input.addEventListener('change', () => {
+        revision++;
+        output.replaceChildren();
+        analyze.disabled = !(leaks.files.length || conflicts.files.length);
+      });
+      box.append(node('label', '', node('span', '', evidence(key)), input));
+      return input;
+    }
+    const leaks = file('leaks', '.json'), conflicts = file('conflicts', '.txt,.json,.log');
+    async function read(input, maximum) {
+      const selected = input.files[0];
+      if (!selected) return null;
+      if (selected.size === 0 || selected.size > maximum) throw new RangeError();
+      const data = new Uint8Array(await selected.arrayBuffer());
+      let raw = '';
+      for (let i=0; i<data.length; i+=8192) raw += String.fromCharCode(...data.subarray(i,i+8192));
+      return btoa(raw);
+    }
+    const analyze = button(evidence('read'), async () => {
+      const ticket = ++revision;
+      analyze.disabled = true;
+      output.replaceChildren(hint(uiLabel('personal.working')));
+      try {
+        const [left,right] = await Promise.all([read(leaks,65536),read(conflicts,524288)]);
+        if (owner !== generation || ticket !== revision) return;
+        const report = await post({action:'evidence',leaks:left,conflicts:right});
+        if (ticket !== revision || owner !== generation) return;
+        const checks = report.checks;
+        output.replaceChildren();
+        for (const [key, supplied] of [['leaks', left], ['conflicts', right]]) {
+          if (!supplied) continue;
+          const item = checks[key];
+          output.append(node('strong','',evidence(key)));
+          if (item.address_kind === 'documentation_only') output.append(hint(evidence('demo')));
+          output.append(hint(evidence(messages[item.code] || 'unknown')));
+          for (const [name, check] of Object.entries(item.channels || {})) {
+            const label = {ipv4:'IPv4',ipv6:'IPv6',dns:'DNS',webrtc:'WebRTC'}[name];
+            const state = {passed:'success',failed:'failure',unknown:'unknown'}[check.state];
+            output.append(hint(label + ' · ' + evidence(state) + ' · ' + check.code));
+          }
+          for (const finding of item.findings || []) output.append(hint(finding.code + ' × ' + finding.count));
+        }
+        output.append(hint(evidence('noTunnel')),button(evidence('download'), async () => {
+          if (owner !== generation || ticket !== revision) return;
+          try {
+            const file = new Blob([JSON.stringify(report,null,2)],{type:'application/json'});
+            await saveAsFallback(file,'vpn-evidence.json');
+          } catch { output.append(hint(uiLabel('comparison.saveFailed'))); }
+        }));
+      } catch {
+        if (owner === generation && ticket === revision) output.replaceChildren(hint(evidence('invalid')));
+      } finally {
+        if (ticket === revision) analyze.disabled = false;
+      }
+    });
+    analyze.disabled = true;
+    box.append(analyze,output);
+    return box;
+  }
   let generation = 0;
   function reset() {
     generation++;
@@ -79,7 +152,7 @@
       if (data.listening) devices.append(button(title('revokeAll'), () => revoke(null)));
     }
     drawDevices(status.devices);
-    details.append(devices, secretLink);
+    details.append(evidencePanel(current), devices, secretLink);
     if (!status.candidates.length) {
       details.append(hint(title('noEntries')));
       return;

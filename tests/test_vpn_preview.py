@@ -1,4 +1,5 @@
 """Opt-in desktop integration. No system vault, external process or network."""
+import base64
 import json
 import os
 from pathlib import Path
@@ -132,6 +133,32 @@ class DesktopPreview(unittest.TestCase):
         for marker in (SECRET,USER,HOST,selected[0]['id']):
             self.assertNotIn(marker,report.text)
         self.assertEqual(client.post(URL,json=dict(request,can_enable_tunnel=True)).status_code,400)
+
+    def test_saved_evidence_never_opens_vault_or_returns_inputs(self):
+        from tests.test_vpn_leaks import paired
+        from tests.test_vpn_conflicts import LINUX_CONFLICT
+        client = self.start()
+        def encoded(data):
+            return base64.b64encode(data).decode('ascii')
+        observed = paired()
+        request = dict(action='evidence',leaks=encoded(json.dumps(observed).encode()),
+                       conflicts=encoded(LINUX_CONFLICT.encode()))
+        with patch.object(self.desk, '_items', side_effect=AssertionError('unexpected credential read')), \
+                patch('proxy_workbench.vpn_distribution.status', side_effect=AssertionError('unexpected core read')):
+            result = client.post(URL,json=request)
+        self.assertEqual(result.status_code,200)
+        self.assertIn('no-store',result.headers['cache-control'])
+        self.assertFalse(result.json()['can_enable_tunnel'])
+        self.assertEqual(result.json()['checks']['leaks']['address_kind'],'documentation_only')
+        self.assertEqual(result.json()['checks']['conflicts']['code'],'conflict_signal')
+        for marker in ('192.0.2.','203.0.113.','private',request['leaks'],request['conflicts']):
+            self.assertNotIn(marker,result.text)
+        observed['after']['ipv4']=observed['before']['ipv4']
+        leaked = client.post(URL,json=dict(request,leaks=encoded(json.dumps(observed).encode())))
+        self.assertEqual(leaked.json()['checks']['leaks']['code'],'leak_signal')
+        for inputs in (dict(leaks='file:///not-an-input'),dict(leaks='A' * 90000),
+                       dict(leaks=None,conflicts=None),dict(file='/local-path'),dict(conflicts=['x'])):
+            self.assertEqual(client.post(URL,json=dict(request,**inputs)).status_code,400)
 
     def test_device_export_never_reuses_previous_consent(self):
         client = self.start()

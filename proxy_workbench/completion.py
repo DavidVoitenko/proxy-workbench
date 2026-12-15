@@ -22,7 +22,7 @@ def _names(stream):
     if len(raw) > _MAX_INPUT:
         raise ValueError
     doc = json.loads(raw, object_pairs_hook=unique_fields)
-    if not isinstance(doc, dict) or set(doc) - {'collections', 'pools', 'profiles'}:
+    if not isinstance(doc, dict) or set(doc) - {'collections', 'pools', 'profiles', 'groups', 'tags'}:
         raise ValueError
     for entries in doc.values():
         if not isinstance(entries, list) or len(entries) > 256:
@@ -38,6 +38,7 @@ def _names(stream):
 # before it can read stdin, open a file or run an action. "=" marks a value.
 _LIST_INPUT = '--format= --plain= --except-file= --except-name='
 _TOOLS = {
+    'wireguard-profile': '--conf= --stdin',
     'vpn': '--data= --archive= --download --status --rollback',
     'vpn-leaks': '',
     'vpn-grants': '--data=',
@@ -49,11 +50,11 @@ _TOOLS = {
     'offline-kit/create': '--kit=',
     'offline-kit/verify': '--kit=',
     'offline-kit/install': '--kit= --data=',
-    'vpn-policy/validate': '',
-    'vpn-policy/dry-run': '--file= --app= --exit-id= --answer=',
+    'vpn-policy/validate': '--blocklist=',
+    'vpn-policy/dry-run': '--file= --app= --exit-id= --answer= --blocklist=',
     'vpn-conflicts': '--format= --json --data-dir=',
     'vpn-readiness': '--data= --leaks= --conflicts=',
-    'group-plan/export': '--data=',
+    'group-plan/export': '--data= --group= --tag=',
     'group-plan/plan': '--data=',
     'group-plan/apply': '--data= --confirm=',
     'domain-blocklist/inspect': _LIST_INPUT,
@@ -64,10 +65,10 @@ _TOOLS = {
     'exit-audit': '--log= --terms= --since= --until= --output= --share=',
     'corporate-check': '--data= --pem= --confirm-sha256= --origin= --target= --proxy=',
     'corporate-ca': '--pem= --confirm-sha256=',
-    'provider-audit': '--report= --terms= --output= --html=',
-    'research-report': '--db= --before= --output=',
+    'provider-audit': '--report= --terms= --output= --html= --invoice-csv=',
+    'research-report': '--db= --before= --output= --sqlite',
     'source-assessment': '--data= --input= --source-format= --collection= --profile= --profile-revision= --output=',
-    'pool-alerts': '--data= --min= --once --interval= --send',
+    'pool-alerts': '--data= --min= --once --interval= --send --notify --dry-run',
     'gui': '--version --data= --port= --no-browser --api-port= --no-api --gateway-port= '
            '--gateway-host= --gateway-interface= --gateway-token= --no-gateway --lan',
 }
@@ -75,6 +76,7 @@ _TOOLS = {
 
 def _grammar(names):
     from . import apiv1, diagnostics, dns_lab, doctor, doctor_explain, domain_blocklist
+    from . import audit_compare, dev_clients, group_metrics, trusted_networks
     from . import home_metrics, i18n, profile_gallery, proxytool, vpn_conflicts
 
     cli = proxytool.parser(defaults=False)
@@ -103,6 +105,10 @@ def _grammar(names):
     flags(doctor.parser(), 'doctor')
     flags(_parser(), 'completion')
     flags(dns_lab._parser(), 'dns-lab')
+    flags(group_metrics._parser(), 'group-metrics')
+    flags(trusted_networks._parser(), 'trusted-networks')
+    flags(dev_clients._parser(), 'dev-clients')
+    flags(audit_compare._parser(), 'audit-compare')
     flags(profile_gallery._parser(), 'profile-gallery')
     for path, spec in _TOOLS.items():
         options = spec.split()
@@ -115,6 +121,8 @@ def _grammar(names):
             if sub:
                 table.setdefault('flags/' + verb, ['-h', '--help'])
                 table.setdefault('after/' + verb, []).append(sub)
+    table['value/group-plan/export/--group'] = names.get('groups', ())
+    table['value/group-plan/export/--tag'] = names.get('tags', ())
     table['value/home-metrics/--format'] = home_metrics.OUTPUT_FILES.keys()
     table['value/vpn-conflicts/--format'] = ['auto', 'json', *(k for k in vpn_conflicts.FORMATS if k != 'records')]
     for sub in ('inspect', 'compile'):

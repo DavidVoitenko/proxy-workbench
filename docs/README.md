@@ -39,14 +39,16 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Check a personal profile | [Настройка VPN](vpn-preview.ru.md) · [98 новых предложений](vpn-roadmap.ru.md) · [Trust and preflight](vpn-foundation.md) · [Fresh personal exits](vpn-personal.md) |
 | Verify the separate core | [Installation and rollback](vpn-distribution.md) · [Offline kit](offline-kit.md) · [Readiness checks](vpn-readiness.md) · [Local controller](vpn-controller.md) · [Helper command gate](vpn-helper.md) |
 | Use a profile on your own client | [Device exports](vpn-devices.md) · [Local subscriptions](vpn-subscription.md) · [Revocation](vpn-grants.md) |
+| Validate personal settings | [WireGuard files](wireguard-profile.md) · [Trusted networks](trusted-networks.md) · [Developer tools](dev-clients.md) |
+| Track traffic allowances | [Per-group metrics](group-metrics.md) · [Grafana dashboard](../integrations/grafana/proxy-workbench.json) |
 | Validate a plan | [Destination policies](vpn-policy.md) · [Leak evidence](vpn-leaks.md) · [Blocklists](domain-blocklist.md) · [DNS lab](dns-lab.md) · [Route conflicts](vpn-conflicts.md) |
-| Manage a provider account | [Check queue limits](provider-limits.md) · [Purchase and cost audit](provider-audit.md) · [Exit stability](exit-audit.md) |
+| Manage a provider account | [Check queue limits](provider-limits.md) · [Purchase history](purchase-history.md) · [Purchase and cost audit](provider-audit.md) · [Compare audit periods](audit-compare.md) · [Exit stability](exit-audit.md) |
 | Work offline | [Corporate certificates](corporate-ca.md) · [Portable kit](portable.md) · [Shell completion](completion.md) |
 | Review saved measurements | [Research tables](research-report.md) · [Home dashboards](home-metrics.md) |
 
 ## Recover and measure
 
-[Time to first result](run-overlap.md) · [Resume the CLI](resume-collection.md) · [Resume an API job](api-checkpoints.md) · [Read API load test](api-soak.md)
+[Time to first result](run-overlap.md) · [Resume the CLI](resume-collection.md) · [Resume an API job](api-checkpoints.md) · [Read API load test](api-soak.md) · [Combined job load](run-load.md)
 
 ## Find a problem
 

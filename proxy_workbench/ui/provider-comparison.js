@@ -377,11 +377,119 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     }
   }
 
+  async function purchase() {
+    const text = key => uiLabel('purchase.' + key);
+    const area = node('div'), status = hint(uiLabel('provider.loading')), result = node('div');
+    status.setAttribute('role', 'status');
+    panel = area;
+    root.replaceChildren(node('div', 'card-title', node('h2', '', text('title')),
+      node('div', 'button-row', button(uiLabel('traffic.refresh'), purchase),
+        button(uiLabel('personal.close'), reset))), area, status, result);
+    const provider = node('select');
+    try {
+      const state = await api('/api/personal/provider-limits', {});
+      if (panel !== area) return;
+      if (!state.providers.length) {
+        status.textContent = uiLabel('provider.limitEmpty');
+        return;
+      }
+      for (const name of state.providers) provider.append(new Option(name, name));
+    } catch {
+      if (panel === area) status.textContent = label('failed');
+      return;
+    }
+    status.textContent = '';
+    const form = node('form'), rows = node('div', 'field-grid two');
+    const field = (name, control) => rows.append(node('label', '', node('span', '', name), control));
+    field(uiLabel('personal.provider'), provider);
+    const dates = new Map(), now = Date.now();
+    for (const [key, name, offset] of [['purchased_from','from',-1], ['purchased_until','until',0],
+        ['checks_from','checksFrom',-1], ['checks_until','checksUntil',0], ['refund_until','deadline',null]]) {
+      const input = node('input');
+      input.type = 'datetime-local';
+      input.required = true;
+      input.step = '1';
+      if (offset !== null) input.value = new Date(now + offset * 86400000).toISOString().slice(0,19);
+      dates.set(key, input);
+      field(text(name), input);
+    }
+    const country = node('input'), limit = node('input');
+    country.maxLength = 2;
+    country.pattern = '[A-Za-z]{2}';
+    country.autocomplete = 'off';
+    limit.type = 'number';
+    limit.min = '1';
+    limit.max = '1000000000000';
+    field(text('country'), country);
+    field(uiLabel('personal.trafficLimitMb'), limit);
+    const build = button(label('build'), () => form.requestSubmit());
+    form.append(rows, build);
+    area.append(hint(text('hint')), form);
+    let revision = 0;
+    form.addEventListener('input', () => {
+      revision++;
+      status.textContent = '';
+      result.replaceChildren();
+    });
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (build.disabled || panel !== area || !form.reportValidity()) return;
+      const request = {provider:provider.value};
+      for (const [key, input] of dates) request[key] = input.value + 'Z';
+      if (country.value) request.country = country.value;
+      if (limit.value) request.traffic_limit_mb = limit.valueAsNumber;
+      const current = ++revision;
+      const active = () => panel === area && revision === current;
+      build.disabled = true;
+      result.replaceChildren();
+      status.textContent = uiLabel('provider.loading');
+      try {
+        const report = await api('/api/personal/purchase-history', request);
+        if (!active()) return;
+        if (report.schema !== 'purchase-history/1') throw new Error();
+        const summary = report.summary;
+        if (!summary.items) {
+          status.textContent = text('empty');
+          return;
+        }
+        status.textContent = '';
+        const body = node('tbody');
+        function row(title, value) {
+          body.append(node('tr', '', node('th', '', title), node('td', '', value)));
+        }
+        row(label('accesses'), count(summary.items));
+        for (const key of ['working', 'fault_confirmed', 'intermittent', 'unconfirmed',
+            'not_attributable', 'unchecked']) row(text(key), count(summary[key]));
+        if (report.conditions.country) row(text('mismatch'), count(summary.country_mismatch));
+        row(text('traffic'), count(report.traffic.total_bytes));
+        row(text('deadline'), report.refund.deadline);
+        result.append(node('table', '', body));
+        if (!report.coverage.complete || report.traffic.lower_bound) result.append(hint(text('partial')));
+        if (report.traffic.exceeded) result.append(hint(text('limit')));
+        if (report.refund.passed) result.append(hint(text('expired')));
+        result.append(hint(text('note')), button(label('saveJson'), async () => {
+          if (!active()) return;
+          try {
+            const file = new Blob([JSON.stringify(report, null, 2) + '\n'], {type:'application/json'});
+            await saveAsFallback(file, 'purchase-history.json');
+          } catch {
+            if (active()) status.textContent = label('saveFailed');
+          }
+        }));
+      } catch (error) {
+        if (active()) status.textContent = error?.code === 'too_many_items' ? text('tooMany') :
+          error?.code?.startsWith('invalid_') ? text('invalid') : label('failed');
+      } finally {
+        if (panel === area) build.disabled = false;
+      }
+    };
+  }
+
   function reset() {
     panel = null;
     root.replaceChildren(node('div', 'card-title', node('h2', '', label('title')),
       node('div', 'button-row', button(label('load'), load), button(label('matrix'), matrix),
-        button(label('networks'), networks))), hint(label('scope')));
+        button(label('networks'), networks), button(uiLabel('purchase.title'), purchase))), hint(label('scope')));
   }
   async function load() {
     const area = node('div'), status = hint(uiLabel('provider.loading'));

@@ -107,11 +107,11 @@ code, and the tracker is thread-safe.
 ```sh
 python -m proxy_workbench.trusted_networks init  --policy trusted.json
 python -m proxy_workbench.trusted_networks trust --policy trusted.json --snapshot home.json \
-    --label home [--vpn blocked_only] [--profile ID] --confirm
+    --label home [--vpn blocked_only] [--profile ID] --confirm-change
 python -m proxy_workbench.trusted_networks show  --policy trusted.json
 python -m proxy_workbench.trusted_networks check --policy trusted.json --snapshot now.json \
     --profile ID --approved ID
-python -m proxy_workbench.trusted_networks forget --policy trusted.json --label home --confirm
+python -m proxy_workbench.trusted_networks forget --policy trusted.json --label home --confirm-change
 python -m proxy_workbench.trusted_networks interactive --policy trusted.json [--mode operator] --approved ID
 ```
 

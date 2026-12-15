@@ -6,12 +6,19 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Added
 
+- Save per-provider check limits inside an unlocked encrypted file. The lower of two limits applies if a session limit is also set.
+- Review route and leak observations from the desktop and export redacted results. Inspect a WireGuard profile or trusted network snapshot offline.
+- Filter a group plan export by name or tag. Supply public group and tag names to Bash, Zsh, Fish or PowerShell completion.
+- Review a purchase by entry, compare two saved audits and preview optional desktop pool notifications.
+- Generate per-group traffic metrics for Prometheus, import the Grafana dashboard definition and check local settings for curl, Git, pip and npm.
+- Review a gallery entry before installing the confirmed bytes. Reconcile invoice CSVs and export an aggregate SQLite dataset with latency histograms.
 - Open VPN setup with `PROXY_WORKBENCH_VPN_PREVIEW=1`. Validate a personal selection with a separately installed pinned core. Export sing-box, Clash, URI and Base64 profiles and revoke a subscription on the same machine. The preview does not install a system tunnel or firewall rules.
 - Measure DNS behavior on an isolated local fixture, review saved observations and diagnose conflicts from a route export. Check the readiness of each component separately.
 - Limit concurrent personal checks by provider, audit a saved purchase or exit history, and compare the estimated cost of plans. Explain a saved attempt in English or Russian.
 - Review local group plans, verify a profile gallery, compile saved blocklists and generate shell completions. Validate an offline transfer kit, export privacy-filtered research reports and write home monitoring metrics.
 - Report active run timings including collection once in either mode. Compare client-visible results using `packaging/benchmark_run_overlap.py`.
 
+- Preserve saved service cooldowns and budgets when pauses, worker termination and database rollbacks overlap.
 - Opt in to checking committed batches during collection through `POST /v1/checks/run` with `check_as_collected`. Batches share an ID and a deadline. Resuming preserves the completed checks and separate transfer budgets.
 - Review endpoint stability in the result history. Inspect a saved list against a closed database. Explain error codes and diagnose conflicting local port assignments with `doctor`.
 

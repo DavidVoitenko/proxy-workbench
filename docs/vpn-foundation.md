@@ -111,6 +111,10 @@ Set `PROXY_WORKBENCH_VPN_PREVIEW=1` for one desktop session and open **Sources â
 
 [Personal approval](vpn-personal.md), [device exports](vpn-devices.md), [same-machine subscriptions](vpn-subscription.md), [controller verification](vpn-controller.md) and [the helper command gate](vpn-helper.md) are separate components. The command gate does not grant system privileges. No cross-platform TUN service, system firewall protection or leak-free device connection is claimed.
 
+## Loopback delivery test
+
+Run `python packaging/vpn_core_lab.py --archive ./mihomo-darwin-arm64-v1.19.35.gz --relay-test` from the checkout on Apple Silicon. The test starts three isolated HTTP fixtures bound to the local machine. None forwards requests. A separate sandbox policy permits the core to connect to just those fixtures. The test checks a 407 challenge, delivers one request to each of two fixtures around a provider reload and verifies that the direct destination receives zero requests. The process must keep its identity and stop when the test ends. This exercises an HTTP proxy path only. It doesn't qualify device routing.
+
 ## Pinned external release
 
 [Archive and executable hashes](../proxy_workbench/vpn-cores.json) cover six builds of [mihomo v1.19.35](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35). The archive hashes are the SHA-256 digests of the official release assets. The executable hashes were computed after verifying and decompressing each archive. The app does not bundle or link the core. See its [upstream license](https://github.com/MetaCubeX/mihomo/blob/v1.19.35/LICENSE).

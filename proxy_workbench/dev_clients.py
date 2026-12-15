@@ -30,6 +30,7 @@ outside a temporary directory, and raw tool output is never returned.
 """
 from __future__ import annotations
 
+import argparse
 from dataclasses import dataclass
 import json
 import os
@@ -324,37 +325,36 @@ def check(tools, port, url=None, *, runner=subprocess.run, timeout=TIMEOUT, veri
     return results
 
 
-def _arguments(args):
-    options = {'tool': [], 'port': None, 'shell': 'posix', 'url': None, 'json': False}
-    command, rest = (args[0], args[1:]) if args else (None, [])
-    index = 0
-    while index < len(rest):
-        flag = rest[index]
-        if flag == '--json':
-            options['json'] = True
-            index += 1
-            continue
-        if flag not in ('--tool', '--port', '--shell', '--url') or index + 1 >= len(rest):
-            raise DevClientError('usage', USAGE)
-        value = rest[index + 1]
-        if flag == '--tool':
-            options['tool'].append(value)
-        else:
-            options[flag[2:]] = value
-        index += 2
-    if command not in ('plan', 'restore', 'check') or not options['tool'] or (
-            command != 'restore' and options['port'] is None) or (command != 'check' and options['url']):
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        # Never echo an untrusted URL or value from argv.
         raise DevClientError('usage', USAGE)
-    return command, options
+
+
+def _parser():
+    parser = _Parser(prog='proxy-workbench dev-clients', allow_abbrev=False,
+                     description='Use a passwordless local gateway for one command or shell.')
+    commands = parser.add_subparsers(dest='command', required=True)
+    for command in ('plan', 'restore', 'check'):
+        sub = commands.add_parser(command, allow_abbrev=False)
+        sub.add_argument('--tool', action='append', required=True, choices=(*TOOLS, 'all'))
+        if command != 'restore':
+            sub.add_argument('--port', required=True)
+            sub.add_argument('--json', action='store_true')
+        if command == 'check':
+            sub.add_argument('--url')
+        else:
+            sub.add_argument('--shell', choices=SHELLS, default='posix')
+    return parser
 
 
 def main(argv=None):
-    args = list(sys.argv[1:] if argv is None else argv)
-    if args in (['--help'], ['-h']):
-        print(USAGE)
-        return 0
     try:
-        command, options = _arguments(args)
+        try:
+            options = vars(_parser().parse_args(argv))
+        except SystemExit as exc:
+            return exc.code
+        command = options['command']
         if command == 'restore':
             print(restore_snippet(options['tool'], options['shell']))
             return 0

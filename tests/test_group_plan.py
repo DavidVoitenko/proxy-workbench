@@ -207,6 +207,20 @@ class GroupPlanTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2 if error else 0, result.stderr)
         return json.loads(result.stderr if error else result.stdout), result
 
+    def test_export_filters_are_intersected_and_do_not_change_the_source(self):
+        before = self.config.read_bytes()
+        for filters, identifier in [(('--group', 'Germany'), self.de), (('--tag', 'WORK'), self.us),
+                                    (('--group', 'states', '--tag', 'work'), self.us)]:
+            data, _ = self.cli('export', '--data', self.home, *filters)
+            self.assertEqual([entry['id'] for entry in data['groups']], [identifier])
+            self.assertEqual(self.cli('plan', '--data', self.home, self.write(data))[0]['changes'], [])
+        refused, _ = self.cli('export', '--data', self.home, '--group', 'Germany', '--tag', 'work', error=True)
+        self.assertEqual(refused, {'error': 'no_matching_groups'})
+        refused, raw = self.cli('export', '--data', self.home, '--tag', 'fixture@private', error=True)
+        self.assertEqual(refused, {'error': 'invalid_filter'})
+        self.assertNotIn('fixture', raw.stdout + raw.stderr)
+        self.assertEqual(self.config.read_bytes(), before)
+
     def test_cli_export_plan_apply_and_quiet_errors(self):
         exported, _ = self.cli('export', '--data', self.home)
         self.assertEqual({group['id'] for group in exported['groups']}, {self.de, self.us})

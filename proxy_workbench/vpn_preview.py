@@ -1,6 +1,7 @@
 """One-shot private desktop actions. This endpoint cannot start or install a tunnel."""
 from __future__ import annotations
 
+import base64
 import threading
 
 from . import personal, vpn_devices, vpn_distribution
@@ -8,6 +9,20 @@ from .vpn_core import Mihomo
 from .vpn_exits import VpnError
 from .vpn_personal import PersonalPool
 from .vpn_subscription import Subscriptions
+
+
+def _evidence(value, limit):
+    """Only uploaded bytes, never paths, URLs or previously computed verdicts."""
+    if value is None:
+        return None
+    if type(value) is str and 0 < len(value) <= 4 * ((limit + 2) // 3):
+        try:
+            data = base64.b64decode(value, validate=True)
+            if 0 < len(data) <= limit:
+                return data
+        except ValueError:
+            pass
+    raise VpnError('invalid_evidence')
 
 
 class Preview:
@@ -43,9 +58,16 @@ class Preview:
             self.lock.release()
 
     def _action(self, body):
+        action = body.get('action')
+        if action == 'evidence':
+            from . import vpn_readiness
+            if set(body) != {'action', 'leaks', 'conflicts'} or body['leaks'] is body['conflicts'] is None:
+                raise VpnError('invalid_evidence')
+            checks = vpn_readiness.evidence_checks(leaks=_evidence(body['leaks'], 64 * 1024),
+                                                    conflicts=_evidence(body['conflicts'], 512 * 1024))
+            return dict(version=1, can_enable_tunnel=False, checks=checks)
         pool = PersonalPool(self.desk)
         data = self.desk.path.parent
-        action = body.get('action')
         if body == {'action':'status'}:
             return dict(running=False, tunnel=False, core=vpn_distribution.status(data),
                         candidates=pool.candidates(), devices=self.subscriptions.status())

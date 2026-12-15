@@ -15,6 +15,7 @@
 | Action | Destination and controls |
 | --- | --- |
 | Version notice | A manual check or the optional daily check contacts `api.github.com` for public release metadata. Automatic checks start disabled. Disable them under **How it works**. Following release links and opening the issue form use `github.com` in your browser. The issue preview stays on this device. |
+| Developer tools | `dev-clients` uses `workbench.invalid` only to query Git’s local proxy configuration. It does not resolve that example name. With an explicit `check --url`, curl, Git or npm can contact your selected destination via the local gateway. Use a URL without credentials. |
 | Webshare | When you explicitly connect, refresh or enable hourly sync, the app sends your API key only to `proxy.webshare.io` to read the direct proxy list. Disconnect under **Sources** to stop sync and remove the saved key. No provider is connected initially. |
 | Proxy-Cheap | Preview, manual refresh and optional hourly sync read your active list from `api.proxy-cheap.com` using the API key and secret. Disconnect the account in **Sources** to stop sync. Importing an existing Proxy-Cheap or Proxy-Seller JSON file does not use a provider API. Keep the original file private. |
 | Collect, preview a remote list or refresh a feed | List hosts see your IP and request. Select feeds in **Sources**. For local inputs, disable downloads or use `--no-sources`. This still permits proxy checks against saved addresses. |

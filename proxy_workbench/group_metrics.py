@@ -363,7 +363,7 @@ def _keep(value):
     return number
 
 
-def main(argv=None):
+def _parser():
     parser = _Parser(prog='python -m proxy_workbench.group_metrics', description=__doc__.split('\n\n')[0],
                      allow_abbrev=False)
     parser.add_argument('--data', type=Path, required=True, help='existing Workbench data directory')
@@ -376,6 +376,11 @@ def main(argv=None):
                         help='replace both files and append the history in this dedicated folder')
     parser.add_argument('--keep', type=_keep, default=DEFAULT_KEEP,
                         help=f'samples kept in the history (default {DEFAULT_KEEP})')
+    return parser
+
+
+def main(argv=None):
+    parser = _parser()
     try:
         args = parser.parse_args(argv)
     except SystemExit as stop:

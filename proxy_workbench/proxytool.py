@@ -8257,6 +8257,21 @@ EPILOG_EN = """examples:
   serve                                             API on http://127.0.0.1:8765
   gateway --protocol socks5 --country DE            rotating proxy on 127.0.0.1:8899 (HTTP and SOCKS5)
 
+Additional commands (use COMMAND --help)
+  doctor, explain-check, source-assessment       installation and saved evidence
+  group-metrics, dev-clients                     group usage and developer tools
+  wireguard-profile, trusted-networks            offline profile and network review
+  completion, group-plan, profile-gallery        terminal tools and saved settings
+  audit-compare                                 compare two offline audit periods
+  provider-audit, exit-audit, research-report    private reports and aggregate studies
+  pool-alerts, home-metrics                      monitor saved publications
+  corporate-ca, corporate-check                 one explicitly scoped HTTPS check
+  vpn, offline-kit                              verify or stage the separate core
+  vpn-policy, vpn-conflicts, vpn-readiness       review policies and prerequisites
+  vpn-leaks, dns-lab, domain-blocklist           local evidence and DNS tests
+  vpn-grants                                    review or revoke local device grants
+  Device VPN is not enabled by these commands.
+
 set PROXY_WORKBENCH_LANG=ru for Russian messages."""
 EPILOG_RU = """примеры:
   run --want 20 --country DE,NL --protocol socks5   быстро найти 20 рабочих SOCKS5 из Германии/Нидерландов
@@ -8267,6 +8282,21 @@ EPILOG_RU = """примеры:
   test --input my-list.txt --url https://example.org/   проверить свои прокси
   serve                                             API на http://127.0.0.1:8765
   gateway --protocol socks5 --country DE            ротирующий прокси на 127.0.0.1:8899 (HTTP и SOCKS5)
+
+Дополнительные команды (справка по КОМАНДА --help)
+  doctor, explain-check, source-assessment       установка и сохранённые результаты
+  group-metrics, dev-clients                     трафик групп и инструменты разработчика
+  wireguard-profile, trusted-networks            локальный разбор профиля и сети
+  completion, group-plan, profile-gallery        автодополнение, группы и профили
+  audit-compare                                 сравнение двух периодов
+  provider-audit, exit-audit, research-report    стоимость и статистика проверок
+  pool-alerts, home-metrics                      мониторинг сохранённых публикаций
+  corporate-ca, corporate-check                 доверие для выбранной проверки HTTPS
+  vpn, offline-kit                              проверка и установка отдельного ядра
+  vpn-policy, vpn-conflicts, vpn-readiness       правила, конфликты и готовность
+  vpn-leaks, dns-lab, domain-blocklist           данные об утечках и тесты DNS
+  vpn-grants                                    просмотр и отзыв прав устройств
+  Эти команды не включают системный VPN.
 
 PROXY_WORKBENCH_LANG=en — сообщения на английском."""
 

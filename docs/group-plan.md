@@ -9,6 +9,8 @@ python -m proxy_workbench.group_plan plan  --data DATA groups.yaml
 python -m proxy_workbench.group_plan apply --data DATA groups.yaml --confirm PLAN_ID
 ```
 
+To export only matching groups, use `proxy-workbench group-plan export --data DATA --group Germany --tag work`. Each filter is optional. A group must match both if both are present. Names and tags match as whole labels, ignoring case. Groups with the same name retain distinct IDs. An empty selection returns `no_matching_groups`. Planning and applying a filtered export leaves omitted groups alone. You can enable [completion for public names](completion.md).
+
 ## File format
 
 The file is JSON, which is also valid YAML 1.2. You can name it `.json`, `.yaml` or `.yml`. YAML-only syntax such as block lists, comments or `---` is refused with `json_subset_required`.

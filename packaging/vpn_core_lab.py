@@ -40,19 +40,22 @@ def owns(process, peer):
     return result.returncode == 0 and process.poll() is None and match in result.stdout.splitlines()
 
 
-def run(archive):
+def run(archive, *, relay_test=False):
     from proxy_workbench.vpn_controller import Controller, ControllerError, UpdateStatus
+    from vpn_relay_fixture import local_relays
 
     if sys.platform != 'darwin' or not Path('/usr/bin/sandbox-exec').exists():
         raise VpnError('sandbox_unavailable')
-    with tempfile.TemporaryDirectory(prefix='pwb-vpn-lab-') as name, offline_network() as problems:
+    with (tempfile.TemporaryDirectory(prefix='pwb-vpn-lab-') as name,
+          offline_network() as problems, local_relays(relay_test) as relays):
         directory = Path(name).resolve()
         if stat.S_IMODE(directory.stat().st_mode) != 0o700:
             raise VpnError('private_directory_required')
         data = directory / 'data'
         vpn_distribution.install(data, archive=archive)
         binary, pin, version = vpn_distribution.resolve_pinned(data)
-        external = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p', PROFILE, str(binary)]
+        restrictions = PROFILE + (relays.sandbox_additions() if relays else '')
+        external = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p', restrictions, str(binary)]
         process_options = dict(cwd=directory, env={'HOME':name, 'TMPDIR':name, 'XDG_CONFIG_HOME':name},
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True, umask=0o077)
 
@@ -85,6 +88,8 @@ def run(archive):
             sample = vpn_policy.render_lab_config(policy, bindings, app='ci-build', exit=owned,
                                                   revision=1, profile_id='a'*24, check=check)
             validate(sample.to_bytes())
+            if relays:
+                exits = relays.exits
             initial = vpn_core.render_config([exits[0]], bindings)
             config = json.loads(initial.to_bytes())
             del config['proxies']
@@ -116,13 +121,16 @@ def run(archive):
                     time.sleep(.04)
             if controller.provider_ids() != (exits[0].id,):
                 raise VpnError('unexpected_initial_membership')
-            if controller.replace(exits[1:]) != UpdateStatus.APPLIED:
+            delivery = {}
+            if relays:
+                delivery = relays.exercise(controller, bindings, lambda peer: owns(child,peer))
+            elif controller.replace(exits[1:]) != UpdateStatus.APPLIED:
                 raise VpnError('refresh_failed')
             if (child.poll() is not None or
                     sorted(controller.provider_ids()) != sorted(e.id for e in exits[1:])):
                 raise VpnError('unexpected_final_membership')
             counters = controller.counters()
-            if problems or counters.connections or counters.upload_total or counters.download_total:
+            if problems or (not relays and (counters.connections or counters.upload_total or counters.download_total)):
                 raise VpnError('unexpected_traffic')
         finally:
             if child.poll() is None:
@@ -134,15 +142,16 @@ def run(archive):
                     child.wait(timeout=2)
         return dict(ok=True, version=version, schemas=list(schemes), policy_validated=True,
                     device_profiles_checked=len(schemes), provider_before=1,
-                    provider_after=3, same_process=True, tun=False, child_stopped=True)
+                    provider_after=len(exits)-1, same_process=True, tun=False, child_stopped=True, **delivery)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--archive', type=Path, required=True)
+    parser.add_argument('--relay-test', action='store_true', help='Allow only three non-forwarding loopback fixtures.')
     args = parser.parse_args(argv)
     try:
-        result = run(args.archive)
+        result = run(args.archive, relay_test=args.relay_test)
     except VpnError as exc:
         result = dict(ok=False,code=exc.code)
     except (OSError,ValueError,subprocess.SubprocessError):

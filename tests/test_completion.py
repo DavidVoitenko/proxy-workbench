@@ -19,7 +19,8 @@ from proxy_workbench import __main__ as entry, completion, doctor, proxytool
 from tests.offline_guard import offline_network
 
 
-NAMES = dict(collections=['PublicDemo'], profiles=['Slow', 'Fast'], pools=['Europe', 'Europe', 'Test-2'])
+NAMES = dict(collections=['PublicDemo'], profiles=['Slow', 'Fast'], pools=['Europe', 'Europe', 'Test-2'],
+             groups=['Workgroup'], tags=['LocalTag'])
 
 
 class CompletionTests(unittest.TestCase):
@@ -28,6 +29,7 @@ class CompletionTests(unittest.TestCase):
         self.attempts = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, self.attempts, [])
         self.env = dict(HOME=str(self.home), ZDOTDIR=str(self.home), XDG_CONFIG_HOME=str(self.home),
+                        POWERSHELL_TELEMETRY_OPTOUT='1', POWERSHELL_UPDATECHECK='Off',
                         PATH=os.defpath, LC_ALL='C', HISTFILE=os.devnull)
 
     def cli(self, *args, stdin='', expected=0):
@@ -195,6 +197,8 @@ show vpn-grants revoke ''
 show vpn-policy dry-run host --ex
 show group-plan apply file --con
 show group-plan export --con
+show group-plan export --group Wo
+show group-plan export --tag Loc
 show domain-blocklist compile one two --str
 show domain-blocklist inspect --format ad
 show home-metrics --format pr
@@ -233,7 +237,7 @@ show run '['
         source = setup + self.cli(shell, '--names-stdin', stdin=json.dumps(NAMES)) + 'show() {\n' + invoke + '}\n'
         assignment = ['http', 'https'] if shell == 'bash' else ['--protocol=http', '--protocol=https']
         self.assertEqual(self.shell(args, source + commands), [
-            'vpn-readiness', '--status', 'journal', '--help', '-h', '--exit-id', '--confirm', '--strict',
+            'vpn-readiness', '--status', 'journal', '--help', '-h', '--exit-id', '--confirm', 'Workgroup', 'LocalTag', '--strict',
             'adblock', 'prometheus', 'macos-netstat', 'ru', '--kit', '--maintainer', 'Fast', 'Slow', '--before',
             'powershell', 'doctor', '--port-details', 'E_DATA_WRITE', 'compare', 'Europe', 'Test-2', 'Fast', 'PublicDemo',
             'socks4', 'socks5', 'socks4', 'socks5', *assignment, '--format=json', '--check-as-collected',
@@ -247,25 +251,28 @@ show run '['
 
     @unittest.skipUnless(shutil.which('fish'), 'Fish unavailable')
     def test_fish_completion(self):
-        source = self.cli('fish') + """
+        source = self.cli('fish', '--names-stdin', stdin=json.dumps(NAMES)) + """
 complete -C 'proxy-workbench doctor --port-d'
 complete -C 'proxy-workbench group-plan apply file --con'
 complete -C 'proxy-workbench home-metrics --format pr'
+complete -C 'proxy-workbench group-plan export --group Wo'
+complete -C 'proxy-workbench group-plan export --tag Loc'
 """
         results = self.shell([shutil.which('fish'), '--no-config'], source)
-        for expected in ('--port-details', '--confirm', 'prometheus'):
+        for expected in ('--port-details', '--confirm', 'prometheus', 'Workgroup', 'LocalTag'):
             self.assertIn(expected, results)
 
     @unittest.skipUnless(shutil.which('pwsh'), 'PowerShell unavailable')
     def test_powershell_completion(self):
-        source = self.cli('powershell') + """
+        source = self.cli('powershell', '--names-stdin', stdin=json.dumps(NAMES)) + """
 foreach ($line in 'proxy-workbench doctor --port-d', 'proxy-workbench group-plan apply file --con',
-                 'proxy-workbench home-metrics --format pr') {
+                 'proxy-workbench home-metrics --format pr', 'proxy-workbench group-plan export --group Wo',
+                 'proxy-workbench group-plan export --tag Loc') {
     (TabExpansion2 $line $line.Length).CompletionMatches.CompletionText
 }
 """
         script = self.home / 'completion.ps1'
         script.write_text(source)
         results = self.shell([shutil.which('pwsh'), '-NoProfile', '-NonInteractive', '-File', str(script)], '')
-        for expected in ('--port-details', '--confirm', 'prometheus'):
+        for expected in ('--port-details', '--confirm', 'prometheus', 'Workgroup', 'LocalTag'):
             self.assertIn(expected, results)

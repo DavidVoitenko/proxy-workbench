@@ -4,6 +4,12 @@
 
 ## New in the development checkout
 
+Under **Sources**, set [concurrent check limits by provider](provider-limits.md). Choose an unlocked encrypted file to retain a setting across restarts. Session limits stay in memory.
+
+Use **Review a purchase** to [inspect an imported batch](purchase-history.md) by provider and date. Enter the refund deadline in UTC. The report separates unchecked entries from access failures and site errors. Check the timestamps and counters before sharing the JSON.
+
+The opt-in [VPN preview](vpn-foundation.md) checks personal profiles and saved evidence. Device routing remains off.
+
 Use **Sources** to manage [private accounts](personal.md). The **?** controls explain the judge, DNS blocklists, anonymity ratings, PAC and session settings. In **Results**, copy a fresh address as a URI or host and port, add a local deny rule or recheck the selected records. The history lets you undo a deny rule.
 
 The interactive recheck accepts a selection, page or all matches, up to 50 distinct public addresses from one collection and profile. It uses up to four workers with a 45-second group deadline. The browser confirms the exact measurements and an outdated selection is refused. When the worker is busy, retry later. On timeout, completed measurements are saved and other rows retain their prior result. The public export stays unchanged. Use a full run for judge, DNSBL or specialized profiles.

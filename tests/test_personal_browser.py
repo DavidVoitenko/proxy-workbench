@@ -1,0 +1,153 @@
+"""Opt-in desktop checks. Only the disposable loopback Workbench is reachable."""
+import json
+import os
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from tests import web_support
+from tests.offline_guard import offline_network
+
+
+@unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
+class PersonalBrowser(unittest.TestCase):
+    def setUp(self):
+        from playwright.sync_api import sync_playwright
+        guard = self.enterContext(offline_network())
+        self.addCleanup(self.assertEqual, guard, [])
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with patch.dict(os.environ, PROXY_WORKBENCH_VPN_PREVIEW='1'):
+            self.server = web_support.ServerFixture(self.home)
+        self.addCleanup(self.server.close)
+        self.server.app.personal._factory = lambda: None
+        self.server.app.personal.schedule.background = False
+        url = f'http://127.0.0.1:{self.server.server.server_port}/'
+        playwright = self.enterContext(sync_playwright())
+        chrome = playwright.chromium.launch(channel='chrome', headless=True, args=[
+            '--disable-background-networking', '--disable-sync', '--disable-component-update',
+            '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--no-proxy-server'])
+        self.addCleanup(chrome.close)
+        context = chrome.new_context(locale='en-US', service_workers='block', accept_downloads=True)
+        self.addCleanup(context.close)
+        context.route('**/*', lambda route: route.continue_() if route.request.url.startswith(url) else route.abort())
+        self.page = context.new_page()
+        self.page.set_default_timeout(10000)
+        failures = []
+        self.page.on('pageerror', lambda error: failures.append(type(error).__name__))
+        self.page.on('response', lambda response: failures.append(response.status) if response.status >= 400 else None)
+        self.addCleanup(self.assertEqual, failures, [])
+        self.page.goto(url + '#sources')
+
+    @staticmethod
+    def button(root, name):
+        return root.get_by_role('button', name=name, exact=True)
+
+    def test_redacted_export_is_invalidated_by_a_new_file(self):
+        from playwright.sync_api import expect
+        from tests.test_vpn_conflicts import LINUX_CONFLICT
+        from tests.test_vpn_leaks import paired
+        panel = self.page.locator('#vpn-preview')
+        self.button(panel, 'VPN setup').click()
+        area = panel.locator('details').filter(has_text='Review leak and route evidence').last
+        area.locator('summary').first.click()
+        analyze = self.button(area, 'Analyze selected files')
+        expect(analyze).to_be_disabled()
+        files = area.locator('input[type=file]')
+        files.first.set_input_files(dict(name='evidence.json', mimeType='application/json',
+                                         buffer=json.dumps(paired()).encode()))
+        files.last.set_input_files(dict(name='routes.txt', mimeType='text/plain', buffer=LINUX_CONFLICT.encode()))
+        analyze.click()
+        expect(area).to_contain_text('Synthetic observations only')
+        expect(area).to_contain_text('Route conflict detected')
+        download = self.button(area, 'Download redacted checks')
+        with self.page.expect_download() as downloading:
+            download.click()
+        raw = downloading.value.path().read_bytes()
+        self.assertNotIn(b'192.0.2.', raw)
+        self.assertNotIn(b'routes.txt', raw)
+        result = json.loads(raw)
+        self.assertFalse(result['can_enable_tunnel'])
+        self.assertEqual(result['checks']['conflicts']['code'], 'conflict_signal')
+        files.first.set_input_files([])
+        expect(download).to_have_count(0)
+        files.last.set_input_files([])
+        expect(analyze).to_be_disabled()
+
+    def test_purchase_uses_saved_entries_and_exports_only_numbered_items(self):
+        from playwright.sync_api import expect
+        desk = self.server.app.personal
+        ticket = desk.handle('preview', dict(text='http://demo-user:demo-pass@fixture.invalid:8123'))['ticket']
+        saved = desk.handle('import', dict(ticket=ticket, storage='session', provider='Private supplier'))
+        area = self.page.locator('#provider-comparison')
+        self.button(area, 'Review a purchase').click()
+        deadline = area.get_by_label('Refund deadline (UTC)', exact=True)
+        until = area.get_by_label('Added through (UTC)', exact=True)
+        future = datetime.now(timezone.utc) + timedelta(days=1)
+        # Include the entire current second, even for an entry added a moment ago.
+        until.fill((future - timedelta(hours=23)).strftime('%Y-%m-%dT%H:%M:%S'))
+        deadline.fill(future.strftime('%Y-%m-%dT%H:%M:%S'))
+        self.button(area, 'Build report').click()
+        expect(area).to_contain_text('No checks')
+        save = self.button(area, 'Save report as JSON')
+        with self.page.expect_download() as downloading:
+            save.click()
+        raw = downloading.value.path().read_text()
+        data = json.loads(raw)
+        self.assertEqual(data['summary']['unchecked'], 1)
+        self.assertEqual(data['items'][0]['item'], 1)
+        for marker in ('Private supplier', 'demo-user', 'demo-pass', 'fixture.invalid', saved['items'][0]['id']):
+            self.assertNotIn(marker, raw)
+        area.get_by_label('Expected country code, optional').fill('DE')
+        expect(save).to_have_count(0)
+
+    def test_encrypted_limits_survive_lock_without_leaving_names_visible(self):
+        from playwright.sync_api import expect
+        root = self.page.locator('#personal-proxies')
+        providers = self.page.locator('#personal-providers')
+        sample = 'local-only-test-passphrase'
+        self.button(root, 'Encrypted file').click()
+        root.get_by_label('Passphrase', exact=True).fill(sample)
+        root.get_by_label('Repeat passphrase', exact=True).fill(sample)
+        self.button(root, 'Create encrypted file').click()
+        lock, unlock = self.button(root, 'Lock file'), self.button(root, 'Unlock file')
+        expect(lock).to_be_visible(timeout=15000)
+        self.button(root, 'Add my proxies').click()
+        root.locator('input[type=file]').set_input_files(dict(
+            name='fixture.csv', mimeType='text/csv',
+            buffer=b'host,port,username,password\nfixture.invalid,8111,probe,example-only\n'))
+        root.locator('select:has(option[value=file])').select_option('file')
+        root.get_by_label('Provider', exact=True).fill('Local tester')
+        self.button(root, 'Import valid lines').click()
+        expect(root.get_by_role('status')).to_contain_text('Added')
+        choice = providers.locator('select:has(option[value=file])')
+        self.button(providers, 'Provider limits').click()
+        choice.select_option('file')
+        field = providers.locator('input[aria-label="Local tester"]')
+        field.fill('2')
+        self.button(providers, 'Save limits in the encrypted file').click()
+        expect(providers).to_contain_text('Limits saved in the encrypted file.')
+        choice.select_option('session')
+        field.fill('3')
+        self.button(providers, 'Save limits').click()
+        expect(providers).to_contain_text('Limits saved for this session.')
+        expect(providers).to_contain_text('Effective limit 2')
+        self.button(providers, 'Reset limits').click()
+        expect(field).to_have_value('')
+        self.button(root, 'Encrypted file').click()
+        lock.click()
+        expect(unlock).to_be_visible()
+        expect(providers).not_to_contain_text('Local tester')
+        reply = self.server.client.post('/api/personal/provider-limits', json={})
+        self.assertEqual(reply.status_code, 200)
+        self.assertNotIn('Local tester', reply.text)
+        root.get_by_label('Passphrase', exact=True).fill(sample)
+        unlock.click()
+        expect(lock).to_be_visible(timeout=15000)
+        self.button(providers, 'Provider limits').click()
+        choice.select_option('file')
+        expect(field).to_have_value('2')
+        self.button(providers, 'Reset limits in the encrypted file').click()
+        expect(field).to_have_value('')
+        self.assertEqual(self.server.client.post('/api/personal/provider-limits', json={}).json()['file_limits'], {})

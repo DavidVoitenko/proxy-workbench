@@ -162,7 +162,7 @@ def _batch(conn, provider, bought, bought_end, now):
     # Reuse the history reader for revision checks, provider sanitising, event
     # validation and dropping future readings; keep only this provider's batch.
     result = {}
-    for key, rev, label, _, _, _, _, events in history._rows(conn, now):
+    for key, rev, label, _, _, _, _, events in history._rows(conn, now, access_ids=found):
         if key in found and label == provider:
             result[key] = dict(found[key], revision=rev, events=events)
     return result
