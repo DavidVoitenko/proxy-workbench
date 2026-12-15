@@ -2,6 +2,7 @@
 
     python packaging/build_portable.py build --dist dist [--manifest FILE] [--out DIR]
     python packaging/build_portable.py verify dist/proxy-workbench-<v>-windows-x64-portable-kit.zip
+    python packaging/build_portable.py install KIT.zip --into FOLDER --sha256 HEX [--update] [--dry-run]
 
 The kit is one ZIP with one folder in it.  Unpacked anywhere - a USB stick, a
 folder without administrator rights - the program keeps data, cache and logs
@@ -43,6 +44,11 @@ workflow by this module):
   SHA-256 it must have.
 * ``extract_kit(path, destination) -> Path`` - verifies first, then writes the
   four files with exclusive creates; returns the unpacked program folder.
+* ``install_kit(path, target, *, sha256, update=False, expected=None,
+  dry_run=False) -> dict`` - checks the archive (the kit or the older
+  ``-portable.zip``) against a trusted SHA-256, then installs it into a new
+  program folder or, with ``update``, replaces only the program files of an
+  existing one; ``data``, ``cache``, ``logs`` and the marker decision are kept.
 * The kit is deliberately not an artifact of the Windows build manifest:
   ``package_managers.windows_release`` rejects unknown artifacts and its Scoop
   contract requires the existing ``-portable.zip`` to hold exactly the two
@@ -429,12 +435,7 @@ def _verify_archive(archive, expected, kit_name):
         seen.add(item.filename.casefold())
         top, member = item.filename.split('/')
         tops.add(top)
-        mode = item.external_attr >> 16
-        if (item.is_dir() or stat.S_ISLNK(mode) or (mode and not stat.S_ISREG(mode))
-                or item.flag_bits & 0x1 or item.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)):
-            raise PortableError(f'{item.filename} is not a plain, unencrypted file')
-        if not 0 < item.file_size <= MAX_MEMBER_BYTES:
-            raise PortableError(f'{item.filename} is empty or too large')
+        _check_plain(item)
     if len(tops) != 1:
         raise PortableError(f'the kit must hold one folder, found {sorted(tops)}')
     top = tops.pop()
@@ -446,9 +447,28 @@ def _verify_archive(archive, expected, kit_name):
     names = {item.filename.split('/')[1] for item in items}
     if names != set(MEMBERS):
         raise PortableError(f'the kit must hold exactly {sorted(MEMBERS)}, found {sorted(names)}')
+    members = _read_members(archive, f'{top}/', MEMBERS, expected)
+    _check_marker(archive.read(f'{top}/{MARKER}'))
+    readme = archive.read(f'{top}/{PORTABLE_README}').decode('utf-8', 'replace')
+    if MARKER not in readme:
+        raise PortableError(f'{PORTABLE_README} does not explain the portable marker')
+    return dict(top=top, members=members, version=match[1])
+
+
+def _check_plain(item):
+    mode = item.external_attr >> 16
+    if (item.is_dir() or stat.S_ISLNK(mode) or (mode and not stat.S_ISREG(mode))
+            or item.flag_bits & 0x1 or item.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)):
+        raise PortableError(f'{item.filename} is not a plain, unencrypted file')
+    if not 0 < item.file_size <= MAX_MEMBER_BYTES:
+        raise PortableError(f'{item.filename} is empty or too large')
+
+
+def _read_members(archive, prefix, names, expected):
+    """Hash every member; executables must be x64 programs of their subsystem."""
     members = {}
-    for member in MEMBERS:
-        item = archive.getinfo(f'{top}/{member}')
+    for member in names:
+        item = archive.getinfo(f'{prefix}{member}')
         digest = hashlib.sha256()
         head = b''
         size = 0
@@ -468,11 +488,7 @@ def _verify_archive(archive, expected, kit_name):
                 raise PortableError(f'{member} differs from the verified build')
         elif size > MAX_TEXT_BYTES:
             raise PortableError(f'{member} is too large')
-    _check_marker(archive.read(f'{top}/{MARKER}'))
-    readme = archive.read(f'{top}/{PORTABLE_README}').decode('utf-8', 'replace')
-    if MARKER not in readme:
-        raise PortableError(f'{PORTABLE_README} does not explain the portable marker')
-    return dict(top=top, members=members, version=match[1])
+    return members
 
 
 def _check_marker(raw):
@@ -514,6 +530,283 @@ def extract_kit(path, destination):
 
 
 # --------------------------------------------------------------------------
+# install or update a portable folder from an archive that already exists
+# --------------------------------------------------------------------------
+
+#: The older Windows portable archive (the Scoop ``-portable.zip``): the two
+#: programs and the opt-in note at the archive root, no marker.
+LEGACY_NAME_RE = re.compile(r'proxy-workbench-(.+)-windows-x64-portable\.zip')
+LEGACY_MEMBERS = (CLI_EXE, GUI_EXE, PORTABLE_README)
+DATA_DIRS = ('data', 'cache', 'logs')
+INSTALL_RECEIPT = 'proxy-workbench-install.json'
+STAGE_PREFIX = '.pw-install-'
+_REPARSE_POINT = 0x400
+
+
+def _trusted_digest(value):
+    digest = str(value or '').strip().lower()
+    if not SHA256_RE.fullmatch(digest):
+        raise PortableError('the trusted SHA-256 must be 64 hexadecimal characters')
+    return digest
+
+
+def _hash_regular(path, what):
+    digest = hashlib.sha256()
+    with _open_regular(path, what) as handle:
+        for block in iter(lambda: handle.read(READ_CHUNK), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _verify_legacy_archive(archive, expected, name):
+    match = LEGACY_NAME_RE.fullmatch(name)
+    if not match or not VERSION_RE.fullmatch(match[1]):
+        raise PortableError(f'unexpected archive name {name!r}')
+    items = archive.infolist()
+    if len(items) != len(LEGACY_MEMBERS):
+        raise PortableError(f'the older portable zip must hold exactly {len(LEGACY_MEMBERS)} files, '
+                            f'found {len(items)}: {[item.filename for item in items]}')
+    seen = set()
+    for item in items:
+        member = item.filename
+        if (not isinstance(member, str) or not member.isprintable() or any(c in member for c in '/\\:')
+                or member in ('', '.', '..') or member.strip() != member):
+            raise PortableError(f'unsafe member name {member!r}')
+        if member.casefold() in seen:
+            raise PortableError(f'{member} appears twice')
+        seen.add(member.casefold())
+        _check_plain(item)
+    if seen != {member.casefold() for member in LEGACY_MEMBERS} or {i.filename for i in items} != set(LEGACY_MEMBERS):
+        raise PortableError(f'the older portable zip must hold exactly {sorted(LEGACY_MEMBERS)}')
+    return dict(top='', members=_read_members(archive, '', LEGACY_MEMBERS, expected), version=match[1])
+
+
+def inspect_archive(path, *, sha256, expected=None):
+    """Check an archive against a trusted SHA-256 before anything in it is read.
+
+    Accepts the portable kit (``...-portable-kit.zip``) and the older portable
+    zip (``...-portable.zip``).  Raises ``PortableError``; returns the format,
+    version, member prefix inside the archive and the member digests.
+    """
+    trusted = _trusted_digest(sha256)
+    path = Path(path)
+    if LEGACY_NAME_RE.fullmatch(path.name):
+        kind = 'legacy-zip'
+    elif path.name.endswith('-portable-kit.zip'):
+        kind = 'kit'
+    else:
+        raise PortableError(f'{path.name} is neither a portable kit nor the older portable zip')
+    info = _lstat_regular(path, 'the archive')
+    if not 0 < info.st_size <= MAX_KIT_BYTES:
+        raise PortableError('the archive is empty or too large')
+    if _hash_regular(path, 'the archive') != trusted:
+        raise PortableError(f'{path.name} does not match the trusted SHA-256; nothing was read or written')
+    if kind == 'kit':
+        report = verify_kit(path, expected=expected)
+        if not report['ok']:
+            raise PortableError(report['problem'])
+        prefix = f'{report["top"]}/'
+    else:
+        try:
+            with _open_regular(path, 'the archive') as handle, zipfile.ZipFile(handle) as archive:
+                report = _verify_legacy_archive(archive, expected or {}, path.name)
+        except (OSError, zipfile.BadZipFile, RuntimeError, EOFError, ValueError) as exc:
+            raise PortableError(f'cannot read the archive as a ZIP: {type(exc).__name__}: {exc}') from None
+        prefix = ''
+    if _hash_regular(path, 'the archive') != trusted:
+        raise PortableError(f'{path.name} changed while it was checked')
+    return dict(format=kind, version=report['version'], prefix=prefix, members=report['members'],
+                sha256=trusted, archive=path.name)
+
+
+def _link_like(info):
+    return stat.S_ISLNK(info.st_mode) or bool(getattr(info, 'st_file_attributes', 0) & _REPARSE_POINT)
+
+
+def _read_small(path, what):
+    with _open_regular(path, what) as handle:
+        raw = handle.read(MAX_TEXT_BYTES + 1)
+    if len(raw) > MAX_TEXT_BYTES:
+        raise PortableError(f'{what} is too large')
+    return raw
+
+
+def _version_key(version):
+    return tuple(int(part) for part in version.split('.'))
+
+
+def _inspect_target(target, update):
+    """What is in the target folder now. Reads only; refuses anything unexpected."""
+    if os.path.lexists(target):
+        info = os.lstat(target)
+        if _link_like(info) or not stat.S_ISDIR(info.st_mode):
+            raise PortableError(f'{target} must be a folder, not a link or a file')
+        entries = sorted(os.scandir(target), key=lambda entry: entry.name)
+    else:
+        if not target.parent.is_dir():
+            raise PortableError(f'the parent folder of {target} does not exist; name an explicit folder')
+        entries = None
+    if not entries:
+        if update:
+            raise PortableError(f'{target} holds no portable installation to update')
+        return dict(action='install', exists=entries is not None, files={}, folders=[], marker=False,
+                    previous_version=None)
+    if not update:
+        raise PortableError(f'{target} is not empty; pass --update to update the portable folder in it')
+    known = {name.casefold(): name for name in MEMBERS + DATA_DIRS + (INSTALL_RECEIPT,)}
+    files, folders = {}, []
+    for entry in entries:
+        if entry.name.startswith(STAGE_PREFIX):
+            raise PortableError(f'{entry.name} is left from an interrupted install; check and remove it first')
+        if known.get(entry.name.casefold()) != entry.name:
+            raise PortableError(f'unexpected entry {entry.name!r} in {target}; nothing was changed')
+        info = entry.stat(follow_symlinks=False)
+        if _link_like(info):
+            raise PortableError(f'{entry.name} in {target} is a link; nothing was changed')
+        if entry.name in DATA_DIRS:
+            if not stat.S_ISDIR(info.st_mode):
+                raise PortableError(f'{entry.name} in {target} must be a folder')
+            folders.append(entry.name)
+        elif not stat.S_ISREG(info.st_mode):
+            raise PortableError(f'{entry.name} in {target} must be a regular file')
+        else:
+            files[entry.name] = (info.st_dev, info.st_ino)
+    for program, subsystem in SUBSYSTEMS.items():
+        if program not in files:
+            raise PortableError(f'{target} holds no {program}; it is not a portable installation')
+        with _open_regular(target / program, program) as handle:
+            if pe_info(handle.read(PE_HEAD)) != (PE_MACHINE_AMD64, subsystem):
+                raise PortableError(f'{program} in {target} is not an x64 {subsystem} program')
+    if MARKER in files:
+        _check_marker(_read_small(target / MARKER, MARKER))
+    previous = None
+    if INSTALL_RECEIPT in files:
+        try:
+            receipt = json.loads(_read_small(target / INSTALL_RECEIPT, INSTALL_RECEIPT).decode('utf-8'))
+        except (UnicodeError, ValueError):
+            raise PortableError(f'{INSTALL_RECEIPT} is not valid JSON') from None
+        previous = receipt.get('version') if isinstance(receipt, dict) else None
+        if (not isinstance(receipt, dict) or receipt.get('product') != PRODUCT
+                or not isinstance(previous, str) or not VERSION_RE.fullmatch(previous)):
+            raise PortableError(f'{INSTALL_RECEIPT} is not an install receipt this tool writes')
+    return dict(action='update', exists=True, files=files, folders=folders, marker=MARKER in files,
+                previous_version=previous)
+
+
+def _stage_member(archive, source_name, folder, name, wanted):
+    """Write one member to a new hidden file in ``folder``; the bytes must hash to ``wanted``."""
+    temporary = folder / f'{STAGE_PREFIX}{os.urandom(6).hex()}-{name}'
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
+    fd = os.open(temporary, flags, 0o755 if name in SUBSYSTEMS else 0o644)
+    identity = os.fstat(fd)
+    digest = hashlib.sha256()
+    try:
+        with os.fdopen(fd, 'wb') as out:
+            if archive is None:
+                out.write(source_name)
+                digest.update(source_name)
+            else:
+                with archive.open(source_name) as source:
+                    for block in iter(lambda: source.read(READ_CHUNK), b''):
+                        digest.update(block)
+                        out.write(block)
+            out.flush()
+            os.fsync(out.fileno())
+        if wanted is not None and digest.hexdigest() != wanted:
+            raise PortableError(f'{name} changed while it was unpacked')
+    except BaseException:
+        _remove_own(temporary, (identity.st_dev, identity.st_ino))
+        raise
+    return temporary
+
+
+def install_kit(path, target, *, sha256, update=False, expected=None, dry_run=False):
+    """Install a portable folder from an archive, or update one in place.
+
+    ``target`` is the program folder itself: the executables, the marker and the
+    ``data``, ``cache`` and ``logs`` folders sit directly in it.  A fresh
+    install needs a new or empty folder; ``update=True`` needs an existing
+    portable folder holding only known names.  The archive must match the
+    trusted ``sha256`` before it is opened.  Every refusal happens before the
+    first write.  ``data``, ``cache`` and ``logs`` are never opened, and an
+    existing marker - or its deliberate absence - is kept as it is.
+    """
+    source = inspect_archive(path, sha256=sha256, expected=expected)
+    target = Path(target)
+    state = _inspect_target(target, update)
+    previous = state['previous_version']
+    if previous and _version_key(source['version']) < _version_key(previous):
+        raise PortableError(f'{target} holds {previous}; refusing to replace it with the older '
+                            f'{source["version"]}, whose program may not read newer data')
+    names = [name for name in (MEMBERS if source['format'] == 'kit' else LEGACY_MEMBERS)
+             if not (name == MARKER and state['action'] == 'update')]
+    if state['action'] == 'update':
+        marker = 'kept' if state['marker'] else 'absent'
+    else:
+        marker = 'installed' if MARKER in names else 'absent'
+    installed = {name: source['members'][name] for name in names}
+    receipt = dict(schema=1, product=PRODUCT, version=source['version'], format=source['format'],
+                   archive=source['archive'], archive_sha256=source['sha256'], files=installed, marker=marker)
+    receipt_bytes = (json.dumps(receipt, ensure_ascii=False, indent=2, sort_keys=True) + '\n').encode('utf-8')
+    plan = dict(ok=True, action=state['action'], target=str(target), version=source['version'],
+                previous_version=previous, format=source['format'], archive_sha256=source['sha256'],
+                written=sorted(names + [INSTALL_RECEIPT]), marker=marker,
+                data_folders_kept=state['folders'], dry_run=bool(dry_run))
+    if dry_run:
+        return plan
+
+    created = False
+    staged, placed, backups = {}, [], []
+    try:
+        if not state['exists']:
+            os.mkdir(target)
+            created = True
+        with _open_regular(path, 'the archive') as handle, zipfile.ZipFile(handle) as archive:
+            for name in names:
+                staged[name] = _stage_member(archive, f'{source["prefix"]}{name}', target, name,
+                                             installed[name]['sha256'])
+        staged[INSTALL_RECEIPT] = _stage_member(None, receipt_bytes, target, INSTALL_RECEIPT, None)
+        for name, temporary in list(staged.items()):
+            final = target / name
+            if os.path.lexists(final):
+                info = os.lstat(final)
+                if (info.st_dev, info.st_ino) != state['files'].get(name) or not stat.S_ISREG(info.st_mode):
+                    raise PortableError(f'{name} in {target} changed during the install')
+                backup = target / f'{STAGE_PREFIX}old-{os.urandom(6).hex()}-{name}'
+                os.rename(final, backup)
+                backups.append((final, backup))
+            elif name in state['files']:
+                raise PortableError(f'{name} in {target} disappeared during the install')
+            os.rename(temporary, final)
+            del staged[name]
+            placed.append(final)
+        for name in names:
+            if _hash_regular(target / name, name) != installed[name]['sha256']:
+                raise PortableError(f'{name} does not hold the verified bytes after the install')
+    except BaseException as exc:
+        for final in reversed(placed):
+            _remove_own(final, None)
+        for final, backup in reversed(backups):
+            try:
+                os.rename(backup, final)
+            except OSError:
+                pass
+        for temporary in staged.values():
+            _remove_own(temporary, None)
+        if created:
+            try:
+                os.rmdir(target)
+            except OSError:
+                pass
+        if isinstance(exc, (OSError, zipfile.BadZipFile)):
+            raise PortableError(f'the install failed and was rolled back: {type(exc).__name__}: {exc}') from None
+        raise
+    for _, backup in backups:
+        _remove_own(backup, None)
+    return plan
+
+
+# --------------------------------------------------------------------------
 # command line
 # --------------------------------------------------------------------------
 
@@ -527,7 +820,30 @@ def main(argv=None):
     check = commands.add_parser('verify', help='check a kit without running or unpacking it')
     check.add_argument('kit')
     check.add_argument('--manifest', default=None, help='also compare the executables with this build manifest')
+    install = commands.add_parser('install', help='install or update a portable folder from a kit or the older '
+                                                  'portable zip, after checking it against a trusted SHA-256')
+    install.add_argument('archive')
+    install.add_argument('--into', required=True, help='the program folder: new or empty, or with --update an '
+                                                       'existing portable folder')
+    install.add_argument('--sha256', required=True, help='trusted SHA-256 of the archive, from the release page')
+    install.add_argument('--manifest', default=None, help='also compare the executables with this build manifest')
+    install.add_argument('--update', action='store_true',
+                         help='replace the program files of an existing portable folder; data is kept')
+    install.add_argument('--dry-run', action='store_true', help='check everything and print the plan; write nothing')
     args = parser.parse_args(argv)
+    if args.command == 'install':
+        try:
+            expected = None
+            if args.manifest:
+                _, entries = read_build_manifest(args.manifest)
+                expected = {key: entries[key]['sha256'] for key in SUBSYSTEMS}
+            result = install_kit(args.archive, args.into, sha256=args.sha256, update=args.update,
+                                 expected=expected, dry_run=args.dry_run)
+        except PortableError as exc:
+            print(f'portable install refused: {exc}', file=sys.stderr)
+            return 2
+        print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+        return 0
     try:
         if args.command == 'build':
             result = build_kit(args.dist, manifest=args.manifest, out=args.out)
