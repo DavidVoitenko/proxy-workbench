@@ -41,6 +41,40 @@ The live list exists only in listener memory. Finished relays leave no
 destination or connection ID in the activity log. The regular traffic
 snapshot, public status, Prometheus metrics and exports omit the live list.
 
+## Public proxy quarantine
+
+The public gateway and [group ports](group-ports.md) check recent local
+measurements when refreshing the active publication. Three consecutive
+confirmed proxy failures pause new use of that address for 15 minutes
+from the latest failure. Further confirmed failures double the pause up
+to six hours. The history covers seven days. Only comparable anonymous
+checks from the same collection, profile revision and network count.
+Target errors, ambiguous failures and interrupted checks without a
+decisive proxy refusal cannot establish a failure streak.
+
+The pause ends on refresh after its deadline or when the next history
+read finds a confirmed success. A strict session waits for its original
+address. Failover can choose another eligible address. The fallback that
+can reuse a resting proxy cannot bypass quarantine. Existing relays may
+finish. Removing a pause leaves the denylist, publication freshness and
+group restrictions in force. The private gateway has separate rules.
+
+The gateway's `/status` and the desktop group list expose three fields.
+
+| Field | Meaning |
+| --- | --- |
+| `quarantined` | Number of otherwise matching published rows withheld by a history pause after denylist exclusions. Zero by itself makes no claim about history coverage. |
+| `quarantine_state` | `checked` after a comparable read, `unavailable` without a usable snapshot, or `not_applicable` for a listener outside the public check. |
+| `quarantine_checked_at` | Unix seconds of the last successful history read for this publication, or `null` if there was none. |
+
+Listeners sharing a data folder reuse a read-only history snapshot for
+two seconds. A new publication or scope triggers a fresh lookup. Selection
+uses memory only, so a client can still see the previous decision while
+a refresh is pending. An unavailable database leaves known pauses in place
+until their deadlines for the same publication. A standalone export can
+still be used without creating a database. The gateway makes no new test
+requests and never includes observation details in the quarantine fields.
+
 ## What the counters measure
 
 | Field | Meaning |

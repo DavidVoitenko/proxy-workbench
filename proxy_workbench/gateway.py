@@ -50,7 +50,7 @@ import time
 from collections import OrderedDict
 from pathlib import Path
 
-from . import geoip, reputation, route_policy, secrets as secretstore, socks4, tls
+from . import gateway_quarantine, geoip, reputation, route_policy, secrets as secretstore, socks4, tls
 from .api import Exports, is_loopback, select
 from .auth_backoff import AuthBackoff
 from .gateway_stats import CountedWriter, GatewayStats, openmetrics_requested
@@ -474,6 +474,12 @@ class Pool:
         self.bindings = dict(bindings or {})
         self.default_binding = default_binding or Binding()
         self.lock = threading.RLock()
+        self._refresh_lock = threading.Lock()
+        self._quarantine_cache = gateway_quarantine.for_folder(self.data)
+        self._deferred = frozenset()
+        self._quarantine_state = 'not_applicable'
+        self._quarantine_checked_at = None
+        self.quarantined = 0
         self.failures = {}
         self.resting = {}
         self.active = {}
@@ -489,7 +495,7 @@ class Pool:
         self.status = {}
         #: What the export yielded after transport and filter selection.
         self.source_rows = []
-        #: ``source_rows`` minus the denylist: what a client may be offered.
+        #: Source rows minus the denylist and public history pauses.
         self.rows = []
         #: ``proxy`` -> row, for everything in :attr:`rows`.
         self.index = {}
@@ -548,7 +554,7 @@ class Pool:
         tick where neither the export nor the rules moved - a single comparison
         instead of a rebuild.
         """
-        stamp = (self.exports.key, self.exports.revision, self.denylist.digest)
+        stamp = (self.exports.key, self.exports.revision, self.denylist.digest, self._deferred)
         if stamp == self.rows_stamp:
             return self.denied
         denied = {row['proxy'] for row in self.source_rows
@@ -559,7 +565,10 @@ class Pool:
             self.stats['denied'] += len(added)
         self.rows_stamp = stamp
         self.denied = denied
-        self.rows = [row for row in self.source_rows if row['proxy'] not in denied]
+        self.rows = [row for row in self.source_rows
+                     if row['proxy'] not in denied and row['proxy'] not in self._deferred]
+        self.quarantined = sum(row['proxy'] not in denied and row['proxy'] in self._deferred
+                               for row in self.source_rows) if self._deferred else 0
         # Selection hands out addresses; a credential needs the row.  The index
         # is rebuilt with the rows, so it can never name a proxy the listener
         # would not serve, and looking one up stays O(1) on every connect.
@@ -576,8 +585,8 @@ class Pool:
             return sorted(self.denied)
 
     def allowed(self, proxy):
-        """False when the local denylist names this proxy, before any network call."""
-        return self.denylist.match(proxy) is None and proxy not in self.denied
+        """Check the local exclusions in memory, before any network call."""
+        return proxy not in self._deferred and proxy not in self.denied and self.denylist.match(proxy) is None
 
     def revoke_streams(self, force=None):
         """The proxies whose open streams the caller should close, or an empty list.
@@ -594,10 +603,16 @@ class Pool:
 
     def refresh(self):
         """Re-read the export and the denylist.  Performs file I/O: not for the event loop."""
+        with self._refresh_lock:
+            return self._refresh()
+
+    def _refresh(self):
         self.load_denylist()
         rows, status = self.exports.load()
+        snapshot = self._quarantine_cache.snapshot(status)
         with self.lock:
             self.status = status
+            self._deferred, self._quarantine_state, self._quarantine_checked_at = snapshot
             if self.exports.key != self.key or self.exports.revision != self.revision:
                 self.key = self.exports.key
                 self.revision = self.exports.revision
@@ -926,6 +941,8 @@ class Pool:
                         sessions=sum(expires > now for _, expires in self.sessions.values()),
                         active=sum(self.active.values()),
                         denied=len(self.denied), revoked=self.revoked,
+                        quarantined=self.quarantined, quarantine_state=self._quarantine_state,
+                        quarantine_checked_at=self._quarantine_checked_at,
                         generation=self.generation,
                         binding=self.default_binding.as_dict(),
                         strategy=self.strategy, sticky=self.sticky, on_deny=self.on_deny,

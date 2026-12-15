@@ -11,7 +11,7 @@ import sqlite3
 import threading
 import time
 
-from . import api, db, desktop, gateway, geoip, proxytool, route_policy
+from . import api, db, desktop, gateway, gateway_quarantine, geoip, proxytool, route_policy
 from .backup_guard import contains_credential
 from .traffic_budget import TrafficBudget, TrafficLimit, _window, usage_after_edit
 
@@ -121,7 +121,7 @@ def _tagged(data, tag):
 class _GroupPool(gateway.Pool):
     """Filter before installing rows so neither client options nor retries can broaden the group."""
 
-    def __init__(self, *args, group, exports, scope, reserved_ports, **kwargs):
+    def __init__(self, *args, group, exports, scope, reserved_ports, quarantine_cache=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.exports = exports
         self.group = group
@@ -129,7 +129,8 @@ class _GroupPool(gateway.Pool):
         self.scope = scope
         self._reserved_ports = reserved_ports
         self._selection = set(group['selection'] or ())
-        self._refresh_lock = threading.Lock()
+        # Offline publication badges only describe published measurements.
+        self._quarantine_cache = quarantine_cache
         self._stamp = None
 
     def _local_loop(self, host, port, reserved):
@@ -159,6 +160,7 @@ class _GroupPool(gateway.Pool):
         with self._refresh_lock:
             rules = proxytool.load_local_denylist(self.data)
             rows, status, stamp = [], {}, None
+            snapshot = (frozenset(), 'not_applicable', None)
             try:
                 view, now = self.exports._timed_view()
                 status = view.status
@@ -167,9 +169,14 @@ class _GroupPool(gateway.Pool):
                     members = _active_members(self.data, pool_id, self.scope) if pool_id else None
                     tagged = _tagged(self.data, tag) if tag else None
                     reserved = self._reserved_ports()
+                    if self._quarantine_cache is not None:
+                        snapshot = self._quarantine_cache.snapshot(status)
                     stamp = (view, members, tagged, rules.digest, reserved)
                     if self._stamp == stamp:
-                        return self.matching(binding=self.default_binding)
+                        with self.lock:
+                            self._deferred, self._quarantine_state, self._quarantine_checked_at = snapshot
+                            self._apply_denylist()
+                            return self.matching(binding=self.default_binding)
                     # Ports share the publication's country index. Avoid a full
                     # geography pass per group, but keep the normal selection,
                     # scope checks and denylist authoritative on the subset.
@@ -204,6 +211,7 @@ class _GroupPool(gateway.Pool):
                 self._stamp = stamp
                 self.status = dict(status, profile=_scope(status)[1])
                 self.generation = status.get('generation')
+                self._deferred, self._quarantine_state, self._quarantine_checked_at = snapshot
                 self.source_rows = rows
                 self.rows_stamp = None
                 self.set_denylist(rules)
@@ -234,6 +242,7 @@ class GroupPorts:
         self._storage_lock = threading.RLock()
         self._clock = clock
         self._exports = api.Exports(self.data / 'exports')
+        self._quarantine_cache = gateway_quarantine.for_folder(self.data)
         self._groups = {}
         self._listeners = {}
         # Last private view per listener. Never retain destinations or persist handles.
@@ -391,7 +400,8 @@ class GroupPorts:
         binding = gateway.Binding(pool_id=group['pool_id'] or group['id'], profile_id=scope[1],
                                   profile_revision=scope[2])
         return _GroupPool(self.data, filters=filters, default_binding=binding, group=group,
-                          exports=self._exports, scope=scope, reserved_ports=self._reserved_ports)
+                          exports=self._exports, scope=scope, reserved_ports=self._reserved_ports,
+                          quarantine_cache=self._quarantine_cache)
 
     def _reserved_ports(self):
         # Edits replace the dictionary as a whole. A gateway refresh must
@@ -563,10 +573,14 @@ class GroupPorts:
                     if counters and identifier in self._held and counters['exhausted']:
                         counters['unconfirmed'] = True
                 pool.refresh()
-                available = len(pool.available(binding=pool.default_binding))
+                with pool.lock:
+                    available = len(pool.available(binding=pool.default_binding))
+                    quarantine = dict(quarantined=pool.quarantined, quarantine_state=pool._quarantine_state,
+                                      quarantine_checked_at=pool._quarantine_checked_at)
                 groups.append(dict({key: group[key] for key in _FIELDS},
                                    id=identifier, host=HOST, running=listener is not None,
                                    member_count=len(group['selection'] or ()), available=available,
+                                   **quarantine,
                                    rule_count=len(pool.route_policy.rules) if pool.route_policy is not None else None,
                                    budget=counters))
             return dict(groups=groups, pools=self._pool_ids(), protocols=list(proxytool.PROTOCOLS))
