@@ -21,6 +21,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 [Address network filter](network-facts.md) · [Attempt details](check-explanation.md) · [Private measurement CSV](research-report.md) · [Keyboard and accessibility audit](accessibility.md)
 
+[Public stability](result-stability.md) · [Automatic pauses](public-quarantine.md) · [Scheduled checks](scheduled-quarantine.md) · [Recover the gateway](gateway-recovery.md) · [Test network failures](network-lab.md)
+
 ## New in this checkout
 
 | Task | Guide |

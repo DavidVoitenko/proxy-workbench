@@ -4,6 +4,15 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Stability and recovery
+
+- Filter public results by confirmed weekly history. Keep that selection when copying, exporting, saving views or rechecking.
+- Pause a public address in the gateway and scheduled checks after three confirmed failures. Show the number held back and the earliest retry time.
+- Restore a local gateway on its original port after a wake or worker failure. A manual stop takes priority over delayed restarts.
+- Preserve punctuation in multiline provider messages and keep incomplete records separate.
+- Reuse the requested protocol order and numeric latency column while paging through filtered API results. Ignore malformed collection IDs for restricted keys.
+- Model recurring connection outages and jitter on a loopback lab port. Check RX and TX byte counters at each stage of the isolated Linux TUN test.
+
 ### Search results and diagnostics
 
 - Filter by the network type of the stored proxy address. The optional column, saved views and downloads use the same local dataset. Residential addresses require an explicit classification.

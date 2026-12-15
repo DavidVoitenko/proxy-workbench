@@ -52,6 +52,19 @@ In **Local check failures**, select a saved job and an attempt, then choose **Ex
 
 [Result details](result-stability.md) show how many timed successes contributed to each daily and weekly mean. A missing failure streak means its length could not be established. For a [reference check](integrity.md), equal length alone cannot establish equal content.
 
+## Stable results
+
+In **Results → Proxy stability**, choose [Stable only](result-stability.md).
+The table, copy action, fresh download and recheck use the same selection.
+The stability score on the card can include older checks. Open the card
+to see whether the weekly filter applies.
+
+After three confirmed failures, the [public gateway](gateway-stats.md)
+holds back the address. [Scheduled checks](scheduled-quarantine.md)
+skip it during the hold. A manual check is still available. A confirmed
+success clears the hold on the next refresh. The displayed retry time
+marks eligibility for a later scheduled run.
+
 ## Explore saved results
 
 These features are included in [version 3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0).

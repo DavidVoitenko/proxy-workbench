@@ -7,6 +7,24 @@ sorting, or the published list.
 
 ## Stable only
 
+Choose **Results → Proxy stability → Stable only**. The filter can be
+combined with country, network type, notes and tags. Save a view to
+remember the choice. Copy, fresh download and recheck all use the same
+filtered scope. The server verifies the selection again and rejects a
+stale request. Refresh before retrying.
+
+In the local desktop API send `stable_only=1` or include `"stable_only":"1"`
+in the query object. Omit the field for all results. This does not change
+the separate published HTTP API. The application reuses a rating across
+pages only within the same publication, SQLite data version and time
+window. No read transaction stays open between page requests.
+
+**First seen** is the timestamp at which the address joined the current
+public collection. It can differ from **First confirmed check**. Removing
+an address and adding it again starts a new membership. If the known
+membership started after this result, the card leaves the date blank.
+Dates from other lists are never used.
+
 The filter narrows the current publication. For an address to qualify, it
 needs at least five confirmed checks in the last seven days. At least 80%
 of the latest ten such checks (or all available if fewer) must have passed.
@@ -35,7 +53,7 @@ snapshot and never resolves a credential.
   starting instant. A dash means there are no confirmed checks in that window.
 - **Last confirmed success** is the newest qualifying pass in the available
   log. It can predate both windows.
-- **First seen** is the earliest confirmed check in the comparable local
+- **First confirmed check** is the earliest confirmed check in the comparable local
   history. It can be a failure. The app leaves this date blank if it reached
   a read limit, the lifetime counters show missing records, or no check
   qualifies. It cannot establish when a provider first listed the address.
