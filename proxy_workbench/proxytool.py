@@ -1133,10 +1133,13 @@ class Rate:
             until = None
         if status != 429 and until is None:
             return
+        self._pause_target(self._targets.get(id(target)), status, until)
+
+    def _pause_target(self, index, status, until):
         # Concurrent responses can extend, but never shorten, the delay.
         if not self.backoff or (until or 0) > (self.backoff.get('next_attempt_at') or 0):
             self.backoff = dict(stop_reason='RATE_LIMITED' if status == 429 else 'TARGET_UNAVAILABLE',
-                                target_index=self._targets.get(id(target)), target_status=status,
+                                target_index=index, target_status=status,
                                 next_attempt_at=until)
         self.control.pause()
         self._interrupted.set()
@@ -3543,6 +3546,10 @@ def _response_profile(target, max_bytes):
     return profile
 
 
+TARGET_OUTAGE_HOSTS = 3
+TARGET_OUTAGE_WINDOW_S = 60
+
+
 class _CheckRun(Rate):
     """Request pacing and immutable response rules shared by one check run.
 
@@ -3550,11 +3557,11 @@ class _CheckRun(Rate):
     their own targets, even if they reuse the same URLs or profile name.
     """
 
-    def __init__(self, rate, config, *, prepare_plan=True, min_success=1.0, service_limits=None,
-                 cancel_on_goal=False):
+    def __init__(self, rate, config, *, prepare_plan=True, min_success=1.0, service_limits=None):
         targets = config.get('targets') or ()
         super().__init__(rate, targets=targets)
-        self.cancel_on_goal = cancel_on_goal
+        self._possible_outages = {}
+        self._unavailable = set()
         self.profiles = {}
         self.plan = None
         self.failure_limits = None
@@ -3593,6 +3600,70 @@ class _CheckRun(Rate):
         if self.plan is None:
             self.plan = probe_plan(config)
         return self.plan
+
+    def _resolve(self, index, save):
+        held = self._possible_outages.pop(index, {})
+        if index not in self._unavailable:
+            for _, proxy, verdict in held.values():
+                save(proxy, verdict, False)
+
+    def _pause_target(self, index, status, until):
+        # A late reply cannot turn an already deferred 503 into a verdict.
+        self._unavailable.add(index)
+        self._possible_outages.pop(index, None)
+        super()._pause_target(index, status, until)
+
+    def settle_failures(self, save):
+        for index in tuple(self._possible_outages):
+            self._resolve(index, save)
+
+    def awaiting_evidence(self, proxy):
+        return any(name == proxy for held in self._possible_outages.values()
+                   for _, name, _ in held.values())
+
+    def record(self, proxy, samples, passed, verdict, save):
+        """Hold at most two inconclusive 503 verdicts per target.
+
+        Only a failed check whose failing samples all say HTTP 503 for
+        one target is evidence. Count a host once across ports, protocols
+        and attempts. A different reply from that target breaks the streak.
+        """
+        if not samples or (passed and not self._possible_outages):
+            return save(proxy, verdict, passed)
+        failed_target = None
+        mixed = passed
+        answered = set()
+        for sample in samples:
+            index = sample.get('target')
+            if not isinstance(index, int):
+                mixed = True
+                continue
+            if sample.get('error') == 'HTTP_503' and sample.get('status') == 503 and not sample.get('ok'):
+                if failed_target is not None and failed_target != index:
+                    mixed = True
+                failed_target = index
+            else:
+                if not sample.get('ok'):
+                    mixed = True
+                if sample.get('status') is not None:
+                    answered.add(index)
+        for index in answered:
+            if index in self._possible_outages:
+                self._resolve(index, save)
+        if mixed or failed_target is None or failed_target in answered:
+            return save(proxy, verdict, passed)
+        if failed_target in self._unavailable:
+            self.check()
+        now = time.monotonic()
+        host = _candidate_host(proxy)
+        held = self._possible_outages.setdefault(failed_target, {})
+        for key, (started, name, previous) in tuple(held.items()):
+            if key == host or now - started > TARGET_OUTAGE_WINDOW_S:
+                del held[key]
+                save(name, previous, False)
+        if len(held) + 1 >= TARGET_OUTAGE_HOSTS:
+            self._pause_target(failed_target, 503, None)
+        held[host] = now, proxy, verdict
 
 
 def validate_targets(targets, args, request_profile=None, reputation=None, denylist=None, anonymity_config=None,
@@ -4051,8 +4122,7 @@ async def _probe_io(max_bytes, rate=None):
             budget.exhausted = exc
         raise
     cap = reservation.bytes if reservation is not None else max_bytes
-    usage = {'max_bytes': cap, 'bytes': 0,
-             'cancel_on_goal': isinstance(rate, _CheckRun) and rate.cancel_on_goal}
+    usage = {'max_bytes': cap, 'bytes': 0}
     try:
         yield usage
     finally:
@@ -4070,9 +4140,10 @@ async def _read_probe_body(response, usage):
     body = bytearray()
     if cap <= 0:
         raise ValueError('BODY_TOO_LARGE')
-    # HTTPX buffers until chunk_size or EOF. A cancelled check must still
-    # account for every decoded prefix already delivered by the transport.
-    chunk_size = None if usage.get('cancel_on_goal') else cap
+    # HTTPX rechunks *after* decoding. Asking it for a full buffer hides
+    # every byte preceding a disconnect or timeout. Other transports can
+    # bound the read at the source, so still pass them the reservation.
+    chunk_size = None if isinstance(response, httpx.Response) else cap
     async for chunk in response.aiter_bytes(chunk_size=chunk_size):
         remaining = cap - len(body)
         if len(chunk) > remaining:
@@ -5310,7 +5381,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     limiter = _batches.limiter if _batches is not None else None
     if limiter is None:
         limiter = _CheckRun(rate, config, prepare_plan=probe is _HTTP_CHECKER or service_limits is not None,
-                            min_success=min_success, service_limits=service_limits, cancel_on_goal=cancel_on_goal)
+                            min_success=min_success, service_limits=service_limits)
         if _batches is not None:
             _batches.limiter = limiter
     denylist = denylist or Denylist.empty()
@@ -5922,6 +5993,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         row = rows.pop(proxy, None)
         if row is None:
             return
+        limiter.record(proxy, row.get('samples'), passed_ok, row, persist)
+
+    def persist(proxy, row, passed_ok):
         try:
             store(proxy, row, passed_ok)
         except Exception as exc:  # noqa: BLE001 - one row must not end the run
@@ -6268,6 +6342,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             group.create_task(consume())
     finally:
         try:
+            limiter.settle_failures(persist)
             commit_results(run_counters() if on_checkpoint is not None else None)
         except BaseException:
             db.rollback()
@@ -8494,7 +8569,7 @@ async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=F
     from . import pipeline as chain
     workers = fit_workers(_check_workers(args.workers, len(proxies), config['targets'],
                                          args.max_per_host, args.min_host_interval))
-    rate = _CheckRun(args.rate, config, min_success=args.min_success, cancel_on_goal=args.cancel_on_goal)
+    rate = _CheckRun(args.rate, config, min_success=args.min_success)
     policy = config.get('reputation') or {}
     if policy.get('local_enabled', True):
         _require_readable_denylist(denylist)
@@ -8504,6 +8579,13 @@ async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=F
     passed_only = getattr(args, 'passed_only', False)
     addresses_only = stream_items and passed_only and not args.json and args.format != 'json'
 
+    def remember(proxy, report, ok):
+        nonlocal checked, passed
+        checked += 1
+        passed += int(ok)
+        if ok or not passed_only:
+            results[proxy] = report
+
     async def source():
         addresses = iter(proxies)
         size = min(CANDIDATE_PAGE, budgets.max_queue_items + 1)
@@ -8511,7 +8593,7 @@ async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=F
             yield ('\n'.join(batch) + '\n').encode('utf-8')
 
     async def measure(item, *, stage, limit):
-        nonlocal checked, passed, blocked
+        nonlocal checked, blocked
         denied = local_denial(item.endpoint, policy, denylist)
         if denied:
             if not passed_only:
@@ -8526,16 +8608,13 @@ async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=F
             row = await check_proxy(item.endpoint, config, rate)
             limit.budget.check()
         report = _direct_result(item.endpoint, row, args, addresses_only=addresses_only)
-        checked += 1
-        passed += int(report['ok'])
-        if report['ok'] or not passed_only:
-            results[item.endpoint] = report
+        rate.record(item.endpoint, row.get('samples'), report['ok'], report, remember)
         return chain.StageOutcome(stage, report['ok'], requests=report['requests'], bytes=report['bytes'],
                                   latency_ms=report['latency_ms'], exit_ip=exit_address_of(row) or None,
                                   failed_stage=None if report['ok'] else 'target')
 
     def observe(result):
-        if result.endpoint not in results:
+        if result.endpoint not in results and not rate.awaiting_evidence(result.endpoint):
             interrupted[result.endpoint] = result.reason_code or 'INCOMPLETE'
 
     budgets = _check_budgets(config, workers, source_bytes=sum(map(_candidate_line_bytes, proxies)),
@@ -8554,6 +8633,7 @@ async def _direct_checks(proxies, config, args, *, denylist=None, stream_items=F
     concurrency = EndpointConcurrency(minimum=1, maximum=budgets.worker_ceiling(),
                                       target_success=0.8, window=16, increase=2, decrease_factor=0.5)
     run = await chain.Pipeline(plan, concurrency=concurrency, control=rate.control).run()
+    rate.settle_failures(remember)
     reason = rate.backoff.get('stop_reason', run.reason)
     pending_reason = reason if reason != 'items_exhausted' else 'INCOMPLETE'
 

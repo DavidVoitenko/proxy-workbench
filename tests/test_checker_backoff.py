@@ -86,9 +86,59 @@ class CheckerBackoffTests(unittest.TestCase):
     def test_expected_status_does_not_override_an_explicit_profile_rule(self):
         self.status = 503
         self.configure([503])
-        self.addrs = self.addrs[:1]
-        code, report = self.direct()
-        self.assertEqual((code, report['passed'], report['pending']), (0, 1, 0))
+        self.addrs = self.addrs[:4]
+        code, report = self.direct('--workers', '1', '--rate', '0')
+        self.assertEqual((code, report['passed'], report['pending']), (0, 4, 0))
+
+    def test_consistent_503_without_delay_defers_every_affected_check(self):
+        self.status = 503
+        self.delay = None
+        self.addrs = self.addrs[:6]
+        code, report = self.direct('--workers', '1', '--rate', '0')
+        self.assertEqual((code, report['state'], report['stop_reason']), (1, 'partial', 'TARGET_UNAVAILABLE'))
+        self.assertEqual((report['requests'], report['failed'], report['pending']), (3, 0, 6))
+        self.assertEqual((report['target_index'], report['target_status'], report['next_attempt_at']), (0, 503, None))
+        self.assertTrue(all(i['state'] == 'pending' and i['errors'] == ['TARGET_UNAVAILABLE']
+                            for i in report['items']))
+
+    def test_several_ports_or_schemes_on_one_host_are_one_signal(self):
+        self.status, self.delay = 503, None
+        self.addrs = [f'{scheme}://192.0.2.1:{port}' for scheme in ('http', 'socks5')
+                      for port in (8080, 8081, 8082)]
+        _, report = self.direct('--workers', '3', '--rate', '0')
+        self.assertEqual((report['requests'], report['failed'], report['pending']), (6, 6, 0))
+        self.assertNotIn('target_status', report)
+
+    def test_intervening_success_resolves_earlier_failures(self):
+        self.addrs = self.addrs[:5]
+
+        async def reply(proxy, request):
+            return httpx.Response(200 if proxy == self.addrs[2] else 503)
+
+        self.reply = reply
+        _, report = self.direct('--workers', '1', '--rate', '0')
+        self.assertEqual((report['requests'], report['passed'], report['failed']), (5, 1, 4))
+        self.assertNotIn('target_status', report)
+
+    def test_stale_responses_cannot_accumulate_an_outage(self):
+        self.status, self.delay = 503, None
+        self.addrs = self.addrs[:4]
+        with patch.object(p, 'TARGET_OUTAGE_WINDOW_S', 0):
+            _, report = self.direct('--workers', '1', '--rate', '0')
+        self.assertEqual((report['requests'], report['failed'], report['pending']), (4, 4, 0))
+
+    def test_different_targets_do_not_share_503_evidence(self):
+        self.addrs = self.addrs[:4]
+        self.cfg.write_text(json.dumps({'targets': [{'url': self.url}, {'url': self.url + '/second'}]}))
+
+        async def reply(proxy, request):
+            first = str(request.url) == self.url
+            return httpx.Response(503 if first == (proxy in self.addrs[:2]) else 200)
+
+        self.reply = reply
+        _, report = self.direct('--workers', '1', '--rate', '0')
+        self.assertEqual((report['failed'], report['pending']), (4, 0))
+        self.assertNotIn('target_status', report)
 
     def test_parallel_replies_keep_longest_delay_and_finish_already_started_successes(self):
         async def respond(proxy, request):

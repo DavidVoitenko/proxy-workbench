@@ -1,4 +1,5 @@
 """Server-owned database handles are closed before data can be removed."""
+from contextlib import ExitStack
 from pathlib import Path
 import sqlite3
 import socket
@@ -11,6 +12,18 @@ from proxy_workbench import api, gui
 
 
 class ApiLifecycleTests(unittest.TestCase):
+    def test_loopback_listener_can_queue_a_full_concurrent_batch(self):
+        # Connect while the accept loop is busy. All clients should reach
+        # the HTTP layer, where normal request quotas can be applied.
+        with tempfile.TemporaryDirectory() as folder, ExitStack() as stack:
+            server = stack.enter_context(api.make_api_server(Path(folder), port=0))
+            for _ in range(16):
+                stack.enter_context(socket.create_connection(server.server_address, timeout=2))
+            server.socket.settimeout(2)
+            for _ in range(16):
+                client, _ = server.get_request()
+                client.close()
+
     def test_loopback_servers_start_without_reverse_dns(self):
         for factory in (gui.make_server, api.make_api_server, api.make_control_api):
             with self.subTest(factory=factory.__name__), tempfile.TemporaryDirectory() as folder:

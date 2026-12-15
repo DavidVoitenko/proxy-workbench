@@ -350,7 +350,11 @@ Named services can set `max_latency_ms`. The worker compares it with the slowest
 
 `POST /v1/jobs/{id}/resume` continues a paused check. `POST /v1/jobs/{id}/retry` creates a new job with the same search settings and budgets. It keeps the original queue order, skips completed items and excludes blocked or removed members. The response reports these exclusions in `excluded_blocked` when present. Reuse the same `Idempotency-Key` to retrieve the same retry after a lost response.
 
-An unexpected HTTP 429 or an unexpected 503 with a future `Retry-After` stops new requests for the current batch. Completed measurements stay in history. Unfinished proxies remain pending and the active publication stays unchanged. A 503 without a valid delay remains an ordinary request failure. Explicitly accepted statuses still follow the target's configured rules.
+An unexpected HTTP 429 or an unexpected 503 with a future `Retry-After` stops new requests for the current batch. Completed measurements stay in history. Unfinished proxies remain pending and the active publication stays unchanged. Explicitly accepted statuses still follow the target's configured rules.
+
+Without a valid `Retry-After`, an isolated 503 counts as a failed check. The checker holds up to two such results per target until it has more evidence or the batch ends. If three distinct proxy hosts fail solely with unexpected 503s from the same target within 60 seconds, it reports a suspected service outage (`TARGET_UNAVAILABLE`). Those checks stay pending. Another HTTP response from that target breaks the streak. Ports, protocols and repeated attempts on one host count as one signal. The checker makes no extra requests to infer an outage.
+
+A broken response never satisfies a body rule. Decoded bytes received before a connection drops still use the check budget. If the remaining budget cannot complete a recheck, the previous result is preserved.
 
 `test --json` and `GET /v1/jobs/{id}` report a partial run with `stop_reason` set to `RATE_LIMITED` or `TARGET_UNAVAILABLE`, the HTTP `target_status`, zero-based `target_index` and `next_attempt_at` (Unix time, or null if unknown). Wait until that time before manually retrying. Watch mode honors the later of the next scheduled check and the supplied retry time. Separate jobs do not share this pause.
 
@@ -609,6 +613,8 @@ Bug reports, new sources, translations and code are welcome — open an [issue](
 ```sh
 python -m unittest discover -s tests -v
 ```
+
+For a 15-minute API and memory test on macOS or Linux, run `python -m tests.soak_api --seconds 900` from the repository. Four clients poll job state while a worker rechecks 24 synthetic addresses per job. It uses a temporary database and a loopback HTTP server. The last JSON line reports response times, HTTP status counts, database checks and resident memory for the combined process, including the clients.
 
 Found a vulnerability? Please report it privately through [GitHub security advisories](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) rather than a public issue.
 

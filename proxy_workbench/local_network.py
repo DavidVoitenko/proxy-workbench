@@ -11,6 +11,10 @@ class LocalHTTPServer(ThreadingHTTPServer):
     def server_bind(self):
         if self.server_address[0] != '127.0.0.1':
             return super().server_bind()
+        # A burst of job polls can fill TCPServer's five pending slots
+        # before the accept loop runs. Leave room for two batches of 16.
+        # This is the kernel backlog, independent of HTTP concurrency limits.
+        self.request_queue_size = max(self.request_queue_size, 32)
         # HTTPServer normally calls getfqdn() after bind. A local UI already
         # knows its numeric address and must not wait on a network resolver.
         TCPServer.server_bind(self)
