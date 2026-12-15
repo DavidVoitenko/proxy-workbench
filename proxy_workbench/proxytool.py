@@ -85,7 +85,7 @@ COLLECT_WRITE_BATCH = 10_000
 #: Local rows retained while resolving an item limit. Independent of commits.
 LOCAL_ITEM_WINDOW = 256
 # Coalesce repeated addresses across lookahead windows in the same transaction.
-LOCAL_WRITE_WINDOW = 2048
+LOCAL_WRITE_WINDOW = 1024
 # Only successful, short, credential-free parses live in this per-import cache.
 LOCAL_PARSE_CACHE = 4096
 SOURCE_REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
@@ -1902,7 +1902,7 @@ def _write_source_provenance(db, run_id, plan, url, *, started_at, clock, http_s
             'cache_state': cache_state, 'outcome': outcome}
 
 
-def _write_local_candidates(db, batch, collection_id, origin, stamp, meta_has_source):
+def _write_local_candidates(db, batch, collection_id, origin, stamp, meta_has_source, *, membership_candidates=None):
     """Write local files in small SQL statements, preserving first-seen metadata."""
     from itertools import islice
     size = min(256, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) // 5)
@@ -1915,19 +1915,24 @@ def _write_local_candidates(db, batch, collection_id, origin, stamp, meta_has_so
         for proxy, (endpoint, first, last) in group:
             first = stamp if first is None else first
             pairs.extend((proxy, endpoint))
-            members.extend((collection_id, endpoint, first, origin))
+            # A membership verified in this transaction need not be
+            # inserted again. A manual member can still lack all the
+            # local source records, so keep the other writes independent.
+            if membership_candidates is None or endpoint in membership_candidates:
+                members.extend((collection_id, endpoint, first, origin))
             links.extend((collection_id, endpoint, origin, first, stamp if last is None else last))
 
-        def marks(pattern):
-            return ','.join([pattern] * len(group))
+        def marks(pattern, rows=len(group)):
+            return ','.join([pattern] * rows)
 
         addresses = marks('(?,?)')
         db.execute('INSERT OR IGNORE INTO endpoints(canonical,id) VALUES ' + addresses, pairs)
         db.execute('INSERT OR IGNORE INTO candidates(proxy,endpoint_id) VALUES ' + addresses, pairs)
-        members_added = db.execute(
-            'INSERT OR IGNORE INTO membership(collection_id,endpoint_id,added_at,origin) VALUES '
-            + marks('(?,?,?,?)'), members)
-        added += members_added.rowcount
+        if members:
+            members_added = db.execute(
+                'INSERT OR IGNORE INTO membership(collection_id,endpoint_id,added_at,origin) VALUES '
+                + marks('(?,?,?,?)', len(members) // 4), members)
+            added += members_added.rowcount
         db.execute('INSERT OR IGNORE INTO candidate_seen(proxy,endpoint_id,source) VALUES '
                    + marks("(?,?,'local')"), pairs)
         db.execute('INSERT INTO membership_source(collection_id,endpoint_id,source_id,origin,added_at,last_seen_at) '
@@ -2098,7 +2103,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                              candidates=db.execute("SELECT count(*) FROM candidates").fetchone()[0]))
 
     local = {}
-    local_reserved = 0
+    local_reserved = None
     parse_local = _local_normalizer(allow_private_endpoints)
     window = []
     local_transaction = None
@@ -2135,7 +2140,11 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                 local_transaction = 'transaction'
         overflow = False
         if window:
-            remaining = max_items - collection_budget['items'] - local_reserved
+            # None means the batch fits without any membership lookups.
+            # In a narrow window reserve only the IDs still to be inserted.
+            if local_reserved is None:
+                local_reserved = set()
+            remaining = max_items - collection_budget['items'] - len(local_reserved)
             before = remaining
             # A name retained from an earlier window has already been
             # charged if new. Its next occurrence only updates last_seen.
@@ -2164,6 +2173,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             overflow = True
                             break
                         remaining -= 1
+                        local_reserved.add(endpoint)
                     first = clock()
                     local[proxy] = endpoint, first, first
                 else:
@@ -2175,18 +2185,16 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     collection_budget['bytes'] = position
                     break
             window.clear()
-            if buffer and not overflow and len(local) < LOCAL_WRITE_WINDOW and not (refill and remaining == 0):
-                # Only reserve capacity until the write succeeds. Keep the
-                # actual collection counter tied to SQLite's inserted rows.
-                local_reserved += before - remaining
+            if buffer and not overflow and len(local) <= LOCAL_WRITE_WINDOW and not (refill and remaining == 0):
                 check_early = refill and remaining < before
                 return
         if local:
             stamp = clock() if max_items is None else None
-            added = _write_local_candidates(db, local, collection_id, origin, stamp, meta_has_source)
+            added = _write_local_candidates(db, local, collection_id, origin, stamp, meta_has_source,
+                                            membership_candidates=local_reserved)
             collection_budget['items'] += added
             local.clear()
-            local_reserved = 0
+            local_reserved = None
             if refill:
                 if collection_budget['items'] >= max_items:
                     raise _LocalGoalReached
@@ -2198,7 +2206,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
 
     def queue_local(proxy):
         nonlocal pending_writes
-        remaining = max_items - collection_budget['items'] - local_reserved if max_items is not None else None
+        remaining = None if max_items is None else max_items - collection_budget['items'] - len(local_reserved or ())
         if remaining is not None and remaining < LOCAL_ITEM_WINDOW:
             window.append((proxy, count, invalid, blocked, collection_budget['bytes']))
         else:
@@ -2214,7 +2222,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         elif window:
             if len(window) >= LOCAL_ITEM_WINDOW or (check_early and len(window) >= remaining):
                 flush_local(buffer=True)
-        elif remaining is not None and len(local) >= min(remaining, LOCAL_WRITE_WINDOW):
+        elif remaining is not None and (len(local) >= remaining or len(local) > LOCAL_WRITE_WINDOW):
             flush_local()
         return 'accepted'
 
