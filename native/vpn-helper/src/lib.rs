@@ -15,6 +15,9 @@ use std::os::unix::fs::FileTypeExt;
 use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
 
+mod pair;
+pub use pair::{confirm_pair, IssuedPair};
+
 const FRAME_SIZE: usize = 109;
 const APPROVAL_LIFETIME: Duration = Duration::from_secs(30);
 const READ_BUDGET: Duration = Duration::from_secs(1);
@@ -118,6 +121,14 @@ pub const KERNEL_PEER_CHECK: PeerCheck = vpn_helper_peer::peer_uid;
 /// Whether [`KERNEL_PEER_CHECK`] can ever succeed on this build.
 pub const PEER_UID_SUPPORTED: bool = vpn_helper_peer::SUPPORTED;
 
+// A gate can move to a stricter delivery method, never back to a weaker one.
+#[derive(PartialEq, Eq)]
+enum Delivery {
+    External,
+    System,
+    Paired,
+}
+
 /// One trusted principal, at most one confirmed operation, no client-provided policy.
 pub struct Gate {
     uid: u32,
@@ -126,7 +137,7 @@ pub struct Gate {
     peer_check: PeerCheck,
     last_id: u64,
     pending: Option<Pending>,
-    system_tokens_only: bool,
+    delivery: Delivery,
 }
 
 impl Gate {
@@ -151,7 +162,7 @@ impl Gate {
             peer_check,
             last_id: 0,
             pending: None,
-            system_tokens_only: false,
+            delivery: Delivery::External,
         }
     }
 
@@ -159,6 +170,13 @@ impl Gate {
     /// The first call permanently disables caller-supplied tokens on this gate,
     /// even if the system randomness source fails. Retry only through `issue`.
     pub fn issue(&mut self, command: Command) -> Result<Confirmation, Denied> {
+        if self.delivery == Delivery::Paired {
+            return Err(Denied);
+        }
+        self.issue_random(command)
+    }
+
+    fn issue_random(&mut self, command: Command) -> Result<Confirmation, Denied> {
         self.issue_from(command, || {
             let file = File::open("/dev/urandom")?;
             if !file.metadata()?.file_type().is_char_device() {
@@ -173,7 +191,9 @@ impl Gate {
         command: Command,
         open: impl FnOnce() -> io::Result<R>,
     ) -> Result<Confirmation, Denied> {
-        self.system_tokens_only = true;
+        if self.delivery == Delivery::External {
+            self.delivery = Delivery::System;
+        }
         self.reserve(command, || {
             let mut token = [0; 32];
             open().and_then(|mut source| source.read_exact(&mut token))
@@ -185,7 +205,7 @@ impl Gate {
     /// Compatibility for trusted controllers that supply their own fresh
     /// random tokens. Unavailable after calling [`Gate::issue`].
     pub fn confirm(&mut self, command: Command, token: [u8; 32]) -> Result<u64, Denied> {
-        if self.system_tokens_only {
+        if self.delivery != Delivery::External {
             return Err(Denied);
         }
         self.reserve(command, || Ok(token)).map(|c| c.id)
@@ -235,17 +255,18 @@ impl Gate {
             return Err(Denied);
         }
         let pending = self.pending.take().ok_or(Denied)?;
+        Self::admit(stream, pending)
+    }
+
+    fn admit(stream: UnixStream, pending: Pending) -> Result<Authorized, Denied> {
         let deadline = pending.expires.min(Instant::now() + READ_BUDGET);
-        let frame = read_one(stream, deadline)?;
+        let frame = read_one(&stream, deadline)?;
 
         // Match against the trusted operation directly. No client data ever
         // becomes a command, file name, user identity or argument.
-        let (opcode, revision) = pending.command.fields();
-        let profile = revision.as_ref().map_or(&[0; 64], Revision::as_bytes);
         if &frame[..4] != b"PWH1"
             || frame[4..12] != pending.id.to_be_bytes()
-            || frame[12] != opcode
-            || &frame[13..77] != profile
+            || !matches_command(&frame, pending.command)
         {
             return Err(Denied);
         }
@@ -265,18 +286,29 @@ impl Gate {
     }
 }
 
+fn matches_command(frame: &[u8; FRAME_SIZE], command: Command) -> bool {
+    let (opcode, revision) = command.fields();
+    let profile = revision.as_ref().map_or(&[0; 64], Revision::as_bytes);
+    frame[12] == opcode && &frame[13..77] == profile
+}
+
 /// Require EOF after exactly one frame. Recompute the remaining budget after
 /// every read so a trickle of bytes cannot extend the connection indefinitely.
-fn read_one(mut stream: UnixStream, deadline: Instant) -> Result<[u8; FRAME_SIZE], Denied> {
+fn read_one(mut stream: &UnixStream, deadline: Instant) -> Result<[u8; FRAME_SIZE], Denied> {
     let mut bytes = [0; FRAME_SIZE + 1];
     let mut used = 0;
     while used < bytes.len() {
         let remaining = deadline
             .checked_duration_since(Instant::now())
             .ok_or(Denied)?;
-        stream
-            .set_read_timeout(Some(remaining))
-            .map_err(|_| Denied)?;
+        if let Err(error) = stream.set_read_timeout(Some(remaining)) {
+            // Darwin can return EINVAL once both ends have half-closed.
+            // Drain only already-queued bytes; never perform an unbounded read.
+            if !cfg!(target_os = "macos") || error.kind() != io::ErrorKind::InvalidInput {
+                return Err(Denied);
+            }
+            stream.set_nonblocking(true).map_err(|_| Denied)?;
+        }
         let n = stream.read(&mut bytes[used..]).map_err(|_| Denied)?;
         if n == 0 {
             return bytes[..used].try_into().map_err(|_| Denied);

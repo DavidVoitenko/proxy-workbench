@@ -119,6 +119,14 @@ fn connected_filesystem_socket_reports_the_real_uid() {
     std::fs::remove_dir_all(&dir).unwrap();
 
     let me = effective_uid();
+    // The inherited-pair protocol must not deliver even to this same-UID
+    // connection with a named endpoint. Legacy admission still works below.
+    let mut paired = Gate::new(me, Role::Observer, None);
+    for endpoint in [&server, &client] {
+        assert!(paired
+            .issue_to(Command::Status, endpoint.try_clone().unwrap())
+            .is_err());
+    }
     let mut wrong = Gate::new(other_uid(me), Role::Observer, None);
     wrong.confirm(Command::Status, TOKEN).unwrap();
     let mut right = Gate::new(me, Role::Observer, None);
