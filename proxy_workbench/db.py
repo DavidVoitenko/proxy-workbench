@@ -48,14 +48,16 @@ string, so the same address collected from a list and measured by a scan lands o
 """
 from __future__ import annotations
 
-from contextlib import suppress
+from contextlib import closing, suppress
 from dataclasses import dataclass, replace
 import hashlib
+from itertools import zip_longest
 import json
 import math
 from pathlib import Path
 import shutil
 import sqlite3
+import tempfile
 import threading
 import time
 from typing import Callable
@@ -1688,20 +1690,88 @@ def manifest_path(backup_file):
     return Path(str(backup_file) + MANIFEST_SUFFIX)
 
 
+def _matching_snapshot(reader, copy):
+    """Check all schema objects, declared values, hidden rowids and sequence counters."""
+    if read_header(reader) != read_header(copy) or copy.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+        return False
+
+    def equal(sql):
+        left = map(tuple, reader.execute(sql))
+        right = map(tuple, copy.execute(sql))
+        return all(a == b for a, b in zip_longest(left, right))
+
+    if not equal("SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"):
+        return False
+    if _table_exists(reader, "sqlite_sequence") and not equal("SELECT name, seq FROM sqlite_sequence ORDER BY name"):
+        return False
+    for table in tables(reader):
+        name = '"' + table.replace('"', '""') + '"'
+        # Scan the table B-tree in key order without sorting or materializing
+        # the database. WITHOUT ROWID tables already contain their whole key.
+        fields = {row[1].lower() for row in reader.execute(f"PRAGMA table_info({name})")}
+        rowid = next((key for key in ("_rowid_", "rowid", "oid") if key not in fields), None)
+        projection = "*"
+        if rowid:
+            try:
+                reader.execute(f"SELECT {rowid} FROM {name} LIMIT 0")
+            except sqlite3.OperationalError as exc:
+                if "no such column" not in str(exc):
+                    raise
+            else:
+                projection = f"{rowid}, *"
+        if not equal(f"SELECT {projection} FROM {name} NOT INDEXED"):
+            return False
+    return True
+
+
+def _clean_snapshot(reader, target):
+    """Rebuild only a disposable copy of the pinned SQLite read transaction."""
+    page_size = reader.execute("PRAGMA page_size").fetchone()[0]
+    pages = reader.execute("PRAGMA page_count").fetchone()[0]
+    free = reader.execute("PRAGMA freelist_count").fetchone()[0]
+    # The physical copy includes free pages. The rebuild needs room for the
+    # live data alongside it. Both files stay on the destination filesystem.
+    rebuild_pages = pages - free if sqlite3.sqlite_version_info >= (3, 27) else 2 * pages
+    _require_space(target.parent, (pages + rebuild_pages + 2) * page_size, backup=True)
+    with tempfile.TemporaryDirectory(prefix=".pwb-snapshot-", dir=target.parent) as tmp:
+        physical = Path(tmp) / "raw.sqlite"
+        clean = Path(tmp) / "clean.sqlite"
+        with closing(sqlite3.connect(physical, isolation_level=None)) as scratch:
+            reader.backup(scratch)
+            scratch.execute("PRAGMA journal_mode=DELETE")
+            if sqlite3.sqlite_version_info >= (3, 27):
+                scratch.execute(f"VACUUM INTO {_sql_literal(str(clean))}")
+            else:
+                # A plain VACUUM may renumber an unindexed table. Give such
+                # tables a disposable index so SQLite must keep the rowids.
+                guards = []
+                for i, table in enumerate(tables(scratch)):
+                    name = '"' + table.replace('"', '""') + '"'
+                    if scratch.execute(f"PRAGMA index_list({name})").fetchone() is None:
+                        guard = f"pwb_preserve_rowid_{i}"
+                        scratch.execute(f"CREATE INDEX {guard} ON {name}(1)")
+                        guards.append(guard)
+                scratch.execute("VACUUM")
+                for guard in guards:
+                    scratch.execute(f"DROP INDEX {guard}")
+                clean = physical
+        with closing(sqlite3.connect(clean.absolute().as_uri() + "?mode=ro", uri=True)) as copy:
+            if not _matching_snapshot(reader, copy):
+                raise BackupError(E_BACKUP_FAILED, "rebuilt database differs from its source")
+        clean.chmod(0o600)
+        clean.replace(target)
+
+
 def _copy_consistently(conn, target):
     """Copy through a path SQLite itself guarantees to be consistent."""
     if sqlite3.sqlite_version_info >= (3, 27):
         conn.execute(f"VACUUM INTO {_sql_literal(str(target))}")
         return "VACUUM INTO"
-    destination = sqlite3.connect(target, isolation_level=None)
+    conn.execute("BEGIN")
     try:
-        conn.backup(destination)
-        # Old SQLite versions copy free pages too. Purge deleted values
-        # and checkpoint the output before handing it to the caller.
-        destination.execute("PRAGMA journal_mode=DELETE")
-        destination.execute("VACUUM")
+        _clean_snapshot(conn, target)
     finally:
-        destination.close()
+        conn.rollback()
     return "backup API"
 
 
@@ -1940,14 +2010,15 @@ def restore(source, target_data_path, *, apply=False, reason="restore", now=None
         if database_contains_credentials(reader):
             raise BackupError(E_BACKUP_FAILED, "plaintext credentials detected in restore source")
         target.mkdir(parents=True, exist_ok=True)
-        writer = sqlite3.connect(destination, isolation_level=None)
+        destination.touch(mode=0o600, exist_ok=False)
         try:
-            reader.backup(writer)
-        finally:
-            writer.close()
+            _clean_snapshot(reader, destination)
+        except BaseException:
+            destination.unlink(missing_ok=True)
+            raise
     except RecursionError as exc:
         raise BackupError(E_BACKUP_FAILED, "cannot inspect deeply nested restore data") from exc
-    except sqlite3.Error as exc:
+    except (OSError, sqlite3.Error) as exc:
         raise BackupError(E_BACKUP_FAILED, str(exc), path=destination) from exc
     finally:
         reader.close()

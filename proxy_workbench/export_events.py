@@ -23,6 +23,16 @@ JOURNAL = 'export-events.sqlite3'
 LOCK = 'export-events.lock'
 POLL_SECONDS = 3
 TIMEOUT = 5
+# Journal schema 2 adds the last confirmed summary, a receiver backoff and a
+# bounded outcome log. Version 0/1 files (one delivery table) migrate in place.
+SCHEMA = 2
+OUTCOME_LIMIT = 500
+STATUS_LIMIT = 20
+# After a failed delivery cycle the watcher waits 60 s, doubling to an hour.
+# A 429 Retry-After in seconds is honored up to one day.
+BACKOFF_BASE = 60
+BACKOFF_MAX = 3600
+RETRY_AFTER_MAX = 86400
 # A fixed origin and a restricted origin-form request target. No URL join,
 # credentials, arbitrary authority, encoded separators or ambiguous whitespace.
 _LOCAL_URL = re.compile(
@@ -120,9 +130,10 @@ def _event(root, pointer):
     return dict(published_at=at, **counts)
 
 
-def _post(endpoint, event, key):
+def _post(endpoint, event, key, reply=None):
     # HTTPConnection ignores ambient proxy settings and never follows a redirect.
     # Do not log request/response data or exceptions: the path can be secret.
+    # Only a numeric Retry-After is copied into ``reply``, nothing else.
     port, target = endpoint
     with closing(HTTPConnection('127.0.0.1', port, timeout=TIMEOUT)) as connection:
         connection.set_debuglevel(0)
@@ -130,6 +141,10 @@ def _post(endpoint, event, key):
                            headers={'Content-Type': 'application/json', 'Idempotency-Key': key,
                                     'Connection': 'close'})
         with connection.getresponse() as response:
+            if reply is not None:
+                value = (response.getheader('Retry-After') or '').strip()
+                if value.isascii() and value.isdigit() and len(value) <= 9:
+                    reply['retry_after'] = int(value)
             return response.status
 
 
@@ -137,41 +152,90 @@ def _log(result, **fields):
     print(json.dumps(dict(result=result, **fields)), flush=True)
 
 
+def _record(db, result, key, status=None, attempt=None, retry_at=None):
+    """Append one outcome and keep only the newest OUTCOME_LIMIT rows. No URL or body."""
+    db.execute('INSERT INTO outcome(at, event_id, result, http_status, attempt, retry_at) VALUES(?,?,?,?,?,?)',
+               (int(time.time()), key, result, status, attempt, retry_at))
+    db.execute('DELETE FROM outcome WHERE seq <= (SELECT MAX(seq) FROM outcome) - ?', (OUTCOME_LIMIT,))
+
+
+def _backoff(db):
+    """Return (failures, next_attempt_at), repairing a damaged or skewed row."""
+    row = db.execute('SELECT failures, next_attempt_at FROM backoff WHERE id=1').fetchone()
+    failures, at = row if row else (0, 0)
+    if type(failures) is not int or type(at) is not int or not 0 <= failures < 2**31 or at < 0:
+        return 0, 0
+    # A clock moved backwards or a tampered row must not stall delivery for longer
+    # than the largest delay the sender itself could have chosen.
+    return failures, min(at, int(time.time()) + RETRY_AFTER_MAX)
+
+
 def _deliver(db, root, pointer, event, endpoint, key):
+    """Run one bounded cycle of up to three attempts. Return True when nothing remains to send."""
     for attempt in range(1, 4):
         if _pointer(root) != pointer:
+            with db:
+                _record(db, 'superseded', key)
             _log('superseded')
-            return 0
+            return True
+        reply = {}
         try:
-            status = _post(endpoint, event, key)
+            status = _post(endpoint, event, key, reply)
         except (HTTPException, OSError):
             status = 0
         success = 200 <= status < 300
         now = int(time.time())
+        final = success or status == 429 or (status and status < 500) or attempt == 3
+        result = ('delivered' if success else 'rate_limited' if status == 429
+                  else 'delivery_failed' if final else 'retry')
+        retry_at = None
         with db:
-            db.execute('INSERT OR REPLACE INTO delivery VALUES(?,?,?,?,?,?)',
+            # A success receipt is never replaced, even by a concurrent stale row.
+            db.execute('''INSERT INTO delivery VALUES(?,?,?,?,?,?) ON CONFLICT(event_id) DO UPDATE SET
+                published_at=excluded.published_at, attempted_at=excluded.attempted_at, attempt=excluded.attempt,
+                http_status=excluded.http_status, delivered_at=excluded.delivered_at
+                WHERE delivery.delivered_at IS NULL''',
                        (key, event['published_at'], now, attempt, status, now if success else None))
+            if success:
+                db.execute('INSERT OR REPLACE INTO confirmed VALUES(1,?,?,?,?)',
+                           (key, now, status, json.dumps(event, sort_keys=True)))
+                db.execute('INSERT OR REPLACE INTO backoff VALUES(1,0,0,?)', (status,))
+            elif final:
+                failures = _backoff(db)[0] + 1
+                delay = min(BACKOFF_MAX, BACKOFF_BASE * 2 ** min(failures - 1, 16))
+                if status == 429 and 'retry_after' in reply:
+                    delay = max(delay, min(reply['retry_after'], RETRY_AFTER_MAX))
+                retry_at = now + delay
+                db.execute('INSERT OR REPLACE INTO backoff VALUES(1,?,?,?)', (failures, retry_at, status))
+            _record(db, result, key, status, attempt, retry_at)
         if success:
             _log('delivered', status=status, attempt=attempt)
-            return 0
-        if status == 429 or (status and status < 500) or attempt == 3:
-            _log('rate_limited' if status == 429 else 'delivery_failed', status=status, attempt=attempt)
-            return 1
+            return True
+        if final:
+            _log(result, status=status, attempt=attempt, retry_at=retry_at)
+            return False
         _log('retry', status=status, attempt=attempt)
         time.sleep(attempt)
-    return 1
+    return False
 
 
 def _watch(root, once, db=None, endpoint=None):
-    seen = None
+    """Follow the active pointer. A failed watcher keeps running and honors the stored backoff."""
+    seen = pending = None
     while True:
         pointer = _pointer(root)
         if pointer is None:
             if once:
                 _log('no_publication')
+            seen = pending = None
         elif pointer['generation'] != seen:
             seen = pointer['generation']
             key = hashlib.sha256(seen.encode('ascii')).hexdigest()
+            if pending is not None and db is not None:
+                # The pointer is a snapshot. An undelivered predecessor is not replayed.
+                with db:
+                    _record(db, 'superseded', pending[2])
+            pending = None
             if db is not None and db.execute(
                     'SELECT 1 FROM delivery WHERE event_id=? AND delivered_at IS NOT NULL', (key,)).fetchone():
                 _log('already_delivered')
@@ -181,11 +245,158 @@ def _watch(root, once, db=None, endpoint=None):
                     _log('incomplete')
                 elif db is None:
                     _log('preview', event=event)
-                elif _deliver(db, root, pointer, event, endpoint, key):
-                    return 1
+                else:
+                    pending = [pointer, event, key, False]
+        if pending is not None:
+            # --once is an explicit manual attempt. The watcher, including after a
+            # restart, waits for the receiver backoff shared by all generations.
+            retry_at = 0 if once else _backoff(db)[1]
+            if retry_at > time.time():
+                if not pending[3]:
+                    _log('backoff', retry_at=retry_at)
+                    pending[3] = True
+            elif _deliver(db, root, pending[0], pending[1], endpoint, pending[2]):
+                pending = None
+            elif once:
+                return 1
+            else:
+                pending[3] = True
         if once:
             return 0
         time.sleep(POLL_SECONDS)
+
+
+_TABLES = {
+    'delivery': ('event_id', 'published_at', 'attempted_at', 'attempt', 'http_status', 'delivered_at'),
+    'confirmed': ('id', 'event_id', 'delivered_at', 'http_status', 'event'),
+    'backoff': ('id', 'failures', 'next_attempt_at', 'last_status'),
+    'outcome': ('seq', 'at', 'event_id', 'result', 'http_status', 'attempt', 'retry_at'),
+}
+_CREATE = (
+    '''CREATE TABLE IF NOT EXISTS delivery(
+        event_id TEXT PRIMARY KEY, published_at REAL, attempted_at INTEGER,
+        attempt INTEGER, http_status INTEGER, delivered_at INTEGER)''',
+    '''CREATE TABLE IF NOT EXISTS confirmed(
+        id INTEGER PRIMARY KEY CHECK(id = 1), event_id TEXT, delivered_at INTEGER, http_status INTEGER, event TEXT)''',
+    '''CREATE TABLE IF NOT EXISTS backoff(
+        id INTEGER PRIMARY KEY CHECK(id = 1), failures INTEGER, next_attempt_at INTEGER, last_status INTEGER)''',
+    '''CREATE TABLE IF NOT EXISTS outcome(
+        seq INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, event_id TEXT, result TEXT,
+        http_status INTEGER, attempt INTEGER, retry_at INTEGER)''',
+)
+_RESULTS = {'delivered', 'retry', 'delivery_failed', 'rate_limited', 'superseded'}
+_COUNTS = ('scope_candidates', 'checked', 'passed', 'exported')
+
+
+class _JournalError(Exception):
+    """A damaged or newer journal. The sender fails closed and never rewrites it."""
+
+
+def _check(db):
+    """Return the journal schema version after validating the file and its tables."""
+    try:
+        if db.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
+            raise _JournalError('journal_corrupt')
+        version = db.execute('PRAGMA user_version').fetchone()[0]
+        if version > SCHEMA:
+            raise _JournalError('journal_unsupported')
+        empty = db.execute('SELECT 1 FROM sqlite_master').fetchone() is None
+        for name, columns in _TABLES.items():
+            info = db.execute(f'PRAGMA table_info({name})').fetchall()
+            if info:
+                # Exact column order and the primary key, as every write relies on both.
+                if tuple(row[1] for row in info) != columns or info[0][5] != 1:
+                    raise _JournalError('journal_corrupt')
+            elif version == SCHEMA or (name == 'delivery' and not empty):
+                # Version 2 has every table. An older file always had delivery
+                # unless it is brand new.
+                raise _JournalError('journal_corrupt')
+        return version
+    except sqlite3.OperationalError:
+        raise
+    except sqlite3.DatabaseError:
+        raise _JournalError('journal_corrupt') from None
+
+
+def _open_journal(db):
+    """Validate, then migrate a version 0/1 journal in one transaction. Delivered receipts are kept."""
+    if _check(db) == SCHEMA:
+        return
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        for statement in _CREATE:
+            db.execute(statement)
+        # Keep the newest confirmed receipt from an older sender. Its counts were
+        # never stored, so only the identifiers and times are carried over.
+        db.execute('''INSERT OR IGNORE INTO confirmed SELECT 1, event_id, delivered_at, http_status, NULL
+            FROM delivery WHERE delivered_at IS NOT NULL ORDER BY delivered_at DESC, attempted_at DESC LIMIT 1''')
+        db.execute(f'PRAGMA user_version = {SCHEMA}')
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
+
+
+def _int(value):
+    return value if type(value) is int and -2**53 < value < 2**53 else None
+
+
+def _summary(raw):
+    """Parse a stored confirmed body. Damaged text yields None instead of an error."""
+    try:
+        event = json.loads(raw) if isinstance(raw, str) and len(raw) <= 4096 else None
+    except ValueError:
+        return None
+    if (not isinstance(event, dict) or event.keys() != {'published_at', *_COUNTS}
+            or any(_int(event[name]) is None for name in _COUNTS)
+            or type(event['published_at']) not in (int, float)):
+        return None
+    return event
+
+
+def _report(data, limit):
+    """Read the journal without creating, locking or changing it. Never prints the webhook."""
+    journal = data / JOURNAL
+    if journal.is_symlink() or not data.is_dir():
+        raise ValueError
+    if not journal.exists():
+        return dict(result='status', journal='missing', confirmed=None, backoff=None, outcomes=[])
+    uri = journal.resolve().as_uri() + '?mode=ro'
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        try:
+            version = _check(db)
+        except _JournalError as exc:
+            return dict(result='status', journal=exc.args[0])
+        legacy = version < SCHEMA
+        if legacy:
+            row = db.execute('''SELECT event_id, delivered_at, http_status, NULL, published_at FROM delivery
+                WHERE delivered_at IS NOT NULL ORDER BY delivered_at DESC, attempted_at DESC LIMIT 1''').fetchone()
+            backoff, outcomes = None, []
+        else:
+            row = db.execute('''SELECT c.event_id, c.delivered_at, c.http_status, c.event, d.published_at
+                FROM confirmed c LEFT JOIN delivery d USING(event_id) WHERE c.id = 1''').fetchone()
+            failures, retry_at = _backoff(db)
+            last = db.execute('SELECT last_status FROM backoff WHERE id=1').fetchone()
+            backoff = (dict(failures=failures, retry_at=retry_at, last_status=_int(last[0]))
+                       if failures else None)
+            outcomes = [dict(at=_int(at), event_id=key if isinstance(key, str) and len(key) <= 64 else None,
+                             result=result if result in _RESULTS else 'unknown', status=_int(status),
+                             attempt=_int(attempt), retry_at=_int(retry))
+                        for at, key, result, status, attempt, retry in reversed(db.execute(
+                            '''SELECT at, event_id, result, http_status, attempt, retry_at FROM outcome
+                            ORDER BY seq DESC LIMIT ?''', (limit,)).fetchall())]
+        confirmed = None
+        if row is not None:
+            key, at, status, raw, published = row
+            summary = _summary(raw)
+            confirmed = dict(event_id=key if isinstance(key, str) and len(key) <= 64 else None,
+                             delivered_at=_int(at), status=_int(status),
+                             published_at=published if type(published) in (int, float) else None,
+                             summary=summary)
+            if raw is not None and summary is None:
+                confirmed['summary_damaged'] = True
+        return dict(result='status', journal='legacy' if legacy else 'ok', confirmed=confirmed,
+                    backoff=backoff, outcomes=outcomes)
 
 
 class _Parser(argparse.ArgumentParser):
@@ -198,10 +409,19 @@ def main(argv=None):
     parser = _Parser(prog='python -m proxy_workbench.export_events', description=__doc__, allow_abbrev=False)
     parser.add_argument('--data', type=Path, required=True, help='existing Workbench data directory')
     parser.add_argument('--once', action='store_true', help='inspect the current publication once and exit')
-    parser.add_argument('--send', action='store_true', help=f'opt in to local delivery using {WEBHOOK_ENV}')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--send', action='store_true', help=f'opt in to local delivery using {WEBHOOK_ENV}')
+    mode.add_argument('--status', action='store_true',
+                      help='print the last confirmed summary, backoff and recent outcomes, then exit')
+    parser.add_argument('--limit', type=int, default=STATUS_LIMIT, choices=range(0, OUTCOME_LIMIT + 1),
+                        metavar=f'0..{OUTCOME_LIMIT}', help='number of recent outcomes shown by --status')
     args = parser.parse_args(argv)
     root = args.data / 'exports'
     try:
+        if args.status:
+            report = _report(args.data, args.limit)
+            print(json.dumps(report), flush=True)
+            return 0 if report['journal'] in ('ok', 'missing', 'legacy') else 2
         if not args.data.is_dir():
             raise ValueError
         if not args.send:
@@ -214,12 +434,13 @@ def main(argv=None):
         if journal.is_symlink() or lock.is_symlink():
             raise ValueError
         with exclusive_lock(lock), closing(sqlite3.connect(journal)) as db:
-            db.execute('''CREATE TABLE IF NOT EXISTS delivery(
-                event_id TEXT PRIMARY KEY, published_at REAL, attempted_at INTEGER,
-                attempt INTEGER, http_status INTEGER, delivered_at INTEGER)''')
+            _open_journal(db)
             return _watch(root, args.once, db, endpoint)
     except KeyboardInterrupt:
         return 130
+    except _JournalError as exc:
+        _log(exc.args[0])
+        return 2
     except (OSError, sqlite3.Error, RuntimeError, ValueError, TypeError, KeyError, OverflowError):
         _log('local_state_error')
         return 2

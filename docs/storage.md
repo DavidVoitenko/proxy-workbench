@@ -27,6 +27,25 @@ credentials can still be copied. These files can contain private addresses
 and notes. Review them before sharing. The check cannot recognize every
 secret in free text or arbitrary binary data.
 
+### Deleted rows and recovery space
+
+On SQLite 3.27 and newer, a regular backup rebuilds the live data with
+`VACUUM INTO`. A direct restore can also read a legacy file whose free pages
+still hold deleted values. Workbench keeps the same read snapshot during
+inspection and recovery, including when a WAL writer commits later.
+
+Recovery uses a private temporary directory on the destination volume. Keep
+space for a full physical snapshot plus a rebuilt database. Older SQLite
+versions may need extra space for a rollback journal and indexes. Workbench
+checks the available space first and compares the rebuilt schema, row data,
+row identifiers and sequence counters before publishing. A mismatch stops
+recovery. The source database and its deletion settings stay unchanged.
+
+Temporary files are removed on normal completion and handled failures.
+After a crash, treat any leftover `.pwb-snapshot-*` directory as private.
+A raw intermediate copy can still contain deleted values. Rebuilding the
+destination does not erase existing backups, source pages or WAL history.
+
 ## Dependency review
 
 | Package | Version tested with pip | Relationship and evidence | Verification |

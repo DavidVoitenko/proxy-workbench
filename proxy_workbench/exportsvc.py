@@ -44,6 +44,7 @@ import time
 from collections.abc import Mapping
 from contextlib import closing
 from dataclasses import dataclass, field, replace
+from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 from urllib.parse import urlsplit
@@ -932,7 +933,7 @@ def _row_key(row: Mapping[str, Any]) -> str:
 # is dropped, because a caller handing us a row with a secret in it is enough to
 # leak that secret into a file the user then shares.
 REDACTED_KEYS = ('password', 'passwd', 'pass', 'username', 'user', 'login', 'token',
-                 'secret', 'api_key', 'apikey', 'credential', 'credentials', 'auth', 'secret_ref')
+                 'secret', 'api_key', 'apikey', 'credential', 'credentials', 'auth', 'secret_ref', 'direct_auth_uri')
 _REDACTED_KEYS = frozenset(REDACTED_KEYS)
 
 
@@ -943,9 +944,13 @@ def redact_row(row: Mapping[str, Any]) -> dict[str, Any]:
     access itself, and ``proxy`` keeps only ``scheme://host:port`` even if a
     caller passed userinfo in it (F28, §4.4).
     """
-    item = {name: value for name, value in row.items() if name.lower() not in _REDACTED_KEYS}
+    item = {name: value for name, value in row.items()
+            if name.lower() not in _REDACTED_KEYS or (name == 'direct_auth_uri' and value is None)}
     proxy = item.get('proxy')
     parsed = _endpoint(str(proxy)) if proxy else None
+    if parsed is None and proxy and '@' in str(proxy):
+        # A malformed port can prevent userinfo removal. Never retain the raw URI.
+        raise ExportError('E_VALIDATION_FIELD', 'Invalid credential-bearing endpoint')
     if parsed is not None:
         scheme, host, port = parsed
         # IPv6 keeps its brackets: a bare host:port is not a parseable endpoint.
@@ -953,13 +958,17 @@ def redact_row(row: Mapping[str, Any]) -> dict[str, Any]:
     return item
 
 
-def attach_admission(rows: Sequence[Mapping[str, Any]], selection: core.Selection | None) -> list[dict[str, Any]]:
+def attach_admission(rows: Iterable[Mapping[str, Any]], selection: core.Selection | None) -> list[dict[str, Any]]:
     """Add ``age_seconds``/``admission_reason`` to rows, computed at issue time.
 
     Both fields are transport, not storage: they come from the admission that
     was actually made, so a snapshot cannot claim a reason it never decided.
     Every row is redacted on the way through.
     """
+    return list(_admission_rows(rows, selection))
+
+
+def _admission_rows(rows, selection):
     decisions = {}
     measurements = {}
     if selection is not None:
@@ -976,7 +985,6 @@ def attach_admission(rows: Sequence[Mapping[str, Any]], selection: core.Selectio
                         measurements[stamp] = candidate
             if previous is None or decision.admitted or not previous.admitted:
                 decisions[key] = decision
-    result = []
     for row in rows:
         item = redact_row(row)
         key = _row_key(row)
@@ -992,8 +1000,7 @@ def attach_admission(rows: Sequence[Mapping[str, Any]], selection: core.Selectio
             item['age_seconds'] = None
             item['admission_reason'] = item.get('admission_reason')
             item['time_state'] = item.get('time_state')
-        result.append(item)
-    return result
+        yield item
 
 
 def render_txt(rows: Sequence[Mapping[str, Any]]) -> str:
@@ -1355,7 +1362,9 @@ def build_status(*, kind: str, generation: str, scope: ExportScope, policy: core
         state, detail = str(run_state['state']), str(run_state.get('state_detail') or detail)
     if run_state.get('expires_at') is not None:
         expires_at = float(run_state['expires_at'])
-    missing = sorted(set(scope.selection) - {str(row.get('proxy') or '') for row in rows})
+    missing = set(scope.selection)
+    if missing:
+        missing.difference_update(str(row.get('proxy') or '') for row in rows)
     counts = {
         'exported': len(rows),
         'admitted': len(selection.admitted) if selection is not None else len(rows),
@@ -1379,7 +1388,7 @@ def build_status(*, kind: str, generation: str, scope: ExportScope, policy: core
                           stop_reason=stop_reason, scope=scope, policy=policy, options=options,
                           published_at=published_at, expires_at=expires_at, counts=counts,
                           selection={'requested': len(scope.selection), 'exported': len(rows),
-                                     'missing': missing,
+                                     'missing': sorted(missing),
                                      'truncated': max(0, len(rows) - len(scope.selection))
                                      if scope.selection else 0},
                           compat=compat,
@@ -1633,7 +1642,46 @@ def _atomic_write(path: Path, content: str) -> None:
     retry_file_access(lambda: os.replace(temporary, path))
 
 
-def write_snapshot(directory: Any, rows: Sequence[Mapping[str, Any]], *, scope: ExportScope,
+class _DigestWriter:
+    """csv.writer and the JSON encoder share the same exact UTF-8 byte accounting."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.digest = hashlib.sha256()
+
+    def write(self, text):
+        raw = text.encode('utf-8')
+        self.stream.write(raw)
+        self.digest.update(raw)
+        return len(text)
+
+    def metadata(self):
+        return {'bytes': self.stream.tell(), 'sha256': self.digest.hexdigest()}
+
+
+def _write_ranked(directory, rows, selection, options):
+    """Emit the full measurements once. Later formats only need endpoint facts."""
+    compact = []
+    with (directory / 'ranked.csv').open('wb') as table, (directory / 'ranked.json').open('wb') as ranked:
+        csv_output, json_output = _DigestWriter(table), _DigestWriter(ranked)
+        writer = csv.writer(csv_output)
+        writer.writerow(ROW_FIELDS)
+
+        def records():
+            for row in _admission_rows(rows, selection):
+                if options.wants_credentials:
+                    row = _with_access_reference(row)
+                writer.writerow(_flat(row, ROW_FIELDS))
+                compact.append({'proxy': row.get('proxy'), 'country': row.get('country'),
+                                'access_id': row.get('access_id') or row.get('access_ref')})
+                yield row
+
+        for block in _ranked_blocks(records()):
+            json_output.write(block)
+        return compact, {'ranked.json': json_output.metadata(), 'ranked.csv': csv_output.metadata()}
+
+
+def write_snapshot(directory: Any, rows: Iterable[Mapping[str, Any]], *, scope: ExportScope,
                    options: ExportOptions | None = None, kind: str = 'published',
                    policy: core.Policy | None = None, grant: SecretGrant | None = None,
                    selection: core.Selection | None = None, now: float | None = None,
@@ -1664,45 +1712,37 @@ def write_snapshot(directory: Any, rows: Sequence[Mapping[str, Any]], *, scope: 
     generations.mkdir(parents=True, exist_ok=True)
     published_at = float(now if now is not None
                          else (options.published_at if options.published_at is not None else time.time()))
-    if not rows and options.empty_policy == EMPTY_ERROR:
-        raise ExportError('E_STATE_NO_PROXIES',
-                          tr('Задание не дало ни одной строки, а политика требует явной ошибки.',
-                             'The job produced no rows and the policy asks for an explicit error.'))
-    usable = list(rows)
-    if options.top:
-        usable = usable[:options.top]
-    granted_rows = attach_admission(usable, selection)
-    if options.wants_credentials:
-        granted_rows = [_with_access_reference(row) for row in granted_rows]
-
-    # attach_admission redacted each row. Reuse those rows and their parsed
-    # addresses for all files and their matching compatibility summaries.
-    facts = list(_compat_rows(granted_rows))
-    reports = {fmt: _format_report(facts, fmt, options) for fmt in ('pac', 'clash', 'txt')}
-    files: dict[str, str | Iterable[str]] = {
-        'proxies.txt': render_txt(granted_rows),
-        'hostport.txt': render_hostport(granted_rows),
-        'ranked.json': _ranked_blocks(granted_rows),
-        'ranked.csv': _redacted_csv(granted_rows),
-        'proxychains.txt': render_proxychains(granted_rows),
-        'proxy.pac': _render_pac(granted_rows, options, reports['pac']),
-        'clash.yaml': _render_clash(granted_rows, options, reports['clash'])}
-    files.update(render_protocol_files(granted_rows))
-    singbox, reports['singbox'] = _singbox_with_report(granted_rows, options, resolved_client.target, facts)
-    if singbox is not None:
-        files['singbox.json'] = singbox
-    compat = _compatibility(facts, options, reports, resolved_client, written=tuple(files))
-    del facts, reports
-    extra = dict(extra or {})
-    if kind == 'published':
-        extra['comparison_key'] = _report_comparison_key(scope, policy, options, extra, compat,
-                                                        denylist_digest)
-
     name = generation_name()
     generation = generations / name
-    manifest: dict[str, dict[str, int]] = {}
+    manifest = {}
+    generation.mkdir()
     try:
-        generation.mkdir()
+        selected = islice(rows, min(sys.maxsize, options.top)) if options.top else rows
+        granted_rows, ranked = _write_ranked(generation, selected, selection, options)
+        if not granted_rows and options.empty_policy == EMPTY_ERROR:
+            raise ExportError('E_STATE_NO_PROXIES',
+                              tr('Задание не дало ни одной строки, а политика требует явной ошибки.',
+                                 'The job produced no rows and the policy asks for an explicit error.'))
+        facts = list(_compat_rows(granted_rows))
+        reports = {fmt: _format_report(facts, fmt, options) for fmt in ('pac', 'clash', 'txt')}
+        files = {
+            'proxies.txt': render_txt(granted_rows),
+            'hostport.txt': render_hostport(granted_rows),
+            **ranked,
+            'proxychains.txt': render_proxychains(granted_rows),
+            'proxy.pac': _render_pac(granted_rows, options, reports['pac']),
+            'clash.yaml': _render_clash(granted_rows, options, reports['clash'])}
+        files.update(render_protocol_files(granted_rows))
+        singbox, reports['singbox'] = _singbox_with_report(granted_rows, options, resolved_client.target, facts)
+        if singbox is not None:
+            files['singbox.json'] = singbox
+        compat = _compatibility(facts, options, reports, resolved_client, written=tuple(files))
+        del facts, reports
+        extra = dict(extra or {})
+        if kind == 'published':
+            extra['comparison_key'] = _report_comparison_key(scope, policy, options, extra, compat,
+                                                            denylist_digest)
+
         status = build_status(kind=kind, generation=name, scope=scope, policy=policy,
                               options=options, rows=granted_rows, selection=selection,
                               now=published_at, run_state=run_state, compat=compat, extra=extra)
@@ -1715,18 +1755,12 @@ def write_snapshot(directory: Any, rows: Sequence[Mapping[str, Any]], *, scope: 
             if isinstance(content, str):
                 raw = content.encode('utf-8')
                 target.write_bytes(raw)
-                size, digest = len(raw), hashlib.sha256(raw)
+                manifest[filename] = {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
             else:
-                size, digest = 0, hashlib.sha256()
-                with target.open('wb') as stream:
-                    for block in content:
-                        raw = block.encode('utf-8')
-                        stream.write(raw)
-                        size += len(raw)
-                        digest.update(raw)
+                # The two ranked files were streamed before rendering the other formats.
+                manifest[filename] = content
             if options.readonly:
                 target.chmod(stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
-            manifest[filename] = {'bytes': size, 'sha256': digest.hexdigest()}
         # status.json carries the manifest of everything else, so a reader that
         # pinned this generation can verify it without the pointer.
         report = status.as_dict()
@@ -1837,7 +1871,8 @@ def _compatibility(facts, options: ExportOptions,
     """Per-file preview plus the rows no file could carry, with reasons."""
     files: dict[str, Any] = {}
     unsupported: list[dict[str, Any]] = []
-    seen: set[tuple[str, str]] = set()
+    counted_formats = set()
+    unsupported_total = 0
     warnings: list[str] = []
     per_file: Sequence[tuple[str, str]] = (('proxies.txt', 'txt'), ('snapshot.txt', 'txt'),
                                            ('hostport.txt', 'txt'), ('ranked.json', 'json'),
@@ -1853,15 +1888,22 @@ def _compatibility(facts, options: ExportOptions,
         summary['state_detail'] = core.DETAIL_NO_MATCH if fail_closed else summary['state_detail']
         files[name] = summary
         warnings.extend(report.warnings)
+        if fmt in counted_formats:
+            continue
+        counted_formats.add(fmt)
+        # Count unique (format, proxy) pairs without expanding all rejected
+        # records to dictionaries when only the first few are shown.
+        seen = set()
         for item in report.unsupported:
-            key = (fmt, item.proxy)
-            if key in seen:
+            if item.proxy in seen:
                 continue
-            seen.add(key)
-            unsupported.append(item.as_dict())
+            seen.add(item.proxy)
+            if options.unsupported_limit < 0 or len(unsupported) < options.unsupported_limit:
+                unsupported.append(item.as_dict())
+        unsupported_total += len(seen)
     return {'files': files,
             'unsupported': unsupported[:options.unsupported_limit],
-            'unsupported_total': len(unsupported),
+            'unsupported_total': unsupported_total,
             'warnings': sorted(set(warnings)),
             'credentials': options.credentials,
             'client_target': client.target.version,
