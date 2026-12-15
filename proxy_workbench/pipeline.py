@@ -583,6 +583,7 @@ class RequestBudget:
         self.requests = 0
         self.bytes = 0
         self.exhausted: BudgetExhausted | None = None
+        self.before_request: Callable[[], None] | None = None
 
     def __enter__(self):
         if not self.active:
@@ -636,6 +637,10 @@ class RequestBudget:
         gate = self.gate
         async with gate._cond:
             while True:
+                # Another in-flight request may have paused the target while
+                # this one was waiting for a byte reservation.
+                if self.before_request is not None:
+                    self.before_request()
                 try:
                     self.check()
                     gate.check_totals()

@@ -44,7 +44,7 @@ from . import tls
 from . import formats
 from .i18n import tr, utf8_output
 from . import paths
-from .pipeline import AdaptiveConcurrency
+from .pipeline import AdaptiveConcurrency, PipelineControl, PipelineError
 
 # ``exportsvc`` imports a handful of constants from this module, so it is
 # imported where it is used instead of here.  One contract, one implementation:
@@ -962,19 +962,75 @@ def source_key(entry):
     return hashlib.sha256(str(entry).strip().encode()).hexdigest()[:16]
 
 
+class _TargetDeferred(PipelineError):
+    """The service asked this run to stop. No proxy verdict was obtained."""
+
+
+def _target_pause_message(state):
+    index = state.get('target_index')
+    label = str(index + 1) if isinstance(index, int) else '?'
+    status = state['target_status']
+    message = tr(f'Цель {label} вернула HTTP {status}. Незавершённые проверки отложены.',
+                 f'Target {label} returned HTTP {status}. Unfinished checks were deferred.')
+    if state.get('next_attempt_at'):
+        delay = max(0, math.ceil(state['next_attempt_at'] - time.time()))
+        message += tr(f' Повторите не раньше чем через {delay} с.',
+                      f' Wait at least {delay} seconds before retrying.')
+    return message
+
+
 class Rate:
-    def __init__(self, rate):
+    def __init__(self, rate, *, targets=None):
         self.interval = 1 / rate if rate else 0
         self.lock = asyncio.Lock()
         self.next = 0.0
+        self.control = PipelineControl() if targets is not None else None
+        self._targets = {id(target): i for i, target in enumerate(targets or ())}
+        self._interrupted = asyncio.Event()
+        self.backoff = {}
+
+    def check(self):
+        if self.backoff:
+            raise _TargetDeferred(self.backoff['stop_reason'], 'Target requested a delay.')
+
+    def defer(self, target, status, headers):
+        """Stop the batch on a rate limit or an explicit service cooldown."""
+        if self.control is None:
+            return
+        from . import sourcedesk
+        now = time.time()
+        try:
+            until = sourcedesk.retry_after_from_response(headers, now=now)
+        except (OverflowError, OSError, ValueError):
+            until = None
+        if until is not None and not (now < until <= 253402300799):
+            until = None
+        if status != 429 and until is None:
+            return
+        # Concurrent responses can extend, but never shorten, the delay.
+        if not self.backoff or (until or 0) > (self.backoff.get('next_attempt_at') or 0):
+            self.backoff = dict(stop_reason='RATE_LIMITED' if status == 429 else 'TARGET_UNAVAILABLE',
+                                target_index=self._targets.get(id(target)), target_status=status,
+                                next_attempt_at=until)
+        self.control.pause()
+        self._interrupted.set()
+        self.check()
 
     async def wait(self):
+        self.check()
         if not self.interval:
             return
         async with self.lock:
+            self.check()
             delay = self.next - time.monotonic()
             if delay > 0:
-                await asyncio.sleep(delay)
+                if self.control is None:
+                    await asyncio.sleep(delay)
+                else:
+                    with contextlib.suppress(TimeoutError):
+                        async with asyncio.timeout(delay):
+                            await self._interrupted.wait()
+                    self.check()
             self.next = time.monotonic() + self.interval
 
 
@@ -3633,6 +3689,8 @@ async def request_once(proxy, target, config, rate):
                                          headers=headers) as response:
                     result['status'] = response.status_code
                     if response.status_code not in target['statuses']:
+                        if response.status_code in (429, 503) and isinstance(rate, Rate):
+                            rate.defer(target, response.status_code, response.headers)
                         result['error'] = f'HTTP_{response.status_code}'
                         return result
                     try:
@@ -3662,7 +3720,7 @@ async def request_once(proxy, target, config, rate):
                         result['error'] = 'HASH_MISMATCH'
                     else:
                         result['ok'] = True
-    except chain.BudgetExhausted:
+    except (chain.BudgetExhausted, _TargetDeferred):
         raise
     except Exception as exc:
         if local_os_error(exc) is not None:
@@ -4908,7 +4966,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
         # whether a priority pass is needed at all, preserving shuffle order.
         proven = _prior_successes(db, profile, window, first_only=paged_priority)
 
-    limiter = Rate(rate)
+    limiter = Rate(rate, targets=config.get('targets') or ())
     unreachable = 0
     started = last_commit = time.monotonic()
 
@@ -5111,6 +5169,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
         """
         nonlocal unreachable
         proxy = item.endpoint
+        limiter.check()
         with limit.budget:
             if await reachable(proxy, prefilter_timeout):
                 return chain.StageOutcome(stage, True)
@@ -5150,6 +5209,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
         the measurements it injected and no more.
         """
         proxy = item.endpoint
+        limiter.check()
+        limit.budget.before_request = limiter.check
         verdict = None
         if screen is not None:
             try:
@@ -5174,7 +5235,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             with limit.budget:
                 row = await probe(proxy, config, limiter)
                 limit.budget.check()
-        except chain.BudgetExhausted:
+        except (chain.BudgetExhausted, _TargetDeferred):
             raise
         except Exception as exc:
             if local_os_error(exc) is not None:
@@ -5207,6 +5268,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
         is exactly what did not happen while both were folded into one call.
         """
         proxy = item.endpoint
+        limiter.check()
+        limit.budget.before_request = limiter.check
         row = rows.get(proxy)
         if row is None:  # pragma: no cover - the basic stage always stores a row
             return chain.StageOutcome(stage, True)
@@ -5214,7 +5277,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
             with limit.budget:
                 row = await expensive_probe(proxy, config, limiter, row)
                 limit.budget.check()
-        except chain.BudgetExhausted:
+        except (chain.BudgetExhausted, _TargetDeferred):
             raise
         except Exception as exc:
             # A judge that failed is unknown, never a pass, and it must not throw
@@ -5267,7 +5330,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
         # which is the honest state; it does not leave them with a wrong one.
         expensive_policy=chain.EXPENSIVE_ALL_PASSING,
         carry_fresh_prior=False)
-    engine = chain.Pipeline(config_chain, clock=chain.SystemClock(),
+    engine = chain.Pipeline(config_chain, clock=chain.SystemClock(), control=limiter.control,
                             concurrency=EndpointConcurrency(
                                 minimum=1, maximum=budgets.worker_ceiling(),
                                 target_success=0.8, window=16, increase=2, decrease_factor=0.5))
@@ -5317,12 +5380,15 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
                            else 'want_short_' + find.what)
         if incomplete_probes and reason == 'items_exhausted':
             snapshot_state, stop_reason = 'partial', 'E_STATE_NO_OBSERVATION'
+        if limiter.backoff:
+            snapshot_state, stop_reason = 'partial', limiter.backoff['stop_reason']
         if journal_failures or store_failures:
             snapshot_state, stop_reason = 'partial', 'E_DATA_WRITE'
         counts = {'endpoints': passed, 'unique_ips': len(unique_ips),
                   'exit_ips': len(unique_exits)}
         metrics = engine.live_metrics()
         spent = engine.resources()
+        target_info = {k: v for k, v in limiter.backoff.items() if k != 'stop_reason'}
         if run_state is not None:
             run_state.update(profile=profile, state=snapshot_state, stop_reason=stop_reason,
                              chain_stop=reason, chain_state=state,
@@ -5332,7 +5398,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
                              passed=passed, found=found_now, count_what=find.what,
                              workers=metrics.workers, peak_inflight=metrics.peak_inflight,
                              requests=spent.requests, bytes=spent.bytes, peak_fds=metrics.peak_fds,
-                             concurrency=metrics.concurrency, **counts)
+                             concurrency=metrics.concurrency, **target_info, **counts)
         if on_progress:
             on_progress(dict(phase='scanning', profile=profile, checked=completed, candidates=total, passed=passed,
                              pending=max(0, total - completed), state=snapshot_state, stop_reason=stop_reason,
@@ -5342,7 +5408,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=check_
                              peak_inflight=metrics.peak_inflight, peak_fds=metrics.peak_fds,
                              requests=spent.requests, bytes=spent.bytes,
                              concurrency=metrics.concurrency,
-                             reputation=status_counts, unreachable=unreachable, **counts))
+                             reputation=status_counts, unreachable=unreachable, **target_info, **counts))
         if progress:
             print(tr(f'Проверено {completed}/{total}; {speed:.1f} прокси/с; осталось ~{eta / 60:.1f} мин', f'Checked {completed}/{total}; {speed:.1f} proxies/s; ~{eta / 60:.1f} min left'), flush=True)
 
@@ -7564,7 +7630,7 @@ async def _direct_checks(proxies, config, args):
     """Use the scan pipeline without opening a database or creating jobs."""
     from . import pipeline as chain
     workers = fit_workers(min(args.workers, len(proxies) * min(args.max_per_host, len(config['targets']))))
-    rate = Rate(args.rate)
+    rate = Rate(args.rate, targets=config['targets'])
     results = {}
     interrupted = {}
 
@@ -7573,6 +7639,7 @@ async def _direct_checks(proxies, config, args):
             yield ('\n'.join(proxies[start:start + CANDIDATE_PAGE]) + '\n').encode('utf-8')
 
     async def measure(item, *, stage, limit):
+        limit.budget.before_request = rate.check
         with limit.budget:
             row = await check_proxy(item.endpoint, config, rate)
             limit.budget.check()
@@ -7598,25 +7665,28 @@ async def _direct_checks(proxies, config, args):
         run_cheap=False, run_expensive=False, on_result=observe)
     concurrency = EndpointConcurrency(minimum=1, maximum=budgets.worker_ceiling(),
                                       target_success=0.8, window=16, increase=2, decrease_factor=0.5)
-    run = await chain.Pipeline(plan, concurrency=concurrency).run()
+    run = await chain.Pipeline(plan, concurrency=concurrency, control=rate.control).run()
+    reason = rate.backoff.get('stop_reason', run.reason)
     items = []
     for proxy in proxies:
         if proxy in results:
             items.append(results[proxy])
         else:
-            reason = interrupted.get(proxy) or (run.reason if run.reason != 'items_exhausted' else 'INCOMPLETE')
-            items.append(dict(proxy=proxy, state='pending', ok=None, errors=[reason]))
+            code = interrupted.get(proxy) or (reason if reason != 'items_exhausted' else 'INCOMPLETE')
+            items.append(dict(proxy=proxy, state='pending', ok=None, errors=[code]))
     passed = sum(row['ok'] for row in results.values())
     checked = len(results)
-    reason = run.reason
     if args.want and not run.find.satisfied and reason == 'items_exhausted':
         reason = 'want_short_' + args.count_what
-    return dict(state=run.state, stop_reason=reason, unique=len(proxies), checked=checked,
+    report = dict(state=run.state, stop_reason=reason, unique=len(proxies), checked=checked,
                 passed=passed, failed=checked - passed, pending=len(proxies) - checked,
                 requests=run.counters.requests, bytes=run.counters.bytes,
                 peak_inflight=run.metrics.peak_inflight, found=run.find.met if args.want else passed,
                 requested=args.want, goal_met=run.find.satisfied if args.want else None,
                 count_what=args.count_what if args.want else 'endpoint', items=items)
+    if rate.backoff:
+        report.update(rate.backoff, state='partial')
+    return report
 
 
 def test_proxies(args):
@@ -7663,6 +7733,8 @@ def test_proxies(args):
     if json_output:
         print(json.dumps(result, ensure_ascii=False))
     else:
+        if result.get('target_status'):
+            print(_target_pause_message(result), file=sys.stderr)
         for row in result['items']:
             if row['state'] == 'pending':
                 print(f"PENDING {row['proxy']}  {row['errors'][0]}")
@@ -9577,38 +9649,48 @@ def main(argv=None):
                 else:
                     terminal = 'partial'
                 finish_scan_job(scan_workbench.jobs(), current_job_id[0], terminal, reason)
+                if state_now.get('target_status'):
+                    scan_workbench.jobs().save_checkpoint(current_job_id[0], 'execution', state_now)
 
-            if scan_workbench is not None:
-                # One job per run, with its queue created up front: a stop in the
-                # middle leaves the unfinished items and the finished results
-                # both readable, and the same command run again continues it.
-                open_job(None)
-            last_scan_state = run_scan(recheck=args.recheck, recheck_passing=args.recheck_passing, want=args.want)
-            close_job()
-            last_report = export_now(run_state=last_scan_state)
-            update_progress(last_report)
-            current_published = True
-            # The export transaction publishes the active profile together
-            # with current.json; a cancelled scan leaves the previous pair
-            # visible and never advances only one of them.
-            while args.watch:
-                # Keep the list fresh: publish, wait, then re-check only the proxies that pass.
-                update_progress(dict(last_report, phase='waiting', next_check_at=time.time() + args.watch * 60))
-                print(tr(f'Сохранено {last_report["exported"]}. Следующая перепроверка рабочих прокси через {args.watch:g} мин.', f'Saved {last_report["exported"]}. Next re-check of working proxies in {args.watch:g} min.'),
-                      flush=True)
-                asyncio.run(stoppable(asyncio.sleep(args.watch * 60), args.stop_file))
-                # Every round is its own job.  Reusing the first run's job, which
-                # is closed by now, made every address look finished already, so
-                # a round measured nothing and republished the old verdicts.
+            first_pass = True
+            while True:
+                # Each run gets a fresh queue. A deferred initial sweep has
+                # no complete passing set to use for a watch round yet.
                 current_job_id[0] = ''
-                last_scan_state = run_scan(
-                    recheck_passing=True,
-                    open_job=(lambda queue: open_job(queue, watch_round=True))
-                    if scan_workbench is not None else None)
+                if first_pass:
+                    if scan_workbench is not None:
+                        open_job(None)
+                    last_scan_state = run_scan(recheck=args.recheck, recheck_passing=args.recheck_passing,
+                                               want=args.want)
+                else:
+                    last_scan_state = run_scan(
+                        recheck_passing=True,
+                        open_job=(lambda queue: open_job(queue, watch_round=True))
+                        if scan_workbench is not None else None)
                 close_job()
-                last_report = export_now(run_state=last_scan_state)
+                deferred = bool(last_scan_state.get('target_status'))
+                last_report = export_now(run_state=last_scan_state, diagnostic=deferred)
+                current_published = not deferred
+                if deferred:
+                    print(_target_pause_message(last_scan_state), file=sys.stderr, flush=True)
+                    last_report.update(state='partial', **{key: last_scan_state.get(key) for key in
+                                       ('target_status', 'target_index', 'next_attempt_at', 'stop_reason')})
+                else:
+                    first_pass = False
+                    for key in ('target_status', 'target_index'):
+                        latest.pop(key, None)
                 update_progress(last_report)
-                current_published = True
+                if not args.watch:
+                    if deferred:
+                        code = 1
+                    break
+                now = time.time()
+                next_check = max(now + args.watch * 60, last_scan_state.get('next_attempt_at') or 0)
+                update_progress(dict(phase='waiting', next_check_at=next_check))
+                if not deferred:
+                    print(tr(f'Сохранено {last_report["exported"]}. Следующая перепроверка рабочих прокси через {args.watch:g} мин.', f'Saved {last_report["exported"]}. Next re-check of working proxies in {args.watch:g} min.'),
+                          flush=True)
+                asyncio.run(stoppable(asyncio.sleep(next_check - now), args.stop_file))
         elif args.command == 'export':
             profile = (args.data / 'last-profile.txt').read_text(encoding='utf-8').strip()
             # A selected slice is its own artifact and leaves the published
@@ -9640,7 +9722,10 @@ def main(argv=None):
                 print(tr(f'Проверено {last_report["checked"]}/{last_report["scope_candidates"]}; подходят {last_report["passed"]}; сохранено {last_report["exported"]}',
                          f'Checked {last_report["checked"]}/{last_report["scope_candidates"]}; matching {last_report["passed"]}; saved {last_report["exported"]}'), flush=True)
         finally:
-            update_progress(dict(phase='stopped' if code == 130 else 'error' if code else 'complete', exit_code=code))
+            phase = 'stopped' if code == 130 else 'error' if code else 'complete'
+            if code == 1 and (last_scan_state or {}).get('target_status'):
+                phase = 'partial'
+            update_progress(dict(phase=phase, exit_code=code))
             db.close()
             lock.close()
     return code

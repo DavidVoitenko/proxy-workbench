@@ -1752,17 +1752,21 @@ class WorkbenchService(apiv1.Service):
     def _op_jobs_get(self, call):
         store, conn = self._job_store()
         try:
-            job = store.job(call.params.get('id')) if store is not None else None
-        except Exception:
-            job = None
+            try:
+                job = store.job(call.params.get('id')) if store is not None else None
+            except Exception:
+                job = None
+            guarded = self._guard_objects([_job_dict(job)], call, 'id', 'jobs') if job is not None else []
+            if not guarded:
+                raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': call.params.get('id')})
+            if job.state == 'partial':
+                execution = (store.checkpoint(job.id, 'execution') or {}).get('state') or {}
+                if execution.get('stop_reason') in ('RATE_LIMITED', 'TARGET_UNAVAILABLE'):
+                    guarded[0].update({name: execution.get(name) for name in
+                                       ('stop_reason', 'target_status', 'target_index', 'next_attempt_at')})
+            return guarded[0]
         finally:
             _close(conn)
-        if job is None:
-            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': call.params.get('id')})
-        guarded = self._guard_objects([_job_dict(job)], call, 'id', 'jobs')
-        if not guarded:
-            raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': call.params.get('id')})
-        return guarded[0]
 
     def _op_jobs_events(self, call):
         job_id = str(call.params.get('id') or '')
