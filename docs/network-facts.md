@@ -1,16 +1,18 @@
 # Local network facts
 
-The [network overlap report](network-overlap.md) can count mobile, hosting and ISP entries from a local CSV. The file is optional. The application does not fetch it, resolve hostnames, contact an IP service or require an API key. The report describes the saved proxy endpoints. It cannot verify the exit network of a rotating service or determine reputation.
+The [network overlap report](network-overlap.md) can count mobile, hosting, residential and ISP entries from a local CSV. The file is optional. The application does not fetch it, resolve hostnames, contact an IP service or require an API key. The report describes the saved proxy endpoints. It cannot verify the exit network of a rotating service or determine reputation.
 
 ## Validate a file
 
 Use a UTF-8 CSV with a header. A UTF-8 BOM and gzip compression with a `.gz` suffix are supported. These synthetic rows use documentation ranges.
 
 ```csv
-network,asn,as_name,as_type,is_mobile,is_hosting
-192.0.2.0/25,AS64496,Example Operator,isp,false,false
-192.0.2.128/25,AS64497,Example Hosting,hosting,false,true
-2001:db8::/64,AS64498,Example Mobile,isp,true,false
+network,asn,as_name,as_type,is_mobile,is_hosting,is_residential,network_type
+192.0.2.0/26,AS64496,Example Operator,isp,false,false,true,
+192.0.2.64/26,AS64496,Example Operator,isp,false,false,,
+192.0.2.128/25,AS64497,Example Hosting,hosting,false,true,,
+2001:db8::/64,AS64498,Example Mobile,isp,true,false,,
+2001:db8:0:1::/64,AS64499,Example Operator,isp,,,1,residential
 ```
 
 From an environment with Proxy Workbench installed, run
@@ -24,9 +26,11 @@ The command prints JSON with a row count, type counts and the number of conflict
 * `network`, `asn` and `as_name` are required column names. A blank AS number means unavailable. Otherwise use a positive number below 2³² with or without the `AS` prefix.
 * Use an exact IPv4 or IPv6 CIDR. Sort order is immaterial. Duplicate, nested or overlapping ranges reject the whole file. IPv4-mapped IPv6 prefixes are normalized to IPv4 before overlap detection.
   For example, `::ffff:c000:200/120` and `192.0.2.0/24` describe the same range. Use just one of them. A native IPv6 range such as `2001:db8::/64` covers both compressed and expanded spellings of its addresses.
-* `as_type`, `is_mobile` and `is_hosting` are optional. A flag can be empty, true, false, 1 or 0. Extra columns are ignored. Keep secrets out of the CSV.
-* A positive mobile or hosting flag supplies the classification. Both true together yield **unknown**. Without either positive flag, an explicit `as_type` of `hosting` or `isp` supplies the AS category. A negative hosting flag conflicting with `as_type=hosting` yields **unknown**.
-* **ISP** identifies an autonomous-system category. It does not establish a residential connection. A Lite-style file containing only a network, country, ASN and organization cannot confirm any of these types. Organization names never supply a type.
+* `as_type`, `is_mobile`, `is_hosting`, `is_residential` and `network_type` are optional. A flag can be empty, true, false, 1 or 0. Extra columns are ignored. Keep secrets out of the CSV.
+* Use `network_type` for a classification of this specific range. Use `mobile`, `hosting`, `residential`, `isp`, `unknown` or an empty field. Values are case insensitive. An unrecognized value rejects the file with `invalid_network_type`.
+* **Residential** requires an explicit `is_residential=true` or `network_type=residential` in a trusted local dataset. Check the source, age and definition of the label yourself. File validation checks structure and consistency only. A negative hosting flag, an organization name or `as_type=isp` cannot establish a residential connection.
+* Positive flags and specific network types must agree. A contradictory negative flag or an incompatible `as_type=hosting` also gives **unknown** and increments the conflict count. A blank or unknown network type supplies no evidence. The broader AS category `isp` serves as a fallback. In the example, the first two ranges share an ISP and only the first has residential evidence.
+* A Lite-style file containing just a network, country, ASN and organization leaves the type unknown.
 
 ## Enable the desktop report
 
@@ -38,7 +42,30 @@ PROXY_WORKBENCH_NETWORK_FACTS="$PWD/facts.csv" python -m proxy_workbench
 
 Use a regular file on local storage. URLs, UNC paths and symbolic links to files are rejected. The browser cannot supply a path. Unset the variable and restart to disable the feature.
 
-The private network report counts **list entries** per type, including repeated logins or ports. The four counts add up to the number of processed rows. Hostnames and addresses without a matching classification count as unknown. If the optional ASN database disagrees with the file about an AS number, both the ASN and the type remain unknown for that entry. A missing or invalid file leaves the original network overlap calculation available and reports the file state without revealing its path.
+## Results
+
+The network type describes the saved endpoint IP. It does not confirm the exit IP, the device behind it or a reputation score. An ISP entry stays separate from a residential one. The country filter and the existing option to exclude hosting providers remain independent.
+
+The desktop accepts one `network_type` in `GET /api/results` or the query object of `POST /api/results/query`. Leave it empty for all types. Use `mobile`, `hosting`, `residential`, `isp` or `unknown` for an exact match. For example, `/api/results?view=fresh&network_type=residential` selects fresh results with explicit residential evidence. If the file is absent or invalid, only `unknown` can match. The response includes `network_facts` status and a per-row `network_type` when the file is configured or a type is selected.
+
+Filtering runs before pagination. It preserves publication and collection boundaries, exclusions and other filters. Saved views store the selected type without a file path. They use the current local data when reopened. A file replacement can change which rows match. Refresh the table before repeating a bulk action or download if its selection has expired. The downloaded result formats retain their existing fields.
+
+The private network report counts **list entries** per type, including repeated logins or ports. Counts add up to the number of processed rows. To preserve the previous JSON format, a zero residential count is omitted. Hostnames and addresses without a matching classification count as unknown. If the optional ASN database disagrees with the file about an AS number, both the ASN and the type remain unknown for that entry. A missing or invalid file leaves the original network overlap calculation available and reports the file state without revealing its path.
+
+## Reuse the local index
+
+Read the configured index once for a report or page. The two helpers return only type labels. Both accept literal IPs or numeric proxy endpoints without credentials, paths or query strings.
+
+```python
+from proxy_workbench import network_facts
+
+facts, error = network_facts.configured()
+state = network_facts.status(facts, error)
+labels = network_facts.lookup_types(["192.0.2.10", "192.0.2.65", "2001:db8::5"], facts)
+single = network_facts.network_type("192.0.2.10", facts)
+```
+
+With the example file, the labels are `residential`, `isp` and `mobile`. Without a valid index each result is `unknown`. Pass `asn_lookup=asn_db.lookup` to cross-check against an already loaded local ASN database. The batch keeps input order and queries each distinct IP once, including IPv4-mapped aliases.
 
 ## Run a standalone report
 

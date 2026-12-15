@@ -1,7 +1,6 @@
 """Aggregate the current private inventory without resolving or exposing endpoints."""
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-import ipaddress
 from itertools import combinations, islice
 import re
 import time
@@ -15,10 +14,7 @@ MAX_ORGANIZATIONS = 20
 MAX_PAIRS = 200
 MAX_SECONDS = 1.0
 
-# Only literal IP endpoints qualify. A hostname, a scoped address and a
-# credential-bearing URL are all unknown, never inputs to a resolver.
-_LITERAL = re.compile(r'(?:(?:https?|socks4|socks5h?)://)?(?:\[([a-f0-9:.]+)\]|([0-9.]+)):(\d{1,5})',
-                      re.ASCII | re.IGNORECASE)
+_address = network_facts.endpoint_ip
 _PRIVATE = re.compile(r'[@:/\\?#%=<>]|\d+(?:\.\d+){3}|\bsec_[0-9a-f]{32}\b|\w\.[a-z]{2,}\b', re.IGNORECASE)
 
 
@@ -28,35 +24,9 @@ def _label(value, limit):
     return value.strip()
 
 
-def _address(proxy):
-    if not isinstance(proxy, str) or len(proxy) > 512:
-        return None
-    match = _LITERAL.fullmatch(proxy)
-    if not match or not 1 <= int(match[3]) <= 65535:
-        return None
-    try:
-        if match[1]:
-            ip = ipaddress.IPv6Address(match[1])
-            return ip.ipv4_mapped or ip
-        return ipaddress.IPv4Address(match[2])
-    except ValueError:
-        return None
-
-
-def _lookup(lookup, ip):
-    try:
-        value = lookup(str(ip)) if lookup else None
-        number = value.get('asn') if isinstance(value, dict) else None
-        if type(number) is int and 0 < number < 2**32:
-            return number, _label(value.get('org'), 200)
-    except (OSError, ValueError, TypeError, LookupError, OverflowError, RuntimeError):
-        # Keep the prefix evidence even if the optional local index is unreadable.
-        pass
-    return None, ''
-
-
 def _facts(lookup, facts, ip):
-    asn, org = _lookup(lookup, ip)
+    asn, org = network_facts.local_asn(lookup, ip)
+    org = _label(org, 200)
     explicit = facts.lookup(ip) if facts else None
     if not explicit:
         # The standard ASN index includes a name-based hosting heuristic.
@@ -131,7 +101,7 @@ class _Stats:
     def public(self):
         measured = len(self.measured)
         return dict(**_families(self.networks), networks=len(self.networks), unknown_family=self.unknown_family,
-                    network_types={key: self.types[key] for key in network_facts.TYPES},
+                    network_types=network_facts.type_counts(self.types),
                     asns=len(self.asns), unknown_asn=self.unknown_asn, unknown_org=self.unknown_org,
                     measured_7d=measured, successful_7d=len(self.successful),
                     success_rate_7d=len(self.successful) / measured if measured else None,

@@ -20,7 +20,9 @@ import zlib
 
 
 ENV_NAME = 'PROXY_WORKBENCH_NETWORK_FACTS'
-TYPES = ('mobile', 'hosting', 'isp', 'unknown')
+TYPES = ('mobile', 'hosting', 'residential', 'isp', 'unknown')
+_ENDPOINT = re.compile(r'(?:(?:https?|socks4a?|socks5h?)://)?(?:\[([a-f0-9:.]+)\]|([0-9.]+)):(\d{1,5})',
+                       re.ASCII | re.IGNORECASE)
 MAX_ROWS = 250_000
 MAX_BYTES = 64 * 1024 * 1024
 MAX_LINE = 16 * 1024
@@ -86,20 +88,61 @@ def _flag(text, line):
 
 
 def _kind(row, line):
-    mobile = _flag(row.get('is_mobile', ''), line)
-    hosted = _flag(row.get('is_hosting', ''), line)
+    flags = {kind: _flag(row.get('is_' + kind, ''), line) for kind in ('mobile', 'hosting', 'residential')}
     category = row.get('as_type', '').strip().lower()
     if category and not re.fullmatch('[a-z][a-z0-9_-]{0,31}', category):
         raise FactError('invalid_as_type', line)
-    if mobile and hosted:
-        return 'unknown', True
-    if mobile:
-        return 'mobile', False
-    if hosted:
-        return 'hosting', False
+    declared = row.get('network_type', '').strip().lower()
+    if declared and declared not in TYPES:
+        raise FactError('invalid_network_type', line)
+    signals = {kind for kind, present in flags.items() if present}
+    if declared and declared != 'unknown':
+        signals.add(declared)
     if category == 'hosting':
-        return ('unknown', True) if hosted is False else ('hosting', False)
+        signals.add('hosting')
+    if len(signals) > 1 or any(flags.get(kind) is False for kind in signals):
+        return 'unknown', True
+    if signals:
+        return signals.pop(), False
+    # An ISP can operate several types of networks. No type can be inferred
+    # from a missing flag, a negative flag or the name of the organization.
     return ('isp' if category == 'isp' else 'unknown'), False
+
+
+def type_counts(counts):
+    """Keep the original four counters for inventories without residential evidence."""
+    return {key: counts[key] for key in TYPES if key != 'residential' or counts[key]}
+
+
+def endpoint_ip(proxy):
+    """Parse only a literal endpoint without credentials, path, query or zone."""
+    if not isinstance(proxy, str) or len(proxy) > 512:
+        return None
+    match = _ENDPOINT.fullmatch(proxy)
+    if not match or not 1 <= int(match[3]) <= 65535:
+        return None
+    try:
+        if match[1]:
+            ip = ipaddress.IPv6Address(match[1])
+            return ip.ipv4_mapped or ip
+        return ipaddress.IPv4Address(match[2])
+    except ValueError:
+        return None
+
+
+def _literal(address):
+    if type(address) in (ipaddress.IPv4Address, ipaddress.IPv6Address):
+        ip = address
+    elif isinstance(address, str) and len(address) <= 64:
+        try:
+            ip = ipaddress.ip_address(address)
+        except ValueError:
+            return None
+    else:
+        return None
+    if ip.version == 6:
+        return None if ip.scope_id else ip.ipv4_mapped or ip
+    return ip
 
 
 def _range(value, line):
@@ -180,30 +223,71 @@ class NetworkFacts:
             raise FactError('time_limit')
         if _stamp(path) != before:
             raise FactError('file_changed')
+        db.revision = before
         return db
 
     def lookup(self, address):
         # The report passes an already parsed literal. Never let ip_address
         # reinterpret a JSON boolean, number or packed bytes as a host.
-        if type(address) in (ipaddress.IPv4Address, ipaddress.IPv6Address):
-            ip = address
-        elif isinstance(address, str):
-            try:
-                ip = ipaddress.ip_address(address)
-            except ValueError:
-                return None
-        else:
+        ip = _literal(address)
+        if ip is None:
             return None
-        if ip.version == 6:
-            if ip.scope_id:
-                return None
-            ip = ip.ipv4_mapped or ip
         ranges, value = self._ranges[ip.version], int(ip)
         index = bisect_right(ranges, value, key=_START) - 1
         if index < 0 or value > ranges[index][1]:
             return None
         _, _, asn, org, kind = ranges[index]
         return dict(asn=asn, org=org, network_type=kind)
+
+
+def local_asn(lookup, ip):
+    """Read an optional local ASN index. Its guessed hosting flag is not evidence."""
+    try:
+        value = lookup(str(ip)) if lookup else None
+        number = value.get('asn') if isinstance(value, dict) else None
+        if type(number) is int and 0 < number < 2**32:
+            return number, value.get('org')
+    except (OSError, ValueError, TypeError, LookupError, OverflowError, RuntimeError):
+        pass
+    return None, ''
+
+
+def _type_for_ip(ip, facts, asn_lookup):
+    record = facts.lookup(ip) if facts is not None and ip is not None else None
+    if not record:
+        return 'unknown'
+    if record['asn'] and asn_lookup is not None:
+        number, _ = local_asn(asn_lookup, ip)
+        if number and number != record['asn']:
+            return 'unknown'
+    return record['network_type']
+
+
+def _input_ip(address):
+    if isinstance(address, str) and ('://' in address or address.startswith('[')):
+        return endpoint_ip(address)
+    return _literal(address) or endpoint_ip(address)
+
+
+def network_type(address, facts, *, asn_lookup=None):
+    """Return only the local classification for a literal IP or proxy endpoint."""
+    if facts is None:
+        return 'unknown'
+    return _type_for_ip(_input_ip(address), facts, asn_lookup)
+
+
+def lookup_types(addresses, facts, *, asn_lookup=None):
+    """One result per input in order. Never retain addresses between batches."""
+    if facts is None:
+        return ['unknown' for _ in addresses]
+    cache = {}
+    result = []
+    for address in addresses:
+        ip = _input_ip(address)
+        if ip not in cache:
+            cache[ip] = _type_for_ip(ip, facts, asn_lookup)
+        result.append(cache[ip])
+    return result
 
 
 @lru_cache(maxsize=1)
@@ -266,7 +350,7 @@ def main(argv=None):
     try:
         facts = NetworkFacts.from_file(args.file)
         if args.command == 'validate':
-            result = dict(status(facts), network_types={key: facts.types[key] for key in TYPES})
+            result = dict(status(facts), network_types=type_counts(facts.types))
         else:
             from . import network_overlap
             result = network_overlap.report(_items(args.items), facts=facts)
