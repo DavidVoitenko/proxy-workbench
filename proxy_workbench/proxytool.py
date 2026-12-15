@@ -84,6 +84,8 @@ MAX_SOURCE_PAGES = 5_000
 COLLECT_WRITE_BATCH = 10_000
 #: Local rows retained while resolving an item limit. Independent of commits.
 LOCAL_ITEM_WINDOW = 256
+# Coalesce repeated addresses across lookahead windows in the same transaction.
+LOCAL_WRITE_WINDOW = 2048
 # Only successful, short, credential-free parses live in this per-import cache.
 LOCAL_PARSE_CACHE = 4096
 SOURCE_REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
@@ -2096,38 +2098,51 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                              candidates=db.execute("SELECT count(*) FROM candidates").fetchone()[0]))
 
     local = {}
+    local_reserved = 0
     parse_local = _local_normalizer(allow_private_endpoints)
     window = []
-    local_active = False
+    local_transaction = None
     goal_reached = False
 
     def close_local(*, rollback=False):
-        nonlocal local_active
-        if local_active:
-            if db.in_transaction:
+        nonlocal local_transaction
+        if local_transaction and db.in_transaction:
+            if local_transaction == 'savepoint':
                 if rollback:
                     db.execute('ROLLBACK TO collect_local')
                 db.execute('RELEASE collect_local')
-            local_active = False
+            elif rollback:
+                db.rollback()
+            # commit() below closes a successful stand-alone transaction.
+        local_transaction = None
 
-    def flush_local():
-        nonlocal local_active, count, invalid, blocked, check_early
+    def flush_local(*, buffer=False):
+        nonlocal local_transaction, local_reserved, count, invalid, blocked, check_early
         if not window and not local:
             return
-        # A small memory window is independent of the commit boundary. Keep
-        # the same savepoint through all windows of this local write batch.
-        if not local_active:
-            db.execute('SAVEPOINT collect_local')
-            local_active = True
+        # A membership lookup can now precede its write by several event
+        # loop turns. Reserve the writer before reading so a concurrent
+        # commit cannot invalidate the snapshot while we buffer duplicates.
+        if not local_transaction:
+            if db.in_transaction:
+                db.execute('SAVEPOINT collect_local')
+                local_transaction = 'savepoint'
+                # The caller may have opened a deferred transaction. Put
+                # the first window on disk before yielding in that case.
+                buffer = False
+            else:
+                db.execute('BEGIN IMMEDIATE')
+                local_transaction = 'transaction'
         overflow = False
         if window:
-            remaining = max_items - collection_budget['items']
-            # At exact capacity, only a refill needs to know which row
-            # satisfied the goal before accounting for later duplicates.
-            addresses = dict.fromkeys(entry[0] for entry in window)
+            remaining = max_items - collection_budget['items'] - local_reserved
+            before = remaining
+            # A name retained from an earlier window has already been
+            # charged if new. Its next occurrence only updates last_seen.
+            addresses = dict.fromkeys(entry[0] for entry in window if entry[0] not in local)
             endpoints = {address: schema.endpoint_id(address) for address in addresses}
             known = set()
-            if len(endpoints) > remaining or (refill and len(endpoints) == remaining):
+            if endpoints and (buffer or len(endpoints) > remaining or (refill and len(endpoints) == remaining)):
                 ids = list(endpoints.values())
                 size = max(1, db.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) - 1)
                 for start in range(0, len(ids), size):
@@ -2160,11 +2175,18 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     collection_budget['bytes'] = position
                     break
             window.clear()
+            if buffer and not overflow and len(local) < LOCAL_WRITE_WINDOW and not (refill and remaining == 0):
+                # Only reserve capacity until the write succeeds. Keep the
+                # actual collection counter tied to SQLite's inserted rows.
+                local_reserved += before - remaining
+                check_early = refill and remaining < before
+                return
         if local:
             stamp = clock() if max_items is None else None
             added = _write_local_candidates(db, local, collection_id, origin, stamp, meta_has_source)
             collection_budget['items'] += added
             local.clear()
+            local_reserved = 0
             if refill:
                 if collection_budget['items'] >= max_items:
                     raise _LocalGoalReached
@@ -2176,7 +2198,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
 
     def queue_local(proxy):
         nonlocal pending_writes
-        if max_items is not None and max_items - collection_budget['items'] < LOCAL_ITEM_WINDOW:
+        remaining = max_items - collection_budget['items'] - local_reserved if max_items is not None else None
+        if remaining is not None and remaining < LOCAL_ITEM_WINDOW:
             window.append((proxy, count, invalid, blocked, collection_budget['bytes']))
         else:
             prior = local.get(proxy)
@@ -2188,8 +2211,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         pending_writes += 1
         if pending_writes >= COLLECT_WRITE_BATCH:
             commit()
-        elif max_items is not None and (len(local) >= LOCAL_ITEM_WINDOW or len(window) >= LOCAL_ITEM_WINDOW
-                                        or (check_early and len(window) >= max_items - collection_budget['items'])):
+        elif window:
+            if len(window) >= LOCAL_ITEM_WINDOW or (check_early and len(window) >= remaining):
+                flush_local(buffer=True)
+        elif remaining is not None and len(local) >= min(remaining, LOCAL_WRITE_WINDOW):
             flush_local()
         return 'accepted'
 
@@ -2404,10 +2429,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         # even when every input is a duplicate or a comment.
                         await asyncio.sleep(0)
                     if window and position % LOCAL_ITEM_WINDOW == 0:
-                        flush_local()
+                        flush_local(buffer=True)
                     raw = None if line.isascii() else line.encode('utf-8', errors='surrogateescape')
                     size = len(line) if raw is None else len(raw)
-                    if window and max_bytes is not None and size > max_bytes - collection_budget['bytes']:
+                    if max_bytes is not None and size > max_bytes - collection_budget['bytes']:
                         flush_local()
                     _collection_body_budget(collection_budget, size)
                     if raw is not None:
