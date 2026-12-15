@@ -15,7 +15,8 @@ resolve credentials, rank sites or send anything.
 ## From the desktop
 
 Open **Sources → Review a purchase**. Select one provider and the time when you added
-the entries to the app. Choose the check interval and enter the refund deadline.
+the entries to the app. Choose the check interval and enter a refund deadline if known.
+Choose how many days of upcoming expirations to review. The default is seven including today.
 All times are UTC. The optional country field accepts two letters and does not
 look up the country. Click **Build report** and review the counts before choosing
 **Save report as JSON**. Changing an input clears the previous result. The authenticated
@@ -29,7 +30,8 @@ local GUI reads exact labels from `POST /api/personal/purchase-providers` with
 | `provider` | yes | Provider label exactly as saved in **My proxies**, 1–80 characters. The same rules as `provider_report` apply. |
 | `purchased_from`, `purchased_until` | yes | The batch is every current access with this label that was added to **My proxies** in this closed interval. |
 | `checks_from`, `checks_until` | yes | Saved checks in this closed interval count. `purchased_from ≤ checks_from < checks_until ≤ now` |
-| `refund_until` | yes | Refund deadline. Must not be earlier than `purchased_until` or `checks_until`. |
+| `refund_until` | unless `renewal_days` is set | Refund deadline. Must not be earlier than `purchased_until` or `checks_until`. |
+| `renewal_days` | unless `refund_until` is set | Include the renewal review for 1–366 UTC calendar days starting today. Whole numbers only. |
 | `country` | no | Expected exit country, ISO 3166-1 alpha-2 code |
 | `traffic_limit_mb` | no | Refund traffic limit in decimal MB (1 MB = 10^6 bytes), an integer from 1 to 10^12 |
 
@@ -82,7 +84,8 @@ revision may have consumed traffic. Actual use may be higher. `exceeded`
 is `null` without a limit or when incomplete evidence cannot establish
 whether the limit was exceeded.
 
-`refund` gives the deadline in UTC, `remaining_seconds` and `passed`. The
+`refund` gives the deadline in UTC, `remaining_seconds` and `passed`. If no deadline
+is supplied, `refund` is `null` and `conditions` omits `refund_until`. The
 `summary` gives counts for each verdict, for example 20 items with 6
 `fault_confirmed`. `coverage.complete` is true only when every item has
 checks, no item lost older checks in the window and no credentials changed
@@ -99,6 +102,39 @@ during it.
 | `traffic_lower_bound` | Check traffic is incomplete, see `lower_bound` |
 | `country_unrecorded` | Some item passed checks without any recorded country |
 | `refund_deadline_passed` | The report was built after `refund_until` |
+
+## Before renewal
+
+The desktop includes this section in each report. For the API, pass
+`"renewal_days": 7` to include it. Without this field, the existing
+request and response format stays the same.
+
+`renewal.due` counts entries in the selected batch whose saved expiration
+date falls between `from_date` and `through_date`, inclusive. The report
+counts `expired`, `later` and `unknown_expiry` separately. A missing or
+invalid expiration stays unknown. The provider alone can confirm automatic
+renewal and the actual charge date. This is an on-demand review. There is
+no scheduled alert, payment or cancellation.
+
+The six counts below add up to `due`. Each numbered item has a
+`renewal_status` with its classification. The review uses saved checks of
+the current login in the 24 hours ending at `generated_at`, including
+`renewal.checks_from`. It can show a recovery or a new fault after the
+selected refund period. Future checks and checks before the current
+credentials took effect are excluded.
+
+| Status | Evidence for an expiring access |
+| --- | --- |
+| `working` | The latest check in the last 24 hours passed. |
+| `fault_confirmed` | The last two conclusive results at distinct times in the last 24 hours were access failures, with no newer inconclusive check. |
+| `stale` | The last conclusive check is older than 24 hours. |
+| `unchecked` | No retained check of the current login. |
+| `incomplete` | Recent observations were discarded or the credential change time cannot be verified. |
+| `inconclusive` | Other cases, including a single failure, a newer site error, conflicting latest results or no conclusive evidence. |
+
+For example, 20 expiring entries can include 6 repeated faults, 10 recent
+passes, 2 stale and 2 unchecked entries. The last four need fresh evidence
+before you judge their current condition.
 
 ## Privacy and limits
 

@@ -12,8 +12,8 @@ Contract (schema ``purchase-history/1``)
 * ``connections`` -- ``PersonalDesk._db``: a mapping of storage name to an open
   ``sqlite3.Connection``, or an iterable of connections. Only read; no tables
   are created and no databases are opened.
-* ``request`` -- a JSON object with exactly these keys (``country`` and
-  ``traffic_limit_mb`` are optional)::
+* ``request`` -- a JSON object with these keys. Supply at least one of
+  ``refund_until`` and ``renewal_days``. Country and traffic limit are optional::
 
       provider          label exactly as saved in My proxies (1..80 chars,
                         URLs, "@", host:port:user:pass and IP addresses rejected)
@@ -23,6 +23,7 @@ Contract (schema ``purchase-history/1``)
       checks_until      } purchased_from <= checks_from < checks_until <= now
       refund_until      refund deadline; checks_until <= refund_until and
                         purchased_until <= refund_until
+      renewal_days      optional expiration window, 1..366 UTC calendar days
       country           expected exit country, ISO 3166-1 alpha-2
       traffic_limit_mb  refund traffic limit in decimal MB, 1..10**12
 
@@ -58,6 +59,10 @@ login, secret, note, URL, site or exit address::
             traffic: {gateway_bytes, check_bytes},
             truncated, rotated}
 
+When requested, ``renewal`` summarises saved expiry dates and the previous
+24 hours of checks. Each item then has a ``renewal_status``. Without a supplied
+deadline, ``refund`` is null and ``conditions`` omits ``refund_until``.
+
 Verdicts use only conclusive checks (``passed`` and access failures, see
 ``personal_history.PROXY_FAILURES``) in time order: ``fault_confirmed`` -- the
 last two or more are access failures; ``unconfirmed`` -- one access failure and
@@ -69,7 +74,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Mapping
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import re
 import time
 
@@ -82,8 +87,9 @@ MAX_ITEMS = 500
 MAX_LIMIT_MB = 10**12
 MIN_CONFIRMED = 2
 VERDICTS = ('fault_confirmed', 'unconfirmed', 'intermittent', 'working', 'not_attributable', 'unchecked')
-_FIELDS = frozenset({'provider', 'purchased_from', 'purchased_until', 'checks_from', 'checks_until', 'refund_until'})
-_OPTIONAL = frozenset({'country', 'traffic_limit_mb'})
+_FIELDS = frozenset({'provider', 'purchased_from', 'purchased_until', 'checks_from', 'checks_until'})
+_OPTIONAL = frozenset({'country', 'traffic_limit_mb', 'refund_until', 'renewal_days'})
+_RENEWAL_STATES = ('fault_confirmed', 'working', 'unchecked', 'stale', 'incomplete', 'inconclusive')
 _ISO = re.compile(r'\d{4}-\d{2}-\d{2}T[0-9:.]{5,15}(?:Z|[+-]\d{2}:\d{2})')
 
 
@@ -108,7 +114,8 @@ def _time(value):
 
 def parse_request(request, now):
     """Validate and normalise. Returns (provider, conditions)."""
-    if not isinstance(request, Mapping) or not _FIELDS <= set(request) <= _FIELDS | _OPTIONAL:
+    if (not isinstance(request, Mapping) or not _FIELDS <= set(request) <= _FIELDS | _OPTIONAL
+            or not ('refund_until' in request or 'renewal_days' in request)):
         raise PurchaseError('invalid_request')
     try:
         provider = report._provider_label(request['provider'])
@@ -116,10 +123,19 @@ def parse_request(request, now):
         raise PurchaseError('invalid_provider') from None
     times = {key: _time(request[key]) for key in sorted(_FIELDS - {'provider'})}
     bought, bought_end = times['purchased_from'], times['purchased_until']
-    start, end, deadline = times['checks_from'], times['checks_until'], times['refund_until']
-    if not (bought <= bought_end <= deadline and bought <= start < end <= min(now, deadline)
-            and max(bought_end - bought, end - start, deadline - bought) <= MAX_SPAN):
+    start, end = times['checks_from'], times['checks_until']
+    if not (bought <= bought_end and bought <= start < end <= now
+            and max(bought_end - bought, end - start) <= MAX_SPAN):
         raise PurchaseError('invalid_interval')
+    if 'refund_until' in request:
+        deadline = times['refund_until'] = _time(request['refund_until'])
+        if not max(end, bought_end) <= deadline <= bought + MAX_SPAN:
+            raise PurchaseError('invalid_interval')
+    if 'renewal_days' in request:
+        days = request['renewal_days']
+        if type(days) is not int or not 1 <= days <= 366:
+            raise PurchaseError('invalid_interval')
+        times['renewal_days'] = days
     country = request.get('country')
     if country is not None:
         if not isinstance(country, str) or not re.fullmatch('[A-Za-z]{2}', country):
@@ -236,6 +252,62 @@ def _item(number, access, conditions):
                     access['trimmed'] is not None and access['trimmed'] >= access['added']))
 
 
+def _renewal_state(access, since, now):
+    # Use the current revision, independently of the older refund window.
+    rotated = access['rotated'] if access['revision'] > 1 else access['added']
+    if (rotated is None or not access['added'] <= rotated <= now
+            or (access['trimmed'] is not None and access['trimmed'] >= since)):
+        return 'incomplete'
+    events = [e for e in access['events'] if e.at >= rotated]
+    if not events:
+        return 'unchecked'
+    # Checks from different profiles at the same instant are one observation
+    # for confirmation, and conflicting evidence cannot be ordered.
+    outcomes = {}
+    for event in events:
+        if event.status == 'passed' or event.status in history.PROXY_FAILURES:
+            outcomes.setdefault(event.at, set()).add(event.status == 'passed')
+    if not outcomes:
+        return 'inconclusive'
+    latest = max(outcomes)
+    if latest < since:
+        return 'stale'
+    if latest < max(e.at for e in events) or len(outcomes[latest]) != 1:
+        return 'inconclusive'
+    if outcomes[latest] == {True}:
+        return 'working'
+    recent = sorted(at for at in outcomes if at >= since)
+    if len(recent) >= MIN_CONFIRMED and all(outcomes[at] == {False} for at in recent[-MIN_CONFIRMED:]):
+        return 'fault_confirmed'
+    return 'inconclusive'
+
+
+def _renewal(items, accesses, now, days):
+    start = datetime.fromtimestamp(now, timezone.utc).date()
+    try:
+        through = start + timedelta(days=days - 1)
+    except OverflowError:
+        raise PurchaseError('invalid_interval') from None
+    since = max(0, now - history.DAY)
+    first_date, last_date = start.isoformat(), through.isoformat()
+    counts = Counter()
+    for item, (_, access) in zip(items, accesses):
+        expires = item['expires']
+        if not expires:
+            state = 'unknown_expiry'
+        elif expires < first_date:
+            state = 'expired'
+        elif expires > last_date:
+            state = 'later'
+        else:
+            state = _renewal_state(access, since, now)
+        item['renewal_status'] = state
+        counts[state] += 1
+    return dict(from_date=first_date, through_date=last_date, checks_from=since,
+                due=sum(counts[key] for key in _RENEWAL_STATES),
+                **{key: counts[key] for key in (*_RENEWAL_STATES, 'unknown_expiry', 'expired', 'later')})
+
+
 def build(connections, request, now=None):
     """Anonymous per-access acceptance table for one purchased batch."""
     now = time.time() if now is None else now
@@ -266,7 +338,7 @@ def build(connections, request, now=None):
     gateway = sum(i['traffic']['gateway_bytes'] for i in items)
     checks = sum(i['traffic']['check_bytes'] for i in items)
     limit = conditions['traffic_limit_bytes']
-    deadline = conditions['refund_until']
+    deadline = conditions.get('refund_until')
     notes = [code for code, applies in (
         ('no_items', not items),
         ('unchecked_items', unchecked),
@@ -275,12 +347,13 @@ def build(connections, request, now=None):
         ('traffic_lower_bound', short),
         ('country_unrecorded', any(i['country'] and i['passed'] and not i['country']['matched']
                                    and not i['country']['mismatched'] for i in items)),
-        ('refund_deadline_passed', now > deadline),
+        ('refund_deadline_passed', deadline is not None and now > deadline),
     ) if applies]
-    return dict(
+    result = dict(
         schema=SCHEMA, generated_at=now, conditions=conditions,
-        refund=dict(deadline=datetime.fromtimestamp(deadline, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-                    deadline_at=deadline, remaining_seconds=max(0, deadline - now), passed=now > deadline),
+        refund=None if deadline is None else dict(
+            deadline=datetime.fromtimestamp(deadline, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+            deadline_at=deadline, remaining_seconds=max(0, deadline - now), passed=now > deadline),
         summary=summary,
         coverage=dict(complete=bool(items) and not (unchecked or truncated or rotated),
                       checked_items=len(items) - unchecked, unchecked_items=unchecked,
@@ -289,3 +362,6 @@ def build(connections, request, now=None):
                      exceeded=None if limit is None or (short and gateway + checks <= limit)
                      else gateway + checks > limit, lower_bound=short),
         items=items, notes=notes)
+    if 'renewal_days' in conditions:
+        result['renewal'] = _renewal(items, accesses, now, conditions['renewal_days'])
+    return result

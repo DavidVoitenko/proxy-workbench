@@ -419,7 +419,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
         ['checks_from','checksFrom',-1], ['checks_until','checksUntil',0], ['refund_until','deadline',null]]) {
       const input = node('input');
       input.type = 'datetime-local';
-      input.required = true;
+      input.required = key !== 'refund_until';
       input.step = '1';
       if (offset !== null) input.value = new Date(now + offset * 86400000).toISOString().slice(0,19);
       dates.set(key, input);
@@ -434,8 +434,15 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     limit.max = '1000000000000';
     field(text('country'), country);
     field(uiLabel('personal.trafficLimitMb'), limit);
+    const days = node('input');
+    days.type = 'number';
+    days.min = '1';
+    days.max = '366';
+    days.value = '7';
+    days.required = true;
+    field(text('renewalDays'), days);
     const build = button(label('build'), () => form.requestSubmit());
-    form.append(rows, build);
+    form.append(rows, hint(text('renewalHint')), build);
     area.append(hint(text('hint')), form);
     let revision = 0;
     form.addEventListener('input', () => {
@@ -446,8 +453,10 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     form.onsubmit = async event => {
       event.preventDefault();
       if (build.disabled || panel !== area || !form.reportValidity()) return;
-      const request = {provider:provider.value};
-      for (const [key, input] of dates) request[key] = input.value + 'Z';
+      const request = {provider:provider.value, renewal_days:days.valueAsNumber};
+      for (const [key, input] of dates) {
+        if (input.value || input.required) request[key] = input.value + 'Z';
+      }
       if (country.value) request.country = country.value;
       if (limit.value) request.traffic_limit_mb = limit.valueAsNumber;
       const current = ++revision;
@@ -465,20 +474,33 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
           return;
         }
         status.textContent = '';
-        const body = node('tbody');
-        function row(title, value) {
-          body.append(node('tr', '', node('th', '', title), node('td', '', value)));
+        const body = node('tbody'), renewal = report.renewal;
+        function row(title, value, tableBody = body) {
+          tableBody.append(node('tr', '', node('th', '', title), node('td', '', value)));
+        }
+        if (renewal) {
+          const review = node('tbody');
+          row(text('due'), count(renewal.due), review);
+          row(text('dueFailed'), count(renewal.fault_confirmed), review);
+          row(text('dueWorking'), count(renewal.working), review);
+          row(text('dueStale'), count(renewal.stale), review);
+          row(text('dueUnchecked'), count(renewal.unchecked), review);
+          row(text('dueInconclusive'), count(renewal.inconclusive), review);
+          row(text('dueIncomplete'), count(renewal.incomplete), review);
+          row(text('unknownExpiry'), count(renewal.unknown_expiry), review);
+          result.append(node('h3', '', text('renewalTitle') + ' · ' + renewal.from_date + ' – ' + renewal.through_date),
+            node('table', '', review), node('h3', '', text('acceptance')));
         }
         row(label('accesses'), count(summary.items));
         for (const key of ['working', 'fault_confirmed', 'intermittent', 'unconfirmed',
             'not_attributable', 'unchecked']) row(text(key), count(summary[key]));
         if (report.conditions.country) row(text('mismatch'), count(summary.country_mismatch));
         row(text('traffic'), count(report.traffic.total_bytes));
-        row(text('deadline'), report.refund.deadline);
+        if (report.refund) row(text('deadline'), report.refund.deadline);
         result.append(node('table', '', body));
         if (!report.coverage.complete || report.traffic.lower_bound) result.append(hint(text('partial')));
         if (report.traffic.exceeded) result.append(hint(text('limit')));
-        if (report.refund.passed) result.append(hint(text('expired')));
+        if (report.refund?.passed) result.append(hint(text('expired')));
         result.append(hint(text('note')), button(label('saveJson'), async () => {
           if (!active()) return;
           try {
