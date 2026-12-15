@@ -8271,7 +8271,9 @@ EPILOG_RU = """примеры:
 PROXY_WORKBENCH_LANG=en — сообщения на английском."""
 
 
-def parser():
+def parser(*, defaults=True):
+    """Build the CLI grammar without resolving local settings for completion."""
+    environ = os.environ if defaults else {}
     # Installed and `python -m` runs show the command people actually type.
     prog = None if Path(sys.argv[0]).name == 'proxytool.py' else 'proxy-workbench'
     p = argparse.ArgumentParser(prog=prog, formatter_class=argparse.RawDescriptionHelpFormatter, epilog=tr(EPILOG_RU, EPILOG_EN),
@@ -8313,7 +8315,7 @@ def parser():
     p.add_argument('--export-query', default='', help=argparse.SUPPRESS)
     p.add_argument('--export-hosting', choices=('', 'hide'), default='', help=argparse.SUPPRESS)
     p.add_argument('--export-quick', choices=http_outcomes.QUICK_FILTERS, default='', help=argparse.SUPPRESS)
-    p.add_argument('--data', type=Path, default=paths.default_data(),
+    p.add_argument('--data', type=Path, default=paths.default_data() if defaults else None,
                    help=tr('папка для базы, настроек и экспорта', 'folder for the database, settings and exports'))
     p.add_argument('--input', action='append', default=[], help=tr('локальный список прокси; можно повторять', 'local proxy list file; can be repeated'))
     p.add_argument('--sources', type=Path, default=ROOT / 'sources.json', help=tr('JSON-массив URL текстовых списков', 'JSON array of source list URLs'))
@@ -8397,10 +8399,10 @@ def parser():
     # before it).  Without a target the versioned compatibility check cannot
     # run and the user receives an unverified file that exportsvc itself
     # refuses for a pinned client.
-    p.add_argument('--client-target', default=os.environ.get('PROXY_WORKBENCH_SINGBOX_TARGET') or None,
+    p.add_argument('--client-target', default=environ.get('PROXY_WORKBENCH_SINGBOX_TARGET') or None,
                    help=tr('версия клиента sing-box, под которую проверяется файл: 1.11.0, latest, legacy-block',
                            'sing-box client version the export is checked against: 1.11.0, latest, legacy-block'))
-    p.add_argument('--client-binary', default=os.environ.get('PROXY_WORKBENCH_SINGBOX_BIN') or None,
+    p.add_argument('--client-binary', default=environ.get('PROXY_WORKBENCH_SINGBOX_BIN') or None,
                    help=tr('путь к sing-box, которым проверяется сгенерированный файл',
                            'path to the sing-box binary used to check the generated file'))
     p.add_argument('--sort', choices=list(SORTS), default='recommended',
@@ -8476,7 +8478,7 @@ def parser():
     p.add_argument('--session-ttl', type=float, default=10,
                    help=tr('gateway: сколько минут сессия (session-… в имени пользователя) держит один прокси',
                            'gateway: minutes a session (session-… in the user name) keeps one proxy'))
-    p.add_argument('--api-token', default=os.environ.get('PROXY_WORKBENCH_API_TOKEN') or None,
+    p.add_argument('--api-token', default=environ.get('PROXY_WORKBENCH_API_TOKEN') or None,
                    help=tr('serve: токен доступа к API (или переменная PROXY_WORKBENCH_API_TOKEN); '
                         'обязателен, если API слушает не loopback-адрес', 'serve: API access token (or PROXY_WORKBENCH_API_TOKEN); '
                         'required when the API listens on a non-loopback address'))
@@ -8485,7 +8487,7 @@ def parser():
     # both the rotating-proxy password and the read-only bearer token: whoever
     # knew the password from a phone in the LAN could read the whole published
     # snapshot, and a leaked API token was a working proxy.
-    p.add_argument('--gateway-token', default=os.environ.get('PROXY_WORKBENCH_GATEWAY_TOKEN') or None,
+    p.add_argument('--gateway-token', default=environ.get('PROXY_WORKBENCH_GATEWAY_TOKEN') or None,
                    help=tr('gateway: пароль клиентов шлюза (или переменная PROXY_WORKBENCH_GATEWAY_TOKEN); '
                            'не связан с --api-token; на сетевом bind генерируется, если не задан',
                            'gateway: client password for the gateway (or PROXY_WORKBENCH_GATEWAY_TOKEN); '
@@ -8538,7 +8540,7 @@ def parser():
                            'api-key create: a collection in the key scope'))
     p.add_argument('--key-id', default='', help=tr('api-key rotate/revoke/disable/enable/delete: id ключа',
                                                    'api-key rotate/revoke/disable/enable/delete: the key id'))
-    p.add_argument('--admin-token', default=os.environ.get(ADMIN_KEY_ENV) or None,
+    p.add_argument('--admin-token', default=environ.get(ADMIN_KEY_ENV) or None,
                    help=tr('административный ключ для команд api-key/pool/schedule; '
                         'или переменная ' + ADMIN_KEY_ENV,
                         'administrator key for the api-key/pool/schedule commands; '

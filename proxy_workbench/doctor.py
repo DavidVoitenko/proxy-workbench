@@ -288,9 +288,7 @@ def _explain(code, as_json):
     return 0 if known else 2
 
 
-def main(argv=None):
-    argv = sys.argv[1:] if argv is None else argv
-    lookup = any(arg.startswith('--e') and '--explain'.startswith(arg.partition('=')[0]) for arg in argv)
+def parser(*, lookup=False):
     parser = argparse.ArgumentParser(prog='proxy-workbench doctor', exit_on_error=not lookup,
                                      description=tr('Проверка установки без сетевых запросов.',
                                                     'Check the installation without network requests.'))
@@ -305,13 +303,20 @@ def main(argv=None):
     parser.add_argument('--explain', metavar='CODE', action='append', default=argparse.SUPPRESS,
                         help=tr('Объяснить один код ошибки без запуска проверок.',
                                 'Explain one error code without running checks.'))
+    return parser
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    lookup = any(arg.startswith('--e') and '--explain'.startswith(arg.partition('=')[0]) for arg in argv)
+    command = parser(lookup=lookup)
     if lookup:
         # argparse's default errors include offending values. Even a pasted
         # multi-word log or an option-like secret must stay out of both streams.
         try:
-            args, extra = parser.parse_known_args(argv)
+            args, extra = command.parse_known_args(argv)
         except argparse.ArgumentError:
             return _explain(None, '--json' in argv)
         codes = getattr(args, 'explain', ())
         return _explain(codes[0] if not extra and len(codes) == 1 else None, args.as_json)
-    return run(**vars(parser.parse_args(argv)))
+    return run(**vars(command.parse_args(argv)))
