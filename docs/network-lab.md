@@ -194,8 +194,73 @@ does not log payloads, decode TLS, change system settings or offer a web
 control endpoint. Other local processes can reach the lab port.
 
 The gateway simulation works on a single TCP port. It never removes
-individual bytes from a stream. It cannot reproduce IP packet loss or a
-shared bandwidth budget across a group. UDP self-checks run separately.
+individual bytes from a stream and does not emulate IP packet loss. By default
+rate limits apply per connection; `--shared-rate-kib-s` adds a shared bandwidth
+budget across active connections on the lab port. UDP self-checks run separately.
+
+## Group port bad-network testing
+
+Use `--group` to attach a separate `127.0.0.1` lab port directly to a
+configured Workbench group port in the same process. This lets you test how
+two or more local clients behave under slow, jittery, bandwidth-shared or
+unstable connections without modifying the group's normal port or protocol.
+
+```sh
+python -m proxy_workbench network-lab --group "DE" --profile 3g
+python -m proxy_workbench network-lab --group "DE" --group-port 8901 --profile poor-wifi --listen-port 8910
+```
+
+You can also list configured groups and inspect available profiles or run via
+the dedicated module:
+
+```sh
+python -m proxy_workbench.group_network_lab groups
+python -m proxy_workbench.group_network_lab profiles
+python -m proxy_workbench.group_network_lab run --group "DE" --profile 3g --json
+```
+
+### Integrated group profiles
+
+When used with `--group` (or `group_network_lab`), `3g` and `poor-wifi` enable
+full connection-level impairments, including shared throughput across all
+active clients, a partial mid-stream cutoff, and periodic connection-level
+failures with recovery:
+
+| Profile | Delay + jitter | Per-connection / shared cap | Partial drop | Connection outage cycle |
+| --- | --- | --- | --- | --- |
+| `3g` | 120 ms + 0..60 ms | 128 KiB/s / 128 KiB/s | 1st stream cut at 32 KiB | Reset 1 of every 5 |
+| `poor-wifi` | 60 ms + 0..80 ms | 512 KiB/s / 512 KiB/s | 1st stream cut at 64 KiB | Reset 1 of every 4 |
+
+- Individual options (`--delay-ms`, `--jitter-ms`, `--rate-kib-s`,
+  `--shared-rate-kib-s`, `--disconnect-after-bytes`, `--disconnect-connections`,
+  `--fail-first-connections`, `--outage-cycle`) override the selected profile.
+- All scenarios (`slow-response`, `mid-stream-drop`, `recover-after-failures`,
+  `periodic-outage`) are also supported.
+- All impairments operate at the TCP connection and stream level. TCP mode does
+  not emulate IP packet loss, does not alter HTTP or SOCKS5 protocol framing,
+  and never reads or logs addresses, payloads or credentials.
+
+### Binding, safety, switching and counters
+
+- **Stopped or live group binding:** In CLI mode (`--group`), the lab acquires
+  the Workbench data folder lock, validates `group-ports.json`, starts the
+  selected group listener in the same process, and opens a separate loopback
+  lab port. Pass `--data` to point at a specific stopped Workbench data folder
+  and `--group-port` to confirm the expected configured port before binding.
+- **No unconfirmed forwarding:** Every connection verifies that the group
+  listener is still running on `127.0.0.1` with the same port, route binding,
+  and saved configuration. If the group stops, is deleted, or `group-ports.json`
+  changes or becomes invalid, new connections are rejected immediately without
+  contacting the group port and the lab stops itself.
+- **No self-loops:** The lab port is reserved inside the group manager so an
+  exported row pointing to the lab's own loopback port cannot be dialed.
+- **Switching and stopping:** In the app API (`start`, `switch`, `stop`), you
+  can switch between groups or profiles cleanly; the previous lab port closes
+  first and its final summary is preserved in `last_summary`. Pressing Ctrl+C
+  in the CLI stops both the lab port and any group listener it started, saves
+  metered group traffic counters, and prints a counters summary (`connections_accepted`,
+  `connections_completed`, `connections_reset_planned`, `connections_cut_planned`,
+  `connections_rejected_binding`, `bytes_up`, `bytes_down`, `duration_s`).
 
 ## HTTP recovery check
 
