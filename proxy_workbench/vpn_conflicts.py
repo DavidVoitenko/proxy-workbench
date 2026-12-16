@@ -971,7 +971,32 @@ def _roles(routes, declared):
     return roles, len(declared.keys() - used)
 
 
-def _family(routes, family, declared, plan, findings):
+def _windows_vpn_routes(family, active, connections, captures, findings):
+    """Classify a connected RAS VPN only on an exact, stable interface join."""
+    networks = {r.iface for r in active if not _host(r.net) and not _special(r.net)}
+    confirmed = set()
+    totals = dict(full=0, specific=0, absent=0, unmapped=0)
+    for pair in connections:
+        keys = pair[0 if family == 4 else 1]
+        if not active or not keys:
+            totals['unmapped'] += 1
+        elif keys & captures:
+            confirmed.update(keys & captures)
+            totals['full'] += 1
+        elif keys & networks:
+            totals['specific'] += 1
+        else:
+            totals['absent'] += 1
+    for suffix, amount in totals.items():
+        if amount:
+            key = 'windows_vpn_' + suffix
+            basis = 'missing' if suffix == 'unmapped' else 'evidence'
+            severity = {'full': 'conflict', 'specific': 'warning'}.get(suffix, 'info')
+            findings.append(_finding(f'ipv{family}_{key}', basis, severity, amount, key, family))
+    return confirmed
+
+
+def _family(routes, family, declared, plan, findings, *, windows_local=False, connections=None):
     rows = [r for r in routes if r.family == family]
     active = [r for r in rows if r.kind == 'unicast' and r.table == 'main' and not r.scoped]
     blocking = [r for r in rows if r.kind == 'blocking' and r.net == _DEFAULT[family]]
@@ -989,6 +1014,8 @@ def _family(routes, family, declared, plan, findings):
     pairs = {iface for iface, nets in halves.items() if len(nets) == 2}
     single = set(halves) - pairs
     captures = set(defaults) | pairs | global6
+    confirmed = (_windows_vpn_routes(family, active, connections, captures, findings)
+                 if windows_local and connections else set())
 
     def tunnel_like(iface):
         role = declared.get(iface)
@@ -998,7 +1025,7 @@ def _family(routes, family, declared, plan, findings):
             return True
         return any(route.gateway is None for route in defaults.get(iface, ()))
 
-    tunnels = {iface for iface in captures if tunnel_like(iface)}
+    tunnels = confirmed | {iface for iface in captures if tunnel_like(iface)}
     declared_tunnels = {iface for iface in tunnels if declared.get(iface) == 'tunnel'}
     if not captures and not blocking and (family == 4 or rows):
         findings.append(_finding(f'ipv{family}_default_absent', 'evidence', 'warning' if family == 4 else 'info',
@@ -1023,11 +1050,15 @@ def _family(routes, family, declared, plan, findings):
     if declared_tunnels:
         findings.append(_finding(f'ipv{family}_declared_tunnel_capture', 'evidence', hard,
                                  len(declared_tunnels), 'declared_capture', family))
-    if tunnels - declared_tunnels:
-        findings.append(_finding(f'ipv{family}_tunnel_like_capture', 'assumption', hard,
-                                 len(tunnels - declared_tunnels), 'tunnel_capture', family))
+    inferred = tunnels - declared_tunnels - confirmed
+    if inferred:
+        findings.append(_finding(f'ipv{family}_tunnel_like_capture', 'assumption',
+                                 'warning' if windows_local else hard,
+                                 len(inferred), 'tunnel_capture', family))
     if len(tunnels) > 1:
-        findings.append(_finding(f'ipv{family}_competing_tunnel_defaults', 'evidence', 'conflict',
+        uncertain = windows_local and len(confirmed) < 2
+        findings.append(_finding(f'ipv{family}_competing_tunnel_defaults',
+                                 'assumption' if uncertain else 'evidence', 'warning' if uncertain else 'conflict',
                                  len(tunnels), 'competing_tunnels', family))
     split_declared = {iface for iface, role in declared.items() if role == 'tunnel'
                       and iface not in captures and any(r.iface == iface for r in rows)}
@@ -1140,20 +1171,27 @@ def _ports(plan, proxy, data_dir, findings):
     return checked, sources
 
 
-def _report(parsed, data_dir):
+def _report(parsed, data_dir, *, windows_local=False, connections=None):
     routes = parsed['routes']
     if len(routes) > MAX_ROUTES:
         raise ExportError('too_many_routes')
     if not routes:
         raise ExportError('no_routes')
     findings = []
+    if windows_local:
+        if connections is None:
+            findings.append(_finding('windows_vpn_unknown', 'missing', 'info'))
+        elif connections:
+            findings.append(_finding('windows_vpn_active', 'evidence', 'info', len(connections)))
+        else:
+            findings.append(_finding('windows_vpn_none', 'evidence', 'info', 0))
     plan = parsed['plan']
     if plan is None:
         findings.append(_finding('plan_missing', 'missing', 'info'))
         plan = dict(full_tunnel=True, ipv6='unknown', prefixes=[], ports=dict.fromkeys(_PORT_ROLES))
     declared, unmatched = _roles(routes, parsed['declared'])
-    v4 = _family(routes, 4, declared, plan, findings)
-    v6 = _family(routes, 6, declared, plan, findings)
+    v4 = _family(routes, 4, declared, plan, findings, windows_local=windows_local, connections=connections)
+    v6 = _family(routes, 6, declared, plan, findings, windows_local=windows_local, connections=connections)
     checked, sources = _ports(plan, parsed['proxy'], data_dir, findings)
     severities = {f['severity'] for f in findings}
     complete = not any(f['basis'] == 'missing' for f in findings)
@@ -1209,7 +1247,9 @@ def analyze_local():
     from . import vpn_local_routes
 
     try:
-        report = analyze(vpn_local_routes.snapshot())
+        document, connections = vpn_local_routes.local_evidence()
+        parsed = _envelope(document)
+        report = _report(parsed, None, windows_local=parsed['os'] == 'windows', connections=connections)
     except vpn_local_routes.ExportError as error:
         return _invalid(error)
     except (OSError, ValueError, RuntimeError, OverflowError):
@@ -1669,6 +1709,69 @@ _GUIDES = {
          'Change the port in the plan or in the Workbench settings so that the numbers differ.')), None),
 }
 
+_S_WINDOWS_RECHECK = (
+    'Дождитесь стабильного состояния подключения и повторите локальную проверку.',
+    'Wait for the connection to settle and repeat the local check.')
+_S_WINDOWS_CLIENT = (
+    'Откройте настройки VPN в Windows и проверьте состояние сторонних клиентов в их собственных окнах.',
+    'Open VPN settings in Windows and check any third-party clients in their own windows.')
+
+_WINDOWS_GUIDES = {
+    'windows_vpn_unknown': ('missing_data', (
+        'Состояние VPN Windows неизвестно', 'Windows VPN status is unknown'), (
+        'Служба удалённого доступа не дала устойчивого снимка. По одной таблице маршрутов нельзя установить, '
+        'какой VPN подключён.',
+        'Remote Access could not provide a stable snapshot. The route table alone cannot identify a connected VPN.'),
+        (_S_WINDOWS_CLIENT, _S_WINDOWS_RECHECK), None),
+    'windows_vpn_none': ('other_vpn', (
+        'Windows не сообщила об активных VPN через RAS', 'Windows reported no active RAS VPN'), (
+        'Отдельные VPN-клиенты используют собственные драйверы и могут отсутствовать в этом списке.',
+        'Independent VPN clients may use their own drivers and may be absent from this list.'),
+        (_S_WINDOWS_CLIENT,), None),
+    'windows_vpn_active': ('other_vpn', (
+        'Windows подтверждает активное VPN-подключение', 'Windows confirms an active VPN connection'), (
+        'Служба удалённого доступа показывает подключённый VPN. Сопоставление маршрутов IPv4 и IPv6 приведено отдельно.',
+        'Remote Access reports a connected VPN. IPv4 and IPv6 route matches are listed separately.'),
+        (_S_WINDOWS_CLIENT, _S_CORPORATE), None),
+    'windows_vpn_full': ('other_vpn', (
+        'Активный VPN Windows уже имеет общий маршрут IPv{f}',
+        'An active Windows VPN already has a broad IPv{f} route'), (
+        'На интерфейсе VPN найден маршрут по умолчанию, пара /1 или общий префикс глобального IPv6. '
+        'Второй полный туннель претендует на тот же диапазон. Какой путь Windows выберет для отдельного адреса, '
+        'зависит от более точных маршрутов и метрик.',
+        'The VPN interface has a default route, a pair of /1 routes or the global IPv6 prefix. '
+        'A second full tunnel would claim overlapping destinations. More specific routes and metrics affect '
+        'the path Windows chooses for each destination.'),
+        (_S_PRIMARY, _S_CORPORATE, _S_WINDOWS_RECHECK), 'vpn_settings'),
+    'windows_vpn_specific': ('other_vpn', (
+        'VPN Windows имеет отдельные маршруты IPv{f}', 'Windows VPN has specific IPv{f} network routes'), (
+        'Общего маршрута этого VPN не видно. Более точные маршруты могут пересекаться с будущими подсетями.',
+        'No broad route was seen for this VPN. More specific routes could overlap future subnets.'), (
+        ('Сравните подсети нового туннеля с рабочими сетями. Для точного сравнения укажите plan.prefixes '
+         'в локальном файле плана.',
+         'Compare the new tunnel subnets with work networks. Supply plan.prefixes in a local plan file '
+         'to check for overlaps.'), _S_CORPORATE), None),
+    'windows_vpn_absent': ('other_vpn', (
+        'У VPN Windows не видно сетевых маршрутов IPv{f}', 'No IPv{f} network route seen on the Windows VPN'), (
+        'Интерфейс сопоставлен. В таблице нет его общего или отдельного сетевого маршрута. '
+        'Маршруты к единичным узлам и служебным диапазонам здесь не учитываются.',
+        'The VPN interface was matched. The table shows no default or specific network route on it. '
+        'Host-only and special-purpose routes are excluded here.'),
+        (_S_WINDOWS_RECHECK,), None),
+    'windows_vpn_unmapped': ('missing_data', (
+        'Маршруты IPv{f} активного VPN Windows неизвестны', 'IPv{f} routes of an active Windows VPN are unknown'), (
+        'Нет активной таблицы этого семейства или подключение нельзя однозначно связать с её интерфейсом. '
+        'Отсутствие маршрута не подтверждено.',
+        'This address family has no usable table or the connection could not be tied to a unique interface. '
+        'A route may still be present.'),
+        (_S_WINDOWS_CLIENT, _S_WINDOWS_RECHECK), None),
+}
+_GUIDES.update(_WINDOWS_GUIDES)
+for _key, (_, _title, _, _steps, _) in _WINDOWS_GUIDES.items():
+    _TEXT[_key] = (tuple(text + ' ({n})' for text in _title) if _key != 'windows_vpn_unknown' else _title,
+                   _steps[0])
+
+
 # Code emitted by ``_family`` (without the ipvN_ prefix) -> key of ``_TEXT`` and ``_GUIDES``.
 _FAMILY_KEYS = {
     'default_absent': 'default_absent', 'split_default': 'split_default', 'half_split': 'half_split',
@@ -1679,11 +1782,13 @@ _FAMILY_KEYS = {
     'policy_table_default': 'policy_default', 'policy_rules_missing': 'policy_rules_missing',
     'pinned_host_routes': 'pinned_hosts', 'duplicate_prefixes': 'duplicate_prefixes',
     'overlapping_prefixes': 'overlapping_prefixes', 'planned_prefix_overlap': 'planned_prefix_overlap',
+    'windows_vpn_full': 'windows_vpn_full', 'windows_vpn_specific': 'windows_vpn_specific',
+    'windows_vpn_absent': 'windows_vpn_absent', 'windows_vpn_unmapped': 'windows_vpn_unmapped',
 }
 _SINGLE_CODES = ('ipv6_routes_missing', 'ipv6_plan_unknown', 'ipv6_bypass_planned', 'plan_missing',
                  'system_proxy_missing', 'system_proxy_auto', 'system_proxy_remote', 'system_proxy_local_other',
                  'system_proxy_workbench_port', 'system_proxy_port_clash', 'local_port_duplicate',
-                 'saved_port_conflict')
+                 'saved_port_conflict', 'windows_vpn_active', 'windows_vpn_none', 'windows_vpn_unknown')
 
 
 def _code_key(code):
@@ -1999,7 +2104,7 @@ def main(argv=None):
         allow_abbrev=False)
     parser.add_argument('file', nargs='?')
     parser.add_argument('--local', action='store_true',
-                        help='read the local routing table once without changing settings')
+                        help='read local routes and, on Windows, active RAS VPN status without changing settings')
     parser.add_argument('--format',
                         choices=['auto', 'json', *(name for name in FORMATS if name != 'records')])
     parser.add_argument('--json', action='store_true', help='print the JSON report')
