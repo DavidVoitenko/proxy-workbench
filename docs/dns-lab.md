@@ -145,6 +145,24 @@ python -m proxy_workbench dns-lab compare \
   `failing_transports`, `timed_out_transports`, `paired_samples` and
   `fastest_passing_transport`.
 
+### Check ordinary DNS against encrypted replies in the same round
+
+Use `compare --recommend --rounds 5` with the local endpoints and cases
+above. Each `case_conditions[i].encrypted_reference` counts a round as
+`confirmed_rounds` only when **both DoT and DoH** returned the expected
+answer for that case on time. Other rounds count as `unconfirmed_rounds`.
+If none were confirmed, there is no encrypted reference for comparison.
+
+Within those confirmed rounds, `udp` and `tcp` separately report `matched`,
+`mismatched` (unexpected response code or address set) and `missing`.
+The last count includes `timeouts`. The `longest_timeout_streak` is the
+longest run of consecutive timeouts for this case. An unconfirmed round
+breaks the run. For example, two UDP timeouts followed by one differing
+answer give two missing responses and one mismatch. Neither result proves
+tampering. The full report still includes all rounds for eligibility, so
+a failed encrypted check cannot hide a failure on another transport.
+The comparison adds no queries and stores no answer values.
+
 This report is purely advisory for testing a client stand: it never
 modifies system DNS settings, routing, gateways, VPN configuration or TLS
 trust.

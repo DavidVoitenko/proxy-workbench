@@ -496,8 +496,13 @@ def _exchange(exchange, port, case, timeout, pace, counters):
         return 'unreachable', None, None
     except OSError:
         return 'network_error', None, None
-    if time.monotonic() >= pace.deadline:
+    # A completed read can return after its deadline (e.g. a delayed wake-up).
+    # Never use a late answer as a successful reference or latency sample.
+    finished = time.monotonic()
+    if finished >= pace.deadline:
         return 'budget_exhausted', None, None
+    if finished >= deadline:
+        return 'timeout', None, None
     elapsed = time.perf_counter() - start
     outcome, flags = judge(case, qid, data)
     return outcome, flags, elapsed
@@ -570,7 +575,7 @@ def _new_report(cases):
                                         warnings=dict(recursion_available=0, not_authoritative=0)))
 
 
-def _measure(services, cases, rounds, timeout, pace, *, _trace=None):
+def _measure(services, cases, rounds, timeout, pace, *, _trace=None, _round_outcomes=None):
     # Interleave the transports under ONE budget instead of giving each a
     # fresh 60-second allowance and a separate rate limiter.
     reports = {name: _new_report(cases) for name in services}
@@ -578,10 +583,14 @@ def _measure(services, cases, rounds, timeout, pace, *, _trace=None):
     for round_idx in range(rounds):
         for index, case in enumerate(cases):
             matches = {}
+            if _round_outcomes is not None:
+                _round_outcomes[index].append({})
             for name, (port, exchange) in services.items():
                 summary, row = reports[name]['summary'], reports[name]['cases'][index]
                 outcome, flags, elapsed = _attempt(port, case, name, timeout, pace, summary,
                                                    row['tcp_fallback_outcomes'], exchange)
+                if _round_outcomes is not None:
+                    _round_outcomes[index][-1][name] = outcome
                 row['attempts'] += 1
                 row['matched'] += outcome == 'match'
                 _bump(row['outcomes'], outcome)
@@ -630,6 +639,29 @@ def run_lab(server, cases, *, transport='auto', rounds=1, timeout=1.0, qps=20.0)
                 transport=transport, rounds=rounds, **report)
 
 
+def _encrypted_reference(rounds):
+    """Compare only like-for-like rounds backed by both encrypted answers."""
+    confirmed = [row['dot'] == row['doh'] == 'match' for row in rounds]
+    count = sum(confirmed)
+    result = dict(confirmed_rounds=count, unconfirmed_rounds=len(rounds) - count)
+    for name in ('udp', 'tcp'):
+        matched = mismatched = timeouts = streak = longest = 0
+        for row, usable in zip(rounds, confirmed):
+            if not usable:
+                streak = 0
+                continue
+            outcome = row[name]
+            matched += outcome == 'match'
+            mismatched += outcome in MISMATCH_OUTCOMES
+            timeouts += outcome == 'timeout'
+            streak = streak + 1 if outcome == 'timeout' else 0
+            longest = max(longest, streak)
+        result[name] = dict(matched=matched, mismatched=mismatched,
+                            missing=count - matched - mismatched, timeouts=timeouts,
+                            longest_timeout_streak=longest)
+    return result
+
+
 def compare_lab(server, cases, *, dot, doh, ca_file, rounds=1, timeout=1.0, qps=20.0,
                 recommend=False, baseline=None, include_conditions=False):
     """Compare four transports on one case set, with no automatic fallback."""
@@ -655,10 +687,12 @@ def compare_lab(server, cases, *, dot, doh, ca_file, rounds=1, timeout=1.0, qps=
                     dot=(dot_port, partial(_encrypted, context=context, doh=False)),
                     doh=(doh_port, partial(_encrypted, context=context, doh=True)))
     trace = [] if recommend else None
-    reports = _measure(services, cases, rounds, timeout, _Pacer(qps), _trace=trace)
+    round_outcomes = [[] for _ in cases] if recommend else None
+    reports = _measure(services, cases, rounds, timeout, _Pacer(qps), _trace=trace,
+                       _round_outcomes=round_outcomes)
     for report in reports.values():
         summary = report['summary']
-        mismatch = sum(summary['outcomes'].get(code, 0) for code in ('rcode_mismatch', 'answer_mismatch'))
+        mismatch = sum(summary['outcomes'].get(code, 0) for code in MISMATCH_OUTCOMES)
         summary.update(mismatched=mismatch, missing=summary['failed'] - mismatch)
     totals = {key: sum(item['summary'][key] for item in reports.values())
               for key in ('queries', 'sent', 'matched', 'failed', 'mismatched', 'missing')}
@@ -669,6 +703,8 @@ def compare_lab(server, cases, *, dot, doh, ca_file, rounds=1, timeout=1.0, qps=
     if recommend:
         report['recommendation'] = recommend_transport(reports, cases, rounds, trace=trace)
         report['case_conditions'] = build_case_conditions(reports, cases, rounds, trace=trace)
+        for condition, outcomes in zip(report['case_conditions'], round_outcomes, strict=True):
+            condition['encrypted_reference'] = _encrypted_reference(outcomes)
     if baseline_doc is not None:
         report['baseline_comparison'] = compare_with_baseline(baseline_doc, report)
     return report
@@ -1008,6 +1044,7 @@ if __name__ == '__main__':
 
 from .dns_lab_baseline import (  # noqa: E402
     MAX_BASELINE_BYTES,
+    MISMATCH_OUTCOMES,
     build_case_conditions,
     build_run_conditions,
     compare_with_baseline,
