@@ -22,6 +22,7 @@ class ScheduleRuntime:
         self.db_path = Path(db_path).resolve() if db_path else self.data / db.DB_FILENAME
         self._lock = threading.Lock()
         self._wake = threading.Event()
+        self._archive_retry_at = 0
         # Set by the desktop interface of this process while its eco switch
         # is on.  Headless runners never set it, and it is not persisted.
         self.eco = False
@@ -135,9 +136,28 @@ class ScheduleRuntime:
                                        "WHERE id=? AND state='requested'", (report.at, code, run_id))
                     connection.commit()
                     failed.append(dict(run_id=run_id, code=code))
-            return dict(at=report.at, woke=bool(report.woke), eco=eco, schedules=len(report.decisions),
-                        run_requests=len(report.run_requests), submitted=submitted,
-                        failed=failed, skipped=skipped)
+            result = dict(at=report.at, woke=bool(report.woke), eco=eco, schedules=len(report.decisions),
+                          run_requests=len(report.run_requests), submitted=submitted,
+                          failed=failed, skipped=skipped)
+            # Run maintenance last, under the two locks already held by
+            # tick(). Never delay a requested scan or act on a custom DB.
+            if (not requested and not report.run_requests and self.db_path == self.data / db.DB_FILENAME
+                    and report.at >= self._archive_retry_at
+                    and not (eco and signal.battery_supported and signal.on_battery is True)
+                    and connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
+                                           "AND name='orphan_weekly_journal'").fetchone()):
+                try:
+                    from . import orphan_weekly
+                    archive = orphan_weekly.scheduled(self.data, connection, report.at)
+                    if archive is not None:
+                        result['weekly_archive'] = dict(moved=archive['moved'], deleted=0,
+                                                        action=archive['history'][0]['action'])
+                except Exception:
+                    # A failed review rolls back independently. Keep the
+                    # calendar available without retrying a broken file every second.
+                    self._archive_retry_at = report.at + 3600
+                    result['weekly_archive'] = dict(action='unavailable', moved=0, deleted=0)
+            return result
         finally:
             connection.close()
 
