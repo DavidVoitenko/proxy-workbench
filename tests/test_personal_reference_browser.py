@@ -33,9 +33,10 @@ class ReferenceBrowser(unittest.TestCase):
         ticket = self.desk.handle('preview', dict(text=text))['ticket']
         return self.desk.handle('import', dict(ticket=ticket, storage='session'))['items']
 
-    def open_form(self):
+    def open_form(self, *, expand=True):
         self.button(self.area, 'My proxies').click()
-        self.area.get_by_text('Checks and profiles', exact=True).click()
+        if expand:
+            self.area.get_by_text('Checks and profiles', exact=True).click()
         self.target = self.area.get_by_label('Site to check', exact=True)
         self.target.fill(TARGET)
         self.picker = self.area.get_by_label('Trusted reference file (optional)')
@@ -52,9 +53,14 @@ class ReferenceBrowser(unittest.TestCase):
         from playwright.sync_api import expect
 
         item, = self.imported(1)
-        self.open_form()
-        self.choose(SOURCE)
-        expect(self.area).to_contain_text(REFERENCE['sha256'][:16])
+        self.open_form(expand=False)
+        with self.page.expect_file_chooser() as picker:
+            self.button(self.area, 'Compare with a local file').click()
+        picker.value.set_files(dict(name='PRIVATE-FILE.js', mimeType='text/javascript', buffer=SOURCE))
+        expect(self.area.get_by_role('paragraph').filter(has_text=REFERENCE['sha256'][:16])).to_be_visible()
+        expect(self.area.get_by_text('No default is saved for this URL.', exact=True)).to_be_visible()
+        self.assertEqual(self.requests_for('reference-store'), [dict(action='status', target=TARGET)])
+        self.area.get_by_text('Checks and profiles', exact=True).click()
         expect(self.picker).to_have_value('')
         self.area.get_by_label('Profile name', exact=True).fill('Local sample')
         self.save.click()
@@ -76,7 +82,7 @@ class ReferenceBrowser(unittest.TestCase):
         with patch.object(personal_check, 'check_one', side_effect=hold_check):
             try:
                 self.check.click()
-                expect(self.area).to_contain_text('0 / 1')
+                expect(self.area.get_by_text('Checked 0 of 1. Skipped 0.', exact=True)).to_be_visible()
                 expect(self.target).to_be_disabled()
                 expect(self.check).to_be_disabled()
             finally:
@@ -96,8 +102,12 @@ class ReferenceBrowser(unittest.TestCase):
 
         self.imported(1)
         self.open_form()
-        self.area.locator('tbody input[type=checkbox]').first.check()
+        # The first click after editing the URL must survive the default lookup on blur.
+        box = self.area.locator('tbody input[type=checkbox]').first
+        box.check()
+        expect(box).to_be_checked()
         chosen = self.button(self.area, 'Check selected')
+        expect(chosen).to_be_enabled()
         self.choose(SOURCE)
         expect(self.area).to_contain_text(REFERENCE['sha256'][:16])
         # Hold the next digest after it has finished so a stale callback can be released deterministically.
