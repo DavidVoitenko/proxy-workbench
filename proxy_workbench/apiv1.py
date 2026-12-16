@@ -1011,6 +1011,15 @@ class Call:
     method: str = 'GET'
 
 
+@dataclass(frozen=True)
+class DesktopBatchCall(Call):
+    """Local owner selection. Public API requests never construct this type."""
+    snapshots: Mapping[str, tuple[str, int, float]] = field(default_factory=dict)
+
+    def current(self, store, job):
+        return self.snapshots.get(job.id) == (job.state, store.last_seq(job.id), job.created_at)
+
+
 def _can_validate_page(principal):
     return type(principal) is Principal and principal.kind in ('api_key', 'subscription', 'legacy')
 
