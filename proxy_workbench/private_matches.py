@@ -1,4 +1,4 @@
-"""Read the completed part of a private search in the API's job snapshot."""
+"""Read the completed part of a private search in a Desktop or API job snapshot."""
 from __future__ import annotations
 
 from itertools import islice

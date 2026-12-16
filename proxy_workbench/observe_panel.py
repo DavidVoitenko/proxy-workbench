@@ -62,8 +62,18 @@ def _external(raw, policy, phase, now, first):
     return sorted(map(str, ips))
 
 
+def _display(snapshot):
+    """Only normalized observed addresses, never the independent expected list."""
+    result = {}
+    for channel in leaks.CHANNELS:
+        _, addresses = leaks._sample(snapshot['channels'].get(channel), snapshot['phase'], channel)
+        result[channel] = sorted(map(str, addresses))
+    return result
+
+
 class _Pair:
-    def __init__(self, origin, policy, now, watch=None):
+    def __init__(self, origin, policy, now, watch=None, *, display_addresses=False):
+        self.display_addresses = display_addresses
         self.watch = watch
         self.ready = False
         self.origin, self.policy = origin, policy
@@ -104,7 +114,9 @@ class _Panel:
 
     def _review(self, app, payload):
         paired = payload['action'] == 'pair-review'
-        _require(payload.keys() == (_REVIEW | {'uuid'} if paired else _REVIEW))
+        fields = _REVIEW | {'uuid'} if paired else _REVIEW
+        show = payload.get('display_addresses', False)
+        _require(type(show) is bool and payload.keys() - {'display_addresses'} == fields)
         observe._origin(payload['origin'])
         policy = leaks.observation_policy(_raw(payload['policy']))
         if not policy['valid_from'] <= time.time() < policy['valid_until']:
@@ -119,7 +131,7 @@ class _Panel:
         with self.lock:
             _require(not self.busy and self.current is previous)
             now = time.time()
-            pair = _Pair(payload['origin'], policy, now, watch)
+            pair = _Pair(payload['origin'], policy, now, watch, display_addresses=show)
             if not policy['valid_from'] <= now < pair.until:
                 return dict(ok=False, code='expired')
             self._clear()
@@ -208,7 +220,12 @@ class _Panel:
                     'before': pair.first['channels']['webrtc'] != 'unknown',
                     'after': external != 'unknown',
                 }
-                return dict(ok=True, report=report)
+                response = dict(ok=True, report=report)
+                if pair.display_addresses:
+                    # Consent is fixed at review, never supplied by a follow-up
+                    # request. Keep these out of the report and saved data.
+                    response['display'] = dict(before=_display(pair.first), after=_display(snapshot))
+                return response
         finally:
             with self.lock:
                 self.busy = False

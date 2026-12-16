@@ -257,9 +257,12 @@ def _results(app, conn, job, *, now=None):
     flags = job.scope.filters
     countries = flags['countries']
     geo = geoip.CountryDB.load_optional(geoip.default_path(app.data)) if countries else None
-    # The API pins both the read transaction and the verdict time before paging.
-    if flags.get('find_request') and now is not None and conn.in_transaction:
+    # Both the Desktop reader and API hold a single read snapshot. Page the
+    # finished queue without retaining every matching address in Python.
+    desktop_read = flags.get('desktop_find') is True and flags.get('no_sources') is True
+    if conn.in_transaction and (desktop_read or (flags.get('find_request') and now is not None)):
         from . import private_matches
+        now = time.time() if now is None else now
         accepted = private_matches.accepted(wb, job, config, minimum, now, geo)
     else:
         _, _, selected = quick_find._selection(conn, job.collection_id, flags['protocol'], countries, geo,

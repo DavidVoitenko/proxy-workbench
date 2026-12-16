@@ -95,6 +95,7 @@ class ObservationPair(unittest.TestCase):
         result = self.post('pair-after')
         self.assertTrue(result['ok'], result)
         self.assertEqual(result['report']['verdict'], 'incomplete')
+        self.assertNotIn('display', result)
         self.assertFalse(self.post('pair-after')['ok'])
         for value in (UUID, ORIGIN, '198.51.100.2', '192.0.2.1', self.ticket, 'trial'):
             self.assertNotIn(value, json.dumps(result))
@@ -169,6 +170,26 @@ class ObservationPair(unittest.TestCase):
             self.app._host_vpn_holder.stamp = 2
             self.assertFalse(self.post('pair-after')['ok'])
             self.assertEqual(self.resolve.call_count, 1)
+
+    def test_local_display_consent_is_bound_at_review_and_never_part_of_the_export(self):
+        for value in (1, 'yes', None):
+            self.assertFalse(self.post('review', display_addresses=value)['ok'])
+        self.ticket = self.post('review')['ticket']
+        self.assertFalse(self.post('before', confirm=True, external=None, display_addresses=True)['ok'])
+        self.ticket = self.post('review', display_addresses=True)['ticket']
+        first = self.post('before', confirm=True, external=None)
+        self.assertTrue(first['ok'])
+        self.assertNotIn('display', first)
+        self.now += 2
+        self.https.return_value = ('198.51.100.2', [])
+        second = self.post('after', confirm=True, external=None)
+        self.assertTrue(second['ok'], second)
+        self.assertEqual(second['display']['before']['ipv4'], ['192.0.2.1'])
+        self.assertEqual(second['display']['after']['ipv4'], ['198.51.100.2'])
+        self.assertEqual(second['display']['before']['webrtc'], [])
+        for marker in ('192.0.2.1', '198.51.100.2', self.ticket, UUID, ORIGIN):
+            self.assertNotIn(marker, json.dumps(second['report']))
+        self.assertFalse(self.post('after', confirm=True, external=None)['ok'])
 
     def test_manual_still_requires_both_confirmations(self):
         self.ticket = self.post('review')['ticket']

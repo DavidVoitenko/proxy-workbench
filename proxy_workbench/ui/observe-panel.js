@@ -47,6 +47,25 @@
     let epoch = 0, pending = false, session, rtc, timer, report;
     let origin, policy, evidence, consent, review, record, download;
     let phase = 'before';
+    let reveal, hideTimer;
+    const addresses = node('div');
+    function hideAddresses() {
+      clearTimeout(hideTimer);
+      addresses.replaceChildren();
+    }
+    function showAddresses(value) {
+      hideAddresses();
+      if (!value || !reveal.checked || document.hidden) return;
+      addresses.append(node('h3', '', text('addressesTitle')), button('hideAddresses', hideAddresses));
+      for (const phase of ['before', 'after']) {
+        addresses.append(node('strong', '', uiLabel('evidence.' + phase)));
+        for (const [channel, label] of [['ipv4', 'IPv4'], ['ipv6', 'IPv6'], ['dns', 'DNS'], ['webrtc', text('remote')]]) {
+          const values = value[phase][channel];
+          addresses.append(hint(label + ' · ' + (values.length ? values.join(', ') : text('missing'))));
+        }
+      }
+      hideTimer = setTimeout(hideAddresses, 60000);
+    }
     const host = document.getElementById('host-vpn');
     const select = host?.querySelector('select');
     const home = node('span');
@@ -79,6 +98,7 @@
       pending = false;
       clearTimeout(timer);
       clearTimeout(delayed);
+      hideAddresses();
       delayed = null;
       restoreHost();
       rtc?.clear();
@@ -94,6 +114,7 @@
       evidence = input('file');
       consent = input('checkbox');
       mode = input('checkbox');
+      reveal = input('checkbox');
       mode.addEventListener('change', chooseMode);
       instructions = hint(text('pairHint'));
       disclosure = node('span');
@@ -110,13 +131,15 @@
         ...(select ? [node('label', 'check-label', mode, node('span', '', text('pairMode')))] : []),
         instructions, node('div', 'button-row', review), independent,
         node('label', 'check-label', consent, disclosure),
+        node('label', 'check-label', reveal, node('span', '', text('reveal'))),
+        hint(text('revealHint')), addresses,
         node('div', 'button-row', record, button('reset', () => reset()), download));
       update();
     }
 
     function update() {
       const paired = mode.checked;
-      mode.disabled = policy.disabled = origin.disabled = pending || !!session || !!report;
+      reveal.disabled = mode.disabled = policy.disabled = origin.disabled = pending || !!session || !!report;
       instructions.hidden = !paired || !!report;
       independent.hidden = paired;
       disclosure.textContent = text(paired ? 'pairConsent' : 'consent');
@@ -137,8 +160,10 @@
       try {
         const raw = await read(policy.files[0]);
         if (!live(view)) return;
-        const reply = await post(uuid ? {action:'pair-review', uuid, origin:selected, policy:raw}
-          : {action:'review', origin:selected, policy:raw});
+        const request = uuid ? {action:'pair-review', uuid, origin:selected, policy:raw}
+          : {action:'review', origin:selected, policy:raw};
+        if (reveal.checked) request.display_addresses = true;
+        const reply = await post(request);
         if (!live(view)) {
           if (reply.ok) post({action:'reset', ticket:reply.ticket}).catch(() => {});
           return;
@@ -239,6 +264,7 @@
           origin.value = policy.value = '';
           report = reply.report;
           showReport();
+          showAddresses(reply.display);
         }
       } catch (error) {
         const reason = error?.code === 'expired' ? 'expired' :
@@ -275,7 +301,12 @@
       delayed = setTimeout(() => capture(true), 1100);
       update();
     });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) stopPair(); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return;
+      hideAddresses();
+      if (reveal.checked && !report) reset();
+      else stopPair();
+    });
     document.addEventListener('freeze', stopPair);
     window.addEventListener('offline', stopPair);
     document.addEventListener('pwb:state', () => { if (state?.gateway?.lan) stopPair(); });

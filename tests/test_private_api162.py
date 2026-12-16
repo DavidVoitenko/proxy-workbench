@@ -28,7 +28,7 @@ class PrivateJobMatches(unittest.TestCase):
                          apiv1.Principal('limited', permissions=read - {'read.results.detail'})])
         self.client = apiv1.ApiV1(api.WorkbenchService(home, clock=lambda: self.now), keys)
 
-    def prepare(self, count, reused_from=0):
+    def prepare(self, count, reused_from=0, *, desktop=False):
         self.addresses = [f'http://192.0.2.1:{10000+i}' for i in range(count)]
         self.conn.execute('BEGIN')
         ids = [add_candidate(self.conn, address, collection_id=self.group, origin='manual')
@@ -36,9 +36,11 @@ class PrivateJobMatches(unittest.TestCase):
         self.conn.executemany("INSERT INTO candidate_meta(proxy,country) VALUES (?,'NL')",
                               ((address,) for address in self.addresses))
         self.conn.commit()
+        source = dict(desktop_find=True) if desktop else dict(find_request='fixture')
         scope = jobs.Scope(self.group, 'personal', 1, jobrunner._sample_profile_digest(self.config),
-                           filters=dict(find_request='fixture', no_sources=True, countries=['NL'],
-                                        protocol='http', want=3))
+                           filters=dict(**source, no_sources=True, countries=['NL'], protocol='http', want=3),
+                           budgets=dict(max_seconds=60, max_requests=1000, max_bytes=8*1024**2, workers=3, rate=8)
+                           if desktop else {})
         self.job = self.work.jobs().submit('run', scope, (
             jobs.QueueItem(endpoint, access_id=proxytool.PUBLIC_ACCESS_ID, access_revision=1) for endpoint in ids))
         self.conn.execute('BEGIN')

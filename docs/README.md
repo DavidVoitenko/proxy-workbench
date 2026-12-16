@@ -52,6 +52,9 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Download a verified desktop package](update-preflight.md#signed-catalog-notifications), [upgrade an OpenWrt installation](openwrt.md#upgrade-the-application-apks) or [pull from a private OCI registry](oci-cache.md#pull-from-your-private-registry).
+- [Protect an active personal port on a network change](trusted-networks.md#pause-a-personal-gateway-when-the-network-changes), [measure a VPN transition](vpn-leaks.md#measure-twice-with-one-approval) or [bind a reviewed profile to the local helper](vpn-helper.md#bind-one-reviewed-profile).
+
 - [Check a signed local update](update-preflight.md#signed-catalog-notifications), [restrict a schedule to one network](trusted-networks.md#limit-an-existing-personal-schedule-to-one-network) or [restart a single port from your phone](phone-control.md#stop-and-start-one-limited-personal-port).
 - [Review a change of network](vpn-wake.md#recovering-an-interrupted-setup-after-wake), [combine browser and service observations](vpn-leaks.md#combine-observer-and-webrtc-files-offline) or [import reviewed PAC destinations](route-policy.md#import-destination-rules-from-a-local-pac).
 - [Prepare changedetection.io](change-monitor.md) and [build the OpenWrt packages](openwrt.md#build-both-packages-offline).

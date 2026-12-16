@@ -9114,6 +9114,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == '/api/connection-review':
             from .connection_review import handler
         elif path == '/api/observe-panel':
+            if (isinstance(payload, dict) and 'display_addresses' in payload
+                    and self.server.server_address[0] != '127.0.0.1'):
+                return self.respond(404, dict(code='disabled'))
             if (isinstance(payload, dict) and payload.get('action') in ('pair-review', 'pair-before', 'pair-ready', 'pair-after')
                     and not self._host_vpn_enabled()):
                 return self.respond(404, dict(code='disabled'))

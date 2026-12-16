@@ -2,6 +2,19 @@
 
 ## Capture both phases in Desktop
 
+By default, the tab receives only counts, channel states and verdicts after
+the comparison. To see the addresses themselves, choose **Show the observed
+addresses in this tab for 60 seconds after comparison** before reviewing the
+policy. The choice applies to one run on the loopback Desktop. Its screen
+view contains the observed IPv4, IPv6 and DNS addresses and any independently
+supplied WebRTC evidence. Missing measurements stay unknown. The expected
+address list never substitutes for an actual measurement.
+
+Choose **Hide addresses now**, close the panel or hide the tab to clear the
+address view. Hiding the tab also cancels a pending display request. Addresses
+are separate from **Save report without addresses** and are never included in
+that JSON. Anyone viewing your screen can see them while displayed.
+
 Enable the optional VPN preview and open **Sources → VPN observations before
 and after**. Set up [your own HTTPS observer](#prepare-the-measurement-service)
 and prepare a short-lived version 1 policy with your actual allowed addresses.
