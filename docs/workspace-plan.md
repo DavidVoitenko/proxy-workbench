@@ -48,6 +48,37 @@ move with this plan.
 
 ## Transfer linked account settings
 
+### Link a login in the restored desktop
+
+Open the **new** workspace. Under **My proxies**, connect the intended provider
+in the system store and leave automatic refresh off. Finish any pending
+provider review and stop the private gateway. Under **Traffic by account**
+locate the destination login's 12-character code. The source and destination
+codes can differ.
+
+1. In **Transfer workspace settings**, expand **Link transferred settings to
+   local logins**. Select the original JSON or YAML file used to create this
+   workspace, with its exact bytes and format.
+2. Click **Load templates and local logins**. Select the template and then a
+   matching local login. Neither selector chooses a record automatically.
+   The panel shows the adapter, short local code, revision and binding state.
+3. Click **Compare settings**. Check the existing and proposed interval,
+   lifetime cap, billing period and periodic cap. The interval applies to
+   every login linked to this provider connection. Only the selected login
+   receives the limits.
+4. Tick the confirmation, choose **Apply to selected login** and confirm the
+   displayed pair. A changed file, identity, revision, charge or affected
+   login set invalidates the review. The one-use confirmation expires in
+   five minutes.
+
+After an error or missing reply, load the list again before retrying.
+An existing link with identical settings is shown as already linked.
+The operation does not move a template to a replacement login or overwrite a
+different existing cap. The schedule, limits and pairing are saved in one
+local transaction. No refresh, check or connection is started.
+
+### Portable template format and CLI alternative
+
 Choose **Include schedules and limits for linked logins in the system store**
 in the desktop export or pass `--include-accounts` to both CLI export commands.
 The preview links each portable alias to a short local code. Keep that mapping
@@ -91,7 +122,7 @@ Zero **blocks** transfers. Set both `period` and `limit_bytes` to JSON
 or YAML null for no periodic cap. An existing different cap prevents
 binding. The operation never resets measured usage.
 
-After applying the plan, keep the exact original file. Connect the intended
+For CLI binding, keep the exact original file. Connect the intended
 provider in the destination's **system store** separately. Leave automatic
 refresh off, disconnect the private gateway and close the desktop. Identify
 the desired local login from its short code in the [account report](provider-budget.md)
@@ -369,6 +400,17 @@ docker compose -f compose.workspace.yml --profile api-yaml up -d --build api-yam
 Включите флажок **Включить график и лимиты связанных записей системного хранилища**. Для командной строки добавьте `--include-accounts` при предпросмотре и при подтверждении экспорта. В предпросмотре запомните соответствие шаблона `login-001` местному коду нужной записи. В файл войдут только псевдоним, адаптер, интервал и два числовых лимита. Если флажок снят, сохраняются уже перенесённые шаблоны без чтения действующих личных записей.
 
 При восстановлении проверьте список и отдельно согласитесь сохранить шаблоны. Они остаются в квитанции нового пространства. Аккаунты не подключаются. Для привязки нужен тот же файл плана, без изменений, включая комментарии.
+
+#### Привязка в настольном приложении
+
+1. Откройте **новое** рабочее пространство. В разделе **Мои прокси** подключите нужного провайдера в системном хранилище. Оставьте автоматическое обновление выключенным. Завершите предпросмотр импорта провайдера и остановите личный шлюз. В разделе **Трафик по аккаунтам** найдите местный код нужной записи из 12 знаков. Код в новом пространстве может отличаться от исходного.
+2. Вверху блока **Перенос настроек рабочего пространства** раскройте **Связать перенесённые настройки с местными записями**. Выберите исходный файл плана и формат JSON или YAML. Нажмите **Загрузить шаблоны и местные записи**.
+3. Выберите шаблон и запись того же провайдера вручную. Сверьте местный код и ревизию. Нажмите **Сравнить настройки**. В таблице показаны прежние и будущие значения. Обратите внимание на число записей с общим интервалом обновления. Изменение лимитов касается только выбранной записи.
+4. Отметьте согласие, нажмите **Применить к выбранной записи** и подтвердите показанную пару. Подтверждение одноразовое, действует пять минут. При изменении файла, привязки, ревизии, лимита, расхода или состава затронутых записей повторите сравнение. Для другой записи потребуется собственное подтверждение.
+
+Если ответ не получен, снова загрузите список. Пометка **Связано** показывает зарегистрированную привязку. Повторное сравнение с теми же настройками не запускает запись заново. Исчезнувшую запись нельзя заменить другой под прежней привязкой. При конфликте лимитов сначала просмотрите действующие ограничения в **Трафике по аккаунтам**. Привязка не запускает синхронизацию и не включает таймер.
+
+#### Альтернатива через CLI
 
 1. В новом пространстве отдельно подключите нужного провайдера в системном хранилище. Оставьте автоматическое обновление выключенным. Остановите личный шлюз и закройте приложение.
 2. Выполните `python -m proxy_workbench workspace-plan accounts --data ./new-workspace`. Найдите код по соответствующей записи в [отчёте по аккаунтам](provider-budget.md). Коды исходного и нового пространства могут различаться.
