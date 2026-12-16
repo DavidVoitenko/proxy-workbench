@@ -105,7 +105,7 @@ All inputs are local files you already have:
 | `--sample` | A response body you saved earlier. Explained as `identical`, `bom_only`, `newlines_only`, `bom_and_newlines`, `truncated`, `extended`, `prefixed`, `same_length_changed`, `changed` or `empty_sample`, with the first differing offset and byte counts. Without a content coding, a sample above `--max-bytes` is read partially and reported as such. |
 | `--sample-encoding` | Explicitly decode a single saved `gzip` or `deflate` stream before comparison. Requires `--sample`. |
 | `--results` | Saved check output (`test --json`, a list of rows, or JSONL). Counters come from `reference_checks`, or from `samples[].reference` in raw rows: `matched`, `mismatch`, `unverified`. `--target-index` selects one target of a multi-target config. |
-| `--config` | Whether each target's `sha256` equals the reference as is, only after BOM/newline normalization, or not at all; and whether its exact length agrees. The config is validated by the application's own loader first. |
+| `--config` | Whether each selected target's `sha256` equals the reference as is, only after BOM/newline normalization, or not at all; and whether its exact length agrees. The config is validated by the application's own loader first. |
 
 ### Compressed response samples
 

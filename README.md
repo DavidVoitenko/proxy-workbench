@@ -46,7 +46,7 @@ Compare all 64 characters with the SHA-256 from a trusted source for the same re
 pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && proxy-workbench
 ```
 
-**Development build only.** In Sources, [preview and confirm an HTTPS comparison](docs/provider-trial-ui.md) for equal samples from 2–5 of your providers. Live checks may incur traffic charges. You can also review [saved results for a shared period](docs/provider-report.md) and [seven-day outcomes by subnet and ASN](docs/network-overlap.md) offline.
+**Development build only.** In Sources, [preview and confirm an HTTPS comparison](docs/provider-trial-ui.md) for equal samples from 2–5 of your providers. Live checks may incur traffic charges. Estimate cost per success and export an anonymized report for just that trial. You can also review [saved results for a shared period](docs/provider-report.md) and [seven-day outcomes by subnet and ASN](docs/network-overlap.md) offline.
 
 [Gateway budgets](docs/provider-budget.md) · [Media controls](docs/media-budget.md) · [Blocklists](docs/domain-blocklist.md) · [Group metrics](docs/group-metrics.md) · [Purchase review](docs/purchase-history.md) · [Response integrity](docs/integrity.md) · [Pool report](docs/pool-report.md) · [Connection limits](docs/provider-limits.md)
 

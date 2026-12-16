@@ -4,6 +4,16 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Country filtering, diagnostics and archive recovery
+
+- Reuse small country selections from the open results table. Reload changed data and recompute admission on every page.
+- Calculate response-body cost per successful provider check. Export just the completed or interrupted trial with anonymous supplier aliases.
+- Compare saved entry IPs with local IP and CIDR rules during purchase review.
+- Build a multi-target integrity config from up to eight local references. Apply the requested target index to both the config and saved checks.
+- Add an optional MCP queue monitor and report saved service cooldowns.
+- Partition old, unreferenced observations on a stopped copy and restore the original snapshot to a new file.
+- Review gallery submissions offline. Verify protected tunnel recovery in a disposable Linux guest.
+
 ### Provider trials, regional reports and recovery
 
 - Report waiting, running and paused jobs separately and keep paused jobs in the queue limit. Reject queue requests if the existing database cannot be read.

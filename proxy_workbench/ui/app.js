@@ -2439,7 +2439,7 @@ const messages = {
     'workspace.purchase.addressHint': 'Compares the saved proxy address, including protocol and port. The exit IP may differ. No requests are sent.',
     'workspace.purchase.publicTitle': 'In the public list',
     'workspace.trial.costAction': 'Calculate cost',
-    'workspace.trial.costBasis': 'The estimate uses only response bodies measured in this trial. Headers, connection setup, rounding and retries can raise the actual bill.',
+    'workspace.trial.costBasis': 'The estimate uses only measured response bodies from this trial. Headers, connection setup, rounding and retries can raise the actual bill.',
     'workspace.trial.exportJson': 'Export anonymized JSON',
     'workspace.trial.exportNote': 'The file omits names, profile IDs, addresses and secrets. If you enter rates, the file includes them. The app does not save rates for later trials.',
     'workspace.trial.stale': 'This comparison is no longer active or its store changed. Open Last comparison.',

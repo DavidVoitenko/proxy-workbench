@@ -46,7 +46,7 @@ Windows PowerShell · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash
 pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && proxy-workbench
 ```
 
-**Только в версии для разработки.** В «Источниках» можно [сравнить 2–5 своих провайдеров](docs/provider-trial-ui.md) на равных выборках. HTTPS-запросы начнутся после подтверждения плана. Провайдер может взимать плату за трафик. Офлайн доступны [сравнение за общий период](docs/provider-report.md) и [результаты за семь дней по подсетям и ASN](docs/network-overlap.md).
+**Только в версии для разработки.** В «Источниках» можно [сравнить 2–5 своих провайдеров](docs/provider-trial-ui.md) на равных выборках. HTTPS-запросы начнутся после подтверждения плана. Провайдер может взимать плату за трафик. По завершении можно оценить стоимость успешной проверки и выгрузить обезличенный отчёт этой пробы. Офлайн доступны [сравнение за общий период](docs/provider-report.md) и [результаты за семь дней по подсетям и ASN](docs/network-overlap.md).
 
 [Личный шлюз](docs/personal.ru.md) · [Лимиты трафика](docs/provider-budget.md) · [Экономия трафика](docs/media-budget.md) · [Метрики групп](docs/group-metrics.md) · [Проверка покупки](docs/purchase-history.md) · [Сверка ответа](docs/integrity.md) · [Отчёт о пуле](docs/pool-report.md) · [Лимиты подключений](docs/provider-limits.md)
 

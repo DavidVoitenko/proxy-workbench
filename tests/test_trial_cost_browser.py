@@ -107,6 +107,7 @@ class TrialCostBrowserTest(unittest.TestCase):
 
         # User sees explicit distinction between measured response bodies and provider tariff bill.
         expect(self.area).to_contain_text('measured response bodies from this trial')
+        expect(self.area).to_contain_text('If you enter rates, the file includes them.')
         expect(self.area).to_contain_text('Your actual bill may differ')
         expect(self.area.locator('table')).to_have_count(1)
 
