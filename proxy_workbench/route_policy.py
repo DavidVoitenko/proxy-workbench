@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import ipaddress
 import json
 from pathlib import Path
@@ -187,13 +188,22 @@ def dry_run(policy, target, *, public_gateway=False):
     return policy._decide(host)
 
 
-def _read_file(path):
+def verify_policy_pin(raw, expected):
+    if not isinstance(expected, str) or not re.fullmatch('[a-fA-F0-9]{64}', expected):
+        raise ValueError('policy_pin_required')
+    if hashlib.sha256(raw).hexdigest() != expected.lower():
+        raise ValueError('policy_pin_mismatch')
+
+
+def _read_file(path, confirm_policy_sha256=None):
     if path.is_symlink() or not path.is_file():
         raise ValueError('invalid_file')
     with path.open('rb') as stream:
         raw = stream.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise ValueError('invalid_policy')
+    if confirm_policy_sha256 is not None:
+        verify_policy_pin(raw, confirm_policy_sha256)
     try:
         return Policy(raw.decode('utf-8'))
     except UnicodeError:
@@ -201,12 +211,22 @@ def _read_file(path):
 
 
 def _run(args):
+    if args.command == 'from-pac':
+        from .corporate_pac_policy import convert
+        return convert(args)
     if args.command == 'validate':
         return dict(valid=True, rule_count=len(_read_file(args.file).rules))
     if args.command == 'dry-run' and args.file:
         if args.group or args.data:
             raise ValueError('choose_file_or_group')
         return dry_run(_read_file(args.file), args.target, public_gateway=True)
+    if args.command == 'import' and args.confirm_policy_sha256 is not None:
+        from .corporate_bundle import local_path
+        try:
+            args.file = local_path(args.file)
+            args.data = local_path(args.data / 'gui-instance.lock').parent
+        except ValueError:
+            raise ValueError('invalid_file') from None
     if not args.data or not args.data.is_dir() or (args.command != 'list' and not args.group):
         raise ValueError('specify_data_and_group')
     from .group_ports import GroupPorts
@@ -218,7 +238,8 @@ def _run(args):
         lock = args.data / 'gui-instance.lock'
         if lock.is_symlink():
             raise ValueError('invalid_file')
-        policy = _read_file(args.file).document() if args.command == 'import' else None
+        policy = (_read_file(args.file, args.confirm_policy_sha256).document()
+                  if args.command == 'import' else None)
         try:
             with exclusive_lock(lock):
                 manager = GroupPorts(args.data)
@@ -246,20 +267,42 @@ def _run(args):
     return dict(exported=True, rule_count=len(policy['rules']))
 
 
+class _RouteParser(argparse.ArgumentParser):
+    def error(self, message):
+        # Bad arguments can include credentials, PAC paths and target URLs.
+        super().error('invalid arguments for route_policy')
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, prog='python -m proxy_workbench.route_policy')
+    from .corporate_pac import _SingleValue
+
+    parser = _RouteParser(description=__doc__, prog='python -m proxy_workbench.route_policy')
     commands = parser.add_subparsers(dest='command', required=True)
     for name in ('list', 'validate', 'dry-run', 'import', 'export', 'clear'):
         command = commands.add_parser(name)
         if name != 'validate':
-            command.add_argument('--data', type=Path, required=name != 'dry-run')
+            command.add_argument('--data', type=Path, action=_SingleValue, required=name != 'dry-run')
         if name not in ('list', 'validate'):
-            command.add_argument('--group', required=name != 'dry-run', help='Group ID from list')
+            command.add_argument('--group', action=_SingleValue, required=name != 'dry-run', help='Group ID from list')
         if name in ('validate', 'import', 'export'):
             command.add_argument('file', type=Path)
+        if name == 'import':
+            command.add_argument('--confirm-policy-sha256', action=_SingleValue,
+                                 help='Require the exact JSON bytes reviewed before import')
         if name == 'dry-run':
             command.add_argument('target', help='Host, IP address or HTTP(S) URL without credentials or query')
             command.add_argument('--file', type=Path, help='Test a JSON policy before importing it')
+    command = commands.add_parser('from-pac', allow_abbrev=False,
+                                  help='Preview destination rules only. The group still chooses its upstream.')
+    command.add_argument('--pac', required=True, action=_SingleValue, help='Absolute local PAC path')
+    command.add_argument('--confirm-sha256', required=True, action=_SingleValue, help='Approved PAC SHA-256')
+    command.add_argument('--approved-proxy', required=True, action=_SingleValue,
+                         help='One approved HTTP(S) proxy URI with port, checked against every return')
+    command.add_argument('--urls-file', required=True, action=_SingleValue, help='Local list of your HTTP(S) URLs')
+    command.add_argument('--save-destinations', action=_SingleValue, metavar='FILE',
+                         help='Create new JSON with destination rules only. No upstream or group change.')
+    command.add_argument('--confirm-policy-sha256', action=_SingleValue,
+                         help='Required to save. Use policy_sha256 from the preview.')
     args = parser.parse_args(argv)
     try:
         result = _run(args)
