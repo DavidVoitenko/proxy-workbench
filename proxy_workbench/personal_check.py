@@ -13,6 +13,17 @@ from . import proxytool as engine, secrets as vaults
 from .exit_country import Evidence
 
 
+def with_saved_reference(data, body):
+    """Bind the owner default once, before profile identity and cooldown checks."""
+    if ('reference' in body or body.get('exit_lookup', False) is not False
+            or body.get('contains') is not None or body.get('expected_status', 200) != 200
+            or body.get('method', 'GET') != 'GET' or body.get('headers') or body.get('sha256') is not None):
+        return body
+    from . import reference_store
+    reference = reference_store.lookup(data, body.get('target'))
+    return body if reference is None else dict(body, reference=reference)
+
+
 def check_config(target, *, status=None, contains=None):
     if not isinstance(target, str) or not 1 <= len(target) <= 2048:
         raise ValueError('target')

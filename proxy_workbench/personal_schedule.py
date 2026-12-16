@@ -17,7 +17,7 @@ import threading
 import time
 import weakref
 
-from .personal import CHECK_RATE, CHECK_WORKERS, PersonalError
+from .personal import CHECK_RATE, CHECK_WORKERS, PersonalDesk, PersonalError
 
 
 MIN_INTERVAL = 15
@@ -394,6 +394,8 @@ class Schedule:
         if advice is not None and 'recommended_workers' in advice:
             from .eco import check_limits
             options['launch_limits'] = check_limits(CHECK_WORKERS, CHECK_RATE, advice)
+        if isinstance(self.desk, PersonalDesk):
+            options['apply_saved_reference'] = False  # Preserve the approved profile ID.
         self.desk.handle('check', body, **options)
         self._recovery_until.update(retries)
         self.inflight = dict(plan=plan['id'], last_seen=now, worker=getattr(self.desk, 'worker', None),
