@@ -158,6 +158,18 @@ def main(argv=None):
     if argv[:1] == ['template-transfer']:
         from . import export_templates
         return export_templates.main(argv[1:])
+    if argv[:1] == ['browser-groups']:
+        from . import browser_groups
+        return browser_groups.main(argv[1:])
+    if argv[:1] == ['group-network-lab']:
+        from . import group_network_lab
+        return group_network_lab.main(argv[1:])
+    if argv[:1] == ['pac-review']:
+        from . import corporate_pac
+        return corporate_pac.main(argv[1:])
+    if argv[:1] == ['workload-proxy']:
+        from . import workload_proxy
+        return workload_proxy.main(argv[1:])
     if argv[:1] == ['network-lab']:
         from . import network_lab
         return network_lab.main(argv[1:])

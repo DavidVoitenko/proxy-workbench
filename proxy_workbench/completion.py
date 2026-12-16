@@ -83,6 +83,7 @@ def _grammar(names):
     from . import audit_compare, dev_clients, group_metrics, trusted_networks
     from . import local_explanation, device_usage, provider_cost
     from . import team_access
+    from . import browser_groups, group_network_lab, corporate_pac, workload_proxy
     from . import export_events, target_health, vpn_platform_evidence
     from . import export_templates, integrity, integrity_batch, network_lab
     from . import gallery_bundle, home_metrics, i18n, orphans, profile_gallery, proxytool, vpn_conflicts
@@ -127,6 +128,10 @@ def _grammar(names):
     flags(export_templates._parser(), 'template-transfer')
     table['value/integrity-batch/--sample-encoding'] = tuple(integrity.SAMPLE_ENCODINGS)
     flags(network_lab._parser(), 'network-lab')
+    flags(browser_groups._parser(), 'browser-groups')
+    flags(group_network_lab._parser(), 'group-network-lab')
+    flags(corporate_pac._parser(), 'pac-review')
+    flags(workload_proxy._parser(), 'workload-proxy')
     table['value/integrity/report/--sample-encoding'] = tuple(integrity.SAMPLE_ENCODINGS)
     flags(profile_gallery._parser(), 'profile-gallery')
     flags(gallery_bundle._parser(), 'gallery-bundle')
@@ -203,7 +208,7 @@ def _grammar(names):
     # A transfer pack takes a confirmation switch. Plans and archive
     # operations require an explicit confirmation identifier instead.
     values.discard('--confirm')
-    for verb in ('workspace-plan/apply', 'group-plan/apply', 'team-access/issue', 'orphans'):
+    for verb in ('workspace-plan/apply', 'group-plan/apply', 'team-access/issue', 'browser-groups/export', 'orphans'):
         table['operand/' + verb] = ('--confirm',)
     values.discard('--archive')
     table['operand/vpn'] = ('--archive',)
