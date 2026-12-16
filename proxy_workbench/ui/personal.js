@@ -362,7 +362,7 @@
     interval.min = 0;
     interval.max = 10080;
     let onlyStable = false, profile = '', comparison = '', family = null;
-    let networks = false, subnetCap = 0;
+    let networks = false, subnetCap = 0, observedRunning = false;
     const file = input('file'), notice = hint(''), fileNotice = hint('');
     file.accept = '.txt,.js,.mjs,text/plain,text/javascript,application/javascript';
     fileNotice.setAttribute('aria-live', 'polite');
@@ -535,6 +535,8 @@
     function render(data) {
       clearTimeout(usageTimer);
       const {summary, running, progress} = data;
+      if (observedRunning && !running) document.dispatchEvent?.(new Event('pwb:check-settled'));
+      observedRunning = Boolean(running);
       const tasks = new Map(), compared = new Set();
       for (const item of data.items) {
         for (const site of item.history?.sites || []) {
@@ -910,6 +912,7 @@
         }
         run(() => post('check', request), result => {
           if (!result.started) throw new Error();
+          observedRunning = true;
           status.textContent = uiLabel('personal.checkingProxies');
           timer = setTimeout(refresh, 500);
           renderBusy();

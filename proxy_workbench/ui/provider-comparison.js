@@ -1062,6 +1062,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     root.replaceChildren(node('div', 'card-title', node('h2', '', label('title')),
       node('div', 'button-row', button(label('load'), load), button(label('matrix'), matrix),
         button(label('networks'), networks), button(uiLabel('purchase.title'), purchase),
+        ...(showRenewal ? [button(uiLabel('purchase.renewalTitle'), showRenewal)] : []),
         button(uiLabel('meter.title'), usage))), hint(label('scope')));
   }
   async function load() {
@@ -1090,6 +1091,106 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
       refresh.disabled = false;
     }
   }
+  // The advisory is independent of the detailed provider report. It reads
+  // only aggregate counts, never asks for a password, and never starts a job.
+  function renewalNotice(box) {
+    const text = key => uiLabel('purchase.' + key);
+    const groups = {working:'dueWorking', fault_confirmed:'dueFailed', stale:'dueStale',
+      unchecked:'dueUnchecked', inconclusive:'dueInconclusive', incomplete:'dueIncomplete'};
+    let revision = 0, timer, days = 7, expanded = false;
+    const visible = () => currentTab === 'sources' && !document.hidden;
+    function clear() {
+      ++revision;
+      clearTimeout(timer);
+      box.hidden = true;
+      box.replaceChildren();
+    }
+    function draw(data) {
+      const period = node('input');
+      period.type = 'number';
+      period.min = '1';
+      period.max = '366';
+      period.required = true;
+      period.value = String(days);
+      const review = button(text('renewalTitle') + ' · ' + text('title'), () => {
+        purchase();
+        root.scrollIntoView({block:'start'});
+      });
+      const heading = node('div', 'card-title', node('h2', '', text('renewalTitle')), review);
+      const info = node('div', 'imp-counters');
+      info.setAttribute('role', 'status');
+      function add(target, title, value) {
+        target.append(node('span', 'imp-counter', title, node('b', '', count(value))));
+      }
+      add(info, text('due'), data.due);
+      add(info, text('dueFailed'), data.fault_confirmed);
+      const details = node('details', '', node('summary', '', text('renewalDays') + ' · ' + days));
+      const counters = node('div', 'imp-counters');
+      for (const [field, key] of Object.entries(groups)) {
+        if (field !== 'fault_confirmed') add(counters, text(key), data[field]);
+      }
+      add(counters, text('unknownExpiry'), data.unknown_expiry);
+      add(counters, uiLabel('personal.expired'), data.expired);
+      const apply = button(t('viewEdit.apply'), () => {
+        if (!period.reportValidity() || !Number.isInteger(period.valueAsNumber)) return;
+        days = period.valueAsNumber;
+        expanded = true;
+        load(true);
+      });
+      period.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); apply.click(); }
+      });
+      details.append(hint(text('renewalHint')), counters,
+        node('div', 'button-row', node('label', '', text('renewalDays'), period), apply));
+      details.open = expanded;
+      details.addEventListener('toggle', () => { if (box.contains(details)) expanded = details.open; });
+      box.replaceChildren(heading, info, details);
+      box.hidden = false;
+    }
+    async function load(manual = false) {
+      clearTimeout(timer);
+      if (!visible()) return clear();
+      const seq = ++revision;
+      const valid = () => visible() && seq === revision;
+      try {
+        if (!manual && box.contains(document.activeElement)) return;
+        const data = await api('/api/personal/renewal-alerts', {days}, {timeoutMs:8000});
+        if (!valid()) return;
+        const fields = Object.keys(groups);
+        if (!data || data.days !== days || ![...fields,'due','unknown_expiry','expired'].every(k => isCount(data[k])) ||
+            fields.reduce((sum,k) => sum + data[k],0) !== data.due) throw new Error();
+        if (data.due || expanded || manual) draw(data);
+        else { box.hidden = true; box.replaceChildren(); }
+      } catch {
+        if (valid()) {
+          box.hidden = false;
+          box.replaceChildren(hint(text('renewalTitle') + ' · ' + label('failed')),
+            button(uiLabel('traffic.refresh'), () => load(true)));
+        }
+      } finally {
+        if (valid()) timer = setTimeout(() => load(), 15 * 60 * 1000);
+      }
+    }
+    function changed() {
+      clear();
+      if (visible()) timer = setTimeout(() => load(), 100);
+    }
+    for (const event of ['pwb:tab', 'pwb:language', 'pwb:provider-change', 'pwb:personal-change',
+      'pwb:vault-change', 'pwb:check-settled', 'visibilitychange']) document.addEventListener(event, changed);
+    window.addEventListener('pagehide', clear);
+    changed();
+    return async () => {
+      expanded = true;
+      await load(true);
+      if (visible() && !box.hidden) {
+        box.scrollIntoView({block:'nearest'});
+        box.querySelector('input')?.focus();
+      }
+    };
+  }
+  const renewalBox = document.getElementById('renewal-alerts');
+  const showRenewal = renewalBox ? renewalNotice(renewalBox) : null;
+
   document.addEventListener('pwb:tab', () => { if (currentTab !== 'sources') reset(); });
   document.addEventListener('pwb:language', reset);
   document.addEventListener('pwb:provider-change', reset);

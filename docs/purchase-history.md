@@ -224,6 +224,25 @@ Neither comparison changes the original check verdict, exit-country counts,
 traffic or refund period. The file omits endpoint addresses and their hashes,
 organization names, AS numbers, credentials and local filenames.
 
+## Automatic renewal notice
+
+**Sources** checks upcoming expirations in the open stores when you enter
+the tab and every 15 minutes while it is visible. Changes to the personal
+list, providers or vault trigger a refresh. The panel is cleared on leaving
+the tab. No operating-system service or external notification is required.
+
+The default window is seven UTC days including today. Use **Before renewal**
+in the provider comparison panel to review or change it for this tab, even
+if no account expires in the default window. The range is 1–366 days.
+The warning distinguishes repeated access failures from unavailable sites,
+stale data and untested entries. Review the provider's actual billing terms
+before deciding what to renew. The tool does not contact the provider.
+
+Authenticated local clients may send an empty JSON object or
+`{"days": 7}` to `POST /api/personal/renewal-alerts`. The response contains
+only the aggregate counts described below. An unopened system index is
+read in read-only mode. Locked encrypted stores stay locked.
+
 ## Before renewal
 
 The desktop includes this section in each report. For the API, pass
@@ -234,8 +253,7 @@ request and response format stays the same.
 date falls between `from_date` and `through_date`, inclusive. The report
 counts `expired`, `later` and `unknown_expiry` separately. A missing or
 invalid expiration stays unknown. The provider alone can confirm automatic
-renewal and the actual charge date. This is an on-demand review. There is
-no scheduled alert, payment or cancellation.
+renewal and the actual charge date. The detailed report is on demand. No payment or cancellation is performed.
 
 The six counts below add up to `due`. Each numbered item has a
 `renewal_status` with its classification. The review uses saved checks of

@@ -52,7 +52,7 @@ def _due_state(rev, added, rotated, checked, status, trimmed, raw, since, now):
     else:
         try:
             events = [event for event in history._events(raw) if event.at <= now]
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, RecursionError, OverflowError):
             return 'incomplete'
     access = dict(
         revision=rev,
@@ -88,7 +88,8 @@ def _scan_connection(conn, first_date, last_date, since, now, counts):
         has_history = 'personal_history' in tables
         if has_history:
             sql = """SELECT p.revision, a.created_at, a.rotated_at, p.expires, p.checked_at, p.status,
-                            h.trimmed_at, h.events
+                            h.trimmed_at,
+                            CASE WHEN length(CAST(h.events AS BLOB)) > ? THEN 'invalid' ELSE h.events END
                      FROM personal p
                      JOIN accesses a ON a.id = p.id
                      LEFT JOIN personal_history h
@@ -99,7 +100,7 @@ def _scan_connection(conn, first_date, last_date, since, now, counts):
                            AND p.expires BETWEEN ? AND ?
                      WHERE p.revision = a.access_revision
                        AND p.status != 'delete_pending'"""
-            params = (first_date, last_date)
+            params = (history.MAX_HISTORY_BYTES * 4, first_date, last_date)
         else:
             sql = """SELECT p.revision, a.created_at, a.rotated_at, p.expires, p.checked_at, p.status,
                             NULL, NULL

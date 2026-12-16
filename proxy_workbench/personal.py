@@ -1230,6 +1230,29 @@ class PersonalDesk:
                 return provider_budget.action(self, body)
             from . import personal_usage
             return personal_usage.summary(self._db.get(storage), body)
+        if action == 'renewal-alerts':
+            from . import renewal_alerts
+            days = body.get('days', 7)
+            if set(body) - {'days'} or type(days) is not int or not 1 <= days <= 366:
+                raise PersonalError('invalid_request')
+            try:
+                if 'system' in self._db or not self.path.exists():
+                    return renewal_alerts.summarize(self._db, days=days)
+                # A passive expiry notice must not initialize a private
+                # database, prompt for a key or change the desk's open stores.
+                if self.path.is_symlink() or not self.path.is_file():
+                    raise PersonalError('invalid_storage')
+                from contextlib import closing
+                uri = self.path.absolute().as_uri() + '?mode=ro'
+                with closing(sqlite3.connect(uri, uri=True, timeout=1)) as conn:
+                    conn.execute('PRAGMA trusted_schema=OFF')
+                    conn.execute('PRAGMA query_only=ON')
+                    if (conn.execute('PRAGMA application_id').fetchone()[0] != APP_ID or
+                            conn.execute('PRAGMA user_version').fetchone()[0] != 1):
+                        raise PersonalError('invalid_storage')
+                    return renewal_alerts.summarize(dict(self._db, system=conn), days=days)
+            except (ValueError, sqlite3.Error, OSError):
+                raise PersonalError('unavailable') from None
         if action in ('compare', 'provider-report', 'purchase-history', 'purchase-providers'):
             if action in ('compare', 'purchase-providers') and body:
                 raise PersonalError('invalid_request')
