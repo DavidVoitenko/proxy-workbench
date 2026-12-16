@@ -297,6 +297,9 @@ class _ExportView:
         self._latencies = {}
         self._measurements = None
         self._checked_at = None
+        # A token cannot alias a newer view, even when Python reuses a row id.
+        # Holding just the token in an ETag cache never retains the publication.
+        self.page_epoch = object()
 
     def retain_indexes(self, previous, removed):
         """Dropping rows cannot change the relative order of the survivors."""
@@ -1705,7 +1708,7 @@ class WorkbenchService(apiv1.Service):
 
     # -- results -----------------------------------------------------------
 
-    def _result_page(self, call, rows, status, *, now, limit=None):
+    def _result_page(self, call, rows, status, *, now, limit=None, epoch=None):
         limit = min(int(limit or call.query.get('limit') or 100), 1000)
         # The cursor is the only way a caller can ask for the next page; the
         # page used to be read from an ``offset`` no route declares, so
@@ -1713,7 +1716,17 @@ class WorkbenchService(apiv1.Service):
         offset = self._offset(call)
         stream_id = f'generation:{status.get("generation") or "none"}'
         page = self.page(rows, stream_id, offset, limit)
+        with_age = call.query.get('include_age') is not False
+        if epoch is not None and status.get('reader_state') == 'ok' and call.path:
+            # Only the actual selected page qualifies. Moving age filters can
+            # change its rows or total even without a new publication.
+            version = (epoch, repr(now) if with_age and page['items'] else None, page['total'],
+                       tuple(map(id, page['items'])))
+            page = apiv1.ResultPage(page, version)
         page['items'] = [_copy_result(row, now) for row in page['items']]
+        if not with_age:
+            for item in page['items']:
+                del item['age_seconds']
         page['generation'] = status.get('generation')
         page['state'] = status.get('state')
         page['state_detail'] = status.get('state_detail')
@@ -1783,7 +1796,7 @@ class WorkbenchService(apiv1.Service):
             if rows and in_scope:
                 bounded = self._latency_bound(view, rows, query, indexed, countries, clock=clock)
                 if bounded is not None:
-                    return bounded, status, now
+                    return bounded, view, now
             countries = ()
         elif views == {'fresh'}:
             rows = view.ordered(query.get('sort'))
@@ -1807,17 +1820,17 @@ class WorkbenchService(apiv1.Service):
             if not other_filters and fresh_age is None and rows and in_scope and views == {'fresh'}:
                 matches = view.uniform_scope_match(query)
                 if matches is not None:
-                    return (rows if matches else ()), status, now
+                    return (rows if matches else ()), view, now
             rows = self._filter_rows(rows, query, now=clock, fresh_age=fresh_age,
                                      allowed_collections=None if in_scope else allowed)
-            return rows, status, now
+            return rows, view, now
         if fresh_age is not None:
             rows = [row for row in rows if clock - row['checked_at'] <= fresh_age
                     and (in_scope or row.get('collection_id') in allowed)]
-            return rows, status, now
+            return rows, view, now
         if in_scope:
-            return rows, status, now
-        return self._guard_objects(rows, call, 'collection_id', 'collections'), status, now
+            return rows, view, now
+        return self._guard_objects(rows, call, 'collection_id', 'collections'), view, now
 
     @staticmethod
     def _latency_bound(view, rows, query, protocol, countries, clock=None):
@@ -1939,11 +1952,12 @@ class WorkbenchService(apiv1.Service):
         return _AgeBound(rows, checked, cutoff)
 
     def _op_results_list(self, call):
-        rows, status, now = self._selected_rows(call)
-        return self._result_page(call, rows, status, now=now)
+        rows, view, now = self._selected_rows(call)
+        return self._result_page(call, rows, view.status, now=now, epoch=view.page_epoch)
 
     def _op_results_random(self, call):
-        rows, status, now = self._selected_rows(call)
+        rows, view, now = self._selected_rows(call)
+        status = view.status
         # The route declares ``count`` (default 1); ``limit`` is not even a
         # parameter of this route, so reading it always gave one row.
         count = min(int(call.query.get('count') or 1), 100)
@@ -1955,9 +1969,9 @@ class WorkbenchService(apiv1.Service):
                 'next_seq': None, 'generation': status.get('generation')}
 
     def _op_results_top(self, call):
-        rows, status, now = self._selected_rows(call)
+        rows, view, now = self._selected_rows(call)
         count = min(int(call.query.get('count') or 10), apiv1.MAX_PAGE_LIMIT)
-        return self._result_page(call, rows[:count], status, now=now, limit=count)
+        return self._result_page(call, rows[:count], view.status, now=now, limit=count)
 
     def _find_row(self, wanted, *, snapshot=None):
         """The published row a path segment names, or ``None``.

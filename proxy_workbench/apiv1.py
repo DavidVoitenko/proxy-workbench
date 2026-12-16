@@ -1011,6 +1011,14 @@ class Call:
     method: str = 'GET'
 
 
+class ResultPage(dict):
+    """A detached mapping with a private identity from a verified export window."""
+
+    def __init__(self, page, version):
+        super().__init__(page)
+        self.version = version
+
+
 class EventStream:
     """Server-sent events of one stream, normalized to the documented frame."""
 
@@ -1547,6 +1555,7 @@ ROUTES = (
           'results of one scope with cursor pagination, filters and sort', paginated=True,
           legacy_token=True,
           query=PAGE_QUERY + sort_fields() + (
+              Field('include_age', 'bool'),
               COLLECTION_FIELD, Field('profile_id', 'string', max_len=128),
               Field('profile_revision', 'int', minimum=1), Field('generation', 'string', max_len=128),
               Field('protocol', 'string', choices=canon_protocols(), default='all'),
@@ -1950,6 +1959,8 @@ class ApiV1:
         self.service = service
         self.keys = keys
         self.rate = RateLimiter(self.clock)
+        self._page_tags = OrderedDict()
+        self._page_lock = threading.Lock()
         self.auth_backoff = AuthBackoff('API', clock=clock or time.monotonic)
         self.slots = ConcurrencyLimiter(self.config.max_concurrency)
         self.key_quota = KeyQuota(self.clock)
@@ -2543,6 +2554,23 @@ class ApiV1:
                            details={'operation': route.operation, 'reason': 'not an object'},
                            action=tr('сервисный слой вернул не объект',
                                      'the service layer did not return an object'))
+        validator = None
+        if (route.operation == 'results.list' and type(result) is ResultPage
+                and type(principal) is Principal and principal.kind in ('api_key', 'subscription', 'legacy')):
+            # Authenticate, apply quota and re-select from a verified current
+            # publication on every request. Remember validators only, never
+            # credentials, rows, response headers, or error/denial outcomes.
+            identity = digest_of((request.path, query, principal.key_id, principal.kind,
+                                  principal.collections, principal.pools, sorted(principal.permissions)))
+            validator = result.version, identity
+            offered = (request.header('If-None-Match') or '').strip()
+            if offered:
+                with self._page_lock:
+                    if self._page_tags.get(validator) == offered:
+                        self._page_tags.move_to_end(validator)
+                        headers.append(('ETag', offered))
+                        headers.extend(self._cors_headers(request))
+                        return Response(304, b'', 'application/json; charset=utf-8', tuple(headers))
         body = _guard_scope(principal, _redact(result, principal))
         if route.paginated:
             if not isinstance(body.get('items'), list) or not isinstance(body.get('stream_id'), str):
@@ -2576,6 +2604,12 @@ class ApiV1:
         payload = json.dumps(body, ensure_ascii=False, default=str).encode('utf-8')
         if route.method == 'GET':
             etag = '"' + hashlib.sha256(payload).hexdigest()[:32] + '"'
+            if validator is not None:
+                with self._page_lock:
+                    self._page_tags[validator] = etag
+                    self._page_tags.move_to_end(validator)
+                    if len(self._page_tags) > 32:
+                        self._page_tags.popitem(last=False)
             headers.append(('ETag', etag))
             headers.extend(self._cors_headers(request))
             if (request.header('If-None-Match') or '').strip() == etag:

@@ -8528,6 +8528,9 @@
                 "include_stale": {
                   "type": "boolean"
                 },
+                "include_age": {
+                  "type": "boolean"
+                },
                 "collection_id": {
                   "type": "string",
                   "maxLength": 128

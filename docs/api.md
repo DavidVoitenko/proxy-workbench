@@ -282,6 +282,26 @@ dropped from about 70 µs to about 22 µs. With eight concurrent readers,
 throughput rose from about 4,000 to about 14,000 checks per second.
 `tests/test_publication_cost.py` checks the number of parses and loads.
 
+### Poll results without downloading an unchanged page
+
+Use `GET /v1/results?include_age=false&limit=100` for repeated reads. The
+default response includes `age_seconds`, which can change between requests
+even when every proxy stays the same. With `include_age=false` only that
+field is omitted. You can still display age from `checked_at` and the
+current time. Keep the same filters and age option when following a cursor.
+
+Save the response's `ETag`, including both quotes. On the next request
+for the same page, send it in `If-None-Match`. A 304 has an empty body.
+Reuse your last successful answer for that page. Replace it on 200 and
+restart pagination on a cursor conflict. Never reuse data after access
+is denied.
+
+Every request checks current credentials, quotas, the publication and the
+selected rows. A moving `max_age_seconds` cutoff or an expired record can
+change the answer without a new publication. A changed total also changes
+the ETag even if the visible items stay the same. The server remembers
+up to 32 successful page validators with no payloads or access tokens.
+
 ### Page through a filtered result list
 
 Follow `next_cursor` to read every page of a filtered `/v1/results` listing:
