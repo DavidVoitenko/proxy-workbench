@@ -166,7 +166,12 @@ def _publish(data, conn, selected, obs, days, source):
         digest = db.sha256_file(cold)
         if not os.path.samestat(info, _folder(data).stat()):
             raise _ERROR('History archive directory changed.')
-        orphan_compact._publish_new(cold, root / (digest + '.sqlite3'), error_cls=_ERROR)
+        target = root / (digest + '.sqlite3')
+        # A previous trial may have rolled back after publishing this exact
+        # batch. Never replace it. _verified checks the file against the
+        # freshly built digest before any rows leave the active database.
+        if not os.path.lexists(target):
+            orphan_compact._publish_new(cold, target, error_cls=_ERROR)
     if os.name != 'nt':
         history._fsync_dir(root)
         history._fsync_dir(data)

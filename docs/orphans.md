@@ -285,10 +285,15 @@ The worker publishes and verifies the cold file first. Inside one write
 transaction it removes the selected rows from active tables, restores
 them in a trial and compares the entire logical database with the original,
 including row IDs. Only a successful match allows the transfer and journal
-entry to commit. A failed transfer can leave an unused file. Recovery
-verifies the file again and refuses missing files, changed contents, key
-conflicts and broken links. It never replaces newer rows. Undo keeps the
-cold file. Neither operation automatically discards archives.
+entry to commit. A failed transfer can leave an unused file. Check
+`--history-retention status` before retrying. If the journal shows no
+transfer, repeat the preview and confirmation for a manual batch. A due
+weekly pass can run again. When a retry produces the same digest, Workbench
+verifies and reuses the existing file. A damaged file blocks the move and
+stays untouched. Recovery verifies the file again and refuses missing
+files, changed contents, key conflicts and broken links. It never replaces
+newer rows. Undo keeps the cold file. Neither operation automatically
+discards archives.
 
 After a committed transfer SQLite can reuse freed pages. The worker also
 attempts to compact the active database and checkpoint its write-ahead
@@ -297,7 +302,8 @@ the active database size for compaction. A busy reader, insufficient
 space or a failed rebuild may defer physical savings. The command reports
 `compacted` and `reclaimed_bytes` for the working database's allocated
 pages. Archive files and the write-ahead log take additional space.
-Total disk usage can increase.
+Total disk usage can increase. See the [year-end CLI test](retention-year.md#year-end-cli-acceptance)
+for measured sizes and checks after a failed transfer.
 
 ### Command line
 

@@ -10,6 +10,56 @@ archive keeps those records available for later use.
 
 With [a byte limit on the stopped copy](orphans.md#limit-the-active-database-on-a-stopped-copy), the new working file used 552,960 bytes at weeks 26, 39 and 52 in a separate synthetic run. The limit was 581,632 bytes. Thirteen observations stayed active and 39 went to three archives. All three snapshots restored successfully. This experiment used one 16 KiB observation per week with a fixed set of protected records. The archives still consume disk space. Future measurements can grow the active file until the next partition.
 
+## Year-end CLI acceptance
+
+Run the following test from the repository root. It creates a new temporary
+workspace, uses the synthetic workload from the annual benchmark and blocks
+external network access in the test and its Python subprocesses.
+
+~~~sh
+python -m unittest -v tests.test_retention_acceptance151
+~~~
+
+Two feeds continue to update while scans stop in weeks 43–47. In week 47
+the test calls the CLI entry point with a simulated clock. Both enabled
+policies record a blocked pass and move zero records. Scans resume in
+week 48. At week 52 the test invokes `python -m proxy_workbench orphans`
+in separate processes. It requests a due weekly pass, checks that an
+immediate repeat moves nothing and undoes the five membership changes.
+It then tests manual membership archiving on the stopped copy.
+
+Two local runs each produced **1,154 jobs and 3,802 observations** over 52 weeks.
+The following measurements cover two separate ways of archiving history.
+
+| Workflow | Observations moved | Working bytes before | Working bytes after | Archive data bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Stopped copy with an exact measured limit | 2,577 | 8,462,336 | 3,121,152 | 675,119–675,630 gzip |
+| Weekly pass and manual pass, 500 each | 1,000 | 8,462,336 | 6,365,184 | 1,794,048 SQLite |
+
+The first workflow tries a one-byte limit, confirms that nothing was
+published and then uses the measured compact size for a fresh preview and
+confirmation. The full restored database matches the original logical
+digest including row IDs. The original, compact database and manifest
+take space in addition to the gzip file. The test restores the public
+memberships before the second workflow.
+
+The second workflow keeps a 90-day window. An incorrect or reused
+confirmation fails. A truncated archive prevents undo without changing
+the database. With the intact test file back in place, the test undoes
+the two transfers in reverse order. It compares all table rows and row
+IDs after each undo, except for the history journal that records the
+operations. It also checks protected observations, including favorites,
+private access and other collections, original memberships, settings and
+annotations. Both workflows check SQLite integrity and foreign keys.
+
+A separate test interrupts the trial restore after file publication.
+It verifies rollback, refusal to overwrite a damaged file and successful
+retry with the intact file. When the free-space check fails after commit,
+the test verifies that undo still works without compaction.
+These tests use synthetic data and explicit CLI runs. Sizes depend on
+SQLite and generated identifiers. They do not
+establish a total disk limit or test a live calendar service.
+
 ## Remove archived observations without trimming results or source history
 
 In **Help → Keep only fresh measurements**, select **Only remove
