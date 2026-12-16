@@ -469,9 +469,42 @@ def pool_check_files(token, password):
     }
 
 
+def socks_check_files(token, password):
+    """Use the application provider as-is. The fixture never forwards a CONNECT."""
+    from proxy_workbench.vpn_core import render_provider
+    from proxy_workbench.vpn_exits import Source, parse_exit
+
+    config = json.loads(render_lab(token, password)['config.json'])
+    server = 'exit.pwb.invalid'
+    target = 'before.dns.pwb.invalid'
+    exit_ = parse_exit(f'socks5h://fixture:{password}@{server}:19887', source=Source.OWNER_APPROVED)
+    config['hosts'] = {server: '127.0.0.1'}
+    config['dns'] = {
+        'enable': True, 'ipv6': False, 'use-hosts': True, 'use-system-hosts': False,
+        'enhanced-mode': 'fake-ip', 'fake-ip-range': '198.19.0.1/16', 'fake-ip-filter': [],
+        'nameserver': ['udp://127.0.0.1:19888'], 'default-nameserver': ['127.0.0.1:19888'],
+    }
+    config['tun']['dns-hijack'] = ['udp://192.0.2.53:53']
+    config['tun']['route-address'] = ['192.0.2.53/32', '198.19.0.0/16', '2001:db8::1/128']
+    config['rules'] = [
+        'NETWORK,UDP,REJECT', 'DST-PORT,53,REJECT', 'IP-CIDR6,2001:db8::1/128,REJECT,no-resolve',
+        f'AND,((DOMAIN,{target}),(DST-PORT,80)),Personal', 'MATCH,REJECT',
+    ]
+    connect = bytes((5, 1, 0, 3, len(target))) + target.encode('ascii') + struct.pack('!H', 80)
+    return {
+        'config.json': json.dumps(config).encode('ascii'),
+        'provider-socks.json': render_provider([exit_]).to_bytes(),
+        'socks-name': ('exit-' + exit_.id).encode('ascii'),
+        'socks-connect': connect.hex().encode('ascii'),
+        'auth-good': socks_frames(password)['auth-good'],
+        'socks-support': (HERE / 'auth-check-lab').read_bytes(),
+        'socks-check-lab': (HERE / 'socks-check-lab').read_bytes(),
+    }
+
+
 def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False,
             transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
-            https_check=None):
+            https_check=None, socks_check=False):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
     if type(transfer_check) is not bool:
@@ -484,11 +517,13 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         raise ValueError('dns_check must be a bool')
     if type(pool_check) is not bool:
         raise ValueError('pool_check must be a bool')
+    if type(socks_check) is not bool:
+        raise ValueError('socks_check must be a bool')
     if sum((firewall is not None, recovery is not None, udp_check, transfer_check,
-            lifecycle_check, auth_check, dns_check, pool_check, https_check is not None)) > 1:
+            lifecycle_check, auth_check, dns_check, pool_check, https_check is not None, socks_check)) > 1:
         raise ValueError(
             'firewall, recovery, udp-check, transfer-check, lifecycle-check, auth-check, '
-            'dns-check, pool-check and https-check experiments are mutually exclusive'
+            'dns-check, pool-check, https-check and socks-check experiments are mutually exclusive'
         )
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
@@ -508,7 +543,11 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         programs.append('run/pwb/dns-check-helper')
     else:
         password = secrets.token_hex(16)
-        if https_check is not None:
+        if socks_check:
+            payload = socks_check_files(token, password)
+            payload['dns-check-helper'] = dns_check_helper()
+            programs.append('run/pwb/dns-check-helper')
+        elif https_check is not None:
             if __package__:
                 from . import https_fixture
             else:
@@ -574,6 +613,8 @@ def _parser():
                              help='replay synthetic admission expiry and stop in the TUN guest')
     experiments.add_argument('--https-check', type=Path, metavar='ALPINE_ISO',
                              help='check HTTPS exit trust with the pinned local Alpine ISO')
+    experiments.add_argument('--socks-check', action='store_true',
+                             help='check domain-name SOCKS5h CONNECT over the guest TUN')
     return parser
 
 
@@ -582,7 +623,8 @@ def main(argv=None):
     print(prepare(args.boot, args.archive, args.parent, firewall=args.firewall, recovery=args.recovery,
                   udp_check=args.udp_check, transfer_check=args.transfer_check,
                   lifecycle_check=args.lifecycle_check, auth_check=args.auth_check,
-                  dns_check=args.dns_check, pool_check=args.pool_check, https_check=args.https_check))
+                  dns_check=args.dns_check, pool_check=args.pool_check, https_check=args.https_check,
+                  socks_check=args.socks_check))
     return 0
 
 

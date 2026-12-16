@@ -506,6 +506,14 @@ static int run_client_answer(uint16_t txid, const uint8_t *qname, size_t qname_l
     if (peer_len != 16 || !eq_bytes(peer, TARGET_DNS_192_0_2_53, 8))
         return 53;
 
+    /* The isolated SOCKS5h experiment expects one synthetic A record.
+     * Its alias is allocated by the core, not known to the client up front. */
+    int alias = !expected_ip;
+    if (alias) {
+        if (read_u16be(rsp + 8) || read_u16be(rsp + 10) || rsp[n-4] != 198 || rsp[n-3] != 19)
+            return 58;
+        expected_ip = rsp + n - 4;
+    }
     uint32_t rcode = 0, ancount = 0, amatch = 0, wmatch = 0;
     if (parse_dns_reply(rsp, (size_t)n, txid, qname, qname_len, expected_ip, wrong_ip,
                         &rcode, &ancount, &amatch, &wmatch) != 0)
@@ -520,6 +528,11 @@ static int run_client_answer(uint16_t txid, const uint8_t *qname, size_t qname_l
             return 56;
     }
 
+    if (alias) {
+        uint32_t octets[2] = {expected_ip[2], expected_ip[3]};
+        write_uint_line(octets, 2);
+        return 0;
+    }
     uint32_t out[9] = {(uint32_t)qlen, (uint32_t)n, 1, 1, 1, rcode, ancount, amatch, wmatch};
     write_uint_line(out, 9);
     return 0;
@@ -568,9 +581,24 @@ static int cmd_client_down(void) {
     return 0;
 }
 
+/* A DNS datagram to the sole configured upstream fails the SOCKS5h run. */
+static int watch_upstream(void) {
+    long fd = sys_socket(AF_INET, SOCK_DGRAM, 0);
+    if (fd < 0 || sys_bind((int)fd, STUB_DNS_127_0_0_1_19888, 16) < 0)
+        return 60;
+    for (int i = 0; i < 1200; i++) {
+        if (poll_one((int)fd, POLLIN, 50, 0) != 0)
+            return 61;
+        if (sys_faccessat(AT_FDCWD, "/run/pwb/watch-stop", 0) == 0)
+            return 0;
+    }
+    return 62;
+}
+
 _Noreturn void _start(void) {
+    int socks = sys_faccessat(AT_FDCWD, "/run/pwb/socks-check-lab", 0) == 0;
     if (sys_getppid() != 1 ||
-        sys_faccessat(AT_FDCWD, "/run/pwb/dns-check-lab", 0) != 0 ||
+        (!socks && sys_faccessat(AT_FDCWD, "/run/pwb/dns-check-lab", 0) != 0) ||
         sys_faccessat(AT_FDCWD, "/run/pwb/nonce", 0) != 0)
         sys_exit(64);
 
@@ -584,6 +612,13 @@ _Noreturn void _start(void) {
 #define IS(s) ((size_t)n == sizeof(s) - 1 && eq_bytes(cmd, s, sizeof(s) - 1))
     if (IS("direct-probe"))
         sys_exit(cmd_direct_probe());
+    if (socks) {
+        if (IS("watch"))
+            sys_exit(watch_upstream());
+        if (IS("alias"))
+            sys_exit(run_client_answer(0x5051, QNAME_BEFORE, sizeof QNAME_BEFORE, 0, 0, 0));
+        sys_exit(64);
+    }
     if (IS("stub-before"))
         sys_exit(run_stub(QNAME_BEFORE, sizeof QNAME_BEFORE, IP_EXPECTED_BEFORE));
     if (IS("stub-wrong"))
