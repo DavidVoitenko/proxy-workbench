@@ -1,5 +1,5 @@
 """Home Assistant Ingress panel. No browser-controlled upstream requests."""
-from contextlib import closing, suppress
+from contextlib import closing, contextmanager, suppress
 from dataclasses import dataclass, field
 import hashlib
 import hmac
@@ -20,6 +20,9 @@ import time
 
 
 SUPERVISOR = '172.30.32.2'
+SUPERVISOR_PORT = 80
+POLL_SECONDS = 60
+CACHE_SECONDS = 10
 PRIVATE = tuple(map(ipaddress.IPv4Network, ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')))
 TIMEOUT = 3
 MAX_BYTES = 64 * 1024
@@ -58,7 +61,10 @@ class Workbench:
 
 
 def configure(options=Path('/data/options.json'), config=Path('/config')):
-    settings = json.loads(_read(options, 4096), object_pairs_hook=_unique)
+    return _target(json.loads(_read(options, 4096), object_pairs_hook=_unique), config)
+
+
+def _target(settings, config):
     if type(settings) is not dict or set(settings) != {'workbench_ipv4', 'port', 'minimum'}:
         raise ValueError
     host, port, minimum = (settings[k] for k in ('workbench_ipv4', 'port', 'minimum'))
@@ -212,7 +218,7 @@ def _event(state, at, metrics):
     if os.environ.get('WORKBENCH_CORE_EVENTS') != '1' or not re.fullmatch(r'[!-~]{1,8192}', token):
         raise PermissionError
     body = json.dumps(dict(state=state, sampled_at=at, **metrics)).encode('ascii')
-    with closing(http.client.HTTPConnection(SUPERVISOR, 80, timeout=TIMEOUT)) as conn:
+    with closing(http.client.HTTPConnection(SUPERVISOR, SUPERVISOR_PORT, timeout=TIMEOUT)) as conn:
         conn.request('POST', '/core/api/events/proxy_workbench_attention', body=body, headers={
             'Host': 'supervisor', 'Authorization': 'Bearer ' + token,
             'Content-Type': 'application/json', 'Connection': 'close'})
@@ -331,10 +337,10 @@ class Watch:
         except OSError:
             self.storage_error = True
 
-    def run(self):
-        while True:
+    def run(self, stop):
+        while not stop.is_set():
             self.poll()
-            time.sleep(60)
+            stop.wait(POLL_SECONDS)
 
     def display(self):
         with self.lock:
@@ -377,15 +383,14 @@ def local_snapshot(minimum, path=Path('/config/snapshot.json')):
         return 'Проверьте snapshot.json и время на устройствах', []
 
 
-def render(target, watch=None, minimum=None):
-    message, metrics = overview(target) if minimum is None else local_snapshot(minimum)
+def render(summary, stamp, watch):
+    message, metrics = summary
     rows = ''.join(f'<div><dt>{label}</dt><dd>{value}</dd></div>' for label, value in metrics)
     extra = ''
     if watch is not None:
         label, readings = watch.display() if watch else ('Проверьте настройки наблюдения', [])
         values = ''.join(f'<div><dt>{k}</dt><dd>{v}</dd></div>' for k, v in readings)
         extra = f'<h2>Выбранные задания и личный пул</h2><p role="status">{label}</p><dl>{values}</dl>'
-    stamp = time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())
     return f"""<!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="refresh" content="30"><title>Proxy Workbench</title>
@@ -426,10 +431,15 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != '/':
             self.send_error(404)
             return
-        if self.server.minimum is not None or self.server.page is None or time.monotonic() >= self.server.refresh_at:
-            self.server.page = render(self.server.target, self.server.watch, self.server.minimum)
-            self.server.refresh_at = time.monotonic() + 10
-        body = self.server.page
+        # Only the on-demand requests share a cache. A completed background poll
+        # (including an outage) must be visible even on an immediate reload.
+        app = self.server
+        if app.minimum is not None or app.summary is None or time.monotonic() >= app.refresh_at:
+            app.summary = (overview(app.target) if app.minimum is None
+                           else local_snapshot(app.minimum, app.snapshot))
+            app.stamp = time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())
+            app.refresh_at = time.monotonic() + CACHE_SECONDS
+        body = render(app.summary, app.stamp, app.watch)
         self.send_response(200)
         self.send_header('Content-Type', 'text/html; charset=utf-8')
         self.send_header('Cache-Control', 'no-store')
@@ -446,32 +456,47 @@ def server(target, bind=('0.0.0.0', 8099)):
     httpd.target = target
     httpd.minimum = None
     httpd.watch = None
-    httpd.page = None
+    httpd.summary = None
     httpd.refresh_at = 0
     return httpd
 
 
-if __name__ == '__main__':
+@contextmanager
+def application(data=Path('/data'), config=Path('/config'), bind=('0.0.0.0', 8099)):
     target = minimum = None
     try:
-        options = json.loads(_read(Path('/data/options.json'), 4096), object_pairs_hook=_unique)
+        options = json.loads(_read(data / 'options.json', 4096), object_pairs_hook=_unique)
         if (type(options) is dict and set(options) == {'port', 'minimum'}
                 and type(options['minimum']) is int and 1 <= options['minimum'] <= 1_000_000):
             minimum = options['minimum']
         else:
-            target = configure()
-    except (OSError, ValueError, RecursionError):
+            target = _target(options, config)
+    except _ERRORS:
         target = None
-    with server(target) as service:
+    with server(target, bind) as service:
         service.minimum = minimum
+        service.snapshot = config / 'snapshot.json'
         if target is not None:
             try:
-                settings = json.loads(_read(Path('/config/watch.json'), 8192), object_pairs_hook=_unique)
-                service.watch = Watch(target, settings)
+                settings = json.loads(_read(config / 'watch.json', 8192), object_pairs_hook=_unique)
+                service.watch = Watch(target, settings, data / 'workbench-watch.json')
             except FileNotFoundError:
                 pass
             except _ERRORS:
                 service.watch = False
-            if service.watch:
-                threading.Thread(target=service.watch.run, name='workbench-watch', daemon=True).start()
-        service.serve_forever()
+        if not service.watch:
+            yield service
+            return
+        stop = threading.Event()
+        worker = threading.Thread(target=service.watch.run, args=(stop,), name='workbench-watch', daemon=True)
+        worker.start()
+        try:
+            yield service
+        finally:
+            stop.set()
+            worker.join()
+
+
+if __name__ == '__main__':
+    with application() as app:
+        app.serve_forever()
