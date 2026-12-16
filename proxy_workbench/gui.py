@@ -3919,9 +3919,9 @@ class App:
             endpoint_checked = criterion.active and criterion.basis != 'exit'
             exit_checked = criterion.active and criterion.basis != 'endpoint'
 
-            # A large unfiltered page needs full admission explanations
-            # only for its ranked winners. Keep one clock for both steps.
-            batch_fresh = (indexed and not criterion.active and plan['view'] == FRESHNESS_FRESH
+            # A large Fresh page needs full admission explanations only
+            # for its ranked winners. Keep one clock for both steps.
+            batch_fresh = (indexed and plan['view'] == FRESHNESS_FRESH
                            and not include_samples and not deep)
 
             def candidates():
@@ -4335,9 +4335,12 @@ class App:
         # only resolvers whose corresponding rules cannot run. A failed
         # proof or an active callback keeps the ordinary per-row decisions.
         proof_policy = None
-        if (batch_fresh and directory is not None and policy.deny_match is None
-                and policy.protocol in (None, 'all') and not policy.exclude_hosting and not policy.countries):
-            proof_policy = dataclasses.replace(policy, country_criterion=None, protocol_of=None,
+        # If the country prefix filled up, every accepted row still goes
+        # through matches_filters before we prove the remaining policy.
+        if (batch_fresh and (directory is not None or resume_after is not None)
+                and remaining.deny_match is None and remaining.protocol in (None, 'all')
+                and not remaining.exclude_hosting and not remaining.countries):
+            proof_policy = dataclasses.replace(remaining, country_criterion=None, protocol_of=None,
                                                country_of=None, exit_country_of=None, hosting_of=None)
 
         def fresh_block(block):
@@ -4356,6 +4359,9 @@ class App:
                     if match := classify(row, eligible):
                         yield match
 
+        # Only a declared endpoint code is independent of the address.
+        # Cache its normalized spelling for this scan, never the record.
+        endpoint_hits = {} if resume_after is not None and not criterion.exclude else None
         block = []
         for raw, short, eligible, proxy, rowid, projected in conn.execute(sql, params):
             if not eligible and counts is None:
@@ -4417,7 +4423,7 @@ class App:
                     if hidden is not None:
                         hidden[missed] += 1
                     continue
-            if not self.matches_filters(plan, row, policy, hidden, now=now):
+            if not self.matches_filters(plan, row, policy, hidden, now=now, endpoint_hits=endpoint_hits):
                 continue
             if proof_policy is not None:
                 if by_rowid:
@@ -4445,7 +4451,7 @@ class App:
         code = country.strip().upper() if isinstance(country, str) and country.isascii() else ''
         return code if geoip.COUNTRY_CODE.fullmatch(code) else None
 
-    def matches_filters(self, plan, row, policy, hidden=None, *, now=None):
+    def matches_filters(self, plan, row, policy, hidden=None, *, now=None, endpoint_hits=None):
         """Apply shared filters in order, optionally counting only the first miss."""
         proxy = row.get('proxy', '')
         if plan['search'] and plan['search'] not in proxy.lower():
@@ -4470,7 +4476,11 @@ class App:
                 hidden['quick'] += 1
             return False
         criterion = policy.country_criterion
-        if criterion.active:
+        code = row.get('country') if endpoint_hits is not None else None
+        if isinstance(code, str) and code in endpoint_hits:
+            row['country'] = endpoint_hits[code]
+            row['country_match'] = 'endpoint'
+        elif criterion.active:
             decision, endpoint, observed = admission.country_verdict(row, policy, now)
             if not decision.matched:
                 if hidden is not None:
@@ -4489,6 +4499,8 @@ class App:
                     row['country_match'] = 'endpoint' if endpoint in criterion.include else 'exit'
             else:
                 row['country_match'] = criterion.basis
+                if isinstance(code, str) and len(code) == 2 and code.isascii() and code.isalpha():
+                    endpoint_hits[code] = endpoint
         if plan.get('network_type') and plan['network_lookup'](proxy) != plan['network_type']:
             if hidden is not None:
                 hidden['network_type'] += 1
