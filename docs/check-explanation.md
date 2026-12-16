@@ -88,9 +88,28 @@ Keep it private. The explanation retains only the proxy scheme.
 The direct report omits target URLs, so the reader cannot infer the
 target scheme or identify the origin of a site response. It can identify
 an explicit tunnel refusal. The reader reports `source_format: direct_test`.
-Only a target with one attempt can supply its tunnel status. Batched
-and pending endpoint reports are rejected, including a filtered batch
-with only one displayed item.
+Batched and pending endpoint reports are rejected, including a filtered
+batch with only one displayed item.
+
+When at least one target has retries, `test --json` includes
+`items[0].attempt_details` for all measured targets, in measurement order.
+Each record has a zero-based target index, a one-based round number, the
+attempt result and its own total time when available. Only recognized
+status numbers and fixed diagnostic codes are retained. The projection
+excludes credentials, request and response data, and free-form text.
+
+For example, suppose target 1 receives a CONNECT refusal in round 1,
+target 2 succeeds and target 1 times out in round 2. Use
+`explain-check - --attempt 3 --evidence` to see the timeout. The earlier
+refusal remains on attempt 1. A timeout without an HTTP status cannot
+establish whether a tunnel opened. `target_results` retains the verdict,
+success count and number of individual records for each target, even
+when displaying one attempt. A skipped target has no verdict.
+
+Missing retry records are reported as `missing_attempt_details`.
+Incomplete records keep their saved round numbers. Duplicate or impossible
+positions are rejected. Older target summaries without a retry breakdown
+cannot establish individual refusals or timings.
 
 ### Read a SOCKS5 or HTTP CONNECT handshake
 
