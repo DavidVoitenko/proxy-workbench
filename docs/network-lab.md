@@ -368,6 +368,66 @@ python -m proxy_workbench.group_network_lab profiles
 python -m proxy_workbench.group_network_lab run --group "DE" --profile 3g --json
 ```
 
+### Test a local UDP client
+
+Close the desktop app and choose a configured group with an available
+member. This example starts the group's usual TCP listener and a separate
+UDP echo port for one local client. The echo service never uses the TCP
+listener or any proxy, and the echo bytes do not consume the group's
+traffic budget.
+
+```sh
+python -m proxy_workbench group-network-lab run --group "DE" --profile poor-wifi --udp-echo --datagrams 20 --udp-seconds 60 --json
+```
+
+In the first JSON line, find `session.listen_port`. Send 20 datagrams
+from **one** UDP socket to `127.0.0.1` on that port. For example, run
+the following in a second terminal and enter the printed port.
+
+```python
+import socket
+
+target = ("127.0.0.1", int(input("UDP lab port? ")))
+with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
+    client.bind(("127.0.0.1", 0))
+    client.settimeout(1)
+    for number in range(1, 21):
+        message = f"probe-{number}".encode()
+        client.sendto(message, target)
+        try:
+            print(number, client.recvfrom(1200) == (message, target))
+        except TimeoutError:
+            print(number, "no reply")
+```
+
+Expect 19 matching echoes and silence on request 20. The UDP lab uses
+the [comparison check](#compare-tcp-and-udp-with-one-group-profile)
+settings for one exchange at a time. Each direction adds the profile delay,
+repeatable jitter and transfer time at the lower nonzero rate cap.
+`poor-wifi` omits every 20th reply and `3g` every 50th. Override these
+effects with `--loss-percent`, `--delay-ms`, `--jitter-ms`, `--rate-kib-s`
+or `--shared-rate-kib-s`. TCP cutoffs, resets and pauses do not apply.
+
+- Use non-sensitive test data. The first valid sender on `127.0.0.1`
+  claims the session. Other senders, empty messages and datagrams over
+  1200 bytes receive no reply. Rejections count against the receive limit
+  and leave the loss sequence unchanged. The service echoes bytes only
+  to the sender and accepts no forwarding target.
+- The lab closes after `--datagrams` receives (1–100, default 100), at
+  `--udp-seconds` (1–120, default 60), on Ctrl+C or when the group binding
+  changes. The CLI releases both ports and the data lock. A time limit
+  before completion or a lost binding returns exit code 1.
+- The final `summary.counters` separates `received`, `rejected`,
+  `intentional_losses`, `delivered` and `unfinished`. Each intentional loss
+  is an accepted message whose echo the lab withheld. `delivered` counts
+  successful socket sends. Only the client can verify receipt. Compare
+  these counters with its timeouts. `request_bytes` covers accepted messages
+  and `reply_bytes` covers sent echoes. Reports omit message contents
+  and client addresses.
+
+The effect is confined to this UDP port. The command leaves system network
+settings, other applications' traffic and TCP delivery unchanged.
+
 ### Integrated group profiles
 
 When used with `--group` (or `group_network_lab`), `3g` and `poor-wifi` enable
@@ -387,7 +447,7 @@ failures with recovery:
 - All scenarios (`slow-response`, `mid-stream-drop`, `recover-after-failures`,
   `periodic-outage`, `stream-stalls`) are also supported. Both group CLI
   entry points accept `--stream-jitter-ms` and `--stall-ms`.
-- All impairments operate at the TCP connection and stream level. TCP mode does
+- In the default TCP mode, impairments operate at the connection and stream level. TCP mode does
   not emulate IP packet loss, does not alter HTTP or SOCKS5 protocol framing,
   and never reads or logs addresses, payloads or credentials.
 
