@@ -171,7 +171,7 @@ def _channels(pair, address):
     until, addresses, checks = pair
     if time.time() >= until or address not in addresses:
         return dict(result, state='unmatched')
-    result['state'] = 'paired'
+    result.update(state='paired', valid_until=until)
     for channel in ('dns', 'ipv6'):
         row = checks[channel]
         if row['after_count']:

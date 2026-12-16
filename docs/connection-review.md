@@ -159,8 +159,10 @@ only after confirmation.
 The panel validates the version 1 identity fields, public addresses and
 time window with the existing paired comparison. It displays channel
 counts and policy results only while the window is valid and the after
-snapshot includes the current echo IP. The panel cannot authenticate the
-files. For a rotating port the current IP may differ from the snapshot.
+snapshot includes the current echo IP. If the policy expires while the
+panel is open, it clears the file verdicts and counts. Results from the
+live check remain visible. The panel cannot authenticate the files.
+For a rotating port the current IP may differ from the snapshot.
 A missing observed address set leaves that channel unknown. The files
 describe the measured device. They cannot establish this tab’s DNS path.
 
@@ -173,3 +175,19 @@ Close the panel or change Workbench tabs to clear the view. A completed
 check clears automatically after five minutes. Closing cannot recall an
 already sent request. The review creates no report file or saved setting.
 Ordinary gateway accounting and any server-side logging still apply.
+
+## Reproduce the local check
+
+With the project test dependencies, Chrome, Playwright and IPv6 loopback
+available, run this from the source checkout in a POSIX shell.
+
+```sh
+PROXY_WORKBENCH_TEST_CHROME=1 python -m unittest -v tests.test_dualstack152
+```
+
+The test uses temporary certificates and real HTTPS requests to the
+Workbench observer on `127.0.0.1` and `::1`. The group and browser use
+separate local CONNECT proxies. Public peer addresses, DNS answers and
+authoritative log records are synthetic. WebRTC collection is disabled.
+This checks the request flow, consent and comparisons locally. It cannot
+establish how a particular external network routes traffic.
