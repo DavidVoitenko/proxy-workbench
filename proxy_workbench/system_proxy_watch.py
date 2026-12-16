@@ -82,9 +82,16 @@ def watch(record, proof):
             with suppress(OSError):
                 child.stdin.write(b'D')
             child.stdin.close()
-            with suppress(subprocess.TimeoutExpired):
+            try:
                 child.wait(timeout=1)
-            child.stdout.close()
+            except subprocess.TimeoutExpired:
+                # A child stuck during startup may never read the disarm
+                # byte. Release the ready reader and reap our process.
+                with suppress(OSError, subprocess.TimeoutExpired):
+                    child.kill()
+                    child.wait(timeout=1)
+            finally:
+                child.stdout.close()
 
 
 def _pipe(fd):

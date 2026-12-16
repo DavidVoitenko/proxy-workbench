@@ -50,7 +50,9 @@ that session after a crash. A separate process runs as the same user,
 without elevation. It waits on a private pipe, so reuse of the desktop
 process ID cannot keep an old session alive. The switch stays off if the
 process cannot start or confirm the matching journal. If the recovery
-process exits during use, the desktop ends the session.
+process exits during use, the desktop ends the session. A normal stop
+disarms the recovery process even if the desktop encounters a conflict.
+If the process fails to exit after disarm, the desktop terminates it.
 
 On a forced desktop exit the pipe closes. The recovery process takes
 the session lock, checks the original journal again and attempts the
@@ -131,6 +133,18 @@ settings access or gateway check.
 ```sh
 python -m proxy_workbench.system_proxy --dry-run --platform macos --port 8899
 python -m proxy_workbench.system_proxy --dry-run --platform windows --port 8899
+```
+
+To test crash recovery without opening a listener or accessing native
+settings, run the isolated process test. It starts a disposable parent and
+a watcher connected by real pipes. Both use temporary files for simulated
+macOS and Windows settings. The test checks startup refusal, normal disarm,
+exact restoration after abrupt parent exit and refusal to overwrite a
+changed journal, connection or route. Native OS recovery still needs
+separate verification on each platform.
+
+```sh
+python -m unittest tests.test_system_proxy_watch150
 ```
 
 The following tests use temporary directories, fake native operations
