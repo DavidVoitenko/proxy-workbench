@@ -10,7 +10,8 @@ last occurrence, an HTTP status when available and a known error code.
 Import failures can include the row number. If the provider supplied a
 retry time, wait for that time before requesting another update.
 
-Change the interface language to reread the same entries. The Diagnostics
+Close the dialog, change the interface language and reopen **Recent errors**
+to reread the same entries. The Diagnostics
 panel uses the same translated failure catalog for common causes of zero
 results, stage losses and health failures. A technical code stays unchanged.
 An unknown server error receives general guidance in the interface language.
@@ -18,14 +19,18 @@ An unknown server error receives general guidance in the interface language.
 The recent list contains at most 20 entries for up to 15 minutes. Consecutive
 equivalent errors within 30 seconds share one counter. It lives in this tab
 and discards raw server messages, URLs, paths, request text, keys and exception
-traces. **Clear this list** removes the entries immediately. Closing the page
-clears them as well. Viewing an entry never repeats the original request.
+traces. Switching sections keeps the list. A new browser tab starts with
+an empty list. **Clear this list** removes the entries immediately and hides
+the button until another error occurs. Reloading or closing the page also
+clears the list. Viewing an entry never repeats the original request.
 
 **Copy report** copies the selected entry as JSON. It includes a UTC time,
 a local area name, the known technical code or `UNCLASSIFIED`, the status
 and import row when present, the occurrence count and the two translated
 messages. The browser displays a selectable copy if it cannot write to
-the clipboard. Review the copied text before sharing it. Nothing is sent
+the clipboard. Use the usual copy shortcut on the selected text, or try
+**Copy report** again. A successful retry closes the manual copy field.
+Review the copied text before sharing it. Nothing is sent
 to a developer or service by this action.
 
 ## Terminal commands

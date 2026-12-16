@@ -67,7 +67,7 @@
     if (Object.hasOwn(aliases, code)) return aliases[code];
     if (failureText(code)) return 'catalog';
     if (code === 'HTTP_429' || status === 429) return 'rate';
-    if (code === 'HTTP_407') return 'proxyAuth';
+    if (code === 'HTTP_407' || status === 407) return 'proxyAuth';
     if (status === 401 || status === 403 || code === 'HTTP_403' || code === 'HTTP_401') return 'access';
     if (status === 408 || status === 504) return 'timeout';
     if (status === 413) return 'limit';
@@ -111,6 +111,7 @@
       (Object.hasOwn(aliases, value) || serverCodeText(value) || failureText(value));
     const code = known ? value : 'UNCLASSIFIED';
     const area = areaOf(path);
+    if (!Number.isInteger(status) || status < 100 || status > 599) status = 0;
     const kind = classify(code, status);
     const retry = Number.isFinite(retryAt) && retryAt > 0 && retryAt < 253402300800 ? retryAt : 0;
     const row = area === 'import' && Number.isSafeInteger(line) && line > 0 && line <= 1000000 ? line : 0;
@@ -153,6 +154,8 @@
       copy.disabled = true;
       try {
         await navigator.clipboard.writeText(payload);
+        fallback.value = '';
+        fallback.hidden = true;
         feedback.textContent = t('results.copied');
       } catch {
         if (!dialog.open || !copy.isConnected) return;
