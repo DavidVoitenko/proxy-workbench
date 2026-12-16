@@ -259,7 +259,20 @@ class UsageBrowser(unittest.TestCase):
         area.get_by_role('button',name='Check provider usage').click()
         area.locator('select').select_option('system')
         area.locator('input[type=text]').first.fill(usage.LABEL)
-        date = lambda ts: datetime.fromtimestamp(ts, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
+
+        def date(ts):
+            # Chrome omits zero seconds in datetime-local values. Playwright
+            # checks that the value round-trips exactly after fill().
+            return datetime.fromtimestamp(ts, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S').removesuffix(':00')
+
+        def download_report():
+            with page.expect_download() as downloaded:
+                area.get_by_role('button', name='Save report as JSON').click()
+            content = downloaded.value.path().read_text()
+            for value in ('private.invalid', 'private-password', 'alpha', 'visited-path'):
+                self.assertNotIn(value, content.lower())
+            return json.loads(content)
+
         dates = area.locator('input[type=datetime-local]')
         dates.first.fill(date(usage.START-60))
         dates.last.fill(date(self.now))
@@ -272,17 +285,21 @@ class UsageBrowser(unittest.TestCase):
         expect(area.locator('table')).to_have_count(0)
         build.click()
         expect(area.locator('tr').filter(has_text='Billed minus').locator('td')).to_have_text('17')
-        with page.expect_download() as downloaded:
-            area.get_by_role('button',name='Save report as JSON').click()
-        content = downloaded.value.path().read_text()
-        report = json.loads(content)
+        report = download_report()
+        self.assertEqual((report['start'], report['end']), (usage.START, self.now))
+        self.assertEqual(report['state'], 'complete')
         self.assertEqual(report['gateway_bytes'], total+failed)
         self.assertEqual(report['failed_bytes'],failed)
+        self.assertEqual(report['billed_bytes'], total + failed + 17)
         self.assertEqual(report['billed_minus_gateway_bytes'],17)
-        for value in ('private.invalid', 'private-password', 'alpha', 'visited-path'):
-            self.assertNotIn(value, content.lower())
         dates.last.fill(date(self.now-2))
         expect(area.locator('table')).to_have_count(0)
         build.click()
         expect(area).to_contain_text('Incomplete coverage')
         expect(area).not_to_contain_text('Billed minus')
+        partial = download_report()
+        self.assertEqual(partial['state'], 'partial')
+        self.assertIn('session_overlap', partial['reasons'])
+        self.assertEqual((partial['sessions'], partial['gateway_bytes'], partial['failed_bytes']), (0, 0, 0))
+        self.assertNotIn('billed_bytes', partial)
+        self.assertNotIn('billed_minus_gateway_bytes', partial)
