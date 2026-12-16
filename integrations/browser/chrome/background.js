@@ -29,6 +29,14 @@ function dispatchMessage(message) {
       return controller.importGroups(message.rawText);
     case "clear_groups":
       return controller.clearGroups();
+    case "configure":
+      return controller.configure(message);
+    case "export_settings":
+      return controller.exportSettings();
+    case "preview_settings":
+      return controller.previewSettings(message);
+    case "apply_settings":
+      return controller.applySettings(message);
     default:
       return Promise.resolve({ ok: false, error: "unknown_action" });
   }

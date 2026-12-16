@@ -62,6 +62,88 @@ extension can temporarily prevent release. The alarm retries every minute
 while a timed release is pending. If the endpoint changed, the extension
 leaves it alone. Check browser settings if an error persists.
 
+## Assign your sites to local groups
+
+Disconnect first. Open **Сайты и режим подключения**. Enter one exact
+domain and one already imported local group port per line. Use only sites
+and ports you control. For example, these two names are placeholders.
+
+```text
+shop.example 8901
+news.example 8902
+```
+
+Choose **Только назначенные сайты** and use **Сохранить режим, сайты и
+срок**. Review the selected mode and confirm. Saving does not establish a
+connection. **Включить** starts a separate session after you confirm the
+site scope. In this mode, the selected group dropdown cannot override a
+site's assignment. Review the list in the editor to see each port.
+
+The browser uses an inline proxy configuration generated solely from
+validated names and local endpoints. An assigned name has one proxy and
+no direct fallback. **Other names, including unlisted subdomains, go
+directly.** Do not choose this mode if all traffic must use the gateway.
+No imported scripts, remote PAC files, DNS lookups by the extension or
+page URL listeners are involved. A browser that refuses the inline
+configuration cannot use this mode. The extension does not switch to a
+broader mode on error.
+
+The original **Весь профиль через выбранную группу** mode remains the
+default. It keeps existing site assignments inactive until you choose
+site-only mode again. Both modes use the same manual stop and optional
+session deadline. The group-only import refuses to remove or silently
+redirect an assigned group. Edit the assignments first.
+
+## Transfer settings between devices or browsers
+
+1. Disconnect Workbench. The browser must permit this extension to
+   control proxy settings. Transfer is refused while another extension
+   or policy controls the proxy. In Firefox the required private-window
+   permission must also be available.
+2. Save your preferred duration and site settings. Open **Перенос настроек**
+   and choose **Сохранить настройки в JSON**. Keep the downloaded
+   `workbench-settings.json` private. Group names and site names can
+   identify your work. Do not put credentials in names.
+3. On the destination computer, confirm your own Workbench groups are
+   configured at the expected ports. Loopback always refers to the current
+   device. The file cannot start a listener, authenticate its owner or
+   establish which process owns a port.
+4. Open **Перенос настроек → Открыть файл настроек**. Compare the current
+   and proposed settings, including group IDs, ports, schemes, assigned
+   names, scope and duration. A matching group ID with a changed endpoint,
+   a reused port or a reassigned site is flagged. Conflicting records
+   inside the file are refused as a whole. Nothing is merged automatically.
+5. Confirm ownership. A change to the routing scope, a new assignment, a
+   conflicting binding or a longer session can require a second explicit
+   acknowledgement. Click **Применить изменения** to replace the saved
+   settings. **Отмена** discards the proposed change. Reviews expire after
+   five minutes and become invalid when the underlying settings change.
+6. The destination stays disconnected. Review the group selection and
+   start a session manually. To restore the previous settings, disconnect,
+   click **Отменить последний импорт**, review the reverse change and
+   confirm. Only one prior configuration is retained. Another settings
+   import replaces it. Saving edits, clearing the groups, importing a
+   group file or starting with a changed duration discards it.
+
+The settings file is distinct from the original **Импорт JSON** group
+list. It uses UTF-8 JSON with schema `proxy-workbench-browser-settings/1`
+and a maximum size of 256 KiB. It contains only the following fields
+besides the schema.
+
+| Field | Contents |
+| --- | --- |
+| `groups` | 1–200 local groups with unique IDs and ports. Only `id`, `name`, `country`, `host`, `port` and `scheme` are allowed. |
+| `sites` | Up to 200 unique exact lowercase ASCII names with an existing group ID, stored as `{host, groupId}`. No URLs, port suffixes, IP literals or wildcards. |
+| `mode` | `all` for the whole profile or `sites` for a nonempty set of assignments. |
+| `durationMinutes` | 0 for manual stop or 5, 15, 30, 60, 120, 240 or 480 minutes. |
+
+Use the extension-generated JSON without editing. The file omits active
+connections, selected filters, absolute deadlines, previous imports,
+exit measurements, proxy credentials and browser settings. Undo restores
+configuration only and never resumes a session or revives an old exit
+measurement. The review digest binds a confirmation to the displayed
+change. It does not authenticate the sender. No browser sync is used.
+
 ## Remove and return to the previous route
 
 Click **Выключить**, then **Очистить**. The browser resumes the applicable underlying setting when the extension releases its own override. Check the route again. If release fails, disable or remove the extension in `chrome://extensions` or `about:addons`. For a temporary Firefox add-on, choose **Remove** in `about:debugging`. Check the browser proxy settings and any policy indicators before continuing. The extension never reinstalls a saved copy of another controller's settings.
@@ -91,7 +173,7 @@ The current exporter writes `exit_ip: null`, displayed as **Неизвестно
 
 ## Verification coverage
 
-Earlier coverage used synthetic loopback endpoints for the Chromium popup and HTTP routing, and mock browser APIs for Firefox settings, permissions and popup messaging. Timed sessions, the revised manifests, live Firefox routing and a live SOCKS5 connection have not been verified.
+Earlier coverage used synthetic loopback endpoints for the Chromium popup and HTTP routing, and mock browser APIs for Firefox settings, permissions and popup messaging. Timed sessions, the revised manifests, site assignments, settings transfer, undo, live Firefox routing and a live SOCKS5 connection have not been verified.
 
 ## Кратко по-русски
 
@@ -107,3 +189,13 @@ Earlier coverage used synthetic loopback endpoints for the Chromium popup and HT
 В Firefox для изменения прокси профиля требуется разрешение работы в приватных окнах. Изменение действует и там. Без разрешения кнопка включения заблокирована. В Firefox проверены только имитации браузерного API.
 
 Перед сменой группы, остановкой Workbench или удалением расширения нажмите **Выключить**. **Очистить** удаляет список групп. После перезапуска откройте панель и проверьте состояние. Если выключение не удалось, отключите или удалите расширение через `chrome://extensions` или `about:addons`, затем проверьте маршрут и настройки браузера.
+
+В разделе **Сайты и режим подключения** укажите точное имя каждого своего
+сайта и номер локального порта через пробел. В режиме **Только назначенные
+сайты** все остальные адреса открываются напрямую. Сохраните режим, сайты
+и срок. Для переноса отключите подключение в обоих браузерах. Сохраните
+JSON в разделе **Перенос настроек** и откройте его на другом устройстве.
+Сверьте группы и порты на этом устройстве, прочитайте предупреждения и
+подтвердите замену. Импорт ничего не включает. Для возврата выберите
+**Отменить последний импорт** до следующего редактирования и подтвердите
+обратное изменение.

@@ -58,6 +58,7 @@
       </label>
       <button id="toggle-btn" disabled type="button" class="primary-btn">Включить</button>
       <p id="lock-hint" class="hint" hidden>Для смены группы сначала выключите подключение.</p>
+      <p class="hint" id="active-scope"></p>
     </section>
 
     <section class="import-row" aria-label="Импорт групп">
@@ -67,6 +68,48 @@
     </section>
 
     <p id="feedback" class="feedback" role="status" aria-live="polite" hidden></p>
+
+    <details class="card settings-box">
+      <summary>Сайты и режим подключения</summary>
+      <label class="field" for="mode-select">
+        <span>Через личный шлюз</span>
+        <select id="mode-select">
+          <option value="all">Весь профиль через выбранную группу</option>
+          <option value="sites">Только назначенные сайты</option>
+        </select>
+      </label>
+      <label class="field" for="site-list">
+        <span>Свои сайты и номера портов</span>
+        <textarea id="site-list" rows="4" maxlength="53000" spellcheck="false"
+                  placeholder="shop.example 8901&#10;news.example 8902"></textarea>
+      </label>
+      <p class="hint">Одна строка на сайт. Укажите точное имя без пути и порт из списка групп. В режиме «Только назначенные сайты» остальные адреса открываются напрямую.</p>
+      <button id="save-settings" class="secondary-btn" type="button">Сохранить режим, сайты и срок</button>
+    </details>
+
+    <details class="card settings-box">
+      <summary>Перенос настроек</summary>
+      <p class="hint">Отключите прокси перед переносом. Файл содержит имена ваших групп и сайтов. Храните его приватно.</p>
+      <button id="export-settings" class="secondary-btn" type="button">Сохранить настройки в JSON</button>
+      <button id="choose-settings" class="secondary-btn" type="button">Открыть файл настроек</button>
+      <input id="settings-file" type="file" accept=".json,application/json" hidden>
+      <button id="undo-settings" class="secondary-btn" type="button" disabled>Отменить последний импорт</button>
+      <section id="settings-plan" hidden aria-label="Сравнение настроек">
+        <h2 id="plan-heading" tabindex="-1">Сравнение настроек</h2>
+        <pre id="settings-diff"></pre>
+        <p id="settings-conflicts" class="hint"></p>
+        <label id="scope-warning" class="ack" hidden>
+          <input type="checkbox" id="confirm-scope">
+          <span>Разрешаю показанные изменения охвата, срока или привязки портов.</span>
+        </label>
+        <label class="ack">
+          <input type="checkbox" id="confirm-settings">
+          <span>Эти сайты и локальные порты принадлежат мне. Заменить настройки без подключения.</span>
+        </label>
+        <button id="apply-settings" class="primary-btn" type="button" disabled>Применить изменения</button>
+        <button id="cancel-settings" class="secondary-btn" type="button">Отмена</button>
+      </section>
+    </details>
 
     <footer class="footer">
       Только 127.0.0.1 · без внешних проверок IP

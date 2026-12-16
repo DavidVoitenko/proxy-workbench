@@ -10,6 +10,9 @@
   "use strict";
 
   const SCHEMA_VERSION = "proxy-workbench-browser-groups/1";
+  const SETTINGS_SCHEMA = "proxy-workbench-browser-settings/1";
+  const DURATIONS = Object.freeze([0, 5, 15, 30, 60, 120, 240, 480]);
+  const MAX_SITES = 200;
   const LOOPBACK_HOST = "127.0.0.1";
   const MAX_GROUPS = 200;
   const MAX_FILE_BYTES = 262144;
@@ -436,8 +439,99 @@
     });
   }
 
+  // There is no field for an active session, measured exit, PAC source,
+  // credential, browser configuration or history in the interchange format.
+  function settingsDocument(state) {
+    return {
+      schema: SETTINGS_SCHEMA,
+      groups: state.groups.map(({id, name, country, host, port, scheme}) =>
+        ({id, name, country, host, port, scheme})),
+      sites: state.sites.map(({host, groupId}) => ({host, groupId})),
+      mode: state.mode,
+      durationMinutes: state.durationMinutes,
+    };
+  }
+
+  function validHost(name) {
+    if (typeof name !== "string" || name.length > 253 || containsCredentialLikeText(name)) return false;
+    const labels = name.split(".");
+    return labels.length >= 2 && /^[a-z]/.test(labels[labels.length - 1]) &&
+      !/(?:^|\.)(?:localhost|local|lan|home\.arpa)$/.test(name) &&
+      labels.every(part => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(part));
+  }
+
+  function validSites(groups, mode, sites) {
+    if (!["all", "sites"].includes(mode) || !Array.isArray(sites) ||
+        sites.length > MAX_SITES || (mode === "sites" && !sites.length)) return false;
+    const ids = new Set(groups.map(group => group.id));
+    const hosts = new Set();
+    for (const site of sites) {
+      if (!isPlainObject(site) || !hasOnlyKeys(site, ["host", "groupId"]) ||
+          !validHost(site.host) || hosts.has(site.host) || !ids.has(site.groupId)) return false;
+      hosts.add(site.host);
+    }
+    return true;
+  }
+
+  function parseSettings(text, allowEmpty = false) {
+    if (typeof text !== "string" || !text.trim()) return {ok:false, error:"empty_file"};
+    if (utf8ByteLength(text) > MAX_FILE_BYTES) return {ok:false, error:"file_too_large"};
+    let doc;
+    try {
+      doc = JSON.parse(text);
+      // Round-trip the export grammar. Ignore formatting whitespace, but
+      // reject ambiguous duplicate fields, including escaped duplicates.
+      const compact = text.replace(/"(?:\\.|[^"\\])*"|\s+/g, token => token[0] === '"' ? token : "");
+      if (JSON.stringify(doc) !== compact) return {ok:false, error:"invalid_json"};
+    } catch (_err) {
+      return {ok:false, error:"invalid_json"};
+    }
+    if (!isPlainObject(doc) || doc.schema !== SETTINGS_SCHEMA) return {ok:false, error:"invalid_settings"};
+    if (hasForbiddenKey(doc)) return {ok:false, error:"forbidden_secret"};
+    if (!hasOnlyKeys(doc, ["schema", "groups", "sites", "mode", "durationMinutes"]) ||
+        !DURATIONS.includes(doc.durationMinutes) || !Array.isArray(doc.groups) ||
+        doc.groups.length > MAX_GROUPS || (!allowEmpty && !doc.groups.length)) {
+      return {ok:false, error:"invalid_settings"};
+    }
+    const ids = new Set(), ports = new Set();
+    for (const group of doc.groups) {
+      const checked = validateGroup(group);
+      if (!checked.ok) return checked;
+      if (Object.hasOwn(group, "exit_ip") || !Object.hasOwn(group, "scheme") ||
+          containsCredentialLikeText(group.id)) return {ok:false, error:"invalid_settings"};
+      if (ids.has(group.id)) return {ok:false, error:"duplicate_id"};
+      if (ports.has(group.port)) return {ok:false, error:"duplicate_port"};
+      ids.add(group.id);
+      ports.add(group.port);
+    }
+    if (!validSites(doc.groups, doc.mode, doc.sites)) return {ok:false, error:"invalid_sites"};
+    return {ok:true, value:settingsDocument(doc)};
+  }
+
+  function siteScript(state) {
+    if (state.mode !== "sites") return null;
+    if (!validSites(state.groups, state.mode, state.sites)) throw new Error("invalid_sites");
+    const groups = new Map(state.groups.map(group => [group.id, group]));
+    const rules = state.sites.map(site => {
+      const group = groups.get(site.groupId);
+      if (!validateGroup(group).ok) throw new Error("invalid_group");
+      const proxy = (group.scheme === "socks5" ? "SOCKS5 " : "PROXY ") + LOOPBACK_HOST + ":" + group.port;
+      return "case " + JSON.stringify(site.host) + ":return " + JSON.stringify(proxy) + ";";
+    });
+    // Only the browser sees requests. No DNS helper, remote PAC or direct
+    // fallback is supplied for a matched destination.
+    return 'function FindProxyForURL(url,host){switch(host.toLowerCase().replace(/\\.$/,"")){' +
+      rules.join("") + 'default:return "DIRECT";}}';
+  }
+
   return Object.freeze({
     SCHEMA_VERSION: SCHEMA_VERSION,
+    SETTINGS_SCHEMA,
+    DURATIONS,
+    settingsDocument,
+    parseSettings,
+    validSites,
+    siteScript,
     LOOPBACK_HOST: LOOPBACK_HOST,
     MAX_GROUPS: MAX_GROUPS,
     MAX_FILE_BYTES: MAX_FILE_BYTES,
