@@ -32,11 +32,21 @@ _FIRST = (
     (b'pid_start', None), (b'if_start', None), (b'controller_start', b'verified'), (b'auth', b'401'),
     *_pair(b'start'), *_pair(b'a'), (b'provider_before', b'1'),
 )
-_FIREWALL = (
+_FIREWALL_IPV4_LEGACY = (
     *_BOOT, (b'experiment', b'firewall'), (b'local_before', b'received'), (b'guard', b'armed'),
     *_FIRST, (b'core_exit', b'killed'), (b'fallback', b'loopback'), (b'drops_start', _DROPS),
     (b'drops_first', _DROPS), (b'drops_second', _DROPS), (b'guard_removed', b'1'),
     (b'local_after', b'received'), (b'cleanup', b'1'), (b'done', b'1'),
+)
+_FIREWALL = (
+    *_BOOT, (b'experiment', b'firewall_dual'),
+    (b'local_ip_before', b'received'), (b'local_ip6_before', b'received'), (b'guard', b'armed'),
+    *_FIRST, (b'core_exit', b'killed'), (b'fallback_ip', b'loopback'), (b'fallback_ip6', b'loopback'),
+    (b'drops_ip_start', _DROPS), (b'drops_ip6_start', _DROPS),
+    (b'drops_ip_first', _DROPS), (b'drops_ip6_first', _DROPS),
+    (b'drops_ip_second', _DROPS), (b'drops_ip6_second', _DROPS),
+    (b'guard_removed', b'1'), (b'local_ip_after', b'received'), (b'local_ip6_after', b'received'),
+    (b'cleanup', b'1'), (b'done', b'1'),
 )
 _FIELDS = (
     *_BOOT, *_FIRST,
@@ -61,15 +71,16 @@ def _error(code):
     return dict(code=code, experiment_complete=False, tun_continuous=None, process_continuous=None)
 
 
-def verify_console(raw: bytes, nonce: str, *, firewall=False):
+def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_legacy=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     if type(nonce) is not str or not _NONCE.fullmatch(nonce):
         return _error('invalid_nonce')
-    if type(firewall) is not bool or type(raw) is not bytes or len(raw) > MAX_BYTES:
+    if (type(firewall) is not bool or type(firewall_ipv4_legacy) is not bool or (firewall and firewall_ipv4_legacy)
+            or type(raw) is not bytes or len(raw) > MAX_BYTES):
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
-    fields = _FIREWALL if firewall else _FIELDS
-    drops = -1
+    fields = _FIREWALL if firewall else _FIREWALL_IPV4_LEGACY if firewall_ipv4_legacy else _FIELDS
+    drops = {}
     index = 0
     samples = {}
     counters = {}
@@ -96,9 +107,11 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False):
                 return _error('invalid_sample')
             samples[name] = value
         elif expected is _DROPS:
-            if not _DROPS.fullmatch(value) or int(value) <= drops:
+            family = b'ip6' if name.startswith(b'drops_ip6_') else b'ip'
+            if (not _DROPS.fullmatch(value) or (name.endswith(b'_start') and value != b'0')
+                    or int(value) <= drops.get(family, -1)):
                 return _error('invalid_drop_count')
-            drops = int(value)
+            drops[family] = int(value)
         elif expected is _BYTES:
             if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
                 return _error('invalid_counter')
@@ -124,6 +137,10 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False):
     if index != len(fields):
         return _error('incomplete')
     if firewall:
+        return dict(code='firewall_verified', experiment_complete=True,
+                    guest_firewall_verified=True, families=['ipv4', 'ipv6'],
+                    blocked_probes=4, local_deliveries=4, cleanup_confirmed=True)
+    if firewall_ipv4_legacy:
         return dict(code='firewall_verified', experiment_complete=True,
                     guest_firewall_verified=True, blocked_probes=2, local_deliveries=2, cleanup_confirmed=True)
     tun = len({v for k, v in samples.items() if k.startswith(b'if_')}) == 1
@@ -160,7 +177,8 @@ def _read_capture(path):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     firewall = bool(argv) and argv[0] == '--firewall'
-    if firewall:
+    legacy = bool(argv) and argv[0] == '--firewall-ipv4-legacy'
+    if firewall or legacy:
         argv = argv[1:]
     if len(argv) != 3 or argv[0] != '--nonce':
         report = _error('invalid_arguments')
@@ -172,7 +190,7 @@ def main(argv=None):
         except (OSError, ValueError):
             report = _error('unreadable_capture')
         else:
-            report = verify_console(raw, argv[1], firewall=firewall)
+            report = verify_console(raw, argv[1], firewall=firewall, firewall_ipv4_legacy=legacy)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
