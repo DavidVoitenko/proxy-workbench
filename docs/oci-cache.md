@@ -153,12 +153,11 @@ metrics are a readiness signal, not cryptographic proof of the listener's
 identity. The private gateway handles the upstream route and destination
 resolution. The client never connects directly to the registry.
 
-Registry GETs use HTTPS with certificate verification and a fresh client
-for each object. Proxy settings from the environment, credentials, cookies,
-redirects, authentication challenges and alternate URLs are not used.
-The registry must support anonymous, nonredirecting reads with a single
-Content-Length and an identity-encoded body. A registry that redirects
-layers to storage or requires even an anonymous bearer token is unsupported.
+Registry GETs use HTTPS with certificate verification and a fresh transport
+for each object. Reads are anonymous by default. The registry must return
+a single Content-Length and an identity-encoded body. The client ignores
+environment proxy settings, cookies, authentication challenges and
+alternate URLs. It refuses redirects, including those to storage services.
 An HTTP 429 or 503 ends the pull with `registry_paused`. Respect the
 provider's waiting period. The command performs no automatic retries.
 
@@ -177,6 +176,42 @@ privately, checked against their digests and sizes and published by
 content address. The name and root digest become available together
 only after the full graph passes. A running server never acquires new
 allowlist entries.
+
+### Pull from your private registry
+
+For a registry you control, obtain a short-lived Bearer token restricted
+to **pull** for the exact repository and registry. The issuer controls
+expiry, audience and permissions. Workbench treats the token as opaque.
+Use this only if the registry accepts the token directly on a digest GET.
+Check the approved HTTPS origin and repository before supplying the token.
+
+```sh
+proxy-workbench oci-cache pull --cache ./ci-cache \
+  --allow-registry "$REGISTRY" --name "$NAME" --digest "$DIGEST" \
+  --gateway-port "$PRIVATE_PORT" --bearer-prompt
+```
+
+The hidden prompt shows the destination. Enter only the token, without
+the word `Bearer`. If echo cannot be disabled, the command stops. For CI,
+replace `--bearer-prompt` with `--bearer-stdin`. Have a trusted producer
+write a single ASCII token of up to 8,192 bytes to a dedicated pipe and
+close it. One final LF or CRLF is optional. Terminal input and ordinary
+files are refused in pipe mode. Never put the token in a command line,
+environment variable, configuration file or build log. Token input happens
+once before the transfer deadline starts, even on a complete cache hit.
+A configured `SSLKEYLOGFILE` prevents authenticated pulls.
+
+The client adds the token only to HTTPS requests for missing, pinned
+objects under the selected origin and repository. It sends no token in
+the gateway readiness check or CONNECT headers and saves none in the
+cache or receipt. There is no login, challenge exchange, refresh or
+anonymous retry. A 401 or 403 ends the pull with `registry_refused`.
+Check the issuer's scope and expiry before trying again.
+
+Use `verify` and the offline `serve` command below for the admitted graph.
+The local listener requires trusted clients. Anyone who can reach it can
+read the allowed content even after the registry token expires.
+`serve --upstream` supports anonymous registry reads only.
 
 ## Serve a fixed allowlist
 
@@ -318,8 +353,8 @@ The cache does not configure the client's registry or fallback behavior.
   bindings for this process**, including bytes read before a failed
   digest check. Each fill has its own deadline including queue time.
   A local metrics probe precedes each registry GET. The same private
-  gateway, HTTPS, no-authentication and no-redirect restrictions as
-  `pull` apply. Keep the approved port under your control.
+  gateway, HTTPS and redirect restrictions as anonymous `pull` apply.
+  Keep the approved port under your control.
 - The listener returns 429 when the budget is exhausted or the registry
   responds with 429 or 503. An upstream pause covers the entire origin.
   A failed fill blocks that root for the rest of the session. A missing
@@ -353,6 +388,10 @@ The cache does not configure the client's registry or fallback behavior.
   for concurrent requests. The cache has no automatic eviction.
 
 ## Reproduce the checks
+
+Run `python -m unittest tests.test_oci_cache164` to check authorized
+and anonymous pulls against a synthetic HTTPS registry inside a loopback
+CONNECT tunnel. The tests use a temporary CA and a synthetic token.
 
 Run `python -m unittest tests.test_oci_cache158 tests.test_oci_cache159`
 to check transfers and compaction between temporary caches with socket

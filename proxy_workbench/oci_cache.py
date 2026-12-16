@@ -3,18 +3,23 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
+import getpass
 import hashlib
 from http.server import BaseHTTPRequestHandler
 import io
 import json
+import logging
 import os
 from pathlib import Path
 import re
 import shutil
+import stat
+import sys
 import tempfile
 import threading
 import time
+import warnings
 
 from . import backup_guard, corporate_bundle, vpn_distribution as files
 from .local_network import BoundedLocalHTTPServer
@@ -420,10 +425,38 @@ async def _private_gateway(proxy):
         raise VpnError('private_gateway_required')
 
 
+def _read_bearer(source, registry, name):
+    """One opaque token, scoped to this pull. Never fall back to echoed input."""
+    if os.environ.get('SSLKEYLOGFILE'):
+        raise VpnError('tls_key_logging_enabled')
+    try:
+        if source == 'prompt':
+            with warnings.catch_warnings():
+                warnings.simplefilter('error', getpass.GetPassWarning)
+                token = getpass.getpass(f'Read-only Bearer for {registry}/{name}: ')
+        elif source == 'stdin':
+            if (sys.stdin is None or sys.stdin.isatty() or not hasattr(sys.stdin, 'buffer')
+                    or not stat.S_ISFIFO(os.fstat(sys.stdin.fileno()).st_mode)):
+                raise VpnError('bearer_pipe_required')
+            # Allow CRLF and read one extra byte to detect excess input.
+            token = sys.stdin.buffer.read(8192 + 3).decode('ascii')
+            if token.endswith('\n'):
+                token = token[:-1].removesuffix('\r')
+        else:
+            raise VpnError('invalid_bearer_input')
+    except UnicodeError:
+        raise VpnError('invalid_bearer') from None
+    except (EOFError, OSError, KeyboardInterrupt, getpass.GetPassWarning):
+        raise VpnError('bearer_input_unavailable') from None
+    if len(token) > 8192 or not re.fullmatch(r'[A-Za-z0-9._~+/-]+=*', token):
+        raise VpnError('invalid_bearer')
+    return token
+
+
 class _Pull:
     """Single-origin, serial transfers with one shared deadline and body budget."""
 
-    def __init__(self, registry, name, port, max_requests, max_bytes, timeout):
+    def __init__(self, registry, name, port, max_requests, max_bytes, timeout, *, bearer_input=None):
         from . import browser_check
 
         match = re.fullmatch(r'https://([a-z0-9.-]{1,253})', registry)
@@ -437,6 +470,7 @@ class _Pull:
                 or type(max_bytes) is not int or not 1 <= max_bytes <= MAX_TOTAL
                 or type(timeout) is not int or not 1 <= timeout <= 900):
             raise VpnError('invalid_pull_limits')
+        self._bearer = None if bearer_input is None else _read_bearer(bearer_input, registry, name)
         self.prefix = registry + '/v2/' + name + '/'
         self.proxy = f'http://{HOST}:{port}'
         self.deadline = time.monotonic() + timeout
@@ -460,22 +494,23 @@ class _Pull:
         is_document = media is None or media in DOCUMENTS
         target = self.prefix + ('manifests/' if is_document else 'blobs/') + digest
         accept = ', '.join(DOCUMENTS) if is_document else 'application/octet-stream'
-        # A fresh transport per object prevents cookie reuse. There is no
-        # credential provider, redirect handler, mirror selection or retry.
+        # Use the transport directly: no cookie jar, auth discovery, redirect
+        # preparation, HTTPX request logging or response body buffering.
         try:
             async with asyncio.timeout(self.remaining()):
                 await _private_gateway(self.proxy)
-                transport = httpx.AsyncHTTPTransport(proxy=httpx.Proxy(self.proxy), trust_env=False,
-                                                     verify=True, retries=0)
-                async with httpx.AsyncClient(transport=transport, trust_env=False, follow_redirects=False,
-                                             timeout=min(30, self.remaining())) as client:
-                    request = client.build_request('GET', target, headers={
+                async with httpx.AsyncHTTPTransport(proxy=httpx.Proxy(self.proxy), trust_env=False,
+                                                    verify=True, retries=0) as transport:
+                    timeout = httpx.Timeout(min(30, self.remaining()))
+                    request = httpx.Request('GET', target, headers={
                         'Accept': accept, 'Accept-Encoding': 'identity',
-                    })
+                    }, extensions={'timeout': timeout.as_dict()})
                     if str(request.url) != target:
                         raise VpnError('invalid_registry_target')
+                    if self._bearer is not None:
+                        request.headers['Authorization'] = 'Bearer ' + self._bearer
                     self.requests += 1
-                    response = await client.send(request, stream=True, auth=None, follow_redirects=False)
+                    response = await transport.handle_async_request(request)
                     try:
                         return await self._receive(response, path, digest, size, media, is_document)
                     finally:
@@ -531,12 +566,26 @@ class _Pull:
         return dict(digest=digest, size=length, mediaType=media)
 
 
-def pull(cache, registry, name, digest, gateway_port, *, max_requests=32, max_bytes=256 << 20, timeout=120):
+def pull(cache, registry, name, digest, gateway_port, *, max_requests=32, max_bytes=256 << 20,
+         timeout=120, bearer_input=None):
     """Materialize exactly one operator-approved graph."""
     _validate(name, digest)
-    job = _Pull(registry, name, gateway_port, max_requests, max_bytes, timeout)
+    job = _Pull(registry, name, gateway_port, max_requests, max_bytes, timeout, bearer_input=bearer_input)
     folder = _cache(cache, True)
-    result, _ = _materialize(folder, name, digest, job)
+    with ExitStack() as stack:
+        if bearer_input is not None:
+            # Debug traces include response headers, which may echo the token.
+            # As in corporate_pac_status, only silence this pull's thread.
+            thread = threading.get_ident()
+
+            def other_thread(_record):
+                return threading.get_ident() != thread
+
+            for logger_name in ('httpx', 'httpcore.connection', 'httpcore.proxy', 'httpcore.http11'):
+                logger = logging.getLogger(logger_name)
+                logger.addFilter(other_thread)
+                stack.callback(logger.removeFilter, other_thread)
+        result, _ = _materialize(folder, name, digest, job)
     return dict(result, registry_requests=job.requests, downloaded_bytes=job.received)
 
 
@@ -840,7 +889,7 @@ def _parser() -> argparse.ArgumentParser:
     actions = parser.add_subparsers(dest='command', required=True)
     for action in ('add', 'export', 'compact', 'pull', 'verify', 'serve'):
         sub = actions.add_parser(action, allow_abbrev=False)
-        single = _Once if action in ('export', 'compact') else 'store'
+        single = _Once if action in ('export', 'compact', 'pull') else 'store'
         sub.add_argument('--cache', type=Path, required=True, action=single)
         if action in ('add', 'export', 'pull'):
             sub.add_argument('--name', required=True, action=single)
@@ -857,12 +906,18 @@ def _parser() -> argparse.ArgumentParser:
             sub.add_argument('--confirm', action=_Once, metavar='PLAN_ID',
                              help='publish the verified selection, omitted for a read-only preview')
         if action == 'pull':
-            sub.add_argument('--allow-registry', required=True, metavar='HTTPS_ORIGIN',
+            sub.add_argument('--allow-registry', required=True, action=_Once, metavar='HTTPS_ORIGIN',
                              help='authorize this single HTTPS registry for the selected image')
-            sub.add_argument('--gateway-port', type=int, required=True, help='active private Workbench loopback port')
-            sub.add_argument('--max-requests', type=int, default=32, help='registry GET limit (1..1024)')
-            sub.add_argument('--max-bytes', type=int, default=256 << 20, help='total response body budget')
-            sub.add_argument('--timeout', type=int, default=120, help='total pull deadline in seconds (1..900)')
+            auth = sub.add_mutually_exclusive_group()
+            auth.add_argument('--bearer-prompt', action='store_const', dest='bearer_input', const='prompt',
+                              help='prompt privately for a short-lived pull-only token for this origin and repository')
+            auth.add_argument('--bearer-stdin', action='store_const', dest='bearer_input', const='stdin',
+                              help='read one short-lived pull-only token from a dedicated stdin pipe')
+            sub.add_argument('--gateway-port', type=int, required=True, action=_Once,
+                             help='active private Workbench loopback port')
+            sub.add_argument('--max-requests', type=int, action=_Once, help='registry GET limit (1..1024, default 32)')
+            sub.add_argument('--max-bytes', type=int, action=_Once, help='total response body budget (default 268435456)')
+            sub.add_argument('--timeout', type=int, action=_Once, help='total pull deadline in seconds (1..900, default 120)')
         if action == 'serve':
             sub.add_argument('--port', type=int, default=0)
             sub.add_argument('--tag', action='append', metavar='NAME:TAG=sha256:HEX',
@@ -887,7 +942,9 @@ def main(argv=None):
             result = compact(args.cache, args.output, args.allow, args.max_bytes, args.confirm)
         elif args.command == 'pull':
             result = pull(args.cache, args.allow_registry, args.name, args.digest, args.gateway_port,
-                          max_requests=args.max_requests, max_bytes=args.max_bytes, timeout=args.timeout)
+                          max_requests=32 if args.max_requests is None else args.max_requests,
+                          max_bytes=256 << 20 if args.max_bytes is None else args.max_bytes,
+                          timeout=120 if args.timeout is None else args.timeout, bearer_input=args.bearer_input)
         elif args.command == 'verify':
             selected = routes(args.cache, args.allow)
             unique = {path: size for path, size, _ in selected.values()}
