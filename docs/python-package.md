@@ -32,6 +32,82 @@ python packaging/verify_wheel.py dist/*.whl
 )
 ```
 
+## Install by name without internet access
+
+On the target computer, use a trusted checkout matching the application
+wheel, Python 3.11+ with pip and venv, and the [offline wheel kit](offline-kit.md#carry-the-python-dependencies-separately)
+for this Python, OS and CPU. Set `WHEELHOUSE` to the kit directory and
+`CURRENT_WHEEL` to the application wheel. Obtain `LOCK_SHA256` and
+`CURRENT_SHA256` independently from the kit producer and trusted build.
+No installed Workbench is needed.
+
+From the checkout, create a private directory outside the source tree.
+The following POSIX example includes preview releases. For a stable build
+omit `--include-preview` and both uses of `--pre` below.
+
+```sh
+DIR=$(mktemp -d "${TMPDIR:-/tmp}/workbench.XXXXXXXX") || exit 1
+PYTHON=$(command -v python3)
+"$PYTHON" -IB packaging/offline_index.py \
+  --wheelhouse "$WHEELHOUSE" --lock-sha256 "$LOCK_SHA256" \
+  --wheel "$CURRENT_WHEEL" --sha256 "$CURRENT_SHA256" \
+  --index "$DIR/simple" --include-preview
+```
+
+The builder checks the application digest, version, wheel records and
+runtime pins. It resolves compatible local dependencies from the checkout's
+`requirements.txt` and compares the regenerated lock digest to the trusted
+one. Only those verified wheels and the application enter the new PEP 503
+index. Each wheel link carries its SHA-256. The builder refuses an existing
+index. Stop on failure and use a fresh directory for a retry. Keep the
+index private and rebuild it from the trusted inputs after any transfer.
+An edited HTML page could replace both a wheel link and its hash.
+
+For a disposable test, append `--check-pipx "$(command -v pipx)"` to the
+builder command. It runs both installers by name, checks the installed
+distribution and CLI versions, runs `pip check` and checks the bundled
+profile gallery outside the checkout. The JSON `checks` field includes
+both installer versions. Only the index remains. This option needs the
+POSIX pipx features listed in the next section.
+
+To keep an installation, choose either command below after setting up this
+clean environment. Use a persistent private directory for `DIR` instead of
+a temporary one if the installation must survive temporary file cleanup.
+
+```sh
+INDEX=$("$PYTHON" -I -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve().as_uri() + "/")' "$DIR/simple")
+cd "$DIR" || exit 1
+mkdir -m 700 home tmp
+offline_install() {
+  env -i PATH="$PATH" HOME="$DIR/home" TMPDIR="$DIR/tmp" PIP_CONFIG_FILE=/dev/null \
+    PIP_INDEX_URL="$INDEX" PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1 \
+    PIPX_HOME="$DIR/pipx" PIPX_BIN_DIR="$DIR/bin" PIPX_MAN_DIR="$DIR/man" \
+    PIPX_DISABLE_SHARED_LIBS_AUTO_UPGRADE=1 "$@"
+}
+```
+
+For a dedicated virtual environment, run
+
+```sh
+offline_install "$PYTHON" -m venv "$DIR/venv"
+offline_install "$DIR/venv/bin/python" -m pip install proxy-workbench \
+  --only-binary=:all: --pre --index-url="$INDEX"
+"$DIR/venv/bin/proxy-workbench" --version
+```
+
+For a separate pipx installation, run
+
+```sh
+offline_install pipx install proxy-workbench --backend pip --skip-maintenance \
+  --fetch-python never --python "$PYTHON" \
+  --pip-args="--only-binary=:all: --pre --index-url=$INDEX"
+"$DIR/bin/proxy-workbench" --version
+```
+
+The `file://` index is the only package source. Leave `--no-index` off so pip
+can read it. No server, publishing step or change to pip configuration is
+required. These checks cover local installation only.
+
 ## Offline pipx install and upgrade check
 
 Use `packaging/check_pipx.py` from the checkout that produced your wheel.
