@@ -149,6 +149,10 @@ def _parser(command=None):
                                 help='permit this exact name if the group allows it, repeatable')
             parser.add_argument('--max-bytes', required=True, type=int, action=_Once, help='relay budget in both directions')
             parser.add_argument('--timeout', required=True, type=int, action=_Once, help='child deadline in seconds (1–86400)')
+            parser.add_argument('--max-connection-bytes', type=int, action=_Once, metavar='N',
+                                help='combined relay bytes per connection (1 to --max-bytes)')
+            parser.add_argument('--connection-timeout', type=int, action=_Once, metavar='SECONDS',
+                                help='whole connection including handshake (1 to --timeout)')
             return parser
         if command in ('apply', 'rollback'):
             parser.add_argument('--confirm', action=_Once, metavar='PLAN_ID')
@@ -270,7 +274,9 @@ def main(argv=None):
             boundary = argv.index('--') if '--' in argv else len(argv)
             args = _parser('run').parse_args(argv[1:boundary])
             args.program = argv[boundary + 1:]
-            if not args.program or not 1 <= args.max_bytes < 2**53 or not 1 <= args.timeout <= 86400:
+            if (not args.program or not 1 <= args.max_bytes < 2**53 or not 1 <= args.timeout <= 86400
+                    or args.max_connection_bytes is not None and not 1 <= args.max_connection_bytes <= args.max_bytes
+                    or args.connection_timeout is not None and not 1 <= args.connection_timeout <= args.timeout):
                 raise UsageError('invalid_arguments')
             return _group_run('run', args)
         if argv and argv[0] in ('plan', 'apply', 'rollback-plan', 'rollback'):

@@ -1,7 +1,6 @@
 """One trusted child on a short-lived, authenticated group listener."""
 from __future__ import annotations
 
-import asyncio
 from contextlib import closing, nullcontext
 import os
 import shutil
@@ -24,19 +23,6 @@ def _program(argv):
             or os.name == 'nt' and executable.lower().endswith(('.bat', '.cmd'))):
         raise PlanError('invalid_program')
     return [executable, *argv[1:]]
-
-
-class _PrivateGateway(gateway.Background):
-    async def _listen(self, data, *, sock, pool_factory, **options):
-        # gateway.start binds in the current network namespace. Use its normal
-        # handler and lifecycle on the socket bound in the child's namespace.
-        service = gateway.Gateway(pool_factory(), **options)
-        await service.pool.arefresh()
-        server = await asyncio.start_server(service.handle, sock=sock.dup(), limit=gateway.MAX_HEAD)
-        server.gateway = service
-        server.bind = service.bind
-        service.refresher = asyncio.create_task(service.refresh_loop())
-        return server
 
 
 def _environment(password, port):
@@ -89,17 +75,26 @@ def _job(layout, manager, group, policy, args, program, undo):
             from .allowlist_from_usage_linux import isolated
             context = isolated(program, port, env)
         with context as (sock, start):
-            background = _PrivateGateway if args.strict_linux else gateway.Background
+            background, options = gateway.Background, {}
+            if args.strict_linux or args.connection_timeout is not None or args.max_connection_bytes is not None:
+                from .allowlist_from_usage_limits import JobGateway
+                background = JobGateway
+                options['connection_bytes'] = args.max_connection_bytes or args.max_bytes
+            if args.strict_linux:
+                if sock is None:
+                    raise PlanError('isolation_unavailable')
+                options['sock'] = sock
+            timeout = args.connection_timeout or args.timeout
             listener = background(layout.data, host=group_ports.HOST, port=port, lan=False, token=password,
                                   pool_factory=lambda *a, **kw: pool, traffic_budget=budget,
-                                  max_session=args.timeout, response_timeout=min(15, args.timeout),
-                                  **({'sock': sock} if args.strict_linux else {}))
+                                  max_session=timeout, response_timeout=min(15, timeout), **options)
             if (listener.lan or listener.listen_host != group_ports.HOST or listener.port != port
                     or listener.token != password or not listener.thread.is_alive()
                     or not listener.server.is_serving() or listener.gateway.pool is not pool):
                 raise PlanError('listener_changed')
             _audit(layout, 'start', group=key, selected=len(policy['rules']), max_bytes=args.max_bytes,
-                   timeout=args.timeout, **({'strict_linux': True} if args.strict_linux else {}))
+                   timeout=args.timeout, connection_timeout=args.connection_timeout,
+                   max_connection_bytes=args.max_connection_bytes, **({'strict_linux': True} if args.strict_linux else {}))
             manager._check_config()
             status = start(args.timeout) if args.strict_linux else _client(program, env, args.timeout)
             return status

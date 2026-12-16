@@ -169,6 +169,7 @@ proxy environment variables and supports proxy authentication.
 ```sh
 python -m proxy_workbench allowlist-from-usage run --data DATA --group ID \
   --allow packages.example.test --max-bytes 10485760 --timeout 120 \
+  --max-connection-bytes 2097152 --connection-timeout 30 \
   -- python build.py
 ```
 
@@ -190,12 +191,37 @@ Keep arguments free of secrets. Use a trusted runner and disable logging
 of the child environment. The child and its descendants can read these
 URLs, and the child controls its own output.
 
-Both limits are required. `--max-bytes` is a positive aggregate ceiling
-on relayed bytes across all connections in both directions. The group's
-own remaining allowance also applies. `--timeout` is 1 to 86400 seconds
-for the direct child and also limits an individual relay session. A child
-timeout kills the direct child and returns 124. Other completed commands
-pass through the child's exit status. Setup and accounting errors return 2.
+The two job limits are required. `--max-bytes` is the positive aggregate
+ceiling on relayed bytes across all connections in both directions. The
+group's remaining allowance also applies. `--timeout` allows 1 to 86400
+seconds for the direct child. A child timeout kills it and returns 124.
+Other completed commands pass through the child's exit status. Setup and
+accounting errors return 2.
+
+Either optional limit can tighten each connection independently.
+
+- `--max-connection-bytes` accepts a whole number from 1 to `--max-bytes`.
+  Uploads and downloads share this allowance. The last write can be cut
+  short, even in a header or body.
+- `--connection-timeout` accepts whole seconds from 1 to `--timeout`.
+  The clock starts when the gateway begins handling the connection. It
+  includes the client handshake, upstream setup, upload, response headers
+  and data transfer. Traffic and interim responses never restart the clock.
+  Other gateway timeouts can still end a connection sooner.
+
+In the example, each connection gets up to 2 MiB and 30 seconds. Hitting
+either limit closes that connection. The program and its other connections
+can continue within the 10 MiB and 120 second job limits. Retries open new
+connections and still draw from the same job and group balances. Have the
+client check for incomplete downloads before using them.
+
+For plain HTTP, one connection carries one forwarded request and its
+response. Both sets of forwarded headers and bodies count. For CONNECT
+and SOCKS5 the limit covers the entire tunnel, including any TLS handshake
+and all requests or streams inside it. Workbench does not intercept TLS
+or identify individual HTTPS responses. Proxy negotiation and locally
+generated replies are outside the relay byte count.
+
 Check the desktop journal for the group ID, name count, limits, exit
 status and relayed bytes. Workbench omits names, arguments and passwords
 from these entries.
@@ -221,7 +247,7 @@ python -m proxy_workbench allowlist-from-usage run --data DATA --group ID \
 The job sees a private loopback interface. The sole Workbench endpoint
 there is the authenticated group proxy on `127.0.0.1` at the group's port.
 Workbench serves that socket from the runner and applies the same exact
-names, authentication and combined relay budget. It opens no listener on
+names, authentication, connection limits and job budget. It opens no listener on
 the runner's network and leaves its interfaces and routes unchanged.
 Programs that ignore the proxy cannot connect directly to the runner's
 IP services or an external network. Configure clients to send hostnames
