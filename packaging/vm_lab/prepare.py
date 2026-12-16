@@ -60,6 +60,12 @@ AUTH_FIXTURE_ALLOW_PASSWORD = 'synthetic-allow-fixture-00000001'
 AUTH_FIXTURE_DENY_PASSWORD = 'synthetic-deny--fixture-00000002'
 AUTH_MARKER_BEFORE = b'pwbauthallow0001'
 AUTH_MARKER_RESTORE = b'pwbauthrestor002'
+DNS_TARGET_IP = '192.0.2.53'
+DNS_STUB_PORT = 19888
+DNS_PLACEHOLDER_PROXY_PORT = 19889
+DNS_EXPECTED_BEFORE_IP = '198.51.100.53'
+DNS_WRONG_IP = '198.51.100.99'
+DNS_EXPECTED_RESTORE_IP = '198.51.100.54'
 
 
 def verified(raw, digest):
@@ -392,8 +398,65 @@ def auth_check_files(token: str) -> dict[str, bytes]:
     }
 
 
+def dns_check_files(token: str) -> dict[str, bytes]:
+    """Private guest files for the separate --dns-check experiment only."""
+    if type(token) is not str or not re.fullmatch('[0-9a-f]{32}', token):
+        raise ValueError('invalid_lab_credentials')
+
+    def encode(document):
+        return (json.dumps(document, sort_keys=True, separators=(',', ':')) + '\n').encode('ascii')
+
+    config = {
+        'mode': 'rule', 'allow-lan': False, 'bind-address': '127.0.0.1',
+        'external-controller': '127.0.0.1:0', 'secret': token,
+        'log-level': 'info', 'geo-auto-update': False, 'profile': {'store-selected': False},
+        'ipv6': True,
+        'dns': {
+            'enable': True, 'ipv6': False, 'enhanced-mode': 'normal',
+            'use-hosts': False, 'use-system-hosts': False,
+            'nameserver': [f'udp://127.0.0.1:{DNS_STUB_PORT}'],
+        },
+        'sniffer': {'enable': False},
+        'tun': {
+            'enable': True, 'device': 'pwbtest0', 'stack': 'gvisor',
+            'auto-route': True, 'route-address': [f'{DNS_TARGET_IP}/32', '2001:db8::1/128'],
+            'inet6-address': ['fd00:7777::1/126'],
+            'auto-detect-interface': False, 'auto-redirect': False,
+            'dns-hijack': [f'udp://{DNS_TARGET_IP}:53'],
+        },
+        'proxy-providers': {
+            'Approved': {'type': 'file', 'path': './approved.json', 'health-check': {'enable': False}},
+        },
+        'proxy-groups': [{'name': 'Personal', 'type': 'select', 'use': ['Approved']}],
+        'rules': [
+            'NETWORK,UDP,REJECT',
+            'DST-PORT,53,REJECT',
+            'IP-CIDR6,2001:db8::1/128,REJECT,no-resolve',
+            'MATCH,REJECT',
+        ],
+    }
+    provider = {
+        'proxies': [{
+            'name': 'lab-dns', 'type': 'socks5', 'server': '127.0.0.1',
+            'port': DNS_PLACEHOLDER_PROXY_PORT, 'udp': False,
+        }]
+    }
+    return {
+        'config.json': encode(config),
+        'provider-dns.json': encode(provider),
+        'dns-check-lab': (HERE / 'dns-check-lab').read_bytes(),
+    }
+
+
+def dns_check_helper() -> bytes:
+    """Cross-build only. Never execute the guest binary on the host."""
+    return _cross_build_static_aarch64(
+        'dns-check-helper.c', 'dns-check-helper', 'guest-dns-check-',
+    )
+
+
 def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False,
-            transfer_check=False, lifecycle_check=False, auth_check=False):
+            transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
     if type(transfer_check) is not bool:
@@ -402,10 +465,13 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         raise ValueError('lifecycle_check must be a bool')
     if type(auth_check) is not bool:
         raise ValueError('auth_check must be a bool')
-    if sum((firewall is not None, recovery is not None, udp_check, transfer_check, lifecycle_check, auth_check)) > 1:
+    if type(dns_check) is not bool:
+        raise ValueError('dns_check must be a bool')
+    if sum((firewall is not None, recovery is not None, udp_check, transfer_check,
+            lifecycle_check, auth_check, dns_check)) > 1:
         raise ValueError(
-            'firewall, recovery, udp-check, transfer-check, lifecycle-check and auth-check '
-            'experiments are mutually exclusive'
+            'firewall, recovery, udp-check, transfer-check, lifecycle-check, auth-check '
+            'and dns-check experiments are mutually exclusive'
         )
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
@@ -419,6 +485,10 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
     programs = ['init', 'run/pwb/core']
     if auth_check:
         payload = auth_check_files(token)
+    elif dns_check:
+        payload = dns_check_files(token)
+        payload['dns-check-helper'] = dns_check_helper()
+        programs.append('run/pwb/dns-check-helper')
     else:
         password = secrets.token_hex(16)
         if udp_check:
@@ -471,6 +541,8 @@ def _parser():
                              help='prepare the separate guest TUN repeated start/stop lifecycle test')
     experiments.add_argument('--auth-check', action='store_true',
                              help='prepare the separate guest TUN SOCKS5 exit authorization allow/deny/restore test')
+    experiments.add_argument('--dns-check', action='store_true',
+                             help='prepare the separate guest TUN DNS hijack positive/failure/restore test')
     return parser
 
 
@@ -478,7 +550,8 @@ def main(argv=None):
     args = _parser().parse_args(argv)
     print(prepare(args.boot, args.archive, args.parent, firewall=args.firewall, recovery=args.recovery,
                   udp_check=args.udp_check, transfer_check=args.transfer_check,
-                  lifecycle_check=args.lifecycle_check, auth_check=args.auth_check))
+                  lifecycle_check=args.lifecycle_check, auth_check=args.auth_check,
+                  dns_check=args.dns_check))
     return 0
 
 

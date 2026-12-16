@@ -1,0 +1,430 @@
+# Sourced only by /init in the disposable, NIC-less Linux ARM64 guest.
+[ "$$" = 1 ] && [ "$PWD" = /run/pwb ] && [ "$(uname -m)" = aarch64 ] &&
+    [ "$(ls /sys/class/net)" = lo ] && [ -f nonce ] && [ -x ./core ] &&
+    [ -x ./dns-check-helper ] || exit 64
+
+dns_teardown() {
+    if [ -n "${dns_stub_pid:-}" ] && kill -0 "$dns_stub_pid" 2>/dev/null; then
+        kill -TERM "$dns_stub_pid" 2>/dev/null
+        wait "$dns_stub_pid" 2>/dev/null
+    fi
+    if [ -n "${pid:-}" ] && kill -0 "$pid" 2>/dev/null; then
+        kill -TERM "$pid" 2>/dev/null
+        wait "$pid" 2>/dev/null
+    fi
+    rm -f dns_cmd dns_stub_cmd dns_client_cmd dns_stub_* dns_client_* dns_direct_* dns_addrs dns-routes-*.tmp
+}
+
+dns_files_equal() {
+    [ -f "$1" ] && [ -f "$2" ] || return 1
+    dns_hex_a=$(od -An -v -tx1 <"$1" | tr -d '[:space:]') || return 1
+    dns_hex_b=$(od -An -v -tx1 <"$2" | tr -d '[:space:]') || return 1
+    [ "$dns_hex_a" = "$dns_hex_b" ]
+}
+
+dns_no_direct_target() {
+    ip addr show >dns_addrs 2>/dev/null && ! grep -q '192[.]0[.]2[.]53/' dns_addrs || return 1
+    awk '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        NF < 10 { exit 1 }
+        $2 ~ /350200C0:/ || $2 ~ /:0035$/ { exit 1 }
+        END { if (tables != 4) exit 1 }
+    ' /proc/net/udp /proc/net/udp6 /proc/net/tcp /proc/net/tcp6 2>/dev/null
+}
+
+dns_no_listeners() {
+    awk '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        NF < 10 || $4 !~ /^[0-9A-F][0-9A-F]$/ { exit 1 }
+        $4 == "0A" { exit 1 }
+        END { if (tables != 2) exit 1 }
+    ' /proc/net/tcp /proc/net/tcp6 2>/dev/null || return 1
+    awk '
+        FNR == 1 {
+            if ($1 != "sl" || $2 != "local_address" || $4 != "st") exit 1
+            tables++
+            next
+        }
+        { exit 1 }
+        END { if (tables != 2) exit 1 }
+    ' /proc/net/udp /proc/net/udp6 2>/dev/null
+}
+
+dns_stub_listening() {
+    grep -Eq ' 0100007F:4DB0 ' /proc/net/udp
+}
+
+dns_wait_stub() {
+    for turn in $(seq 1 40); do
+        dns_stub_listening && return 0
+        kill -0 "$dns_stub_pid" 2>/dev/null || return 1
+        sleep 0.05
+    done
+    return 1
+}
+
+dns_no_leftover_procs() {
+    dns_tab=$(printf '\t')
+    for pdir in /proc/[0-9]*; do
+        [ -d "$pdir" ] || continue
+        pnum=${pdir##*/}
+        case "$pnum" in
+            ''|*[!0-9]*) continue ;;
+            1|2) continue ;;
+        esac
+        [ -r "$pdir/status" ] || continue
+        dns_ppid=''
+        dns_kthread=''
+        while IFS=" ${dns_tab}" read -r key val _rest; do
+            case "$key" in
+                PPid:) dns_ppid=$val ;;
+                Kthread:) dns_kthread=$val ;;
+            esac
+        done <"$pdir/status" 2>/dev/null || continue
+        if [ "$dns_kthread" = 1 ] || [ "$dns_ppid" = 2 ]; then
+            continue
+        fi
+        return 1
+    done
+    return 0
+}
+
+dns_check_fds() {
+    # Call directly (never in command substitution) so /proc/1/fd reflects PID 1 only.
+    dns_fd_count=0
+    for fd in /proc/1/fd/*; do
+        [ -L "$fd" ] || continue
+        target=$(readlink "$fd" 2>/dev/null) || return 1
+        case "$target" in
+            socket:*|pipe:*|*"(deleted)"*|*/api_input) return 1 ;;
+        esac
+        dns_fd_count=$((dns_fd_count + 1))
+    done
+    [ "$dns_fd_count" -ge 1 ]
+}
+
+dns_snapshot_routes() {
+    dns_out=$1
+    dns_tmp="${dns_out}.tmp"
+    : >"$dns_out" || return 1
+
+    awk '
+        NR == 1 {
+            if ($1 != "Iface" || $2 != "Destination") exit 1
+            next
+        }
+        NF < 8 { exit 1 }
+        { print "v4", $1, $2, $3, $4, $7, $8 }
+    ' /proc/net/route >"$dns_tmp" 2>/dev/null || { rm -f "$dns_tmp"; return 1; }
+    LC_ALL=C sort "$dns_tmp" >>"$dns_out" || { rm -f "$dns_tmp"; return 1; }
+
+    if [ -r /proc/net/ipv6_route ]; then
+        awk '
+            NF < 10 { exit 1 }
+            { print "v6", $1, $2, $3, $4, $5, $6, $9, $10 }
+        ' /proc/net/ipv6_route >"$dns_tmp" 2>/dev/null || { rm -f "$dns_tmp"; return 1; }
+        LC_ALL=C sort "$dns_tmp" >>"$dns_out" || { rm -f "$dns_tmp"; return 1; }
+    fi
+
+    ip -4 route >"$dns_tmp" 2>/dev/null || { rm -f "$dns_tmp"; return 1; }
+    LC_ALL=C sort "$dns_tmp" >>"$dns_out" || { rm -f "$dns_tmp"; return 1; }
+
+    if [ -e /proc/net/if_inet6 ]; then
+        ip -6 route >"$dns_tmp" 2>/dev/null || { rm -f "$dns_tmp"; return 1; }
+        LC_ALL=C sort "$dns_tmp" >>"$dns_out" || { rm -f "$dns_tmp"; return 1; }
+    fi
+
+    ip addr show >"${dns_tmp}.raw" 2>/dev/null || { rm -f "$dns_tmp" "${dns_tmp}.raw"; return 1; }
+    awk '
+        /^[0-9]+:/ { print "link", $2 }
+        /inet/ { print "addr", $1, $2 }
+    ' "${dns_tmp}.raw" >"$dns_tmp" || { rm -f "$dns_tmp" "${dns_tmp}.raw"; return 1; }
+    rm -f "${dns_tmp}.raw"
+    LC_ALL=C sort "$dns_tmp" >>"$dns_out" || { rm -f "$dns_tmp"; return 1; }
+
+    if [ "${dns_has_ip_rule:-0}" = 1 ]; then
+        ip -4 rule >"$dns_tmp" 2>/dev/null || { rm -f "$dns_tmp"; return 1; }
+        LC_ALL=C sort "$dns_tmp" >>"$dns_out" || { rm -f "$dns_tmp"; return 1; }
+        if [ -e /proc/net/if_inet6 ]; then
+            ip -6 rule >"$dns_tmp" 2>/dev/null || { rm -f "$dns_tmp"; return 1; }
+            LC_ALL=C sort "$dns_tmp" >>"$dns_out" || { rm -f "$dns_tmp"; return 1; }
+        fi
+    fi
+
+    if [ "${dns_has_table_all:-0}" = 1 ]; then
+        ip -4 route show table all >"$dns_tmp" 2>/dev/null || { rm -f "$dns_tmp"; return 1; }
+        LC_ALL=C sort "$dns_tmp" >>"$dns_out" || { rm -f "$dns_tmp"; return 1; }
+        if [ -e /proc/net/if_inet6 ]; then
+            ip -6 route show table all >"$dns_tmp" 2>/dev/null || { rm -f "$dns_tmp"; return 1; }
+            LC_ALL=C sort "$dns_tmp" >>"$dns_out" || { rm -f "$dns_tmp"; return 1; }
+        fi
+    fi
+
+    rm -f "$dns_tmp"
+    return 0
+}
+
+dns_snapshot_dns() {
+    dns_out=$1
+    : >"$dns_out" || return 1
+    for dns_path in /etc/resolv.conf /etc/hosts /etc/nsswitch.conf; do
+        if [ -L "$dns_path" ]; then
+            dns_target=$(readlink "$dns_path" 2>/dev/null) || return 1
+            printf 'symlink %s %s\n' "$dns_path" "$dns_target" >>"$dns_out" || return 1
+        elif [ -f "$dns_path" ]; then
+            dns_hex=$(od -An -v -tx1 <"$dns_path" | tr -d '[:space:]') || return 1
+            printf 'file %s %s\n' "$dns_path" "$dns_hex" >>"$dns_out" || return 1
+        elif [ ! -e "$dns_path" ]; then
+            printf 'absent %s\n' "$dns_path" >>"$dns_out" || return 1
+        else
+            return 1
+        fi
+    done
+}
+
+dns_direct_unreachable() {
+    ! ip -4 route get 192.0.2.53 >/dev/null 2>&1 || return 1
+    ! ip -6 route get 2001:db8::1 >/dev/null 2>&1 || return 1
+    printf 'direct-probe\n' >dns_cmd || return 1
+    ./dns-check-helper <dns_cmd >dns_direct_out 2>>dns-private.log || return 1
+    [ "$(cat dns_direct_out)" = unreachable ]
+}
+
+dns_read_client_meter() {
+    [ -s "$1" ] && [ "$(awk 'END {print NR}' "$1")" = 1 ] || return 1
+    IFS=' ' read -r c_tx c_rx c_peer c_txid c_qname c_rcode c_ancount c_amatch c_wmatch c_extra <"$1" || return 1
+    [ -z "$c_extra" ] || return 1
+    for val in "$c_tx" "$c_rx" "$c_peer" "$c_txid" "$c_qname" "$c_rcode" "$c_ancount" "$c_amatch" "$c_wmatch"; do
+        case "$val" in
+            ''|*[!0-9]*) return 1 ;;
+        esac
+    done
+}
+
+dns_read_stub_meter() {
+    [ -s "$1" ] && [ "$(awk 'END {print NR}' "$1")" = 1 ] || return 1
+    IFS=' ' read -r s_queries s_rx s_tx s_qmatch s_extra <"$1" || return 1
+    [ -z "$s_extra" ] || return 1
+    for val in "$s_queries" "$s_rx" "$s_tx" "$s_qmatch"; do
+        case "$val" in
+            ''|*[!0-9]*) return 1 ;;
+        esac
+    done
+}
+
+dns_emit_client_metrics() {
+    stage=$1
+    note "dns_${stage}_client_tx" "$c_tx"
+    note "dns_${stage}_client_rx" "$c_rx"
+    note "dns_${stage}_client_peer_match" "$c_peer"
+    note "dns_${stage}_client_txid_match" "$c_txid"
+    note "dns_${stage}_client_qname_match" "$c_qname"
+    note "dns_${stage}_client_rcode" "$c_rcode"
+    note "dns_${stage}_client_ancount" "$c_ancount"
+    note "dns_${stage}_client_answer_match" "$c_amatch"
+    note "dns_${stage}_client_wrong_match" "$c_wmatch"
+}
+
+dns_emit_stub_metrics() {
+    stage=$1
+    note "dns_${stage}_stub_queries" "$s_queries"
+    note "dns_${stage}_stub_rx" "$s_rx"
+    note "dns_${stage}_stub_tx" "$s_tx"
+    note "dns_${stage}_stub_qname_match" "$s_qmatch"
+}
+
+dns_prepare() {
+    note experiment tun_dns_check
+    [ "$(ls /sys/class/net)" = lo ] || fail not_isolated
+    dns_no_leftover_procs || fail baseline_procs
+    dns_no_listeners || fail baseline_listeners
+    dns_no_direct_target || fail baseline_direct
+    dns_direct_unreachable || fail baseline_direct
+
+    if [ ! -e /etc/resolv.conf ] && [ ! -L /etc/resolv.conf ]; then
+        mkdir -p /etc || fail baseline_dns
+        printf 'nameserver 192.0.2.53\noptions ndots:1\n' >/etc/resolv.conf || fail baseline_dns
+    fi
+    [ -f /etc/resolv.conf ] && [ ! -L /etc/resolv.conf ] || fail baseline_dns
+
+    dns_has_ip_rule=0
+    if ip -4 rule >/dev/null 2>&1; then
+        dns_has_ip_rule=1
+    fi
+    dns_has_table_all=0
+    if ip -4 route show table all >/dev/null 2>&1; then
+        dns_has_table_all=1
+    fi
+
+    dns_snapshot_routes dns-routes-baseline || fail baseline_routes
+    dns_snapshot_dns dns-dns-baseline || fail baseline_dns
+    dns_check_fds || fail baseline_fds
+    dns_baseline_fds=$dns_fd_count
+
+    note baseline_routes captured
+    note baseline_dns captured
+    note baseline_fds "$dns_baseline_fds"
+    note baseline_listeners none
+    note baseline_procs clean
+    note baseline_direct unreachable
+}
+
+dns_run_with_stub_stage() {
+    stage=$1
+    expected_tx=$2
+    expected_stub_tx=$3
+    expected_amatch=$4
+    expected_wmatch=$5
+    outcome=$6
+
+    ip -4 route get 192.0.2.53 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail "dns_${stage}_no_tun_route"
+    dns_no_direct_target || fail "dns_${stage}_direct_target"
+
+    printf 'stub-%s\n' "$stage" >dns_stub_cmd || fail "dns_${stage}_stub_cmd"
+    ./dns-check-helper <dns_stub_cmd >"dns_stub_${stage}" 2>>dns-private.log &
+    dns_stub_pid=$!
+    dns_wait_stub || fail "dns_${stage}_stub_listener"
+
+    sample_bytes "dns_${stage}_start"
+    before_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
+    before_rx=$(cat /sys/class/net/pwbtest0/statistics/rx_packets) || fail rx_before
+
+    printf 'client-%s\n' "$stage" >dns_client_cmd || fail "dns_${stage}_client_cmd"
+    ./dns-check-helper <dns_client_cmd >"dns_client_${stage}" 2>>dns-private.log || fail "dns_${stage}_client"
+    wait "$dns_stub_pid" || fail "dns_${stage}_stub"
+    dns_stub_pid=''
+    ! dns_stub_listening || fail "dns_${stage}_stub_leftover"
+
+    after_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
+    after_rx=$(cat /sys/class/net/pwbtest0/statistics/rx_packets) || fail rx_after
+    [ "$after_tx" -gt "$before_tx" ] && [ "$after_rx" -gt "$before_rx" ] || fail "dns_${stage}_no_tun"
+
+    ip -4 route get 192.0.2.53 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail "dns_${stage}_no_tun_route"
+    dns_no_direct_target || fail "dns_${stage}_direct_leak"
+    sample_bytes "dns_${stage}_end"
+
+    dns_read_client_meter "dns_client_${stage}" || fail "dns_${stage}_client_meter"
+    dns_read_stub_meter "dns_stub_${stage}" || fail "dns_${stage}_stub_meter"
+
+    [ "$c_tx" = "$expected_tx" ] && [ "$c_rx" -ge 52 ] && [ "$c_rx" -le 256 ] &&
+        [ "$c_peer" = 1 ] && [ "$c_txid" = 1 ] && [ "$c_qname" = 1 ] &&
+        [ "$c_rcode" = 0 ] && [ "$c_ancount" = 1 ] &&
+        [ "$c_amatch" = "$expected_amatch" ] && [ "$c_wmatch" = "$expected_wmatch" ] ||
+        fail "dns_${stage}_client_meter"
+
+    [ "$s_queries" = 1 ] && [ "$s_rx" -ge "$expected_tx" ] && [ "$s_rx" -le 512 ] &&
+        [ "$s_tx" = "$expected_stub_tx" ] && [ "$s_qmatch" = 1 ] ||
+        fail "dns_${stage}_stub_meter"
+
+    note "dns_${stage}_outcome" "$outcome"
+    if [ "$stage" = wrong ]; then
+        note dns_wrong_direct_blocked 1
+    fi
+    dns_emit_client_metrics "$stage"
+    dns_emit_stub_metrics "$stage"
+    sample "$stage"
+    controller_check "$stage"
+}
+
+dns_run_down_stage() {
+    ! dns_stub_listening || fail dns_down_stub_leftover
+    ip -4 route get 192.0.2.53 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail dns_down_no_tun_route
+    dns_no_direct_target || fail dns_down_direct_target
+
+    sample_bytes dns_down_start
+    before_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
+
+    printf 'client-down\n' >dns_client_cmd || fail dns_down_client_cmd
+    ./dns-check-helper <dns_client_cmd >dns_client_down 2>>dns-private.log || fail dns_down_client
+
+    after_tx=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
+    [ "$after_tx" -gt "$before_tx" ] || fail dns_down_no_tun
+    ! dns_stub_listening || fail dns_down_stub_leftover
+    ip -4 route get 192.0.2.53 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail dns_down_no_tun_route
+    dns_no_direct_target || fail dns_down_direct_leak
+    sample_bytes dns_down_end
+
+    dns_read_client_meter dns_client_down || fail dns_down_client_meter
+    [ "$c_tx" = 38 ] && [ "$c_ancount" = 0 ] && [ "$c_amatch" = 0 ] && [ "$c_wmatch" = 0 ] ||
+        fail dns_down_client_meter
+    if [ "$c_rx" = 0 ]; then
+        [ "$c_peer" = 0 ] && [ "$c_txid" = 0 ] && [ "$c_qname" = 0 ] && [ "$c_rcode" = 255 ] ||
+            fail dns_down_client_meter
+    else
+        [ "$c_rx" -ge 12 ] && [ "$c_rx" -le 256 ] && [ "$c_peer" = 1 ] &&
+            [ "$c_txid" = 1 ] && [ "$c_qname" = 1 ] &&
+            { [ "$c_rcode" = 2 ] || [ "$c_rcode" = 5 ]; } ||
+            fail dns_down_client_meter
+    fi
+
+    note dns_down_outcome failed_closed
+    note dns_down_direct_blocked 1
+    note dns_down_stub_listening 0
+    dns_emit_client_metrics down
+    sample down
+    controller_check down
+}
+
+dns_run() {
+    check_member dns none || fail dns_provider
+    ip -4 route get 192.0.2.53 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail dns_no_tun_route
+    note route_tun 1
+    dns_no_direct_target || fail dns_direct_target
+    note no_direct_listener 1
+
+    dns_run_with_stub_stage before 40 56 1 0 delivered
+    dns_run_down_stage
+    dns_run_with_stub_stage wrong 39 55 0 1 wrong_answer
+    dns_run_with_stub_stage restore 41 57 1 0 delivered
+
+    old_pid=$pid
+    kill -TERM "$pid" || fail shutdown
+    wait "$pid" || fail exit_code
+    pid=''
+    pinned_listener=''
+    endpoint=''
+    port=''
+
+    for turn in $(seq 1 60); do
+        [ ! -e "/proc/$old_pid" ] && [ ! -e /sys/class/net/pwbtest0 ] &&
+            [ "$(ls /sys/class/net)" = lo ] && dns_no_listeners && dns_no_leftover_procs && break
+        sleep 0.05
+    done
+
+    [ ! -e "/proc/$old_pid" ] || fail process_leftover
+    dns_no_leftover_procs || fail process_leftover
+    [ ! -e /sys/class/net/pwbtest0 ] && [ "$(ls /sys/class/net)" = lo ] || fail tun_leftover
+    dns_no_listeners || fail listener_leftover
+
+    rm -f dns_cmd dns_stub_cmd dns_client_cmd dns_stub_* dns_client_* dns_direct_out dns_addrs response approved.json
+
+    dns_snapshot_routes dns-routes-after || fail route_drift
+    dns_files_equal dns-routes-baseline dns-routes-after || fail route_drift
+    dns_snapshot_dns dns-dns-after || fail dns_drift
+    dns_files_equal dns-dns-baseline dns-dns-after || fail dns_drift
+    dns_check_fds || fail fd_leak
+    [ "$dns_fd_count" = "$dns_baseline_fds" ] || fail fd_leak
+    dns_no_direct_target || fail direct_after
+    dns_direct_unreachable || fail direct_after
+
+    rm -f dns-routes-baseline dns-routes-after dns-dns-baseline dns-dns-after dns_cmd dns_direct_out dns_addrs
+
+    note core_exit clean
+    note tun_removed 1
+    note procs_after clean
+    note listeners_after none
+    note routes_restored 1
+    note dns_restored 1
+    note fds_after "$dns_fd_count"
+    note direct_after unreachable
+    note cleanup 1
+    note done 1
+}

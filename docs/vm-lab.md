@@ -265,3 +265,23 @@ python3 packaging/vm_lab/verify_console.py --auth-check --nonce "$(cat "$guest/n
 4. **Restore and cleanup (`allow_restore`, `cleanup`):** The guest restores `lab-auth-allow`, verifies fresh delivery of the second distinct 16-byte marker (`GET /auth-restore`), stops the core with `SIGTERM`, and checks clean exit, removal of `pwbtest0`, zero leftover processes or listeners, exact byte-for-byte restoration of guest routes and DNS state, stable FD count, and renewed direct-delivery unreachability.
 
 A normal launcher exit and exit `0` from `verify_console.py --auth-check` emit a redacted `proxy-workbench.vm-auth-report` JSON receipt (`auth_check_verified: true`) with no credentials, markers, addresses or host identifiers, plus a `vpn_setup_handoff` block (`can_enable_tunnel: false`, `protection_confirmed: false`, `host_state_changed: false`, `opens_system_install: false`, `contains_personal_data: false`, `contains_executable_parameters: false`). Exit `1` (`changed`) reports PID or TUN interface discontinuity; exit `2` rejects incomplete, out-of-order or mismatched captures with `failed_phase` and a sanitized `failure_reason`. Like the other guest experiments, this measures disposable NIC-less guest behavior only and does not modify host network state or certify host VPN protection.
+
+## Separate guest TUN DNS check experiment
+
+This opt-in experiment measures DNS hijack and failure handling across `pwbtest0` inside the disposable NIC-less ARM64 Linux guest for synthetic `.invalid` names (`before.dns.pwb.invalid`, `down.dns.pwb.invalid`, `wrong.dns.pwb.invalid`, `restore.dns.pwb.invalid`). It enables the core's DNS engine only on loopback upstream `127.0.0.1:19888` with `tun.dns-hijack: ["udp://192.0.2.53:53"]`, keeps all direct DNS/UDP/TCP rules set to `REJECT`, and cross-builds `dns-check-helper.c` statically for AArch64. It is mutually exclusive with `--firewall`, `--recovery`, `--udp-check`, `--transfer-check`, `--lifecycle-check` and `--auth-check`. Never run `guest-init`, `dns-check-lab` or `dns-check-helper` on a host.
+
+```sh
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --dns-check)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 110 > "$guest/serial"
+python3 packaging/vm_lab/verify_console.py --dns-check --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+1. **Baseline capture:** Before starting the core, the guest verifies that only `lo` exists, no extra processes or TCP/UDP listeners are present and `192.0.2.53` / `2001:db8::1` are unreachable. It snapshots the initial guest routing tables, interface addresses, `/etc/resolv.conf` / `/etc/hosts` / `/etc/nsswitch.conf` and PID 1's baseline file descriptor count.
+2. **Positive before (`positive_before`):** With the loopback DNS stub listening on `127.0.0.1:19888`, the guest client sends a DNS A query to `192.0.2.53:53` across `pwbtest0`, verifies TUN packet/byte growth, TXID/QNAME/IP match (`198.51.100.53`), absence of any direct `192.0.2.53` or `:53` socket, and controller/PID/`ifindex` continuity.
+3. **Source unavailable (`source_unavailable`):** With no stub listening on `127.0.0.1:19888`, the client queries `down.dns.pwb.invalid`, verifies TUN transmission, no direct fallback/listener, and fail-closed outcome (`rcode` `2`/`5` or timeout with zero answer RRs).
+4. **Wrong answer (`wrong_answer`):** With the stub returning `198.51.100.99` instead of `198.51.100.53`, the client detects `answer_match=0` and `wrong_match=1`, while confirming TUN routing and absence of direct delivery.
+5. **Restore and cleanup (`positive_restore`, `cleanup`):** The stub returns the expected `198.51.100.54` record for `restore.dns.pwb.invalid`, the guest stops the core with `SIGTERM`, and verifies clean exit, removal of `pwbtest0`, zero leftover processes or listeners, exact restoration of guest routes and DNS files, stable FD count and renewed direct unreachability.
+
+Exit `0` from `verify_console.py --dns-check` emits a redacted `proxy-workbench.vm-dns-report` JSON receipt (`dns_check_verified: true`) with `vpn_setup_handoff.protection_confirmed: false` and `dns_protection_measured_in_guest_only: true`. This measures disposable NIC-less guest behavior only and does not confirm host-wide DNS or VPN protection.

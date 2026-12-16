@@ -30,6 +30,8 @@ _LIFECYCLE_FDS = object()
 _LIFECYCLE_METRIC = object()
 _AUTH_FDS = object()
 _AUTH_METRIC = object()
+_DNS_FDS = object()
+_DNS_METRIC = object()
 _EXIT_METRICS = (b'proxy_rx', b'proxy_tx', b'http_rx', b'http_tx', b'http_body_tx', b'client_rx')
 _EXIT_WINDOWS = (
     ('a', b'start', b'a'),
@@ -879,6 +881,309 @@ def _verify_auth_check(samples, counters, stage_bytes, auth_metrics, auth_fds):
     }
 
 
+_DNS_MAX_FDS = 1024
+_DNS_CLIENT_METRIC_NAMES = (
+    b'tx', b'rx', b'peer_match', b'txid_match', b'qname_match',
+    b'rcode', b'ancount', b'answer_match', b'wrong_match',
+)
+_DNS_STUB_METRIC_NAMES = (b'queries', b'rx', b'tx', b'qname_match')
+_DNS_STAGE_CONFIG = {
+    'before': {'report_key': 'positive_before', 'tx': 40, 'stub_tx': 56, 'answer_match': 1, 'wrong_match': 0},
+    'down': {'report_key': 'source_unavailable', 'tx': 38, 'answer_match': 0, 'wrong_match': 0},
+    'wrong': {'report_key': 'wrong_answer', 'tx': 39, 'stub_tx': 55, 'answer_match': 0, 'wrong_match': 1},
+    'restore': {'report_key': 'positive_restore', 'tx': 41, 'stub_tx': 57, 'answer_match': 1, 'wrong_match': 0},
+}
+
+
+def _dns_stage_metrics(stage, *, with_stub):
+    prefix = b'dns_' + stage + b'_'
+    client = tuple((prefix + b'client_' + metric, _DNS_METRIC) for metric in _DNS_CLIENT_METRIC_NAMES)
+    if not with_stub:
+        return client
+    stub = tuple((prefix + b'stub_' + metric, _DNS_METRIC) for metric in _DNS_STUB_METRIC_NAMES)
+    return client + stub
+
+
+_DNS_CHECK = (
+    *_BOOT, (b'experiment', b'tun_dns_check'),
+    (b'baseline_routes', b'captured'),
+    (b'baseline_dns', b'captured'),
+    (b'baseline_fds', _DNS_FDS),
+    (b'baseline_listeners', b'none'),
+    (b'baseline_procs', b'clean'),
+    (b'baseline_direct', b'unreachable'),
+    (b'pid_start', None), (b'if_start', None), (b'controller_start', b'verified'), (b'auth', b'401'),
+    (b'route_tun', b'1'), (b'no_direct_listener', b'1'),
+    *_pair(b'dns_before_start'), *_pair(b'dns_before_end'),
+    (b'dns_before_outcome', b'delivered'),
+    *_dns_stage_metrics(b'before', with_stub=True),
+    (b'if_after_before', None), (b'pid_after_before', None), (b'controller_before', b'verified'),
+    *_pair(b'dns_down_start'), *_pair(b'dns_down_end'),
+    (b'dns_down_outcome', b'failed_closed'),
+    (b'dns_down_direct_blocked', b'1'),
+    (b'dns_down_stub_listening', b'0'),
+    *_dns_stage_metrics(b'down', with_stub=False),
+    (b'if_after_down', None), (b'pid_after_down', None), (b'controller_down', b'verified'),
+    *_pair(b'dns_wrong_start'), *_pair(b'dns_wrong_end'),
+    (b'dns_wrong_outcome', b'wrong_answer'),
+    (b'dns_wrong_direct_blocked', b'1'),
+    *_dns_stage_metrics(b'wrong', with_stub=True),
+    (b'if_after_wrong', None), (b'pid_after_wrong', None), (b'controller_wrong', b'verified'),
+    *_pair(b'dns_restore_start'), *_pair(b'dns_restore_end'),
+    (b'dns_restore_outcome', b'delivered'),
+    *_dns_stage_metrics(b'restore', with_stub=True),
+    (b'if_after_restore', None), (b'pid_after_restore', None), (b'controller_restore', b'verified'),
+    (b'core_exit', b'clean'),
+    (b'tun_removed', b'1'),
+    (b'procs_after', b'clean'),
+    (b'listeners_after', b'none'),
+    (b'routes_restored', b'1'),
+    (b'dns_restored', b'1'),
+    (b'fds_after', _DNS_FDS),
+    (b'direct_after', b'unreachable'),
+    (b'cleanup', b'1'),
+    (b'done', b'1'),
+)
+_DNS_NAMES = tuple(item[0] for item in _DNS_CHECK)
+_DNS_PHASE_STARTS = (
+    (_DNS_NAMES.index(b'arch'), 'setup'),
+    (_DNS_NAMES.index(b'rx_dns_before_start'), 'positive_before'),
+    (_DNS_NAMES.index(b'rx_dns_down_start'), 'source_unavailable'),
+    (_DNS_NAMES.index(b'rx_dns_wrong_start'), 'wrong_answer'),
+    (_DNS_NAMES.index(b'rx_dns_restore_start'), 'positive_restore'),
+    (_DNS_NAMES.index(b'core_exit'), 'cleanup'),
+)
+_DNS_GUEST_REASONS = frozenset({
+    'proc', 'sys', 'dev', 'not_isolated', 'loopback', 'drivers', 'modules', 'tun_driver', 'tun_dev',
+    'dns_check_script', 'token', 'controller_pipe', 'install',
+    'process', 'interface', 'tun_bytes', 'controller_changed',
+    'auth', 'bad_token', 'good_token', 'version',
+    'tx_before', 'tx_after', 'rx_before', 'rx_after',
+    'exited', 'controller_owner', 'controller_port', 'shutdown', 'exit_code', 'cleanup',
+    'baseline_procs', 'baseline_listeners', 'baseline_direct', 'baseline_dns', 'baseline_routes', 'baseline_fds',
+    'dns_provider', 'dns_no_tun_route', 'dns_direct_target',
+    *{
+        f'dns_{stage}_{suffix}'
+        for stage in ('before', 'wrong', 'restore')
+        for suffix in (
+            'no_tun_route', 'direct_target', 'stub_cmd', 'stub_listener', 'client_cmd',
+            'client', 'stub', 'stub_leftover', 'no_tun', 'direct_leak',
+            'client_meter', 'stub_meter',
+        )
+    },
+    'dns_down_stub_leftover', 'dns_down_no_tun_route', 'dns_down_direct_target',
+    'dns_down_client_cmd', 'dns_down_client', 'dns_down_no_tun', 'dns_down_direct_leak',
+    'dns_down_client_meter',
+    'process_leftover', 'tun_leftover', 'listener_leftover', 'route_drift', 'dns_drift', 'fd_leak', 'direct_after',
+})
+
+
+def _dns_handoff(verified):
+    return {
+        'report_kind': 'guest_tun_dns_evidence',
+        'can_enable_tunnel': False,
+        'protection_confirmed': False,
+        'opens_system_install': False,
+        'contains_executable_parameters': False,
+        'contains_personal_data': False,
+        'isolated_guest_without_nic': True,
+        'host_state_changed': False,
+        'dns_protection_measured_in_guest_only': True,
+        'dns_check_verified': verified,
+    }
+
+
+def _dns_check_error(code, *, phase='capture', reason=None):
+    return {
+        'schema': 'proxy-workbench.vm-dns-report',
+        'schema_version': 1,
+        'code': code,
+        'experiment_complete': False,
+        'dns_check_verified': False,
+        'scope': 'disposable_offline_guest_lab_not_host_vpn',
+        'tun_continuous': None,
+        'process_continuous': None,
+        'failed_phase': phase,
+        'failure_reason': code if reason is None else reason,
+        'vpn_setup_handoff': _dns_handoff(False),
+    }
+
+
+def _dns_phase(index):
+    if index >= len(_DNS_CHECK):
+        return 'capture'
+    current = 'setup'
+    for start, phase in _DNS_PHASE_STARTS:
+        if index >= start:
+            current = phase
+    return current
+
+
+def _dns_guest_reason(value):
+    try:
+        text = value.decode('ascii')
+    except UnicodeDecodeError:
+        return 'unknown_guest_failure'
+    if text in _DNS_GUEST_REASONS:
+        return text
+    return 'unknown_guest_failure'
+
+
+def _valid_dns_metric(stage, side, metric, value):
+    cfg = _DNS_STAGE_CONFIG.get(stage)
+    if cfg is None:
+        return False
+    if side == 'stub':
+        if stage == 'down':
+            return False
+        if metric == 'queries':
+            return value == 1
+        if metric == 'qname_match':
+            return value == 1
+        if metric == 'tx':
+            return value == cfg['stub_tx']
+        if metric == 'rx':
+            return cfg['tx'] <= value <= 512
+        return False
+    if side != 'client':
+        return False
+    if metric == 'tx':
+        return value == cfg['tx']
+    if metric == 'answer_match':
+        return value == cfg['answer_match']
+    if metric == 'wrong_match':
+        return value == cfg['wrong_match']
+    if metric == 'ancount':
+        return value == (0 if stage == 'down' else 1)
+    if stage == 'down':
+        if metric == 'rx':
+            return value == 0 or (12 <= value <= 256)
+        if metric in ('peer_match', 'txid_match', 'qname_match'):
+            return value in (0, 1)
+        if metric == 'rcode':
+            return value in (2, 5, 255)
+        return False
+    if metric == 'rx':
+        return 52 <= value <= 256
+    if metric in ('peer_match', 'txid_match', 'qname_match'):
+        return value == 1
+    if metric == 'rcode':
+        return value == 0
+    return False
+
+
+def _verify_dns_check(samples, counters, stage_bytes, dns_metrics, dns_fds):
+    if dns_fds['fds_after'] != dns_fds['baseline_fds']:
+        return _dns_check_error('fd_count_changed', phase='cleanup')
+
+    down_client = dns_metrics['down']['client']
+    if down_client['rx'] == 0:
+        if (down_client['rcode'] != 255 or down_client['peer_match'] != 0
+                or down_client['txid_match'] != 0 or down_client['qname_match'] != 0):
+            return _dns_check_error('unexpected_dns_metric', phase='source_unavailable')
+    else:
+        if (down_client['rcode'] not in (2, 5) or down_client['peer_match'] != 1
+                or down_client['txid_match'] != 1 or down_client['qname_match'] != 1):
+            return _dns_check_error('unexpected_dns_metric', phase='source_unavailable')
+
+    stages = {}
+    stage_outcomes = (
+        ('before', 'delivered'),
+        ('down', 'failed_closed'),
+        ('wrong', 'wrong_answer'),
+        ('restore', 'delivered'),
+    )
+    for stage_key, outcome in stage_outcomes:
+        cfg = _DNS_STAGE_CONFIG[stage_key]
+        report_key = cfg['report_key']
+        client = dns_metrics[stage_key]['client']
+        s_b = stage_key.encode('ascii')
+        tun_rx = stage_bytes[(b'rx', b'dns_' + s_b + b'_end')] - stage_bytes[(b'rx', b'dns_' + s_b + b'_start')]
+        tun_tx = stage_bytes[(b'tx', b'dns_' + s_b + b'_end')] - stage_bytes[(b'tx', b'dns_' + s_b + b'_start')]
+        if tun_tx < cfg['tx'] + 28 or (client['rx'] > 0 and tun_rx < client['rx'] + 28):
+            return _dns_check_error('tun_below_dns_exchange', phase=report_key)
+
+        entry = {
+            'outcome': outcome,
+            'controller_verified': True,
+            'direct_delivery_blocked': True,
+            'client_tx_bytes': client['tx'],
+            'client_rx_bytes': client['rx'],
+            'client_peer_match': bool(client['peer_match']),
+            'client_txid_match': bool(client['txid_match']),
+            'client_qname_match': bool(client['qname_match']),
+            'client_rcode': client['rcode'],
+            'client_ancount': client['ancount'],
+            'client_answer_match': bool(client['answer_match']),
+            'client_wrong_match': bool(client['wrong_match']),
+            'tun_rx_bytes': tun_rx,
+            'tun_tx_bytes': tun_tx,
+        }
+        if stage_key == 'down':
+            entry['stub_listening'] = False
+            entry['failure_mode'] = 'timeout' if client['rx'] == 0 else f"rcode_{client['rcode']}"
+        else:
+            stub = dns_metrics[stage_key]['stub']
+            entry.update({
+                'stub_queries': stub['queries'],
+                'stub_rx_bytes': stub['rx'],
+                'stub_tx_bytes': stub['tx'],
+                'stub_qname_match': bool(stub['qname_match']),
+                'tun_overhead_rx_bytes': tun_rx - client['rx'],
+                'tun_overhead_tx_bytes': tun_tx - client['tx'],
+            })
+        stages[report_key] = entry
+
+    tun = len({v for k, v in samples.items() if k.startswith(b'if_')}) == 1
+    process = len({v for k, v in samples.items() if k.startswith(b'pid_')}) == 1
+    if not (tun and process):
+        return {
+            'schema': 'proxy-workbench.vm-dns-report',
+            'schema_version': 1,
+            'code': 'changed',
+            'experiment_complete': True,
+            'dns_check_verified': False,
+            'scope': 'disposable_offline_guest_lab_not_host_vpn',
+            'tun_continuous': tun,
+            'process_continuous': process,
+            'vpn_setup_handoff': _dns_handoff(False),
+        }
+
+    total_rx = counters[b'rx'] - samples[b'rx_dns_before_start']
+    total_tx = counters[b'tx'] - samples[b'tx_dns_before_start']
+    return {
+        'schema': 'proxy-workbench.vm-dns-report',
+        'schema_version': 1,
+        'code': 'dns_check_verified',
+        'experiment_complete': True,
+        'dns_check_verified': True,
+        'scope': 'disposable_offline_guest_lab_not_host_vpn',
+        'measurement_basis': 'synthetic_guest_dns_not_host_protection',
+        'tun_continuous': True,
+        'process_continuous': True,
+        'guest_controller_verified': True,
+        'tun_removed': True,
+        'routes_restored': True,
+        'dns_restored': True,
+        'fd_count_stable': True,
+        'no_leftover_processes': True,
+        'no_leftover_listeners': True,
+        'cleanup_confirmed': True,
+        'guest_tun_rx_bytes': total_rx,
+        'guest_tun_tx_bytes': total_tx,
+        'direct_delivery_blocked': {
+            'before_core': 'unreachable',
+            'route_via_tun': True,
+            'no_direct_listener': True,
+            'during_source_unavailable': True,
+            'during_wrong_answer': True,
+            'after_cleanup': 'unreachable',
+        },
+        'stages': stages,
+        'vpn_setup_handoff': _dns_handoff(True),
+    }
+
+
 def _transfer_check_error(code):
     return {
         'code': code,
@@ -1046,7 +1351,7 @@ def _recovery_guest_reason(value):
 
 def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_legacy=False,
                    firewall_tcp_legacy=False, tun_legacy=False, recovery=False, udp_check=False,
-                   transfer_check=False, lifecycle_check=False, auth_check=False):
+                   transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
@@ -1059,6 +1364,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _lifecycle_check_error(code, phase=phase or _lifecycle_phase(index), reason=reason)
         if auth_check:
             return _auth_check_error(code, phase=phase or _auth_phase(index), reason=reason)
+        if dns_check:
+            return _dns_check_error(code, phase=phase or _dns_phase(index), reason=reason)
         return _error(code)
 
     if type(nonce) is not str or not _NONCE.fullmatch(nonce):
@@ -1072,10 +1379,12 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _lifecycle_check_error('invalid_nonce', phase='capture')
         if auth_check is True:
             return _auth_check_error('invalid_nonce', phase='capture')
+        if dns_check is True:
+            return _dns_check_error('invalid_nonce', phase='capture')
         return _error('invalid_nonce')
     modes = (
         firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy,
-        recovery, udp_check, transfer_check, lifecycle_check, auth_check,
+        recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check,
     )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
             or type(raw) is not bytes or len(raw) > MAX_BYTES):
@@ -1089,6 +1398,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _lifecycle_check_error('invalid_capture', phase='capture')
         if auth_check is True:
             return _auth_check_error('invalid_capture', phase='capture')
+        if dns_check is True:
+            return _dns_check_error('invalid_capture', phase='capture')
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
@@ -1110,6 +1421,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _LIFECYCLE_CHECK
     elif auth_check:
         fields = _AUTH_CHECK
+    elif dns_check:
+        fields = _DNS_CHECK
     drops = {}
     index = 0
     samples = {}
@@ -1123,6 +1436,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
     lifecycle_fds = {}
     auth_metrics = {}
     auth_fds = {}
+    dns_metrics = {}
+    dns_fds = {}
     for line in io.BytesIO(raw):
         # Ignore arbitrary boot noise, but never salvage a protocol record
         # embedded in other output or accept an unterminated final marker.
@@ -1146,6 +1461,9 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             if auth_check:
                 return fail('guest_failure', phase=_auth_phase(min(index, len(_AUTH_CHECK) - 1)),
                             reason=_auth_guest_reason(value))
+            if dns_check:
+                return fail('guest_failure', phase=_dns_phase(min(index, len(_DNS_CHECK) - 1)),
+                            reason=_dns_guest_reason(value))
             return fail('guest_failure')
         if index >= len(fields) or name != fields[index][0]:
             return fail('unexpected_metric')
@@ -1170,6 +1488,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             if stage in (
                 b'start', b'recovery_start', b'udp_disabled_start', b'transfer_full_start',
                 b'cycle_1_start', b'cycle_2_start', b'cycle_3_start', b'auth_before_start',
+                b'dns_before_start',
             ):
                 counters[direction] = current
                 stage_bytes[(direction, stage)] = current
@@ -1186,10 +1505,11 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                             b'transfer_full_end', b'transfer_cutoff_end', b'transfer_corrupt_end',
                             b'transfer_recovery_end', b'cycle_1_end', b'cycle_2_end', b'cycle_3_end',
                             b'auth_before_end', b'auth_restore_end',
+                            b'dns_before_end', b'dns_wrong_end', b'dns_restore_end',
                         )
                         or direction == b'tx' and stage in (
                             b'probes', b'socks_bad_end', b'udp_disabled_end', b'udp_refuse_end',
-                            b'auth_deny_end')):
+                            b'auth_deny_end', b'dns_down_end')):
                     return fail('counter_stalled')
                 counters[direction] = current
                 stage_bytes[(direction, stage)] = current
@@ -1233,6 +1553,18 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             if not _valid_auth_metric(stage_name, metric_name, current):
                 return fail('unexpected_auth_metric')
             auth_metrics.setdefault(stage_name, {})[metric_name] = current
+        elif expected is _DNS_FDS:
+            if not _NUMBER.fullmatch(value) or int(value) > _DNS_MAX_FDS:
+                return fail('invalid_fd_count')
+            dns_fds[name.decode('ascii')] = int(value)
+        elif expected is _DNS_METRIC:
+            if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
+                return fail('invalid_dns_metric')
+            current = int(value)
+            _, stage_name, side, metric_name = name.decode('ascii').split('_', 3)
+            if not _valid_dns_metric(stage_name, side, metric_name, current):
+                return fail('unexpected_dns_metric')
+            dns_metrics.setdefault(stage_name, {}).setdefault(side, {})[metric_name] = current
         elif expected is _EXIT_METRIC:
             if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
                 return fail('invalid_exit_bytes')
@@ -1261,6 +1593,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         return _verify_lifecycle_check(samples, stage_bytes, lifecycle_metrics, lifecycle_fds)
     if auth_check:
         return _verify_auth_check(samples, counters, stage_bytes, auth_metrics, auth_fds)
+    if dns_check:
+        return _verify_dns_check(samples, counters, stage_bytes, dns_metrics, dns_fds)
     if transfer_check:
         return _verify_transfer_check(samples, counters, stage_bytes, transfer_metrics, transfer_digests)
     if udp_check:
@@ -1502,7 +1836,7 @@ def _parser():
     for flag in (
         '--firewall', '--firewall-ipv4-legacy', '--firewall-tcp-legacy',
         '--tun-legacy', '--recovery', '--udp-check', '--transfer-check', '--lifecycle-check',
-        '--auth-check',
+        '--auth-check', '--dns-check',
     ):
         modes.add_argument(flag, action='store_true')
     parser.add_argument('--nonce', required=True)
@@ -1521,14 +1855,16 @@ def main(argv=None):
     transfer_check = bool(argv) and argv[0] == '--transfer-check'
     lifecycle_check = bool(argv) and argv[0] == '--lifecycle-check'
     auth_check = bool(argv) and argv[0] == '--auth-check'
+    dns_check = bool(argv) and argv[0] == '--dns-check'
     if (firewall or legacy or tcp_legacy or tun_legacy or recovery or udp_check
-            or transfer_check or lifecycle_check or auth_check):
+            or transfer_check or lifecycle_check or auth_check or dns_check):
         argv = argv[1:]
     err = ((lambda code: _recovery_error(code, phase='capture')) if recovery
            else _udp_check_error if udp_check
            else _transfer_check_error if transfer_check
            else (lambda code: _lifecycle_check_error(code, phase='capture')) if lifecycle_check
            else (lambda code: _auth_check_error(code, phase='capture')) if auth_check
+           else (lambda code: _dns_check_error(code, phase='capture')) if dns_check
            else _error)
     if len(argv) != 3 or argv[0] != '--nonce':
         report = err('invalid_arguments')
@@ -1544,13 +1880,15 @@ def main(argv=None):
                                     firewall_tcp_legacy=tcp_legacy, tun_legacy=tun_legacy,
                                     recovery=recovery, udp_check=udp_check,
                                     transfer_check=transfer_check,
-                                    lifecycle_check=lifecycle_check, auth_check=auth_check)
+                                    lifecycle_check=lifecycle_check, auth_check=auth_check,
+                                    dns_check=dns_check)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
     return 0 if report['code'] in (
         'stable', 'firewall_verified', 'recovery_verified', 'udp_check_verified',
         'transfer_check_verified', 'lifecycle_check_verified', 'auth_check_verified',
+        'dns_check_verified',
     ) else 1
 
 

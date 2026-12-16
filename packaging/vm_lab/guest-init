@@ -20,6 +20,8 @@ stop() {
         lifecycle_teardown
     elif [ "$auth_check_lab" = 1 ]; then
         auth_teardown
+    elif [ "$dns_check_lab" = 1 ]; then
+        dns_teardown
     fi
     poweroff -f
     exit 1
@@ -67,6 +69,10 @@ elif [ -f ./auth-check-lab ]; then
     . ./auth-check-lab || fail auth_check_script
     auth_check_lab=1
     auth_prepare
+elif [ -f ./dns-check-lab ]; then
+    . ./dns-check-lab || fail dns_check_script
+    dns_check_lab=1
+    dns_prepare
 fi
 auth=$(cat token) || fail token
 case "$auth" in
@@ -81,6 +87,8 @@ if [ "$lifecycle_check_lab" != 1 ]; then
         cp provider-transfer.json approved.json || fail install
     elif [ "$auth_check_lab" = 1 ]; then
         cp provider-auth-allow.json approved.json || fail install
+    elif [ "$dns_check_lab" = 1 ]; then
+        cp provider-dns.json approved.json || fail install
     else
         cp provider-a.json approved.json || fail install
     fi
@@ -491,6 +499,10 @@ if [ "$transfer_check_lab" = 1 ]; then
 fi
 if [ "$auth_check_lab" = 1 ]; then
     auth_run
+    stop
+fi
+if [ "$dns_check_lab" = 1 ]; then
+    dns_run
     stop
 fi
 check_member a b || fail first
