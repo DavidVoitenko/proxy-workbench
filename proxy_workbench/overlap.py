@@ -32,7 +32,7 @@ class CheckBatches:
         self.batch_offset = 0.0
 
     def hold(self, limiter, store, job_id, prepare, write):
-        """Retain only the prepared rows whose 503 status is still ambiguous."""
+        """Retain only the prepared rows whose temporary refusal is still ambiguous."""
         for group in limiter.pending_failures():
             for _, proxy, row in group:
                 if proxy not in self.held:

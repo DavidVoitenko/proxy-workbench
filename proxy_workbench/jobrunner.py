@@ -725,6 +725,13 @@ class JobRunner:
             source_cost = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
             previous_cost['seconds'] = max(previous_cost.get('seconds', 0), source_cost.get('seconds', 0))
         checking = job.kind in _CHECK_KINDS
+        # A pause can win the state transition after the server has already
+        # requested a delay. A fresh worker must honor it before collection,
+        # profile activation, queue submission or any transport work.
+        deferred = {}
+        if checking and not interleaved and previous_cost:
+            from .run_stream import service_stop
+            deferred = service_stop(previous_cost, now=workbench.clock(), started=job.created_at)
         collecting = job.kind in ('collect', 'source')
         if collecting and limits.get('max_items') is not None:
             limits['max_items'] = max(0, limits['max_items'] - previous_cost.get('added', 0))
@@ -782,7 +789,7 @@ class JobRunner:
                 workbench.schedules().save_state(schedule_id, schedule_engine.state(schedule_id))
             store.start(job.id)
             store.heartbeat(job.id, runner='durable')
-            if checking and not _budget_spent(limits):
+            if checking and not deferred and not _budget_spent(limits):
                 profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
                                                          job.scope.profile_revision, active=job.kind == 'run')
                 config, named, groups = _scan_config(workbench, raw)
@@ -810,6 +817,14 @@ class JobRunner:
             if collecting:
                 checkpoint = self._collect_segment(workbench, job, store, state, limits, previous_cost, started,
                                                    name='execution', want=int(filters.get('want') or 0))
+            elif deferred:
+                # The queue can lose members while paused. Use the actual
+                # queue counts and keep the original charges exactly once.
+                progress = store.queue_progress(job)
+                state.update(previous_cost)
+                state.update(deferred, state='partial', checked=progress['finished'],
+                             pending=progress['unfinished'], scope_candidates=progress['total'])
+                checkpoint = state
             elif not ready:
                 # No measurement, no export, and no new budget charge. Preserve
                 # any work already committed before a pause or interruption.

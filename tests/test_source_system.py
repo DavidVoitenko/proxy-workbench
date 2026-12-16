@@ -262,7 +262,9 @@ class ResilienceTests(unittest.IsolatedAsyncioTestCase):
         self.db.close(); self.temp.cleanup()
 
     async def test_retry_after_and_local_backoff_defer_network_until_due(self):
-        for status, retry_header, delay in ((429, '120', 120), (503, '120', 120), (503, None, 60)):
+        for status, retry_header, delay in (
+                (429, '120', 120), (502, '120', 120), (503, '120', 120), (504, '120', 120),
+                (502, None, 60), (503, None, 60), (504, None, 60)):
             with self.subTest(status=status, retry_after=retry_header):
                 clock = [1000.0]
                 hits = []

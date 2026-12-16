@@ -192,6 +192,24 @@ class StreamResilience(unittest.TestCase):
         self.assertEqual((self.calls, self.reads), ([0, 1], before))
         self.assertEqual((detail['stop_reason'], detail['target_status']), ('TARGET_UNAVAILABLE', 503))
 
+    def test_repeated_502_across_batches_stops_before_publishing_failures(self):
+        self.submit([200, 502, 502, 502, 200])
+        detail = self.execute('partial')
+        self.assertEqual(self.calls, [0, 1, 2, 3])
+        self.assertEqual((detail['stop_reason'], detail['target_status']), ('TARGET_UNAVAILABLE', 502))
+        self.assertEqual((detail['checked'], detail['passed']), (1, 1))
+
+    def test_504_with_retry_after_keeps_its_status_across_pause_and_resume(self):
+        self.submit([200, 504, 200])
+        self.pause_on = 1
+        self.retry_after = True
+        self.execute('paused')
+        before = list(self.reads)
+        self.resume()
+        detail = self.execute('partial')
+        self.assertEqual((self.calls, self.reads), ([0, 1], before))
+        self.assertEqual((detail['stop_reason'], detail['target_status']), ('TARGET_UNAVAILABLE', 504))
+
     def test_isolated_503s_settle_on_success_and_end_of_input(self):
         self.submit([200, 503, 503, 200, 503])
         final = self.execute('succeeded')

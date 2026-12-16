@@ -3022,7 +3022,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                             continue
                         if 300 <= status < 400:
                             raise SourceFetchError('SOURCE_REDIRECT_INVALID')
-                        if status in (429, 503):
+                        if status == 429 or status in http_outcomes.TRANSIENT_TARGET_STATUSES:
                             from . import sourcedesk
                             retry_after = sourcedesk.retry_after_from_response(response.headers, now=clock())
                             if status == 429:
@@ -3313,7 +3313,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             try:
                 await read_pages()
             except asyncio.CancelledError as exc:
-                if status_code == 429 or (status_code == 503 and retry_after is not None and retry_after > clock()):
+                if status_code == 429 or (status_code in http_outcomes.TRANSIENT_TARGET_STATUSES
+                                          and retry_after is not None and retry_after > clock()):
                     # The rejection was already received. Closing the response
                     # can still be cancelled before the ordinary error handler
                     # records its cooldown. Persist it before propagating stop.
@@ -3638,6 +3639,7 @@ class _CheckRun(Rate):
         targets = config.get('targets') or ()
         super().__init__(rate, targets=targets)
         self._possible_outages = {}
+        self._pending_status = {}
         self._unavailable = set()
         self.profiles = {}
         self._latencies = {key: [] for key in self._targets} if config.get('adaptive_timeout') else {}
@@ -3710,14 +3712,16 @@ class _CheckRun(Rate):
         del recent[:-8]
 
     def _resolve(self, index, save):
+        self._pending_status.pop(index, None)
         held = self._possible_outages.pop(index, {})
         if index not in self._unavailable:
             for _, proxy, verdict in held.values():
                 save(proxy, verdict, False)
 
     def _pause_target(self, index, status, until):
-        # A late reply cannot turn an already deferred 503 into a verdict.
+        # A late result cannot turn a deferred check into a negative verdict.
         self._unavailable.add(index)
+        self._pending_status.pop(index, None)
         self._possible_outages.pop(index, None)
         super()._pause_target(index, status, until)
 
@@ -3733,26 +3737,31 @@ class _CheckRun(Rate):
                    for _, name, _ in held.values())
 
     def record(self, proxy, samples, passed, verdict, save):
-        """Hold at most two inconclusive 503 verdicts per target.
+        """Hold at most two matching temporary refusals per target.
 
-        Only a failed check whose failing samples all say HTTP 503 for
-        one target is evidence. Count a host once across ports, protocols
-        and attempts. A different reply from that target breaks the streak.
+        Only identical rejected HTTP statuses for one target are evidence.
+        Count each host once across ports, protocols and attempts.
+        A different response from the same target breaks the streak.
         """
         if not samples or (passed and not self._possible_outages):
             return save(proxy, verdict, passed)
-        failed_target = None
+        failed_target = failed_status = None
         mixed = passed
         answered = set()
         for sample in samples:
             index = sample.get('target')
-            if not isinstance(index, int):
+            if type(index) is not int or index < 0:
                 mixed = True
                 continue
-            if sample.get('error') == 'HTTP_503' and sample.get('status') == 503 and not sample.get('ok'):
-                if failed_target is not None and failed_target != index:
+            status = http_outcomes.temporary_refusal(sample)
+            if status is not None:
+                if index in self._pending_status and self._pending_status[index] != status:
+                    # An intervening response with a different status settles
+                    # the earlier observations, even inside a mixed check.
+                    self._resolve(index, save)
+                if failed_target is not None and (failed_target != index or failed_status != status):
                     mixed = True
-                failed_target = index
+                failed_target, failed_status = index, status
             else:
                 if not sample.get('ok'):
                     mixed = True
@@ -3767,13 +3776,14 @@ class _CheckRun(Rate):
             self.check()
         now = time.monotonic()
         host = _candidate_host(proxy)
+        self._pending_status[failed_target] = failed_status
         held = self._possible_outages.setdefault(failed_target, {})
         for key, (started, name, previous) in tuple(held.items()):
             if key == host or now - started > TARGET_OUTAGE_WINDOW_S:
                 del held[key]
                 save(name, previous, False)
         if len(held) + 1 >= TARGET_OUTAGE_HOSTS:
-            self._pause_target(failed_target, 503, None)
+            self._pause_target(failed_target, failed_status, None)
         held[host] = now, proxy, verdict
 
 
@@ -4440,6 +4450,7 @@ def _reference_length(target, response, usage):
 
 async def request_once(proxy, target, config, rate, *, client_factory=None, body_observer=None):
     from . import http_outcomes, pipeline as chain
+    deferred_response = None
     usage = {}
     expected = target.get('max_body_bytes')
     exact_length = (type(expected) is int and expected > 0
@@ -4464,8 +4475,15 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
             async with client.stream(target['method'], target['url'], headers=headers) as response:
                 result['status'] = response.status_code
                 if response.status_code not in target['statuses']:
-                    if response.status_code in (429, 503) and isinstance(rate, Rate):
-                        rate.defer(target, response.status_code, response.headers)
+                    if isinstance(rate, Rate) and (
+                            response.status_code == 429 or response.status_code in http_outcomes.TRANSIENT_TARGET_STATUSES):
+                        try:
+                            rate.defer(target, response.status_code, response.headers)
+                        except MeasurementDeferred as deferred:
+                            # Stream cleanup may itself raise a transport error.
+                            # Only this response's own deferral takes precedence.
+                            deferred_response = deferred
+                            raise
                     result['error'] = f'HTTP_{response.status_code}'
                     result['error_stage'] = {407: 'auth', 429: 'rate_limit'}.get(response.status_code, 'target')
                     return result
@@ -4514,6 +4532,8 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
     except (chain.BudgetExhausted, MeasurementDeferred):
         raise
     except Exception as exc:
+        if deferred_response is not None:
+            raise deferred_response from None
         local = local_os_error(exc)
         if local is not None:
             if isinstance(rate, Rate) and _network_down(local):
@@ -8434,7 +8454,8 @@ Additional commands (use COMMAND --help)
   provider-audit, exit-audit, research-report    private reports and aggregate studies
   pool-alerts, home-metrics                      monitor saved publications
   orphans                                        review or restore offline memberships
-  corporate-ca, corporate-check                 one explicitly scoped HTTPS check
+  corporate-ca, corporate-check                 inspect a CA bundle or check one HTTPS origin
+  settings-transfer                             encrypt, decrypt or merge saved views
   vpn, offline-kit                              verify or stage the separate core
   vpn-policy, vpn-conflicts, vpn-readiness       review policies and prerequisites
   vpn-leaks, dns-lab, domain-blocklist           local evidence and DNS tests
@@ -8466,7 +8487,8 @@ EPILOG_RU = """примеры:
   provider-audit, exit-audit, research-report    стоимость и статистика проверок
   pool-alerts, home-metrics                      мониторинг сохранённых публикаций
   orphans                                        архив и возврат адресов на отдельной копии
-  corporate-ca, corporate-check                 доверие для выбранной проверки HTTPS
+  corporate-ca, corporate-check                 проверка сертификатов и одного HTTPS-адреса
+  settings-transfer                             шифрование, расшифровка и объединение представлений
   vpn, offline-kit                              проверка и установка отдельного ядра
   vpn-policy, vpn-conflicts, vpn-readiness       правила, конфликты и готовность
   vpn-leaks, dns-lab, domain-blocklist           данные об утечках и тесты DNS

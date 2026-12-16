@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 
-from . import jobrunner, overlap
+from . import http_outcomes, jobrunner, overlap
 
 
 def restore_costs(saved, limits, *, collecting=False):
@@ -32,7 +32,7 @@ def service_stop(saved, *, now=None, started=0):
     if reason not in ('RATE_LIMITED', 'TARGET_UNAVAILABLE'):
         if status == 429:
             reason = 'RATE_LIMITED'
-        elif status == 503 or saved.get('next_attempt_at') is not None:
+        elif status in http_outcomes.TRANSIENT_TARGET_STATUSES or saved.get('next_attempt_at') is not None:
             reason = 'TARGET_UNAVAILABLE'
         else:
             return {}
@@ -42,7 +42,7 @@ def service_stop(saved, *, now=None, started=0):
     elif now is not None and until <= now:
         return {}
     result = dict(stop_reason=reason, next_attempt_at=until)
-    if type(status) is int and status in (429, 503):
+    if type(status) is int and (status == 429 or status in http_outcomes.TRANSIENT_TARGET_STATUSES):
         result['target_status'] = status
     index = saved.get('target_index')
     if type(index) is int and index >= 0:

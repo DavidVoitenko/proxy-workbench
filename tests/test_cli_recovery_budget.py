@@ -76,6 +76,12 @@ class RecoveryBudget(unittest.TestCase):
     def test_503_cooldown_survives_stop_during_overlapping_response_close(self):
         self.backoff(503, '--check-as-collected')
 
+    def test_502_cooldown_survives_stop_during_response_close(self):
+        self.backoff(502)
+
+    def test_504_cooldown_survives_stop_during_overlapping_response_close(self):
+        self.backoff(504, '--check-as-collected')
+
     def test_check_commit_charges_the_still_open_source_on_a_restart(self):
         case = self.case
         snapshot = self.workspace()

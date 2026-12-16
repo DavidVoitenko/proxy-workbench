@@ -3,6 +3,22 @@ from collections import Counter
 from html.parser import HTMLParser
 
 
+# Only an actual rejected target response qualifies. A proxy_status
+# recorded while negotiating a tunnel is not a response from the target.
+TRANSIENT_TARGET_STATUSES = (502, 503, 504)
+
+
+def temporary_refusal(sample):
+    status = sample.get('status')
+    if (type(status) is int and status in TRANSIENT_TARGET_STATUSES
+            and sample.get('ok') is False and sample.get('error') == f'HTTP_{status}'
+            and sample.get('proxy_status') is None and sample.get('error_stage') in (None, 'target')
+            and sample.get('outcome') in (None, 'http_5xx')
+            and sample.get('budget_limited', False) is False):
+        return status
+    return None
+
+
 # A row can have both successes and failures, or several kinds of failure.
 # These filters are about individual attempts. Admission and freshness remain
 # independent, including for services with an explicitly accepted 4xx status.
