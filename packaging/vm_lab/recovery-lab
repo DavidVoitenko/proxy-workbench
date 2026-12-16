@@ -80,12 +80,20 @@ rec_disarm_fallback() {
     done
     ip addr show dev lo >fw_addresses &&
         ! grep -Eq '192[.]0[.]2[.]1/|2001:db8::1/' fw_addresses || fail firewall_address
-    rec_no_loopback_controller none || fail recovery_controller_loss
+    if [ "$link_check_lab" = 1 ]; then
+        controller_owned || fail link_controller
+    else
+        rec_no_loopback_controller none || fail recovery_controller_loss
+    fi
     note outage_direct_deliveries 0
 }
 
 rec_prepare() {
-    note experiment recovery_tcp_udp
+    if [ "$link_check_lab" = 1 ]; then
+        note experiment tun_link_down
+    else
+        note experiment recovery_tcp_udp
+    fi
     for protocol in ip ip6; do
         fw_receiver "$protocol"
         fw_positive "$protocol" before
@@ -115,15 +123,7 @@ RULES
     note guard armed
 }
 
-rec_run() {
-    # Phase BEFORE: finalize initial TUN delivery metrics and record old core identities.
-    emit_exit_meter a meter-A client-rx-A
-    rec_guard_check before '0 0' '0 0'
-    note guard_before intact
-    old_pid=$pid
-    old_idx=$(cat /sys/class/net/pwbtest0/ifindex) || fail recovery_old_ifindex
-    old_inode=${pinned_listener#* }
-
+rec_crash() {
     # Phase DURING: kill core, verify TUN/controller loss, and hold guard across blocked probes.
     controller_owned && [ -e /sys/class/net/pwbtest0 ] || fail recovery_core
     fw_receiver ip
@@ -142,31 +142,9 @@ rec_run() {
     note tun_lost 1
     note controller_lost 1
     note outage_listeners fixtures_only
-    for protocol in ip ip6; do
-        fw_target "$protocol"
-        fw_route || fail "firewall_route_$protocol"
-        note "fallback_$protocol" loopback
-    done
-    fw_snapshot
-    [ "$counts4 $counts6" = '0 0 0 0' ] || fail firewall_baseline
-    hits4=$counts4
-    hits6=$counts6
-    rec_guard_check outage "$hits4" "$hits6"
-    note drops_ip_start "${hits4% *}"
-    note drops_ip6_start "${hits6% *}"
-    note drops_udp_ip_start "${hits4#* }"
-    note drops_udp_ip6_start "${hits6#* }"
-    for round in first second; do
-        [ "$round" = first ] || sleep 1
-        fw_blocked ip tcp "$round"
-        fw_blocked ip6 tcp "$round"
-        fw_blocked ip udp "$round"
-        fw_blocked ip6 udp "$round"
-        rec_no_loopback_controller fallback || fail recovery_controller_loss
-        rec_guard_check outage "$hits4" "$hits6"
-    done
-    rec_disarm_fallback
+}
 
+rec_restart() {
     # Phase AFTER: recreate core and TUN while guard remains armed, authenticate, and deliver.
     mv private.log private-before.log || fail recovery_log
     pinned_listener=''
@@ -187,6 +165,57 @@ rec_run() {
     [ "$new_idx" != "$old_idx" ] || fail recovery_same_ifindex
     port=$(printf '%d' "0x${endpoint#*:}") || fail recovery_controller_port
     [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || fail recovery_controller_port
+}
+
+rec_run() {
+    # Phase BEFORE: finalize initial TUN delivery metrics and record old core identities.
+    emit_exit_meter a meter-A client-rx-A
+    rec_guard_check before '0 0' '0 0'
+    note guard_before intact
+    old_pid=$pid
+    old_idx=$(cat /sys/class/net/pwbtest0/ifindex) || fail recovery_old_ifindex
+    old_inode=${pinned_listener#* }
+
+    if [ "$link_check_lab" = 1 ]; then
+        link_down
+    else
+        rec_crash
+    fi
+    for protocol in ip ip6; do
+        fw_target "$protocol"
+        fw_route || fail "firewall_route_$protocol"
+        note "fallback_$protocol" loopback
+    done
+    fw_snapshot
+    [ "$counts4 $counts6" = '0 0 0 0' ] || fail firewall_baseline
+    hits4=$counts4
+    hits6=$counts6
+    rec_guard_check outage "$hits4" "$hits6"
+    note drops_ip_start "${hits4% *}"
+    note drops_ip6_start "${hits6% *}"
+    note drops_udp_ip_start "${hits4#* }"
+    note drops_udp_ip6_start "${hits6#* }"
+    for round in first second; do
+        [ "$round" = first ] || sleep 1
+        fw_blocked ip tcp "$round"
+        fw_blocked ip6 tcp "$round"
+        fw_blocked ip udp "$round"
+        fw_blocked ip6 udp "$round"
+        if [ "$link_check_lab" = 1 ]; then
+            link_outage
+            note "link_$round" down
+        else
+            rec_no_loopback_controller fallback || fail recovery_controller_loss
+        fi
+        rec_guard_check outage "$hits4" "$hits6"
+    done
+    rec_disarm_fallback
+
+    if [ "$link_check_lab" = 1 ]; then
+        link_up
+    else
+        rec_restart
+    fi
     sample recovery
     controller_check recovery
     check_member a b || fail recovery_provider

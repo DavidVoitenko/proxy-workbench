@@ -50,6 +50,10 @@ if [ -f ./recovery-lab ]; then
     . ./firewall-lab || fail firewall_script
     . ./recovery-lab || fail recovery_script
     recovery_lab=1
+    if [ -f ./link-check-lab ]; then
+        . ./link-check-lab || fail link_script
+        link_check_lab=1
+    fi
     rec_prepare
 elif [ -f ./firewall-lab ]; then
     . ./firewall-lab || fail firewall_script
