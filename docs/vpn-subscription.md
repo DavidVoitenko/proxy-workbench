@@ -71,6 +71,15 @@ active. A device GET refused during that outage ends the link permanently.
   a password, reopened the vault, or revoked the grant during preparation,
   or if the grant expired, the server discards the profile and returns an
   empty `404`. It never runs a check, a provider sync or any outbound connection.
+- For a repeated GET, each active grant can reuse one encrypted profile
+  up to 256 KiB. The server derives the encryption key from the token
+  presented on that request. It keeps neither the key nor the plaintext
+  in this cache. A match requires the same resolved endpoints, credentials
+  (including passwords), format and destination rules. The server checks
+  restricted profiles against the approved rules and exits on every hit.
+  Country-based profiles always render again. Renewal clears the saved
+  profile and runs the normal validation. Revoking the grant or stopping
+  the server discards its encrypted copy.
 - `status()['served']` lists this instance's tokens with active grant records.
   It excludes expired and externally revoked grants. A grant's `uses` counts
   successful authorizations. A later refusal or a broken client connection
