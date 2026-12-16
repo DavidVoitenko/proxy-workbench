@@ -1068,6 +1068,7 @@ class App:
         self.settings_import_key = secrets.token_bytes(32)
         # One memory-hard transfer at a time. Never hold the view lock during scrypt.
         self._view_transfer = threading.Lock()
+        self._redirect_review = threading.Lock()
         self._annotation_key = secrets.token_bytes(32)
         self._import_recovery_key = secrets.token_bytes(32)
         self._view_key = secrets.token_bytes(32)
@@ -8183,7 +8184,8 @@ UI_ASSETS = {
        for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
                     'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'issue-report', 'version-notice', 'glossary',
-                    'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'encrypted-views')},
+                    'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'encrypted-views',
+                    'provider-trial', 'redirect-review')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
@@ -8689,7 +8691,7 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length), object_pairs_hook=unique_object)
         except (ValueError, RecursionError, OverflowError):
             self.close_connection = True
-            if path == '/api/source-proposal' or path in _ENCRYPTED_VIEWS:
+            if path in ('/api/source-proposal', '/api/redirect-review') or path in _ENCRYPTED_VIEWS:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             if path == '/api/check-plan':
                 return self.respond(400, _invalid_plan())
@@ -8700,6 +8702,22 @@ class Handler(BaseHTTPRequestHandler):
             if path in _SELECTION_ROUTES:
                 return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
+        if path == '/api/redirect-review':
+            from . import redirect_report
+            if self.path != path or not self.app._redirect_review.acquire(blocking=False):
+                return self.respond(400, dict(code='invalid_request', error='Cannot compare these files.'))
+            try:
+                result = redirect_report.desktop(payload)
+            except (TypeError, ValueError, RecursionError, OverflowError) as exc:
+                # The input may contain private cookies and URLs. Only fixed
+                # parser codes may leave this process, never exception text.
+                code = exc.args[0] if exc.args and type(exc.args[0]) is str else None
+                if code not in redirect_report.DESKTOP_ERRORS:
+                    code = 'invalid_request'
+                return self.respond(400, dict(code=code, error='Cannot compare these files.'))
+            finally:
+                self.app._redirect_review.release()
+            return self.respond(200, result)
         if path in _ENCRYPTED_VIEWS:
             return self._encrypted_views(path, payload)
         if path == '/api/results/local-failures':
@@ -8800,17 +8818,17 @@ class Handler(BaseHTTPRequestHandler):
                                                           asn_lookup=asn.lookup if asn else None)
                 elif path == '/api/personal/networks':
                     from . import network_overlap
-                    if payload:
+                    if type(payload) is not dict or set(payload) - {'outcomes'} or type(payload.get('outcomes', False)) is not bool:
                         raise personal.PersonalError('invalid_request')
                     items = self.app.personal.handle('list', {})['items']
-                    result = network_overlap.report(items, self.app.asn())
+                    result = network_overlap.report(items, self.app.asn(), outcomes=payload.get('outcomes', False))
                 else:
                     result = self.app.personal.handle(path.removeprefix('/api/personal/'), payload)
                     if path == '/api/personal/vault-lock' and self.app.vpn_preview is not None:
                         from .vpn_wake import interrupt
                         interrupt(self.app, 'vault-lock')
             except personal.PersonalError as exc:
-                return self.respond(409 if exc.code in ('busy', 'preview_expired') else 400,
+                return self.respond(409 if exc.code in ('busy', 'preview_expired', 'stale_trial') else 400,
                                     dict(error='Cannot complete this operation.', code=exc.code))
             except Exception:
                 # Vault, transport and parser exceptions may contain credentials.
@@ -8867,7 +8885,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, dict(session=self._browser_pass(secrets.token_hex(16))))
         try:
             path = urlsplit(self.path).path
-            if (path.startswith('/api/personal/') or path in ('/api/issue-report', '/api/source-proposal',
+            if (path.startswith('/api/personal/') or path in ('/api/issue-report', '/api/source-proposal', '/api/redirect-review',
                     '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports',
                     '/api/gateway/connections', '/api/results/local-failures', '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
                     or path in _SELECTION_ROUTES or path in _ENCRYPTED_VIEWS):

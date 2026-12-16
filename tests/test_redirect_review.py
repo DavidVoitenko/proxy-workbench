@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import builtins
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import runpy
 import json
 import os
 from pathlib import Path
@@ -10,21 +10,22 @@ import re
 import shutil
 import subprocess
 import tempfile
-import threading
 import unittest
 from unittest.mock import patch
 
-import httpx
 
 from proxy_workbench import redirect_report as rr
 from tests.offline_guard import offline_network
 from tests.test_redirect_report import SECRETS, SITE, entry, har
-from tests.web_support import node_ok
+from tests.web_support import ServerFixture, node_ok
 
 
 ROOT = Path(__file__).resolve().parents[1]
 UI_SCRIPT = ROOT / 'proxy_workbench' / 'ui' / 'redirect-review.js'
-LABELS_JSON = ROOT / 'tests' / 'redirect-review-labels.json'
+def labels():
+    catalogs = runpy.run_path(str(ROOT / 'packaging' / 'locale_coverage.py'))['catalogs'](UI_SCRIPT.parent)
+    return {lang: {k: v for k, v in catalogs[lang][0].items() if k.startswith('workspace.redirectReview.')}
+            for lang in ('en', 'ru')}
 
 
 def _har_text(*entries, version='1.2'):
@@ -232,85 +233,46 @@ class RedirectReviewLocalServerTests(unittest.TestCase):
         self.attempts = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, self.attempts, [])
 
-        class Handler(BaseHTTPRequestHandler):
-            def log_message(self, *_args):
-                pass
-
-            def _send_json(self, status, data):
-                body = json.dumps(data, ensure_ascii=False).encode('utf-8')
-                self.send_response(status)
-                self.send_header('Content-Type', 'application/json')
-                self.send_header('Content-Length', str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-
-            def do_POST(self):
-                if self.path != '/api/redirect-review':
-                    return self._send_json(404, {'error': 'Not found.', 'code': 'not_found'})
-
-                def unique_object(pairs):
-                    obj = dict(pairs)
-                    if len(obj) != len(pairs):
-                        raise ValueError('invalid_request')
-                    return obj
-
-                try:
-                    length = int(self.headers.get('Content-Length', '0'))
-                    if length <= 0 or length > 32 * 1024 * 1024:
-                        return self._send_json(413, {'error': 'Request too large.', 'code': 'too_large'})
-                    payload = json.loads(self.rfile.read(length), object_pairs_hook=unique_object)
-                    result = rr.desktop(payload)
-                except ValueError as exc:
-                    code = str(exc) if str(exc) in rr.DESKTOP_ERRORS else 'invalid_request'
-                    return self._send_json(400, {'error': 'Invalid redirect review request.', 'code': code})
-                return self._send_json(200, result)
-
-        self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
-        self.addCleanup(self._stop_server)
-        self.base_url = f'http://127.0.0.1:{self.server.server_address[1]}'
-
-    def _stop_server(self):
-        self.server.shutdown()
-        self.server.server_close()
-        self.thread.join(timeout=5)
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.server = ServerFixture(home)
+        self.addCleanup(self.server.close)
 
     def test_loopback_post_succeeds_and_returns_fixed_errors(self):
         de = _har_text(entry(f'{SITE}/private-path?token=fixture-secret', 302, location='/de/'), entry(f'{SITE}/de/', 200))
         fr = _har_text(entry(f'{SITE}/private-path?token=fixture-secret', 301, location='/fr/'), entry(f'{SITE}/fr/', 200))
-        with httpx.Client(trust_env=False) as client:
-            ok = client.post(
-                f'{self.base_url}/api/redirect-review',
-                json={'domains': ['own-site.invalid'], 'regions': [{'label': 'de', 'har': de}, {'label': 'fr', 'har': fr}]},
-            )
-            self.assertEqual(ok.status_code, 200)
-            body = ok.json()
-            self.assertEqual(body['totals']['different'], 1)
-            self.assertFalse(body['host_names_shown'])
-            for secret in SECRETS:
-                self.assertNotIn(secret, ok.text.lower())
+        client = self.server.client
+        denied = client.post('/api/redirect-review', json={}, headers={'X-Workbench-Token':''})
+        self.assertEqual(denied.status_code, 403)
+        ok = client.post(
+            '/api/redirect-review',
+            json={'domains': ['own-site.invalid'], 'regions': [{'label': 'de', 'har': de}, {'label': 'fr', 'har': fr}]},
+        )
+        self.assertEqual(ok.status_code, 200)
+        body = ok.json()
+        self.assertEqual(body['totals']['different'], 1)
+        self.assertFalse(body['host_names_shown'])
+        for secret in SECRETS:
+            self.assertNotIn(secret, ok.text.lower())
 
-            dup_keys = client.post(
-                f'{self.base_url}/api/redirect-review',
-                content=b'{"domains":["own-site.invalid"],"domains":["own-site.invalid"],"regions":[]}',
-                headers={'Content-Type': 'application/json'},
-            )
-            self.assertEqual(dup_keys.status_code, 400)
-            self.assertEqual(dup_keys.json()['code'], 'invalid_request')
+        dup_keys = client.post(
+            '/api/redirect-review',
+            content=b'{"domains":["own-site.invalid"],"domains":["own-site.invalid"],"regions":[]}',
+            headers={'Content-Type': 'application/json'},
+        )
+        self.assertEqual(dup_keys.status_code, 400)
+        self.assertEqual(dup_keys.json()['code'], 'invalid_request')
 
-            bad_har = client.post(
-                f'{self.base_url}/api/redirect-review',
-                json={'domains': ['own-site.invalid'], 'regions': [{'label': 'de', 'har': '/tmp/secret.har'}, {'label': 'fr', 'har': fr}]},
-            )
-            self.assertEqual(bad_har.status_code, 400)
-            self.assertEqual(bad_har.json()['code'], 'invalid_har')
-            self.assertNotIn('/tmp/secret.har', bad_har.text)
-
+        bad_har = client.post(
+            '/api/redirect-review',
+            json={'domains': ['own-site.invalid'], 'regions': [{'label': 'de', 'har': '/tmp/secret.har'}, {'label': 'fr', 'har': fr}]},
+        )
+        self.assertEqual(bad_har.status_code, 400)
+        self.assertEqual(bad_har.json()['code'], 'invalid_har')
+        self.assertNotIn('/tmp/secret.har', bad_har.text)
 
 class RedirectReviewLabelsAndUiTests(unittest.TestCase):
     def test_labels_dictionary_parity_and_complete_ui_coverage(self):
-        data = json.loads(LABELS_JSON.read_text(encoding='utf-8'))
+        data = labels()
         self.assertEqual(set(data), {'en', 'ru'})
         en_keys = set(data['en'])
         ru_keys = set(data['ru'])
@@ -351,7 +313,7 @@ class RedirectReviewLabelsAndUiTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('node'), 'node is required')
     def test_ui_behavior_compare_download_errors_and_tab_reset(self):
-        labels_literal = json.dumps(json.loads(LABELS_JSON.read_text(encoding='utf-8')))
+        labels_literal = json.dumps(labels())
         sample_report = rr.desktop({
             'domains': ['own-site.invalid'],
             'regions': [
@@ -531,6 +493,18 @@ function makeFile(text, name='private-filename.har') {{
   assert.ok(!downloads[0].text.includes('private-path'));
 
   // Server fixed error code maps to localized message and leaks nothing raw.
+  // The download is tied to the exact input and baseline.
+  for (const [control, event] of [[textInputs[0], 'input'], [textInputs[1], 'input'],
+      [fileInputs[0], 'change'], [root.all('select')[0], 'change'],
+      [root.all('input').find(i => i.type === 'number'), 'input']]) {{
+    await control.dispatch(event);
+    assert.ok(!root.textContent.includes('302>200'));
+    assert.ok(!root.textContent.includes('Download private JSON'));
+    apiQueue.push(async () => expectedReport);
+    await btn('Compare redirects').click();
+    assert.match(root.textContent, /302>200/);
+  }}
+
   apiQueue.push(async () => {{ const err = new Error('raw-hidden-text'); err.code = 'duplicate_har_content'; throw err; }});
   await btn('Compare redirects').click();
   assert.match(root.textContent, /identical recorded HAR entries/);

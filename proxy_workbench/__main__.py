@@ -209,6 +209,9 @@ def main(argv=None):
     if argv[:1] == ['domain-blocklist']:
         from . import domain_blocklist
         return domain_blocklist.main(argv[1:])
+    if argv[:1] == ['gallery-bundle']:
+        from . import gallery_bundle
+        return gallery_bundle.main(argv[1:])
     if argv[:1] == ['profile-gallery']:
         from . import profile_gallery
         return profile_gallery.main(argv[1:])

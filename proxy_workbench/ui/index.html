@@ -24,6 +24,8 @@
   <script src="/glossary.js" defer></script>
   <script src="/group-ports.js" defer></script>
   <script src="/provider-comparison.js" defer></script>
+  <script src="/provider-trial.js" defer></script>
+  <script src="/redirect-review.js" defer></script>
   <script src="/eco.js" defer></script>
   <script src="/quality-report.js" defer></script>
   <script src="/share-report.js" defer></script>
@@ -1164,6 +1166,11 @@
       <div id="publication-expiry" hidden></div>
       <div id="quality-dashboard"></div>
       <div id="share-report"></div>
+      <details class="advanced-accordion" id="redirect-review-panel">
+        <summary data-i18n="workspace.redirectReview.title">Regional redirect review (HAR)</summary>
+        <section class="card" id="redirect-review"></section>
+      </details>
+
       <details class="advanced-accordion" id="report-comparison">
         <summary data-i18n="results.compareTitle">Compare export reports</summary>
         <div class="accordion-content">
@@ -1695,6 +1702,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <section class="card" id="personal-proxies"></section>
       <section class="card" id="personal-providers"></section>
       <section class="card" id="provider-comparison"></section>
+      <section class="card" id="provider-trial"></section>
       <section class="card" id="profile-gallery"></section>
 
       <div class="two-columns">

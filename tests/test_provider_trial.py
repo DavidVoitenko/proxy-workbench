@@ -680,7 +680,7 @@ class ProviderTrialTest(unittest.TestCase):
             for body, code in ((dict(action='stop'), 'invalid_request'),
                                (dict(action='stop', trial_id='obsolete'), 'stale_trial')):
                 response = server.client.post(url, json=body)
-                self.assertEqual((response.status_code, response.json()['code']), (400, code))
+                self.assertEqual((response.status_code, response.json()['code']), (409 if code == 'stale_trial' else 400, code))
 
             bad_resp = server.client.post(url, json=dict(
                 action='start', ticket='wrong', confirm=True,

@@ -58,7 +58,7 @@ _TOOLS = {
     'group-plan/export': '--data= --group= --tag=',
     'group-plan/check': '--strict',
     'group-plan/plan': '--data=',
-    'group-plan/apply': '--data= --confirm= --approve-policy=',
+    'group-plan/apply': '--data= --confirm= --approve-policy= --approve-create=',
     'domain-blocklist/inspect': _LIST_INPUT,
     'domain-blocklist/compile': _LIST_INPUT + ' --output= --strict',
     'domain-blocklist/check': '--list=',
@@ -83,7 +83,7 @@ def _grammar(names):
     from . import audit_compare, dev_clients, group_metrics, trusted_networks
     from . import export_events, target_health, vpn_platform_evidence
     from . import export_templates, integrity, integrity_batch, network_lab
-    from . import home_metrics, i18n, orphans, profile_gallery, proxytool, vpn_conflicts
+    from . import gallery_bundle, home_metrics, i18n, orphans, profile_gallery, proxytool, vpn_conflicts
 
     cli = proxytool.parser(defaults=False)
     verbs = next(action.choices for action in cli._actions if action.dest == 'command')
@@ -126,6 +126,7 @@ def _grammar(names):
     flags(network_lab._parser(), 'network-lab')
     table['value/integrity/report/--sample-encoding'] = tuple(integrity.SAMPLE_ENCODINGS)
     flags(profile_gallery._parser(), 'profile-gallery')
+    flags(gallery_bundle._parser(), 'gallery-bundle')
     for path, spec in _TOOLS.items():
         options = spec.split()
         values.update(word[:-1] for word in options if word.endswith('='))

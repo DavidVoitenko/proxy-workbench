@@ -417,7 +417,7 @@ stop a newer trial or an unrelated manual check. The separate desk-wide
 | Code | Meaning |
 | --- | --- |
 | `invalid_request` | Malformed body, unknown action, disallowed keys, or a missing or non-string `trial_id` for `stop`. |
-| `stale_trial` | No current trial or the given `trial_id` belongs to a different trial. |
+| `stale_trial` | HTTP 409. No current trial or the given `trial_id` belongs to a different trial. |
 | `select_storage` | `storage` is neither `"session"` nor `"file"`. |
 | `vault_locked` | Encrypted `file` vault is locked or was relocked after preview/start. |
 | `invalid_providers` | Fewer than 2 or more than 5 providers, duplicate normalized keys, or unsafe/IP/URL labels. |

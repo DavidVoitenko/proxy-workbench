@@ -229,6 +229,15 @@
     }
   }
 
+  function invalidateReport() {
+    revision++;
+    lastReport = null;
+    busy = false;
+    outputNode.replaceChildren();
+    setStatus('');
+    updateControls();
+  }
+
   function refreshBaselineOptions() {
     if (!baselineSelect) return;
     const previous = baselineSelect.value;
@@ -265,10 +274,14 @@
     labelInput.spellcheck = false;
     labelInput.maxLength = 40;
     labelInput.placeholder = label('regionPlaceholder');
-    labelInput.addEventListener('input', refreshBaselineOptions);
+    labelInput.addEventListener('input', () => {
+      invalidateReport();
+      refreshBaselineOptions();
+    });
 
     const fileInput = node('input');
     fileInput.type = 'file';
+    fileInput.addEventListener('change', invalidateReport);
     fileInput.accept = '.har,.json,application/json';
 
     const rowObj = {titleSpan, labelInput, fileInput, removeBtn: null, el: null};
@@ -278,6 +291,7 @@
       if (idx === -1) return;
       rowObj.fileInput.value = '';
       rowObj.labelInput.value = '';
+      invalidateReport();
       regionRows.splice(idx, 1);
       rowObj.el.remove();
       refreshRowTitles();
@@ -602,8 +616,8 @@
 
   async function submit() {
     if (busy) return;
-    const ticket = ++revision;
-    setStatus('');
+    invalidateReport();
+    const ticket = revision;
 
     const domains = parseDomains(domainInput.value);
     if (!domains.length || domains.length > MAX_DOMAINS || domains.some((d) => /[/:@?#*[\]\s]/.test(d))) {
@@ -662,8 +676,6 @@
     }
 
     busy = true;
-    lastReport = null;
-    outputNode.replaceChildren();
     updateControls();
     setStatus(label('working'));
 
@@ -724,7 +736,13 @@
     maxStepsInput.max = String(MAX_STEPS);
     maxStepsInput.value = String(DEFAULT_STEPS);
 
-    addRegionBtn = button(label('addRegion'), addRegionRow);
+    domainInput.addEventListener('input', invalidateReport);
+    maxStepsInput.addEventListener('input', invalidateReport);
+    baselineSelect.addEventListener('change', invalidateReport);
+    addRegionBtn = button(label('addRegion'), () => {
+      invalidateReport();
+      addRegionRow();
+    });
     compareBtn = button(label('compare'), submit, 'button');
     clearBtn = button(label('clear'), () => reset(label('cleared')));
 

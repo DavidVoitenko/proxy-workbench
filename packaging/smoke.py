@@ -138,7 +138,7 @@ def main(command):
         for resource in ('bootstrap.js', 'quick-start.js', 'source-compare.js', 'personal.js',
                          'providers.js', 'gateway-traffic.js', 'gateway-connections.js', 'local-failures.js', 'gateway-lan.js', 'client-examples.js',
                          'issue-report.js', 'version-notice.js', 'glossary.js',
-                         'group-ports.js', 'profile-gallery.js', 'provider-comparison.js', 'encrypted-views.js', 'eco.js', 'vpn-preview.js',
+                         'group-ports.js', 'profile-gallery.js', 'provider-comparison.js', 'encrypted-views.js', 'provider-trial.js', 'redirect-review.js', 'eco.js', 'vpn-preview.js',
                          'privacy.md', 'privacy.ru.md'):
             response = client.get('/' + resource)
             response.raise_for_status()
