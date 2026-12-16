@@ -8,7 +8,7 @@ import secrets
 import threading
 import time
 
-from . import device_meter, device_usage, vpn_grants, vpn_personal
+from . import device_meter, device_usage, route_policy, vpn_grants, vpn_personal
 from .personal import PersonalError
 from .vpn_exits import VpnError
 
@@ -17,7 +17,7 @@ REVOKE_CHECK_INTERVAL = 0.5
 REVOKE_CHECK_TIMEOUT = 1.5
 
 
-def _grant_expires_at(data, pinned, *, clock=None):
+def _grant_snapshot(data, pinned, *, clock=None):
     """Verify the pinned active grant in read-only mode without reading verifiers."""
     device, key = pinned
     grants = vpn_grants.GrantStore(data, clock=clock or time.time, read_only=True)
@@ -30,14 +30,17 @@ def _grant_expires_at(data, pinned, *, clock=None):
         expires_at = float(row['expires_at'])
         if not math.isfinite(expires_at):
             raise VpnError('denied')
-        return expires_at
+    policy = grants.destination_policy(device)
+    if policy is not None and type(policy) is not route_policy.Policy:
+        raise VpnError('denied')
+    return expires_at, policy.document() if policy is not None else None
 
 
 class GrantGuard:
     """One-way revocation latch and read-only off-loop verifier for a metered listener."""
 
-    def __init__(self, data, pinned, *, session, meter, expires_at=None, interval=REVOKE_CHECK_INTERVAL,
-                 timeout=REVOKE_CHECK_TIMEOUT, clock=None):
+    def __init__(self, data, pinned, *, session, meter, expires_at=None, destination_document=None,
+                 interval=REVOKE_CHECK_INTERVAL, timeout=REVOKE_CHECK_TIMEOUT, clock=None):
         self._data = Path(data)
         self._device, self._key = pinned
         self._session = session
@@ -48,6 +51,15 @@ class GrantGuard:
         self._lock = threading.Lock()
         self._revoked = False
         self._expires_at = expires_at
+        self._destination_document = destination_document
+
+    @property
+    def destination_policy(self):
+        # The gateway receives its own compiled policy. An empty rule set
+        # denies every destination and must remain distinct from no policy.
+        if self._destination_document is not None:
+            return route_policy.Policy(self._destination_document)
+        return None
 
     @property
     def revoked(self) -> bool:
@@ -94,7 +106,10 @@ class GrantGuard:
                     self.revoke()
                     return False
             clock = self._clock or time.time
-            expires_at = _grant_expires_at(self._data, (self._device, self._key), clock=clock)
+            expires_at, document = _grant_snapshot(self._data, (self._device, self._key), clock=clock)
+            if document != self._destination_document:
+                self.revoke()
+                return False
             usage = device_usage.DeviceUsageStore(self._data, clock=clock, read_only=True)
             with usage._transaction(write=False) as conn:
                 now, rolled = usage._tick(conn, write=False)
@@ -219,7 +234,7 @@ def start(data, pinned):
     try:
         # Public status omits the vault identity. Compare the exact single
         # grant binding without authorizing a token or reading its verifier.
-        expires_at = _grant_expires_at(data, pinned)
+        expires_at, document = _grant_snapshot(data, pinned)
         usage = ListenerUsage(device_usage.DeviceUsageStore(data), device)
         result = usage.store.start_session(device, usage.session, source_kind='local_gateway',
                                            meter_id=usage.meter, require_access=True)
@@ -230,7 +245,8 @@ def start(data, pinned):
             usage.finish()
             raise VpnError('denied')
         usage.limit = remaining
-        usage.guard = GrantGuard(data, pinned, session=usage.session, meter=usage.meter, expires_at=expires_at)
+        usage.guard = GrantGuard(data, pinned, session=usage.session, meter=usage.meter, expires_at=expires_at,
+                                 destination_document=document)
         if not usage.guard.verify_sync():
             usage.finish()
             raise VpnError('denied')

@@ -47,6 +47,28 @@ policies, multi-access grants and grants without an exact live vault binding.
 Reopening an encrypted vault requires a fresh grant. This operation neither
 authorizes a subscription download nor increments the grant's use count.
 
+## Destination rules for this grant
+
+When the owner assigns [destination rules](route-policy.md) to a device
+grant, the private port uses those rules for **every** client on that port.
+The listener reads the ordered rules from the grant store. A connection
+request cannot supply its own replacement. A grant without a policy keeps
+the ordinary behavior. An explicitly empty rule set denies all destinations.
+
+HTTP, CONNECT and SOCKS5 requests must match an allow rule before the
+gateway can contact the upstream. The first matching rule wins. A missing
+match, conflicting HTTP destination and Host header, or ambiguous address
+is refused. Domain and literal IP rules apply to the requested destination.
+The usual local domain blocklist, traffic saver and other restrictions
+still apply. An allowed destination cannot override them.
+
+Changing, adding or removing the policy while the port is live invalidates
+the listener on its next grant check. An unreadable policy also fails closed.
+The listener interrupts active transfers, clears cached assets and refuses
+offline replay. Stop the old listener to settle its counters before starting
+another one. Destination rules on this port cannot govern clients that
+connect directly to an exported upstream.
+
 ## Limits and shutdown
 
 At connect time the desk checks the grant against the live personal access.
