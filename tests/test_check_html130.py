@@ -102,7 +102,6 @@ class CheckHtml(unittest.TestCase):
     def test_invalid_combinations_and_reports_do_not_create_output(self):
         out, _ = self.invoke('--html', self.output, '--json')
         self.assertEqual(json.loads(out)['error'], 'html_conflict')
-        self.invoke('--html', self.output, '--compare', self.source)
         self.invoke('--html', '-')
         self.invoke('--html', self.output, '--attempt', '3')
         self.invoke('--html', self.folder / 'absent' / 'destination-private.html')

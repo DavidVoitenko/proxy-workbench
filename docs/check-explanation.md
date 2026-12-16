@@ -36,8 +36,8 @@ lists are embedded. If printing to PDF, disable browser-added headers and
 footers to keep the local file path out of the printout.
 
 `--html FILE` creates a new file only. A pre-existing file, a symbolic
-link at the output path, `--html -`, or a combination with `--json` or
-`--compare` returns exit status 2. Invalid input and an out-of-range
+link at the output path, `--html -`, or a combination with `--json`
+returns exit status 2. Invalid input and an out-of-range
 attempt are rejected before creating the file.
 
 In Python, call `check_explanation.render_html(report, lang='en', attempt=2,
@@ -226,7 +226,7 @@ in the failure report.
 
 ## Comparing two saved checks
 
-`--compare PATH` compares the report with a second saved report of an accepted format. The first file is "first" (`before`), the `--compare` file is "second" (`after`). Both go through the same rules and the same privacy filter as a single walkthrough. Nothing is measured again, nothing is written, and no new fields are read. One of the two paths may be `-` for stdin. Without `--compare` the command and its output are unchanged.
+`--compare PATH` compares the report with a second saved report of an accepted format. The first file is "first" (`before`), the `--compare` file is "second" (`after`). Both go through the same rules and the same privacy filter as a single walkthrough. Nothing is measured again. Only `--html FILE` writes a file. One of the two paths may be `-` for stdin. Without `--compare` the command and its output are unchanged.
 
 The comparison shows:
 
@@ -249,6 +249,33 @@ The comparison shows:
 The comparison does not contain `action` texts and does not suggest what to do. `--attempt N` selects pair N. At most 32 pairs are listed. The JSON has `schema` `proxy-workbench/check-comparison` with `version` 1. When an input is rejected, the JSON error also has `input`: `report` or `compare`. Passing `-` twice returns `stdin_twice`.
 
 From Python, call `check_explanation.compare(first, second, lang='en')` and `check_explanation.render_comparison(result)`.
+
+### Print a comparison
+
+```sh
+python -m proxy_workbench explain-check first.json --compare second.json --html comparison.html
+python -m proxy_workbench explain-check first.json --compare - --html pair.html --attempt 2 --lang ru --evidence < second.json
+```
+
+The two verdicts and their reasons cover the complete reports. Each printed
+pair shows both attempt results, response codes, any saved integrity
+comparisons and the seven stages in order. With `--evidence` the report
+also shows response origin, timing sources and the failure layer.
+`--attempt N` selects a pair by its comparison number. Without a selection,
+the report prints up to 32 pairs.
+
+Times are shown in input order. Each signed difference is the second value
+minus the first. A dash means no value was recorded. Missing attempts
+remain visible on the side where they occurred. The report withholds
+stage differences when a measurement is missing, its timing source changed
+or the comparison detected incompatible conditions for that pair.
+A change in timing alone does not count as a change in outcome.
+Pairing by position or attempt number cannot establish that the reports
+used identical endpoints, content or references.
+
+The output has the same privacy filter and create-only behavior as a
+single check. In Python, use `check_explanation.render_comparison_html(first,
+second, lang='en', attempt=2, include_evidence=True)` with two decoded reports.
 
 ## Detailed evidence and anonymity explanation (`--evidence`)
 
