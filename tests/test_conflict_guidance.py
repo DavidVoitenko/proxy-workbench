@@ -225,6 +225,15 @@ class ConflictGuidance(unittest.TestCase):
         self.assertIn('→ Future advice.', text)
         self.assertIn('Code for support: future_code', text)
 
+    def test_unknown_compact_finding_keeps_code_without_summary_or_advice(self):
+        report = vc.analyze_bytes(ROUTE_PRINT.encode())
+        report['findings'] = [dict(code='legacy_code', basis='missing', severity='info', count=None)]
+        for lang, action in (('ru', 'Повторите проверку'), ('en', 'Repeat the check')):
+            text = vc.render(report, lang)
+            self.assertIn('legacy_code', text)
+            self.assertIn(action, text)
+            self.assertPrivate(text)
+
     # ---------------------------------------------------------------- CLI
 
     def cli(self, *arguments, lang='en'):

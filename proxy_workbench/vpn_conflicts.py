@@ -987,12 +987,18 @@ def _windows_vpn_routes(family, active, connections, captures, findings):
             totals['specific'] += 1
         else:
             totals['absent'] += 1
-    for suffix, amount in totals.items():
-        if amount:
-            key = 'windows_vpn_' + suffix
-            basis = 'missing' if suffix == 'unmapped' else 'evidence'
-            severity = {'full': 'conflict', 'specific': 'warning'}.get(suffix, 'info')
-            findings.append(_finding(f'ipv{family}_{key}', basis, severity, amount, key, family))
+    if totals['full']:
+        findings.append(_finding(f'ipv{family}_windows_vpn_full', 'evidence', 'conflict',
+                                 totals['full'], 'windows_vpn_full', family))
+    if totals['specific']:
+        findings.append(_finding(f'ipv{family}_windows_vpn_specific', 'evidence', 'warning',
+                                 totals['specific'], 'windows_vpn_specific', family))
+    if totals['absent']:
+        findings.append(_finding(f'ipv{family}_windows_vpn_absent', 'evidence', 'info',
+                                 totals['absent'], 'windows_vpn_absent', family))
+    if totals['unmapped']:
+        findings.append(_finding(f'ipv{family}_windows_vpn_unmapped', 'missing', 'info',
+                                 totals['unmapped'], 'windows_vpn_unmapped', family))
     return confirmed
 
 
@@ -2082,8 +2088,12 @@ def render(report, lang=None):
             f"[{_pick(_SEVERITY[finding['severity']], lang)}][{_pick(_BASIS[finding['basis']], lang)}]"
         lines.append('')
         if info is None:
-            lines.append(f"{number}. {finding['summary']} {label}")
-            lines.append(f"   → {finding['advice']}")
+            summary = finding.get('summary') or _pick(('Неизвестный результат проверки',
+                                                        'Unrecognized finding'), lang)
+            advice = finding.get('advice') or _pick(('Повторите проверку в текущей версии приложения.',
+                                                      'Repeat the check with the current app version.'), lang)
+            lines.append(f"{number}. {summary} {label}")
+            lines.append(f"   → {advice}")
         else:
             lines.append(f"{number}. {info['category_title']}: {info['title']} {label}")
             lines.append(f"   {_pick(('Что видно', 'Seen'), lang)}: {_seen(finding, lang)}")
