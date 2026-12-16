@@ -5,6 +5,7 @@ import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 import json
+from math import gcd
 from pathlib import Path
 import random
 import re
@@ -555,7 +556,7 @@ async def _settled(condition):
     return condition()
 
 
-async def _self_check(settings, out=print):
+async def _self_check(settings, out=print, *, report=None, counters=None):
     """Run the scenario against an own echo fixture and compare with the plan."""
     # Distinct blocks expose accidental duplication or reordering across pauses.
     payload = random.Random(0).randbytes(SELF_CHECK_BYTES)
@@ -566,9 +567,15 @@ async def _self_check(settings, out=print):
     slots = cuts + (cuts // (period - resets) * resets if period else 0)
     attempts = settings.fail_first_connections + max(period, slots) + 1
     rate = settings.rate_kib_s * 1024
+    shared = settings.shared_rate_kib_s * 1024
     loop = asyncio.get_running_loop()
     counts = {'failed': 0, 'cut': 0, 'complete': 0}
-    counters = LabCounters() if settings.stream_jitter_ms or settings.stall_ms or settings.loss_percent else None
+    check_pauses = settings.stream_jitter_ms or settings.stall_ms or settings.loss_percent
+    if counters is None:
+        counters = LabCounters()
+    if report is None:
+        report = {}
+    report.update(planned_attempts=attempts, payload_bytes=len(payload), attempts=[])
     try:
         async with asyncio.timeout(SELF_CHECK_SECONDS), _echo_fixture() as (fixture_port, accepted):
             settings = replace(settings, gateway_port=fixture_port)
@@ -579,18 +586,32 @@ async def _self_check(settings, out=print):
                     delay = settings.latency_ms(index)
                     minimum = 0.8 * (2 * delay / 1000 + (len(payload) / rate if rate else 0))
                     before = len(accepted)
-                    initial = counters.snapshot() if counters else None
+                    initial = counters.snapshot()
                     started = loop.time()
                     received = await _attempt(port, payload)
                     elapsed = loop.time() - started
                     if received == payload:
                         observed = 'complete'
-                    elif len(received) == len(payload):
+                    elif not payload.startswith(received):
                         observed = 'corrupted'
+                    elif await _settled(lambda: len(accepted) > before):
+                        observed = 'cut'
                     else:
-                        observed = 'cut' if await _settled(lambda: len(accepted) > before) else 'failed'
+                        observed = 'failed'
+                    final_counts = counters.snapshot()
+                    # A refused socket or a truncated echo alone cannot prove
+                    # the lab actually applied the requested failure.
+                    reset_count = final_counts['connections_reset_planned'] - initial['connections_reset_planned']
+                    cut_count = final_counts['connections_cut_planned'] - initial['connections_cut_planned']
+                    uploaded = final_counts['bytes_up'] - initial['bytes_up']
+                    if observed == 'failed' and reset_count != 1:
+                        observed = 'unavailable'
+                    if observed == 'cut' and (cut_count != 1 or uploaded != settings.disconnect_after_bytes):
+                        observed = 'interrupted'
+                    report['attempts'].append(dict(sequence=index + 1, planned=expected, observed=observed,
+                                                   echo_bytes=len(received), elapsed_ms=round(elapsed * 1000, 3)))
                     timing = f', delay {delay} ms' if settings.jitter_ms and expected != 'failed' else ''
-                    if counters and observed == 'complete':
+                    if check_pauses and observed == 'complete':
                         blocks = range(1, (len(payload) - 1) // BLOCK + 2)
                         plan = [[settings.stream_delays(index, side, n) for n in blocks] for side in ('up', 'down')]
                         # The two directions overlap. Each individual direction
@@ -599,7 +620,6 @@ async def _self_check(settings, out=print):
                         pauses = sum(settings.loss_at(index + offset // LOSS_UNIT)
                                      for offset in range(0, len(payload), LOSS_UNIT))
                         minimum += 0.8 * pauses * RECOVERY_MS / 1000
-                        final_counts = counters.snapshot()
                         for key, planned in (
                             ('stream_stalls', sum(s > 0 for side in plan for _, s in side)),
                             ('stream_stall_ms', sum(s for side in plan for _, s in side)),
@@ -610,18 +630,25 @@ async def _self_check(settings, out=print):
                             if key != 'tcp_recovery_pauses' or settings.loss_percent:
                                 timing += f', {key}={actual}'
                             if actual != planned:
+                                report['reason'] = 'pause_mismatch'
                                 out(f'Self-check FAILED: {key}={actual}, expected {planned}')
                                 return 1
                     out(f'attempt {index + 1}/{attempts}: {observed} (expected {expected}), '
                         f'{len(received)}/{len(payload)} bytes back, {elapsed:.2f} s{timing}')
                     if observed != expected:
+                        report['reason'] = 'outcome_mismatch'
                         out(f'Self-check FAILED at attempt {index + 1}: {observed}, expected {expected}')
                         return 1
+                    # Shared reservations can overlap the opposite pump's pauses.
+                    if shared:
+                        minimum = max(minimum, 0.8 * 2 * len(payload) / shared)
                     if observed == 'complete' and elapsed < minimum:
+                        report['reason'] = 'early_echo'
                         out(f'Self-check FAILED at attempt {index + 1}: {elapsed:.2f} s, expected >= {minimum:.2f} s')
                         return 1
                     counts[observed] += 1
     except TimeoutError:
+        report['reason'] = 'budget_exhausted'
         out(f'Self-check FAILED: not finished within {SELF_CHECK_SECONDS} s')
         return 1
     if expected != 'complete':
@@ -632,7 +659,7 @@ async def _self_check(settings, out=print):
     return 0
 
 
-def _udp_probe(client, peer, marker, drop, delay, deadline):
+def _udp_probe(client, peer, marker, drop, delay, deadline, volume=None):
     """One bounded exchange. Both sockets are connected only to each other."""
     def remaining():
         left = deadline - time.monotonic()
@@ -652,6 +679,8 @@ def _udp_probe(client, peer, marker, drop, delay, deadline):
     # Never echo arbitrary data or send a reply to a caller-supplied address.
     if not secrets.compare_digest(peer.recv(len(request) + 1), request):
         return 'invalid_request', None
+    if volume is not None:
+        volume['request_bytes'] += len(request)
     if drop:
         # Count a planned loss only after the fixture saw the exact request
         # and the client confirmed silence for the entire observation window.
@@ -671,6 +700,8 @@ def _udp_probe(client, peer, marker, drop, delay, deadline):
     client.settimeout(remaining())
     if not secrets.compare_digest(client.recv(len(reply) + 1), reply):
         return 'invalid_reply', None
+    if volume is not None:
+        volume['reply_bytes'] += len(reply)
     elapsed = time.monotonic() - started
     return ('delivered' if elapsed >= 0.8 * (2 * delay) else 'early_reply'), round(elapsed * 1000, 3)
 
@@ -679,6 +710,7 @@ def _udp_check(settings, count, *, budget_seconds=None):
     """Test fixed-size markers only, with no gateway or user-controlled destination."""
     if type(count) is not int or not 1 <= count <= MAX_DATAGRAMS:
         raise ValueError(f'--datagrams must be in 1..{MAX_DATAGRAMS}')
+    volume = dict(request_bytes=0, reply_bytes=0)
     nonce = secrets.token_bytes(16)
     deadline = time.monotonic() + (SELF_CHECK_SECONDS if budget_seconds is None else budget_seconds)
     rate = settings.rate_kib_s * 1024
@@ -699,7 +731,7 @@ def _udp_check(settings, count, *, budget_seconds=None):
                 delay = row['delay_ms'] / 1000 + ((len(marker) + 1) / rate if rate else 0)
                 try:
                     row['observed'], row['rtt_ms'] = _udp_probe(
-                        client, peer, marker, row['planned'] == 'dropped', delay, deadline)
+                        client, peer, marker, row['planned'] == 'dropped', delay, deadline, volume)
                 except TimeoutError:
                     row['observed'] = 'budget_exhausted' if time.monotonic() >= deadline else 'timeout'
                 if row['observed'] == 'budget_exhausted':
@@ -714,10 +746,55 @@ def _udp_check(settings, count, *, budget_seconds=None):
     losses = sum(row['observed'] == 'dropped' for row in rows)
     failures = sum(row['observed'] != row['planned'] for row in rows)
     return dict(version=1, transport='udp', verdict='fail' if failures else 'pass',
-                datagrams=count, planned_losses=sum(row['planned'] == 'dropped' for row in rows),
+                datagrams=count, **volume, planned_losses=sum(row['planned'] == 'dropped' for row in rows),
                 intentional_losses=losses, delivered=len(samples), unexpected_failures=failures,
                 rtt_ms=dict(samples=len(samples), min=min(samples, default=None), max=max(samples, default=None),
                             mean=round(sum(samples) / len(samples), 3) if samples else None), attempts=rows)
+
+
+def _compare_check(args):
+    """Apply the group preset locally, without reading or starting a group."""
+    from . import group_network_lab as groups
+
+    overrides = groups._extract_overrides(args)
+    profile = args.profile if args.profile or overrides else '3g'
+    settings = groups.build_settings(1, profile=profile, overrides=overrides)
+    period = 100 // gcd(100, settings.loss_percent)
+    count = args.datagrams if args.datagrams is not None else period * ((10 + period - 1) // period)
+    if not 1 <= count <= MAX_DATAGRAMS:
+        raise ValueError(f'--datagrams must be in 1..{MAX_DATAGRAMS}')
+
+    counters = LabCounters()
+    tcp = dict(transport='tcp', verdict='fail', attempts=[])
+    try:
+        code = asyncio.run(_self_check(settings, out=lambda _: None, report=tcp, counters=counters))
+        if code == 0:
+            tcp['verdict'] = 'pass'
+    except* OSError:
+        tcp['reason'] = 'socket_error'
+    counters.mark_stopped()
+    tcp['counters'] = counters.snapshot()
+    tcp['echo_bytes'] = sum(row['echo_bytes'] for row in tcp['attempts'])
+    if settings.disconnect_after_bytes > SELF_CHECK_BYTES:
+        tcp['untested'] = ['disconnect_after_bytes']
+
+    # Only one marker is in flight. Either cap can limit its transfer.
+    rate = min(filter(None, (settings.rate_kib_s, settings.shared_rate_kib_s)), default=0)
+    common = dict(delay_ms=settings.delay_ms, jitter_ms=settings.jitter_ms,
+                  rate_kib_s=rate, loss_percent=settings.loss_percent)
+    if any(common.values()):
+        udp = _udp_check(Settings(1, **common), count)
+    else:
+        udp = dict(transport='udp', verdict='unavailable', reason='tcp_only_settings')
+    udp['settings'] = common
+    only_tcp = ('disconnect_after_bytes', 'disconnect_connections', 'fail_first_connections',
+                'stream_jitter_ms', 'stall_ms')
+    udp['unsupported'] = [key for key in only_tcp if getattr(settings, key)]
+    if settings.outage_cycle != (0, 0):
+        udp['unsupported'].append('outage_cycle')
+    passed = (tcp['verdict'], udp['verdict']).count('pass')
+    return dict(version=1, verdict=('fail', 'partial', 'pass')[passed], profile=profile,
+                settings=groups._settings_dict(settings), tcp=tcp, udp=udp)
 
 
 def _cycle(value):
@@ -738,7 +815,7 @@ def _add_stream_options(parser):
 def _parser():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--gateway-port', type=int,
-                        help='Running QA gateway on 127.0.0.1 (required unless --group, --self-check or --recovery-check)')
+                        help='Running QA gateway on 127.0.0.1 (live gateway mode)')
     parser.add_argument('--group',
                         help='Configured local Workbench group id or exact name (uses in-process group port)')
     parser.add_argument('--data', type=Path,
@@ -766,22 +843,37 @@ def _parser():
     parser.add_argument('--udp', action='store_true',
                         help='Self-check only: drop UDP markers using --outage-cycle on isolated loopback sockets')
     parser.add_argument('--datagrams', type=int,
-                        help=f'UDP self-check attempts (1..{MAX_DATAGRAMS}, default 10 or 100 with --loss-percent)')
+                        help=f'UDP attempts (1..{MAX_DATAGRAMS}, default whole cycles for --compare-check, '
+                             'otherwise 10 or 100 with --loss-percent)')
     parser.add_argument('--self-check', action='store_true',
                         help='Verify the settings against an own temporary loopback echo fixture, then exit')
+    parser.add_argument('--compare-check', action='store_true',
+                        help='Compare TCP and UDP on loopback with integrated group settings (default 3g), emit JSON')
     parser.add_argument('--recovery-check', action='store_true',
                         help='Run fixed HTTP recovery, timeout and 503 Retry-After checks on 127.0.0.1, then exit')
     parser.add_argument('--json', action='store_true',
-                        help='Emit JSON startup and counters summary lines (with --group)')
+                        help='Emit JSON startup and counters with --group (automatic for --compare-check)')
     return parser
 
 
 def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
-    modes = sum((args.gateway_port is not None, args.group is not None, args.self_check, args.recovery_check))
+    modes = sum((args.gateway_port is not None, args.group is not None, args.self_check, args.recovery_check,
+                 args.compare_check))
     if modes != 1:
-        parser.error('Use one of --gateway-port, --group, --self-check or --recovery-check')
+        parser.error('Use one of --gateway-port, --group, --self-check, --compare-check or --recovery-check')
+    if args.compare_check:
+        if args.udp or args.listen_port is not None or args.data is not None or args.group_port is not None:
+            parser.error('--compare-check uses both transports and accepts no ports or group data')
+        try:
+            report = _compare_check(args)
+        except ValueError as exc:
+            parser.error(str(exc))
+        except KeyboardInterrupt:
+            return 130
+        print(json.dumps(report, sort_keys=True))
+        return int(report['verdict'] != 'pass')
     if args.recovery_check:
         disallowed = ('listen_port', 'group', 'data', 'group_port', 'profile', 'delay_ms', 'jitter_ms',
                       'outage_cycle', 'rate_kib_s', 'shared_rate_kib_s', 'disconnect_after_bytes',
