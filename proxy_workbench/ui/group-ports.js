@@ -4,7 +4,8 @@
   if (!root) return;
   const path = '/api/group-ports';
   let data, timer, busy = false, editor, notice, emptyGroups, table, revision = 0;
-  let addGroup, openerKey;
+  let addGroup, openerKey, exportButton, lab;
+  let labOpen = false, labSeen = false, labPending = false, labVersion = 0;
   const rowButtons = new Map();
 
   function node(tag, className = '', ...children) {
@@ -33,7 +34,7 @@
   function closeEditor(restore = true) {
     editor.hidden = true;
     editor.replaceChildren();
-    if (restore) (rowButtons.get(openerKey) || addGroup).focus();
+    if (restore) (openerKey === 'export' ? exportButton : rowButtons.get(openerKey) || addGroup).focus();
     openerKey = null;
   }
   const options = (values, value) => {
@@ -232,8 +233,219 @@
     }
   }
 
+  const localPort = value => Number.isInteger(value) && value > 0 && value <= 65535;
+  const stale = () => uiLabel('group.toolsStale');
+
+  async function exportGroups() {
+    const endpoint = '/api/browser-groups';
+    const title = uiLabel('group.browserExport');
+    const close = button(uiLabel('personal.close'), () => closeEditor());
+    const result = node('p', 'hint', t('common.busy'));
+    result.setAttribute('role', 'status');
+    const view = node('section', '', node('h3', '', title), result, close);
+    const current = () => currentTab === 'gateway' && editor.firstElementChild === view;
+    showEditor(view, title, 'export');
+    close.focus();
+    try {
+      const {groups} = await api(endpoint, {action:'list'});
+      if (!current()) return;
+      const list = node('div', 'field-grid two');
+      const items = [];
+      const includeExit = node('input');
+      includeExit.type = 'checkbox';
+      includeExit.name = 'include_exit';
+      includeExit.autocomplete = 'off';
+      const selected = () => items.filter(item => item.check.checked).map(item => item.selection);
+      const save = button(uiLabel('group.browserSave'), async () => {
+        const selection = selected();
+        if (!current() || !selection.length || save.disabled) return;
+        save.disabled = list.inert = true;
+        result.textContent = t('common.busy');
+        try {
+          const disclose = includeExit.checked;
+          const payload = {action:'export', selection};
+          if (disclose) payload.include_exit = true;
+          const doc = await api(endpoint, payload);
+          if (!current()) return;
+          // Only the confirmed loopback rows may enter the downloaded file.
+          if (doc.schema !== 'proxy-workbench-browser-groups/1' || Object.keys(doc).length !== 2 ||
+              !Array.isArray(doc.groups) || doc.groups.length !== selection.length ||
+              doc.groups.some((row, i) => row.id !== selection[i].id || row.port !== selection[i].port ||
+                row.host !== '127.0.0.1' || row.name !== 'Local ' + row.port || (!disclose && row.exit_ip !== null) ||
+                row.scheme !== 'http' || !/^(?:[A-Z]{2})?$/.test(row.country) || Object.keys(row).length !== 7)) {
+            throw Error();
+          }
+          // Export only the fields displayed or derived from the selection.
+          const groups = doc.groups.map(({id, name, country, host, port, scheme, exit_ip}) => {
+            if (scheme !== 'http' || typeof country !== 'string' || !/^(?:[A-Z]{2})?$/.test(country)) throw Error();
+            if (exit_ip !== null) {
+              if (exit_ip.confirmed !== true || exit_ip.source !== 'local_measurement' ||
+                  typeof exit_ip.address !== 'string' || !/^[0-9a-f:.]{2,45}$/i.test(exit_ip.address) ||
+                  typeof exit_ip.measured_at !== 'string' ||
+                  !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(exit_ip.measured_at) ||
+                  !Number.isFinite(Date.parse(exit_ip.measured_at)) || Object.keys(exit_ip).length !== 4) throw Error();
+            }
+            return {id, name, country, host, port, scheme, exit_ip};
+          });
+          await saveAsFallback(new Blob([JSON.stringify({schema:doc.schema, groups}, null, 2) + '\n'],
+            {type:'application/json'}), 'workbench-browser-groups.json');
+          if (current()) closeEditor();
+        } catch {
+          if (current()) result.textContent = stale();
+        }
+      }, true);
+      save.disabled = true;
+      for (const {id, port, revision, label} of groups) {
+        const group = data.groups.find(g => g.id === id && g.port === port && g.host === '127.0.0.1');
+        if (!group || group.name !== label || !localPort(port) || !/^[a-f0-9]{64}$/.test(revision)) throw Error();
+        const check = node('input');
+        check.type = 'checkbox';
+        check.addEventListener('change', () => { save.disabled = !selected().length; });
+        list.append(node('label', 'check-label', check, group.name + ' · 127.0.0.1:' + port));
+        items.push({check, selection:{id, port, revision}});
+      }
+      if (items.length) list.append(node('label', 'check-label', includeExit, uiLabel('group.browserExit')));
+      result.textContent = items.length ? uiLabel('group.browserHint') : uiLabel('group.browserNone');
+      const waiting = document.activeElement === close;
+      view.replaceChildren(node('h3', '', title), result, list, node('div', 'button-row', save, close));
+      if (waiting) (items[0]?.check || close).focus();
+    } catch {
+      if (current()) result.textContent = stale();
+    }
+  }
+
+  function networkLab() {
+    const endpoint = '/api/group-network-lab';
+    const profiles = new Map([
+      ['3g', '3G'], ['poor-wifi', uiLabel('group.labWifi')],
+      ['slow-response', uiLabel('group.labSlow')], ['mid-stream-drop', uiLabel('group.labDrop')],
+      ['recover-after-failures', uiLabel('group.labRecover')], ['periodic-outage', uiLabel('group.labOutage')],
+    ]);
+    const info = node('p', 'hint');
+    info.setAttribute('role', 'status');
+    const group = node('select');
+    const profile = options(profiles, '3g');
+    const change = button(uiLabel('group.labStart'), () => run(false), true);
+    const stop = button(uiLabel('group.labStop'), () => run(true));
+    const controls = node('section', '', node('p', 'hint', uiLabel('group.labHint')),
+      node('div', 'field-grid two', field(uiLabel('group.group'), group), field(uiLabel('group.labProfile'), profile)),
+      node('div', 'button-row', change, stop));
+    controls.hidden = !labOpen;
+    const toggle = button(uiLabel('group.lab'), () => {
+      labSeen = true;
+      labOpen = !labOpen;
+      controls.hidden = !labOpen;
+      toggle.setAttribute('aria-expanded', String(labOpen));
+      if (labOpen) refresh();
+    });
+    toggle.setAttribute('aria-expanded', String(labOpen));
+    let choices = [], session = null, ready = false;
+    function enable() {
+      const allowed = ready && !labPending;
+      group.disabled = profile.disabled = !allowed || !choices.length;
+      stop.disabled = !allowed || !session;
+      change.disabled = group.disabled || !group.value ||
+        (session?.group_id === group.value && session.profile === profile.value);
+    }
+    group.addEventListener('change', enable);
+    profile.addEventListener('change', enable);
+    enable();
+    function parse(reply) {
+      const active = reply.session;
+      if (!Array.isArray(reply.groups) || typeof reply.running !== 'boolean' || reply.running !== !!active ||
+          (active && (active.host !== '127.0.0.1' || !localPort(active.listen_port) ||
+            !localPort(active.group_port) || !/^[a-f0-9]{32}$/.test(active.binding) || !profiles.has(active.profile)))) {
+        throw Error();
+      }
+      return {active, available:reply.groups.filter(g => g.running && g.selectable &&
+        g.host === '127.0.0.1' && localPort(g.port) && /^[a-f0-9]{32}$/.test(g.binding))};
+    }
+    function display(reply) {
+      const {active, available} = parse(reply);
+      const changed = active?.binding !== session?.binding;
+      const selected = choices.find(g => g.id === group.value);
+      if (changed && active) profile.value = active.profile;
+      if (changed || JSON.stringify(choices) !== JSON.stringify(available)) {
+        group.replaceChildren(...available.map(g => new Option(g.name + ' · ' + g.port, g.id)));
+        if (changed && active) group.value = active.group_id;
+        else if (selected) {
+          const same = available.some(g => g.id === selected.id && g.port === selected.port &&
+            g.binding === selected.binding);
+          // A poll must not silently retarget an action after a group restart.
+          if (same) group.value = selected.id;
+          else if (ready) group.selectedIndex = -1;
+        }
+      }
+      session = active;
+      choices = available;
+      ready = true;
+      change.textContent = active ? uiLabel('group.labSwitch') : uiLabel('group.labStart');
+      const reason = reply.last_summary?.stop_reason;
+      const status = active
+        ? [uiLabel('group.on'), '127.0.0.1:' + active.listen_port, profiles.get(active.profile),
+          uiLabel('group.group') + ' · ' + active.group_port]
+        : [uiLabel('group.off'), reason && reason !== 'manual' && uiLabel('group.labStopped'),
+          !choices.length && uiLabel('group.labNone')];
+      const message = [uiLabel('group.lab'), ...status].filter(Boolean).join(' · ');
+      if (info.textContent !== message) info.textContent = message;
+      enable();
+    }
+    function fail() {
+      info.textContent = stale();
+      ready = false;
+      enable();
+    }
+    const current = version => version === labVersion && currentTab === 'gateway' && root.contains(info);
+    async function refresh() {
+      if (!labSeen || labPending || currentTab !== 'gateway') return;
+      const version = ++labVersion;
+      if (!ready) info.textContent = t('common.busy');
+      try {
+        const reply = await api(endpoint, {action:'status'});
+        if (current(version)) display(reply);
+      } catch {
+        if (current(version)) fail();
+      }
+    }
+    async function run(stopping) {
+      if (labPending || !ready || !root.contains(info) || currentTab !== 'gateway') return;
+      const version = ++labVersion;
+      const selected = choices.find(g => g.id === group.value);
+      labPending = true;
+      enable();
+      try {
+        // Recheck both identities. Never send a command for a replacement
+        // listener or a different test that happened to reuse the same port.
+        const {active, available} = parse(await api(endpoint, {action:'status'}));
+        if (!current(version)) return;
+        if (active?.binding !== session?.binding || active?.listen_port !== session?.listen_port) throw Error();
+        const payload = {action:stopping ? 'stop' : active ? 'switch' : 'start'};
+        if (active) payload.expected_session = active.binding;
+        if (stopping) {
+          payload.expected_port = active.listen_port;
+        } else {
+          const target = available.find(g => g.id === selected.id && g.port === selected.port &&
+            g.binding === selected.binding);
+          if (!target) throw Error();
+          Object.assign(payload, {group_id:target.id, profile:profile.value,
+            expected_port:target.port, expected_binding:target.binding});
+        }
+        const reply = await api(endpoint, payload);
+        if (current(version)) display(reply);
+      } catch {
+        if (current(version)) fail();
+      } finally {
+        labPending = false;
+        if (current(version)) enable();
+        else lab.refresh();
+      }
+    }
+    return {toggle, info, controls, refresh};
+  }
+
   function draw() {
-    addGroup.disabled = false;
+    addGroup.disabled = exportButton.disabled = false;
+    lab.refresh();
     const focused = table.contains(document.activeElement) && document.activeElement.dataset.groupAction;
     rowButtons.clear();
     const empty = data.groups.filter(g => g.running && g.available === 0)
@@ -349,11 +561,22 @@
     addGroup = button(uiLabel('group.addGroup'), () => { if (data) edit(); });
     addGroup.disabled = !data;
     addGroup.setAttribute('aria-haspopup', 'dialog');
+    exportButton = button(uiLabel('group.browserExport'), exportGroups);
+    exportButton.disabled = !data;
+    exportButton.setAttribute('aria-haspopup', 'dialog');
+    openerKey = null;
+    lab = networkLab();
     root.replaceChildren(node('div', 'card-title', node('h2', '', uiLabel('group.groupPorts')),
       addGroup,
-      button(uiLabel('group.refresh'), () => { notice.textContent = ''; request(); })),
+      button(uiLabel('group.refresh'), async () => {
+        notice.textContent = '';
+        const view = editor.firstElementChild;
+        await request();
+        if (openerKey === 'export' && editor.firstElementChild === view && currentTab === 'gateway') exportGroups();
+      })),
       node('p', 'hint', uiLabel('group.onlyFreshExportedProxiesAreEligibleAny')),
-      editor, notice, emptyGroups, table);
+      editor, notice, emptyGroups, node('div', 'button-row', exportButton, lab.toggle),
+      lab.info, lab.controls, table);
     if (data) draw();
     if (currentTab === 'gateway') request();
   }
@@ -361,6 +584,10 @@
   document.addEventListener('pwb:tab', () => {
     clearTimeout(timer);
     if (currentTab === 'gateway') request();
+    else {
+      ++labVersion;
+      if (openerKey === 'export') closeEditor(false);
+    }
   });
   render();
 })();

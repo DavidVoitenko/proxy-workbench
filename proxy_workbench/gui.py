@@ -1117,6 +1117,7 @@ class App:
             from .vpn_preview import Preview
             self.vpn_preview = Preview(self.personal)
         self.group_ports = None
+        self._group_lab = None
         self.version_notice = version_notice.VersionNotice(self.data)
         self.settings_import_key = secrets.token_bytes(32)
         # One memory-hard transfer at a time. Never hold the view lock during scrypt.
@@ -2308,6 +2309,15 @@ class App:
             if self.group_ports is None:
                 self.group_ports = GroupPorts(self.data, other_ports=self._reserved_group_ports)
             return self.group_ports
+
+    def group_network_lab(self):
+        from .group_network_lab import GroupNetworkLab
+
+        with self.mutex:
+            groups = self.groups()
+            if self._group_lab is None:
+                self._group_lab = GroupNetworkLab(groups)
+            return self._group_lab
 
     def gateway_connections(self, payload):
         """One listener per request. Never hold a desktop lock across the loop wait."""
@@ -8289,6 +8299,9 @@ class App:
         with self.mutex:
             self._gateway_closing = True
             self._pending_rechecks.cancel()
+            lab, self._group_lab = getattr(self, '_group_lab', None), None
+            if lab is not None:
+                lab.close()
             groups, self.group_ports = getattr(self, 'group_ports', None), None
             if groups is not None:
                 groups.close()
@@ -8865,6 +8878,28 @@ class Handler(BaseHTTPRequestHandler):
             if path in _SELECTION_ROUTES:
                 return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
+        if path in ('/api/browser-groups', '/api/group-network-lab'):
+            from . import browser_groups, group_network_lab, group_ports
+            if self.path != path or type(payload) is not dict:
+                return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
+            try:
+                if path == '/api/group-network-lab':
+                    result = self.app.group_network_lab().desktop(payload)
+                elif payload == {'action': 'list'}:
+                    result = dict(groups=browser_groups.selections(self.app.groups(), labels=True))
+                elif (payload.get('action') == 'export' and 'selection' in payload
+                      and not set(payload) - {'action', 'selection', 'include_exit'}
+                      and type(payload.get('include_exit', False)) is bool):
+                    result = browser_groups.document(self.app.groups(), payload['selection'],
+                                                     include_exit=payload.get('include_exit', False))
+                else:
+                    return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
+            except (browser_groups.BrowserGroupsError, group_ports.GroupPortError,
+                    group_network_lab.GroupNetworkLabError) as exc:
+                return self.respond(400, dict(code=exc.code, error='Group operation unavailable.'))
+            except (OSError, sqlite3.Error, RuntimeError, TypeError, ValueError, OverflowError):
+                return self.respond(409, dict(code='unavailable', error='Refresh the selected group.'))
+            return self.respond(200, result)
         if path == '/api/redirect-review':
             from . import redirect_report
             if self.path != path or not self.app._redirect_review.acquire(blocking=False):
@@ -9080,6 +9115,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             path = urlsplit(self.path).path
             if (path.startswith('/api/personal/') or path in ('/api/issue-report', '/api/source-proposal', '/api/redirect-review',
+                    '/api/browser-groups', '/api/group-network-lab',
                     '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports',
                     '/api/gateway/connections', '/api/results/local-failures', '/api/results/local-explanation', '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
                     or path in _SELECTION_ROUTES or path in _ENCRYPTED_VIEWS):

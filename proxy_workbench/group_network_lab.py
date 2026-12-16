@@ -7,6 +7,7 @@ from contextlib import ExitStack, contextmanager
 import json
 from pathlib import Path
 import re
+import secrets
 import signal
 import sys
 import threading
@@ -232,6 +233,7 @@ class _BackgroundLab:
                  detect_stop_reason, on_finished=None, max_clients=None, idle_seconds=None):
         self.settings = settings
         self.binding = binding
+        self.session_id = secrets.token_hex(16)
         self.profile = profile
         self.owns_group_listener = owns_group_listener
         self.counters = lab.LabCounters()
@@ -619,9 +621,16 @@ class GroupNetworkLab:
         except group_ports.GroupPortError:
             pass
 
-    def _stop_active(self, reason='manual'):
+    def _check_session(self, expected, port=None):
+        if expected is not None and (
+                self._active is None or expected != self._active.session_id
+                or (port is not None and port != self._active.listen_port)):
+            raise GroupNetworkLabError('binding_mismatch', 'The test session has changed')
+
+    def _stop_active(self, reason='manual', *, expected_session=None, expected_port=None):
         with self._lock:
             self._reap_finished_locked()
+            self._check_session(expected_session, expected_port)
             runner = self._active
             if runner is None:
                 return None
@@ -654,11 +663,12 @@ class GroupNetworkLab:
             )
 
     def switch(self, group_id, *, profile=None, listen_port=0, expected_port=None,
-               expected_binding=None, start_group=False, overrides=None):
+               expected_binding=None, start_group=False, overrides=None, expected_session=None):
         with self._transition_lock:
             with self._lock:
                 self._ensure_open_locked()
                 self._reap_finished_locked()
+                self._check_session(expected_session)
                 self._validate_start_args(
                     group_id,
                     profile=profile,
@@ -709,13 +719,52 @@ class GroupNetworkLab:
                     keep_owned_group=same_group_owned,
                 )
 
-    def stop(self, reason='manual'):
+    def stop(self, reason='manual', *, expected_session=None, expected_port=None):
         with self._transition_lock:
             with self._lock:
                 self._ensure_open_locked()
-            self._stop_active(reason=reason)
+            self._stop_active(reason=reason, expected_session=expected_session, expected_port=expected_port)
             with self._lock:
                 return self._status_locked()
+
+    def desktop(self, payload):
+        """Only allow presets on already running groups, pinned to this view."""
+        action = payload.get('action') if type(payload) is dict else None
+        fields = {'action'}
+        if action in ('switch', 'stop'):
+            fields.add('expected_session')
+            token = payload.get('expected_session')
+            if type(token) is not str or not _BINDING_RE.fullmatch(token):
+                raise GroupNetworkLabError('binding_mismatch', 'Missing test session')
+        if action in ('start', 'switch', 'stop'):
+            fields.add('expected_port')
+            port = payload.get('expected_port')
+            if type(port) is not int or not 1 <= port <= 65535:
+                raise GroupNetworkLabError('port_mismatch', 'Missing port')
+        if action in ('start', 'switch'):
+            fields.update(('expected_binding', 'group_id', 'profile'))
+            if (type(payload.get('expected_binding')) is not str or not _BINDING_RE.fullmatch(payload['expected_binding'])
+                    or type(payload.get('profile')) is not str or payload['profile'] not in PROFILE_META):
+                raise GroupNetworkLabError('invalid_request', 'Missing binding or unsupported profile')
+        if action not in ('status', 'start', 'switch', 'stop') or set(payload) != fields:
+            raise GroupNetworkLabError('invalid_request', 'Invalid test request')
+        if action == 'stop':
+            self.stop(expected_session=token, expected_port=port)
+        elif action in ('start', 'switch'):
+            options = {k: v for k, v in payload.items() if k != 'action'}
+            (self.start if action == 'start' else self.switch)(**options)
+
+        with self._lock:
+            self._ensure_open_locked()
+            status = self._status_locked()
+            if status['session'] is not None:
+                status['session']['binding'] = self._active.session_id
+            for group in status['groups']:
+                checked = self._manager.get_listener_binding(group['id']) if group['running'] else None
+                selectable = bool(checked and checked.port == group['port'] and group['available'] > 0)
+                group['binding'] = checked.route_binding if selectable else None
+                group['selectable'] = selectable
+            return status
 
     def action(self, payload):
         if not isinstance(payload, dict):
