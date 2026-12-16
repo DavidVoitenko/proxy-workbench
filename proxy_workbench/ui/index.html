@@ -31,6 +31,7 @@
   <script src="/quality.js" defer></script>
   <script src="/selection.js" defer></script>
   <script src="/compare.js" defer></script>
+  <script src="/encrypted-views.js" defer></script>
   <script src="/alerts.js" defer></script>
 </head>
 <body>
@@ -3390,6 +3391,8 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </label>
       <div class="button-row">
         <button type="button" class="button primary chip" id="view-compare" data-i18n="viewPair.open" disabled>Compare views</button>
+        <button type="button" class="button light chip" id="view-merge" aria-haspopup="dialog"
+                aria-controls="merge-views" data-i18n="workspace.mergeViews.title">Import from encrypted file</button>
         <button type="button" class="button light chip" id="view-refresh" data-i18n="common.refresh">Refresh</button>
         <button type="button" class="button light chip" id="view-prev" data-i18n="col.prev">Previous</button>
         <span class="hint" id="view-range" role="status"></span>
@@ -3423,6 +3426,36 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     </div>
     <p class="hint" id="view-message" role="status"></p>
     <button type="button" class="button light" id="view-reload" data-i18n="viewEdit.reload" hidden>Load latest version</button>
+  </dialog>
+
+  <dialog id="merge-views" aria-labelledby="merge-title" aria-describedby="merge-hint">
+    <div class="dialog-heading">
+      <h2 id="merge-title" data-i18n="workspace.mergeViews.title">Import from encrypted file</h2>
+      <button type="button" class="button light" id="merge-close" data-i18n="common.close">Close</button>
+    </div>
+    <div>
+      <p class="hint" id="merge-hint" data-i18n="workspace.mergeViews.hint">Choose a .pwsettings file containing saved views. Existing views and settings stay unchanged.</p>
+      <label>
+        <span data-i18n="workspace.mergeViews.file">Encrypted views file</span>
+        <input type="file" id="merge-file" accept=".pwsettings" autocomplete="off">
+      </label>
+      <label>
+        <span data-i18n="workspace.mergeViews.password">Passphrase (12–1024 characters)</span>
+        <input type="password" id="merge-password" autocomplete="off" spellcheck="false">
+      </label>
+      <div id="merge-choices" hidden>
+        <label class="check-label">
+          <input type="checkbox" id="merge-all">
+          <span data-i18n="workspace.mergeViews.all">Select all views</span>
+        </label>
+        <div class="country-list-scroll" id="merge-list"></div>
+      </div>
+      <p class="hint" id="merge-status" role="status"></p>
+      <div class="button-row">
+        <button type="button" class="button light" id="merge-preview" data-i18n="workspace.mergeViews.preview" disabled>Preview selection</button>
+        <button type="button" class="button primary" id="merge-apply" data-i18n="workspace.mergeViews.apply" disabled>Import selected views</button>
+      </div>
+    </div>
   </dialog>
 
   <dialog id="restore-list" aria-labelledby="restore-list-title">
