@@ -20,12 +20,13 @@ to an existing route_policy or vpn_policy document, never adds an allow rule, an
 validates the result with that module's own Policy class. Both policies block
 unmatched destinations, so only blocks under an allow rule are emitted.
 
-CLI: python -m proxy_workbench.domain_blocklist inspect|compile|check|policy --help
+CLI: python -m proxy_workbench.domain_blocklist preset|inspect|compile|check|dns-export|policy --help
 """
 from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import hashlib
 import ipaddress
 import json
 import os
@@ -335,7 +336,7 @@ class Blocklist:
         return result
 
 
-def _read_text(path, limit):
+def _read_text(path, limit, *, confirm_sha256=None):
     path = Path(path)
     if str(path).startswith(('//', '\\\\')):
         raise BlocklistError('invalid_file')
@@ -351,6 +352,12 @@ def _read_text(path, limit):
         raise BlocklistError('file_error') from None
     if len(raw) > limit:
         raise BlocklistError('file_too_large')
+    # Check the very bytes we will decode, including a possible UTF-8 BOM.
+    if confirm_sha256 is not None:
+        if not re.fullmatch('[a-f0-9]{64}', confirm_sha256):
+            raise BlocklistError('invalid_digest')
+        if hashlib.sha256(raw).hexdigest() != confirm_sha256:
+            raise BlocklistError('preview_changed')
     if b'\0' in raw:
         raise BlocklistError('binary_file')
     try:
@@ -359,9 +366,9 @@ def _read_text(path, limit):
         raise BlocklistError('invalid_encoding') from None
 
 
-def read_document(path):
+def read_document(path, *, confirm_sha256=None):
     """Read bounded local JSON text for validation by Blocklist.from_document."""
-    return _read_text(path, MAX_DOCUMENT_BYTES)
+    return _read_text(path, MAX_DOCUMENT_BYTES, confirm_sha256=confirm_sha256)
 
 
 def load(sources, fmt='auto', plain='exact', exceptions=(), except_names=()):
@@ -593,7 +600,8 @@ def _run(args):
             return dict(error='unsupported_rules', report=report), 2
         _write_new(args.output, blocklist.document())
         return dict(written=True, report=report), 0
-    blocklist = Blocklist.from_document(read_document(args.list))
+    reviewed = args.confirm_sha256 if args.command == 'dns-export' else None
+    blocklist = Blocklist.from_document(read_document(args.list, confirm_sha256=reviewed))
     if args.command == 'dns-export':
         from . import filter_presets
         return filter_presets.export(blocklist, args.output), 0
@@ -618,6 +626,7 @@ def main(argv=None):
     presets.add_argument('--output', type=Path)
     export = commands.add_parser('dns-export', allow_abbrev=False, help='save AdGuard Home rules without global exceptions')
     export.add_argument('--list', type=Path, required=True)
+    export.add_argument('--confirm-sha256', help='require the reviewed SHA-256 of the compiled JSON file')
     export.add_argument('--output', type=Path, required=True)
     for name in ('inspect', 'compile'):
         command = commands.add_parser(name, allow_abbrev=False)
@@ -653,4 +662,6 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
+    # Keep one BlocklistError identity when filter_presets imports this module.
+    sys.modules.setdefault(__spec__.name, sys.modules[__name__])
     raise SystemExit(main())
