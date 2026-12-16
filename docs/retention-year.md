@@ -341,6 +341,60 @@ of the comparison, repeated restores and rejection of damaged archives.
 
 ## Keeping recent originals while preserving every recovery point
 
+### Copy a recovery point to a separate archive
+
+Use `history-archive` once per date. Start with a complete, stopped
+[partition](orphans.md#output-structure-and-pre-publication-checks).
+The command copies its compact database, plain or gzip cold file and
+manifest together. Keep the original settings, annotations and private
+stores separately. Choose a private, writable archive location. The
+files are not encrypted by this command.
+
+The destination parent must already exist. Give the point a new directory
+name outside the source. First preview the copy without writing files.
+
+~~~sh
+python -m proxy_workbench.history_archive --partition /partitions/week-26 \
+  --archive-into /archive/week-26
+~~~
+
+Compare `required_free_bytes` with `available_bytes`. The requirement
+includes the three files and working space for one full trial restore,
+including gzip expansion. Temporary verification runs beside the archive.
+If `same_filesystem` is true the copy still occupies the source filesystem.
+For a stronger check, supply `--source-sha256` with the original logical
+`source_snapshot_sha256` recorded independently when partitioning. Use the
+same option at confirmation. A manifest alone cannot authenticate its source.
+
+Repeat the command with the returned `archive_preview` in place of
+`PREVIEW_TOKEN`. Then check the archive independently.
+
+~~~sh
+python -m proxy_workbench.history_archive --partition /partitions/week-26 \
+  --archive-into /archive/week-26 --confirm PREVIEW_TOKEN
+python -m proxy_workbench.history_archive --partition /archive/week-26 --verify
+~~~
+
+Confirmation checks the source, destination and available space again.
+The command reads back the staged files, restores the full SQLite snapshot
+and checks its logical digest, including rowids. It publishes the directory
+without overwriting an existing one and rechecks the published bytes.
+Use a filesystem supporting hard links for the trial restore and atomic
+directory publication without replacement. Extra files, SQLite sidecars,
+linked files or changed inputs can block the operation.
+
+Only a completed copy or verification reports `verified: true`. A refusal
+returns exit code 2. Keep the source if verification fails, even if a
+destination folder exists. No source file is removed, so copying alone
+frees **zero bytes**. After verification use the archive path as the
+partition folder in `history-snapshots`. The usual restore command works
+with this archive even when the previous partition folder is offline.
+
+~~~sh
+proxy-workbench orphans --data /archive/week-26 --offline-copy \
+  --restore-partition-into /recovery/week-26.sqlite3
+~~~
+
 ### Review stopped copies without deleting files
 
 Use one `--point` per recovery date. Supply the original folder first,
