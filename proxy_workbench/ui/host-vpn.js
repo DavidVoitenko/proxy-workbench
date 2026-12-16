@@ -94,6 +94,8 @@
     list?.profiles.forEach((row, i) => select.add(new Option(describe(row), String(i), false, row === selected)));
     select.hidden = !list?.profiles.length;
     select.disabled = Boolean(busy || lan);
+    select.dataset.inactiveUuid = !lan && operation() === 'connect' ? selected.uuid : '';
+    select.dispatchEvent(new Event('pwb:host-selection'));
     preview.hidden = !selected;
     preview.textContent = label(selected?.state === 'inactive' ? 'previewConnect' : 'previewDisconnect');
     preview.disabled = Boolean(busy || lan || !operation());
@@ -164,8 +166,10 @@
         loadedAt = new Date();
       } else {
         if (response.uuid !== payload.uuid || response.operation !== payload.operation) throw new Error();
-        if (changing) result = response;
-        else {
+        if (changing) {
+          result = response;
+          document.dispatchEvent(new CustomEvent('pwb:host-vpn-applied', {detail: response}));
+        } else {
           review = response;
           render();
           dialog.showModal();

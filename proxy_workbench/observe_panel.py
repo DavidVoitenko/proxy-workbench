@@ -63,11 +63,13 @@ def _external(raw, policy, phase, now, first):
 
 
 class _Pair:
-    def __init__(self, origin, policy, now):
+    def __init__(self, origin, policy, now, watch=None):
+        self.watch = watch
+        self.ready = False
         self.origin, self.policy = origin, policy
         self.ticket = secrets.token_hex(24)
         self.started = now
-        self.until = min(policy['valid_until'], now + _TTL)
+        self.until = min(policy['valid_until'], watch.wall + watch.ttl if watch else now + _TTL)
         self.end = time.monotonic() + self.until - now
         self.cancelled = threading.Event()
         self.first = self.tab = None
@@ -75,6 +77,11 @@ class _Pair:
     def active(self):
         return (not self.cancelled.is_set() and time.monotonic() < self.end
                 and self.started <= time.time() < self.until)
+
+    def continuing(self):
+        if self.watch and self.active():
+            self.watch.verify('before' if self.first is None else 'after')
+        return self.active()
 
 
 class _Panel:
@@ -95,23 +102,38 @@ class _Panel:
             if self.current is not None and self.current.ticket == ticket:
                 self._clear()
 
-    def request(self, payload):
-        action = payload['action']
+    def _review(self, app, payload):
+        paired = payload['action'] == 'pair-review'
+        _require(payload.keys() == (_REVIEW | {'uuid'} if paired else _REVIEW))
+        observe._origin(payload['origin'])
+        policy = leaks.observation_policy(_raw(payload['policy']))
+        if not policy['valid_from'] <= time.time() < policy['valid_until']:
+            return dict(ok=False, code='expired')
         with self.lock:
-            if action == 'review':
-                _require(payload.keys() == _REVIEW and not self.busy)
-                observe._origin(payload['origin'])
-                policy = leaks.observation_policy(_raw(payload['policy']))
-                now = time.time()
-                if not policy['valid_from'] <= now < policy['valid_until']:
-                    return dict(ok=False, code='expired')
-                self._clear()
-                pair = self.current = _Pair(payload['origin'], policy, now)
-                self.timer = threading.Timer(pair.until - now, self.expire, args=(pair.ticket,))
-                self.timer.daemon = True
-                self.timer.start()
-                return dict(ok=True, ticket=pair.ticket, until=int(pair.until))
+            _require(not self.busy)
+            previous = self.current
+        watch = None
+        if paired:
+            from .vpn_observe_pair import ProfileWatch
+            watch = ProfileWatch(app, payload['uuid'])
+        with self.lock:
+            _require(not self.busy and self.current is previous)
+            now = time.time()
+            pair = _Pair(payload['origin'], policy, now, watch)
+            if not policy['valid_from'] <= now < pair.until:
+                return dict(ok=False, code='expired')
+            self._clear()
+            self.current = pair
+            self.timer = threading.Timer(pair.until - now, self.expire, args=(pair.ticket,))
+            self.timer.daemon = True
+            self.timer.start()
+            return dict(ok=True, ticket=pair.ticket, until=int(pair.until))
 
+    def request(self, payload, app=None):
+        action = payload['action']
+        if action in ('review', 'pair-review'):
+            return self._review(app, payload)
+        with self.lock:
             pair = self.current
             if (pair is None or type(payload.get('ticket')) is not str
                     or not secrets.compare_digest(pair.ticket, payload['ticket'])):
@@ -120,36 +142,60 @@ class _Panel:
                 _require(payload.keys() == {'action', 'ticket'})
                 self._clear()
                 return dict(ok=True)
-            _require(not self.busy and payload.keys() == _CAPTURE and payload['confirm'] is True
-                     and action == ('before' if pair.first is None else 'after'))
+            _require(not self.busy)
+            phase = 'before' if pair.first is None else 'after'
+            checking = action == 'pair-ready'
+            if checking:
+                _require(pair.watch and phase == 'after' and not pair.ready
+                         and payload.keys() == {'action', 'ticket'})
+            elif pair.watch:
+                _require(action == 'pair-' + phase and (phase == 'before' or pair.ready))
+                keys = {'action', 'ticket', 'tab'}
+                if phase == 'before':
+                    keys.update(('confirm_pair', 'origin', 'uuid'))
+                    _require(payload['confirm_pair'] is True and payload['origin'] == pair.origin
+                             and payload['uuid'] == pair.watch.uuid)
+                _require(payload.keys() == keys)
+            else:
+                _require(action == phase and payload.keys() == _CAPTURE and payload['confirm'] is True)
             if not pair.active():
                 self._clear()
                 return dict(ok=False, code='expired')
-            now = int(time.time())
-            tab = _tab(payload['tab'], pair.policy, pair.tab, now)
-            if pair.first is not None:
-                _require(pair.first['captured_at'] < payload['tab']['captured_at'])
-            external = _external(payload['external'], pair.policy, action, now, pair.first)
+            if not checking:
+                now = int(time.time())
+                tab = _tab(payload['tab'], pair.policy, pair.tab, now)
+                if pair.first is not None:
+                    _require(pair.first['captured_at'] < payload['tab']['captured_at'])
+                external = _external(payload.get('external'), pair.policy, phase, now, pair.first)
             self.busy = True
 
         # A reset must be able to cancel the next step while a socket or
         # resolver is busy. Never hold a desktop or panel lock across I/O.
         keep = False
         try:
+            if checking:
+                # Check the transition before the tab starts gathering ICE.
+                if not pair.continuing():
+                    return dict(ok=False, code='expired')
+                with self.lock:
+                    if self.current is not pair or not pair.active():
+                        return dict(ok=False, code='expired')
+                    keep = pair.ready = True
+                    return dict(ok=True)
             try:
-                snapshot = observe._measure(pair.origin, pair.policy, action, active=pair.active)
+                snapshot = observe._measure(pair.origin, pair.policy, phase, active=pair.continuing)
             except observe.ObservationError as exc:
                 # Preserve independent browser evidence even when no address
                 # family replied. An unreachable observer never proves blocking.
-                if str(exc) not in ('origin_unavailable', 'no_verified_response'):
+                if pair.watch or str(exc) not in ('origin_unavailable', 'no_verified_response'):
                     raise
-                snapshot = dict({k: pair.policy[k] for k in leaks._COMMON}, phase=action,
+                snapshot = dict({k: pair.policy[k] for k in leaks._COMMON}, phase=phase,
                                 captured_at=int(time.time()), channels=dict.fromkeys(leaks.CHANNELS, 'unknown'))
             snapshot['channels']['webrtc'] = external
             with self.lock:
                 if self.current is not pair or not pair.active():
                     return dict(ok=False, code='expired')
-                if action == 'before':
+                if phase == 'before':
                     pair.first, pair.tab = snapshot, tab
                     keep = True
                     return dict(ok=True, captured_at=snapshot['captured_at'], tab=tab,
@@ -175,9 +221,10 @@ def handler(app, payload):
     try:
         if getattr(app, 'vpn_preview', None) is None:
             return dict(ok=False, code='unavailable')
-        _require(type(payload) is dict and payload.get('action') in ('review', 'before', 'after', 'reset'))
+        _require(type(payload) is dict and payload.get('action') in (
+            'review', 'before', 'after', 'reset', 'pair-review', 'pair-before', 'pair-ready', 'pair-after'))
         panel = app.__dict__.setdefault('_vpn_observe_panel', _Panel())
-        return panel.request(payload)
+        return panel.request(payload, app)
     except observe.ObservationError as exc:
         code = 'expired' if exc.args[0] in ('run_expired', 'outside_policy_window') else 'unavailable'
         return dict(ok=False, code=code)

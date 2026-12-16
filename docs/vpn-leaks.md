@@ -25,7 +25,7 @@ The demonstration addresses in this guide are for offline examples only.
    run IDs, policy contents and the temporary run ticket. The exported report
    is a summary and cannot replace original observations in an offline review.
 
-Each confirmation authorizes one local browser capture, an owner-zone DNS
+In manual mode, each confirmation authorizes one local browser capture, an owner-zone DNS
 lookup and at most one HTTPS measurement per available address family.
 The desktop calls the same collector as the CLI. If neither HTTPS request
 can establish an observation, Desktop retains unknown network channels so
@@ -36,6 +36,37 @@ observer never counts as proof of blocking.
 the current review. A new review replaces a previous pair. Resetting cannot
 recall a request already sent. The local process automatically expires
 unfinished runs. Completed reports stay in the tab until cleared or closed.
+
+### Measure twice with one approval
+
+On a loopback Desktop with both VPN preview and [system VPN controls](host-vpn.md)
+enabled, choose **Measure twice with one approval** before reviewing the
+policy. Manual capture remains the default. The system VPN controls appear
+inside the observation panel for this run.
+
+1. Load your saved profiles and select one inactive VPN. Keep it disconnected.
+   Enter your observer origin, select the policy file and review locally.
+2. Check the consent box and choose **Start both measurements**. Verify the
+   origin, profile UUID and deadline in the confirmation. Approval covers
+   one baseline now and one automatic measurement after connection, within
+   two minutes of review or until the policy expires, whichever comes first.
+   Each uses the same local browser, DNS and HTTPS limits as manual capture.
+3. Wait for the baseline. Use the system VPN controls here to review and
+   confirm the connection yourself. Keep this panel open and the tab visible.
+   The observation panel never starts or stops a VPN. It waits for the
+   successful connection action in this tab, then checks the saved profile
+   revision and the single owned activation again before measuring.
+4. Save the same address-free report. This mode has no external WebRTC file
+   input. That channel remains incomplete and the local browser comparison
+   stays separate. Use manual capture to include independent WebRTC evidence.
+
+**Clear this run** cancels the pending measurement. Hiding or leaving the
+tab, closing the panel, locking the vault, a reported network or sleep
+transition, LAN exposure, an ambiguous or changed profile, a failed observer
+or expiry can also stop the run. Even a VPN connection may trigger a network
+change on some systems. Use manual capture if that happens. There is no
+background polling, retry or automatic reconnection. Cancelling leaves any
+VPN connection you made in place. It cannot recall traffic already sent.
 
 ### Browser evidence
 
