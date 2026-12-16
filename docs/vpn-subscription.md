@@ -5,10 +5,76 @@ listener and one-time QR invitation see [Private network sharing](vpn-share-tls.
 It does not expose the desktop or control API.
 
 `proxy_workbench.vpn_subscription.Subscriptions` delivers one owner-approved
-profile to a client running on the same computer. It combines
+profile per device URL. It combines
 [device grants](vpn-grants.md), the [personal pool](vpn-personal.md) and the
-[device exports](vpn-devices.md). This first version listens only on
-`127.0.0.1`. It does not serve the LAN, resolve names or change routes.
+[device exports](vpn-devices.md). Ordinary issues use `127.0.0.1`.
+Invitations use only the separately configured HTTPS listener. The
+subscription server does not resolve names or change routes.
+
+## Refresh an activated device
+
+1. In **Sources → VPN setup**, choose your own checked HTTPS proxies.
+   Choose **sing-box**, **Clash** or **Base64**. Use
+   [Invite a device via HTTPS](vpn-share-tls.md#invite-one-device) once
+   per device. Scan the QR, activate and import the URL as a remote
+   subscription. A downloaded file alone cannot refresh. Choose a lifetime
+   longer than the planned refresh interval.
+2. Open **Sources → Device subscription updates**. Match the device by
+   its eight-character ID ending. The panel lists activated subscriptions
+   in this session. Pending invitations, loopback URLs and plain URI lists
+   have no editor here.
+3. Expand **Edit subscription**. Match the ten-character exit codes in
+   VPN setup. Select at least one original exit and set the number to include.
+   To keep a fixed subset, match the number of checked boxes. To update
+   membership automatically, specify a smaller number. For example, check
+   three exits and enter two to send the best two on each request.
+4. Choose a suggested interval from 1 through 24 whole hours. Select
+   **Save for the next update** and confirm the device and exits. The
+   default is one hour. Workbench sends the new suggestion on the next
+   successful response. To pick it up sooner, refresh the subscription
+   in the client. The client decides when to request the URL.
+5. Select **Refresh devices** on the desktop to read the latest server
+   results. The UTC snapshot distinguishes a full profile write, an
+   unchanged reply, a temporary failure and an interrupted write. It
+   shows the latest successful response and its exits separately from
+   the latest full write. A browser check can also request this URL.
+   The server cannot tell whether an app imported or used the file.
+
+The new settings belong to that activated URL in this session. They
+preserve the grant, original approvals, expiry, format, credential
+decision, limits and site rules. Country routes require the entire
+original mapping and only allow interval changes. A different or rotated
+account requires a new invitation. A replacement device gets a fresh
+invitation with the original approved set. To end access use **Revoke**
+in VPN setup. Removing a checkbox only changes future profile contents.
+Copies and credentials already downloaded can still work.
+
+Automatic selection uses the existing **My proxies** results for the same
+check profile. Higher success rate wins, followed by lower average latency.
+Every original account must remain eligible, including unchecked ones.
+The server never runs probes on demand or adds another account from the
+pool. Incomparable check histories can prevent saving a ranked selection.
+Repeat the same checks in **My proxies** or choose a fixed subset.
+
+## Conditional requests
+
+The device can send a previous `ETag` in `If-None-Match` on its next GET.
+The opaque tag is specific to the device and profile bytes. Authorization,
+eligibility, selection, rendering and the final handoff checks still run.
+A matching request receives a bodyless `304`, otherwise the server writes
+the current profile with `200`. Both include the latest refresh suggestion,
+approved exit count in `announce` and available usage headers. A `304`
+counts as an authorization and a completed check. Only a complete `200`
+write counts as a file delivery. Clients without conditional requests can
+continue using ordinary GET. Responses retain `Cache-Control: no-store`.
+
+If rankings become incomparable or the owner changes the composition
+during preparation, the device gets an empty `503` with `Retry-After: 60`.
+Review the selection and retry. A `429` asks the client to wait for the
+refusal limit to clear. Neither response supplies an old profile or a tag.
+An ended grant returns `404` even with a matching tag. It disappears from
+the active list. See device activity in VPN setup for retained delivery
+and refusal events.
 
 ## Application interface
 
@@ -124,7 +190,8 @@ use [device usage](device-usage.md) with the same grant ID.
 - It starts with the first successful `issue()` on a port chosen by the
   kernel. All grants of the session share this port.
 - It accepts only `GET /sub/<token>` with exactly `Host: 127.0.0.1:<port>`,
-  no `Origin` and no query. Other requests get a bodiless `403`, `404` or
+  no `Origin` and no query on loopback. HTTPS uses its own exact host
+  and requires an activated invitation. Other requests get a bodiless `403`, `404` or
   `405`. There are no CORS headers or redirects. Responses carry
   `Cache-Control: no-store`.
 - Each request rechecks revocation, expiry and the access revisions in the
@@ -182,7 +249,7 @@ control. See the [Russian instructions and request examples](device-rules.md).
 
 ## Paid term and remaining local traffic
 
-A successful refresh can return two optional numeric headers. The server
+A successful refresh, including a conditional `304`, can return two optional numeric headers. The server
 recalculates them on every GET from the exact selected accesses and the
 current grant. It checks access identity and revocation again before sending
 the response. Refused requests never receive these headers.
@@ -234,8 +301,8 @@ or track traffic sent outside Workbench.
 
 ## When a subscription ends
 
-The grant is revoked and the token is forgotten when the token is refused for
-any reason. Causes include revocation, expiry, a rotated password, a locked
+The grant is revoked and the token is forgotten when authorization or
+identity validation fails. Causes include revocation, expiry, a rotated password, a locked
 vault, a deleted access, a check older than the pool limit and a store error.
 Unlocking or re-checking afterwards does not restore it. Issue a new one.
 
@@ -261,4 +328,4 @@ until a successful retry. Old links stay revoked.
 ## Limits
 
 - Ordinary issues use plain HTTP on loopback. Only grants activated through a separate HTTPS invitation are served to a trusted local network. A copy already imported into a client can survive link revocation.
-- The response includes `profile-update-interval: 1` and a static `profile-title`. The optional usage headers above contain no labels, credentials or endpoint addresses. Access can expire before a client refreshes. The server checks authorization on every read.
+- The default is `profile-update-interval: 1` with a static `profile-title`. The optional usage headers above contain no labels, credentials or endpoint addresses. Access can expire before a client refreshes. The server checks authorization on every read.

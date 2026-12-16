@@ -250,6 +250,117 @@
   window.addEventListener('pagehide', close);
   clear();
 
+  // Keep the owner editor separate from the phone and from batch revocation.
+  const updates = (key, values) => uiLabel('deviceRefresh.' + key, values);
+  const refreshTitle = node('summary'), devices = node('div'), updateMessage = hint('');
+  const subscriptions = node('details', 'advanced-accordion', refreshTitle, devices, updateMessage);
+  subscriptions.id = 'device-refresh';
+  updateMessage.setAttribute('role', 'status');
+  root.append(subscriptions);
+  let generation = 0, updating = false;
+  function clearUpdates() {
+    generation++;
+    devices.inert = updating = false;
+    devices.replaceChildren();
+    refreshTitle.textContent = updates('title');
+    updateMessage.textContent = '';
+  }
+  function deviceForm(row) {
+    const identity = [short(row.id), row.kind, date(row.expires_at)];
+    if (row.restricted) identity.push(text('restricted'));
+    if (row.credentials) identity.push(updates('credentials'));
+    const group = node('fieldset', '', node('legend', '', identity.join(' · ')));
+    const feedback = row.result ? updates(row.result) : updates('none');
+    group.append(node('strong', '', feedback + (row.at ? ' · ' + date(row.at) : '')));
+    if (row.checked_at) group.append(hint(updates('lastCheck') + ' · ' +
+      date(row.checked_at) + ' · ' + row.last_members.join(', ')));
+    group.append(hint(updates('lastFile') + ' · ' + (row.sent_at ? date(row.sent_at) : '—')));
+    if (row.pending) group.append(hint(updates('pending')));
+    const editor = node('details', '', node('summary', '', updates('edit', {count:row.limit, hours:row.hours})));
+    const inputs = row.members.map((label, index) => {
+      const box = Object.assign(node('input'), {type:'checkbox', autocomplete:'off',
+        checked:row.positions.includes(index + 1), disabled:row.country_routed});
+      editor.append(node('label', 'check-label', box, label));
+      return box;
+    });
+    const selected = () => inputs.flatMap((box, i) => box.checked ? [i + 1] : []);
+    const number = (value, max) => Object.assign(node('input'), {type:'number', value:String(value),
+      min:'1', max:String(max), step:'1', required:true, autocomplete:'off'});
+    const limit = number(row.limit, row.positions.length), interval = number(row.hours, 24);
+    limit.disabled = row.country_routed;
+    const save = node('button', 'button primary', updates('save'));
+    save.type = 'button';
+    for (const box of inputs) box.addEventListener('change', () => {
+      const total = selected().length;
+      if (limit.value === limit.max || limit.valueAsNumber > total) limit.value = String(total || 1);
+      limit.max = String(total || 1);
+      save.disabled = total === 0;
+    });
+    save.addEventListener('click', () => {
+      if (updating || !limit.reportValidity() || !interval.reportValidity()) return;
+      const positions = selected();
+      const chosen = positions.map(n => row.members[n - 1]).join(', ');
+      const summary = updates('confirm', {id:short(row.id), count:limit.value, hours:interval.value});
+      if (positions.length && window.confirm([summary, chosen, updates('scope')].join('\n\n'))) {
+        loadUpdates({action:'refresh-save', id:row.id, revision:row.revision, confirm:true,
+          positions, limit:limit.valueAsNumber, hours:interval.valueAsNumber});
+      }
+    });
+    editor.append(node('div', 'field-grid two',
+      node('label', '', node('span', '', updates('limit')), limit),
+      node('label', '', node('span', '', updates('interval')), interval)),
+      hint(updates(row.country_routed ? 'country' : 'rank')), hint(updates('scope')), save);
+    group.append(editor);
+    return group;
+  }
+  async function loadUpdates(change) {
+    if (updating || !subscriptions.open || document.hidden) return;
+    const view = ++generation;
+    const currentView = () => view === generation && subscriptions.open && root.isConnected && !document.hidden;
+    const refresh = button('refresh', () => loadUpdates());
+    devices.inert = updating = true;
+    updateMessage.textContent = text('working');
+    try {
+      if (change) {
+        const reply = await post(change);
+        if (!currentView()) return;
+        if (reply.row.id !== change.id || reply.row.hours !== change.hours || reply.row.limit !== change.limit ||
+            reply.row.positions.join(',') !== change.positions.join(',')) throw new Error();
+      }
+      const state = await post({action:'refresh-status'});
+      if (!currentView()) return;
+      devices.replaceChildren(hint(updates('hint')), refresh, hint(updates('asOf') + ' · ' + date(state.now)));
+      if (state.rate_limited) devices.append(hint(updates('limited')));
+      if (!state.rows.length) devices.append(hint(updates('empty')));
+      for (const row of state.rows) devices.append(deviceForm(row));
+      updateMessage.textContent = change ? updates(state.rows.some(r => r.id === change.id) ? 'saved' : 'ended') : '';
+    } catch (error) {
+      if (!currentView()) return;
+      devices.replaceChildren(refresh);
+      updateMessage.textContent = error.code === 'incomparable_checks' ? updates('incomparable') :
+        error.code === 'selection_changed' ? updates('changed') :
+          text(change && errorKey(error) === 'unavailable' ? 'uncertain' : errorKey(error));
+    } finally {
+      if (view === generation) devices.inert = updating = false;
+    }
+  }
+  subscriptions.addEventListener('toggle', () => {
+    clearUpdates();
+    if (subscriptions.open) loadUpdates();
+  });
+  for (const name of ['pwb:language', 'pwb:tab', 'pwb:vault-change', 'pwb:provider-change', 'pwb:personal-change']) {
+    document.addEventListener(name, () => {
+      subscriptions.open = false;
+      clearUpdates();
+    });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearUpdates();
+    else if (subscriptions.open) loadUpdates();
+  });
+  window.addEventListener('pagehide', clearUpdates);
+  clearUpdates();
+
   // Schedules belong to persisted device grants. Keep them separate from
   // the live subscription list and never retain the owner's preview in storage.
   const hours = (key, values) => uiLabel('grantHours.' + key, values);
