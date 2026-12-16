@@ -258,6 +258,11 @@ def freshness_of(row, now=None):
     return FRESHNESS_BY_STATE.get(time_state_of(row, now)['state'], 'unknown')
 
 
+# Country combinations overlap. Keep only the most recent order and limit
+# its row pointers to 1 MiB on a 64-bit build.
+_MAX_COUNTRY_UNION_ROWS = 131_072
+
+
 class _ExportView:
     """One generation between two freshness transitions. Borrow rows for reads only."""
 
@@ -270,6 +275,7 @@ class _ExportView:
         self._lock = threading.Lock()
         self._orders = {}
         self._countries = None
+        self._country_union = None
         self._by_name = None
         self._collections = None
         # Not carried into the next window: a column is rebuilt from the
@@ -375,6 +381,32 @@ class _ExportView:
             column = None
         with self._lock:
             return self._latencies.setdefault(key, column)
+
+    def country_union(self, sort, protocol, countries):
+        """One shared order for a cursor walk, local to this exact freshness window."""
+        # parse_countries already sorted and deduplicated the two-letter codes.
+        # No caller identity, arbitrary threshold or authorization is retained.
+        key = (sort if sort in _SORT_KEYS else None, protocol, countries)
+        with self._lock:
+            cached = self._country_union
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        # For a large publication reuse the usual order, so an oversized
+        # selection never triggers a full sort per page. Otherwise sort only
+        # the matching rows, preserving publication order for equal keys.
+        small = len(self.fresh) <= _MAX_COUNTRY_UNION_ROWS
+        source = self.fresh if small else self.ordered(sort)
+        if protocol:
+            source = (row for row in source if row.get('protocol') == protocol)
+        rows = self.by_country(source, countries)
+        if len(rows) > _MAX_COUNTRY_UNION_ROWS:
+            return rows
+        if small and sort in _SORT_KEYS:
+            rows.sort(key=_SORT_KEYS[sort])
+        selected = tuple(rows)
+        with self._lock:
+            self._country_union = key, selected
+        return selected
 
     def collection_ids(self):
         """Every ``collection_id`` the generation carries, fresh or not."""
@@ -1198,15 +1230,19 @@ class WorkbenchService(apiv1.Service):
         countries = geoip.parse_countries(str(query['country'])) if query.get('country') else ()
         # A legacy table can contain non-numeric or NaN sort keys. Keep
         # its original sort-before-filter order even for a single country.
-        if views == {'fresh'} and (not countries or len(countries) == 1 and status.get('reader_state') == 'ok'):
+        if views == {'fresh'} and (not countries or status.get('reader_state') == 'ok'):
             # Same rows and order as filtering ``ordered(sort)`` by protocol,
             # without one pass over the whole generation per page.
             indexed = protocol if protocol in PROTOCOLS and protocol != 'all' else None
-            country = countries[0] if countries else None
-            rows = view.selection(query.get('sort'), indexed, country)
+            country = countries[0] if len(countries) == 1 else None
+            if len(countries) > 1:
+                rows = view.country_union(query.get('sort'), indexed, countries)
+            else:
+                rows = view.selection(query.get('sort'), indexed, country)
             if indexed:
                 query = dict(query, protocol=None)
-            if rows and in_scope:
+            # Never key the permanent latency columns by arbitrary unions.
+            if rows and in_scope and len(countries) <= 1:
                 bounded = self._latency_bound(view, rows, query, indexed, country)
                 if bounded is not None:
                     return bounded, status, now
