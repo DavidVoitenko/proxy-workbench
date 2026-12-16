@@ -181,7 +181,8 @@ class Monitor:
     """Bounded access to fixed loopback listeners. No URL or port is a tool argument."""
 
     def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, queue_status=False,
-                 job_summary=False, job_events=False, per_minute=30, max_bytes=8_000_000, now=time.monotonic):
+                 job_summary=False, job_events=False, country_status=False,
+                 per_minute=30, max_bytes=8_000_000, now=time.monotonic):
         if (not all(type(n) is int and 1 <= n <= 65535 for n in (api_port, gateway_port))
                 or gateway_port == api_port or not 1 <= per_minute <= 600 or not 1 <= max_bytes <= 500_000_000):
             raise ValueError('invalid monitor limits or ports')
@@ -195,6 +196,9 @@ class Monitor:
         if type(queue_status) is not bool:
             raise ValueError('invalid queue monitor setting')
         self.queue_status = queue_status
+        if type(country_status) is not bool:
+            raise ValueError('invalid country monitor setting')
+        self.country_status = country_status
         if type(job_summary) is not bool:
             raise ValueError('invalid job summary setting')
         self.job_summary = job_summary
@@ -328,6 +332,35 @@ class Monitor:
         if 'error' in value:
             return self._project(value, ())
         return _dashboard(value, int(time.time()))
+
+    def country(self, country, minimum=1):
+        """Check scoped fresh availability using the API's filtered total from one page."""
+        if not self.country_status:
+            return {'error': 'disabled'}
+        if not isinstance(country, str) or not re.fullmatch('[a-zA-Z]{2}', country):
+            return {'error': 'invalid_country'}
+        if not _count(minimum) or minimum == 0:
+            return {'error': 'invalid_minimum'}
+        code = country.upper()
+        value = self._read(f'/v1/results?country={code}&limit=1', key=True, strict=True)
+        if 'error' in value:
+            return self._project(value, ())
+        state = value.get('state')
+        if state in (None, 'error'):
+            return {'error': 'unavailable'}
+        items, total, cursor = value.get('items'), value.get('total'), value.get('next_cursor')
+        if (state not in ('complete', 'partial', 'empty', 'stale') or not _count(total)
+                or not isinstance(items, list) or len(items) != min(total, 1)
+                or (total and state in ('empty', 'stale'))
+                or (total > 1) != (cursor is not None)
+                or cursor is not None and (not isinstance(cursor, str) or not _CURSOR.fullmatch(cursor))):
+            return dict(_INVALID)
+        if items:
+            first = items[0]
+            if (not isinstance(first, dict) or first.get('freshness') != 'fresh'
+                    or first.get('country') != code):
+                return dict(_INVALID)
+        return dict(available=total, enough=total >= minimum, shortfall=max(0, minimum - total))
 
     def queue(self):
         if not self.queue_status:
@@ -554,6 +587,12 @@ def build_server(monitor):
             """Read up to 50 committed check events grouped by job state. Resume with next_cursor."""
             return monitor.events(job_id, cursor, limit)
 
+    if getattr(monitor, 'country_status', False):
+        @server.tool(annotations=policy)
+        def country_status(country: str, minimum: int = 1) -> dict:
+            """Count fresh matches for one two-letter endpoint country and report any shortfall. No addresses."""
+            return monitor.country(country, minimum)
+
     if getattr(monitor, 'queue_status', False):
         @server.tool(annotations=policy)
         def queue_status() -> dict:
@@ -580,6 +619,8 @@ def main(argv=None):
                         help='enable job_events for a scoped local API key with jobs.read')
     parser.add_argument('--queue-status', action='store_true',
                         help='enable queue_status for a local API key with read.status')
+    parser.add_argument('--country-status', action='store_true',
+                        help='enable country_status for a scoped local API key with read.results')
     parser.add_argument('--per-minute', type=int, default=30)
     parser.add_argument('--max-bytes', type=int, default=8_000_000)
     try:

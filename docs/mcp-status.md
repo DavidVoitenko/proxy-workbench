@@ -136,6 +136,30 @@ requires fresh API authorization. Unexpected event types, gaps, invalid
 transitions or malformed frames reject the whole page. The client
 receives no item identities, event payloads, notes or upstream cursors.
 
+## Optional country availability
+
+Start `python -m proxy_workbench.mcp_status --country-status` to enable
+`country_status(country, minimum=1)`. Supply a collection-scoped key with
+`read.results` through `PROXY_WORKBENCH_MCP_KEY`. This permission allows
+the local process to read results. The MCP client receives only the
+filtered total, whether it meets the minimum and the remaining shortfall.
+
+For example, calling `country_status` with `{"country":"DE","minimum":5}`
+when three fresh matches are visible returns
+
+```json
+{"available":3,"enough":false,"shortfall":2}
+```
+
+Use one two-letter endpoint country code, case insensitive, and a positive
+integer minimum below 2⁵³. Each call requests one page with
+`GET /v1/results?country=DE&limit=1` under the shared request and byte limits.
+The monitor checks the first row and discards it. It never follows a cursor
+or returns addresses, identifiers or credentials. The total covers all
+matching fresh rows in the key's scope. Country refers to the endpoint.
+No new check runs, so availability reflects the most recent saved measurements.
+An unavailable publication or malformed page produces an error.
+
 ## Optional queue monitor
 
 Run `python -m proxy_workbench.mcp_status --queue-status` to expose
