@@ -679,8 +679,8 @@ _RESPONSE_ORIGIN_TEXT = {
         'The response origin cannot be determined',
     ),
     'no_response': (
-        'Нет отдельной записи об HTTP-ответе',
-        'No individual HTTP response recorded',
+        'HTTP-ответ на запрос к цели не записан',
+        'No HTTP response to the target request was recorded',
     ),
 }
 
@@ -718,7 +718,8 @@ _ATTRIBUTION_TEXT = {
 
 
 def _response_origin(entry):
-    if entry['proxy_status'] is not None or (entry['kind'] == 'proxy_auth' and entry['status'] == 407):
+    if ((entry['proxy_status'] is not None and not _ce()._accepted_connect(entry['proxy_status']))
+            or (entry['kind'] == 'proxy_auth' and entry['status'] == 407)):
         return 'proxy'
     if entry['status'] is not None:
         if entry['target_scheme'] == 'https':
@@ -886,8 +887,11 @@ def _stage_marks_and_provenance(stage_entry, raw, entry, timings, distinct, shar
     else:  # status == 'passed'
         if name == 'connect' and timing_source == 'stage_measured':
             marks.append('connect_ms')
-        elif name == 'handshake' and timing_source == 'stage_measured':
-            marks.append('handshake_ms')
+        elif name == 'handshake':
+            if ce._accepted_connect(proxy_status):
+                marks.append('proxy_status')
+            if timing_source == 'stage_measured':
+                marks.append('handshake_ms')
         elif name == 'response':
             if status_code is not None:
                 marks.append('status')
@@ -925,6 +929,7 @@ def _stage_marks_and_provenance(stage_entry, raw, entry, timings, distinct, shar
 def _trace_attempts(report, source, entries, warnings):
     ce = _ce()
     raw_items = _raw_entries(report, source)
+    proxy_scheme = ce._scheme(report.get('endpoint' if source == 'plan_outcome' else 'proxy'), ce._PROXY_SCHEMES)
     traced = []
     any_timing = False
     any_per_stage = False
@@ -933,7 +938,7 @@ def _trace_attempts(report, source, entries, warnings):
     for entry, (raw, target_meta, single, timings) in zip(entries, raw_items):
         origin = _response_origin(entry)
         layer, attribution = _attempt_domain(entry)
-        if origin in ('site_via_tls', 'proxy', 'proxy_or_site_plain_http', 'unknown_scheme_response'):
+        if origin != 'no_response' or ce._accepted_connect(entry['proxy_status']):
             any_http_response = True
         if origin == 'proxy_or_site_plain_http':
             _add_warning(warnings, 'plain_http_origin_unverified')
@@ -943,7 +948,7 @@ def _trace_attempts(report, source, entries, warnings):
             _add_warning(warnings, 'unrecognized_error_code')
         if timings.get('invalid_timing'):
             _add_warning(warnings, 'conflicting_attempt_markers')
-        if ce._has_conflicting_markers(raw, entry):
+        if ce._has_conflicting_markers(raw, entry, proxy_scheme):
             _add_warning(warnings, 'conflicting_attempt_markers')
             layer, attribution, origin = 'undetermined', 'unknown', 'unknown_scheme_response'
         if entry['kind'] == 'proxy_rejected':
@@ -1019,7 +1024,7 @@ def _pre_attempt_trace(explanation, report, warnings):
     stage_only = explanation.get('stages_without_attempts')
     if not stage_only:
         return []
-    raw_err = report.get('error_code') or report.get('error')
+    raw_err = report.get('error_code') or report.get('error') or report.get('code')
     if raw_err is not None and raw_err != '' and ce._safe_code(raw_err, ce._known_codes()) is None:
         _add_warning(warnings, 'unrecognized_error_code')
     if any(st['status'] == 'unknown' for st in stage_only[:1]):
@@ -1074,7 +1079,7 @@ def _build_failure_separation(explanation, traced_all, lang):
         # No attempts or special row-level verdict (latency / budget / reputation / tcp / no_failure).
         if kind == 'tcp':
             decisive_layer, decisive_attribution, decisive_origin = 'transport', 'proxy_transport', 'no_response'
-        elif kind == 'device_network':
+        elif kind in ('device_network', 'dns'):
             decisive_layer, decisive_attribution, decisive_origin = 'transport', 'local_network', 'no_response'
         elif kind in ('budget', 'reputation'):
             decisive_layer, decisive_attribution, decisive_origin = 'local', 'local_policy', 'no_response'

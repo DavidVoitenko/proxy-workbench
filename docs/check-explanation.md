@@ -36,7 +36,13 @@ Every attempt has the same seven stages in protocol order:
 6. `transfer`: the response body.
 7. `checks`: the response rules (status list, type, JSON, substring, hash and size).
 
-A stage is `passed`, `failed`, `stopped` (a limit of this run), `skipped`, `not_reached` or `unknown`. Stages before the failed one are `passed` because the protocol cannot reach a later stage without them. A generic `ConnectError` can hide a resolver failure, so its `dns` stage stays `unknown`.
+A stage is `passed`, `failed`, `stopped` (a limit of this run), `skipped`, `not_reached` or `unknown`. Earlier stages are marked `passed` only when implied by protocol order. A generic `ConnectError` or local network failure leaves DNS `unknown`. A saved `DNS_TIMEOUT` identifies the resolver timeout, even before an HTTP attempt. A later successful retry alone cannot locate a transient failure.
+
+### CONNECT and TLS
+
+For an HTTPS target through an HTTP proxy, reaching TLS implies CONNECT succeeded. The built-in client normally saves only CONNECT refusals. Without a separate reply, the trace infers the handshake from protocol order and supplies no status number. With an HTTPS proxy, TLS can fail before CONNECT. If the target also uses HTTPS, the handshake remains `unknown` unless the report distinguishes the two TLS connections. With a plain HTTP target, TLS failure is on the connection to the HTTPS proxy.
+
+When a report includes a separate `proxy_status` of 2xx for an HTTP or HTTPS proxy, the reader requires a TLS failure or a target status in that same HTTPS attempt. It then marks CONNECT as passed using the recorded status. A subsequent TLS failure leaves the target response unrecorded. A target 429 or 503 belongs to the response stage, while a 429 or 503 from CONNECT stops at the handshake. Contradictory marks leave the attempt undetermined.
 
 `elapsed_ms` is the time from the start of the attempt to the end of the stage. `duration_ms` is the length of the stage. Both are `null` when the report has no measurement. The engine row stores only the total per attempt. It is shown on the failed or last stage. Per-target `ttfb_ms` and `transfer_ms` are used only when the target had a single attempt. The built-in transport writes the same moment into `connect_ms`, `handshake_ms` and `ttfb_ms`. Those are shown as separate stages only when they differ.
 

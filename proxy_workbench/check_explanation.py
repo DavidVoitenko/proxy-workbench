@@ -216,6 +216,10 @@ def _origin(target_scheme):
     return 'site' if target_scheme == 'https' else 'proxy_or_site'
 
 
+def _accepted_connect(proxy_status):
+    return proxy_status is not None and 200 <= proxy_status < 300
+
+
 def _classify(sample, target_scheme, known):
     """Return (kind, failing stage, owner, verdict, help code) from recorded facts only."""
     status, proxy_status = _status(sample.get('status')), _status(sample.get('proxy_status'))
@@ -232,7 +236,7 @@ def _classify(sample, target_scheme, known):
         return 'rate_limit', 'handshake', 'proxy', 'undetermined', 'HTTP_429'
     if proxy_status in _UNAVAILABLE_CODES:
         return 'proxy_rejected', 'handshake', 'proxy', 'undetermined', _UNAVAILABLE_CODES[proxy_status]
-    if proxy_status is not None:
+    if proxy_status is not None and not _accepted_connect(proxy_status):
         # The proxy refused the tunnel. Its reason text is not stored, so the
         # cause may be the proxy itself or a site it could not reach.
         return 'proxy_rejected', 'handshake', 'proxy_or_site', 'undetermined', f'HTTP_{proxy_status}'
@@ -268,7 +272,7 @@ def _classify(sample, target_scheme, known):
     if status is not None:
         # A reset, a timeout or a protocol error after a valid status line.
         return 'incomplete', 'transfer', 'unknown', 'undetermined', 'CONTENT_TRUNCATED'
-    if code == 'TARGET_UNAVAILABLE':
+    if code in ('TARGET_UNAVAILABLE', 'TARGET_OUTAGE'):
         return 'target_unavailable', None, 'unknown', 'undetermined', None
     if code in _BUDGET_CODES or recorded == 'budget':
         return 'budget', None, 'local', 'undetermined', 'E_LIMIT_BUDGET'
@@ -278,8 +282,9 @@ def _classify(sample, target_scheme, known):
     stage = recorded or stage
     if mapped not in diagnostics.CODES or mapped == 'UNKNOWN_FAILURE':
         mapped = ''
-    if stage == 'dns' or mapped == 'DNS_ERROR':
-        return 'dns', 'dns', 'network', 'undetermined', 'DNS_ERROR'
+    if stage == 'dns' or mapped in ('DNS_ERROR', 'DNS_TIMEOUT', 'DEVICE_DNS_FAILURE'):
+        help_code = mapped if mapped in ('DNS_TIMEOUT', 'DEVICE_DNS_FAILURE') else 'DNS_ERROR'
+        return 'dns', 'dns', 'network', 'undetermined', help_code
     if stage == 'tcp':
         return 'tcp', 'connect', 'proxy', 'negative', mapped or 'UNREACHABLE'
     if stage in ('handshake', 'auth'):
@@ -295,7 +300,7 @@ def _classify(sample, target_scheme, known):
     return 'other', _STAGE_MAP.get(stage), 'unknown', 'undetermined', None
 
 
-def _stages(kind, failed_at, target_scheme, code, timings):
+def _stages(kind, failed_at, target_scheme, code, timings, *, proxy_scheme=None, proxy_status=None):
     """Every stage before the failing one is implied by the protocol order."""
     total, ttfb, transfer = timings.get('total_ms'), timings.get('ttfb_ms'), timings.get('transfer_ms')
     connect, handshake = timings.get('connect_ms'), timings.get('handshake_ms')
@@ -321,7 +326,14 @@ def _stages(kind, failed_at, target_scheme, code, timings):
                 order[name] = 'stopped' if kind == 'budget' else 'failed'
             else:
                 order[name] = 'not_reached'
-        if failed_at == 'connect' and code in ('UNREACHABLE', 'ConnectError', 'OSError'):
+        if kind == 'tls' and not _accepted_connect(proxy_status):
+            # TLS to an HTTPS proxy precedes CONNECT. With two TLS hops
+            # the saved exception alone cannot locate the failure.
+            if proxy_scheme == 'https' and target_scheme == 'http':
+                order['handshake'] = 'not_reached'
+            elif proxy_scheme in (None, 'https') or target_scheme != 'https':
+                order['handshake'] = 'unknown'
+        if kind == 'device_network' or (failed_at == 'connect' and code in ('UNREACHABLE', 'ConnectError', 'OSError')):
             # A generic connect error can hide a resolver failure.
             order['dns'] = 'unknown'
     # A TLS failure on an http:// target can only be TLS to an https:// proxy: keep it.
@@ -344,23 +356,34 @@ def _stages(kind, failed_at, target_scheme, code, timings):
     return result
 
 
-def _has_conflicting_markers(raw, entry):
+def _has_conflicting_markers(raw, entry, proxy_scheme):
     if any(raw.get(k) is not None and _status(raw[k]) is None for k in ('status', 'proxy_status')):
         return True
-    if raw.get('ok') is True and (raw.get('proxy_status') is not None
-                                  or raw.get('outcome') not in (None, 'passed')):
+    # A successful CONNECT and an HTTP reply inside the tunnel belong
+    # to different stages. Require corroboration from the same attempt.
+    accepted = _accepted_connect(entry['proxy_status'])
+    if accepted:
+        if (proxy_scheme not in ('http', 'https') or entry['target_scheme'] != 'https'
+                or raw.get('outcome') in ('proxy_rejected', 'proxy_auth')
+                or raw.get('error_stage') in ('dns', 'tcp', 'device_network', 'auth', 'handshake')
+                or entry['status'] == 407 or entry['kind'] == 'proxy_auth'
+                or (entry['status'] is not None and raw.get('error_stage') == 'tls')
+                or (entry['status'] is None and entry['kind'] != 'tls')):
+            return True
+    if raw.get('ok') is True and ((raw.get('proxy_status') is not None and not accepted)
+                                   or raw.get('outcome') not in (None, 'passed')):
         return True
     if raw.get('ok') is False and raw.get('outcome') == 'passed':
         return True
     if raw.get('ok') is True and any(raw.get(k) not in (None, '') for k in ('error', 'error_code', 'code')):
         return True
-    if _status(raw.get('status')) is not None and _status(raw.get('proxy_status')) is not None:
+    if not accepted and entry['status'] is not None and entry['proxy_status'] is not None:
         return True
     http_codes = set()
-    for field in ('status', 'proxy_status'):
-        val = _status(raw.get(field))
-        if val is not None:
-            http_codes.add(val)
+    if entry['status'] is not None:
+        http_codes.add(entry['status'])
+    if entry['proxy_status'] is not None and not accepted:
+        http_codes.add(entry['proxy_status'])
     for field in ('error', 'error_code', 'code'):
         val = raw.get(field)
         if isinstance(val, str) and _HTTP_CODE.fullmatch(val):
@@ -381,7 +404,7 @@ def _has_conflicting_markers(raw, entry):
     return False
 
 
-def _attempt(sample, index, target_scheme, known, timings):
+def _attempt(sample, index, target_scheme, known, timings, proxy_scheme):
     kind, failed_at, owner, verdict, help_code = _classify(sample, target_scheme, known)
     code = _safe_code(sample.get('error_code'), known) or _safe_code(sample.get('error'), known)
     if kind == 'target_unavailable' and help_code:
@@ -402,11 +425,14 @@ def _attempt(sample, index, target_scheme, known, timings):
     integrity = _integrity(sample)
     if integrity is not None:
         entry['integrity'] = integrity
-    if _has_conflicting_markers(sample, entry):
+    if _has_conflicting_markers(sample, entry, proxy_scheme):
         entry.update(kind='other', owner='unknown', verdict='undetermined', help_code=None)
+        if integrity is not None:
+            entry['integrity'] = 'unverified'
         entry['stages'] = _stages('other', None, None, None, {})
     else:
-        entry['stages'] = _stages(kind, failed_at, target_scheme, code, timings)
+        entry['stages'] = _stages(kind, failed_at, target_scheme, code, timings,
+                                  proxy_scheme=proxy_scheme, proxy_status=entry['proxy_status'])
     return entry
 
 
@@ -422,7 +448,8 @@ def _integrity(sample):
     if not mismatch and not any(k in sample for k in ('reference', 'reference_length', 'exact_length')):
         return None
     status = _status(sample.get('status'))
-    if (sample.get('proxy_status') is not None or sample.get('budget_limited', False) is not False
+    if ((sample.get('proxy_status') is not None and not _accepted_connect(_status(sample['proxy_status'])))
+            or sample.get('budget_limited', False) is not False
             or (sample.get('status') is not None and status is None)
             or status in (407, 429, 503)
             or any(not isinstance(code, str) or code != codes[0] for code in codes)):
@@ -469,12 +496,12 @@ def _target_timings(details, total, single):
     return timings
 
 
-def _row_attempt(sample, number, targets, single, known):
+def _row_attempt(sample, number, targets, single, known, proxy_scheme):
     target = sample.get('target')
     details = targets[target] if type(target) is int and 0 <= target < len(targets) else None
     scheme = _scheme(details.get('url'), _TARGET_SCHEMES) if isinstance(details, dict) else None
     timings = _target_timings(details, _ms(sample.get('ms')), single)
-    return _attempt(sample, number, scheme, known, timings)
+    return _attempt(sample, number, scheme, known, timings, proxy_scheme)
 
 
 def _row_inputs(row):
@@ -499,7 +526,8 @@ def _row_inputs(row):
 
 def _row_attempts(row, known):
     targets = row.get('probe_targets') or []
-    return [_row_attempt(sample, number, targets, single, known)
+    proxy_scheme = _scheme(row.get('proxy'), _PROXY_SCHEMES)
+    return [_row_attempt(sample, number, targets, single, known, proxy_scheme)
             for number, (sample, _, single) in enumerate(_row_inputs(row), 1)]
 
 
@@ -525,7 +553,7 @@ def attempt_summary(row, number):
     if single and 0 <= target < len(targets) and isinstance(targets[target], dict):
         count = targets[target].get('attempts', 1)
         single = type(count) is int and count == 1
-    item = _row_attempt(sample, number, targets, single, _known_codes())
+    item = _row_attempt(sample, number, targets, single, _known_codes(), _scheme(row.get('proxy'), _PROXY_SCHEMES))
     if (item['kind'] not in ATTEMPT_KINDS or item['verdict'] not in VERDICTS
             or item['owner'] not in (None, *OWNERS)
             or tuple(step['stage'] for step in item['stages']) != STAGES
@@ -557,8 +585,9 @@ def _plan_inputs(plan):
 
 def _plan_attempts(plan, known):
     attempts = []
+    proxy_scheme = _scheme(plan.get('endpoint'), _PROXY_SCHEMES)
     for number, (sample, target, single, timings) in enumerate(_plan_inputs(plan), 1):
-        entry = _attempt(sample, number, _scheme(target.get('url'), _TARGET_SCHEMES), known, timings)
+        entry = _attempt(sample, number, _scheme(target.get('url'), _TARGET_SCHEMES), known, timings, proxy_scheme)
         if not single:
             entry['stages'] = _stages('other', None, None, None, {})
         entry['attempt'] = None
@@ -569,7 +598,12 @@ def _plan_attempts(plan, known):
 
 def _no_attempts(data, known):
     """Rows written before any HTTP attempt: prefilter, reputation or a limit."""
-    error = _safe_code(data.get('error_code'), known) or _safe_code(data.get('error'), known)
+    error = (_safe_code(data.get('error_code'), known) or _safe_code(data.get('error'), known)
+             or _safe_code(data.get('code'), known))
+    if error in ('DNS_ERROR', 'DEVICE_DNS_FAILURE', 'DNS_TIMEOUT'):
+        return 'dns', 'network', 'undetermined', error
+    if error in ('TARGET_OUTAGE', 'TARGET_UNAVAILABLE'):
+        return 'target_unavailable', 'unknown', 'undetermined', None
     if error == 'UNREACHABLE':
         return 'tcp', 'proxy', 'negative', 'UNREACHABLE'
     if data.get('reputation') is not None:
@@ -620,8 +654,8 @@ def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0, help_code=
                 'не подтверждена и не опровергнута.',
                 'A name did not resolve to an address on this device. This attempt neither confirms '
                 'nor refutes that the proxy works.'),
-        'device_network': ('На этом устройстве не было сети. Прокси не проверен.',
-                           'This device had no network. The proxy was not tested.'),
+        'device_network': ('Локальное сетевое подключение недоступно. Работу прокси оценить нельзя.',
+                           'The local network connection was unavailable. The proxy could not be assessed.'),
         'tcp': ('Не удалось установить TCP-соединение с прокси (отказ, сброс или нет ответа). '
                 'Контрольная проверка сети в отчёте не записана.',
                 'No TCP connection to the proxy could be made (refused, reset or no answer). '
@@ -632,10 +666,8 @@ def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0, help_code=
                      'Сохранённых данных недостаточно, чтобы назвать виновника.',
                      'The connection closed with a protocol error before a response. '
                      'The saved data is not enough to name a culprit.'),
-        'tls': ('TLS-соединение с сайтом не установлено. Сертификат может подменять прокси '
-                'или быть неверным у сайта.',
-                'The TLS connection to the site failed. The proxy may substitute the certificate '
-                'or the site certificate may be wrong.'),
+        'tls': ('Не удалось установить TLS-соединение. Причина сбоя не установлена.',
+                'TLS negotiation failed. The cause is unknown.'),
         'timeout': ('Ответ не пришёл за отведённое время. Медленным мог быть прокси или сайт.',
                     'No response arrived in time. Either the proxy or the site may have been slow.'),
         'budget': ('Проверку остановил лимит этого запуска (байты, запросы или время). '
@@ -646,8 +678,8 @@ def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0, help_code=
                     'A response arrived, but slower than the latency threshold.'),
         'reputation': ('Адрес не проверялся: его исключила проверка репутации до запросов.',
                        'The address was not tested: the reputation screen excluded it before any request.'),
-        'no_observation': ('В отчёте нет ни одной попытки и нет кода ошибки.',
-                           'The report has no attempts and no error code.'),
+        'no_observation': ('Нет записей о попытках. Этап сбоя определить нельзя.',
+                           'No attempts were recorded. The failure stage is unknown.'),
         'no_failure': ('Проверка не засчитана, но неуспешных попыток в отчёте нет '
                        '(например, не выполнено подтверждение).',
                        'The check did not pass, but the report holds no failed attempt '
@@ -668,6 +700,15 @@ def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0, help_code=
     verdicts = {'positive': ('положительный', 'positive'), 'negative': ('отрицательный', 'negative'),
                 'undetermined': ('не определён', 'undetermined')}
     reason = _t(*reasons.get(kind, reasons['other']), lang)
+    if kind == 'tls' and owner == 'proxy_or_site':
+        owners[owner] = ('Прокси или сайт. Источник ошибки сертификата неизвестен.',
+                         'Proxy or site. The source of the certificate error is unknown.')
+    if kind == 'rate_limit' and owner == 'proxy':
+        reason = _t('Прокси ответил HTTP 429 на CONNECT. Ограничение сработало до открытия туннеля.',
+                    'The proxy returned HTTP 429 to CONNECT. Rate limiting occurred before the tunnel opened.', lang)
+    if kind == 'dns' and help_code == 'DNS_TIMEOUT':
+        reason = _t('Время ожидания ответа DNS истекло. Подключение к прокси не проверено.',
+                    'DNS resolution timed out. The proxy connection was not tested.', lang)
     if help_code in _UNAVAILABLE_CODES.values():
         status = help_code[5:]
         if kind == 'proxy_rejected':
@@ -737,6 +778,21 @@ def explain(report, *, lang=None, attempt=None, include_evidence=False):
     elif working and not attempts:
         reason = _t('Отмечен положительный итог. Данных об HTTP-попытках нет.',
                     'The report records a positive verdict without HTTP attempt data.', lang)
+    if kind == 'tls' and decisive:
+        if _accepted_connect(decisive['proxy_status']):
+            reason = _t('Прокси принял CONNECT. Затем произошла ошибка TLS. HTTP-ответ сайта не записан.',
+                        'The proxy accepted CONNECT. TLS then failed. No site HTTP response was recorded.', lang)
+        elif proxy_scheme == 'https' and decisive['target_scheme'] == 'http':
+            reason = _t('Ошибка TLS при подключении к HTTPS-прокси. Запрос к сайту не отправлен.',
+                        'TLS to the HTTPS proxy failed before the site request was sent.', lang)
+        elif proxy_scheme == 'https' and decisive['target_scheme'] == 'https':
+            reason = _t('Ошибка TLS. Неизвестно, на каком участке произошёл сбой и был ли открыт туннель CONNECT.',
+                        'TLS failed. The report does not identify the TLS hop or establish whether CONNECT succeeded.', lang)
+        elif proxy_scheme == 'http' and decisive['target_scheme'] == 'https':
+            reason = _t('Ошибка TLS после CONNECT. Порядок протокола указывает на открытие туннеля. '
+                        'Отдельной записи об ответе на CONNECT нет.',
+                        'TLS failed after CONNECT. Protocol order implies the tunnel opened. '
+                        'No separate CONNECT reply was recorded.', lang)
     action = title = None
     # The generic 5xx catalogue action assigns blame to the target, even
     # when only the proxy replied. A single attempt cannot establish that.
@@ -753,8 +809,10 @@ def explain(report, *, lang=None, attempt=None, include_evidence=False):
     else:
         shown = attempts[:MAX_ATTEMPTS_SHOWN]
     stage_only = None
-    if not attempts and kind == 'tcp':
-        stage_only = _stages('tcp', 'connect', None, 'UNREACHABLE', {})
+    if not attempts and row_code is None:
+        row_code = _safe_code(report.get('error'), known)
+    if not attempts and kind in ('tcp', 'dns'):
+        stage_only = _stages(kind, 'dns' if kind == 'dns' else 'connect', None, help_code, {})
     result = {
         'schema': SCHEMA, 'version': VERSION, 'lang': lang or i18n.LANG,
         'network_used': False, 'source_format': source,
@@ -781,7 +839,7 @@ _STAGE_NAMES = {
     'dns': ('Разрешение имён (если требовалось)', 'Name resolution (if needed)'),
     'connect': ('TCP-подключение к прокси', 'TCP connection to the proxy'),
     'handshake': ('Рукопожатие с прокси (вход, CONNECT или SOCKS)', 'Proxy handshake (login, CONNECT or SOCKS)'),
-    'tls': ('TLS с сайтом', 'TLS with the site'),
+    'tls': ('Установка TLS-соединения', 'TLS negotiation'),
     'response': ('Ответ сайта (статус HTTP)', 'Site response (HTTP status)'),
     'transfer': ('Передача тела ответа', 'Response body transfer'),
     'checks': ('Правила проверки ответа', 'Response rules'),
@@ -838,7 +896,7 @@ def render(explanation, lang=None):
         headline += f' [{e["code"]}]'
     lines += [headline, _t('Почему: ', 'Why: ', lang) + e['reason']]
     if e['owner_text']:
-        label = (_t('Кто ответил: ', 'Responder: ', lang) if e['kind'] in ('proxy_rejected', 'target_unavailable')
+        label = (_t('Кто ответил: ', 'Responder: ', lang) if e['kind'] in ('proxy_rejected', 'target_unavailable', 'rate_limit')
                  else _t('Чья ошибка: ', 'Whose failure: ', lang))
         lines.append(label + e['owner_text'])
     if e['action']:
