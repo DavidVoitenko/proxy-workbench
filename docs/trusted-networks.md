@@ -10,6 +10,54 @@ The module does not read SSIDs, BSSIDs, MAC addresses or routes from the
 operating system. The caller supplies every network snapshot explicitly, as
 a file, a JSON line or a synthetic event.
 
+## Desktop settings
+
+With the optional VPN preview enabled, open **Sources → Trusted networks**.
+The panel shows the current classification, the last reason for interrupting
+subscription delivery and the saved rules. Each row gives its position,
+network type, VPN recommendation and whether it is pinned to a profile.
+The matching row is marked. Positions may change when you remove a rule.
+Network names, addresses, hashes, local labels and profile IDs stay out of the
+browser. The panel cannot start a tunnel, change routes or resume deliveries.
+
+1. Have your own trusted local observer write a complete operator snapshot
+   in the format below to `network-snapshot.json` in the Workbench data
+   directory. Use a private, single-link regular file, mode `0600` on POSIX.
+   Publish updates atomically with a new increasing sequence number and a
+   current timestamp. The snapshot contains private network information.
+   Do not share it. The panel accepts neither a file path nor identifiers
+   from the browser.
+2. Select **Read local snapshot** and confirm. **Refresh** only reloads
+   the displayed state. A new accepted observation goes through
+   `Preview.observe_network` and the existing [delivery guard](vpn-wake.md).
+   The first observation establishes a baseline. A changed network or
+   classification can invalidate links and stop ongoing deliveries.
+3. Before marking a network trusted, independently verify your location and
+   the snapshot source. Choose the VPN recommendation and confirm **Trust
+   this network**. This option requires a fresh, settled operator snapshot
+   matching the tracker. If the file changed or the review expired, read a
+   fresh snapshot and review it again. A name-only match cannot add another
+   access point to a rule.
+4. To withdraw trust, identify the matching row and confirm **Forget**.
+   Removing the current rule leaves the tracker waiting for a new observation.
+   Use the offline CLI to review operator labels if several rows look alike.
+
+The private policy file is `trusted-networks.json` in the same data directory.
+The first confirmed addition creates it. The desktop uses the same policy
+format as the CLI. Stop the desktop before editing this file with the CLI.
+An externally changed policy can require a restart.
+
+### Optional snapshot watcher
+
+Set `PROXY_WORKBENCH_NETWORK_WATCH=1` before starting the desktop to read the
+fixed local snapshot file every two seconds. Without this setting, reading
+requires a button press. Starting the watcher does not create a policy or
+approve any network. Sample data cannot establish trust. The watcher skips
+already accepted sequence numbers and older records. After a successful
+observation, losing the file or receiving an unreadable snapshot can
+invalidate the previous decision and interrupt deliveries. Publish a fresh
+observation to recover. Unset the variable and restart to disable watching.
+
 ## Snapshots
 
 ```json
