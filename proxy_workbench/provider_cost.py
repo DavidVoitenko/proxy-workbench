@@ -1,4 +1,4 @@
-"""Offline objective comparison of 2-5 providers from saved trial exports and exclusive trial bills."""
+"""Compare saved provider trials and bills offline, or model tariffs for one measured workload."""
 from __future__ import annotations
 
 import argparse
@@ -1195,6 +1195,233 @@ def html(result):
     return '\n'.join(parts) + '\n'
 
 
+# --------------------------------------------------------------------------- tariff scenarios
+
+TARIFFS_SCHEMA = 'provider-tariffs/1'
+FORECAST_SCHEMA = 'provider-cost-forecast/1'
+SCENARIOS = ('low', 'expected', 'high')
+_CURRENCY_DIGITS = {
+    **dict.fromkeys('USD EUR GBP CHF CAD AUD NZD HKD SGD CNY INR RUB UAH KZT PLN CZK SEK NOK DKK BRL TRY AED'.split(), 2),
+    'JPY': 0, 'KRW': 0, 'KWD': 3, 'BHD': 3,
+}
+
+
+def _tariff_specs(data, providers):
+    _require(_fields(data, {'schema', 'provider', 'days', 'plans'}, {'observations_per_day'})
+             and data['schema'] == TARIFFS_SCHEMA, 'invalid_tariffs')
+    _require(data['provider'] in [p['alias'] for p in providers], 'invalid_tariff_provider')
+    _require(_int(data['days'], 1, 366), 'invalid_tariff_days')
+    daily = data.get('observations_per_day')
+    if daily is not None:
+        _require(_fields(daily, SCENARIOS)
+                 and all(_int(daily[k], 0, 10**9) for k in SCENARIOS)
+                 and daily['low'] < daily['expected'] < daily['high'], 'invalid_workload')
+    plans = data['plans']
+    _require(isinstance(plans, list) and 2 <= len(plans) <= 32, 'invalid_tariffs')
+    specs = []
+    for i, plan in enumerate(plans, 1):
+        _require(_fields(plan, {'currency', 'period_days', 'base_fee', 'minimum', 'included_gb', 'tiers'}),
+                 'invalid_tariff')
+        currency = plan['currency']
+        _require(type(currency) is str and currency in _CURRENCY_DIGITS, 'invalid_currency')
+        _require(_int(plan['period_days'], 1, 366), 'invalid_tariff_days')
+        tiers = plan['tiers']
+        _require(isinstance(tiers, list) and 1 <= len(tiers) <= 16, 'invalid_tiers')
+        bands = []
+        previous = Decimal(0)
+        for j, tier in enumerate(tiers):
+            _require(_fields(tier, {'up_to_gb', 'per_gb'}), 'invalid_tiers')
+            end = tier['up_to_gb']
+            if j == len(tiers) - 1:
+                _require(end is None, 'invalid_tiers')
+            else:
+                end = _money_str(end, _USD_RE, 'invalid_tiers')
+                _require(end > previous, 'invalid_tiers')
+                previous = end
+            bands.append((end, _money_str(tier['per_gb'], _RATE_RE, 'invalid_tiers')))
+        specs.append(dict(
+            alias=f'plan-{i}', currency=currency, period_days=plan['period_days'],
+            base_fee=_money_str(plan['base_fee'], _USD_RE, 'invalid_tariff'),
+            minimum=_money_str(plan['minimum'], _USD_RE, 'invalid_tariff'),
+            included_gb=_money_str(plan['included_gb'], _USD_RE, 'invalid_tariff'),
+            tiers=bands,
+        ))
+    return specs
+
+
+def _estimate_gb(amount):
+    # Three significant digits for a workload extrapolation, never used in billing.
+    return _fmt(amount.quantize(Decimal(1).scaleb(amount.adjusted() - 2), rounding=ROUND_HALF_UP))
+
+
+def _tariff_period(spec, volume, denominator, days, count):
+    # volume / denominator is projected GB. Keep the denominator through the
+    # tier splits and fee comparison so a recurring fraction cannot cross a tier.
+    excess = max(Decimal(0), volume - spec['included_gb'] * denominator)
+    charge = start = Decimal(0)
+    for end, rate in spec['tiers']:
+        stop = excess if end is None else min(excess, end * denominator)
+        charge += (stop - start) * rate
+        if stop == excess:
+            break
+        start = stop
+    before_floor = spec['base_fee'] * denominator + charge
+    due = max(spec['minimum'] * denominator, before_floor)
+    step = Decimal(1).scaleb(-_CURRENCY_DIGITS[spec['currency']])
+    total = (due / denominator).quantize(step, rounding=ROUND_HALF_UP)
+    return dict(
+        days_used=days, periods=count, estimated_gb=_estimate_gb(volume / denominator),
+        overage_gb=_estimate_gb(excess / denominator), minimum_applied=due > before_floor,
+        overage_charge=_fmt((charge / denominator).quantize(step, rounding=ROUND_HALF_UP)),
+        payable_per_period=_fmt(total),
+    )
+
+
+def _tariff_price(spec, days, daily_bytes, observations):
+    full, last = divmod(days, spec['period_days'])
+    segments = [
+        _tariff_period(spec, daily_bytes * length, observations * GB, length, count)
+        for length, count in ((spec['period_days'], full), (last, 1)) if length
+    ]
+    total = sum(Decimal(s['payable_per_period']) * s['periods'] for s in segments)
+    return dict(total=_fmt(total), segments=segments)
+
+
+def _tariff_groups(plans, available):
+    groups = []
+    for currency in sorted({p['currency'] for p in plans}):
+        group = [p for p in plans if p['currency'] == currency]
+        lowest = {}
+        if not available:
+            state = 'insufficient_data'
+        elif len(group) < 2:
+            state = 'single_plan'
+        else:
+            for key in SCENARIOS:
+                totals = {p['alias']: Decimal(p['prices'][key]['total']) for p in group}
+                best = min(totals.values())
+                lowest[key] = [alias for alias, amount in totals.items() if amount == best]
+                for p in group:
+                    p['prices'][key]['above_lowest'] = _fmt(totals[p['alias']] - best)
+            same = all(row == lowest['expected'] for row in lowest.values())
+            state = ('same_lowest' if len(lowest['expected']) == 1 else 'tie') if same else 'load_sensitive'
+        groups.append(dict(currency=currency, state=state, lowest=lowest))
+    return groups
+
+
+def forecast(comparison, tariffs, reliability):
+    """Use one validated trial provider's attributed volume for every candidate."""
+    specs = _tariff_specs(tariffs, comparison['providers'])
+    source = next(p for p in comparison['providers'] if p['alias'] == tariffs['provider'])
+    observations = source['trial']['observations']
+    days, daily = tariffs['days'], tariffs.get('observations_per_day')
+    blockers = [r for r in source['exclusion_reasons'] if r != 'zero_billed_usd']
+    if daily is None:
+        blockers.append('missing_workload')
+    billed = source['bill']['billed_bytes'] if source['actual']['attribution'] == 'attributed' else None
+    warnings = list(reliability['rows'][source['order'] - 1]['warnings'])
+    if comparison['trial']['period_source'] != 'trial_export':
+        warnings.append('unverified_period')
+    elif comparison['trial']['duration_ms'] < report.SHORT_SPAN_SECONDS * 1000:
+        warnings.append('short_span')
+    if daily and observations and daily['expected'] * days > observations * 100:
+        warnings.append('large_extrapolation')
+    confidence = 'unavailable' if blockers else ('low' if warnings else 'limited')
+    plans, workloads = [], {}
+    with localcontext() as context:
+        context.prec = 64
+        if not blockers:
+            for key in SCENARIOS:
+                count = daily[key] * days
+                workloads[key] = dict(observations=count, estimated_gb=_estimate_gb(
+                    Decimal(billed) * count / (observations * GB)))
+        for spec in specs:
+            period = spec['period_days']
+            periods = (days + period - 1) // period
+            prices = {}
+            for key in workloads:
+                prices[key] = _tariff_price(spec, days, Decimal(billed) * daily[key], observations)
+            plans.append(dict(
+                alias=spec['alias'], currency=spec['currency'], period_days=period,
+                periods=periods, paid_days=periods * period, base_fee=_fmt(spec['base_fee']),
+                minimum=_fmt(spec['minimum']), included_gb=_fmt(spec['included_gb']),
+                tiers=[dict(up_to_gb=None if end is None else _fmt(end), per_gb=_fmt(rate))
+                       for end, rate in spec['tiers']],
+                committed_minimum=_tariff_price(spec, days, Decimal(0), 1)['total'],
+                prices=prices,
+            ))
+        groups = _tariff_groups(plans, not blockers)
+    return dict(
+        schema=FORECAST_SCHEMA, trial_export_sha256=comparison['trial_export_sha256'],
+        source=dict(provider=source['alias'], observations=observations, billed_bytes=billed,
+                    observed_body_bytes=source['trial']['observed_body_bytes'],
+                    unknown=source['trial']['unknown'], attribution=source['actual']['attribution'],
+                    period_source=comparison['trial']['period_source']),
+        days=days, observations_per_day=daily, workloads=workloads, confidence=confidence,
+        blockers=blockers, cautions=_dedupe(warnings), plans=plans, groups=groups,
+        assumptions=['one_trial', 'same_billing_basis', 'uniform_daily_demand',
+                     'whole_periods_no_rollover', 'no_currency_conversion', 'no_extra_taxes_or_fees'],
+    )
+
+
+_FORECAST_RU = {
+    'missing_workload': 'задайте три значения observations_per_day',
+    'few_checks': 'мало проверок с определённым результатом',
+    'no_checks': 'нет проверок с определённым результатом',
+    'many_unknown': 'много неопределённых результатов',
+    'single_access': 'всего один доступ',
+    'dominant_access': 'большинство наблюдений относится к одному доступу',
+    'short_span': 'замеры охватывают меньше часа',
+    'unverified_period': 'время пробы указано только в файле счетов',
+    'large_extrapolation': 'ожидаемая нагрузка превышает выборку более чем в 100 раз',
+    'unavailable': 'недостаточно данных', 'low': 'низкое', 'limited': 'ограниченное',
+    'single_plan': 'для сравнения в этой валюте нужен второй тариф',
+    'same_lowest': 'один тариф дешевле во всех трёх сценариях',
+    'tie': 'несколько тарифов делят первое место во всех трёх сценариях',
+    'load_sensitive': 'выбор зависит от нагрузки',
+}
+
+
+def forecast_text(result):
+    src = result['source']
+    lines = [
+        f"Тарифы на {result['days']} дн. по пробе {src['provider']}",
+        f"Наблюдений {src['observations']}, из них неопределённых {src['unknown']}. "
+        f"Байт в телах ответов {src['observed_body_bytes']}, по счёту {_cell(src['billed_bytes'])}.",
+        f"Доверие к прогнозу — {_FORECAST_RU[result['confidence']]}.",
+    ]
+    for reason in result['blockers'] + result['cautions']:
+        lines.append('• ' + _FORECAST_RU.get(reason, _ru_reason(reason)))
+    if result['blockers']:
+        lines.append('Показана только обязательная плата за весь срок. Выбор тарифа недоступен.')
+    else:
+        lines.append('Сценарии по порядку — малая, ожидаемая и высокая нагрузка.')
+        lines.append('Наблюдений в день — ' + ' / '.join(str(result['observations_per_day'][k]) for k in SCENARIOS))
+        lines.append('Объём за срок, ГБ ≈ ' + ' / '.join(result['workloads'][k]['estimated_gb'] for k in SCENARIOS))
+    for group in result['groups']:
+        currency = group['currency']
+        lines.append(f"\n{currency} · обязательная плата и оценка за весь срок")
+        for plan in result['plans']:
+            if plan['currency'] != currency:
+                continue
+            lines.append(f"{plan['alias']} · {plan['periods']} × {plan['period_days']} дн. · "
+                         f"включено {plan['included_gb']} ГБ за период · минимум за срок {plan['committed_minimum']}")
+            prices = plan['prices']
+            if prices:
+                lines.append('  Итого ≈ ' + ' / '.join(prices[k]['total'] for k in SCENARIOS))
+                if group['lowest']:
+                    lines.append('  Разница с самым дешёвым тарифом при ожидаемой нагрузке ≈ '
+                                 + prices['expected']['above_lowest'])
+        if group['lowest']:
+            lines.append('Дешевле по сценариям — ' + ' / '.join(', '.join(group['lowest'][k]) for k in SCENARIOS))
+        if group['state'] != 'insufficient_data':
+            lines.append(_FORECAST_RU[group['state']].capitalize() + '.')
+    lines.extend(['', 'Оценка по одной пробе при равномерной нагрузке и одинаковом учёте трафика.',
+                  'Каждый начатый период оплачивается целиком. Остатки пакета сгорают.',
+                  'Конвертация, дополнительные сборы и налоги не учтены. Платежи не выполняются.'])
+    return '\n'.join(lines) + '\n'
+
+
 # --------------------------------------------------------------------------- CLI
 
 class _Parser(argparse.ArgumentParser):
@@ -1208,6 +1435,10 @@ def _parser(prog='python -m proxy_workbench.provider_cost'):
                         help='saved provider-trial-export/1 or /2 JSON')
     parser.add_argument('--bills', required=True, metavar='PATH',
                         help='local provider-trial-bills/1 JSON bound to the trial export SHA-256')
+    parser.add_argument('--tariffs', metavar='PATH',
+                        help='model local provider-tariffs/1 plans for one provider instead of comparing invoices')
+    parser.add_argument('--text', action='store_true',
+                        help='print readable tariff summary to stdout (use --output to also save JSON)')
     parser.add_argument('--output', metavar='NEW_FILE', help='write JSON report to a new local file instead of stdout')
     parser.add_argument('--html', metavar='NEW_FILE', help='write standalone Russian HTML report to a new local file')
     return parser
@@ -1216,6 +1447,7 @@ def _parser(prog='python -m proxy_workbench.provider_cost'):
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
+        _require(not args.text or args.tariffs is not None, 'invalid_arguments')
         trial_raw = _raw(args.trial, TRIAL_LIMIT)
         trial_sha256 = hashlib.sha256(trial_raw).hexdigest()
         trial_data = _parse_json(trial_raw, invalid_code='invalid_trial')
@@ -1224,13 +1456,21 @@ def main(argv=None):
         bills_data = _parse_json(bills_raw, invalid_code='invalid_bills')
 
         result = compare(trial_data, bills_data, trial_sha256=trial_sha256)
+        if args.tariffs is not None:
+            tariffs = _parse_json(_raw(args.tariffs, BILLS_LIMIT), invalid_code='invalid_tariffs')
+            result = forecast(result, tariffs, trial_data['reliability'])
         text = json.dumps(result, sort_keys=True, separators=(',', ':'), allow_nan=False) + '\n'
 
         files = []
         if args.output is not None:
             files.append((_path(args.output), text))
         if args.html is not None:
-            files.append((_path(args.html), html(result)))
+            printable = html(result) if args.tariffs is None else (
+                '<!doctype html><html lang="ru"><meta charset="utf-8">'
+                '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'">'
+                '<title>Расчёт тарифов</title><body><pre>' + escape(forecast_text(result)) + '</pre></body></html>\n'
+            )
+            files.append((_path(args.html), printable))
         _require(
             len({p.resolve() for p, _ in files}) == len(files)
             and all(not p.exists() and p.parent.is_dir() for p, _ in files),
@@ -1238,7 +1478,9 @@ def main(argv=None):
         )
         for path, body in files:
             write_new_file(path, body)
-        if args.output is None:
+        if args.text:
+            sys.stdout.write(forecast_text(result))
+        elif args.output is None:
             sys.stdout.write(text)
         return 0
     except Invalid as exc:

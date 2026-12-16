@@ -1,4 +1,4 @@
-# Compare actual provider trial cost offline
+# Compare actual provider trial costs and model tariffs offline
 
 Use a saved anonymized [provider trial](provider-trial.md) export
 (`provider-trial-anonymized.json`) together with the actual charges from your
@@ -7,7 +7,8 @@ recorded response bodies (`cost_basis: "response_bodies_only"`),
 `provider-cost` separates declared rates, actual invoice cost per successful
 check, and transport or billing overhead.
 
-The command makes no network connections and opens no private store.
+The command makes no network connections and opens no private store. To price
+several plans for one measured workload, see [Choose a tariff](#choose-a-tariff).
 
 ## Run
 
@@ -198,6 +199,135 @@ minimums, or pricing differences.
 - **No routing advice**: `provider-cost/1` is strictly descriptive and never
   recommends routing or provider switching.
 
+## Choose a tariff
+
+Use the same saved trial and bills as above. Pick **one** provider alias from
+that export. The calculator takes the provider's billed bytes per observation
+and applies the same workload to each candidate plan. Use plans that meter
+the same traffic. A new export may assign a different provider to the same
+alias. Confirm the alias each time.
+
+Save this example as `tariffs.json`. Replace the daily observation counts with
+your own low, expected and high daily volumes of work similar to the trial.
+The trial's elapsed seconds include setup and scheduling. They do not determine
+how often you normally use the service.
+
+```json
+{
+  "schema": "provider-tariffs/1",
+  "provider": "provider-1",
+  "days": 30,
+  "observations_per_day": {"low": 100, "expected": 500, "high": 1500},
+  "plans": [
+    {
+      "currency": "USD",
+      "period_days": 30,
+      "base_fee": "0",
+      "minimum": "4",
+      "included_gb": "0",
+      "tiers": [
+        {"up_to_gb": "5", "per_gb": "2"},
+        {"up_to_gb": null, "per_gb": "1.50"}
+      ]
+    },
+    {
+      "currency": "USD",
+      "period_days": 14,
+      "base_fee": "3",
+      "minimum": "3",
+      "included_gb": "3",
+      "tiers": [
+        {"up_to_gb": null, "per_gb": "1"}
+      ]
+    }
+  ]
+}
+```
+
+```sh
+python -m proxy_workbench provider-cost \
+  --trial provider-trial-timed.json --bills bills.json \
+  --tariffs tariffs.json --text --output plans.json --html plans.html
+```
+
+`--text` prints a Russian summary. The two optional files contain
+`provider-cost-forecast/1` JSON and a standalone Russian summary. Omit
+`--text` and `--output` to pipe the JSON to another local program.
+Without `--tariffs` the original invoice comparison is unchanged.
+No plan is activated, no payment is made and no routing settings change.
+
+### Read the result
+
+Plan aliases follow file order (`plan-1`, `plan-2`, …). The example covers
+30 days from the start of a fresh billing cycle. Plan 1 charges at least
+4 USD. Plan 2 charges for **three** 14-day periods, at least 9 USD total.
+Its last period has two days of demand and a fresh 3 GB allowance. Unused
+volume expires at each boundary. No fee is prorated.
+
+For example, if the selected provider recorded 40 observations and an
+exclusive 12,000,000-byte bill, 500 similar observations per day for 30 days
+would use about 4.5 GB. Plan 1 would cost 9 USD. Plan 2 would also cost
+9 USD, with 2.1, 2.1 and 0.3 GB in the three periods. The lower workload
+favours plan 1. The higher one favours plan 2. This example illustrates
+why a single central estimate can hide a change in the cheapest plan.
+
+- `source` keeps the selected alias, observation counters, recorded body and
+  attributed invoice byte counts. Every observation counts, including failed
+  and unknown outcomes. The old USD charge is separate from the new price.
+- `workloads` reports scenario totals. `plans[].prices` includes the estimated
+  total, the difference from the cheapest comparable plan and a breakdown
+  by repeated full periods and the final short period. Each segment shows
+  volume, excess, overage charge, whether the minimum increased the price,
+  and the amount payable **per period**. Multiply by `periods` for the segment.
+- `groups[].lowest` lists all cheapest options per scenario within each
+  currency. `same_lowest` means the same unique minimum in those three cases,
+  `tie` means the same tied group throughout, and `load_sensitive` means
+  the set changes. No claim is made for intermediate loads. `single_plan`
+  has no peer. There is no exchange rate assumption or global ranking.
+
+### Inputs and limits
+
+- Supply 2–32 plans and a horizon of 1–366 days. Each plan has a fixed
+  `period_days` of 1–366 days. Calendar months, carry-over, prepaid balances,
+  volume discounts applied retroactively to the whole bill, connection fees
+  and tax rules require a different model.
+- The three daily counts are integers from 0 to 1,000,000,000 with
+  `low < expected < high`. Each scenario assumes the same demand every day.
+  Bursts straddling a renewal can change the bill. These scenarios are your
+  inputs, not statistical confidence bounds.
+- `base_fee` is charged every period. `minimum` is the floor on the sum of
+  that fee and all graduated overage charges. `included_gb` resets each
+  period. For the 1–16 tiers, `up_to_gb` is a strictly increasing positive
+  cumulative threshold **above the allowance**. Only the final threshold
+  is `null`. Only excess bytes in each band pay its `per_gb` rate.
+- Use nonnegative integers or decimal strings with up to 6 fractional digits,
+  up to 12 integer digits for fees, allowances and thresholds, and up to 6
+  integer digits for rates. 1 GB is 1,000,000,000 bytes. Projected GB are
+  shown to three significant digits. Prices use the unrounded volume, with
+  the final amount rounded half up **once per billing period**. A rounded
+  overage line is informative and does not feed back into the total.
+- Supported currency codes with two decimal places are USD, EUR, GBP, CHF,
+  CAD, AUD, NZD, HKD, SGD, CNY, INR, RUB, UAH, KZT, PLN, CZK, SEK, NOK,
+  DKK, BRL, TRY and AED. JPY and KRW use zero, KWD and BHD use three.
+
+### When to withhold a decision
+
+`confidence` is at most `limited` because the model uses one trial and
+user-supplied invoices. `low` flags a trial reliability warning, an unverified
+period, a trial shorter than an hour, or an expected count over 100 times
+the sample. The last threshold is a caution about extrapolation. These are
+qualitative warnings. The trial's success interval does not measure forecast
+uncertainty.
+
+If daily counts are absent or null, the trial is incomplete, the source is
+missing an exclusive matching bill, or usable observations are missing,
+`confidence` is `unavailable`. Read `blockers`. Only the contractual
+`committed_minimum` is shown, with empty prices and no winner. The command
+still requires the bills file. A missing entry for the selected provider
+is valid if another provider has an entry. A zero historical USD charge
+by itself does not invalidate a positive, attributed byte count. The model
+never substitutes response-body bytes for missing billed traffic.
+
 ## Privacy and error codes
 
 The JSON report includes the periods. The printable HTML shows the source
@@ -210,7 +340,8 @@ input file paths.
 | --- | --- |
 | `invalid_arguments` | Missing or unknown CLI flags. |
 | `local_file_required` | Missing file, symlink, URL, or network share path. |
-| `input_too_large` | `--trial` > 128 KiB or `--bills` > 64 KiB. |
+| `input_too_large` | `--trial` > 128 KiB or `--bills` / `--tariffs` > 64 KiB. |
+| `invalid_tariff*` / `invalid_workload` / `invalid_currency` / `invalid_tiers` | Invalid plan file, selected alias, horizon, daily counts, currency or graduated rates. |
 | `invalid_destination` | `--output` or `--html` already exists, has a missing parent directory, or points to the same file. |
 | `duplicate_field` / `invalid_number` | Duplicate JSON keys or non-finite numbers (`NaN`/`Infinity`). |
 | `invalid_trial*` | Malformed, inconsistent, or tampered `provider-trial-export/1` or `/2` payload. |
