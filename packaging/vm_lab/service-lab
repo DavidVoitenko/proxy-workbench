@@ -20,6 +20,10 @@ service_status() {
 service_worker() {
     fail() { note fail "$1"; exit 91; }
     state=idle
+    if [ "$interactive_lab" = 1 ]; then
+        pid=''
+        trap interactive_cleanup_worker EXIT
+    fi
     case "$1" in
         interrupted) phase=original; tag=L ;;
         pending) phase=pending; tag=P ;;
@@ -28,6 +32,20 @@ service_worker() {
     esac
     while IFS= read -r operation; do
         case "$state/$operation" in
+            idle/4|checked/4|verified/4)
+                [ "$interactive_lab" = 1 ] || fail service_unexpected_command
+                case "$state" in
+                    idle) interactive_idle; reply=R ;;
+                    checked) service_status a; reply=A ;;
+                    verified) service_status b; reply=B ;;
+                esac
+                note status_checked "$reply" ;;
+            idle/2)
+                [ "$interactive_lab" = 1 ] || fail service_unexpected_command
+                interactive_idle
+                note stop idle
+                state=complete
+                reply=0 ;;
             idle/1)
                 service_integrity
                 ./core -d "$HOME" -f "$HOME/config.json" </dev/null 3>&- >private.log 2>&1 &
@@ -54,6 +72,10 @@ service_worker() {
                     note start active
                 fi
                 state=started
+                if [ "$interactive_lab" = 1 ]; then
+                    interactive_probe a
+                    state=checked
+                fi
                 reply=A ;;
             started/4)
                 service_status a
@@ -89,6 +111,10 @@ service_worker() {
                 controller_check apply
                 note apply active
                 state=applied
+                if [ "$interactive_lab" = 1 ]; then
+                    interactive_probe b
+                    state=verified
+                fi
                 reply=B ;;
             applied/4)
                 service_status b
@@ -101,12 +127,21 @@ service_worker() {
                 controller_check final
                 state=verified
                 reply=B ;;
-            verified/2)
-                service_status b
+            checked/2|verified/2)
+                if [ "$state" = checked ]; then
+                    [ "$interactive_lab" = 1 ] || fail service_unexpected_command
+                    service_status a
+                else
+                    service_status b
+                fi
                 ! grep -Fq 'using DIRECT' private.log || fail service_direct
                 kill -TERM "$pid" && wait "$pid" || fail service_shutdown
                 note stop confirmed
                 state=stopped
+                if [ "$interactive_lab" = 1 ]; then
+                    pid=''
+                    state=complete
+                fi
                 reply=0 ;;
             stopped/4)
                 [ ! -e "/proc/$pid" ] && [ "$(ls /sys/class/net)" = lo ] &&
@@ -161,7 +196,10 @@ service_run() {
     done
     note pinned_profiles 2
     mkfifo service-commands service-replies || fail service_pipes
-    if [ -f ./service-apply-lab ]; then
+    if [ "$interactive_lab" = 1 ]; then
+        interactive_run
+        return
+    elif [ -f ./service-apply-lab ]; then
         service_fault_cycles
     elif [ -f drop-client ]; then
         service_cycle interrupted

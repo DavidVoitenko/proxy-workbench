@@ -28,7 +28,11 @@ stop() {
     poweroff -f
     exit 1
 }
-fail() { note fail "$1"; stop; }
+fail() {
+    note fail "$1"
+    if [ -f ./service-interactive ]; then printf 'PWBCTRL/1 %s ERROR\n' "$nonce"; fi
+    stop
+}
 mount -t proc proc /proc || fail proc
 mount -t sysfs sys /sys || fail sys
 mount -t devtmpfs dev /dev || fail dev
@@ -80,7 +84,11 @@ elif [ -f ./lifecycle-lab ]; then
 elif [ -f ./service-lab ]; then
     . ./service-support && . ./service-lab || fail service_script
     service_lab=1
-    if [ -f ./service-apply-lab ]; then
+    if [ -f ./service-interactive ]; then
+        . ./service-interactive || fail interactive_script
+        interactive_lab=1
+        note experiment tun_service_interactive
+    elif [ -f ./service-apply-lab ]; then
         . ./service-apply-lab || fail service_apply_script
         note experiment tun_service_apply_faults
     elif [ -f drop-client ]; then

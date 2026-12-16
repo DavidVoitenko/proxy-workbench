@@ -627,7 +627,7 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
             transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
             https_check=None, socks_check=False, link_check=None, link_supervisor=None, policy_check=False,
             policy_reload=False, country_check=False, pool_loss=False, process_check=False, service_check=False,
-            service_disconnect=False, service_apply=False):
+            service_disconnect=False, service_apply=False, service_interactive=False):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
     if type(transfer_check) is not bool:
@@ -638,6 +638,8 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         raise ValueError('auth_check must be a bool')
     if type(dns_check) is not bool:
         raise ValueError('dns_check must be a bool')
+    if type(service_interactive) is not bool:
+        raise ValueError('service_interactive must be a bool')
     if type(service_apply) is not bool:
         raise ValueError('service_apply must be a bool')
     if type(service_disconnect) is not bool:
@@ -660,13 +662,13 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         raise ValueError('socks_check must be a bool')
     if sum((firewall is not None, recovery is not None, link_check is not None, link_supervisor is not None,
             udp_check, transfer_check, policy_check, policy_reload, country_check, pool_loss, process_check, service_check,
-            service_disconnect, service_apply,
+            service_disconnect, service_apply, service_interactive,
             lifecycle_check, auth_check, dns_check, pool_check, https_check is not None, socks_check)) > 1:
         raise ValueError(
             'firewall, recovery, link-check, link-supervisor, udp-check, transfer-check, lifecycle-check, auth-check, '
             'dns-check, pool-check, https-check, socks-check, policy-check, policy-reload, '
             'country-check, pool-loss, process-check, service-check, service-disconnect and '
-            'service-apply experiments are mutually exclusive'
+            'service-apply and service-interactive experiments are mutually exclusive'
         )
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
@@ -686,8 +688,10 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         programs.append('run/pwb/dns-check-helper')
     else:
         password = secrets.token_hex(16)
-        if service_check or service_disconnect or service_apply:
+        if service_check or service_disconnect or service_apply or service_interactive:
             payload = service_files(token, password, core)
+            if service_interactive:
+                payload['service-interactive'] = (HERE / 'service-interactive').read_bytes()
             if service_apply:
                 payload['service-apply-lab'] = (HERE / 'service-apply-lab').read_bytes()
                 payload['drop-apply'] = b'once'
@@ -814,6 +818,8 @@ def _parser():
                              help='exercise owner SIGKILL, automatic guest shutdown and clean re-admission')
     experiments.add_argument('--service-apply', action='store_true',
                              help='exercise a lost client during apply, a refused revision and re-admission')
+    experiments.add_argument('--service-interactive', action='store_true',
+                             help='control the guest service with four fixed hvc0 commands')
     return parser
 
 
@@ -826,7 +832,8 @@ def main(argv=None):
                   socks_check=args.socks_check, link_check=args.link_check, link_supervisor=args.link_supervisor,
                   policy_check=args.policy_check, policy_reload=args.policy_reload, country_check=args.country_check,
                   pool_loss=args.pool_loss, process_check=args.process_check, service_check=args.service_check,
-                  service_disconnect=args.service_disconnect, service_apply=args.service_apply))
+                  service_disconnect=args.service_disconnect, service_apply=args.service_apply,
+                  service_interactive=args.service_interactive))
     return 0
 
 

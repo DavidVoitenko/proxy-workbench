@@ -704,6 +704,90 @@ _SERVICE_END = (
 )
 
 
+_INTERACTIVE_START = (
+    *_SESSION_CONTROLLER, (b'start', b'active'), *_pair(b'start'), *_pair(b'a'),
+    (b'marker_first', b'matched'), (b'if_after_active_a', None), (b'pid_after_active_a', None),
+)
+_INTERACTIVE_APPLY = (
+    (b'if_after_apply', None), (b'pid_after_apply', None), (b'controller_apply', b'verified'),
+    (b'apply', b'active'), *_pair(b'provider'), *_pair(b'b'), (b'marker_second', b'matched'),
+    (b'if_after_active_b', None), (b'pid_after_active_b', None),
+)
+_INTERACTIVE_END = ((b'client_uid', b'1200'), (b'other_uid', b'denied'), (b'direct_deliveries', b'0'))
+
+
+def _interactive_error(code):
+    return dict(_error(code), service_interactive_verified=False)
+
+
+def _interactive_trace(raw, nonce):
+    """Match each state reply to the PWBTEST evidence immediately preceding it."""
+    fields = [*_BOOT, (b'experiment', b'tun_service_interactive'), *_SERVICE_BASELINE]
+    commands = []
+    previous = None
+    observed = 0
+    status = {b'READY': b'R', b'ACTIVE_A': b'A', b'ACTIVE_B': b'B'}
+    for line in io.BytesIO(raw):
+        if b'PWBCTRL' not in line:
+            if b'PWBTEST' in line:
+                observed += 1
+            continue
+        if len(line) > 160 or not line.endswith(b'\n'):
+            return None
+        parts = line[:-1].removesuffix(b'\r').split(b' ')
+        if len(parts) != 3 or parts[:2] != [b'PWBCTRL/1', nonce] or previous == b'STOPPED':
+            return None
+        state = parts[2]
+        if previous is None:
+            if state != b'READY':
+                return None
+        elif state == previous:
+            fields.append((b'status_checked', status[state]))
+            commands.append('STATUS')
+        elif previous == b'READY' and state == b'ACTIVE_A':
+            fields.extend(_INTERACTIVE_START)
+            commands.append('START')
+        elif previous == b'ACTIVE_A' and state == b'ACTIVE_B':
+            fields.extend(_INTERACTIVE_APPLY)
+            commands.append('APPLY')
+        elif state == b'STOPPED':
+            idle = previous == b'READY'
+            fields.append((b'stop', b'idle' if idle else b'confirmed'))
+            fields.extend(_INTERACTIVE_END)
+            fields.extend(((b'idle_cleanup', b'verified'), (b'done', b'1')) if idle else _SESSION_END)
+            commands.append('STOP')
+        else:
+            return None
+        if observed != len(fields):
+            return None
+        previous = state
+    return (fields, commands) if previous == b'STOPPED' else None
+
+
+def _verify_interactive(commands, samples, counters, fds):
+    active = 'START' in commands
+    applied = 'APPLY' in commands
+    if active:
+        if fds['baseline_fds'] != fds['fds_after']:
+            return _interactive_error('fd_count_changed')
+        for prefix in (b'pid_', b'if_'):
+            values = {v for k, v in samples.items() if k.startswith(prefix)}
+            if len(values) != 1 or b'1' in values:
+                return _interactive_error('identity_changed')
+        windows = [(b'start', b'a')]
+        if applied:
+            windows.append((b'provider', b'b'))
+        for start, end in windows:
+            if (counters[b'rx', end] - counters[b'rx', start] < 98 or
+                    counters[b'tx', end] - counters[b'tx', start] < 95):
+                return _interactive_error('tun_below_exchange')
+    return dict(code='service_interactive_verified', service_interactive_verified=True, experiment_complete=True,
+                scope='disposable_offline_guest_lab_not_host_vpn', commands=commands, final_status='STOPPED',
+                markers_delivered=int(active) + int(applied), guest_client_uid=1200, pinned_profiles=2,
+                tunnel_started=active, profile_changed=applied, direct_deliveries=0,
+                guest_controller_verified=active, cleanup_confirmed=True)
+
+
 _SERVICE_CHECK = (
     *_BOOT, (b'experiment', b'tun_service'), *_SERVICE_BASELINE, *_SERVICE_CYCLE, *_SERVICE_END,
 )
@@ -1944,7 +2028,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                    transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
                    https_check=False, socks_check=False, link_check=False, link_supervisor=False, policy_check=False,
                    policy_reload=False, country_check=False, pool_loss=False, process_check=False, service_check=False,
-                   service_disconnect=False, service_apply=False):
+                   service_disconnect=False, service_apply=False, service_interactive=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
@@ -1963,6 +2047,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _supervisor_error(code)
         if link_check:
             return _link_error(code)
+        if service_interactive:
+            return _interactive_error(code)
         if service_apply:
             return _apply_error(code)
         if service_disconnect:
@@ -2026,10 +2112,12 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _disconnect_error('invalid_nonce')
         if service_apply is True:
             return _apply_error('invalid_nonce')
+        if service_interactive is True:
+            return _interactive_error('invalid_nonce')
         return _error('invalid_nonce')
     modes = (
         firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, link_check, link_supervisor, policy_check, policy_reload,
-        country_check, pool_loss, process_check, service_check, service_disconnect, service_apply,
+        country_check, pool_loss, process_check, service_check, service_disconnect, service_apply, service_interactive,
         recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, pool_check, https_check, socks_check,
     )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
@@ -2072,6 +2160,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _disconnect_error('invalid_capture')
         if service_apply is True:
             return _apply_error('invalid_capture')
+        if service_interactive is True:
+            return _interactive_error('invalid_capture')
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
@@ -2111,6 +2201,11 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _SERVICE_DISCONNECT
     elif service_apply:
         fields = _SERVICE_APPLY
+    elif service_interactive:
+        trace = _interactive_trace(raw, expected_nonce)
+        if trace is None:
+            return _interactive_error('invalid_control_trace')
+        fields, commands = trace
     elif https_check:
         fields = _HTTPS_CHECK
     elif socks_check:
@@ -2304,6 +2399,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                                    reload=policy_reload)
     if https_check:
         return _verify_https_check(samples, stage_bytes, auth_fds)
+    if service_interactive:
+        return _verify_interactive(commands, samples, stage_bytes, auth_fds)
     if service_apply:
         return _verify_apply_faults(samples, stage_bytes, auth_fds)
     if service_disconnect:
@@ -2563,7 +2660,7 @@ def _parser():
     for flag in (
         '--firewall', '--firewall-ipv4-legacy', '--firewall-tcp-legacy',
         '--tun-legacy', '--recovery', '--link-check', '--link-supervisor', '--udp-check', '--transfer-check', '--lifecycle-check',
-        '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check', '--policy-check', '--policy-reload', '--country-check', '--pool-loss', '--process-check', '--service-check', '--service-disconnect', '--service-apply',
+        '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check', '--policy-check', '--policy-reload', '--country-check', '--pool-loss', '--process-check', '--service-check', '--service-disconnect', '--service-apply', '--service-interactive',
     ):
         modes.add_argument(flag, action='store_true')
     parser.add_argument('--nonce', required=True)
@@ -2596,10 +2693,11 @@ def main(argv=None):
     service_check = bool(argv) and argv[0] == '--service-check'
     service_disconnect = bool(argv) and argv[0] == '--service-disconnect'
     service_apply = bool(argv) and argv[0] == '--service-apply'
+    service_interactive = bool(argv) and argv[0] == '--service-interactive'
     if (firewall or legacy or tcp_legacy or tun_legacy or recovery or link_check or link_supervisor or udp_check
             or transfer_check or lifecycle_check or auth_check or dns_check or pool_check or https_check or socks_check
             or policy_check or policy_reload or country_check or pool_loss or process_check or service_check
-            or service_disconnect or service_apply):
+            or service_disconnect or service_apply or service_interactive):
         argv = argv[1:]
     err = ((lambda code: _recovery_error(code, phase='capture')) if recovery
            else _udp_check_error if udp_check
@@ -2620,6 +2718,7 @@ def main(argv=None):
            else _service_error if service_check
            else _disconnect_error if service_disconnect
            else _apply_error if service_apply
+           else _interactive_error if service_interactive
            else _error)
     if len(argv) != 3 or argv[0] != '--nonce':
         report = err('invalid_arguments')
@@ -2640,7 +2739,7 @@ def main(argv=None):
                                     socks_check=socks_check, link_check=link_check, link_supervisor=link_supervisor,
                                     policy_check=policy_check, policy_reload=policy_reload, country_check=country_check, pool_loss=pool_loss,
                                     process_check=process_check, service_check=service_check, service_disconnect=service_disconnect,
-                                    service_apply=service_apply)
+                                    service_apply=service_apply, service_interactive=service_interactive)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
@@ -2649,7 +2748,7 @@ def main(argv=None):
         'transfer_check_verified', 'lifecycle_check_verified', 'auth_check_verified',
         'dns_check_verified', 'pool_check_verified', 'https_check_verified', 'socks_check_verified', 'policy_check_verified',
         'policy_reload_verified', 'country_check_verified', 'pool_loss_verified', 'process_check_verified',
-        'service_check_verified', 'service_disconnect_verified', 'service_apply_verified',
+        'service_check_verified', 'service_disconnect_verified', 'service_apply_verified', 'service_interactive_verified',
     ) else 1
 
 
