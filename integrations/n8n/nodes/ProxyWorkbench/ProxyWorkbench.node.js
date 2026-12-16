@@ -2,11 +2,8 @@
 /**
  * Read-only n8n node for a Proxy Workbench instance on this machine.
  *
- * Only two fixed GET requests exist: `/v1/health` on the local API port and
- * `/status` on the local gateway port, both on 127.0.0.1. No host, URL, path
- * or header is a node parameter. Replies are reduced to the same allowlist of
- * aggregate counters as `proxy_workbench/mcp_status.py`. Redirects are not
- * followed and environment proxy settings are not used.
+ * The separate Checks node shares the bounded transport below. Only its
+ * fixed API routes accept an API key. Gateway credentials never leave /status.
  */
 const http = require('node:http');
 const { createHash } = require('node:crypto');
@@ -21,6 +18,7 @@ const GATEWAY_USER = 'workbench';
 const ERRORS = new Set([
 	'invalid_port', 'monitor_limit', 'access_denied', 'service_limit', 'service_unavailable',
 	'response_limit', 'invalid_response', 'unavailable', 'invalid_event', 'invalid_minimum',
+	'incompatible_api', 'request_conflict',
 ]);
 const GATEWAY_FIELDS = ['connections', 'failed', 'retries', 'active', 'proxies', 'available', 'resting'];
 const HEALTH_STATES = new Set(['ok', 'error']);
@@ -57,12 +55,30 @@ function checkPort(value) {
 	return value;
 }
 
-/** One bounded GET to a fixed loopback path. Resolves to a plain JSON object. */
-function readLocal(port, path, password) {
+/** One bounded loopback request. API and gateway credentials never mix. */
+function readLocal(port, path, password, apiKey, body, requestKey) {
 	checkPort(port);
-	if (path !== '/v1/health' && path !== '/status') throw new MonitorError('invalid_response');
+	const submit = path === '/v1/checks/run';
+	if (apiKey !== undefined) {
+		if (typeof apiKey !== 'string' || !/^[!-~]{1,4096}$/.test(apiKey) || password ||
+			!(submit || path === '/v1/jobs?compact=true&limit=1' ||
+				/^\/v1\/collections\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(path) ||
+				/^\/v1\/jobs\/job-[a-f0-9]{16}\?progress=true&eta=true$/.test(path))) {
+			throw new MonitorError('access_denied');
+		}
+	} else if (path !== '/v1/health' && path !== '/status') throw new MonitorError('invalid_response');
+	if (password && path !== '/status') throw new MonitorError('access_denied');
 	if (!takeSlot(Date.now())) return Promise.reject(new MonitorError('monitor_limit'));
 	const headers = { Accept: 'application/json', 'Accept-Encoding': 'identity', Connection: 'close' };
+	if (apiKey) headers.Authorization = 'Bearer ' + apiKey;
+	let payload;
+	if (submit) {
+		if (body?.no_sources !== true || !/^[a-f0-9]{64}$/.test(requestKey)) throw new MonitorError('invalid_response');
+		payload = JSON.stringify(body);
+		headers['Content-Type'] = 'application/json';
+		headers['Content-Length'] = Buffer.byteLength(payload);
+		headers['Idempotency-Key'] = requestKey;
+	}
 	if (password) {
 		headers['Proxy-Authorization'] = 'Basic ' +
 			Buffer.from(`${GATEWAY_USER}:${password}`, 'utf8').toString('base64');
@@ -82,7 +98,7 @@ function readLocal(port, path, password) {
 		const deadline = setTimeout(() => finish('unavailable'), TIMEOUT_MS);
 		try {
 			request = http.request({
-				host: HOST, family: 4, port, path, method: 'GET', headers,
+				host: HOST, family: 4, port, path, method: submit ? 'POST' : 'GET', headers,
 				// A private agent: no keep-alive and no proxy taken from the environment.
 				agent: new http.Agent({ keepAlive: false, maxSockets: 1 }),
 				timeout: TIMEOUT_MS,
@@ -90,7 +106,9 @@ function readLocal(port, path, password) {
 				const status = response.statusCode;
 				if (status === 401 || status === 403 || status === 407) return finish('access_denied');
 				if (status === 429) return finish('service_limit');
-				if (status !== 200) return finish('service_unavailable');
+				if (apiKey && status === 400) return finish('incompatible_api');
+				if (apiKey && status === 409) return finish('request_conflict');
+				if (status !== (submit ? 202 : 200)) return finish('service_unavailable');
 				const length = response.headers['content-length'];
 				if (typeof length !== 'string' || !/^[0-9]{1,7}$/.test(length)
 						|| Number(length) <= 0 || Number(length) > MAX_BODY) {
@@ -114,7 +132,8 @@ function readLocal(port, path, password) {
 					} catch (error) {
 						return finish('invalid_response');
 					}
-					if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+					if (value === null || typeof value !== 'object' || Array.isArray(value) ||
+							(apiKey && Object.hasOwn(value, 'error'))) {
 						return finish('invalid_response');
 					}
 					finish(null, value);
@@ -125,7 +144,7 @@ function readLocal(port, path, password) {
 		}
 		request.on('timeout', () => finish('unavailable'));
 		request.on('error', () => finish('unavailable'));
-		request.end();
+		request.end(payload);
 	});
 }
 
@@ -213,6 +232,14 @@ async function checkPublications(context, items) {
 }
 
 class ProxyWorkbench {
+	static jobRequest(credentials, path, body, requestKey) {
+		return readLocal(credentials.apiPort, path, null, credentials.apiKey, body, requestKey);
+	}
+
+	static requestError(error) {
+		return error instanceof MonitorError ? error.code : 'unavailable';
+	}
+
 	// Shared with the polling trigger. A missing or unreadable publication
 	// must never look like a verified empty pool.
 	static async currentPool(port, minimum) {

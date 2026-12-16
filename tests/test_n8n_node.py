@@ -389,11 +389,13 @@ class PackageTest(unittest.TestCase):
     def test_source_has_no_other_network_or_process_access(self):
         source = NODE_FILE.read_text(encoding='utf-8') + CREDENTIAL_FILE.read_text(encoding='utf-8')
         source += NODE_FILE.with_name('ProxyWorkbenchTrigger.node.js').read_text(encoding='utf-8')
+        source += NODE_FILE.with_name('ProxyWorkbenchChecks.node.js').read_text(encoding='utf-8')
+        source += CREDENTIAL_FILE.with_name('ProxyWorkbenchJobsApi.credentials.js').read_text(encoding='utf-8')
         self.assertEqual(sorted(set(re.findall(r"require\('([^']+)'\)", source))),
                          ['./ProxyWorkbench.node.js', 'n8n-workflow', 'node:crypto', 'node:http'])
         for word in ('https', 'fetch(', 'httpRequest', 'child_process', 'eval(', 'process.env', 'writeFile'):
             self.assertNotIn(word, source)
-        self.assertEqual(re.findall(r"host: (\w+)", source), ['HOST'])
+        self.assertEqual(re.findall(r"\bhost:\s*(\w+)", source), ['HOST'])
         self.assertIn("const HOST = '127.0.0.1';", source)
 
     @unittest.skipUnless(NODE, 'Node.js is not installed')
