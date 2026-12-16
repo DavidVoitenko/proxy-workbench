@@ -73,6 +73,18 @@ class PersonalPathTests(unittest.TestCase):
             ('socks5h', 'domain.invalid', 1085, 'fixture-user-remote', 'fixture-pass-remote%40'),
         ])
 
+    def test_wrapped_json_distinguishes_accounts_and_retains_tls(self):
+        self.add(json.dumps({'proxies': [
+            dict(protocol='HTTPS', host='shared.invalid', port='8443',
+                 username='fixture-user-tls', password='fixture-pass-tls%40'),
+            dict(protocol='https', host='shared.invalid', port=8443,
+                 username='fixture-user-second', password='fixture-pass-second@2'),
+        ]}), 2)
+        self.verify_profiles([
+            ('https', 'shared.invalid', 8443, 'fixture-user-tls', 'fixture-pass-tls%40'),
+            ('https', 'shared.invalid', 8443, 'fixture-user-second', 'fixture-pass-second@2'),
+        ])
+
     def verify_profiles(self, expected):
         pool = PersonalPool(self.desk)
         self.assertEqual(pool.candidates(), [])
@@ -111,8 +123,17 @@ class PersonalPathTests(unittest.TestCase):
         rows = json.loads(config.to_bytes())['proxies']
         self.assertEqual(rows, json.loads(provider.to_bytes())['proxies'])
         self.assertEqual(rows, json.loads(exported['content'])['proxies'])
-        self.assertCountEqual([(p['type'], p['server'], p['port'], p['username'], p['password']) for p in rows],
-                              [('socks5' if scheme == 'socks5h' else scheme, *fields) for scheme, *fields in expected])
+        # Match complete rows. Matching separate sets of usernames and passwords
+        # would miss credentials swapped between accounts at the same endpoint.
+        types = {'http': 'http', 'https': 'http', 'socks5': 'socks5', 'socks5h': 'socks5'}
+        self.assertCountEqual([
+            (p['type'], p.get('tls'), p.get('skip-cert-verify'), p.get('udp'),
+             p['server'], p['port'], p['username'], p['password']) for p in rows
+        ], [
+            (types[scheme], scheme == 'https' if types[scheme] == 'http' else None,
+             False if scheme == 'https' else None, False if types[scheme] == 'socks5' else None, *fields)
+            for scheme, *fields in expected
+        ])
         self.assertEqual(len({p['name'] for p in rows}), len(expected))
 
         self.reports.extend([status, receipt, report, [e.public() for e in exits]])
