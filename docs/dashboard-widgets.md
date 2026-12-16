@@ -27,6 +27,25 @@ Live mode adds `homepage-services.yaml` and `dashy-section.json`. These examples
 
 The group display limit `--max-groups` is 1 through 100, default 32. Totals cover all groups. The example Homepage refresh interval `--refresh-seconds` is 10 through 86400, default 60.
 
+## Get live URLs for a local dashboard
+
+With a [local metrics server](group-metrics.md) on port 8910, run
+`proxy-workbench dashboard-widgets --metrics-port 8910 --format endpoints`.
+Live `--write` also saves the result in `widget-endpoints.json`.
+
+- `all_groups` points to the compact JSON for the whole inventory.
+- Under `groups`, choose a pseudonym. Its `json` link returns only
+  `state`, `working`, `assigned` and `age_seconds`. Use a numeric
+  zero for a confirmed outage. Display a missing reading as unavailable.
+- The `shields` link returns that group's badge JSON. It can include budget
+  information. Review the file before sharing. A public Shields service
+  cannot reach a local loopback URL.
+
+These links can be read by a server-side JSON consumer on the same host.
+For Homarr, use the JSON link only where a server-side HTTP request is
+supported. No Homarr configuration is imported or changed by Workbench.
+The generated Homepage and Dashy examples remain separate files.
+
 ## Update a report
 
 Supply the previous manifest's 32-character `revision` with `--expected-revision HEX`. Use the same input options as the original command. A missing or stale revision, a manual edit or a name conflict prevents an ordinary update.

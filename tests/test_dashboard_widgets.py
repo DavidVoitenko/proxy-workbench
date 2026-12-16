@@ -154,6 +154,43 @@ class DashboardWidgetsTests(unittest.TestCase):
                 allow_loopback = path.name != dw.OUTPUT_FILES['markdown']
                 self.assert_clean(text, allow_loopback=allow_loopback)
 
+    def test_widget_links_resolve_to_live_json_and_badges(self):
+        self.save_working({self.name['settled']: (2, TEN_MIN), self.name['unlimited']: (0, NOW)})
+        server = self.start_server(working_path=self.working, label='team proxies')
+        args = ['--metrics-port', str(server.port)]
+        out, err = self.cli(*args, '--format', 'endpoints')
+        self.assertEqual(err, '')
+        links = json.loads(out)
+        base = f'http://127.0.0.1:{server.port}'
+        self.assertEqual(links['all_groups'],base+'/widgets.json')
+        self.assertEqual(links['fields'],['state','working','assigned','age_seconds'])
+        status, content = self.http_get(server.port, '/widgets.json')
+        self.assertEqual(status,200)
+        rows = json.loads(content)['groups']
+        self.assertTrue(rows)
+        self.assertEqual(set(links['groups']),set(rows))
+        for name, pair in links['groups'].items():
+            for kind, prefix in [('json','widgets'),('shields','shields')]:
+                path = f'/{prefix}/{name}.json'
+                self.assertEqual(pair[kind],base+path)
+                status, raw = self.http_get(server.port,path)
+                self.assertEqual(status,200)
+                self.assert_clean(raw.decode(),allow_loopback=False)
+                data = json.loads(raw)
+                if kind == 'json':
+                    self.assertEqual(set(data),set(links['fields']))
+                    self.assertEqual(data,rows[name])
+                else:
+                    self.assertTrue(gm.valid_badge(data))
+        self.assertEqual(rows[self.name['unlimited']]['working'],0)
+        self.assertEqual(rows[self.name['settled']]['age_seconds'],600)
+        self.cli(*args, '--write', str(self.out))
+        self.assertEqual(json.loads((self.out/'widget-endpoints.json').read_text()),links)
+        self.cli('--data',str(self.home),'--format','endpoints',status=2)
+        for name in ('../secret','garbage','g'+'1'*16+'?token=x'):
+            with self.assertRaises(ValueError):
+                dw.widget_endpoints(dict(status='ok',groups=[dict(group=name)]),metrics_port=8910)
+
     def test_live_group_metrics_http_end_to_end_outputs_and_privacy(self):
         self.save_working({self.name['settled']: (2, TEN_MIN), self.name['unlimited']: (0, NOW)})
         self.publish()

@@ -60,6 +60,7 @@ OUTPUT_FILES = {
     'json': 'widget-summary.json',
     'homepage': 'homepage-services.yaml',
     'dashy': 'dashy-section.json',
+    'endpoints': 'widget-endpoints.json',
     'markdown': 'status-table.md',
     'readme': 'readme-badges.md',
 }
@@ -495,6 +496,22 @@ def build_summary(
 
 def render_json(summary):
     return json.dumps(summary, sort_keys=True, ensure_ascii=False) + '\n'
+
+
+def widget_endpoints(summary, *, metrics_port):
+    """Give dashboard owners local URLs, never a public forwarding address."""
+    from .group_metrics_http import WIDGET_ROW_KEYS
+    base = f'http://{HOST}:{valid_metrics_port(metrics_port)}'
+    groups = {}
+    if summary['status'] == OK:
+        for item in summary['groups']:
+            name = item['group']
+            if not isinstance(name, str) or not group_metrics._PSEUDONYM.fullmatch(name) or name in groups:
+                raise ValueError('invalid group label')
+            groups[name] = dict(json=f'{base}/widgets/{name}.json',
+                                shields=f'{base}/shields/{name}.json')
+    return dict(schema=1, status=summary['status'], all_groups=base+'/widgets.json',
+                fields=list(WIDGET_ROW_KEYS), groups=groups)
 
 
 def _homepage_overview_mappings():
@@ -1289,6 +1306,7 @@ def _render_documents(summary, *, metrics_port, refresh_seconds, label, board, s
             summary, metrics_port=metrics_port, refresh_seconds=refresh_seconds, board=board
         )
         builders['dashy'] = lambda: render_dashy(summary, metrics_port=metrics_port)
+        builders['endpoints'] = lambda: render_json(widget_endpoints(summary, metrics_port=metrics_port))
     if selected_format is not None:
         return {OUTPUT_FILES[selected_format]: builders[selected_format]()}
     return {OUTPUT_FILES[kind]: builder() for kind, builder in builders.items()}
@@ -1311,7 +1329,7 @@ def main(argv=None):
         or (args.metrics_port is not None and has_working)
         or (not has_working and args.working_max_age is not None)
         or (args.metrics_port is None and (
-            args.refresh_seconds is not None or args.format in ('homepage', 'dashy')
+            args.refresh_seconds is not None or args.format in ('homepage', 'dashy', 'endpoints')
         ))
         or (args.expected_revision is not None and args.write is None)
     ):
