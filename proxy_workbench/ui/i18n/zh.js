@@ -3192,6 +3192,8 @@
     'workspace.personal.allSites': "所有配置文件",
     'workspace.personal.acceptedStatuses': "请输入 200 到 399 之间的 HTTP 状态码。",
     'workspace.personal.profileName': "配置文件名称",
+    'workspace.personal.siteFiles': "下载自有网站的测试文件",
+    'workspace.personal.siteFilesHelp': "输入自有网站的网址。只将 public 文件夹中的内容上传到网站。选择下方文件即可填入网址。检查需另行启动。",
     'workspace.personal.referenceFile': '可信参考文件（可选）',
     'workspace.personal.referenceHelp': '从你的服务中选择一个静态文本文件或 JavaScript 文件（最大 128 KiB）。仅向本地应用发送其 SHA-256 哈希和大小。仅有差异并不能证明代理更改了响应。',
     'workspace.personal.referenceRule': '要比较文件，请输入 URL，关闭出口查询，并将 HTTP 状态码留空或设为 200。',

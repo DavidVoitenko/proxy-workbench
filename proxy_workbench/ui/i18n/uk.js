@@ -3192,6 +3192,8 @@
     'workspace.personal.allSites': "Усі профілі",
     'workspace.personal.acceptedStatuses': "Введіть код HTTP від 200 до 399.",
     'workspace.personal.profileName': "Назва профілю",
+    'workspace.personal.siteFiles': "Завантажити файли перевірки для свого сайту",
+    'workspace.personal.siteFilesHelp': "Введіть адресу свого сайту. Завантажте на сайт тільки вміст папки public. Виберіть файл нижче, щоб підставити його адресу. Перевірку запустіть окремо.",
     'workspace.personal.referenceFile': 'Довірений файл для порівняння (необов’язково)',
     'workspace.personal.referenceHelp': 'Виберіть статичний текстовий або JavaScript-файл вашого сервісу розміром до 128 KiB. До локального застосунку передаються лише його хеш SHA-256 і розмір. Сама відмінність не доводить, що відповідь змінив проксі.',
     'workspace.personal.referenceRule': 'Щоб порівняти файли, введіть URL, вимкніть перевірку IP виходу й залиште код HTTP порожнім або задайте 200.',

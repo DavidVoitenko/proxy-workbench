@@ -417,6 +417,49 @@
       return request;
     }
 
+    function siteFiles() {
+      const paths = node('div', 'button-row');
+      const download = button(uiLabel('personal.siteFiles'), async () => {
+        let origin;
+        try {
+          const url = new URL(target.value);
+          if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error();
+          origin = url.origin;
+        } catch {
+          status.textContent = uiLabel(errors.invalid_target);
+          return;
+        }
+        paths.replaceChildren();
+        download.disabled = true;
+        try {
+          const data = await post('integrity-site', {origin});
+          if (!active() || !download.isConnected) return;
+          if (!Array.isArray(data.paths) || data.paths.length !== 2 ||
+              !data.paths.every(path => /^\/\.well-known\/proxy-workbench\/v1\/check\.(txt|js)$/.test(path)) ||
+              typeof data.archive !== 'string' || data.archive.length > 16384) throw new Error();
+          const bytes = Uint8Array.from(atob(data.archive), c => c.charCodeAt(0));
+          await saveAsFallback(new Blob([bytes], {type:'application/zip'}), 'workbench-integrity.zip');
+          if (!active() || !download.isConnected) return;
+          for (const path of data.paths) {
+            const url = origin + path;
+            paths.append(button(url, () => {
+              if (target.disabled) return;
+              target.value = url;
+              expected.value = '200';
+              contains.value = '';
+              echo.checked = false;
+              setReference();
+              target.focus();
+            }));
+          }
+          status.textContent = '';
+        } catch {
+          if (active()) status.textContent = uiLabel('personal.actionFailedCheckTheInputAnd');
+        } finally { download.disabled = false; }
+      });
+      return node('div', '', download, hint(uiLabel('personal.siteFilesHelp')), paths);
+    }
+
     function profileControls(data) {
       const box = node('details', 'advanced-accordion', node('summary', '', uiLabel('personal.overview')));
       const storage = node('select');
@@ -434,7 +477,7 @@
       });
       box.append(node('div', 'field-grid', label(uiLabel('personal.targetStatus'), expected),
         label(uiLabel('personal.targetRule'), contains), label(uiLabel('personal.targetMinInterval'), interval)),
-        label(uiLabel('personal.referenceFile'), file), fileNotice, hint(uiLabel('personal.referenceHelp')),
+        siteFiles(), label(uiLabel('personal.referenceFile'), file), fileNotice, hint(uiLabel('personal.referenceHelp')),
         hint(uiLabel('personal.referenceRule')), hint(uiLabel('personal.profileHelp')),
         node('div', 'field-grid', label(uiLabel('personal.profileName'), name),
           label(uiLabel('personal.passwordStorage'), storage)), save);

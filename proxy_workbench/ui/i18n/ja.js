@@ -3192,6 +3192,8 @@
     'workspace.personal.allSites': "すべてのプロファイル",
     'workspace.personal.acceptedStatuses': "200～399 の HTTP コードを入力してください。",
     'workspace.personal.profileName': "プロファイル名",
+    'workspace.personal.siteFiles': "自分のサイト用のテストファイルをダウンロード",
+    'workspace.personal.siteFilesHelp': "自分のサイトの URL を入力してください。public フォルダーの中身だけをアップロードし、下のファイルを選んで URL を入力します。チェックは別途開始してください。",
     'workspace.personal.referenceFile': '信頼する参照ファイル（任意）',
     'workspace.personal.referenceHelp': 'サービスから静的テキストファイルまたはJavaScriptファイルを選択してください（最大128 KiB）。ローカルアプリに送信されるのはSHA-256ハッシュとサイズのみです。差異だけではプロキシが応答を変更した証明にはなりません。',
     'workspace.personal.referenceRule': 'ファイルを比較するには、URLを入力し、出口照会を無効にして、HTTPコードを空欄にするか200に設定してください。',

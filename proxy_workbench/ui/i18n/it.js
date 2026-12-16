@@ -3192,6 +3192,8 @@
     'workspace.personal.allSites': "Tutti i profili",
     'workspace.personal.acceptedStatuses': "Inserisci un codice HTTP tra 200 e 399.",
     'workspace.personal.profileName': "Nome del profilo",
+    'workspace.personal.siteFiles': "Scarica i file di prova per il mio sito",
+    'workspace.personal.siteFilesHelp': "Inserisci l’indirizzo del tuo sito. Carica solo il contenuto della cartella public. Scegli un file qui sotto per inserire il suo indirizzo. Avvia la verifica separatamente.",
     'workspace.personal.referenceFile': 'File di riferimento attendibile (facoltativo)',
     'workspace.personal.referenceHelp': 'Scegli un file di testo statico o JavaScript del tuo servizio (fino a 128 KiB). All’app locale vengono inviati solo l’hash SHA-256 e la dimensione. Una differenza da sola non dimostra che il proxy abbia modificato la risposta.',
     'workspace.personal.referenceRule': 'Per confrontare i file, inserisci l’URL, disattiva la verifica dell’IP di uscita e lascia vuoto il codice HTTP oppure impostalo su 200.',

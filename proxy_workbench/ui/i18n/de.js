@@ -3192,6 +3192,8 @@
     'workspace.personal.allSites': "Alle Profile",
     'workspace.personal.acceptedStatuses': "Geben Sie einen HTTP-Code zwischen 200 und 399 ein.",
     'workspace.personal.profileName': "Profilname",
+    'workspace.personal.siteFiles': "Testdateien für meine Website herunterladen",
+    'workspace.personal.siteFilesHelp': "Geben Sie die URL Ihrer Website ein. Laden Sie nur den Inhalt von public hoch. Wählen Sie unten eine Datei, um ihre URL einzusetzen. Starten Sie die Prüfung separat.",
     'workspace.personal.referenceFile': 'Vertrauenswürdige Referenzdatei (optional)',
     'workspace.personal.referenceHelp': 'Wählen Sie eine statische Text- oder JavaScript-Datei Ihres Dienstes aus (bis zu 128 KiB). Nur ihr SHA-256-Hash und ihre Größe werden an die lokale App übermittelt. Eine Abweichung allein beweist nicht, dass der Proxy die Antwort geändert hat.',
     'workspace.personal.referenceRule': 'Geben Sie zum Vergleichen von Dateien die URL ein, deaktivieren Sie die Exit-Prüfung und lassen Sie den HTTP-Code leer oder setzen Sie ihn auf 200.',

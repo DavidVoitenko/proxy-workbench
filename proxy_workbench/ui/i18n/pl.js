@@ -3192,6 +3192,8 @@
     'workspace.personal.allSites': "Wszystkie profile",
     'workspace.personal.acceptedStatuses': "Wpisz kod HTTP od 200 do 399.",
     'workspace.personal.profileName': "Nazwa profilu",
+    'workspace.personal.siteFiles': "Pobierz pliki testowe dla mojej witryny",
+    'workspace.personal.siteFilesHelp': "Wpisz adres swojej witryny. Prześlij tylko zawartość katalogu public. Wybierz plik poniżej, aby wstawić jego adres. Uruchom test osobno.",
     'workspace.personal.referenceFile': 'Zaufany plik referencyjny (opcjonalnie)',
     'workspace.personal.referenceHelp': 'Wybierz statyczny plik tekstowy lub JavaScript z własnej usługi o rozmiarze do 128 KiB. Do aplikacji lokalnej trafiają tylko jego skrót SHA-256 i rozmiar. Sama różnica nie dowodzi, że proxy zmieniło odpowiedź.',
     'workspace.personal.referenceRule': 'Aby porównać pliki, wpisz URL, wyłącz sprawdzanie wyjściowego adresu IP i pozostaw kod HTTP pusty lub ustaw 200.',

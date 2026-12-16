@@ -3192,6 +3192,8 @@
     'workspace.personal.allSites': "Tüm profiller",
     'workspace.personal.acceptedStatuses': "200 ile 399 arasında bir HTTP kodu girin.",
     'workspace.personal.profileName': "Profil adı",
+    'workspace.personal.siteFiles': "Sitem için test dosyalarını indir",
+    'workspace.personal.siteFilesHelp': "Sitenizin adresini girin. Yalnızca public klasörünün içeriğini yükleyin. Adresini eklemek için aşağıdan bir dosya seçin. Testi ayrıca başlatın.",
     'workspace.personal.referenceFile': 'Güvenilir başvuru dosyası (isteğe bağlı)',
     'workspace.personal.referenceHelp': 'Hizmetinizden statik bir metin veya JavaScript dosyası seçin (en fazla 128 KiB). Yerel uygulamaya yalnızca SHA-256 özeti ve boyutu gönderilir. Tek başına bir fark, proxy’nin yanıtı değiştirdiğini kanıtlamaz.',
     'workspace.personal.referenceRule': 'Dosyaları karşılaştırmak için URL’yi girin, çıkış IP’si sorgulamasını devre dışı bırakın ve HTTP kodunu boş bırakın ya da 200 olarak ayarlayın.',
