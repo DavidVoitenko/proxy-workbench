@@ -84,6 +84,36 @@ Provider comparisons group current access revisions by the current provider labe
 
 Traffic is the recorded number of response-body bytes from checks, excluding protocol overhead and ordinary gateway traffic. A zero can also mean that the check supplied no byte count. Country codes reflect available local observations. These records cannot establish a unique exit-IP count, a provider price or a network reputation.
 
+## Local labels for the last measured exit
+
+Enable exit lookup on an authorized HTTPS target that returns one public
+address. Set at least one of these environment variables to an absolute path
+before starting Workbench.
+
+* `PROXY_WORKBENCH_NETWORK_FACTS` selects the [local network index](network-facts.md).
+* `PROXY_WORKBENCH_EXIT_DENYLIST` selects a separate local IP/CIDR list for
+  measured exits. Entry and purchase denylists do not supply this result.
+
+The check uses its existing HTTPS response. For a provider trial it uses
+the same local snapshot as the trial. A source unavailable or changed by
+the time the result is recorded contributes `unknown`. The two categories in
+`item.history.exit_quality` are saved at check time.
+
+| Field | Values |
+| --- | --- |
+| `network` | `mobile`, `hosting`, `residential`, `isp` or `unknown` |
+| `denylist` | `listed`, `not_listed` or `unknown` |
+
+`not_listed` means the address had no match in that particular file. It
+does not establish the address’s reputation. The history omits the exit
+address, its hash, database paths and network organization. Reading an
+older check does not query today's files.
+
+The field describes only an unambiguous latest check in the seven-day
+window. It is absent after a failure, an invalid echo or a check without
+these sources, and when multiple profiles share the latest timestamp.
+Old records retain their original fields.
+
 ## Limits
 
 The private index keeps at most 128 observations and 16 KiB of event data per access. When older entries are discarded, it retains the last success and failure streak from that prefix. A truncated seven-day window describes only the retained sample. The `trimmed_at` timestamp identifies the most recent discarded observation in that window. It is empty once the discarded history is older than seven days.

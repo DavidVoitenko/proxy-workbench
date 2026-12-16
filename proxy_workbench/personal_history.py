@@ -14,6 +14,7 @@ from typing import NamedTuple
 
 from .exit_country import Evidence
 from .proxytool import _parse_source_url
+from .trial_exit_quality import ExitQuality
 
 
 DAY = 86400
@@ -151,15 +152,16 @@ def _facts(raw):
         raise ValueError('invalid_history')
     facts = {}
     for item in items:
-        if not isinstance(item, list) or len(item) not in (4, 5):
+        if not isinstance(item, list) or len(item) not in (4, 5, 6):
             raise ValueError('invalid_history')
         at, task, reference, tunnel = item[:4]
-        evidence = Evidence.parse(item[4]) if len(item) == 5 else None
+        evidence = Evidence.parse(item[4]) if len(item) >= 5 else None
+        quality = ExitQuality.parse(item[5]) if len(item) == 6 else None
         if (not _number(at) or not isinstance(task, str) or not re.fullmatch('[a-f0-9]{24}', task)
                 or (reference is not None and reference not in _REFERENCE_STATES)
                 or (tunnel is not None and tunnel is not True) or (at, task) in facts):
             raise ValueError('invalid_history')
-        facts[at, task] = reference, tunnel, evidence
+        facts[at, task] = reference, tunnel, evidence, quality
     return facts
 
 
@@ -176,8 +178,13 @@ def _save_facts(conn, access_id, revision, facts, events):
     # Older applications can append or trim history without updating facts.
     # Only carry forward entries still represented in the retained suffix.
     retained = {(e.at, e.task) for e in events}
-    rows = [[at, task, *(value if value[2] else value[:2])]
-            for (at, task), value in facts.items() if (at, task) in retained]
+    rows = []
+    for (at, task), value in facts.items():
+        if (at, task) in retained:
+            # Append a pair of fixed category codes only when measured. Old
+            # reference-only and country-only records keep their wire shape.
+            length = 4 if value[3] else 3 if value[2] else 2
+            rows.append([at, task, *value[:length]])
     if rows:
         conn.execute("""INSERT INTO personal_evidence VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET
                         revision=excluded.revision, facts=excluded.facts""",
@@ -187,7 +194,8 @@ def _save_facts(conn, access_id, revision, facts, events):
 
 
 def record(conn, access_id, revision, target, status, latency_ms, checked_at, *, country=None,
-           traffic_bytes=0, family=None, reference_status=None, https_connect=None, country_evidence=None):
+           traffic_bytes=0, family=None, reference_status=None, https_connect=None, country_evidence=None,
+           exit_quality=None):
     """Append once under the desk lock. The caller owns the transaction."""
     if type(revision) is not int or revision < 1 or not _number(checked_at):
         return False
@@ -200,6 +208,7 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
     if evidence and not event.family:
         evidence = None
         event = event._replace(country=None)
+    quality = ExitQuality.parse(exit_quality) if evidence and exit_quality is not None else None
     access = conn.execute("""SELECT a.created_at,a.rotated_at,p.checked_at,p.status,p.latency_ms,p.country,e.canonical
         FROM personal p JOIN accesses a ON a.id=p.id JOIN endpoints e ON e.id=a.endpoint_id
         WHERE p.id=? AND p.revision=? AND a.access_revision=p.revision AND p.status!='delete_pending'""",
@@ -236,8 +245,8 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
     if previous:
         # A conflicting retry has no reliable ordering. Keep the original
         # check for the old counters, but revoke its positive evidence.
-        prior = facts.get(key, (None, None, None))
-        if previous != event or prior != (reference, tunnel, evidence):
+        prior = facts.get(key, (None, None, None, None))
+        if previous != event or prior[:3] != (reference, tunnel, evidence):
             # A failed retry cannot erase a measured disagreement. Conversely
             # a conflicting retry must not leave the original country usable.
             unresolved = max((e for e in (prior[2], evidence) if e and not e.country),
@@ -250,13 +259,16 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
                 conn.execute('UPDATE personal SET country=NULL WHERE id=? AND revision=? AND checked_at=?',
                              (access_id, revision, checked_at))
             if key in facts or unresolved:
-                facts[key] = ('unverified' if prior[0] else None, None, unresolved)
+                facts[key] = ('unverified' if prior[0] else None, None, unresolved, None)
                 _save_facts(conn, access_id, revision, facts, events)
+        elif prior[3] and prior[3] != quality:
+            facts[key] = (*prior[:3], None)
+            _save_facts(conn, access_id, revision, facts, events)
         return False
     # A legacy writer may have removed the event but left its sidecar.
     facts.pop(key, None)
     if reference or tunnel or evidence:
-        facts[key] = reference, tunnel, evidence
+        facts[key] = reference, tunnel, evidence, quality
     events.append(event)
     events.sort(key=lambda item: item.at)
     first = min(first, events[0].at) if _number(first) else events[0].at
@@ -437,7 +449,7 @@ def summary(conn, now=None, *, access_ids=None):
                     sites[event.task] = (_Totals(), dict(profile_id=event.task, origin=event.origin, last_ok=None))
                 totals, site = sites[event.task]
                 totals.add(event, site=True)
-                reference, tunnel, _ = facts.get((event.at, event.task), (None, None, None))
+                reference, tunnel, _, _ = facts.get((event.at, event.task), (None, None, None, None))
                 if site.get('checked_at') == event.at or trimmed_at == event.at:
                     reference = tunnel = None
                 site.update(status=event.status, checked_at=event.at, exit_family=event.family,
@@ -473,6 +485,10 @@ def summary(conn, now=None, *, access_ids=None):
                            stable=(complete_recent and len(recent) >= 5 and score >= 80
                                    and streak == 0 and day.passed > 0),
                            stability_7d=_stability_window(events, week, now), sites=details)
+        if evidence:
+            quality = facts[events[-1].at, events[-1].task][3]
+            if quality:
+                result[key]['exit_quality'] = quality._asdict()
     return result
 
 
