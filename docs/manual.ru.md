@@ -55,6 +55,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 **Рабочая ветка.** В [результатах](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#filter-saved-checks) фильтр «Только честные» показывает свежие совпадения с эталоном. Чтобы увидеть отклонённую строку, выберите расхождения или незавершённые сравнения и откройте «Ошибки локальных проверок». Расхождение возможно и при обновлении файла на самом сайте.
 
+**Рабочая ветка.** Если проверка своего источника прервалась, [продолжите прежнюю выборку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/source-proposal.md#continue-or-reuse-a-saved-sample). При повторном импорте [сверьте файл с записями Scrapoxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#сверка-и-повторный-перенос) и добавьте только новые. Для [мониторинга Webshare](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#resume-after-a-restart) после перезапуска укажите прежний файл `--watch-state`.
+
 <a id="gateway"></a>
 
 ## Подключить приложение к шлюзу
@@ -92,6 +94,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 **Рабочая ветка.** Чтобы несколько процессов одного агента расходовали [общий лимит MCP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#share-one-agent-budget-across-restarts), создайте файл один раз через `--init-budget` и передавайте тот же путь в `--budget-file`. Перезапуск не восстанавливает запас байтов.
 
+**Рабочая ветка.** Для проверки остатка без запуска сервера используйте `proxy-workbench mcp-status --budget-status FILE` с абсолютным путём к файлу.
+
 <a id="export"></a>
 
 ## Выгрузить результаты
@@ -105,6 +109,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
 
 **Рабочая ветка.** Для [экспорта из тома Compose](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/workspace-plan.md#экспорт-из-тома-compose) штатно остановите API и сохраните том. Принудительное завершение может оставить незаписанные изменения SQLite. Скачанные файлы 3.1.0 можно [сверить по списку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/download-warnings.md#локальная-сверка-sha-256).
+
+**Рабочая ветка.** Чтобы после сбоя сохранить [сводки выдачи](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#collect-summaries-on-disk) без повторов, используйте `export-events --collect`. Сводки не содержат самих адресов. [Постраничное чтение](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#resume-a-saved-queue) продолжает работу с тем же файлом по курсору.
 
 <a id="faq"></a>
 
@@ -127,6 +133,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 Сравните свою версию со [списком выпусков](https://github.com/DavidVoitenko/proxy-workbench/releases). [Матрица разработки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/implementation.ru.md) описывает рабочую ветку. Оставить предложение можно в [обсуждении плана №17](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
 
 **Рабочая ветка.** Для повторной проверки [локального DoT или DoH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#reuse-a-dot-or-doh-selection-in-dns-lab) используйте `dns-lab run-profile` с сохранённым выбором, исходным профилем и тем же сертификатом CA. Настройки DNS компьютера не меняются.
+
+**Рабочая ветка.** Перед обновлением остановите работу с базой. [Зашифрованную копию](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#create-an-encrypted-recovery-point) можно проверить и восстановить в новую папку. Для диагностики доступны [сравнение TCP и UDP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/network-lab.md#compare-tcp-and-udp-with-one-group-profile), [анализ HAR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/redirect-report.md#before-and-after-a-network-change) и [проверка PAC](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md).
 
 <a id="help"></a>
 

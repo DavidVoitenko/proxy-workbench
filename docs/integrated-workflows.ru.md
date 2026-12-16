@@ -6,6 +6,21 @@
 
 ## Новые команды и действия
 
+| Задача | Как выполнить |
+| --- | --- |
+| [Продолжить выборку](source-proposal.md#continue-or-reuse-a-saved-sample) | В форме откройте результат прежнего задания и подтвердите продолжение. В CLI передайте `source-sample --resume JOB --confirm` с прежними параметрами выборки. |
+| [Перезапустить мониторинг Webshare](provider-allowlist.md#resume-after-a-restart) | Повторите команду с теми же `--watch-state`, `--snapshot` и путём черновика. Ключ вводится заново. |
+| [Повторно импортировать список](migration-from-scrapoxy.md#сверка-и-повторный-перенос) | Выберите хранилище и сравните файл. Новые записи добавляются после подтверждения. Пароли прежних записей сохраняются. |
+| [Продолжить чтение очереди](proxybroker.md#resume-a-saved-queue) | Запустите `proxybroker find` или `grab` с `--page-size`. В следующем запросе передайте `--cursor` со значением `next_cursor`. |
+| [Подготовиться к обновлению](update-preflight.md#create-an-encrypted-recovery-point) | Для остановленной базы создайте точку через `update-preflight --create-recovery`. Сохраните SHA-256 отдельно. Восстанавливайте прежней версией только в новую папку. |
+| [Сохранить сводки](export-events.md#collect-summaries-on-disk) | Запустите `export-events --collect`, прочтите журнал через `--inbox`. Повтор последней записи после сбоя не создаёт дубликат. |
+| [Передать образ](oci-cache.md#transfer-one-image-to-an-offline-runner) | Выберите дайджест в `oci-cache export`. На втором клиенте выполните `oci-cache add` и `verify`. |
+| [Сравнить PAC](corporate-pac.md) | В `pac-review` передайте `--urls-file` и `--previous-pac`. Вывод содержит номера строк вместо адресов. |
+| [Сравнить два HAR](redirect-report.md#before-and-after-a-network-change) | Запустите `har-compare` с `--domain`, `--before` и `--after` для локальных файлов собственного сайта. |
+| [Воспроизвести сбои](network-lab.md#compare-tcp-and-udp-with-one-group-profile) | Запустите `network-lab --compare-check --profile poor-wifi` и сравните доставку по TCP и UDP. |
+| [Посмотреть остаток лимита MCP](mcp-status.md#share-one-agent-budget-across-restarts) | Запустите `mcp-status --budget-status` с абсолютным путём к файлу. Просмотр не расходует лимит и не запускает сервер. |
+
+
 - [Сверка файлов 3.1.0](download-warnings.md#локальная-сверка-sha-256) работает без запуска установщиков. Полную папку можно сверить командой `python3 packaging/check_download.py --all ./downloads docs/checksums-v3.1.0.txt`.
 - Для [экспорта рабочего пространства](workspace-plan.md#экспорт-из-тома-compose) сначала штатно остановите API. В Compose при остановке используется SIGINT, чтобы приложение успело закрыть SQLite. Сохраните том.
 - [Правила Kyverno](workload-proxy.md) теперь используют JSON Patch по индексу контейнера. Пересоберите правила первой версии перед строгой проверкой. [Импорт DNS-фильтра](domain-blocklist.md#import-and-refresh-a-local-file-in-adguard-home) позволяет обновить правила из проверенного локального файла.

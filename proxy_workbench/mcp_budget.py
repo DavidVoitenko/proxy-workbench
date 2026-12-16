@@ -71,6 +71,7 @@ class Budget:
 
     def __init__(self, path=None, per_minute=None, max_bytes=None, now=None):
         self.rate, self.remaining = _limits(per_minute, max_bytes)
+        self.maximum = self.remaining
         self.requests = []
         self.now = now or (time.monotonic if path is None else time.time)
         self.path = None
@@ -99,6 +100,7 @@ class Budget:
             with closing(_connect(self.path)) as db, db:
                 db.execute('BEGIN IMMEDIATE')
                 self.rate, size, remaining, before = _load(db)
+                self.maximum = size
                 self.remaining, self.requests = remaining, before
                 yield
                 if self.remaining != remaining or self.requests != before:
@@ -111,12 +113,24 @@ class Budget:
         except (OSError, sqlite3.Error, ValueError, TypeError, RecursionError):
             raise BudgetUnavailable from None
 
+    def _recent(self, now):
+        if self.path is not None and self.requests and now < self.requests[-1]:
+            raise BudgetUnavailable
+        return [t for t in self.requests if t > now - 60]
+
+    def status(self):
+        # Read both counters from the same snapshot. A status request should
+        # never consume a slot, expire the saved window or grant more bytes.
+        with self._locked():
+            recent = self._recent(self.now())
+            return dict(per_minute=self.rate, requests_left=self.rate - len(recent),
+                        max_bytes=self.maximum, bytes_left=self.remaining,
+                        available=len(recent) < self.rate and self.remaining > 0)
+
     def request(self, *, check_only=False):
         with self._locked():
             now = self.now()
-            if self.path is not None and self.requests and now < self.requests[-1]:
-                raise BudgetUnavailable
-            recent = [t for t in self.requests if t > now - 60]
+            recent = self._recent(now)
             if len(recent) >= self.rate or self.remaining <= 0:
                 return False
             if not check_only:

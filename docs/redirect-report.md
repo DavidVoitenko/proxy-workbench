@@ -95,6 +95,10 @@ The report contains status codes, categories, counters, your region labels and i
 
 ## Before and after a network change
 
+With Workbench installed, use `proxy-workbench har-compare` for two files
+or `proxy-workbench redirect-report` for one redirect-chain report.
+The options are identical to the module commands below.
+
 Compare two local HAR exports of the same workflow in your own application.
 This command includes direct requests and intermediate redirect steps. It works
 offline and never sends requests. Keep the original HAR files private.

@@ -15,6 +15,11 @@ identities, the resume cursor or the raw checkpoint. See [job counters](api.md#s
 
 ## Start the server
 
+The installed command `proxy-workbench mcp-status` accepts the same options as
+`python -m proxy_workbench.mcp_status`. Run `proxy-workbench mcp-status --help`
+for the complete list. Starting a server requires the optional MCP SDK. Creating a
+local budget file does not require the SDK.
+
 Install from this checkout in an isolated Python environment.
 
 ```sh
@@ -63,6 +68,16 @@ real path in a client configuration. The client may not expand `$HOME`.
 ```json
 {"command":"/absolute/path/to/venv/bin/python","args":["-m","proxy_workbench.mcp_status","--budget-file","/absolute/path/to/agent-a.sqlite3"]}
 ```
+
+Check the balance without starting the server or spending any quota.
+
+```sh
+proxy-workbench mcp-status --budget-status "$HOME/agent-a.sqlite3"
+```
+
+The JSON contains `requests_left` for the rolling minute, `bytes_left` for the
+lifetime of the file, the two limits and `available`. Either limit can block
+the next call. The report contains no timestamps, client names or API keys.
 
 The file fixes the rolling 60-second limit (1–600 requests) and total
 response allowance (1–500,000,000 bytes). Omit both limit flags when

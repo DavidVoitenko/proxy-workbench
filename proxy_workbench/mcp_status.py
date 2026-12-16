@@ -1199,8 +1199,8 @@ def build_server(monitor):
     return server
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+def _parser():
+    parser = argparse.ArgumentParser(prog='proxy-workbench mcp-status', description=__doc__, allow_abbrev=False)
     parser.add_argument('--api-port', type=int, default=8765)
     parser.add_argument('--gateway-port', type=int, default=8899)
     parser.add_argument('--group-metrics-port', type=int, help='enable group_dashboard for this local metrics port')
@@ -1237,13 +1237,26 @@ def main(argv=None):
     budget = parser.add_mutually_exclusive_group()
     budget.add_argument('--init-budget', metavar='FILE', help='create a new local agent budget and exit')
     budget.add_argument('--budget-file', help='share limits and usage through an existing absolute file')
+    budget.add_argument('--budget-status', metavar='FILE', help='show the current shared limits and remaining quota')
+    return parser
+
+
+def main(argv=None):
+    parser = _parser()
     options = vars(parser.parse_args(argv))
     initial = options.pop('init_budget')
+    status = options.pop('budget_status')
     try:
+        if status is not None:
+            current = mcp_budget.Budget(status, options['per_minute'], options['max_bytes'])
+            print(json.dumps(current.status()))
+            return 0
         if initial is not None:
             mcp_budget.initialize(initial, options['per_minute'], options['max_bytes'])
             return 0
         monitor = Monitor(**options)
+    except mcp_budget.BudgetUnavailable:
+        parser.error('cannot read the current monitor budget')
     except ValueError as exc:
         parser.error(str(exc))
     try:

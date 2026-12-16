@@ -52,6 +52,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Continue a saved sample](source-proposal.md#continue-or-reuse-a-saved-sample), [resume a provider watch](provider-allowlist.md#resume-after-a-restart), [reimport your list](migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list) or [page through a saved queue](proxybroker.md#resume-a-saved-queue).
+- [Rehearse a database restore](update-preflight.md#create-an-encrypted-recovery-point), [collect export events locally](export-events.md#collect-summaries-on-disk) or [move a verified image](oci-cache.md#transfer-one-image-to-an-offline-runner).
+- [Compare TCP and UDP](network-lab.md#compare-tcp-and-udp-with-one-group-profile), [review PAC changes](corporate-pac.md) or [compare HAR files](redirect-report.md#before-and-after-a-network-change).
+
 - [Review changed and incomplete comparisons](integrity.md#filter-saved-checks), [share one MCP budget across processes](mcp-status.md#share-one-agent-budget-across-restarts) or [reuse a local DoT or DoH selection](dns-lab.md#reuse-a-dot-or-doh-selection-in-dns-lab).
 
 - [Verify downloads from 3.1.0](signing.md#release-310), [test a private collection](quick-start.md#repeat-the-offline-browser-checks) or [run the installed n8n workflows](n8n.md#run-the-examples-in-the-native-engine).

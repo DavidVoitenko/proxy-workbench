@@ -55,6 +55,8 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 **Source checkout.** In [Results](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#filter-saved-checks), **Only honest proxies** shows fresh matches against the reference. To see rejected rows, filter for changed or incomplete comparisons and open the local check failures. The site itself may have updated the file.
 
+**Source checkout.** If a check stops, [resume the saved sample](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/source-proposal.md#continue-or-reuse-a-saved-sample) for your source. On reimport, [compare your Scrapoxy records](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list) and add just the new ones. To [resume a Webshare watch](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#resume-after-a-restart), use the same `--watch-state` file.
+
 <a id="gateway"></a>
 
 ## Connect an application
@@ -92,6 +94,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **Source checkout.** To [share an MCP budget](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#share-one-agent-budget-across-restarts) across processes for a single agent, create the file once with `--init-budget` and use the same path for `--budget-file` in each process. Restarting does not renew the byte allowance.
 
+**Source checkout.** To check the remaining allowance without starting the server, run `proxy-workbench mcp-status --budget-status FILE` with an absolute path.
+
 <a id="export"></a>
 
 ## Export results
@@ -105,6 +109,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
 
 **Source checkout.** [Export a workspace from a stopped Compose volume](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/workspace-plan.md#export-from-the-compose-volume). Stop the API normally and keep the volume. A forced stop can leave pending SQLite changes. For a complete set of 3.1.0 downloads, use the [offline checksum list](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#release-310).
+
+**Source checkout.** Use `export-events --collect` to [keep local summaries](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/export-events.md#collect-summaries-on-disk) across interruptions without duplicating recent events. Summaries omit addresses. To [resume a saved queue](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/proxybroker.md#resume-a-saved-queue), pass its cursor with the same input file.
 
 <a id="faq"></a>
 
@@ -127,6 +133,8 @@ Use **Sources → Suggest a source** in the source checkout. Check the catalog f
 Compare your version with the [published releases](https://github.com/DavidVoitenko/proxy-workbench/releases). The [development matrix](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/implementation.ru.md) describes the checkout. The [roadmap discussion](https://github.com/DavidVoitenko/proxy-workbench/issues/17) is open to suggestions.
 
 **Source checkout.** To repeat a [local DoT or DoH check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#reuse-a-dot-or-doh-selection-in-dns-lab), run `dns-lab run-profile` with the saved selection, original profile and same CA certificate. This leaves the computer’s DNS settings unchanged.
+
+**Source checkout.** Before an update, stop all database writers. You can [verify an encrypted recovery point](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#create-an-encrypted-recovery-point) and restore it to a new folder. For diagnostics, [compare TCP and UDP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/network-lab.md#compare-tcp-and-udp-with-one-group-profile), [compare HAR files](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/redirect-report.md#before-and-after-a-network-change) or [review PAC rules](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md).
 
 <a id="help"></a>
 

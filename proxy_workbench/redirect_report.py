@@ -609,7 +609,7 @@ def desktop(payload):
 
 def _parser():
     parser = argparse.ArgumentParser(
-        prog='python -m proxy_workbench.redirect_report',
+        prog='proxy-workbench redirect-report',
         description='Offline redirect-chain report from local HAR 1.2 files of your own site. '
                     'No network access; the report contains no URLs, headers, cookies, bodies or IP addresses.')
     parser.add_argument('--domain', action='append', required=True, metavar='HOST',

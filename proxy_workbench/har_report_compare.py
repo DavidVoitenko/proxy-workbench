@@ -173,8 +173,8 @@ class _Parser(argparse.ArgumentParser):
         raise rr.InputError('invalid arguments, see --help')
 
 
-def main(argv=None):
-    parser = _Parser(prog='python -m proxy_workbench.har_report_compare', description=__doc__,
+def _parser():
+    parser = _Parser(prog='proxy-workbench har-compare', description=__doc__,
                      allow_abbrev=False)
     parser.add_argument('--domain', action='append', required=True, metavar='HOST',
                         help='allowed domain and its subdomains, repeatable')
@@ -187,6 +187,11 @@ def main(argv=None):
     parser.add_argument('--max-bytes', type=int, default=rr.DEFAULT_MAX_BYTES,
                         help=f'lower the per-file byte limit (default {rr.DEFAULT_MAX_BYTES})')
     parser.add_argument('--output', metavar='FILE', help='save JSON to a new private file instead of stdout')
+    return parser
+
+
+def main(argv=None):
+    parser = _parser()
     try:
         args = parser.parse_args(argv)
         report = compare(args.before, args.after, args.domain, max_bytes=args.max_bytes,

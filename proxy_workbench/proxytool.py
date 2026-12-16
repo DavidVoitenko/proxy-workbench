@@ -8682,7 +8682,12 @@ Additional commands (use COMMAND --help)
   integrity, network-lab                         check saved responses and reproduce local faults
   integrity-pair                                compare your site's saved text and JavaScript samples
   asset-catalog                                 sign, verify or fetch data files without activating them
-  update-preflight                              verify a local package against a signed catalog
+  update-preflight                              check a signed update and manage recovery files
+  mcp-status                                    run an MCP monitor or create a shared budget
+  redirect-report, har-compare                  inspect and compare saved HAR files offline
+  proxybroker, source-sample                     resume work on your saved lists
+  provider-allowlist                            monitor your own provider plan
+  oci-cache                                     transfer verified images between local caches
   integrity-batch, template-transfer             compare samples and transfer export patterns
   export-events, vpn-grants activity             inspect delivery and subscription history
   completion, group-plan, profile-gallery        terminal tools and saved settings
@@ -8735,7 +8740,12 @@ EPILOG_RU = """примеры:
   integrity, network-lab                         целостность ответов и локальная имитация сбоев
   integrity-pair                                сверка текста и JavaScript своего сайта
   asset-catalog                                 подпись, проверка и загрузка данных без активации
-  update-preflight                              проверка локального пакета по подписанному каталогу
+  update-preflight                              проверка обновления и работа с резервными копиями
+  mcp-status                                    запуск MCP и общий лимит для процессов агента
+  redirect-report, har-compare                  анализ и сравнение локальных файлов HAR
+  proxybroker, source-sample                     продолжение работы с сохранёнными списками
+  provider-allowlist                            наблюдение за своим планом провайдера
+  oci-cache                                     перенос проверенных образов между локальными кэшами
   integrity-batch, template-transfer             сверка образцов и перенос шаблонов экспорта
   export-events, vpn-grants activity             история доставки и выдачи подписок
   completion, group-plan, profile-gallery        автодополнение, группы и профили

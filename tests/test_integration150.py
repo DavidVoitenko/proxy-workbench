@@ -24,6 +24,50 @@ class IntegratedCommands(unittest.TestCase):
         for action, option in (('create', '--key-stdin'), ('verify', '--directory'), ('fetch', '--mirror')):
             self.assertIn(option, self.help_text('asset-catalog', action))
 
+    def test_saved_data_commands_share_their_flags_with_shell_completion(self):
+        _, table = completion._grammar({})
+        for command, options in [
+            ('mcp-status', ('--init-budget', '--budget-file', '--budget-status')),
+            ('redirect-report', ('--domain', '--input', '--max-steps')),
+            ('har-compare', ('--domain', '--before', '--after')),
+            ('provider-allowlist', ('--watch-ip', '--watch-state')),
+            ('source-sample', ('--resume', '--confirm')),
+            ('update-preflight', ('--create-recovery', '--verify-recovery', '--restore-recovery')),
+            ('export-events', ('--collect', '--inbox')),
+            ('pac-review', ('--urls-file', '--previous-pac')),
+            ('network-lab', ('--compare-check', '--profile')),
+        ]:
+            with self.subTest(command=command):
+                help_text = self.help_text(command)
+                self.assertIn(command, table['root'])
+                for option in options:
+                    self.assertIn(option, help_text)
+                    self.assertIn(option, table['flags/' + command])
+
+    def test_agent_budget_status_is_local_and_non_consuming(self):
+        import json
+        from pathlib import Path
+        import tempfile
+        from proxy_workbench import mcp_budget
+
+        with tempfile.TemporaryDirectory() as folder:
+            f = Path(folder) / 'quota.sqlite3'
+            root = ['mcp-status']
+            self.assertEqual(entry.main([*root, '--init-budget', str(f), '--per-minute', '2', '--max-bytes', '50']), 0)
+            budget = mcp_budget.Budget(f)
+            self.assertTrue(budget.request())
+            self.assertEqual(budget.reserve(20), 20)
+            initial = f.read_bytes()
+            for _ in range(2):
+                out = StringIO()
+                with redirect_stdout(out):
+                    self.assertEqual(entry.main([*root, '--budget-status', str(f)]), 0)
+                self.assertEqual(json.loads(out.getvalue()), dict(per_minute=2, requests_left=1,
+                                                                  max_bytes=50, bytes_left=30, available=True))
+            self.assertEqual(f.read_bytes(), initial)
+            self.assertEqual(budget.reserve(30), 30)
+            self.assertFalse(budget.status()['available'])
+
     def test_group_actions_have_distinct_flags_and_approved_ids_only(self):
         group = '0123456789abcdef'
         values, table = completion._grammar({'groups': ['Office', group]})

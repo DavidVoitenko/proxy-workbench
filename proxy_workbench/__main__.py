@@ -410,6 +410,15 @@ def main(argv=None):
     if argv[:1] == ['pool-alerts']:
         from . import pool_alerts
         return pool_alerts.main(argv[1:])
+    if argv[:1] == ['mcp-status']:
+        from . import mcp_status
+        return mcp_status.main(argv[1:])
+    if argv[:1] == ['har-compare']:
+        from . import har_report_compare
+        return har_report_compare.main(argv[1:])
+    if argv[:1] == ['redirect-report']:
+        from . import redirect_report
+        return redirect_report.main(argv[1:])
     if argv[:1] == ['export-events']:
         from . import export_events
         return export_events.main(argv[1:])
