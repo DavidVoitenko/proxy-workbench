@@ -9,7 +9,8 @@ import math
 import os
 import sqlite3
 import sys
-import tempfile
+import stat
+import uuid
 import time
 from contextlib import ExitStack, closing
 from pathlib import Path
@@ -217,22 +218,83 @@ def _last_review(path, now):
     return record
 
 
+def _review_stamp(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ReportError('Review files must be independent regular files.')
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _publish_review(state, record, parent_fd, validate):
+    # A renamed parent must not redirect either the temporary file or its publication.
+    name = state.with_name('.weekly-' + uuid.uuid4().hex)
+    if parent_fd is not None:
+        name = name.name
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0)
+    fd = os.open(name, flags, 0o600, dir_fd=parent_fd)
+    made = os.fstat(fd)
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as handle:
+            json.dump(record, handle)
+            handle.flush()
+            os.fsync(handle.fileno())
+            made = os.fstat(handle.fileno())
+        validate()
+        staged = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+        if not os.path.samestat(made, staged) or staged.st_nlink != 1 or staged.st_size != made.st_size:
+            raise ReportError('Weekly review staging file changed.')
+        os.replace(name, state.name if parent_fd is not None else state,
+                   src_dir_fd=parent_fd, dst_dir_fd=parent_fd)
+    except BaseException:
+        try:
+            if os.path.samestat(made, os.stat(name, dir_fd=parent_fd, follow_symlinks=False)):
+                os.unlink(name, dir_fd=parent_fd)
+        except FileNotFoundError:
+            pass
+        raise
+
+
 def _weekly_review(directory, folder):
     """Run on demand. Only the separate review folder can receive writes."""
-    data, root = Path(directory).absolute(), Path(folder).absolute()
-    if (not folder.strip() or root.is_symlink() or not root.is_dir()
-            or (os.name != 'nt' and root.stat().st_mode & 0o022)
-            or root.resolve().is_relative_to(data.resolve())):
+    data, requested = Path(directory).absolute(), Path(folder).absolute()
+    if not folder.strip() or requested.is_symlink() or not requested.is_dir():
+        raise ReportError('Use a separate existing private review folder outside the offline copy.')
+    root = requested.resolve(strict=True)
+    identity = root.stat()
+    if (os.name != 'nt' and identity.st_mode & 0o022) or root.is_relative_to(data.resolve()):
         raise ReportError('Use a separate existing private review folder outside the offline copy.')
     state = root / 'orphan-weekly-v1.json'
     lock = root / 'orphan-weekly.lock'
-    for path in (state, lock):
-        if path.is_symlink() or (path.exists() and (not path.is_file() or path.stat().st_nlink != 1)):
-            raise ReportError('Review files must be independent regular files.')
+    original = _review_stamp(state)
+    _review_stamp(lock)
     if data.is_symlink() or (data / db.DB_FILENAME).lstat().st_nlink != 1:
         raise ReportError('Use an independent database copy.')
+    changed = 'Weekly review directory or files changed.'
     try:
-        with maintenance.exclusive_lock(lock):
+        with ExitStack() as stack:
+            parent_fd = None
+            if os.name == 'posix':
+                import fcntl
+                parent_fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+                stack.callback(os.close, parent_fd)
+                if not os.path.samestat(identity, os.fstat(parent_fd)):
+                    raise ReportError(changed)
+                fd = os.open(lock.name, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600, dir_fd=parent_fd)
+                handle = stack.enter_context(os.fdopen(fd, 'r+b'))
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            else:
+                handle = stack.enter_context(maintenance.exclusive_lock(lock))
+
+            def validate():
+                if (requested.resolve(strict=True) != root or not os.path.samestat(identity, root.lstat())
+                        or _review_stamp(lock) is None or not os.path.samestat(os.fstat(handle.fileno()), lock.lstat())
+                        or _review_stamp(state) != original):
+                    raise ReportError(changed)
+
+            validate()
             now = time.time()
             previous = _last_review(state, now)
             before = _snapshot(data)
@@ -245,19 +307,17 @@ def _weekly_review(directory, folder):
             snapshot = _token(data, before, 'weekly-review', [groups, current['archive_preview']])
             if _snapshot(data) != before:
                 raise ReportError(BUSY)
+            validate()
             if previous and previous['snapshot'] == snapshot and now < previous['reviewed_at'] + 7 * DAY:
                 return dict(mode='weekly_review', due=False, next_review_at=previous['reviewed_at'] + 7 * DAY,
                             summary='Unchanged since the last review. No action needed.', deleted=0, moved=0)
             record = dict(reviewed_at=now, snapshot=snapshot, public=public, eligible=eligible)
-            with tempfile.TemporaryDirectory(dir=root) as staging:
-                with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=staging, delete=False) as handle:
-                    temp = Path(handle.name)
-                    json.dump(record, handle)
-                    handle.flush()
-                    os.fsync(handle.fileno())
+            def validate_publication():
+                validate()
                 if _snapshot(data) != before:
                     raise ReportError(BUSY)
-                os.replace(temp, state)
+
+            _publish_review(state, record, parent_fd, validate_publication)
             return dict(mode='weekly_review', due=True, next_review_at=now + 7 * DAY,
                         summary=f'{eligible} of {public} public entries qualify for manual archive. '
                                 f'{public - eligible} stay in the public base. Nothing moved or deleted.',

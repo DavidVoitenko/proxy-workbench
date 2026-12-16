@@ -110,3 +110,43 @@ class WeeklyReview(unittest.TestCase):
             self.run_review(after=7 * fixture.DAY, expected=2)
         self.assertEqual(saved, self.state.read_bytes())
         self.assertTrue(self.run_review(after=7 * fixture.DAY)['due'])
+
+    def test_intermediate_link_must_not_redirect_publication_to_data(self):
+        target = self.root / 'safe'
+        (target / self.copy.home.name).mkdir(parents=True)
+        alias = self.root / 'alias'
+        alias.symlink_to(target, target_is_directory=True)
+        before = {p.name: p.read_bytes() for p in self.copy.home.iterdir()}
+        report = orphans.report
+
+        def redirected(*args, **kwargs):
+            result = report(*args, **kwargs)
+            alias.rename(self.root / 'old-alias')
+            alias.symlink_to(self.copy.home.parent, target_is_directory=True)
+            return result
+
+        with patch.object(orphans, 'report', redirected):
+            self.run_review(*self.args[:-1], str(alias / self.copy.home.name), expected=2)
+        self.assertEqual(before, {p.name: p.read_bytes() for p in self.copy.home.iterdir()})
+
+    def test_replaced_state_during_review_is_never_overwritten(self):
+        self.run_review()
+        old = self.state.read_bytes()
+        report = orphans.report
+
+        def replaced(*args, **kwargs):
+            result = report(*args, **kwargs)
+            self.state.rename(self.root / 'old-state')
+            self.state.symlink_to(self.copy.settings)
+            return result
+
+        with patch.object(orphans, 'report', replaced):
+            self.run_review(after=7 * fixture.DAY, expected=2)
+        self.assertTrue(self.state.is_symlink())
+        self.assertEqual((self.root / 'old-state').read_bytes(), old)
+
+    def test_broken_json_never_prints_its_contents_or_a_preview(self):
+        self.state.write_text('{"address": "' + fixture.PROXY)
+        before = self.state.read_bytes()
+        self.run_review(expected=2)
+        self.assertEqual(self.state.read_bytes(), before)
