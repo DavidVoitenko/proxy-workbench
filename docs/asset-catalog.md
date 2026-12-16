@@ -4,6 +4,8 @@ Use `asset-catalog` to distribute a numbered set of Workbench JSON files.
 `create` and `verify` work offline. `fetch` downloads the exact release you
 request into a private directory. None of these commands imports profiles,
 enables a filter, modifies installed resources or adds a trusted key.
+The CLI never contacts addresses declared inside data files, imports source
+lists or runs checks.
 
 ## Fetch a release
 
@@ -47,17 +49,58 @@ links. Other entries in the cache can prevent updates.
   newer release. For signature or hash errors, stop and check the publisher
   and source independently.
 
+## Pin and preview a release
+
+For an exact match, obtain the publisher's `catalog_sha256` from the
+`create` report through a trusted channel. Save those 64 lowercase hex
+digits as `CATALOG_SHA256` in your shell. Pass this optional digest to
+`fetch` on the first download and to `verify` for later reviews. Even a
+second correctly signed manifest with the same release number will fail
+with `catalog_mismatch`. On download the check happens before any asset
+request. The digest covers `catalog.json` and binds all file hashes together.
+
+```sh
+proxy-workbench asset-catalog fetch --version 7 --public-key-file ./publisher.pub \
+  --cache ./assets --mirror gcs:your-first-bucket --confirm-sha256 "$CATALOG_SHA256"
+proxy-workbench asset-catalog verify --version 7 --public-key-file ./publisher.pub \
+  --directory ./assets/v7 --confirm-sha256 "$CATALOG_SHA256" --preview \
+  --target ads.example.invalid --country DE
+```
+
+`verify --preview` reports summaries from the verified bytes in memory.
+Omit either lookup if you only need the counts. The example requires a
+compiled filter and a region table containing DE.
+
+- `--target` tests one name against the compiled filter locally, including
+  exceptions. Read `preview.filter.blocked` and `reason`.
+- `--country` looks up the language and time zones for a two-letter code in
+  the supplied table. The report includes the table's tzdb and CLDR versions.
+  This checks the data format and cannot establish geographic accuracy.
+- Source bundles report unique and duplicate declarations. Check bundles
+  report counts of checks and hosts, rule types and the SHA-256 of the
+  configuration compiled in memory. The report omits URLs and host names.
+  For a separate local review of addresses, use
+  `proxy-workbench source-bundle preview ./assets/v7/source_bundle.json` or
+  `proxy-workbench check-bundle preview ./assets/v7/check_bundle.json`.
+  These commands reopen the files and do their own format checks. Recheck
+  the signed release with `verify` if the directory may have changed.
+
 ## Prepare a release
 
 Choose a new positive decimal version of up to 15 digits, without leading
 zeros. Never reuse a number, including when renewing an expired release.
-Supply one to three UTF-8 JSON files, at most one of each kind.
+Supply one to five UTF-8 JSON files, at most one of each kind.
 
 | `--asset` kind | Accepted input | Published name | Maximum |
 | --- | --- | --- | --- |
 | `geodata` | Country locale and time zone table following [exit-regions.json](../proxy_workbench/data/exit-regions.json) | `geodata.json` | 1 MiB |
 | `filter` | Nonempty compiled [domain blocklist](domain-blocklist.md) | `filter.json` | 64 MiB |
 | `profile` | One validated [profile gallery entry](profile-gallery.md) | `profile.json` | 64 KiB |
+| `source_bundle` | [Public source declarations](source-bundle.md) | `source_bundle.json` | 256 KiB |
+| `check_bundle` | [Declarative HTTPS checks](check-bundle.md) | `check_bundle.json` | 256 KiB |
+
+Clients that do not recognize a kind reject the whole release. Check client
+support before including either bundle.
 
 Use a new output directory. In this example `publisher.seed` is an existing
 private file containing the 32-byte Ed25519 seed as 64 hexadecimal digits.
@@ -68,6 +111,7 @@ standard input or a pipe. Never put the seed on the command line.
 proxy-workbench asset-catalog create --output ./release --version 7 \
   --public-key-file ./publisher.pub --valid-days 30 --key-stdin \
   --asset geodata ./regions.json --asset filter ./compiled.json \
+  --asset source_bundle ./sources-bundle.json --asset check_bundle ./checks-bundle.json \
   --asset profile ./gallery-entry.json < ./publisher.seed
 proxy-workbench asset-catalog verify --directory ./release --version 7 \
   --public-key-file ./publisher.pub
