@@ -194,10 +194,10 @@ The default `exit_ip: null` is displayed as **Неизвестно**. When an im
 Run `python -m unittest tests.test_browser_extension` with Node.js available. Offline tests load both unpacked builds with mock browser APIs. They cover control changes, timed release, site assignments, settings transfer and undo. The optional IP check uses a synthetic response.
 
 For an opt-in browser check, point the variables below at installed executables.
-Use Chromium or Chrome for Testing with unpacked extension support, Python
-Playwright and the project's cryptography dependency for the Chromium checks.
-The Firefox check uses the browser's built-in Marionette
-driver. Omit either variable to skip that browser. Check the test names for
+Use Chromium or Chrome for Testing with unpacked extension support and Python
+Playwright for the Chromium checks. Firefox uses its built-in Marionette
+driver. Both HTTPS tests use the project's cryptography dependency.
+Omit either variable to skip that browser. Check the test names for
 skips. Each test builds and verifies a fresh package, compares its unpacked
 files to the ZIP and uses a disposable profile.
 
@@ -237,9 +237,25 @@ python -m unittest -v tests.test_browser_extension_live
   servers check the receiving port, host and request target for direct and
   proxied requests. The test verifies both group ports, localhost bypass,
   return to the direct route after each disconnect, clearing the list and
-  a final direct request after removal. Firefox site rules, timed sessions,
-  IP checks and settings transfer still have mock coverage only. Browser
+  a final direct request after removal. Firefox site rules, timed sessions
+  and settings transfer still have mock coverage only. Browser
   restart was tested only in Chromium.
+- **Firefox 162 with `--echo-host ip.workbench.test`** uses the same popup
+  and two loopback groups. The test adds the disposable server certificate's
+  SHA-256 fingerprint for `ip.workbench.test:443` to the temporary profile's
+  `cert_override.txt` only. WebDriver keeps certificate validation enabled.
+  The test clicks **Проверить IP сейчас** for PL → DE → PL and checks both
+  the receiving port and the displayed reply (IPv6 → IPv4 → IPv6). The
+  endpoint receives no Cookie, Referer or Authorization header. Each
+  disconnect clears the result and restores the direct route. The test
+  also checks that the reply is absent from local extension storage.
+
+To repeat just the Firefox HTTPS check, run
+
+```sh
+PWB_EXTENSION_FIREFOX="/path/to/firefox" \
+python -m unittest -v tests.test_browser_extension_live.BrowserExtensionLive.test_firefox_echo
+```
 
 The tests do not exercise the toolbar file chooser, an external IP service,
 SOCKS5 traffic or the desktop gateway. A passing test does not confirm the
@@ -254,7 +270,11 @@ exit IP or availability of a real group.
 В Chromium 156 проверены локальные HTTPS-ответы с тестовыми IPv4 и IPv6.
 После перезапуска временного профиля выбор группы сохранился, а прокси
 отключился. Потребовалось снова нажать **Включить** и запросить IP.
-В Firefox проверка IP протестирована только на имитации API.
+В Firefox 162 штатная панель при смене групп PL → DE → PL показала
+тестовые ответы IPv6 → IPv4 → IPv6. После каждого отключения результат
+исчезал, а браузер возвращался к прямому маршруту. Исключение для
+сертификата `ip.workbench.test:443` действовало только в одноразовом
+профиле. Внешний IP реальной группы тест не измеряет.
 
 Перед включением выберите **Срок подключения**. По умолчанию сеанс длится
 до ручного отключения. Для сеанса с таймером панель показывает оставшееся
