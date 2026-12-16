@@ -447,6 +447,51 @@ def _series(row, config, target, direct):
                 finding=finding, control=direct, attribution=attribution)
 
 
+def outage_evidence(row, config):
+    """Classify one saved measurement, without extending a batch stop to its queue.
+
+    A service response is a retry candidate, not confirmation of a global
+    outage. Require one consistent failed target and a matching saved plan.
+    """
+    if row.get('last_observation_state') != 'measured':
+        return 'other'
+    if row.get('check_passed') is True:
+        return 'passed'
+    samples = valid_attempts(row, config)
+    if not samples:
+        return 'transport' if row.get('error') == 'UNREACHABLE' else 'other'
+    if None in samples:
+        return 'other'
+    failed = [sample for sample in samples if not sample['ok']]
+    reasons = {_reason(sample) for sample in failed}
+    if 'rate_limit' in reasons:
+        return 'rate_limit'
+    if failed and reasons <= {'connect', 'proxy_auth', 'dns', 'tls', 'timeout'}:
+        return 'transport'
+    if (reasons != {'http_5xx'} or row.get('check_passed') is not False
+            or row.get('is_working') is True or row.get('requests') != len(samples)):
+        return 'other'
+    targets = config['targets']
+    saved = row.get('probe_targets')
+    if (not isinstance(saved, list) or len(saved) != len(targets)
+            or any(not isinstance(item, dict) or item.get('url') != rule.get('url')
+                   for item, rule in zip(saved, targets))):
+        return 'other'
+    index = failed[0]['target']
+    status = failed[0].get('status')
+    if (type(status) is not int or status not in (502, 503, 504)
+            or status in targets[index]['statuses']
+            or any(item['target'] != index or item.get('status') != status
+                   or item.get('socks5_rep') is not None or not _consistent_refusal(item, status)
+                   for item in failed)
+            or any(item['ok'] and item['target'] == index for item in samples)
+            or any(type(item.get('attempt')) is not int or item['attempt'] > config['attempts']
+                   for item in samples)
+            or not _summary_agrees(row, index, targets[index]['url'], len(failed), _REFUSALS[status])):
+        return 'other'
+    return _REFUSALS[status]
+
+
 def issue(row, size, target, kind, reason):
     """Project only one service's counts, using the same attempts as the aggregate."""
     attempts = successes = 0
