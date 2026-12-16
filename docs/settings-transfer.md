@@ -2,7 +2,8 @@
 
 Use this optional Python command to move one Workbench export at a time.
 It works offline. It never opens a running Workbench instance, starts a check
-or applies changes to your settings.
+or applies changes to your settings. To combine saved views from two
+computers, use the selective merge below.
 
 ## On the first computer
 
@@ -25,7 +26,50 @@ or applies changes to your settings.
    prompts. Keep the passphrase separate from the encrypted file. There is
    no password recovery. Transfer only the encrypted files.
 
-## On the second computer
+## Combine saved views on the second computer
+
+The merge keeps existing views, settings and passwords. It adds only the
+selected views from the encrypted file. The preview lists each selected
+view's number in the source file, its name, its proposed local name and
+whether it will be added or skipped. It never displays filter values.
+
+- If the same name, filters and columns already exist, the view is skipped.
+- If the name matches but the filters or columns differ, the incoming view
+  gets the next available suffix, such as `Office (2)`. A matching numbered
+  copy is recognized on subsequent imports.
+- Review the preview again after changing the selection. Confirmation is
+  tied to the encrypted file, selection and local views. If another change
+  invalidates the preview, the local edit stays in place. A failed atomic
+  write leaves the previous views file available.
+
+Use descriptive names with letters, digits, spaces, underscores, hyphens,
+plus signs or parentheses. Avoid sensitive names. A preview displays names,
+and no check can identify every secret in a label. For a merge, leave search
+text, tags and references to device-specific collections empty. The whole
+incoming export must meet these rules, including unselected views. No proxy
+lists, provider credentials or collection contents are merged.
+
+### Make a separate combined JSON file
+
+Export the second computer's saved views as `local-views.json`. In a private
+folder run
+
+```sh
+python -m proxy_workbench.settings_transfer merge-views views.pwsettings merged-views.json --local local-views.json --select 1,3
+```
+
+The example selects the first and third incoming views. Omit `--select` to
+review all of them. The local export must also meet the merge rules. Enter
+the passphrase at the hidden prompt. Review the proposed additions, numbered
+copies and skips. Type `MERGE` to accept, or press Enter to cancel. A changed
+input or an existing output prevents publication. Neither input changes.
+
+The CLI operates in a temporary workspace. The combined JSON is plain text.
+Use **Help → Settings Management → Import settings or views** to inspect and
+apply that file to the destination. If the destination changed in the
+meantime, review the new preview carefully. Transfer only encrypted files.
+
+## Restore a single export on the second computer
 
 ```sh
 python -m proxy_workbench.settings_transfer decrypt settings.pwsettings restored-settings.json
