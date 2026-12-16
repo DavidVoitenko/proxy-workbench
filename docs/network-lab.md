@@ -396,6 +396,8 @@ stages:
 
 - `--recovery-check` accepts no host, URL, port, profile or UDP options and
   rejects extra flags with exit code 2 before binding any socket.
+- A timeout closes the temporary listeners and their accepted connections,
+  including connections waiting for a handler to start.
 - Execution is bounded by a 25-second total budget and a 64 KiB response limit.
   All stub and lab listeners close deterministically on exit or error
   (`listeners_closed: true`).
