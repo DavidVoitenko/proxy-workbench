@@ -58,11 +58,12 @@ def _copy_file(source, destination, stamp):
         with destination.open('xb') as dst:
             os.chmod(destination, 0o600)
             remaining = info.st_size
+            buffer = memoryview(bytearray(min(remaining, 256 * 1024)))
             while remaining:
-                chunk = src.read(min(remaining, 1024 * 1024))
-                if not chunk or dst.write(chunk) != len(chunk):
+                count = src.readinto(buffer[:remaining])
+                if not count or dst.write(buffer[:count]) != count:
                     raise OSError
-                remaining -= len(chunk)
+                remaining -= count
             if src.read(1):
                 raise ValueError
             dst.flush()
@@ -268,8 +269,11 @@ def _run(args):
         with partition._stage_dir(parent, parent_info, '.pwb-archive-', orphans.ReportError) as (stage, fd):
             for name, stamp in before[1].items():
                 _copy_file(source / name, stage / name, stamp)
-            staged, _, copied = _inspect(stage, digest)
-            if copied != hashes:
+            # Pin the exact approved manifest. The trial hashes both staged
+            # databases against it before opening them, so avoid a second scan.
+            staged = _snapshot(stage)
+            name = partition.MANIFEST_FILENAME
+            if staged[1][name][2] != before[1][name][2] or db.sha256_file(stage / name) != hashes[name]:
                 raise ValueError
             trial = _trial(stage, parent, parent_info, digest)
             if _snapshot(source) != before or _snapshot(stage) != staged:

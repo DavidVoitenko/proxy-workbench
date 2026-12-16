@@ -449,6 +449,19 @@ proxy-workbench orphans --data /archive/week-26 --offline-copy \
   --restore-partition-into /recovery/week-26.sqlite3
 ~~~
 
+The trial restore checks each staged database against the approved
+manifest once. In a local copy with 96 archived synthetic observations
+(64 KiB of padding each) and one retained observation, this reduced the
+staged database bytes hashed from 13,475,840 to 6,737,920. Median CPU
+time for those hashes fell from 6.36 to 3.34 ms over six copies per
+version. Reusing a 256 KiB copy buffer reduced peak Python allocations
+during confirmation from 2.38 to 0.55 MB in separate traced runs.
+All three published files matched the source byte for byte. The full
+command showed no measurable speedup in this sample (median elapsed
+time 0.63 s before and 0.65 s after). Run
+`python -m unittest -v tests.test_retention159` to check the checksum
+passes and rejection of changed files.
+
 ### Retire only the verified duplicate partition
 
 On Linux and macOS, `--migrate-to` can remove the **source partition**
