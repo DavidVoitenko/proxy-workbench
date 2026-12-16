@@ -113,7 +113,7 @@ the cutoff disabled.
 
 ## Fault scenarios
 
-`--profile` also accepts four repeatable fault scenarios. Individual options
+`--profile` also accepts five repeatable fault scenarios. Individual options
 override their values in the same way as for the speed profiles.
 
 | Scenario | Effect |
@@ -122,6 +122,7 @@ override their values in the same way as for the speed profiles.
 | `mid-stream-drop` | The first forwarded connection is cut after 16384 bytes, later ones pass |
 | `recover-after-failures` | The first 3 connections are reset before the gateway is contacted, later ones pass |
 | `periodic-outage` | Forward 3 connections, reset 2, then repeat. Each forwarded connection adds 40–100 ms one-way delay and limits each direction to 512 KiB/s. |
+| `stream-stalls` | Keep TCP connected. Add 30 ms one-way delay, up to 45 ms jitter per 16 KiB, a 180 ms pause before every third block and a 512 KiB/s cap per direction. |
 
 - `--fail-first-connections N` (0..100) resets the first N accepted
   connections without opening a gateway connection. The client observes a
@@ -141,6 +142,43 @@ override their values in the same way as for the speed profiles.
   can have a different delay. Scheduling can change measured timings.
 - Counters start at zero with each lab start. Restart the lab to repeat a
   scenario. Connections rejected because the lab is full are not counted.
+
+## Pauses during a single TCP transfer
+
+Use the **TCP stream pauses** profile to test a client that keeps a
+connection open. The following self-check needs no running gateway.
+
+```sh
+python -m proxy_workbench network-lab --self-check --profile stream-stalls
+python -m proxy_workbench network-lab --self-check --profile stream-stalls --stream-jitter-ms 20 --stall-ms 300
+```
+
+In the first run, expect `65536/65536 bytes back`, `stream_stalls=2` and
+`stream_stall_ms=360`. The client sends four distinct 16 KiB blocks. The
+echo peer returns all four. Before block three in each direction the lab
+waits 180 ms, then continues on the same connection. The self-check compares
+the entire echo, both directions' accumulated delays and a minimum elapsed
+time. Overlapping waits can make elapsed time shorter than their sum.
+
+- `--stream-jitter-ms J` adds 0 through J milliseconds before the first
+  byte of each 16 KiB block. The connection index, direction and byte
+  offset determine the sequence. Splitting a write does not restart it.
+- `--stall-ms S` pauses for S milliseconds before blocks 3, 6, 9 and so on.
+  Exactly 32 KiB pass before the first pause. Short requests go through
+  without waiting for the rest of a block. All wire bytes count, including
+  HTTP headers and handshake data.
+- Each value is an integer from 0 to 10,000. Zero disables that effect.
+  The sum of base delay, connection jitter, stream jitter and stall settings
+  must stay at or below 10,000 ms. Both new options are TCP-only.
+- In the group summary, `stream_stalls` counts pauses followed by a resumed
+  write. `stream_stall_ms` and `stream_jitter_ms` sum the programmed waits
+  for forwarded blocks across both directions. They exclude cancelled waits
+  and scheduler overhead. Switching profiles closes the old connections and
+  starts a fresh sequence. The group's ordinary port stays available.
+
+This models the wait a TCP application might experience during recovery.
+The lab never drops IP packets, retransmits data or reconnects the client.
+Use `recover-after-failures` to test the client's own reconnection logic.
 
 ## Testing a client through a recurring outage
 
@@ -249,7 +287,8 @@ failures with recovery:
   `--shared-rate-kib-s`, `--disconnect-after-bytes`, `--disconnect-connections`,
   `--fail-first-connections`, `--outage-cycle`) override the selected profile.
 - All scenarios (`slow-response`, `mid-stream-drop`, `recover-after-failures`,
-  `periodic-outage`) are also supported.
+  `periodic-outage`, `stream-stalls`) are also supported. Both group CLI
+  entry points accept `--stream-jitter-ms` and `--stall-ms`.
 - All impairments operate at the TCP connection and stream level. TCP mode does
   not emulate IP packet loss, does not alter HTTP or SOCKS5 protocol framing,
   and never reads or logs addresses, payloads or credentials.

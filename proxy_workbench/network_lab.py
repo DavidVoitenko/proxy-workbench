@@ -26,6 +26,7 @@ SCENARIOS = {
     'mid-stream-drop': {'disconnect_after_bytes': 16 * 1024, 'disconnect_connections': 1},
     'recover-after-failures': {'fail_first_connections': 3},
     'periodic-outage': {'delay_ms': 40, 'jitter_ms': 60, 'rate_kib_s': 512, 'outage_cycle': (5, 2)},
+    'stream-stalls': {'delay_ms': 30, 'stream_jitter_ms': 45, 'stall_ms': 180, 'rate_kib_s': 512},
 }
 MAX_SCENARIO_CONNECTIONS = 100
 # --self-check sends this many bytes through the lab to its own echo fixture.
@@ -48,11 +49,14 @@ class Settings:
     jitter_ms: int = 0
     outage_cycle: tuple[int, int] = (0, 0)
     shared_rate_kib_s: int = 0
+    stream_jitter_ms: int = 0
+    stall_ms: int = 0
 
     def __post_init__(self):
         for name, low, high in (
             ('gateway_port', 1, 65535), ('listen_port', 0, 65535),
             ('jitter_ms', 0, 10000), ('delay_ms', 0, 10000), ('rate_kib_s', 0, 1024 * 1024),
+            ('stream_jitter_ms', 0, 10000), ('stall_ms', 0, 10000),
             ('shared_rate_kib_s', 0, 1024 * 1024),
             ('disconnect_after_bytes', 0, 2**63 - 1),
             ('disconnect_connections', 0, MAX_SCENARIO_CONNECTIONS),
@@ -61,8 +65,8 @@ class Settings:
             value = getattr(self, name)
             if type(value) is not int or not low <= value <= high:
                 raise ValueError(f"--{name.replace('_', '-')} must be an integer in {low}..{high}")
-        if self.delay_ms + self.jitter_ms > 10000:
-            raise ValueError('Combined delay and jitter must not exceed 10000 ms')
+        if self.delay_ms + self.jitter_ms + self.stream_jitter_ms + self.stall_ms > 10000:
+            raise ValueError('Combined delay, jitter and stall must not exceed 10000 ms')
         if (type(self.outage_cycle) is not tuple or len(self.outage_cycle) != 2
                 or any(type(n) is not int for n in self.outage_cycle)):
             raise ValueError('Expected --outage-cycle N:M')
@@ -74,7 +78,8 @@ class Settings:
         if self.disconnect_connections and not self.disconnect_after_bytes:
             raise ValueError('--disconnect-connections requires --disconnect-after-bytes')
         if not (self.delay_ms or self.jitter_ms or self.rate_kib_s or self.shared_rate_kib_s
-                or self.disconnect_after_bytes or self.fail_first_connections or period):
+                or self.disconnect_after_bytes or self.fail_first_connections or period
+                or self.stream_jitter_ms or self.stall_ms):
             raise ValueError('Select a profile or enable at least one impairment')
 
     def outcome(self, index, payload_bytes=None):
@@ -99,6 +104,13 @@ class Settings:
         """One deterministic extra delay per admitted connection, independent of TCP chunking."""
         jitter = random.Random(index).randint(0, self.jitter_ms) if self.jitter_ms else 0
         return self.delay_ms + jitter
+
+    def stream_delays(self, index, direction, block_number):
+        """One-based 16 KiB block in a single direction. Independent of read sizes."""
+        jitter = 0
+        if self.stream_jitter_ms:
+            jitter = random.Random(f'{index}:{direction}:{block_number}').randint(0, self.stream_jitter_ms)
+        return jitter, self.stall_ms if block_number % 3 == 0 else 0
 
 
 class _PlannedCutoff(ConnectionAbortedError):
@@ -136,6 +148,7 @@ class LabCounters:
         self.connections_upstream_failed = 0
         self.bytes_up = 0
         self.bytes_down = 0
+        self.stream_stalls = self.stream_stall_ms = self.stream_jitter_ms = 0
         self._delay_count = 0
         self._delay_sum = 0
         self._delay_min = None
@@ -173,10 +186,13 @@ class LabCounters:
             self._delay_min = delay_ms if self._delay_min is None else min(self._delay_min, delay_ms)
             self._delay_max = delay_ms if self._delay_max is None else max(self._delay_max, delay_ms)
 
-    def add_bytes(self, direction, count):
+    def add_bytes(self, direction, count, jitter=0, stall=0):
         if count <= 0:
             return
         with self._lock:
+            self.stream_stalls += int(stall > 0)
+            self.stream_stall_ms += stall
+            self.stream_jitter_ms += jitter
             if direction == 'up':
                 self.bytes_up += count
             elif direction == 'down':
@@ -212,6 +228,9 @@ class LabCounters:
                 bytes_up=self.bytes_up,
                 bytes_down=self.bytes_down,
                 bytes_total=self.bytes_up + self.bytes_down,
+                stream_stalls=self.stream_stalls,
+                stream_stall_ms=self.stream_stall_ms,
+                stream_jitter_ms=self.stream_jitter_ms,
                 delay_ms_min=self._delay_min,
                 delay_ms_max=self._delay_max,
                 delay_ms_mean=mean,
@@ -222,7 +241,7 @@ class LabCounters:
 
 
 async def _pump(reader, writer, settings, idle, cutoff, delay_ms, *,
-                shared_limiter=None, counters=None, direction=None, idle_seconds=None):
+                shared_limiter=None, counters=None, direction=None, idle_seconds=None, index=0):
     """Timestamp incoming blocks so the one-way delay overlaps across a burst."""
     loop = asyncio.get_running_loop()
     queue = asyncio.Queue(maxsize=8)
@@ -231,10 +250,16 @@ async def _pump(reader, writer, settings, idle, cutoff, delay_ms, *,
     effective_rate = min(r for r in (rate, shared_rate) if r) if (rate or shared_rate) else 0
     block = min(BLOCK, max(1, effective_rate // 20)) if effective_rate else BLOCK
     idle_timeout = IDLE_SECONDS if idle_seconds is None else idle_seconds
+    varying = settings.stream_jitter_ms or settings.stall_ms
 
     async def receive():
+        offset = 0
         while True:
-            data = await reader.read(block)
+            # Never coalesce across a timing boundary. read() still releases
+            # short requests immediately, including proxy handshakes.
+            data = await reader.read(min(block, BLOCK - offset) if varying else block)
+            if varying:
+                offset = (offset + len(data)) % BLOCK
             await queue.put((loop.time() + delay_ms / 1000, data))
             if not data:
                 return
@@ -242,6 +267,7 @@ async def _pump(reader, writer, settings, idle, cutoff, delay_ms, *,
     async with asyncio.TaskGroup() as group:
         group.create_task(receive())
         remaining = cutoff
+        sent = 0
         while True:
             ready, data = await queue.get()
             if not data:
@@ -249,6 +275,12 @@ async def _pump(reader, writer, settings, idle, cutoff, delay_ms, *,
                 return
             if remaining:
                 data = data[:remaining]
+            jitter = stall = 0
+            if varying and sent % BLOCK == 0:
+                jitter, stall = settings.stream_delays(index, direction, sent // BLOCK + 1)
+                # Pause this direction only, before reserving shared bandwidth.
+                if jitter or stall:
+                    await asyncio.sleep(max(0.0, ready - loop.time()) + (jitter + stall) / 1000)
             now = loop.time()
             wait_delay = max(0.0, ready - now)
             wait_conn = len(data) / rate if rate else 0.0
@@ -258,8 +290,9 @@ async def _pump(reader, writer, settings, idle, cutoff, delay_ms, *,
                 await asyncio.sleep(pause)
             writer.write(data)
             await writer.drain()
+            sent += len(data)
             if counters is not None and direction in ('up', 'down'):
-                counters.add_bytes(direction, len(data))
+                counters.add_bytes(direction, len(data), jitter, stall)
             idle.reschedule(loop.time() + idle_timeout)
             if remaining:
                 remaining -= len(data)
@@ -285,7 +318,7 @@ async def _close(writers):
 
 async def _session(reader, writer, settings, cutoff, delay_ms, *,
                    shared_limiter=None, verify_target=None, counters=None,
-                   on_binding_lost=None, idle_seconds=None):
+                   on_binding_lost=None, idle_seconds=None, index=0):
     if verify_target is not None and not verify_target():
         if counters is not None:
             counters.record_rejected_binding()
@@ -294,8 +327,9 @@ async def _session(reader, writer, settings, cutoff, delay_ms, *,
             on_binding_lost()
         return
     upstream = None
+    download = None
     started = False
-    outcome = 'complete'
+    outcome = 'interrupted'
     idle_timeout = IDLE_SECONDS if idle_seconds is None else idle_seconds
     try:
         try:
@@ -311,10 +345,11 @@ async def _session(reader, writer, settings, cutoff, delay_ms, *,
         async with asyncio.timeout(idle_timeout) as idle, asyncio.TaskGroup() as group:
             group.create_task(_pump(reader, upstream, settings, idle, cutoff, delay_ms,
                                     shared_limiter=shared_limiter, counters=counters,
-                                    direction='up', idle_seconds=idle_timeout))
-            group.create_task(_pump(source, writer, settings, idle, cutoff, delay_ms,
-                                    shared_limiter=shared_limiter, counters=counters,
-                                    direction='down', idle_seconds=idle_timeout))
+                                    direction='up', idle_seconds=idle_timeout, index=index))
+            download = group.create_task(_pump(source, writer, settings, idle, cutoff, delay_ms,
+                                               shared_limiter=shared_limiter, counters=counters,
+                                               direction='down', idle_seconds=idle_timeout, index=index))
+        outcome = 'complete'
     except* _PlannedCutoff:
         outcome = 'cut'
     except* OSError:
@@ -322,6 +357,11 @@ async def _session(reader, writer, settings, cutoff, delay_ms, *,
         pass
     finally:
         if started and counters is not None:
+            # A client can stop the lab immediately after receiving EOF,
+            # while its own half-close is still pending in the upload pump.
+            if (outcome == 'interrupted' and download is not None and download.done()
+                    and not download.cancelled() and download.exception() is None):
+                outcome = 'complete'
             counters.session_finished(outcome)
         await _close((writer, upstream) if upstream is not None else (writer,))
 
@@ -373,7 +413,7 @@ async def listen(settings, *, verify_target=None, counters=None, on_binding_lost
         task = sessions.create_task(_session(
             reader, writer, settings, cutoff, settings.latency_ms(index),
             shared_limiter=shared_limiter, verify_target=verify_target,
-            counters=counters, on_binding_lost=on_binding_lost, idle_seconds=idle_seconds,
+            counters=counters, on_binding_lost=on_binding_lost, idle_seconds=idle_seconds, index=index,
         ))
         clients.add(task)
 
@@ -415,6 +455,10 @@ def _describe(settings):
         text += f', reset first {settings.fail_first_connections} connection(s)'
     if settings.jitter_ms:
         text += f', jitter +0..{settings.jitter_ms} ms per connection'
+    if settings.stream_jitter_ms:
+        text += f', stream jitter +0..{settings.stream_jitter_ms} ms per 16 KiB'
+    if settings.stall_ms:
+        text += f', pause {settings.stall_ms} ms before every third 16 KiB block'
     period, resets = settings.outage_cycle
     if period:
         text += f', reset last {resets} of every {period} connection(s) after initial failures'
@@ -491,7 +535,8 @@ async def _settled(condition):
 
 async def _self_check(settings, out=print):
     """Run the scenario against an own echo fixture and compare with the plan."""
-    payload = bytes(range(256)) * (SELF_CHECK_BYTES // 256)
+    # Distinct blocks expose accidental duplication or reordering across pauses.
+    payload = random.Random(0).randbytes(SELF_CHECK_BYTES)
     # Include the first recovery after a full outage cycle and every limited
     # cutoff. Reset slots do not advance the count of forwarded connections.
     period, resets = settings.outage_cycle
@@ -501,16 +546,18 @@ async def _self_check(settings, out=print):
     rate = settings.rate_kib_s * 1024
     loop = asyncio.get_running_loop()
     counts = {'failed': 0, 'cut': 0, 'complete': 0}
+    counters = LabCounters() if settings.stream_jitter_ms or settings.stall_ms else None
     try:
         async with asyncio.timeout(SELF_CHECK_SECONDS), _echo_fixture() as (fixture_port, accepted):
             settings = replace(settings, gateway_port=fixture_port)
-            async with listen(settings) as port:
+            async with listen(settings, counters=counters) as port:
                 out(f'Self-check {HOST}:{port} -> own echo fixture {HOST}:{fixture_port} ({_describe(settings)})')
                 for index in range(attempts):
                     expected = settings.outcome(index, len(payload))
                     delay = settings.latency_ms(index)
                     minimum = 0.8 * (2 * delay / 1000 + (len(payload) / rate if rate else 0))
                     before = len(accepted)
+                    initial = counters.snapshot() if counters else None
                     started = loop.time()
                     received = await _attempt(port, payload)
                     elapsed = loop.time() - started
@@ -521,6 +568,23 @@ async def _self_check(settings, out=print):
                     else:
                         observed = 'cut' if await _settled(lambda: len(accepted) > before) else 'failed'
                     timing = f', delay {delay} ms' if settings.jitter_ms and expected != 'failed' else ''
+                    if counters and observed == 'complete':
+                        blocks = range(1, (len(payload) - 1) // BLOCK + 2)
+                        plan = [[settings.stream_delays(index, side, n) for n in blocks] for side in ('up', 'down')]
+                        # The two directions overlap. Each individual direction
+                        # must still have waited for all its pauses in sequence.
+                        minimum += 0.8 * max(sum(j + s for j, s in side) for side in plan) / 1000
+                        final_counts = counters.snapshot()
+                        for key, planned in (
+                            ('stream_stalls', sum(s > 0 for side in plan for _, s in side)),
+                            ('stream_stall_ms', sum(s for side in plan for _, s in side)),
+                            ('stream_jitter_ms', sum(j for side in plan for j, _ in side)),
+                        ):
+                            actual = final_counts[key] - initial[key]
+                            timing += f', {key}={actual}'
+                            if actual != planned:
+                                out(f'Self-check FAILED: {key}={actual}, expected {planned}')
+                                return 1
                     out(f'attempt {index + 1}/{attempts}: {observed} (expected {expected}), '
                         f'{len(received)}/{len(payload)} bytes back, {elapsed:.2f} s{timing}')
                     if observed != expected:
@@ -635,6 +699,13 @@ def _cycle(value):
     return tuple(map(int, value.split(':')))
 
 
+def _add_stream_options(parser):
+    parser.add_argument('--stream-jitter-ms', type=int,
+                        help='Repeatable extra TCP delay before each 16 KiB block in each direction (ms)')
+    parser.add_argument('--stall-ms', type=int,
+                        help='Pause TCP before every third 16 KiB block, then continue in order (ms)')
+
+
 def _parser():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--gateway-port', type=int,
@@ -651,6 +722,7 @@ def _parser():
     parser.add_argument('--delay-ms', type=int, help='One-way delay in milliseconds (0 disables)')
     parser.add_argument('--jitter-ms', type=int,
                         help='Repeatable extra one-way delay per TCP connection or UDP marker in milliseconds')
+    _add_stream_options(parser)
     parser.add_argument('--outage-cycle', type=_cycle, metavar='N:M',
                         help='Reset the last M of every N TCP connections or drop their UDP replies (0:0 disables)')
     parser.add_argument('--rate-kib-s', type=int, help='KiB/s per connection in each direction (0 unlimited)')
@@ -683,7 +755,7 @@ def main(argv=None):
     if args.recovery_check:
         disallowed = ('listen_port', 'group', 'data', 'group_port', 'profile', 'delay_ms', 'jitter_ms',
                       'outage_cycle', 'rate_kib_s', 'shared_rate_kib_s', 'disconnect_after_bytes',
-                      'disconnect_connections', 'fail_first_connections', 'datagrams')
+                      'disconnect_connections', 'fail_first_connections', 'datagrams', 'stream_jitter_ms', 'stall_ms')
         if args.udp or args.json or any(getattr(args, name) is not None for name in disallowed):
             parser.error('--recovery-check uses a fixed loopback scenario and accepts no other options')
         from . import network_recovery
@@ -712,13 +784,15 @@ def main(argv=None):
     values = dict(zip(('delay_ms', 'rate_kib_s'), PROFILES.get(args.profile, (0, 0))))
     values.update(SCENARIOS.get(args.profile, {}))
     for name in ('delay_ms', 'rate_kib_s', 'shared_rate_kib_s', 'disconnect_after_bytes',
-                 'disconnect_connections', 'fail_first_connections', 'jitter_ms', 'outage_cycle'):
+                 'disconnect_connections', 'fail_first_connections', 'jitter_ms', 'outage_cycle',
+                 'stream_jitter_ms', 'stall_ms'):
         if getattr(args, name) is not None:
             values[name] = getattr(args, name)
     try:
         if args.udp:
-            if values.keys() & {'disconnect_after_bytes', 'disconnect_connections', 'fail_first_connections'}:
-                parser.error('TCP disconnect and initial reset settings are unavailable with --udp')
+            if values.keys() & {'disconnect_after_bytes', 'disconnect_connections', 'fail_first_connections',
+                                'stream_jitter_ms', 'stall_ms'}:
+                parser.error('TCP disconnect, initial reset and stream timing settings are unavailable with --udp')
             report = _udp_check(Settings(1, **values), args.datagrams)
             print(json.dumps(report, sort_keys=True))
             return int(report['verdict'] != 'pass')

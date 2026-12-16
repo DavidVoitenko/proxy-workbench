@@ -75,11 +75,17 @@ PROFILE_META = {
         'label': 'Periodic outage',
         'summary': '40 ms delay + 0..60 ms jitter, 512 KiB/s, forwards 3 then resets 2 connections',
     },
+    'stream-stalls': {
+        'label': 'TCP stream pauses',
+        'summary': '30 ms delay, 512 KiB/s, 0..45 ms jitter per 16 KiB and a 180 ms pause before every third block',
+    },
 }
 
 _SETTING_KEYS = frozenset({
     'delay_ms',
     'jitter_ms',
+    'stream_jitter_ms',
+    'stall_ms',
     'rate_kib_s',
     'shared_rate_kib_s',
     'disconnect_after_bytes',
@@ -90,6 +96,8 @@ _SETTING_KEYS = frozenset({
 _INT_FIELDS = (
     'delay_ms',
     'jitter_ms',
+    'stream_jitter_ms',
+    'stall_ms',
     'rate_kib_s',
     'shared_rate_kib_s',
     'disconnect_after_bytes',
@@ -138,6 +146,8 @@ def _settings_dict(settings):
     return {
         'delay_ms': settings.delay_ms,
         'jitter_ms': settings.jitter_ms,
+        'stream_jitter_ms': settings.stream_jitter_ms,
+        'stall_ms': settings.stall_ms,
         'rate_kib_s': settings.rate_kib_s,
         'shared_rate_kib_s': settings.shared_rate_kib_s,
         'disconnect_after_bytes': settings.disconnect_after_bytes,
@@ -174,6 +184,10 @@ def form_schema():
              'label': 'Lab loopback port (0 = auto)'},
             {'name': 'delay_ms', 'type': 'integer', 'min': 0, 'max': 10000, 'label': 'One-way delay (ms)'},
             {'name': 'jitter_ms', 'type': 'integer', 'min': 0, 'max': 10000, 'label': 'Jitter (ms)'},
+            {'name': 'stream_jitter_ms', 'type': 'integer', 'min': 0, 'max': 10000,
+             'label': 'Jitter per 16 KiB (ms)'},
+            {'name': 'stall_ms', 'type': 'integer', 'min': 0, 'max': 10000,
+             'label': 'Pause before every third 16 KiB block (ms)'},
             {'name': 'rate_kib_s', 'type': 'integer', 'min': 0, 'max': 1024 * 1024,
              'label': 'Per-connection cap (KiB/s)'},
             {'name': 'shared_rate_kib_s', 'type': 'integer', 'min': 0, 'max': 1024 * 1024,
@@ -874,6 +888,8 @@ def _format_summary_line(summary):
         f"rejected_binding={counters['connections_rejected_binding']} "
         f"upstream_failed={counters['connections_upstream_failed']} "
         f"bytes_up={counters['bytes_up']} bytes_down={counters['bytes_down']} "
+        f"stream_stalls={counters['stream_stalls']} stream_stall_ms={counters['stream_stall_ms']} "
+        f"stream_jitter_ms={counters['stream_jitter_ms']} "
         f"duration={counters['duration_s']}s"
     )
 
@@ -981,6 +997,7 @@ def _add_impairment_args(parser):
                         help='Preset or fault scenario (default: 3g when no custom impairment is set)')
     parser.add_argument('--delay-ms', type=int, help='One-way delay in milliseconds (0 disables)')
     parser.add_argument('--jitter-ms', type=int, help='Repeatable extra one-way delay per connection (ms)')
+    lab._add_stream_options(parser)
     parser.add_argument('--rate-kib-s', type=int, help='KiB/s per connection in each direction (0 unlimited)')
     parser.add_argument('--shared-rate-kib-s', type=int,
                         help='Aggregate KiB/s across all active connections on the lab port (0 unlimited)')
