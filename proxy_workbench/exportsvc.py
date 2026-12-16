@@ -2078,6 +2078,11 @@ def _summary_records(raw: bytes) -> list | None:
         return None
     limit = sys.get_int_max_str_digits()
     long_integer = re.compile(rb'[0-9]{%d}' % (limit + 1)) if limit else None
+    # Any run longer than the limit contains at least four consecutive
+    # digits when sampled at this stride, regardless of its starting offset.
+    # Only scan the full line with the expensive regex on a possible hit.
+    stride = max(1, limit // 4)
+    digit_run = re.compile(rb'[0-9]{4}')
     stmt = "SELECT CASE WHEN json_valid(?1) THEN json_remove(?1,'$.samples') END"
     records = io.StringIO()
     records.write('[')
@@ -2094,7 +2099,8 @@ def _summary_records(raw: bytes) -> list | None:
                 # Do not let SQLite hide invalid suffixes or a Python integer
                 # overflow in an omitted sample. Keep legacy decoding for
                 # unusually deep documents as well.
-                if (b'\0' in line or (long_integer and len(line) > limit and long_integer.search(line))
+                if (b'\0' in line or (long_integer and len(line) > limit
+                                      and digit_run.search(line[::stride]) and long_integer.search(line))
                         or line.count(b'[') + line.count(b'{') > sys.getrecursionlimit() // 2):
                     return None
                 text = line.removesuffix(suffix).decode('utf-8')
@@ -2159,15 +2165,24 @@ def load_snapshot(directory: Any, generation: str | None = None, *, verify: bool
 
 
 def _verify_manifest(directory: Path, generation: str, manifest: Mapping[str, Any], ranked: bytes) -> None:
+    # Only ranked.json is needed by the decoder. Reuse one bounded buffer
+    # across the remaining files, including large CSV and client exports.
+    buffer = memoryview(bytearray(64 * 1024))
     for name, entry in manifest.items():
         described = entry.get('sha256') if isinstance(entry, Mapping) else None
         if not described:
             continue
         try:
-            raw = ranked if name == 'ranked.json' else (directory / name).read_bytes()
+            if name == 'ranked.json':
+                digest = hashlib.sha256(ranked)
+            else:
+                digest = hashlib.sha256()
+                with (directory / name).open('rb', buffering=0) as stream:
+                    while size := stream.readinto(buffer):
+                        digest.update(buffer[:size])
         except OSError as exc:
             raise ExportError('E_STATE_SNAPSHOT_MANIFEST', name=name, generation=generation) from exc
-        if hashlib.sha256(raw).hexdigest() != described:
+        if digest.hexdigest() != described:
             raise ExportError('E_STATE_SNAPSHOT_MANIFEST', name=name, generation=generation)
 
 
