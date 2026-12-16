@@ -329,7 +329,12 @@ def receive(kit, *, apk_sha256, manifest_sha256=None, scan=None, profile_into, c
         raise VpnError('private_storage_unavailable')
     with offline._errors('kit_unavailable'):
         folder = files._local(kit)
-        target, parent = _new_folder(profile_into, (folder,))
+        # A PDF handover has an outer transfer folder. Plaintext beside
+        # PRINT.pdf would travel with it, outside the verified kit inventory.
+        transfer = folder
+        if folder.name.casefold() == 'kit' and os.path.lexists(folder.parent / 'PRINT.pdf'):
+            transfer = folder.parent
+        target, parent = _new_folder(profile_into, (transfer,))
         receipt, sealed, binding, before = _inspect(folder, apk_sha256, manifest_sha256)
         if sealed is None:
             raise VpnError('profile_missing')
