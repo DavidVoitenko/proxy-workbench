@@ -79,6 +79,44 @@ active. A device GET refused during that outage ends the link permanently.
   the window passes. A valid token is also refused during that time.
 - Nothing is logged. The grant journal has only codes and grant IDs.
 
+## Paid term and remaining local traffic
+
+A successful refresh can return two optional numeric headers. The server
+recalculates them on every GET from the exact selected accesses and the
+current grant. It checks access identity and revocation again before sending
+the response. Refused requests never receive these headers.
+
+**`subscription-userinfo`** can include either or both of the following.
+
+- `expire` gives the first instant after the earliest paid-through date in
+  **My proxies**, in Unix seconds. A date includes the whole local calendar
+  day. The field is omitted if any selected date is missing or cannot be
+  converted. The device link has its own lifetime. Renewing a link does not
+  extend paid access. The link can expire before the paid period ends.
+- `upload`, `download` and `total` give measured bytes in each direction and
+  the configured byte limit for [this device grant](device-usage.md). These
+  three fields appear together only for an active measured policy with a
+  positive limit and complete, verified sessions in its current accounting
+  period. Unfinished sessions, overlapping periods, guest tests, missing
+  readings and unverified counts cannot supply these fields. A new grant
+  never inherits another device's meter.
+
+**`X-PWB-Gateway-Remaining-Bytes`** gives a separate snapshot of the
+[personal gateway allowance](traffic-budget.md). Each selected login's
+positive limit uses decimal MB minus bytes already charged in both
+directions. The server adds the balances and applies any
+[shared provider ceiling](provider-budget.md) once per provider and store.
+For example, balances of 2 MB and 3 MB under one remaining provider
+allowance of 4 MB give `4000000`. A login with no individual limit can
+still have a finite shared allowance. An unbounded group, unresolved
+reservation or invalid counter makes the aggregate unavailable. In that
+case the server omits this header. Zero means a known exhausted balance.
+
+The individual balances are not transferable between exits. A subscription
+client connecting directly to the exported proxies can bypass the local
+gateway. These headers cannot establish a provider bill or enforce a cap on
+that client's traffic. Some clients ignore custom headers.
+
 ## When a subscription ends
 
 The grant is revoked and the token is forgotten when the token is refused for
@@ -109,4 +147,4 @@ until a successful retry. Old links stay revoked.
 
 - Only clients on the same computer. Plain HTTP on loopback; a LAN listener
   with TLS is a separate step.
-- The response includes `profile-update-interval: 1` and a static `profile-title`. Billing counters and announcements are omitted. Access can expire before a client refreshes. The server checks authorization on every read.
+- The response includes `profile-update-interval: 1` and a static `profile-title`. The optional usage headers above contain no labels, credentials or endpoint addresses. Access can expire before a client refreshes. The server checks authorization on every read.
