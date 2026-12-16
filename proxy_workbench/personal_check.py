@@ -10,6 +10,7 @@ import httpcore
 import httpx
 
 from . import proxytool as engine, secrets as vaults
+from .exit_country import Evidence
 
 
 def check_config(target, *, status=None, contains=None):
@@ -190,6 +191,7 @@ class _Measurement(tuple):
     """Preserve the six public result fields and attach optional measured evidence."""
     reference_status = None
     https_connect = None
+    country_evidence = None
 
 
 async def check_one(store, access, endpoint, config, limiter, rules, *, countries=None):
@@ -270,7 +272,11 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
     status, observation = _outcome(sample, access.mode, target, tcp_failure)
     if status != 'passed':
         country = family = None
+    evidence = country if isinstance(country, Evidence) else None
+    if evidence:
+        country = evidence.country
     measurement = _Measurement((status, sample.get('ms'), country, observation, sample.get('bytes') or 0, family))
+    measurement.country_evidence = evidence
     measurement.reference_status = sample.get('reference_status')
     # Only an actual HTTPS response through an HTTP proxy proves CONNECT.
     # A rejected proxy handshake does not have a target status.

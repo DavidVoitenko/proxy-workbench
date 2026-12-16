@@ -63,6 +63,7 @@ login, secret, note, URL, site or exit address::
             first_check_at, last_check_at, last_passed_at,
             access_failure_at: [unix seconds, ...],
             country: {matched, mismatched, unrecorded} | None,
+            country_evidence: {status, primary, secondary, counts, last_conflict_at} | None,
             traffic: {gateway_bytes, check_bytes},
             truncated, rotated}
 
@@ -92,6 +93,7 @@ import time
 
 from . import (
     db,
+    exit_country,
     network_facts,
     personal_history as history,
     provider_report as report,
@@ -242,9 +244,10 @@ def _batch(conn, provider, bought, bought_end, now):
     # Reuse the history reader for revision checks, provider sanitising, event
     # validation and dropping future readings; keep only this provider's batch.
     result = {}
-    for key, rev, label, _, _, _, _, events in history._rows(conn, now, access_ids=found):
+    for key, rev, label, _, _, _, _, events, facts in history._rows(
+            conn, now, access_ids=found, include_facts=True):
         if key in found and label == provider:
-            result[key] = dict(found[key], revision=rev, events=events)
+            result[key] = dict(found[key], revision=rev, events=events, facts=facts)
     return result
 
 
@@ -259,6 +262,21 @@ def _verdict(conclusive):
     if not failures:
         return 'working', 0
     return ('intermittent' if any(conclusive) else 'unconfirmed'), trailing
+
+
+def _country_evidence(events, facts):
+    counts = dict.fromkeys(exit_country.STATES, 0)
+    latest = last_conflict = None
+    for event in events:
+        evidence = history.country_evidence(event, facts)
+        if evidence:
+            counts[evidence.status] += 1
+            if evidence.status == 'conflict':
+                last_conflict = event.at
+            latest = evidence
+    if latest:
+        return dict(latest._asdict(), counts=counts, last_conflict_at=last_conflict)
+    return None
 
 
 def _item(number, access, conditions):
@@ -291,7 +309,7 @@ def _item(number, access, conditions):
                 last_check_at=events[-1].at if events else None,
                 last_passed_at=max((e.at for e in events if e.status == 'passed'), default=None),
                 access_failure_at=[e.at for e in events if e.status in history.PROXY_FAILURES],
-                country=country,
+                country=country, country_evidence=_country_evidence(events, access['facts']),
                 traffic=dict(gateway_bytes=access['gateway'], check_bytes=spent),
                 truncated=access['trimmed'] is not None and access['trimmed'] >= start,
                 rotated=rotated,

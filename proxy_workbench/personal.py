@@ -22,7 +22,7 @@ import threading
 import time
 import unicodedata
 
-from . import db, file_vault, geoip, personal_history, proxytool as engine, secrets as vaults
+from . import db, file_vault, personal_history, proxytool as engine, secrets as vaults
 
 
 MAX_ROWS = 1000
@@ -876,9 +876,9 @@ class PersonalDesk:
         limiter = engine._CheckRun(queue.rate, config)
         countries = None
         if config.get('exit_lookup'):
-            with suppress(ValueError, UnicodeError, OSError, EOFError):
-                countries = geoip.CountryDB.load_optional(geoip.default_path(self.path.parent))
-            if countries is None:
+            from .exit_country import ExitCountries
+            countries = ExitCountries(self.path.parent)
+            if countries.problem:
                 with self.lock:
                     self.progress['error'] = 'geo_unavailable'
 
@@ -933,6 +933,7 @@ class PersonalDesk:
                         if not personal_history.record(dbconn, item['id'], item['revision'], config['targets'][0],
                                                        observation, latency, stamp, country=country,
                                                        traffic_bytes=transferred, family=family,
+                                                       country_evidence=getattr(measurement, 'country_evidence', None),
                                                        reference_status=comparison,
                                                        https_connect=getattr(measurement, 'https_connect', None)):
                             continue
