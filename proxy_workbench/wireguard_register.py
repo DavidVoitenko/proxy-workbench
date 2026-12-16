@@ -5,6 +5,7 @@ Only the validated subset reserialized by wireguard_nm enters libnm.
 """
 from __future__ import annotations
 
+from contextlib import ExitStack, nullcontext
 import hashlib
 import hmac
 import ipaddress
@@ -16,6 +17,7 @@ import time
 import uuid
 
 from . import corporate_bundle, wireguard_nm
+from .vpn_exits import VpnError
 from .wireguard_profile import WireGuardProfileError as Refusal, audit, parse
 
 _NM = 'org.freedesktop.NetworkManager'
@@ -135,7 +137,7 @@ def registration_settings(manager, profile):
         bus.close_sync(None)
 
 
-def _add(Gio, GLib, settings, profile, identifier, user, issued):
+def _add(Gio, GLib, settings, profile, identifier, user, issued, change_guard):
     from .host_vpn import _runtime
     from .host_vpn_linux import Identity, Profile
     from .wireguard_service import record_registration
@@ -164,16 +166,21 @@ def _add(Gio, GLib, settings, profile, identifier, user, issued):
         args.add_value(GLib.Variant('u', _MEMORY_BLOCK_AUTOCONNECT))
         args.add_value(GLib.Variant('a{sv}', {}))
         parameters = args.end()
-        with _runtime(create=True) as directory:
-            if not 0 <= time.time() - issued < wireguard_nm._TTL:
-                raise Refusal('preview_expired')
+        with _runtime(create=True) as directory, ExitStack() as files:
+            with change_guard():
+                if not 0 <= time.time() - issued < wireguard_nm._TTL:
+                    raise Refusal('preview_expired')
+                try:
+                    fd = os.open('wireguard-used-' + identifier.hex,
+                                 os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600, dir_fd=directory)
+                except FileExistsError:
+                    raise Refusal('confirmation_used') from None
+                files.callback(os.close, fd)
+                try:
+                    path, _ = call(owner, _PATH, _SETTINGS, 'AddConnection2', parameters, '(oa{sv})')
+                except Exception:
+                    return dict(info, ok=False, code='registration_unconfirmed', registered=None)
             try:
-                fd = os.open('wireguard-used-' + identifier.hex,
-                             os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600, dir_fd=directory)
-            except FileExistsError:
-                raise Refusal('confirmation_used') from None
-            try:
-                path, _ = call(owner, _PATH, _SETTINGS, 'AddConnection2', parameters, '(oa{sv})')
                 if not re.fullmatch(_PATH + '/[0-9]+', path):
                     raise Refusal('unexpected_profile')
                 revision = version(path)
@@ -193,8 +200,6 @@ def _add(Gio, GLib, settings, profile, identifier, user, issued):
                 # A timeout may happen after a commit. Never retry a write, delete
                 # a replacement profile or assert that the service did nothing.
                 return dict(info, ok=False, code='registration_unconfirmed', registered=None)
-            finally:
-                os.close(fd)
         return dict(info, ok=True, code='profile_registered', registered=True, service_available=service,
                     autoconnect=False, persistent=False)
     finally:
@@ -204,7 +209,7 @@ def _add(Gio, GLib, settings, profile, identifier, user, issued):
             pass
 
 
-def _register(conf, confirm):
+def _register(conf, confirm, change_guard):
     user = _local_user()
     path = corporate_bundle.local_path(conf)
     raw, stamp = wireguard_nm._read(path)
@@ -238,15 +243,17 @@ def _register(conf, confirm):
                     registered=False, persistent=False, autoconnect=False, activation_requested=False)
     if (raw, stamp) != wireguard_nm._read(corporate_bundle.local_path(conf)):
         raise Refusal('preview_changed')
-    return _add(Gio, GLib, settings, profile, identifier, user, issued)
+    return _add(Gio, GLib, settings, profile, identifier, user, issued, change_guard)
 
 
-def register(conf, confirm=None):
+def register(conf, confirm=None, *, change_guard=nullcontext):
     """Keep all exceptions from libnm, key parsing and D-Bus out of stdout and stderr."""
     try:
-        return _register(conf, confirm)
+        return _register(conf, confirm, change_guard)
     except Refusal as exc:
         code = exc.code
+    except VpnError as exc:
+        code = exc.code if exc.code in ('disabled', 'lan_enabled', 'stale_review', 'busy') else 'registration_unavailable'
     except Exception:
         code = 'registration_unavailable'
     return dict(ok=False, code=code, registered=False, activation_requested=False)
