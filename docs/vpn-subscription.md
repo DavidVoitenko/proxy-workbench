@@ -72,9 +72,36 @@ If rankings become incomparable or the owner changes the composition
 during preparation, the device gets an empty `503` with `Retry-After: 60`.
 Review the selection and retry. A `429` asks the client to wait for the
 refusal limit to clear. Neither response supplies an old profile or a tag.
-An ended grant returns `404` even with a matching tag. It disappears from
-the active list. See device activity in VPN setup for retained delivery
-and refusal events.
+After a change to the profile bytes, a GET with the previous tag receives
+`200` with the new profile and tag. An interval change alone can yield
+`304` with the new interval. After revocation, both the previous and
+current tags receive an empty `404` while the HTTPS listener remains open.
+The listener can close when the last device is revoked. See device
+activity in VPN setup for retained delivery and refusal events.
+
+## Verify HTTPS refresh with Mihomo offline
+
+From the repository root, set `PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE` to
+the absolute path of a local archive for this platform matching
+[`vpn-cores.json`](../proxy_workbench/vpn-cores.json), then run
+
+```sh
+python -m unittest -v tests.test_subscription_client151
+```
+
+The test uses temporary accounts and a temporary certificate on loopback.
+It activates a Clash subscription, reduces two approved exits to one
+through the desktop API and requests the same URL with the original tag.
+It checks the archive and executable against the manifest and feeds both
+HTTPS response bodies unchanged to Mihomo in separate temporary directories
+with networking disabled (`-t -d . -f config.yaml`). This verifies that
+the client parses both profiles. It does not test scheduled refreshes,
+a tunnel or connectivity to the exits.
+
+Client validation requires macOS with `sandbox-exec` or Linux with
+`unshare` and permission to create user and network namespaces. With no
+archive specified, the client check is skipped. The HTTPS delivery,
+conditional requests and revocation tests still run.
 
 ## Application interface
 
