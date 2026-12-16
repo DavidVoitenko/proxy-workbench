@@ -67,6 +67,8 @@ _TOOLS = {
     'domain-blocklist/inspect': _LIST_INPUT,
     'domain-blocklist/compile': _LIST_INPUT + ' --output= --strict',
     'domain-blocklist/check': '--list=',
+    'domain-blocklist/preset': '--name= --download --except-file= --confirm-sha256= --output=',
+    'domain-blocklist/dns-export': '--list= --output=',
     'domain-blocklist/policy': '--list= --base= --output=',
     'explain-check': '--json --html= --lang= --attempt= --compare= --evidence',
     'evidence-self-check': '--json --lang=',
@@ -214,6 +216,8 @@ def _grammar(names):
     table['value/home-metrics/--format'] = home_metrics.OUTPUT_FILES.keys()
     table['value/vpn-conflicts/--format'] = ['auto', 'json', *(k for k in vpn_conflicts.FORMATS if k != 'records')]
     table['value/vpn-conflicts/--lang'] = vpn_conflicts.LANGUAGES
+    from . import filter_presets
+    table['value/domain-blocklist/preset/--name'] = tuple(filter_presets.PRESETS)
     for sub in ('inspect', 'compile'):
         table[f'value/domain-blocklist/{sub}/--format'] = domain_blocklist.FORMATS
         table[f'value/domain-blocklist/{sub}/--plain'] = domain_blocklist.PLAIN

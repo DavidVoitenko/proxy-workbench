@@ -18,6 +18,7 @@ _FIELDS = {
     'discard': {'ticket'},
     'check': {'ticket', 'target'},
     'export': {'ticket', 'confirm'},
+    'dns-export': {'ticket', 'confirm'},
     'policy': {'ticket', 'base', 'confirm'},
     'select': {'ticket', 'digest', 'confirm'},
     'restore': {'digest', 'confirm'},
@@ -109,6 +110,9 @@ def _handle(desk, payload):
         return dict(match=draft.rules.match(target))
     if not draft.rules:
         raise lists.BlocklistError('empty_list')
+    if action == 'dns-export':
+        from .filter_presets import adguard_text
+        return dict(content=adguard_text(draft.rules))
     if action == 'export':
         return dict(content=_json(draft.rules.document()))
     if action == 'policy':

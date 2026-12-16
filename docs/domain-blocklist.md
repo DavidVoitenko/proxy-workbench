@@ -1,6 +1,71 @@
 # Local domain blocklists
 
-`proxy_workbench.domain_blocklist` turns saved block lists into a reviewed, declarative domain list for your own client. It reads local files only. It downloads nothing, answers no DNS queries, adds no direct routes and changes no system settings. It never adds an allow rule to a policy.
+Compile a local domain list or explicitly request a published preset.
+The Desktop preview works with your own files. Loading a preset is a
+separate opt-in CLI operation. Neither path changes system DNS.
+
+## Choose a published blocklist
+
+List the built-in choices without contacting a server.
+
+```sh
+proxy-workbench domain-blocklist preset
+```
+
+The catalog links to the [AdGuard Hostlists Registry](https://github.com/AdguardTeam/HostlistsRegistry/blob/main/assets/filters.json).
+Choose **adguard** for AdGuard DNS filter, **lite** for 1Hosts Lite or
+**unified** for Steven Black's list. The last two include rules intended for
+malicious domains. Read the upstream project's terms and review the result
+before applying any list. Coverage changes with each upstream release.
+No list identifies every tracker or harmful site.
+
+Only `--download` requests a list from the registry. It makes a direct
+HTTPS request, so the provider can see the computer's IP. There are no
+redirects, user-supplied download URLs, credentials or automatic updates.
+The download must be plain UTF-8 text up to 32 MiB. If your environment
+requires an outbound proxy, obtain the file separately and use the local
+`compile` operation.
+
+```sh
+proxy-workbench domain-blocklist preset --name lite --download
+```
+
+Review `sample`, the reported counts and unsupported rule types. The
+compiler accepts only the domain-based subset described below. Rules that
+require interpreting scripts, page contents or third-party exceptions
+do not take effect. You can apply your own local `--except-file FILE`
+in both commands. The first call writes nothing. Copy the reviewed
+**sha256** of the compiled list into `REVIEWED`. The separate
+`source_sha256` identifies the original downloaded bytes.
+
+```sh
+proxy-workbench domain-blocklist preset --name lite --download \
+  --confirm-sha256 "$REVIEWED" --output blocklist.json
+proxy-workbench domain-blocklist check ads.example.org --list blocklist.json
+```
+
+A different compiled result needs a fresh review. The operation never
+overwrites an existing file or enables filtering. Use the resulting
+[personal gateway list](#use-with-the-personal-gateway), [merge it into
+a family policy](#use-with-route-and-vpn-policies), or export DNS rules.
+
+## Use the same rules in AdGuard Home
+
+In the Desktop preview choose **AdGuard Home · DNS (.txt)** or run
+
+```sh
+proxy-workbench domain-blocklist dns-export --list blocklist.json --output workbench-dns.txt
+```
+
+Review the text and import it into your own DNS filter's custom rules.
+Use [AdGuard DNS rule syntax](https://adguard-dns.io/kb/general/dns-filtering-syntax/)
+on a compatible installation. Exact names are separate from wildcard
+subdomains. An exception under a broader block can override other
+filters if written as a global allow. Workbench refuses that export.
+Keep such exceptions in the personal gateway list or prepare a separate
+DNS policy with an explicit scope. To undo, remove only the imported
+rules. No DNS server, host resolver or device setting is changed by
+the export. Only devices already using the relevant resolver are affected.
 
 ## Desktop walkthrough
 

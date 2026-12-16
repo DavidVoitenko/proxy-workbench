@@ -1,6 +1,6 @@
-"""Local domain blocklists from saved files. No downloads, DNS answers or route exceptions.
+"""Review and compile local domain lists, or explicitly fetch one known preset.
 
-Inputs are local files only: hosts files that sink names to 0.0.0.0/127.0.0.1/::/::1,
+The compiler itself uses local inputs only: hosts files that sink names to 0.0.0.0/127.0.0.1/::/::1,
 plain domain lists and the ``||domain^`` subset of the adblock syntax. Every other
 adblock rule, including ``@@`` exceptions from a list, is refused and counted.
 
@@ -582,6 +582,9 @@ def _load_args(args):
 
 
 def _run(args):
+    if args.command == 'preset':
+        from . import filter_presets
+        return filter_presets.prepare(args), 0
     if args.command == 'inspect':
         return _load_args(args)[1], 0
     if args.command == 'compile':
@@ -591,6 +594,9 @@ def _run(args):
         _write_new(args.output, blocklist.document())
         return dict(written=True, report=report), 0
     blocklist = Blocklist.from_document(read_document(args.list))
+    if args.command == 'dns-export':
+        from . import filter_presets
+        return filter_presets.export(blocklist, args.output), 0
     if args.command == 'check':
         return blocklist.match(args.target), 0
     document, report = merge_policy(blocklist, _read_text(args.base, route_policy.MAX_BYTES))
@@ -602,6 +608,17 @@ def main(argv=None):
     parser = _Parser(prog='python -m proxy_workbench.domain_blocklist', description=__doc__.split('\n')[0],
                      allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
+    from . import filter_presets
+    presets = commands.add_parser('preset', allow_abbrev=False,
+                                  help='list available presets offline or download one with explicit permission')
+    presets.add_argument('--name', choices=tuple(filter_presets.PRESETS))
+    presets.add_argument('--download', action='store_true', help='contact the selected HostlistsRegistry URL')
+    presets.add_argument('--except-file', action='append', type=Path)
+    presets.add_argument('--confirm-sha256', help='reviewed compiled list digest')
+    presets.add_argument('--output', type=Path)
+    export = commands.add_parser('dns-export', allow_abbrev=False, help='save AdGuard Home rules without global exceptions')
+    export.add_argument('--list', type=Path, required=True)
+    export.add_argument('--output', type=Path, required=True)
     for name in ('inspect', 'compile'):
         command = commands.add_parser(name, allow_abbrev=False)
         command.add_argument('sources', nargs='+', type=Path, help='Saved local list files')

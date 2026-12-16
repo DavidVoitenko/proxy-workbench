@@ -56,7 +56,7 @@
   function download(name, content) {
     const link = node('a');
     link.download = name;
-    link.href = URL.createObjectURL(new Blob([content], {type:'application/json'}));
+    link.href = URL.createObjectURL(new Blob([content], {type:name.endsWith('.txt') ? 'text/plain;charset=utf-8' : 'application/json'}));
     try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(link.href), 5000); }
   }
   function discard(ticket) {
@@ -208,6 +208,9 @@
       const save = button(text('download'), () => {
         run(() => post({action:'export', ticket, confirm:true}), result => download('blocklist.json', result.content));
       });
+      const dns = button('AdGuard Home · DNS (.txt)', () => {
+        run(() => post({action:'dns-export', ticket, confirm:true}), result => download('workbench-dns.txt', result.content));
+      });
       const merge = button(text('merge'), () => {
         const file = family.files[0];
         note.textContent = '';
@@ -222,7 +225,7 @@
       });
       merge.disabled = true;
       family.onchange = () => { merge.disabled = !family.files.length; note.textContent = ''; };
-      report.append(node('h3', '', text('family')), hint(text('privacy')), row(save),
+      report.append(node('h3', '', text('family')), hint(text('privacy')), row(save, dns),
         row(field('policy', family), merge), note);
     }
     run(() => post({action:'status'}), showGateway);
