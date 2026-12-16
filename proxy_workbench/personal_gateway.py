@@ -149,7 +149,12 @@ class _ProviderSlots:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + QUEUE_TIMEOUT
         with self._lock:
-            if self._closed or self._limit == 0 or len(self._waiting) >= maximum:
+            # Disconnect closes admission from another thread before the
+            # listener loop cancels handlers. Never reply with a proxy failure
+            # if a new or waiting client observes that cancellation first.
+            if self._closed:
+                raise asyncio.CancelledError
+            if self._limit == 0 or len(self._waiting) >= maximum:
                 raise gateway.UpstreamError('NO_PROXIES')
             if not self._waiting and not self._full():
                 self._clients += 1
@@ -159,9 +164,11 @@ class _ProviderSlots:
         try:
             while True:
                 with self._lock:
+                    if self._closed:
+                        raise asyncio.CancelledError
                     # A queued half-close cancels admission. Paused reads can
                     # hide a FIN behind a large body, so decline those too.
-                    if (self._closed or self._limit == 0 or client.reader.peer_eof
+                    if (self._limit == 0 or client.reader.peer_eof
                             or client.reader.exception() or client.writer.is_closing()
                             or not client.writer.transport.is_reading()):
                         raise gateway.UpstreamError('NO_PROXIES')

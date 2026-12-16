@@ -178,15 +178,35 @@ class ListenerLimits(unittest.TestCase):
     def test_disconnect_cancels_active_and_waiting_clients(self):
         self.connect(1)
         first = self.client(1)
-        self.upstream_request(1)
+        incoming = self.upstream_request(1)
         second = self.client(2)
         self.wait(queued=1)
         self.assertIsNone(self.desk.handle('disconnect', {})['listener'])
         self.assertFalse(self.listener.thread.is_alive())
         self.wait(active=0, queued=0)
         self.assertEqual(self.resolve.await_count, 1)
-        for client in (first, second):
+        for client in (first, second, incoming):
             self.assertEqual(client.recv(1024), b'')
+        self.assertFalse(self.listener.gateway.tasks)
+        self.assertFalse(self.listener.gateway.pool.active)
+
+    def test_disconnect_when_queue_wakes_before_listener_shutdown(self):
+        self.connect(1)
+        first = self.client(1)
+        incoming = self.upstream_request(1)
+        waiting = self.client(2)
+        self.wait(active=1, queued=1)
+        # Hold disconnect between closing admission and cancelling the loop's
+        # handlers. Both a waking waiter and a late request can see this state.
+        self.listener.slots.close()
+        self.assertEqual(waiting.recv(1024), b'')
+        self.assertEqual(self.client(3).recv(1024), b'')
+        self.wait(active=1, queued=0, timed_out=0)
+        self.assertIsNone(self.desk.handle('disconnect', {})['listener'])
+        self.wait(active=0, queued=0, timed_out=0)
+        self.assertEqual(self.resolve.await_count, 1)
+        self.assertEqual(first.recv(1024), b'')
+        self.assertEqual(incoming.recv(1024), b'')
 
     def test_waiters_count_toward_existing_client_ceiling(self):
         self.connect(1)
