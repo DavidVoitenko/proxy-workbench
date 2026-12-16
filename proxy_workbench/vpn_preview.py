@@ -9,7 +9,7 @@ import time
 from . import personal, vpn_devices, vpn_distribution
 from .vpn_core import Mihomo
 from .vpn_exits import VpnError
-from .vpn_personal import PersonalPool
+from .vpn_personal import PersonalPool, _selection
 from .vpn_restore import DEFAULT_CONFIRMATION_TTL, DEFAULT_RECORD_TTL, RestoreJournal
 from .vpn_subscription import Subscriptions
 from .vpn_wake import DeliveryGuard
@@ -111,6 +111,7 @@ class Preview:
         self.restore = RestoreJournal(desk, clock=clock, owner_id=owner_id, uid_getter=uid_getter,
                                       record_ttl=record_ttl, confirmation_ttl=confirmation_ttl)
         self.subscriptions = self._new_server()
+        self._reviewed = {}
         self.closed = False
 
     def _now(self):
@@ -123,7 +124,7 @@ class Preview:
         self.delivery.attach_tracker(tracker)
 
     def observe_network(self, event):
-        return self.delivery.observe_network(event)
+        return self.delivery.observe_network(event, close=self.close)
 
     def _devices(self, status=None):
         """Only decorate the authenticated owner's view, never exported profiles."""
@@ -142,6 +143,7 @@ class Preview:
         with self.lock:
             if self.closed:
                 return
+            self._reviewed.clear()
             try:
                 if not permanent:
                     # Only grants still active in the authoritative store
@@ -218,15 +220,33 @@ class Preview:
             entry_id = body.get('entry_id')
             if entry_id is not None and type(entry_id) is not str:
                 raise VpnError('unknown_restore')
-            return self.restore.report(delivery_guard=self.delivery, entry_id=entry_id)
+            report = self.restore.report(delivery_guard=self.delivery, entry_id=entry_id)
+            # The journal verifies current eligibility and consumes the token.
+            # Also bind it to the subset actually offered in this review.
+            for entry in report['entries']:
+                key = entry['entry_id']
+                if entry['can_resume']:
+                    self._reviewed[key] = frozenset(_selection(entry['resumable_selection']))
+                else:
+                    self._reviewed.pop(key, None)
+            return report
         if action == 'restore-discard':
             if not set(body) <= {'action', 'confirm', 'entry_id'}:
                 raise VpnError('invalid_request')
-            return self.restore.discard(entry_id=body.get('entry_id'), confirm=body.get('confirm'))
+            entry_id = body.get('entry_id')
+            result = self.restore.discard(entry_id=entry_id, confirm=body.get('confirm'))
+            if entry_id is None:
+                self._reviewed.clear()
+            else:
+                self._reviewed.pop(entry_id, None)
+            return result
         if action == 'restore-issue':
             revision = self.delivery.state()['revision']
             record, selection, fmt, minutes, include_creds, confirm_creds = self.restore.prepare_issue(
                 body=body, delivery_guard=self.delivery, delivery_revision=revision)
+            reviewed = self._reviewed.pop(record.entry_id, frozenset())
+            if not reviewed.issuperset(_selection(selection)):
+                raise VpnError('selection_changed')
             if not self.delivery.matches_revision(revision):
                 raise VpnError('preview_expired')
             issued = self.subscriptions.issue(

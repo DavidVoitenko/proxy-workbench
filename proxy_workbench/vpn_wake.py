@@ -66,13 +66,22 @@ class DeliveryGuard:
             if effective_online is not None:
                 self._network_online = effective_online
 
-    def observe_network(self, event):
-        """Forward an explicit network snapshot to the attached NetworkTracker."""
+    def observe_network(self, event, *, close=None):
+        """A tracker transition invalidates delivery just like a native signal."""
         with self._lock:
             tracker = self._tracker
-        if tracker is None:
-            raise VpnError('unavailable')
-        return tracker.observe(event)
+            if tracker is None:
+                raise VpnError('unavailable')
+            before = tracker.status()
+            result = tracker.observe(event)
+            changed = (before['ref'], before['state']) != (result.ref, result.state)
+            if (close is None or before['reason'] == 'no_snapshot' or not changed
+                    or result.outcome == 'ignored'):
+                return result
+            # Mark the hold before a concurrent restore can publish its URL.
+            self._begin_locked('network')
+        self._stop('network', close, tracker)
+        return result
 
     def state(self) -> dict:
         with self._lock:
@@ -88,6 +97,9 @@ class DeliveryGuard:
         with self._lock:
             online, state, tracker = self._network_online, self._network_state, self._tracker
         advisory = tracker.status() if tracker is not None else None
+        if advisory is not None:
+            # The browser needs the blocker, not a local network identifier.
+            advisory = {key: value for key, value in advisory.items() if key not in ('label', 'ref')}
         return dict(online=online, state=state, advisory=advisory)
 
     def permits_delivery(self) -> bool:
@@ -106,16 +118,22 @@ class DeliveryGuard:
         # Invalidate even a request already inside Preview.action. Do not wait
         # for Preview.lock while holding this lock: action takes them in reverse.
         with self._lock:
-            self._revision = secrets.token_hex(16)
-            self._reason = reason
-            if reason in ('sleep', 'wake'):
-                self._sleeping = reason == 'sleep'
+            self._begin_locked(reason)
             if network_state is not None:
                 self._network_state = norm_state
             if norm_online is not None:
                 self._network_online = norm_online
-            self._stopping += 1
             tracker = self._tracker
+        self._stop(reason, close, tracker)
+
+    def _begin_locked(self, reason):
+        self._revision = secrets.token_hex(16)
+        self._reason = reason
+        if reason in ('sleep', 'wake'):
+            self._sleeping = reason == 'sleep'
+        self._stopping += 1
+
+    def _stop(self, reason, close, tracker):
         stopped = False
         try:
             try:
