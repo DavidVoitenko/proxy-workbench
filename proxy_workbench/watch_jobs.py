@@ -1,0 +1,393 @@
+"""Watch existing check jobs on one local Workbench API. No submission or job control."""
+from __future__ import annotations
+
+import argparse
+import asyncio
+from contextlib import contextmanager
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+import tempfile
+import time
+
+import httpx
+
+from . import apiv1, jobs, maintenance
+from .route_policy import unique_fields
+from .sourcedesk import retry_after_from_response
+
+
+_KINDS = ('run', 'check', 'recheck', 'quick_test')
+_PAGE = 64
+_BODY = 256 * 1024
+_FILE = 32 * 1024
+_SCHEMA = 'workbench-result-cursors/1'
+
+
+class WatchError(Exception):
+    """Only fixed diagnostic codes cross the CLI boundary."""
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise WatchError('invalid_arguments')
+
+
+def _parser():
+    parser = _Parser(prog='proxy-workbench watch-jobs', description=__doc__, allow_abbrev=False)
+    parser.add_argument('--job', dest='job_ids', action='append', required=True, metavar='ID',
+                        help='existing check job ID, repeat up to 50 times')
+    parser.add_argument('--api-port', type=int, default=8765, help='local control API port')
+    parser.add_argument('--resume', metavar='FILE', help='private cursor file for this set of jobs')
+    parser.add_argument('--format', choices=('summary', 'jsonl'), default='summary')
+    parser.add_argument('--wait-s', type=int, default=12, help='long poll seconds, 1 to 15')
+    parser.add_argument('--max-seconds', type=int, default=300, help='overall timeout, 1 to 3600')
+    parser.add_argument('--max-requests', type=int, default=120, help='all attempts, 1 to 1000')
+    parser.add_argument('--max-events', type=int, default=1000, help='delivered results, 1 to 10000')
+    parser.add_argument('--max-bytes', type=int, default=8 * 1024**2, help='response body budget, up to 64 MiB')
+    parser.add_argument('--retries', type=int, default=3, help='total transient retries, 0 to 10')
+    return parser
+
+
+def _require(ok, code='invalid_response'):
+    if not ok:
+        raise WatchError(code)
+
+
+def _number(value):
+    return type(value) is int and 0 <= value < 2**63
+
+
+def _decode(raw):
+    try:
+        value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields)
+    except (ValueError, RecursionError):
+        raise WatchError('invalid_response') from None
+    _require(isinstance(value, dict))
+    return value
+
+
+def _sequence(job, cursor):
+    if cursor is None:
+        return 0
+    _require(type(cursor) is str and 0 < len(cursor) <= 512, 'invalid_resume')
+    try:
+        stream, seq, _ = apiv1.decode_cursor(cursor)
+    except (apiv1.ApiError, OverflowError):
+        raise WatchError('invalid_resume') from None
+    _require(stream == 'results:' + job and 0 < seq < 2**63
+             and cursor == apiv1.encode_cursor(stream, seq), 'invalid_resume')
+    return seq
+
+
+def _private(path):
+    if not os.path.lexists(path):
+        return None
+    info = path.lstat()
+    _require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+             and not getattr(info, 'st_file_attributes', 0) & 0x400
+             and (os.name == 'nt' or info.st_uid == os.geteuid()), 'invalid_resume')
+    return info
+
+
+@contextmanager
+def _positions(resume, ids, port):
+    if resume is None:
+        yield dict.fromkeys(ids, 0), lambda: None
+        return
+    raw = os.fspath(resume)
+    _require(isinstance(raw, str) and raw and raw != '-' and raw.isprintable()
+             and '://' not in raw and not raw.startswith(('//', '\\\\')), 'invalid_resume')
+    path = Path(raw).absolute()
+    _require(path.name and ':' not in path.name and '..' not in path.parts, 'invalid_resume')
+    if sys.platform == 'darwin':
+        _require(not path.is_relative_to('/Volumes') and not path.parent.resolve().is_relative_to('/Volumes'),
+                 'invalid_resume')
+    parent = path.parent.lstat()
+    _require(stat.S_ISDIR(parent.st_mode) and not getattr(parent, 'st_file_attributes', 0) & 0x400
+             and (os.name == 'nt' or (parent.st_uid == os.geteuid() and not parent.st_mode & 0o022)),
+             'invalid_resume')
+    lock = path.with_name(path.name + '.lock')
+    _private(lock)
+    with maintenance.exclusive_lock(lock):
+        positions = dict.fromkeys(ids, 0)
+        stamp = _private(path)
+        if stamp is not None:
+            _require(stamp.st_size <= _FILE and (os.name == 'nt' or not stamp.st_mode & 0o077), 'invalid_resume')
+            fd = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0))
+            with os.fdopen(fd, 'rb') as handle:
+                _require(os.path.samestat(stamp, os.fstat(fd)), 'invalid_resume')
+                saved = _decode(handle.read(_FILE + 1))
+            _require(set(saved) == {'schema', 'port', 'cursors'} and saved['schema'] == _SCHEMA
+                     and type(saved['port']) is int and saved['port'] == port
+                     and isinstance(saved['cursors'], dict) and saved['cursors'].keys() == positions.keys(),
+                     'invalid_resume')
+            positions.update({job: _sequence(job, token) for job, token in saved['cursors'].items()})
+
+        def save():
+            nonlocal stamp
+            cursors = {job: apiv1.encode_cursor('results:' + job, seq) if seq else None
+                       for job, seq in positions.items()}
+            content = (json.dumps(dict(schema=_SCHEMA, port=port, cursors=cursors)) + '\n').encode('ascii')
+            _require(len(content) <= _FILE and os.path.samestat(parent, path.parent.lstat()), 'resume_changed')
+            tmp = None
+            try:
+                with tempfile.NamedTemporaryFile(dir=path.parent, prefix='.watch-', delete=False) as out:
+                    tmp = out.name
+                    _require(out.write(content) == len(content), 'resume_write_failed')
+                    out.flush()
+                    os.fsync(out.fileno())
+                current = _private(path)
+                _require((stamp is None and current is None) or
+                         (stamp is not None and current is not None and os.path.samestat(stamp, current)
+                          and stamp.st_mtime_ns == current.st_mtime_ns), 'resume_changed')
+                os.replace(tmp, path)
+                tmp = None
+                stamp = _private(path)
+            finally:
+                if tmp is not None:
+                    os.unlink(tmp)
+
+        yield positions, save
+
+
+def _progress(raw, ids):
+    page = _decode(raw)
+    items = page.get('items')
+    _require(isinstance(items, list) and len(items) == len(ids) == page.get('requested'))
+    result = {}
+    for job, item in zip(ids, items):
+        _require(isinstance(item, dict) and item.get('id') == job)
+        _require(item.get('status') == 200, 'job_unavailable')
+        _require(item.get('kind') in _KINDS, 'unsupported_job')
+        state, progress = item.get('state'), item.get('progress')
+        _require(isinstance(state, str) and state in jobs.JOB_STATES and isinstance(progress, dict))
+        counts = {k: progress.get(k) for k in ('total', 'finished', 'unfinished', 'last_seq')}
+        by_state = progress.get('by_state')
+        _require(all(map(_number, counts.values())) and counts['total'] == counts['finished'] + counts['unfinished']
+                 and isinstance(by_state, dict) and all(map(_number, by_state.values()))
+                 and sum(by_state.values()) == counts['total']
+                 and sum(by_state.get(k, 0) for k in jobs.TERMINAL_ITEM_STATES) == counts['finished'])
+        result[job] = dict(state=state, measured=by_state.get('done', 0) + by_state.get('unreachable', 0), **counts)
+    return result
+
+
+def _events(raw, job, after):
+    """Validate a whole finite page before delivering any of it. Journal sequences can have gaps."""
+    if not raw:
+        return []
+    _require(raw.endswith(b'\n\n'), 'short_stream')
+    _require(raw.count(b'\n\n') <= _PAGE)
+    stream = 'results:' + job
+    events = []
+    for frame in raw[:-2].split(b'\n\n'):
+        lines = frame.split(b'\n')
+        if b'event: session.closed' in lines:
+            raise WatchError('access_denied')
+        _require(len(lines) == 3 and lines[1] == b'event: check.result' and lines[2].startswith(b'data: '))
+        event = _decode(lines[2][6:])
+        seq, data = event.get('seq'), event.get('data')
+        _require(_number(seq) and seq > after and event.get('job_id') == job
+                 and event.get('stream') == stream and event.get('type') == 'check.result'
+                 and lines[0] == b'id: ' + apiv1.encode_cursor(stream, seq).encode('ascii')
+                 and isinstance(data, dict) and data.get('state') in ('done', 'unreachable')
+                 and type(data.get('reused')) is bool)
+        row = dict(type='check.result', job_id=job, seq=seq, state=data['state'], reused=data['reused'])
+        for field in ('passed', 'confirmed', 'checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'):
+            if field not in data:
+                continue
+            value = data[field]
+            if field in ('confirmed', 'passed'):
+                _require(type(value) is bool and not (field == 'passed' and data['reused']))
+            else:
+                _require(type(value) in (float, int) and 0 <= value < 2**53)
+            row[field] = value
+        events.append(row)
+        after = seq
+    return events
+
+
+class _Reader:
+    def __init__(self, client, requests, budget, retries):
+        self.client, self.requests, self.budget, self.retries = client, requests, budget, retries
+
+    async def get(self, path, params, *, stream=None, etag=None):
+        media = 'text/event-stream' if stream else 'application/json'
+        headers = {'Accept': media}
+        if etag:
+            headers['If-None-Match'] = etag
+        delay = 1
+        while True:
+            _require(self.requests > 0, 'request_limit')
+            _require(self.budget > 0, 'byte_limit')
+            self.requests -= 1
+            wait = delay
+            try:
+                async with asyncio.timeout(params.get('wait_s', 0) + 5):
+                    async with self.client.stream('GET', path, params=params, headers=headers) as reply:
+                        code = reply.status_code
+                        if code in (401, 403, 407):
+                            raise WatchError('access_denied')
+                        if code == 404:
+                            raise WatchError('job_unavailable')
+                        if code == 409 and stream and 'cursor' in params:
+                            raise WatchError('expired_cursor')
+                        if code == 304 and etag and reply.headers.get('etag') == etag:
+                            return None, etag
+                        if code in (429, 502, 503, 504):
+                            if 'retry-after' in reply.headers:
+                                now = time.time()
+                                until = retry_after_from_response(reply.headers, now=now)
+                                _require(until is not None, 'invalid_retry_after')
+                                wait = max(delay, until - now)
+                        elif code == 200:
+                            _require(reply.headers.get('content-type', '').partition(';')[0].strip().lower() == media
+                                     and reply.headers.get('content-encoding', 'identity').lower() == 'identity')
+                            if stream:
+                                _require(reply.headers.get('x-workbench-stream') == stream)
+                            body = bytearray()
+                            async for chunk in reply.aiter_raw():
+                                self.budget -= len(chunk)
+                                _require(self.budget >= 0 and len(body) + len(chunk) <= _BODY, 'byte_limit')
+                                body.extend(chunk)
+                            if stream:
+                                if not body or body.endswith(b'\n\n'):
+                                    return bytes(body), None
+                            else:
+                                tag = '"' + hashlib.sha256(body).hexdigest()[:32] + '"'
+                                _require(reply.headers.get('etag') == tag)
+                                return bytes(body), tag
+                        else:
+                            raise WatchError('request_refused')
+            except (TimeoutError, httpx.TransportError):
+                pass
+            _require(self.retries > 0, 'retry_limit')
+            self.retries -= 1
+            await asyncio.sleep(wait)
+            delay = min(delay * 2, 8)
+
+
+def _emit(output, item):
+    line = json.dumps(item, allow_nan=False, separators=(',', ':')) + '\n'
+    try:
+        _require(output.write(line) == len(line), 'output_failed')
+        output.flush()
+    except (OSError, ValueError):
+        raise WatchError('output_failed') from None
+
+
+async def _watch(reader, ids, positions, save, output, mode, wait_s, remaining):
+    previous, tag = {}, None
+    while True:
+        raw, tag = await reader.get('jobs/progress', {'ids': ','.join(ids), 'wait_s': wait_s if tag else 0}, etag=tag)
+        if raw is not None:
+            progress = _progress(raw, ids)
+            terminal = all(row['state'] in jobs.TERMINAL_JOB_STATES for row in progress.values())
+            pending = {}
+            for job, info in progress.items():
+                _require(info['last_seq'] >= positions[job], 'cursor_ahead')
+                old = previous.get(job)
+                if mode == 'summary' and old != info:
+                    _emit(output, dict(type='progress', job_id=job, **info))
+                if info['measured'] and (not old or info['measured'] != old['measured']):
+                    pending[job] = positions[job]
+            replayed = set()
+            # One page per job per round keeps a large backlog from starving its peers.
+            while pending:
+                for job, after in list(pending.items()):
+                    stream = 'results:' + job
+                    query = {'limit': _PAGE, 'wait_s': 0}
+                    if after:
+                        query['cursor'] = apiv1.encode_cursor(stream, after)
+                    try:
+                        page, _ = await reader.get('jobs/' + job + '/results', query, stream=stream)
+                    except WatchError as exc:
+                        if str(exc) != 'expired_cursor' or job in replayed:
+                            raise
+                        snapshot, _ = await reader.get('jobs/progress', {'ids': job, 'wait_s': 0})
+                        latest = _progress(snapshot, [job])[job]
+                        _require(latest['last_seq'] >= positions[job], 'cursor_ahead')
+                        replayed.add(job)
+                        pending[job] = 0
+                        continue
+                    events = _events(page, job, after)
+                    if len(events) == _PAGE:
+                        pending[job] = events[-1]['seq']
+                    else:
+                        del pending[job]
+                    undelivered = [row for row in events if row['seq'] > positions[job]]
+                    fresh = undelivered[:remaining]
+                    if not fresh:
+                        continue
+                    if mode == 'summary':
+                        _emit(output, dict(type='results', job_id=job, count=len(fresh),
+                                           first_seq=fresh[0]['seq'], last_seq=fresh[-1]['seq'],
+                                           passed=sum(row.get('passed') is True for row in fresh),
+                                           failed=sum(row.get('passed') is False for row in fresh),
+                                           reused=sum(row['reused'] for row in fresh)))
+                        positions[job] = fresh[-1]['seq']
+                        save()
+                    else:
+                        for row in fresh:
+                            _emit(output, row)
+                            positions[job] = row['seq']
+                            save()
+                    remaining -= len(fresh)
+                    _require(remaining > 0 or (terminal and not pending and len(undelivered) == len(fresh)),
+                             'event_limit')
+            if terminal:
+                return
+            previous = progress
+        # A single-slot API can return an immediate 304.
+        await asyncio.sleep(.5)
+
+
+async def watch_jobs(job_ids, *, api_port=8765, resume=None, format='summary', wait_s=12, max_seconds=300,
+                     max_requests=120, max_events=1000, max_bytes=8 * 1024**2, retries=3, output=None):
+    """Deliver progress and measurements to a text stream. Raise WatchError on refusal or limits."""
+    _require(isinstance(job_ids, (list, tuple)) and 1 <= len(job_ids) <= apiv1.BATCH_LIMIT
+             and all(type(job) is str and apiv1.ID_PATTERN.fullmatch(job) and job not in ('.', '..')
+                     and not job.startswith(('pwk_', 'pwg_')) for job in job_ids)
+             and len(set(job_ids)) == len(job_ids), 'invalid_jobs')
+    for value, lower, upper in ((api_port, 1, 65535), (wait_s, 1, 15), (max_seconds, 1, 3600),
+                                (max_requests, 1, 1000), (max_events, 1, 10000),
+                                (max_bytes, 1, 64 * 1024**2), (retries, 0, 10)):
+        _require(type(value) is int and lower <= value <= upper, 'invalid_limit')
+    _require(format in ('summary', 'jsonl'), 'invalid_format')
+    key = os.environ.get('PROXY_WORKBENCH_KEY', '')
+    _require(re.fullmatch(r'[!-~]{1,4096}', key), 'key_required')
+    ids = tuple(job_ids)
+    try:
+        with _positions(resume, ids, api_port) as (positions, save):
+            async with asyncio.timeout(max_seconds):
+                async with httpx.AsyncClient(base_url=f'http://127.0.0.1:{api_port}/v1/', trust_env=False,
+                                             follow_redirects=False, timeout=wait_s + 5,
+                                             headers={'Authorization': 'Bearer ' + key,
+                                                      'Accept-Encoding': 'identity'}) as client:
+                    reader = _Reader(client, max_requests, max_bytes, retries)
+                    await _watch(reader, ids, positions, save, output if output is not None else sys.stdout,
+                                 format, wait_s, max_events)
+    except TimeoutError:
+        raise WatchError('time_limit') from None
+    except (OSError, RuntimeError, TypeError, ValueError):
+        raise WatchError('resume_unavailable') from None
+
+
+def main(argv=None):
+    try:
+        asyncio.run(watch_jobs(**vars(_parser().parse_args(argv))))
+        return 0
+    except KeyboardInterrupt:
+        return 130
+    except WatchError as exc:
+        code = str(exc)
+        print(json.dumps({'error': code}), file=sys.stderr)
+        return 3 if code in ('request_limit', 'byte_limit', 'time_limit', 'event_limit') else 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

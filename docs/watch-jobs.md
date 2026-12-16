@@ -1,0 +1,118 @@
+# Watch existing checks and resume reading results
+
+Use `watch-jobs` with 1–50 distinct IDs from your own `run`, `check`,
+`recheck` or `quick-test` jobs. The client only reads the local
+[control API](api.md). It never submits, resumes or cancels work.
+
+Use a trusted Workbench listener on `127.0.0.1` and supply its scoped API
+key through `PROXY_WORKBENCH_KEY`. Grant `jobs.read`, `read.results` and
+`read.results.detail` for the relevant collections and pools. There is
+no key argument, host override, redirect handling or environment proxy.
+The API enforces the key's visibility on every request. It does not attest
+who submitted a job. Select only your own IDs and use a narrow scope.
+
+## Follow two jobs
+
+Replace the example IDs with the IDs returned by your API. Use a private
+local directory you already own for the cursor file.
+
+```sh
+./run.sh watch-jobs --job job-001 --job job-002 \
+  --resume "$HOME/checks.cursor" --format jsonl --max-seconds 300
+```
+
+Repeat the same command after interruption. Keep the port, workspace
+and set of IDs together. Use a new cursor file for a different workspace,
+a retry with a new job ID or a separate consumer. A paused job can keep
+the reader waiting until the time limit. Press Ctrl-C to stop watching.
+
+For progress and page counts, omit `--format jsonl` or use
+`--format summary`. Both formats write one JSON object per line.
+
+* `jsonl` emits one `check.result` per measurement in completion order
+  within each job. Use the pair `(job_id, seq)` for deduplication.
+  Journal sequence numbers can have gaps. For example,
+  `{"type":"check.result","job_id":"job-001","seq":19,"state":"done","reused":false,"passed":true}`.
+  Optional fields include `confirmed`, `checked_at`, `valid_until`,
+  `latency_ms` and `min_target_reliability`.
+* `summary` emits a `progress` row for each changed job and a `results`
+  row per delivered group with `count`, `first_seq`, `last_seq`, `passed`,
+  `failed` and `reused`. Pass and fail counts require an explicit verdict.
+  A reused observation has no new verdict. Progress counts describe the
+  queue, and the result stream excludes removed collection members.
+
+The client discards addresses, credentials, item IDs and free text.
+Treat job IDs and timestamps as private. A cursor advances in either
+format. Use separate files if you want both views of the same history.
+
+## What survives a restart
+
+With `--resume FILE`, the client locks a sibling `.lock` file for the
+session. The parent directory must exist. On POSIX it must belong to
+you and disallow writes by group and others. The cursor file must be a
+private regular file. On macOS keep it outside `/Volumes`.
+The file holds a schema identifier, port and one result cursor per job.
+It contains no key, response body or progress ETag. Use a separate file
+for each server even if you reuse a port.
+
+The client flushes each result line or summary group to the text output,
+then writes and syncs a temporary file and atomically replaces the
+checkpoint. Progress alone never moves a result cursor. A crash between
+output and replacement can replay a line. Flushing a pipe does not
+acknowledge processing by its reader. Without `--resume`, each invocation
+starts from the earliest available result.
+
+One conditional `GET /v1/jobs/progress` watches the selection with
+`If-None-Match` and `wait_s`. An unchanged snapshot costs no result
+requests. The client fetches up to 64 events per job per round through
+`GET /v1/jobs/{id}/results`. On HTTP 409 it refreshes that job's progress
+and replays its stream from the start once per snapshot, skipping already
+delivered sequence numbers. Access denial, an unavailable job, a cursor
+ahead of the journal or an invalid page stops the reader.
+
+## Limits and exit status
+
+| Option | Default | Range |
+| --- | ---: | ---: |
+| `--api-port` | 8765 | 1–65535 |
+| `--wait-s` per long poll | 12 | 1–15 |
+| `--max-seconds` including retry waits | 300 | 1–3600 |
+| `--max-requests` including all attempts | 120 | 1–1000 |
+| `--max-events` delivered measurements | 1000 | 1–10000 |
+| `--max-bytes` response body bytes read | 8388608 | 1–67108864 |
+| `--retries` across the session | 3 | 0–10 |
+
+Each successful response body is capped at 256 KiB. Transport failures,
+incomplete frames and HTTP 429, 502, 503 or 504 use bounded backoff.
+The reader honors `Retry-After` in seconds or HTTP date form. The session
+deadline also covers that delay. A blocked local output sink can delay
+shutdown.
+
+Exit 0 means all selected jobs reached terminal states and the reader
+drained the available results. Inspect `progress.state` in summary mode
+to tell successful jobs from failed, cancelled or partial jobs. Exit 3
+indicates a time, request, event or byte limit. Exit 2 indicates a refusal,
+invalid input, exhausted retries or an output or checkpoint failure.
+Diagnostics use fixed JSON codes on stderr. Ctrl-C returns 130.
+
+## Python
+
+```python
+import asyncio
+from pathlib import Path
+from proxy_workbench.watch_jobs import WatchError, watch_jobs
+
+async def follow():
+    try:
+        await watch_jobs(["job-001", "job-002"], format="summary",
+                         resume=Path.home() / "summary.cursor", max_seconds=90)
+    except WatchError as exc:
+        if str(exc) != "time_limit":
+            raise
+
+asyncio.run(follow())
+```
+
+Use `await watch_jobs(...)` directly inside an existing event loop. An
+optional `output` text stream must support `write` with a character count
+and `flush`. The client uses synchronous writes to preserve delivery order.
