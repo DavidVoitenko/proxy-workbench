@@ -46,13 +46,9 @@ Compare all 64 characters with the SHA-256 from a trusted source for the same re
 pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && proxy-workbench
 ```
 
-The development build can serve [group metrics](docs/group-metrics.md) on loopback and apply a [reviewed domain list](docs/domain-blocklist.md) to a private gateway session.
+In the development build, [compare providers over a shared period](docs/provider-report.md), [merge encrypted views](docs/settings-transfer.md) or [export your private check history](docs/research-report.md).
 
-Filter [saved reference checks](docs/integrity.md) and compare [purchase reports](docs/purchase-history.md) with a second local network database in the development build.
-
-The development build adds a [shared traffic limit](docs/provider-budget.md) for personal accounts with one provider. Enable [traffic saving](docs/media-budget.md) at gateway startup to block selected media hosts without decrypting HTTPS.
-
-In the development build, [My proxies](docs/provider-limits.md) shares a provider’s connection limit between checks and the private gateway. [Review upcoming expirations](docs/purchase-history.md) or save [an offline HTML report](docs/pool-report.md) without addresses or credentials.
+[Gateway budgets](docs/provider-budget.md) · [Media controls](docs/media-budget.md) · [Blocklists](docs/domain-blocklist.md) · [Group metrics](docs/group-metrics.md) · [Purchase review](docs/purchase-history.md) · [Response integrity](docs/integrity.md) · [Pool report](docs/pool-report.md) · [Connection limits](docs/provider-limits.md)
 
 ## 🚀 Quick start
 

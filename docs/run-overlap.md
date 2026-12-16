@@ -56,7 +56,7 @@ The worker uses a saved remaining balance to recover a missing request, byte or 
 
 The [crash tests](../tests/test_api_crash_window.py) terminate a disposable worker before and after the second list commit and the second check commit. Recovery keeps the original observation IDs and adds only new work to the last saved costs. An interrupted request can repeat if its response and cost never committed. This test covers a process exit on a local SQLite database. It does not simulate power loss or physical disk damage.
 
-If a checkpoint exists but both a cost and its remaining balance are unusable, the corresponding finite allowance stays closed. An intact cost still counts when the balance is missing. A saved HTTP 429 or 503 can identify a service stop even if the reason is lost. A missing or malformed retry time leaves that stop in place without inventing a deadline. If no service stop information ever reached storage, the worker cannot reconstruct it.
+If a checkpoint exists but both a cost and its remaining balance are unusable, the corresponding finite allowance stays closed. An intact cost still counts when the balance is missing. A saved HTTP 429, 502, 503 or 504 can identify a service stop even if the reason is lost. A missing or malformed retry time leaves that stop in place without inventing a deadline. If no service stop information ever reached storage, the worker cannot reconstruct it.
 
 A reader reconnecting after a paused service stop sees the saved rate and retry deadline. The event streams omit client-supplied idempotency keys. Replay detection still uses the original stored events.
 

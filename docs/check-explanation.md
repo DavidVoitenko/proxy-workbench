@@ -49,8 +49,8 @@ A stage is `passed`, `failed`, `stopped` (a limit of this run), `skipped`, `not_
 | No TCP connection to the proxy (`UNREACHABLE`, refused, reset, connect timeout) | negative | proxy |
 | Proxy handshake error (`ProxyError`) | negative | proxy |
 | Proxy refused the tunnel with another status | undetermined | proxy or site |
-| 429 or 503 from the target | undetermined | site through TLS, otherwise proxy or site |
-| 429 or 503 in reply to `CONNECT` | undetermined | proxy |
+| 429, 502, 503 or 504 from the target | undetermined | site through TLS, otherwise proxy or site |
+| 429, 502, 503 or 504 in reply to `CONNECT` | undetermined | proxy |
 | 403, a verification form, another unexpected status | negative | site through TLS, otherwise proxy or site |
 | Wrong format or content (`CONTENT_TYPE`, `JSON_ASSERT`, `CONTENT_MISMATCH`, `HASH_MISMATCH`, size rules) | negative | site through TLS, otherwise proxy or site |
 | Slower than the latency threshold | negative | proxy or site |

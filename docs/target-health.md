@@ -39,7 +39,23 @@ Choose one of the 20 most recently created, finished checks of the public base. 
 
 Counts are queue positions, not individual requests. A position can appear in more than one category. Counts cover the whole job. The filtered total and pages refer to the current category. Pages show up to 50 entries. If another completed job displaces the selected one from the last 20, refresh the list.
 
-**A pause is separate from a recorded failure.** When a 429 interrupts the batch, the job records a rate-limit warning. An unfinished check gets no new failure verdict. It can appear as unavailable even when the saved 429 count is zero. A 503 with a valid retry delay can also interrupt a batch. Opening the report makes no request to a proxy or service.
+**A pause is separate from a recorded failure.** When a 429 interrupts the batch, the job records a rate-limit warning. An unfinished check gets no new failure verdict. It can appear as unavailable even when the saved 429 count is zero. A rejected 502, 503 or 504 with a valid retry delay can also interrupt a batch. Opening the report makes no request to a proxy or service.
+
+### During a check
+
+The checker can detect a possible service interruption without extra
+requests. Three distinct endpoint hosts must report the same rejected
+HTTP 502, 503 or 504 for one target within 60 seconds. Switching status
+or receiving a successful response on that target breaks the streak.
+Ports on one host do not count as separate evidence. A refusal during
+CONNECT is a separate observation about the connection path.
+
+An explicit retry delay takes effect immediately on the first rejected
+response. If a user pause or a cleanup failure coincides with that reply,
+the saved service stop still applies. An early resume returns a partial
+result without another request. A resume after expiry can use the
+remaining allowance. Inspect the active publication separately. It is
+preserved when a check stops early.
 
 ## Review a local file
 

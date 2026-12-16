@@ -32,6 +32,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | --- | --- |
 | Review the development lists | [53 требования и 11 идей](roadmap.ru.md) · [34 дополнительных предложения](roadmap-2.ru.md) |
 | Check your own accounts | [Import](personal-import.md) · [Private history](personal-history.md) · [Result stability](result-stability.md) · [Schedules](personal-schedule.md) · [Export templates](export-templates.md) |
+| Combine saved views | [Encrypted transfer](settings-transfer.md) · [Settings and privacy](privacy.md) |
+| Export retained history | [Private CSV and repeatable measurements](research-report.md) |
 | Compare providers | [Equal samples](provider-report.md) · [Report](provider-comparison.md) · [Network overlap](network-overlap.md) · [Local network types](network-facts.md) |
 | Connect a client to a group | [Group ports](group-ports.md) · [Destination rules](route-policy.md) · [Group plans](group-plan.md) · [Traffic limits](traffic-budget.md) · [Launch one program](launch-local.md) |
 | Recover after a restart | [Installation check](doctor.md) · [Port conflicts](port-diagnostics.md) · [Gateway recovery](gateway-recovery.md) · [Windows and Linux tray](platform-tray.md) · [Eco mode](eco.md) |

@@ -46,13 +46,9 @@ Windows PowerShell · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash
 pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && proxy-workbench
 ```
 
-В личном шлюзе можно подключить [список блокировки доменов](docs/personal.ru.md). Для [сводки по группам](docs/group-metrics.md) появился отдельный локальный HTTP-порт.
+В версии для разработки можно [сравнить провайдеров за общий период](docs/provider-report.md), [объединить зашифрованные представления](docs/settings-transfer.md) и [выгрузить историю проверок](docs/research-report.md).
 
-В локальной версии доступны [фильтры сверки с эталоном](docs/integrity.md) и [проверка типа сети по двум базам](docs/purchase-history.md).
-
-В локальной версии можно задать [общий лимит трафика провайдера](docs/provider-budget.md) и включить [экономию трафика](docs/media-budget.md) при запуске личного шлюза. В [руководстве на русском](docs/personal.ru.md) описаны подсчёт расхода и остановка при исчерпании лимита.
-
-В версии для разработки [личный шлюз и проверки](docs/provider-limits.md) делят лимит провайдера. Можно [проверить истекающие доступы](docs/purchase-history.md) и сохранить [отчёт о пуле в одном HTML-файле](docs/pool-report.md) без адресов и паролей.
+[Личный шлюз](docs/personal.ru.md) · [Лимиты трафика](docs/provider-budget.md) · [Экономия трафика](docs/media-budget.md) · [Метрики групп](docs/group-metrics.md) · [Проверка покупки](docs/purchase-history.md) · [Сверка ответа](docs/integrity.md) · [Отчёт о пуле](docs/pool-report.md) · [Лимиты подключений](docs/provider-limits.md)
 
 ## 🚀 Быстрый старт
 

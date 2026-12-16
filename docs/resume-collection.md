@@ -12,7 +12,7 @@ Collection and check limits remain separate. Each restart subtracts recorded spe
 
 During overlapping collection and checking, a commit by either stage also saves the other stage’s active counters. Abrupt process termination can still lose costs since the last checkpoint. A normal stop saves the latest counters.
 
-If a list has already returned HTTP 429 or HTTP 503 with an active `Retry-After`, stopping while the response closes preserves the source cooldown. Repeating `run` during that interval skips the source without spending another request. A rate-limited response never marks the list as successfully collected.
+If a list has already returned HTTP 429 or HTTP 502, 503 or 504 with an active `Retry-After`, stopping while the response closes preserves the source cooldown. Repeating `run` during that interval skips the source without spending another request. A rate-limited response never marks the list as successfully collected.
 
 If the CLI reports `E_DATA_WRITE` while saving collection progress, check database access and repeat the same command. A rolled-back batch leaves its lists eligible for retry and its membership slots available. Requests and bytes already spent still count toward the limits.
 

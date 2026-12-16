@@ -26,6 +26,14 @@ computers, use the selective merge below.
    prompts. Keep the passphrase separate from the encrypted file. There is
    no password recovery. Transfer only the encrypted files.
 
+The installed command `proxy-workbench settings-transfer` accepts the same
+arguments as `python -m proxy_workbench.settings_transfer`. The desktop
+also supports a direct preview of an encrypted views export. Open
+**Results → Manage views → Import from encrypted file**. Choose the file,
+enter its passphrase, then preview and select the views to add. After
+changing the selection, refresh the preview before applying. Closing
+the panel clears both inputs. A settings export cannot be used here.
+
 ## Combine saved views on the second computer
 
 The merge keeps existing views, settings and passwords. It adds only the

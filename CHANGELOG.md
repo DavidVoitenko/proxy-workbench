@@ -4,6 +4,15 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Service recovery, provider comparisons and private transfers
+
+- Honor retry delays on HTTP 502 and 504 in collection and checking. Stop a suspected outage only on consistent evidence. Preserve pending items when a pause coincides with a rejected response or a cleanup error.
+- Import quoted credentials from structured text. Compare providers using equally sized samples from their common measurement period.
+- Preview a selection of encrypted saved views. Recheck the selection and local state before merging.
+- Require separate confirmation of ordered destination policies in group plans. Read anonymized group metrics through an optional MCP tool.
+- Export a private row for every saved observation. Reproduce a fixed offline measurement series and verify the resulting files.
+- Prepare per-process CA settings after fingerprint confirmation. Test UDP and TCP isolation for both IP families after a core crash in a disposable guest.
+
 ### Request timing, private gateway and live group metrics
 
 - Check for cancellations, service cooldowns and available budget after HTTP client preparation. Requests still in setup no longer spend the check allowance. Responses can overlap.
