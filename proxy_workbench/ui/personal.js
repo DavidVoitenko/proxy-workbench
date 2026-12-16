@@ -1116,7 +1116,8 @@
 
         // Match export_templates.py. Neither preview nor template file handling uses a selected record.
         const sample = {'{scheme}':'https', '{host}':'proxy.example', '{port}':'8443',
-          '{username}':'demo', '{password}':'demo@123', '{country}':'DE', '{note}':'test note'};
+          '{username}':'demo', '{password}':'demo@123', '{country}':'DE', '{note}':'test note',
+          '{change_url}':'https://provider.invalid/example'};
         function example(source) {
           if (typeof source !== 'string' || source.length > 128) return '';
           const parts = source.split(/([ :/@,;|]+)/);
@@ -1195,16 +1196,81 @@
           pattern.value = saved.includes(library.value) ? library.value : '';
           refresh();
         });
+        // Values are per-export and never enter a request or a saved
+        // pattern. Use the record revision, not the position in the file.
+        const linkInputs = new Map(), links = node('div');
+        function configureLinks(needed) {
+          links.hidden = !needed;
+          if (!needed) {
+            for (const {field} of linkInputs.values()) field.value = '';
+            linkInputs.clear();
+            links.replaceChildren();
+            return;
+          }
+          if (linkInputs.size) return;
+          links.append(hint(uiLabel('personal.linkPrivacy')));
+          for (const [index, item] of items.entries()) {
+            if (!selected.has(item.id) || ['expired', 'delete_pending'].includes(item.status)) continue;
+            const field = input('password');
+            field.maxLength = 4096;
+            field.spellcheck = false;
+            field.addEventListener('paste', event => {
+              if (/[\r\n]/.test(event.clipboardData?.getData('text/plain') || '')) {
+                event.preventDefault();
+                field.value = '';
+                status.textContent = uiLabel('personal.linkInvalid');
+              }
+            });
+            links.append(label(uiLabel('personal.linkField', {n:index + 1}) + ' · ' + item.proxy, field));
+            linkInputs.set(item.id, {field, item});
+          }
+        }
+        function currentLinks() {
+          const values = new Map();
+          for (const [id, {field, item}] of linkInputs) {
+            const value = field.value;
+            try {
+              if (value) {
+                if (value.length > 4096 || !/^https:\/\/[^/?#@]+(?:[/?]|$)/i.test(value) ||
+                    /[\s\\#\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/u.test(value))
+                  throw new Error();
+                const url = new URL(value);
+                if (url.protocol !== 'https:' || !url.hostname || url.username || url.password || url.port === '0')
+                  throw new Error();
+              }
+              values.set(id, {item, encoded:encodeURIComponent(value).replace(/[!'()*]/g,
+                char => '%' + char.charCodeAt(0).toString(16).toUpperCase())});
+            } catch {
+              status.textContent = uiLabel('personal.linkInvalid');
+              field.focus();
+              return null;
+            }
+          }
+          return values;
+        }
+        function joinLocalLinks(result, values) {
+          if (!Array.isArray(result.fragments) || result.fragments.length + result.skipped !== selected.size)
+            throw new Error();
+          return result.fragments.map(row => {
+            const entry = values.get(row.id);
+            if (!entry || !selected.has(row.id) || entry.item.storage !== row.storage ||
+                entry.item.revision !== row.revision || typeof row.before !== 'string' ||
+                typeof row.after !== 'string' || /[\r\n]/.test(row.before + row.after)) throw new Error();
+            values.delete(row.id);
+            return row.before + entry.encoded + row.after + '\n';
+          }).join('');
+        }
         const credentials = hint(uiLabel('personal.templateCredentials'));
         const builder = node('div', '', showLibrary, notice, picker,
           label(title, pattern), fields, hint(uiLabel('personal.templateExample')), preview,
-          hint(uiLabel('personal.templateEncoding')), credentials,
+          hint(uiLabel('personal.templateEncoding')), credentials, links,
           node('div', 'button-row', addPattern, removePattern, saveTemplate, share),
           label(uiLabel('personal.templateLoad'), file));
         function refresh() {
           include.checked = false;
           builder.hidden = format.value !== 'template';
           const text = example(pattern.value);
+          configureLinks(!builder.hidden && !!text && pattern.value.includes('{change_url}'));
           preview.textContent = text || uiLabel('personal.templateInvalid');
           const exists = saved.includes(pattern.value);
           library.value = exists ? pattern.value : '';
@@ -1258,9 +1324,17 @@
               if (!credentials.hidden && !secrets) { include.focus(); return; }
               body.template = pattern.value;
             }
-            if (secrets && !confirm(warn + (' ' + uiLabel('personal.downloadAnyway')))) return;
+            let localLinks;
+            if (body.template?.includes('{change_url}')) {
+              localLinks = currentLinks();
+              if (!localLinks) return;
+              body.local_change_urls = body.confirm = true;
+            }
+            if ((secrets || localLinks) && !confirm((localLinks ? uiLabel('personal.linkPrivacy') + '\n' : '') +
+                warn + ' ' + uiLabel('personal.downloadAnyway'))) return;
+            if (localLinks) for (const {field} of linkInputs.values()) field.value = '';
             run(() => post('export', body), result => {
-              saveText(result.content, result.filename);
+              saveText(localLinks ? joinLocalLinks(result, localLinks) : result.content, result.filename);
               status.textContent = (uiLabel('personal.skipped2') + ' ') + result.skipped;
             });
           }, 'primary'));

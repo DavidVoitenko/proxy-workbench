@@ -13,7 +13,8 @@ from urllib.parse import quote
 from .personal import PersonalError
 
 
-_FIELDS = {'{scheme}', '{host}', '{port}', '{username}', '{password}', '{country}', '{note}'}
+_CHANGE_URL = '{change_url}'
+_FIELDS = {'{scheme}', '{host}', '{port}', '{username}', '{password}', '{country}', '{note}', _CHANGE_URL}
 _CREDENTIALS = {'{username}', '{password}'}
 _ENCODED = _CREDENTIALS | {'{country}', '{note}'}
 
@@ -39,6 +40,7 @@ class ExportTemplate:
         if not names <= _FIELDS or len(names) != len(fields):
             raise PersonalError('invalid_template')
         self.needs_credentials = bool(names & _CREDENTIALS)
+        self.needs_local_link = _CHANGE_URL in names
 
     def render(self, endpoint, item, resolved=None):
         # A scoped IPv6 zone can contain arbitrary text even after normalization.
@@ -55,8 +57,17 @@ class ExportTemplate:
         }
         # The endpoint has already passed the shared canonicalizer. Keep the
         # brackets and colons in IPv6 hosts so URL templates remain usable.
-        return ''.join(_encode(values[part]) if part in _ENCODED else values.get(part, part)
-                       for part in self.parts)
+        def render_parts(parts):
+            return ''.join(_encode(values[part]) if part in _ENCODED else values.get(part, part)
+                           for part in parts)
+
+        if self.needs_local_link:
+            # Keep provider URLs out of the service, database, library and
+            # template files. Bind the two fragments to this exact record.
+            boundary = self.parts.index(_CHANGE_URL)
+            return dict(id=item['id'], revision=item['revision'], storage=item['storage'],
+                        before=render_parts(self.parts[:boundary]), after=render_parts(self.parts[boundary + 1:]))
+        return render_parts(self.parts)
 
 
 _LIBRARY_LIMIT = 32

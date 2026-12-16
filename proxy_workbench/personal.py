@@ -540,7 +540,8 @@ class PersonalDesk:
         records = {}
         for row in self._items(access_ids=selected):
             key = row['id']
-            if key in records and key in wanted and ('asset_cache_origins' in body or 'device_id' in body):
+            if key in records and key in wanted and ('asset_cache_origins' in body or 'device_id' in body
+                                                   or 'local_change_urls' in body):
                 # A cache or device meter must pin exactly one identity across open stores.
                 raise PersonalError('invalid_selection')
             records[key] = row
@@ -637,6 +638,13 @@ class PersonalDesk:
         include = body.get('include_credentials', False)
         if type(include) is not bool or (include and body.get('confirm') is not True):
             raise PersonalError('confirmation_required')
+        if 'change_urls' in body or 'change_url' in body:
+            raise PersonalError('invalid_request')
+        if template and template.needs_local_link:
+            if body.get('local_change_urls') is not True or body.get('confirm') is not True:
+                raise PersonalError('confirmation_required')
+        elif 'local_change_urls' in body:
+            raise PersonalError('invalid_request')
         if template:
             if template.needs_credentials and not include:
                 raise PersonalError('confirmation_required')
@@ -681,6 +689,8 @@ class PersonalDesk:
                         continue
                     record.update(username=resolved.username, password=resolved.password)
             data.append(record)
+        if template and template.needs_local_link:
+            return dict(fragments=data, filename='my-proxies.txt', skipped=len(items) - len(data))
         if fmt == 'txt':
             content = ''.join(line + '\n' for line in data)
         else:

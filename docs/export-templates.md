@@ -9,6 +9,28 @@ In **Sources → My proxies**, select rows, choose **Export**, then choose **Exp
 | `{username}:{password}@{host}:{port}` | `demo:demo%40123@proxy.example:8443` |
 | `{host},{port},{country},{note}` | `proxy.example,8443,DE,test%20note` |
 
+## Private link field
+
+Use `{host}|{port}|{change_url}` to include an optional provider-supplied
+IP change link alongside each selected record. The editor shows a masked
+field for each eligible row. Enter an HTTPS URL without embedded credentials
+or a fragment, or leave it empty. Only use links that belong to you.
+
+Workbench does not request the URL. The preview uses a fictional example.
+Only the field name is kept in a saved or shared template. After confirmation,
+the browser percent-encodes each link and inserts it in the local download.
+The link does not travel to the Workbench server. The downloaded file can
+grant access even without a password. Treat it as a secret. Switching formats
+or removing the field clears the inputs. Loading the template elsewhere
+requires entering the values again.
+
+For a custom local UI, send `local_change_urls: true` and `confirm: true`
+with the template export request. The server returns `fragments` instead
+of `content`. Each entry contains an access ID, storage, revision and the
+strings `before` and `after`. Match all three identity fields before inserting
+a value. Skipped records have no fragment. Requesting logins or passwords
+still requires the independent `include_credentials` flag.
+
 ## Save a pattern for later
 
 Choose **Add to library**. Workbench keeps up to 32 distinct patterns in `export-templates.json` in its data folder. The patterns survive a restart and are shared by sessions using that folder. Each entry is identified by its pattern. The library stores only the version and those patterns. It never includes selected rows, logins, passwords, or the choice to include credentials.
