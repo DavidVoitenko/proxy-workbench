@@ -16,6 +16,10 @@ const data = {protocols:['all','http'],pools:[],groups:[
 ]};
 let resolvePolicy, waitForPolicy = false, rejectNext = false;
 async function api(path, payload) {
+  if (path === '/api/group-network-lab' && payload?.action === 'status') {
+    calls.push('status');
+    return {running:false,session:null,groups:[]};
+  }
   const action = payload?.action || 'read';
   calls.push(action);
   if (path !== '/api/group-ports' || !['read','save','policy-get','policy-set'].includes(action)) throw Error('unexpected action');
@@ -74,6 +78,25 @@ class GroupKeyboardTests(unittest.TestCase):
     def setUp(self):
         attempts = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, attempts, [])
+
+    @unittest.skipUnless(shutil.which('node'), 'node is required')
+    def test_idle_lab_without_group_selection_keeps_editor_available(self):
+        ws.node_ok(NODE + script() + r"""
+(async () => {
+  await tick();
+  const toggle = button('Unstable network test');
+  toggle.click();
+  await tick();
+  assert.deepEqual(calls, ['read', 'status']);
+  assert.equal(active(), toggle);
+  assert.equal(button('Start test').disabled, true);
+  assert.equal(button('Stop test').disabled, true);
+  action('edit:one').click();
+  assert.equal(active().name, 'name');
+  escape();
+  assert.equal(active(), action('edit:one'));
+})().catch(err=>{console.error(err);process.exitCode=1;});
+""")
 
     @unittest.skipUnless(shutil.which('node'), 'node is required')
     def test_table_refresh_and_delayed_rule_load_preserve_keyboard_context(self):
