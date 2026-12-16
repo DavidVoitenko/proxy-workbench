@@ -6,7 +6,7 @@ lock. Only the authenticated desktop can create a permission or select an ID.
 from __future__ import annotations
 
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import hmac
 import math
@@ -15,13 +15,14 @@ import secrets
 
 from . import device_usage, vpn_grants, vpn_subscription
 from .vpn_exits import VpnError
+from .vpn_personal import observed_country
 
 
 _TTL = 300
 _PROOF = re.compile('[A-Za-z0-9_-]{43}')
 _PERMISSION = re.compile('[a-f0-9]{32}')
 _PORT_ACTIONS = frozenset(('/phone/pause', '/phone/resume'))
-ROUTES = frozenset(('/phone/open', '/phone/status', '/phone/revoke')) | _PORT_ACTIONS
+ROUTES = frozenset(('/phone/open', '/phone/status', '/phone/revoke', '/phone/country')) | _PORT_ACTIONS
 
 
 def _require(condition):
@@ -60,6 +61,7 @@ class _Permission:
     can_revoke: bool
     opened: bool = False
     binding: str | None = None
+    country_binding: str | None = None
 
 
 def _bound_listener(desk, key):
@@ -183,6 +185,63 @@ class Controls:
         finally:
             desk.lock.release()
 
+    def _country(self, key, *, right=None, change=None):
+        """Under the owner lock. Only the server translates codes to grant positions."""
+        owner = self.share.owner
+        served = next((item for item in owner._served.values() if item.grant_id == key), None)
+        _require(served is not None and key in owner._https_only and served.country_plan is None
+                 and served.kind in vpn_subscription.REFRESH_KINDS)
+        current = served.refresh
+        base = current.original or current
+        desk = owner._desk
+        _require(len(base.positions) > 1 and desk.lock.acquire(blocking=False))
+        try:
+            _require(not desk.running and not desk.sync.busy)
+            keys = tuple(served.identities)
+
+            def countries(members):
+                now = owner._clock()
+                return {n: observed_country(members[keys[n - 1]][1], now=now) for n in base.positions}
+
+            grant, members = owner._checked_group(served)
+            codes = countries(members)
+            choices = sorted(set(codes.values()) - {None})
+            _require(len(choices) > 1 or current.country is not None)
+
+            def binding(refresh):
+                # Bind confirmation to the precise exit-to-country mapping,
+                # even if a swap left the displayed country list unchanged.
+                scope = (key, grant['expires_at'], refresh.revision, tuple(codes.items()))
+                return hmac.digest(self._salt, repr(scope).encode('ascii'), 'sha256').hex()
+
+            if right is not None:
+                _require(hmac.compare_digest(right.country_binding, binding(current)))
+            if change is not None:
+                code = change['country']
+                _require(code is None or type(code) is str and code in choices)
+                _require(code != current.country)
+                if code is None:
+                    proposed = replace(base, revision=current.revision + 1)
+                else:
+                    positions = tuple(n for n, country in codes.items() if country == code)
+                    proposed = vpn_subscription.Refresh(positions, min(base.limit, len(positions)),
+                                                        base.hours, current.revision + 1, code, base)
+                proposed.select(owner._pool, owner._store._public(grant, owner._clock())['selection'])
+                # Ranking can take time. Recheck the grant and permission before
+                # committing, while the desk still protects the observations.
+                active, latest = owner._checked_group(served)
+                _require(countries(latest) == codes)
+                now = self.sweep()
+                _require(active['expires_at'] == grant['expires_at'] and now < active['expires_at']
+                         and owner._permits_delivery() and self._rights.get(key) is right
+                         and served.refresh is current)
+                served.refresh = current = proposed
+                served.sealed = None
+                right.country_binding = binding(current)
+            return {'selected': current.country, 'available': choices, 'binding': binding(current)}
+        finally:
+            desk.lock.release()
+
     def devices(self):
         now = self.sweep()
         devices = []
@@ -192,16 +251,24 @@ class Controls:
             if key not in self._peers or not self.share.accepts(key):
                 continue
             row = dict(id=key, expires_at=grant['expires_at'], permission=None, port_control=self._port(key))
+            try:
+                row['country_control'] = self._country(key)
+            except VpnError:
+                row['country_control'] = None
             right = self._rights.get(key)
             if right:
                 row['permission'] = dict(id=right.identifier, opened=right.opened, can_revoke=right.can_revoke,
-                                         can_pause=right.binding is not None,
+                                         can_pause=right.binding is not None, can_country=right.country_binding is not None,
                                          seconds=math.ceil(right.expires - now))
             devices.append(row)
         return devices
 
-    def allow(self, key, can_revoke, *, binding=None):
+    def allow(self, key, can_revoke, *, binding=None, country_binding=None):
         _require(type(can_revoke) is bool)
+        if country_binding is not None:
+            _require(not can_revoke and binding is None and type(country_binding) is str
+                     and re.fullmatch('[a-f0-9]{64}', country_binding)
+                     and hmac.compare_digest(country_binding, self._country(key)['binding']))
         if binding is not None:
             port = self._port(key)
             _require(not can_revoke and port is not None and type(binding) is str
@@ -211,7 +278,7 @@ class Controls:
         _require(now < expiry and key not in self._rights)
         ticket = secrets.token_urlsafe(32)
         right = _Permission(secrets.token_hex(16), _digest(b'ticket', ticket),
-                            min(expiry, now + _TTL), can_revoke, binding=binding)
+                            min(expiry, now + _TTL), can_revoke, binding=binding, country_binding=country_binding)
         self._rights[key] = right
         return dict(link=self.share.settings.origin + '/phone#' + ticket, permission=right.identifier,
                     seconds=math.ceil(right.expires - now))
@@ -237,7 +304,11 @@ class Controls:
                 revoking = path == '/phone/revoke'
                 controlling = path in _PORT_ACTIONS
                 field = 'ticket' if opening else 'proof'
-                _require(set(body) == ({field, 'confirm'} if revoking or controlling else {field}))
+                choosing = path == '/phone/country'
+                fields = {field, 'confirm'} if revoking or controlling or choosing else {field}
+                if choosing:
+                    fields.add('country')
+                _require(set(body) == fields)
                 supplied = _digest(b'ticket' if opening else b'proof', body[field])
                 match = next(((k, r) for k, r in self._rights.items()
                               if r.opened != opening and hmac.compare_digest(supplied, r.verifier)), None)
@@ -246,6 +317,8 @@ class Controls:
                 _require(hmac.compare_digest(self._peers[key], self._peer(key, address)))
                 if revoking:
                     _require(right.can_revoke and body['confirm'] is True)
+                if choosing:
+                    _require(right.country_binding is not None and body['confirm'] is True)
                 if controlling:
                     _require(right.binding is not None and body['confirm'] is True)
             except VpnError:
@@ -276,11 +349,19 @@ class Controls:
                 port_paused = port['paused']
                 now = self.sweep()
                 _require(self._rights.get(key) is right and now < expiry and owner._permits_delivery())
+            country = None
+            if right.country_binding is not None:
+                if choosing:
+                    right.verifier = b''
+                control = self._country(key, right=right, change=body if choosing else None)
+                country = {'selected': control['selected'], 'available': control['available']}
+                now = self.sweep()
+                _require(self._rights.get(key) is right and now < expiry and owner._permits_delivery())
             proof = secrets.token_urlsafe(32)
             right.verifier = _digest(b'proof', proof)
             right.opened = True
             return dict(proof=proof, seconds=math.ceil(right.expires - now), expires_at=int(expiry),
-                        can_revoke=right.can_revoke, traffic=traffic, port_paused=port_paused)
+                        can_revoke=right.can_revoke, traffic=traffic, port_paused=port_paused, country=country)
 
 
 def handler(app, payload):
@@ -289,6 +370,7 @@ def handler(app, payload):
         raise VpnError('invalid_request')
     action = payload['action']
     keys = {'status': {'action'}, 'allow': {'action', 'id', 'confirm', 'revision', 'can_revoke'},
+            'allow-country': {'action', 'id', 'confirm', 'revision', 'binding'},
             'allow-port': {'action', 'id', 'confirm', 'revision', 'binding'},
             'resume-port': {'action', 'id', 'confirm', 'revision', 'binding'},
             'cancel': {'action', 'id', 'confirm', 'permission'}}
@@ -313,7 +395,10 @@ def handler(app, payload):
             if action == 'resume-port':
                 share.phone._set_port(key, payload['binding'], False)
                 return {'resumed': True}
-            if action == 'allow-port':
+            if action == 'allow-country':
+                _require(type(payload['binding']) is str)
+                reply = share.phone.allow(key, False, country_binding=payload['binding'])
+            elif action == 'allow-port':
                 _require(type(payload['binding']) is str)
                 reply = share.phone.allow(key, False, binding=payload['binding'])
             else:

@@ -2,6 +2,8 @@
 
 from .vpn_invite_page import stylesheet
 
+__all__ = ('page', 'script', 'stylesheet')
+
 
 def page() -> bytes:
     return _PAGE.encode('utf-8')
@@ -40,6 +42,11 @@ _PAGE = """<!doctype html>
   <p id="traffic"></p>
   <p id="meter" class="note"></p>
   <p id="limits" class="note"></p>
+  <section id="country" hidden>
+    <p id="selected"></p>
+    <div id="choices" class="actions"></div>
+    <p id="countryNote" class="note"></p>
+  </section>
   <p id="port" class="note" hidden></p>
   <div class="actions">
     <button type="button" id="refresh"></button>
@@ -76,6 +83,8 @@ _SCRIPT = r"""(() => {
       limits: 'Revocation stops future downloads. It cannot remove a saved profile or credentials from your device.',
       paused: 'This metered port is paused. The time limit continues to run. When your phone permission ends, only the owner can resume the port.',
       running: 'This metered port is open. Pausing affects every program using this port. Other ports and downloaded profiles are unaffected.',
+      selected: 'Selected', original: 'Owner’s selection', countryConfirm: 'Use on the next subscription refresh?',
+      countryNote: 'Refresh this subscription in your VPN app after choosing. The selection remains when phone permission ends.',
       pause: 'Pause my device port', resume: 'Resume my device port',
       pauseConfirm: 'Pause this port and disconnect all current users of this port? The subscription will stay active.',
       resumeConfirm: 'Resume this same port with the remaining traffic and time limits?',
@@ -96,6 +105,8 @@ _SCRIPT = r"""(() => {
       limits: 'Отзыв остановит новые загрузки. Сохранённый профиль и данные для входа останутся на устройстве.',
       paused: 'Порт со счётчиком на паузе. Отсчёт времени продолжается. После истечения разрешения для телефона возобновить работу порта сможет только владелец.',
       running: 'Порт со счётчиком открыт. Пауза затронет все программы на этом порту. Остальные порты и скачанные профили продолжат работать независимо.',
+      selected: 'Выбрано', original: 'Набор владельца', countryConfirm: 'Применить при следующем обновлении подписки?',
+      countryNote: 'После выбора обновите подписку в приложении VPN. Выбор сохранится после окончания разрешения.',
       pause: 'Приостановить мой порт', resume: 'Возобновить работу моего порта',
       pauseConfirm: 'Приостановить порт и завершить все текущие подключения к нему? Подписка останется активной.',
       resumeConfirm: 'Возобновить работу этого же порта с оставшимся лимитом трафика и времени?',
@@ -111,6 +122,13 @@ _SCRIPT = r"""(() => {
   const controller = new AbortController();
   let proof = '', state = ticket ? '' : 'invalid', data = null, busy = false;
   let deadline = Date.now() + 300000, expiry;
+  const code = value => typeof value === 'string' && /^[A-Z]{2}$/.test(value) && value !== 'ZZ';
+  function countryLabel(value) {
+    if (!value) return messages[lang()].original;
+    if (!Intl.DisplayNames) return value;
+    const name = new Intl.DisplayNames([lang()], {type:'region'}).of(value);
+    return name === value ? value : name + ' (' + value + ')';
+  }
   function render() {
     const text = messages[lang()];
     document.documentElement.lang = lang();
@@ -129,6 +147,22 @@ _SCRIPT = r"""(() => {
     id('port').textContent = id('port').hidden ? '' : text[data.port_paused ? 'paused' : 'running'];
     for (const key of ['refresh','pause','resume','revoke']) id(key).disabled = busy || !proof;
     id('expiry').textContent = id('traffic').textContent = '';
+    id('country').hidden = !data?.country;
+    id('selected').textContent = id('countryNote').textContent = '';
+    id('choices').replaceChildren();
+    if (data?.country) {
+      const {selected, available} = data.country;
+      id('selected').textContent = text.selected + ' · ' + countryLabel(selected);
+      id('countryNote').textContent = text.countryNote;
+      for (const value of [...available, null]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.disabled = busy || !proof || selected === value;
+        button.textContent = countryLabel(value);
+        button.addEventListener('click', event => send(event, 'country', value));
+        id('choices').append(button);
+      }
+    }
     if (!data) return;
     id('expiry').textContent = text.expires + ' · ' + new Date(data.expires_at * 1000).toLocaleString(lang());
     const t = data.traffic;
@@ -156,7 +190,7 @@ _SCRIPT = r"""(() => {
     clearTimeout(expiry);
     expiry = setTimeout(() => clear('expired'), Math.max(0, deadline - Date.now()));
   }
-  async function send(event, operation) {
+  async function send(event, operation, value) {
     if (!event.isTrusted || document.hidden || busy || !live()) return;
     const opening = operation === 'open', revoke = operation === 'revoke';
     const portAction = operation === 'pause' || operation === 'resume';
@@ -164,7 +198,12 @@ _SCRIPT = r"""(() => {
     if (revoke && (!data?.can_revoke || !window.confirm(messages[lang()].confirm) || !live())) return;
     if (portAction && (data?.port_paused !== (operation === 'resume') ||
         !window.confirm(messages[lang()][operation + 'Confirm']) || !live())) return;
-    const body = opening ? {ticket} : revoke || portAction ? {proof,confirm:true} : {proof};
+    const choosing = operation === 'country';
+    if (choosing && (!data?.country || data.country.selected === value ||
+        (value !== null && !data.country.available.includes(value)) ||
+        !window.confirm(countryLabel(value) + '\n' + messages[lang()].countryConfirm) || !live())) return;
+    const body = opening ? {ticket} : choosing ? {proof,confirm:true,country:value} :
+      revoke || portAction ? {proof,confirm:true} : {proof};
     ticket = proof = '';
     busy = true;
     state = 'pending';
@@ -185,6 +224,11 @@ _SCRIPT = r"""(() => {
         clear(result.revoked === true ? 'revoked' : 'failed');
         return;
       }
+      const country = result.country;
+      if (country !== null && (result.can_revoke || result.port_paused !== null ||
+          (country.selected !== null && !code(country.selected)) || !Array.isArray(country.available) ||
+          country.available.length > 30 || !country.available.every(code))) throw new Error();
+      if (choosing && country?.selected !== value) throw new Error();
       if (!valid(result.proof) || typeof result.can_revoke !== 'boolean' ||
           (result.port_paused !== null && typeof result.port_paused !== 'boolean') ||
           (result.can_revoke && result.port_paused !== null) ||
@@ -193,8 +237,8 @@ _SCRIPT = r"""(() => {
           result.seconds < 1 || result.seconds > 300) throw new Error();
       proof = result.proof;
       data = {can_revoke:result.can_revoke, expires_at:result.expires_at, traffic:result.traffic,
-              port_paused:result.port_paused};
-      state = data.can_revoke || data.port_paused !== null ? 'active' : 'readOnly';
+              port_paused:result.port_paused, country};
+      state = country || data.can_revoke || data.port_paused !== null ? 'active' : 'readOnly';
       deadline = Math.min(deadline, Date.now() + result.seconds * 1000);
       expire();
     } catch {

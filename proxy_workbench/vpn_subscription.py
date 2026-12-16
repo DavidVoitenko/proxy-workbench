@@ -129,6 +129,10 @@ class Refresh:
     limit: int
     hours: int = UPDATE_INTERVAL_HOURS
     revision: int = 0
+    # A phone can only narrow the latest desktop composition. A new desktop
+    # composition supersedes both the filter and the saved restore point.
+    country: str | None = None
+    original: Refresh | None = None
 
     def select(self, pool, rows):
         subset = [rows[n - 1] for n in self.positions]
@@ -463,15 +467,19 @@ class Subscriptions:
             if (not member or member[0].identity.hex() != proof or
                     not member[1]['proxy'].startswith('https://')):
                 raise VpnError('selection_changed')
+        return members
 
     def _check_shared(self, served):
-        self._shared_members(served)
+        return self._checked_group(served)[0]
+
+    def _checked_group(self, served):
+        members = self._shared_members(served)
         if served.country_plan is not None:
             served.country_plan.check(self._pool)
         row = self._store._active_grant(served.grant_id)
         served.check_members(vpn_grants._keys(row['selection']))
         served.checked_policy(vpn_grants._checked_policy(row))
-        return row
+        return row, members
 
     def _profile(self, token, served, refresh):
         # Retain this exact authorization until rendering finishes. A second
@@ -568,8 +576,6 @@ class Subscriptions:
         with self._desk.lock:
             # Authorize the full original grant even when only some of its
             # members are in the profile. Report balances for those sent.
-            if served.grant_id in self._https_only:
-                self._shared_members(served)
             identities = served.identities
             if rows is not None and len(rows) < len(identities):
                 from .vpn_personal import _selection
@@ -585,6 +591,14 @@ class Subscriptions:
                     if error.code != 'incomparable_checks':
                         raise
                     current = False
+            members = self._shared_members(served) if served.grant_id in self._https_only else {}
+            if current and refresh.country is not None:
+                # A profile prepared before the last check changed must never
+                # be delivered (even with a matching ETag) as that country.
+                from .vpn_personal import observed_country
+                now = self._clock()
+                current = bool(members) and all(
+                    observed_country(members[key][1], now=now) == refresh.country for key in identities)
             if not self._store._still_active(grant):
                 raise VpnError('denied')
             return metadata if current else None
