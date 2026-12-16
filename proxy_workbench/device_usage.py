@@ -710,6 +710,8 @@ class DeviceUsageStore:
                     'state': 'open',
                     'started_at': ts,
                 }
+                if require_access:
+                    result['remaining_bytes'] = decision['remaining_bytes']
         if error:
             raise VpnError(error)
         return result

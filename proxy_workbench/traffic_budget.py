@@ -58,6 +58,7 @@ class TrafficBudget:
         self._clock = clock
         self._lock = threading.Lock()
         self._active = set()
+        self._session = None
         self._limit = limit_bytes
         self._used = used_bytes
         # A dedicated personal listener may be subject to both its own
@@ -96,9 +97,27 @@ class TrafficBudget:
                 return start, reset, 0, False
         return self._start, self._reset, self._used, False
 
+    def pin_session_limit(self, limit_bytes):
+        """Set a single non-renewing ceiling before the listener starts."""
+        if type(limit_bytes) is not int or limit_bytes < 0:
+            raise ValueError('invalid session limit')
+        with self._lock:
+            if self._session is not None or self._active:
+                raise ValueError('session limit already active')
+            self._session = dict(limit_bytes=limit_bytes, used_bytes=0, remaining_bytes=limit_bytes,
+                                 exhausted=not limit_bytes, period='total', period_start=None, reset_at=None)
+
+    def session_snapshot(self):
+        with self._lock:
+            return self._session.copy() if self._session is not None else None
+
     def _available(self, used):
         remaining = max(0, self._limit - used)
-        return min(remaining, self._total['remaining_bytes']) if self._total is not None else remaining
+        if self._total is not None:
+            remaining = min(remaining, self._total['remaining_bytes'])
+        if self._session is not None:
+            remaining = min(remaining, self._session['remaining_bytes'])
+        return remaining
 
     def _remaining(self):
         _, _, used, blocked = self._window_usage()
@@ -155,11 +174,13 @@ class TrafficBudget:
         with self._lock:
             start, reset, used, blocked = self._window_usage()
             remaining = 0 if blocked else max(0, self._limit - used)
-            if not period_only and self._total is not None and self._total['remaining_bytes'] < remaining:
-                return self._total.copy()
-            return dict(limit_bytes=self._limit, used_bytes=used, remaining_bytes=remaining,
-                        exhausted=not remaining, period=self._period, period_start=start,
-                        reset_at=reset)
+            result = dict(limit_bytes=self._limit, used_bytes=used, remaining_bytes=remaining,
+                          exhausted=not remaining, period=self._period, period_start=start, reset_at=reset)
+            if not period_only:
+                for ceiling in (self._total, self._session):
+                    if ceiling is not None and ceiling['remaining_bytes'] < result['remaining_bytes']:
+                        result = ceiling.copy()
+            return result
 
     def attach(self):
         """Register a handshake or relay until its finally block detaches it."""
@@ -212,10 +233,11 @@ class _Transfer:
                 writer.write(data if size == len(data) else data[:size])
                 budget._last_spent_end = budget._boundary(start)
                 budget._start, budget._reset, budget._used = start, reset, used + size
-                if budget._total is not None:
-                    budget._total['used_bytes'] += size
-                    budget._total['remaining_bytes'] -= size
-                    budget._total['exhausted'] = not budget._total['remaining_bytes']
+                for ceiling in (budget._total, budget._session):
+                    if ceiling is not None:
+                        ceiling['used_bytes'] += size
+                        ceiling['remaining_bytes'] -= size
+                        ceiling['exhausted'] = not ceiling['remaining_bytes']
             if size < available:
                 return size
             stopped, budget._active = budget._active, set()

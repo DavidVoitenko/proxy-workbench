@@ -308,11 +308,18 @@ class _PrivateGateway(gateway.Gateway):
 
 class PersonalListener(gateway.Background):
     def __init__(self, data, endpoint, access, vault, expires, *, traffic_budget=None, provider_budget=None,
-                 provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None, asset_cache=None):
+                 provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None, asset_cache=None,
+                 device_limit=None):
         self.access_id = access.id
         self.provider_budget = provider_budget
         if provider_budget is not None:
             traffic_budget = provider_budget.budget
+        self._device_only = device_limit is not None and traffic_budget is None
+        if self._device_only:
+            from .traffic_budget import TrafficBudget
+            traffic_budget = TrafficBudget(device_limit)
+        elif device_limit is not None:
+            traffic_budget.pin_session_limit(device_limit)
         self.slots = _ProviderSlots(provider_key, provider_limit)
         super().__init__(data, host='127.0.0.1', port=0, lan=False, endpoint=endpoint,
                          access=access, vault=vault, expires=expires, traffic_budget=traffic_budget,
@@ -351,8 +358,14 @@ class PersonalListener(gateway.Background):
             account = self.gateway.traffic_budget.total_snapshot()
             if account is not None:
                 result['budget'] = account
-        elif self.gateway.traffic_budget:
-            result['budget'] = self.gateway.traffic_budget.snapshot()
+        elif self.gateway.traffic_budget and not self._device_only:
+            result['budget'] = self.gateway.traffic_budget.snapshot(period_only=True)
+        if self.gateway.traffic_budget:
+            budget = self.gateway.traffic_budget
+            device = budget.snapshot() if self._device_only else budget.session_snapshot()
+            if device is not None:
+                result['device_budget'] = {key: device[key] for key in
+                                           ('limit_bytes', 'used_bytes', 'remaining_bytes', 'exhausted')}
         return result
 
     def total_bytes(self):

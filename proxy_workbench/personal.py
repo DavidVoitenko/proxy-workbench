@@ -372,6 +372,7 @@ class PersonalDesk:
         self._provider_limits = {}
         self._check_queue = None
         self.listener = None
+        self._listener_usage = None
         self.stop = threading.Event()
         self.progress = {}
         self.closed = False
@@ -530,8 +531,8 @@ class PersonalDesk:
         records = {}
         for row in self._items():
             key = row['id']
-            if key in records and 'asset_cache_origins' in body and key in ids:
-                # A session cache must pin exactly one identity across open stores.
+            if key in records and key in ids and ('asset_cache_origins' in body or 'device_id' in body):
+                # A cache or device meter must pin exactly one identity across open stores.
                 raise PersonalError('invalid_selection')
             records[key] = row
         if len(set(ids)) != len(ids) or any(i not in records for i in ids):
@@ -925,6 +926,8 @@ class PersonalDesk:
         from .personal_gateway import MediaFilter, PersonalListener, asset_cache_from_request
         if self.listener or len(items) != 1 or body.get('confirm') is not True:
             raise PersonalError('confirmation_required')
+        if self._listener_usage is not None:
+            raise PersonalError('device_usage_unavailable')
         if {'blocklist', 'blocklist_path', 'path', 'file'} & body.keys():
             raise PersonalError('invalid_request')
         try:
@@ -965,8 +968,12 @@ class PersonalDesk:
         store.conn.execute('CREATE TABLE IF NOT EXISTS private_holds('
                            'id TEXT PRIMARY KEY REFERENCES personal(id) ON DELETE CASCADE, ceiling INTEGER NOT NULL)')
         with store.resolve(access.id, access_revision=item['revision']):
+            pinned = None
             with store.conn:
                 store.conn.execute('BEGIN IMMEDIATE')
+                if 'device_id' in body:
+                    from . import listener_usage
+                    pinned = listener_usage.binding(self, body, item, store, access)
                 reservation = provider_budget.reserve(self, item['storage'], provider_key, budget)
                 usage_id = personal_usage.begin(store.conn, item['provider'])
                 if budget:
@@ -976,7 +983,10 @@ class PersonalDesk:
             if item['storage'] == 'file':
                 self._save_file()
             try:
+                if pinned is not None:
+                    self._listener_usage = listener_usage.start(self.path.parent, pinned)
                 self.listener = PersonalListener(self.path.parent, endpoint, access, store.vault, item['expires'],
+                                                 device_limit=self._listener_usage.limit if self._listener_usage else None,
                                                  traffic_budget=budget, provider_budget=reservation, provider_key=provider_key,
                                                  provider_limit=provider_limit, media_filter=media_filter,
                                                  domain_blocklist=domain_blocklist, asset_cache=asset_cache)
@@ -990,6 +1000,7 @@ class PersonalDesk:
                         self._settle_hold(store.conn, access.id, item.get('reserved_bytes'))
                 if item['storage'] == 'file':
                     self._save_file()
+                self._settle_listener_usage()
                 raise
             self.listener.storage = item['storage']
             self.listener.usage_id = usage_id
@@ -1006,9 +1017,15 @@ class PersonalDesk:
         else:
             conn.execute('INSERT OR REPLACE INTO private_holds VALUES(?,?)', (access_id, prior))
 
+    def _settle_listener_usage(self):
+        if self._listener_usage is not None:
+            self._listener_usage.finish()
+            self._listener_usage = None
+
     def _close_listener(self):
         listener = self.listener
         if listener is None:
+            self._settle_listener_usage()
             return
         stopped = False
         try:
@@ -1028,14 +1045,19 @@ class PersonalDesk:
                 if stopped:
                     if listener.provider_budget is not None:
                         listener.provider_budget.settle()
-                    if listener.usage_id is not None:
-                        from . import personal_usage
-                        personal_usage.settle(conn, listener.usage_id, listener.final_usage(), observed)
+                    if listener.usage_id is not None or self._listener_usage is not None:
+                        counts = listener.final_usage()
+                        if self._listener_usage is not None:
+                            self._listener_usage.capture(counts, observed)
+                        if listener.usage_id is not None:
+                            from . import personal_usage
+                            personal_usage.settle(conn, listener.usage_id, counts, observed)
                     prior = listener.prior_hold
                     self._settle_hold(conn, listener.access_id, None if prior is None else prior + observed)
             listener.accounted_bytes += delta
             if stopped:
                 self.listener = None
+                self._settle_listener_usage()
 
     def _file_status(self):
         return dict(supported=file_vault.supported(), exists=self.path.with_name(file_vault.FILENAME).exists(),
