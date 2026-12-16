@@ -242,6 +242,9 @@ def main(argv=None):
     if argv[:1] == ['profile-gallery']:
         from . import profile_gallery
         return profile_gallery.main(argv[1:])
+    if argv[:1] == ['region-run']:
+        from . import region_run
+        return region_run.main(argv[1:])
     if argv[:1] == ['region-report']:
         from . import region_report
         return region_report.main(argv[1:])

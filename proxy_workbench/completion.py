@@ -77,7 +77,7 @@ _TOOLS = {
 
 
 def _grammar(names):
-    from . import browser_check, corporate_chain, region_report, workspace_plan, workspace_transfer
+    from . import browser_check, corporate_chain, region_report, region_run, workspace_plan, workspace_transfer
     from . import check_bundle, dashboard_widgets, offline_kit, source_bundle
     from . import apiv1, diagnostics, dns_lab, doctor, doctor_explain, domain_blocklist
     from . import audit_compare, dev_clients, group_metrics, trusted_networks
@@ -140,6 +140,7 @@ def _grammar(names):
     flags(offline_kit._parser(), 'offline-kit')
     flags(browser_check._parser(), 'browser-check')
     flags(region_report._parser(), 'region-report')
+    flags(region_run._parser(), 'region-run')
     flags(corporate_chain._parser(), 'corporate-chain')
     flags(local_explanation._parser(), 'explain-local')
     flags(device_usage._parser(), 'device-usage')

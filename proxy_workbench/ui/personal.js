@@ -31,6 +31,7 @@
     interval_active: 'personal.waitForCheck',
     blocklist_changed: 'blocklist.changed',
     budget_exhausted: 'personal.budgetExceeded',
+    device_denied: 'personal.grantUnavailable',
     profile_limit: 'personal.profileLimit',
     preview_expired: 'personal.previewExpiredPasteTheListOr',
     invalid_size: 'personal.chooseAFileUpTo2',
@@ -361,6 +362,7 @@
     interval.min = 0;
     interval.max = 10080;
     let onlyStable = false, profile = '', comparison = '', family = null;
+    let networks = false, subnetCap = 0;
     const file = input('file'), notice = hint(''), fileNotice = hint('');
     file.accept = '.txt,.js,.mjs,text/plain,text/javascript,application/javascript';
     fileNotice.setAttribute('aria-live', 'polite');
@@ -461,7 +463,7 @@
     }
     target.required = true;
     target.placeholder = 'https://example.org/';
-    const refresh = () => run(() => post('list', {}), render);
+    const refresh = () => run(() => post(networks ? 'network-inventory' : 'list', {}), render);
     const stop = button(uiLabel('personal.stopCheck'), () => {
       clearTimeout(timer);
       run(() => post('stop', {}), () => { timer = setTimeout(refresh, 500); });
@@ -552,12 +554,31 @@
         return !!site && (comparison === 'changed' || site.status === 'passed') &&
           (!comparison || site.reference_status === comparison);
       }
-      const items = data.items.filter(item => (!onlyStable || item.history?.stable) &&
+      // A mutation may return a regular list. Never apply the previous
+      // inventory's metadata to a replacement or silently widen a selection.
+      if (networks && !data.network_inventory) {
+        area.replaceChildren();
+        selected.clear();
+        clearTimeout(timer);
+        timer = setTimeout(refresh, 0);
+        return;
+      }
+      const candidates = data.items.filter(item => (!onlyStable || item.history?.stable) &&
         (!family || item.history?.exit_family === family) && matches(item));
+      const perSubnet = new Map();
+      const items = !subnetCap ? candidates : candidates.filter(item => {
+        const prefix = item.network?.prefix;
+        if (!prefix) return false;
+        const count = perSubnet.get(prefix) || 0;
+        if (count >= subnetCap) return false;
+        perSubnet.set(prefix, count + 1);
+        return true;
+      });
       const ids = items.map(item => item.id);
+      const visibleIds = new Set(ids);
       const activeId = data.listener?.id;
       const checkable = items.filter(item => item.id !== activeId && !['expired', 'delete_pending'].includes(item.status)).map(item => item.id);
-      for (const id of selected) if (!ids.includes(id)) selected.delete(id);
+      for (const id of selected) if (!visibleIds.has(id)) selected.delete(id);
       area.replaceChildren(node('div', 'imp-counters',
         counter(uiLabel('personal.total'), summary.total), counter(uiLabel('personal.working2'), summary.passed),
         counter(uiLabel('personal.errors'), summary.errors),
@@ -572,6 +593,42 @@
       stable.title = uiLabel('personal.stableHint');
       stable.disabled = Boolean(running);
       filters.append(stable);
+      const networkButton = button(uiLabel('personal.subnets'), () => {
+        if (networks) {
+          networks = false;
+          subnetCap = 0;
+          selected.clear();
+          render(data);
+          return;
+        }
+        run(() => post('network-inventory', {}), latest => {
+          if (!latest.network_inventory) throw new Error();
+          networks = true;
+          selected.clear();
+          render(latest);
+        });
+      }, networks ? 'primary' : 'light');
+      networkButton.disabled = Boolean(running);
+      networkButton.setAttribute('aria-pressed', String(networks));
+      filters.append(networkButton);
+      if (networks) {
+        const limit = input('number');
+        limit.min = '0';
+        limit.max = '10000';
+        limit.step = '1';
+        limit.required = true;
+        limit.value = String(subnetCap);
+        const apply = button(t('viewEdit.apply'), () => {
+          if (!limit.reportValidity()) return;
+          subnetCap = limit.valueAsNumber;
+          selected.clear();
+          render(data);
+        });
+        limit.addEventListener('keydown', event => {
+          if (event.key === 'Enter') { event.preventDefault(); apply.click(); }
+        });
+        filters.append(label(uiLabel('personal.subnetCap'), limit), apply);
+      }
       if (family || data.items.some(row => row.history?.exit_family)) {
         for (const version of [4, 6]) {
           const toggle = button('IPv' + version, () => {
@@ -606,6 +663,11 @@
         filters.append(label(uiLabel(compared.size ? 'personal.referenceProfile' : 'personal.specificSite'), bySite));
       }
       area.append(filters);
+      if (networks) {
+        area.append(hint(uiLabel('personal.subnetHint')));
+        if (subnetCap) area.append(hint(uiLabel('personal.subnetShown', {shown:items.length, total:candidates.length})));
+        if (candidates.some(item => item.network.shared)) area.append(hint(uiLabel('personal.subnetWarning')));
+      }
       if (Array.isArray(data.profiles)) area.append(schedules(data));
       if (running) {
         status.textContent = uiLabel('personal.checkingProxies');
@@ -619,10 +681,14 @@
         if (progress.expired_skipped) area.append(counter(uiLabel('personal.skippedExpiry'), progress.expired_skipped));
         if (Object.hasOwn(statuses, progress.error)) area.append(hint(uiLabel(statuses[progress.error])));
       }
-      if (data.listener && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(data.listener.url)) {
+      if (data.listener?.device_revoked) {
+        area.append(hint(uiLabel('personal.grantStopped')),
+          button(uiLabel('personal.stopPrivateGateway'), () => run(() => post('disconnect', {}), render), 'danger'));
+      } else if (data.listener && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(data.listener.url)) {
         const url = data.listener.url;
         const queue = data.listener.provider_queue;
-        const autoUsage = data.listener.provider_budget || data.listener.blocklist_active || data.listener.asset_cache;
+        const autoUsage = data.listener.provider_budget || data.listener.blocklist_active ||
+          data.listener.asset_cache || data.listener.device_metered;
         if (queue?.limit != null || data.listener.save_traffic || autoUsage) {
           const usage = node('div', 'imp-counters');
           const notice = hint('');
@@ -665,6 +731,11 @@
             if (listener.blocklist_active) {
               usage.append(hint(uiLabel('blocklist.active')), counter(uiLabel('blocklist.blocked'), listener.blocklist_blocked));
             }
+            if (listener.device_metered) {
+              usage.append(hint(uiLabel('personal.grantActive')));
+              if (listener.device_budget) usage.append(
+                counter(uiLabel('allowance.remaining'), humanBytes(listener.device_budget.remaining_bytes)));
+            }
             if (listener.asset_cache) {
               const cache = listener.asset_cache;
               usage.append(counter(uiLabel('assetCache.hits'), cache.hits),
@@ -704,6 +775,10 @@
                 refresh();
                 return;
               }
+              if (latest.listener.device_revoked) {
+                render({...data, listener:latest.listener});
+                return;
+              }
               showUsage(latest.listener);
             } catch {
               if (visible() && sequence === id) notice.textContent = uiLabel('allowance.failed');
@@ -740,7 +815,8 @@
         status.textContent = (uiLabel('personal.passwordsChanged') + ' ') + data.changed.length;
       }
       if (!items.length) {
-        area.append(hint(uiLabel(data.items.length ? 'personal.freshOnly' : 'personal.yourListIsEmpty')));
+        if (!subnetCap || !candidates.length)
+          area.append(hint(uiLabel(data.items.length ? 'personal.freshOnly' : 'personal.yourListIsEmpty')));
         return;
       }
       const all = input('checkbox'), rows = node('tbody'), boxes = [];
@@ -749,6 +825,10 @@
         uiLabel('personal.stability'), uiLabel('personal.latency'), uiLabel('personal.checked'), expiryTitle(),
         uiLabel('personal.gatewayUsageLimitMb'), noteTitle()]) {
         head.append(node('th', '', title));
+      }
+      if (networks) {
+        head.append(node('th', '', uiLabel('live.cidr')), node('th', '', 'ASN'),
+          node('th', '', uiLabel('personal.subnetRate')));
       }
       items.forEach((item, index) => {
         const box = input('checkbox');
@@ -765,7 +845,9 @@
         if (item.auth) address.append(node('div', 'hint', '•••• · ',
           item.storage === 'file' ? fileTitle() : item.storage === 'session' ? sessionTitle() : systemTitle()));
         if (item.managed) address.append(node('div', 'hint', item.managed_by ? item.managed_by + ' · ' : '', uiLabel('personal.endpoint'), ' ', item.provider_country || '—'));
-        if (item.id === activeId) address.append(node('span', 'badge pass', uiLabel('personal.gateway')));
+        if (item.id === activeId) address.append(data.listener.device_revoked
+          ? node('span', 'badge warn', uiLabel('vpn.grant_revoked'))
+          : node('span', 'badge pass', uiLabel('personal.gateway')));
         const site = profile ? siteFor(item) : null;
         const result = site || item;
         const current = item.status === 'expired' || item.status === 'delete_pending' ? item.status : result.status;
@@ -790,6 +872,15 @@
         row.append(address, node('td', '', item.provider || '—'), node('td', '', exit.join(' · ') || '—'),
           verdict, node('td', '', scoreCell(item.history, profile)), node('td', '', delay),
           node('td', '', date), expiry, usage, node('td', '', item.note || '—'));
+        if (networks) {
+          const net = item.network;
+          const prefix = node('td', 'mono', net.prefix || '—');
+          if (net.shared) prefix.append(node('div', 'badge warn', uiLabel('comparison.shared')));
+          const rate = net.checks > 0
+            ? (net.passed / net.checks).toLocaleString(lang, {style:'percent', maximumFractionDigits:1}) +
+              ' (' + net.passed + '/' + net.checks + ')' : '—';
+          row.append(prefix, node('td', '', net.asn ? 'AS' + net.asn : '—'), node('td', '', rate));
+        }
         rows.append(row);
       });
       all.addEventListener('change', () => {
@@ -888,6 +979,48 @@
             label(uiLabel('blocklist.use'), applyList));
         });
       });
+      const metered = input('checkbox'), grant = node('select');
+      grant.setAttribute('aria-label', uiLabel('personal.grantSelect'));
+      const grantBox = node('div', 'button-row', label(uiLabel('personal.grantSelect'), grant),
+        hint(uiLabel('personal.grantScope')));
+      grantBox.hidden = true;
+      let eligibleId = '';
+      function updateMeter() {
+        const one = selected.size === 1 ? items.find(row => selected.has(row.id)) : null;
+        const id = one?.status === 'passed' && one.auth && !one.history?.quarantined ? one.id : '';
+        if (id !== eligibleId) {
+          eligibleId = id;
+          metered.checked = false;
+          grant.replaceChildren();
+          grantBox.hidden = true;
+        }
+        metered.disabled = running || !id;
+        grantBox.hidden = !metered.checked;
+        if (metered.checked) hardLimit.checked = true;
+        hardLimit.disabled = running || metered.checked;
+        connect.disabled = !!activeId || metered.disabled || (metered.checked && !grant.value);
+      }
+      grant.onchange = updateMeter;
+      metered.onchange = () => {
+        grant.replaceChildren();
+        updateMeter();
+        if (!metered.checked) return;
+        const selectedRow = items.find(row => row.id === eligibleId);
+        if (!selectedRow) return;
+        const {id, storage, revision} = selectedRow;
+        run(() => post('device-options', {id, storage, revision}), data => {
+          if (eligibleId !== id || !metered.checked) return;
+          grant.append(new Option(uiLabel('personal.grantSelect'), ''));
+          for (const entry of data.grants) {
+            if (/^grt_[a-f0-9]{24}$/.test(entry.id) && Number.isFinite(entry.expires_at)) {
+              grant.append(new Option(entry.id.slice(-8) + ' · ' +
+                new Date(entry.expires_at * 1000).toLocaleString(lang), entry.id));
+            }
+          }
+          if (grant.options.length === 1) status.textContent = uiLabel('personal.grantUnavailable');
+          updateMeter();
+        });
+      };
       const connect = button(uiLabel('personal.startPrivateGateway'), () => {
         const item = items.find(row => selected.has(row.id));
         const options = {confirm:true, ...(item?.limit_mb ? {hard_limit:hardLimit.checked} : {})};
@@ -906,6 +1039,12 @@
           options.media_domains = normalized;
         }
         let confirmation = uiLabel('personal.allowEveryAppOnThisComputer');
+        if (metered.checked) {
+          if (!eligibleId || item?.id !== eligibleId || !/^grt_[a-f0-9]{24}$/.test(grant.value)) return;
+          options.device_id = grant.value;
+          options.hard_limit = true;
+          confirmation += '\n' + uiLabel('personal.grantScope') + '\n' + grant.selectedOptions[0].textContent;
+        }
         if (applyList.checked) {
           if (!reviewed) {
             status.textContent = uiLabel('blocklist.failed');
@@ -1134,8 +1273,7 @@
         for (const b of [change, remove, download, rotate]) b.disabled = !selected.size;
         syncChecks();
         rotate.disabled ||= items.some(item => selected.has(item.id) && (!item.auth || item.managed || item.status === 'delete_pending'));
-        const one = selected.size === 1 && items.find(item => selected.has(item.id));
-        connect.disabled = !!activeId || !one || !one.auth || one.status !== 'passed' || !!one.history?.quarantined;
+        updateMeter();
         if (activeId && selected.has(activeId)) change.disabled = remove.disabled = rotate.disabled = true;
       }
       function renderBusy() {
@@ -1144,12 +1282,13 @@
         referenceRow.inert = true;
         filters.inert = true;
         for (const control of [all, ...boxes, target, echo, expected, contains, interval, hardLimit, checkAll,
-          checkChosen, change, rotate, download, remove, saver, domains, review, applyList, useCache, origins, connect]) control.disabled = true;
+          checkChosen, change, rotate, download, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
       }
       if (ids.length !== checkable.length) area.append(hint(uiLabel('personal.checksSkipTheActiveGatewayExpired')));
       if (!data.listener) area.append(hint(uiLabel('personal.forChromePlaywrightOrPacSelect')),
         label(uiLabel('media.save'), saver), media, review, listInfo,
-        label(uiLabel('assetCache.enable'), useCache), cacheOptions, connect);
+        label(uiLabel('assetCache.enable'), useCache), cacheOptions,
+        label(uiLabel('personal.grantLink'), metered), grantBox, connect);
       area.append(hint(warning()), label(uiLabel('personal.siteToCheck'), target), referenceRow,
         node('div', 'button-row', checkAll, checkChosen), count, node('div', 'imp-counters', change, rotate, download, remove),
         edit, node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)),

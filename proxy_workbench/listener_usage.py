@@ -127,6 +127,61 @@ class GrantGuard:
             return False
 
 
+def options(desk, body):
+    """Offer active measured grants bound to one selected access. No token lookup."""
+    if set(body) != {'id', 'revision', 'storage'}:
+        raise PersonalError('invalid_request')
+    try:
+        key, = vpn_personal._selection([body])
+    except VpnError:
+        raise PersonalError('invalid_request') from None
+    data = desk.path.parent
+    try:
+        with desk.lock:
+            available = vpn_personal.PersonalPool(desk)._available({key})
+            if key not in available:
+                return []
+            grant, _ = available[key]
+            identity = (*key, grant.identity.hex())
+        grants = vpn_grants.GrantStore(data, read_only=True)
+        with grants._transaction(write=False) as conn:
+            now, rolled = grants._tick(conn, write=False)
+            if rolled:
+                return []
+            rows = conn.execute("SELECT id, selection, expires_at FROM grants "
+                                "WHERE state='active' AND expires_at>? ORDER BY expires_at, id LIMIT ?",
+                                (now, vpn_grants.MAX_ACTIVE + 1)).fetchall()
+            if len(rows) > vpn_grants.MAX_ACTIVE:
+                raise VpnError('unavailable')
+            matches = [(vpn_grants._grant_id(row['id']), row['expires_at']) for row in rows
+                       if vpn_grants._keys(row['selection']) == [identity]]
+        if not matches:
+            return []
+        usage = device_usage.DeviceUsageStore(data, read_only=True)
+        with usage._transaction(write=False) as conn:
+            now, rolled = usage._tick(conn, write=False)
+            if rolled:
+                return []
+            result = []
+            for device, expiry in matches:
+                policy = conn.execute(
+                    "SELECT expires_at FROM device_policies WHERE device_id=? AND state='active' "
+                    "AND limit_source='measured' AND (expires_at IS NULL OR expires_at>?) "
+                    "AND NOT EXISTS (SELECT 1 FROM sessions WHERE device_id=? AND state='open')",
+                    (device, now, device)).fetchone()
+                if policy is not None:
+                    until = expiry if policy[0] is None else min(expiry, policy[0])
+                    if math.isfinite(until) and now < until < 253402300800:
+                        result.append(dict(id=device, expires_at=until))
+            return result
+    except VpnError as exc:
+        if exc.code == 'not_created':
+            return []
+        raise PersonalError('device_denied') from None
+    except (OSError, ValueError, TypeError, KeyError, OverflowError):
+        raise PersonalError('device_denied') from None
+
+
 def binding(desk, body, item, store, access):
     """Pin the live identity before a new access hold makes it over-limit."""
     if body.keys() - {'ids', 'confirm', 'device_id', 'hard_limit', 'save_traffic', 'media_domains',

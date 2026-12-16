@@ -8362,7 +8362,7 @@ UI_ASSETS = {
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
                     'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'issue-report', 'version-notice', 'glossary',
                     'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'encrypted-views',
-                    'provider-trial', 'redirect-review')},
+                    'provider-trial', 'region-report', 'redirect-review')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
@@ -9046,6 +9046,23 @@ class Handler(BaseHTTPRequestHandler):
                     with closing(conn) if conn is not None else nullcontext():
                         result = self.app.personal.handle('purchase-history', payload, public_conn=conn,
                                                           asn_lookup=asn.lookup if asn else None)
+                elif path == '/api/personal/network-inventory':
+                    # Use one private inventory snapshot. The ordinary list and
+                    # the aggregate networks report do not expose these rows.
+                    from . import network_overlap
+                    if type(payload) is not dict or payload:
+                        raise personal.PersonalError('invalid_request')
+                    result = self.app.personal.handle('list', {})
+                    items = result['items']
+                    report = network_overlap.inventory(items, self.app.asn())
+                    rows = report['rows']
+                    if report['truncated'] or len(rows) != len(items):
+                        raise personal.PersonalError('unavailable')
+                    for item, network in zip(items, rows):
+                        if any(item[k] != network[k] for k in ('id', 'revision', 'storage')):
+                            raise personal.PersonalError('unavailable')
+                        item['network'] = {k: network[k] for k in ('prefix', 'asn', 'shared', 'passed', 'checks')}
+                    result['network_inventory'] = True
                 elif path == '/api/personal/networks':
                     from . import network_overlap
                     if type(payload) is not dict or set(payload) - {'outcomes'} or type(payload.get('outcomes', False)) is not bool:

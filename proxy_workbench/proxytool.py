@@ -8554,7 +8554,7 @@ Additional commands (use COMMAND --help)
   source-bundle, check-bundle                    inspect and convert local declarations
   dashboard-widgets                             prepare local group summaries and widgets
   workspace-plan, workspace-transfer            set up or securely move a local workspace
-  browser-check, region-report                 test page readiness and compare saved regions
+  browser-check, region-run, region-report     test your site and compare regional results
   explain-local, evidence-self-check            local model and diagnostic evidence
   browser-groups, group-network-lab             export group ports or reproduce TCP faults
   pac-review, workload-proxy                    inspect PAC and prepare workload configuration
@@ -8597,7 +8597,7 @@ EPILOG_RU = """примеры:
   source-bundle, check-bundle                    проверка пакетов источников и проверок
   dashboard-widgets                             сводки и виджеты для локальных групп
   workspace-plan, workspace-transfer            создание и перенос рабочей папки
-  browser-check, region-report                 готовность страницы и сравнение регионов
+  browser-check, region-run, region-report     проверка сайта и сравнение по странам
   explain-local, evidence-self-check            локальная модель и данные для диагностики
   browser-groups, group-network-lab             экспорт портов и имитация сбоев TCP
   pac-review, workload-proxy                    проверка PAC и подготовка конфигурации

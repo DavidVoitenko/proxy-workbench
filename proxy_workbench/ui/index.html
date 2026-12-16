@@ -25,6 +25,7 @@
   <script src="/group-ports.js" defer></script>
   <script src="/provider-comparison.js" defer></script>
   <script src="/provider-trial.js" defer></script>
+  <script src="/region-report.js" defer></script>
   <script src="/redirect-review.js" defer></script>
   <script src="/eco.js" defer></script>
   <script src="/quality-report.js" defer></script>
@@ -1166,6 +1167,20 @@
       <div id="publication-expiry" hidden></div>
       <div id="quality-dashboard"></div>
       <div id="share-report"></div>
+      <details class="advanced-accordion" id="region-report-panel">
+        <summary data-i18n="workspace.regionFile.title">Site availability by country</summary>
+        <section class="card">
+          <p class="hint" data-i18n="workspace.regionFile.help">Open a saved region-report JSON file. The file stays in this tab.</p>
+          <div class="button-row">
+            <label><span data-i18n="workspace.regionFile.file">Country report</span>
+              <input type="file" accept=".json,application/json">
+            </label>
+            <button type="button" class="button light" data-i18n="chip.clear">Clear</button>
+          </div>
+          <p class="hint" role="status"></p>
+          <div class="table-wrap"></div>
+        </section>
+      </details>
       <details class="advanced-accordion" id="redirect-review-panel">
         <summary data-i18n="workspace.redirectReview.title">Regional redirect review (HAR)</summary>
         <section class="card" id="redirect-review"></section>
