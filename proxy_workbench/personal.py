@@ -303,6 +303,26 @@ def _skip_checks(progress, reason, count=1):
     progress[reason] = progress.get(reason, 0) + count
 
 
+class _PrivateCheckRun(engine._CheckRun):
+    """Keep admission decisions local to this one private check."""
+
+    def __init__(self, rate, config, stop):
+        super().__init__(rate, config)
+        self._stop = stop
+
+    def check(self):
+        # A DNS lookup or a pacing wait can finish before the desk's
+        # cancellation loop wakes. Check again at the actual HTTP handoff.
+        if self._stop.is_set():
+            raise asyncio.CancelledError
+        super().check()
+
+    def defer(self, target, status, headers, *, require_pause=False):
+        # The desk already reports a target 503 as unavailable. Stop new
+        # requests as soon as its headers arrive, even without Retry-After.
+        super().defer(target, status, headers, require_pause=require_pause or status == 503)
+
+
 class _CheckQueue:
     """One finite selection. All mutations and status reads hold the desk lock."""
 
@@ -873,7 +893,7 @@ class PersonalDesk:
     async def _check(self, items, config, rules):
         from . import personal_check
         queue = self._check_queue
-        limiter = engine._CheckRun(queue.rate, config)
+        limiter = _PrivateCheckRun(queue.rate, config, self.stop)
         countries = quality = run = None
         if config.get('exit_lookup'):
             from .exit_country import ExitCountries
