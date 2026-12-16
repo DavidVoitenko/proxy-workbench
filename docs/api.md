@@ -248,6 +248,68 @@ An unchanged snapshot returns HTTP 304 with an empty body when the
 offered ETag matches. Keep the same ordered IDs and credentials when
 revalidating. Use the individual job endpoint for detailed counters or ETA.
 
+### Wait for selected jobs to change
+
+For a live dashboard, first fetch the snapshot and retain its quoted
+`ETag`. Send the same ordered IDs to `GET /v1/jobs/progress` with
+`If-None-Match` and `wait_s`. The default wait is zero. The server
+accepts a single number from 0 to 15 seconds, including fractions.
+
+- A missing or different ETag returns the current snapshot immediately.
+- A matching ETag lets the server wait until a visible change. HTTP 200
+  replaces the snapshot and its tag. HTTP 304 has an empty body.
+- Close the request to stop waiting. To reconnect, reuse your last tag
+  only for the same ordered selection and API identity. Start without a
+  tag after changing either. Each response is a current snapshot, so a
+  short-lived intermediate state can be missed. Use the job events
+  stream when you need every transition.
+
+The wait holds a concurrency slot and the key's quota while leaving
+SQLite read transactions closed between samples. At most eight waits
+can run at once, capped at half the configured server concurrency.
+A single-slot server replies immediately. The server checks for changes
+at increasing intervals up to two seconds and refreshes the snapshot and
+access rights at least every four seconds during an idle wait. The wait
+is also capped by the server's request timeout. Allow extra client time
+for authentication, reading and response delivery.
+
+This example watches the first page of visible jobs for up to six
+responses. It sends at most one outstanding request. Use the existing
+local API port and a key with `jobs.read`.
+
+```python
+import os
+import time
+import httpx
+
+with httpx.Client(base_url="http://127.0.0.1:8765/v1/", timeout=25,
+                  trust_env=False,
+                  headers={"Authorization": "Bearer " + os.environ["PROXY_WORKBENCH_KEY"]}) as client:
+    listing = client.get("jobs", params={"compact": "true", "limit": 50})
+    listing.raise_for_status()
+    ids = ",".join(row["id"] for row in listing.json()["items"])
+    if ids:
+        tag = None
+        for _ in range(6):
+            headers = {"If-None-Match": tag} if tag else {}
+            reply = client.get("jobs/progress", params={"ids": ids, "wait_s": 12}, headers=headers)
+            if reply.status_code == 304:
+                time.sleep(0.5)
+                continue
+            reply.raise_for_status()
+            tag = reply.headers["etag"]
+            snapshot = reply.json()
+            print(snapshot["totals"])
+            for entry in snapshot["items"]:
+                print(entry["id"], entry.get("state", "unavailable"))
+            time.sleep(0.5)
+```
+
+Replace the entire local view on each 200, including newly hidden rows.
+On 401 or 403 discard previously displayed data and stop polling. A 429
+requires waiting at least the indicated `Retry-After` before reconnecting.
+The example stops on errors instead of retrying automatically.
+
 ## Read progress and decide what to do next
 
 Poll `GET /v1/jobs/{id}?progress=true`. When enabled, `check_as_collected`

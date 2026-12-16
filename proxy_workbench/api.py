@@ -2755,6 +2755,20 @@ class WorkbenchService(apiv1.Service):
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': job_id})
         return job
 
+    def progress_stamp(self):
+        """Cheap wake hint only. No database or transaction stays open between polls."""
+        stamps = []
+        for suffix in ('', '-wal', '-journal'):
+            try:
+                info = Path(str(self.db_path) + suffix).stat()
+            except FileNotFoundError:
+                stamps.append(None)
+            except OSError:
+                return None
+            else:
+                stamps.append((info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
+        return tuple(stamps)
+
     def _op_jobs_progress(self, call):
         """A single read transaction for a dashboard's explicit job selection."""
         apiv1.require_permission(call.principal, 'jobs.read', self.clock())
@@ -6041,7 +6055,8 @@ def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=Tr
             response = control.handle(apiv1.Request(
                 method=self.command, path=url.path, query=url.query,
                 headers=dict(self.headers.items()), body=body,
-                client_host=self.client_address[0]))
+                client_host=self.client_address[0],
+                wait_cancelled=lambda delay: self.server.wait_cancelled(self.connection, delay)))
             if response.stream is None:
                 return self.send(response.status, response.body, response.content_type,
                                  tuple(response.headers))
@@ -6170,7 +6185,7 @@ def make_api_server(data, host='127.0.0.1', port=DEFAULT_PORT, token=None, v1=Tr
             return self.send_json(200, body, headers=notice)
 
     try:
-        server = LocalHTTPServer((host, port), Handler)
+        server = apiv1.ControlHTTPServer((host, port), Handler)
     except BaseException:
         if manager is not None:
             manager.conn.close()

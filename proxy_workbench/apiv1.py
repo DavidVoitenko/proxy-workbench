@@ -39,12 +39,13 @@ import hashlib
 import json
 import math
 import re
+import select
 import ssl
 import threading
 import time
 from collections import OrderedDict, deque
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -967,6 +968,7 @@ class Request:
     headers: Mapping[str, str] = field(default_factory=dict)
     body: bytes = b''
     client_host: str = '127.0.0.1'
+    wait_cancelled: Any = field(default=None, repr=False, compare=False)
 
     def header(self, name, default=None):
         lowered = name.lower()
@@ -1178,6 +1180,13 @@ class Route:
                 'schema': {'type': 'array', 'minItems': 1, 'maxItems': BATCH_LIMIT, 'uniqueItems': True,
                            'items': {'type': 'string', 'pattern': ID_PATTERN.pattern, 'maxLength': 128}},
                 'description': 'Comma-separated job IDs in response order',
+            }, {
+                'name': 'wait_s', 'in': 'query', 'required': False,
+                'schema': {'type': 'number', 'minimum': 0, 'maximum': PROGRESS_WAIT_MAX, 'default': 0},
+                'description': 'Wait for a changed snapshot only when If-None-Match matches',
+            }, {
+                'name': 'If-None-Match', 'in': 'header', 'required': False,
+                'schema': {'type': 'string'}, 'description': 'Quoted ETag of the previous snapshot',
             }]
             count = {'type': 'integer', 'minimum': 0}
             totals = dict.fromkeys(('total', 'finished', 'unfinished'), count)
@@ -1253,6 +1262,7 @@ SOURCE_QUERY = (Field('cursor', 'string', max_len=512),
 COLLECTION_FIELD = Field('collection_id', 'string', max_len=128)
 BATCH_ACTIONS = ('pause', 'resume', 'cancel')
 BATCH_LIMIT = 50
+PROGRESS_WAIT_MAX = 15
 JOB_BATCH_BODY = (Field('action', required=True, choices=BATCH_ACTIONS),
                   Field('job_ids', 'list', required=True, min_items=1, max_items=BATCH_LIMIT))
 
@@ -1605,7 +1615,8 @@ ROUTES = (
           'pause, resume or cancel an explicit list of jobs', mutating=True, body=JOB_BATCH_BODY, tags=('jobs',)),
     Route('GET', '/v1/jobs/progress', 'jobs.progress', 'jobs.read',
           'one compact progress snapshot for selected jobs',
-          query=(Field('ids', required=True, max_len=BATCH_LIMIT * 129 - 1),), tags=('jobs',)),
+          query=(Field('ids', required=True, max_len=BATCH_LIMIT * 129 - 1),
+                 Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
           query=(Field('progress', 'bool'), Field('eta', 'bool')), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/pause', 'jobs.pause', 'jobs.control', 'pause a job',
@@ -2025,6 +2036,37 @@ def _guard_scope(principal, body):
     return body
 
 
+class ControlHTTPServer(LocalHTTPServer):
+    """Interrupt idle conditional reads on either HTTP listener's shutdown."""
+
+    def __init__(self, *args, **kwargs):
+        self._stop_waits = threading.Event()
+        super().__init__(*args, **kwargs)
+
+    def shutdown(self):
+        self._stop_waits.set()
+        return super().shutdown()
+
+    def server_close(self):
+        self._stop_waits.set()
+        return super().server_close()
+
+    def wait_cancelled(self, connection, seconds):
+        # A long poll has already consumed its request. Stop waiting on EOF
+        # or unexpected input without reading bytes from a subsequent request.
+        until = time.monotonic() + seconds
+        while (remaining := until - time.monotonic()) > 0:
+            if self._stop_waits.wait(min(.25, remaining)):
+                return True
+            try:
+                readable, _, failed = select.select([connection], [], [connection], 0)
+            except (OSError, ValueError):
+                return True
+            if readable or failed:
+                return True
+        return self._stop_waits.is_set()
+
+
 class ApiV1:
     """Transport independent core of the control API.
 
@@ -2046,6 +2088,8 @@ class ApiV1:
         self._page_lock = threading.Lock()
         self.auth_backoff = AuthBackoff('API', clock=clock or time.monotonic)
         self.slots = ConcurrencyLimiter(self.config.max_concurrency)
+        # Keep capacity available for pause, cancel and ordinary status calls.
+        self._progress_waits = ConcurrencyLimiter(min(8, self.config.max_concurrency // 2))
         self.key_quota = KeyQuota(self.clock)
         self.idempotency = IdempotencyStore(self.config.idempotency_ttl_s,
                                             self.config.idempotency_max_entries, self.clock)
@@ -2151,7 +2195,9 @@ class ApiV1:
                     self.close_connection = True
                 response = api.handle(Request(method=method, path=url.path, query=url.query,
                                               headers=dict(self.headers.items()), body=body,
-                                              client_host=self.client_address[0]))
+                                              client_host=self.client_address[0],
+                                              wait_cancelled=lambda delay: self.server.wait_cancelled(
+                                                  self.connection, delay)))
                 self._send(response, head_only=method == 'HEAD')
 
             def _send(self, response, head_only=False):
@@ -2183,7 +2229,7 @@ class ApiV1:
                 finally:
                     response.stream.close()
 
-        server = LocalHTTPServer((self.config.host, self.config.port), Handler)
+        server = ControlHTTPServer((self.config.host, self.config.port), Handler)
         server.daemon_threads = True
         if self.config.tls_cert:
             try:
@@ -2401,6 +2447,9 @@ class ApiV1:
             key_slot = self.key_quota.acquire(principal)
             if route.async_job:
                 self._check_queue()
+            if (route.operation == 'jobs.progress' and request.method == 'GET'
+                    and query.get('wait_s') and request.header('If-None-Match')):
+                return self._wait_progress(request, route, call, extra_headers)
             result = self._key_call(route, call, principal) \
                 if route.operation in KEY_METHODS else self.service.invoke(route.operation, call)
         except ApiError as exc:
@@ -2435,6 +2484,62 @@ class ApiV1:
         if route.async_job:
             self.stats['jobs_submitted'] += 1
         return response
+
+    def _wait_progress(self, request, route, call, headers):
+        """One bounded conditional GET. Every snapshot owns a short read transaction."""
+        deadline = time.monotonic() + min(call.query['wait_s'], self.config.request_timeout_s)
+        stamp = getattr(self.service, 'progress_stamp', None)
+
+        def snapshot():
+            result = self.service.invoke(route.operation, call)
+            return self._response(route, request, result, call.principal, headers, call.query)
+
+        def refresh():
+            principal, _ = self._authenticate(request, route)
+            require_permission(principal, route.permission, self.clock())
+            if principal.key_id != call.principal.key_id:
+                raise ApiError('E_AUTH_INVALID', status=401)
+            return principal
+
+        # Sample before reading to avoid sleeping through a commit made
+        # between the first SELECT and the beginning of the wait.
+        previous = stamp() if stamp else None
+        response = snapshot()
+        if response.status != 304 or self.config.max_concurrency < 2:
+            return response
+        self._progress_waits.acquire()
+        try:
+            delay = .5
+            recheck = time.monotonic() + 4
+            while True:
+                now = time.monotonic()
+                seconds = min(delay, max(0, min(recheck, deadline) - now))
+                if request.wait_cancelled is None:
+                    time.sleep(seconds)
+                elif request.wait_cancelled(seconds):
+                    raise ApiError('E_SERVICE_UNAVAILABLE', status=503)
+                delay = min(2, delay * 2)
+                current = stamp() if stamp else None
+                now = time.monotonic()
+                if current is not None and current == previous and now < min(recheck, deadline):
+                    continue
+                previous = current
+                # Never reuse the first caller's collection or pool grants.
+                call = replace(call, principal=refresh())
+                response = snapshot()
+                if response.status != 304:
+                    # A large queue can change ownership while SQLite counts
+                    # it. Discard these bytes if the scope changed mid-read.
+                    latest = refresh()
+                    if (latest.kind, latest.collections, latest.pools) != (
+                            call.principal.kind, call.principal.collections, call.principal.pools):
+                        raise ApiError('E_AUTH_PERMISSION', status=403)
+                    return response
+                if time.monotonic() >= deadline:
+                    return response
+                recheck = time.monotonic() + 4
+        finally:
+            self._progress_waits.release()
 
     def _key_call(self, route, call, principal):
         """Key management is answered by the key store, with the API fixing the rights."""
@@ -2530,6 +2635,8 @@ class ApiV1:
             values = parse_qs(request.query, keep_blank_values=True)
             if len(values.get('ids', ())) != 1:
                 raise field_error('ids', 'supply exactly one ids parameter')
+            if len(values.get('wait_s', ())) > 1:
+                raise field_error('wait_s', 'supply at most one waiting interval')
             progress_ids(values['ids'][0])
         extra = ('token',) if route.legacy_token else ()
         query = parse_query_fields(route.query, request.query, extra=extra)
