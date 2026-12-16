@@ -150,6 +150,89 @@ change. Revocation cancels the device's outstanding invitation and prevents
 future profile downloads. It cannot remove a downloaded profile or recall a
 reply already sent. Neither operation changes saved logins or traffic limits.
 
+## Set hours and a time allowance for one private port
+
+The `hours` command applies to a [dedicated personal listener](listener-usage.md)
+bound to one active device grant and one approved personal access. Use the
+grant ID from the local owner's activity report. A subscription URL or token
+is never required. Configure a measured device policy before opening the
+port. The time limit and the existing byte limit apply together.
+
+For example, allow the port to stay open for up to 90 minutes per window
+from Monday through Friday. Each window opens at 20:00 in Kyiv and closes
+at 01:00 the following day. Friday's window therefore includes Saturday
+until 01:00. The closing instant is excluded.
+
+```sh
+python -m proxy_workbench vpn-grants --data "$DATA" hours --id "$GRANT" \
+  --timezone Europe/Kyiv --days weekdays --window 20:00-01:00 --minutes 90
+```
+
+The command previews the old and proposed settings, the current or next
+opening and closing times in Unix seconds, and a `confirmation` value.
+Review the change, then repeat the command within two minutes.
+
+```sh
+python -m proxy_workbench vpn-grants --data "$DATA" hours --id "$GRANT" \
+  --timezone Europe/Kyiv --days weekdays --window 20:00-01:00 --minutes 90 \
+  --confirm "$CONFIRMATION"
+```
+
+A change replaces the entire schedule. Supply an IANA time zone and at
+least one of `--window` or `--minutes`. Choose `all` (default), `weekdays`,
+`weekend` or a comma-separated list such as `mon,wed,fri`. The time range
+defaults to `00:00-24:00` and the allowance defaults to 1440 minutes.
+The cap accepts 1 through 1440 minutes. On a clock change, a missing local
+boundary moves to the transition. A repeated opening uses its first
+occurrence and a repeated closing uses its last occurrence. The actual
+elapsed time still counts against one allowance for the opening day.
+
+To see the current policy and time remaining, omit the change options.
+To remove it, preview `--clear` and confirm that separate preview.
+
+```sh
+python -m proxy_workbench vpn-grants --data "$DATA" hours --id "$GRANT"
+python -m proxy_workbench vpn-grants --data "$DATA" hours --id "$GRANT" --clear
+python -m proxy_workbench vpn-grants --data "$DATA" hours --id "$GRANT" --clear \
+  --confirm "$CLEAR_CONFIRMATION"
+```
+
+The confirmation is bound to the grant record, its private binding, the
+current schedule revision and the proposed change. Obtain a fresh preview
+after a change or an expired confirmation. The first saved schedule upgrades
+the private grant file to schema 3. Older applications cannot enforce the
+restriction and refuse that schema. All processes sharing this file need the
+updated version.
+
+The application can also supply `listener_hours` when issuing a grant from
+the live personal pool. Use exactly one access and the normalized form
+`{"timezone":"Europe/Kyiv","days":["mon","wed","fri"],"window":"20:00-01:00","minutes":90}`.
+The grant and schedule are saved in one transaction. The journal stores
+only the fixed `hours_set` or `hours_cleared` event and grant ID with the
+usual time and count.
+
+### What counts
+
+The entire interval from session admission until settlement counts,
+including idle time. Reopening the port uses the balance after earlier
+local gateway sessions started during this window. A partial final second
+is charged as a whole second. An interrupted session counts through its
+recorded end. An open session blocks another start. Disconnect when done
+to settle the counters. The time balance is separate from traffic limits
+and cannot guarantee that the port will accept a connection.
+
+At the earlier of the time allowance or window end, an independent local
+timer closes the port and interrupts active transfers, including existing
+tunnels. It does not wait for a database read or an interface refresh.
+Changing or clearing a policy invalidates an existing listener at the next
+grant check. Stop the old listener in **My proxies** and start a new one
+to use the updated terms. No port opens automatically.
+
+The rule covers every application using that dedicated port. It cannot
+identify the physical device. Other listeners, profile downloads, saved
+profiles and direct connections outside Workbench remain outside the
+schedule. No operating-system policy or profile is changed.
+
 ## Device names for the local owner
 
 Give a grant an optional nickname to help identify the right device before

@@ -61,6 +61,7 @@ QUIET_AFTER = 3 * DAY
 
 _SCHEMA = 1
 _POLICY_SCHEMA = 2
+_HOURS_SCHEMA = 3
 _DIR = 'vpn-grants'
 _FILE = 'grants.sqlite3'
 _PREFIX = 'pwg_'
@@ -102,6 +103,7 @@ _DDL = (
 _REASONS = ('owner', 'lost', 'retired', 'expiry')
 # Journal rows hold only a time, an opaque grant ID and one of these codes.
 EVENTS = frozenset({
+    'hours_set', 'hours_cleared',
     'issued', 'renewed', 'revoked', 'revoked_all', 'used', 'sent', 'stale', 'clock_rollback', 'clock_reset',
     'denied_unknown', 'denied_revoked', 'denied_stale', 'denied_expired', 'denied_unavailable',
 }) | frozenset(f'{event}_{reason}' for event in ('revoked', 'shortened') for reason in _REASONS)
@@ -161,11 +163,14 @@ def _schema(conn):
     version = conn.execute("SELECT value FROM meta WHERE key='schema'").fetchone()
     columns = {row[1] for row in conn.execute('PRAGMA table_info(grants)')}
     policy = {'destination_policy', 'destination_digest'}
+    hours = {'hours_policy', 'hours_revision', 'hours_digest'}
     if version is not None:
-        if version[0] == _SCHEMA and columns.isdisjoint(policy):
+        if version[0] == _SCHEMA and columns.isdisjoint(policy | hours):
             return _SCHEMA
-        if version[0] == _POLICY_SCHEMA and policy <= columns:
+        if version[0] == _POLICY_SCHEMA and policy <= columns and columns.isdisjoint(hours):
             return _POLICY_SCHEMA
+        if version[0] == _HOURS_SCHEMA and policy | hours <= columns:
+            return _HOURS_SCHEMA
     raise VpnError('unsupported_store')
 
 
@@ -440,7 +445,8 @@ class GrantStore:
 
     # -- application API -------------------------------------------------
 
-    def issue(self, selection, *, available, ttl=DEFAULT_TTL, confirm=False, destination_policy=None) -> IssuedGrant:
+    def issue(self, selection, *, available, ttl=DEFAULT_TTL, confirm=False, destination_policy=None,
+              listener_hours=None) -> IssuedGrant:
         """Bind a new device token to the exact access IDs and revisions."""
         if confirm is not True:
             raise VpnError('confirmation_required')
@@ -451,6 +457,11 @@ class GrantStore:
         if any(key not in current or current[key][:2] != (rev, storage) for key, rev, storage in keys):
             raise VpnError('invalid_selection')
         keys = [(key, *current[key]) for key, _, _ in keys]
+        if listener_hours is not None:
+            from . import grant_hours
+            if len(keys) != 1 or len(keys[0]) != 4:
+                raise VpnError('invalid_selection')
+            listener_hours = grant_hours.normalize(listener_hours)
         token = _PREFIX + secrets.token_urlsafe(TOKEN_BYTES)
         grant_id = 'grt_' + secrets.token_hex(12)
         error = None
@@ -476,7 +487,11 @@ class GrantStore:
                 if policy is not None:
                     conn.execute('UPDATE grants SET destination_policy=?, destination_digest=? WHERE id=?',
                                  (policy, _policy_digest(grant_id, policy), grant_id))
+                if listener_hours is not None:
+                    grant_hours.store(conn, grant_id, 0, listener_hours)
                 self._log(conn, now, grant_id, 'issued')
+                if listener_hours is not None:
+                    self._log(conn, now, grant_id, 'hours_set')
                 row = conn.execute('SELECT * FROM grants WHERE id=?', (grant_id,)).fetchone()
                 public = self._public(row, now)
         if error:
@@ -497,7 +512,7 @@ class GrantStore:
             raise VpnError('not_active')
         return row
 
-    def listener_snapshot(self, grant_id, expected_key):
+    def listener_snapshot(self, grant_id, expected_key, *, include_hours=False):
         """Read the exact single-access binding and destination rules from the same row."""
         try:
             row = self._active_grant(grant_id)
@@ -507,6 +522,9 @@ class GrantStore:
             raise
         if _keys(row['selection']) != [expected_key]:
             raise VpnError('denied')
+        if include_hours:
+            from . import grant_hours
+            return float(row['expires_at']), _checked_policy(row), grant_hours.read(row)
         return float(row['expires_at']), _checked_policy(row)
 
     def destination_policy(self, grant_id) -> route_policy.Policy | None:
@@ -704,6 +722,8 @@ class GrantStore:
                                            uses=row['uses'], destination_restricted=not _unrestricted(row)))
                 digest.update(hashlib.sha256(row['verifier']).digest())
                 digest.update(hashlib.sha256(row['selection'].encode('utf-8')).digest())
+                if 'hours_revision' in row.keys():
+                    digest.update(str(row['hours_revision']).encode('ascii'))
                 if 'destination_policy' in row.keys():
                     for field in ('destination_policy', 'destination_digest'):
                         value = row[field]
@@ -861,6 +881,13 @@ class _Parser(argparse.ArgumentParser):
         self.exit(2, '{"code":"invalid_arguments","ok":false}\n')
 
 
+class _Once(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest, None) is not None:
+            parser.error('duplicate option')
+        setattr(namespace, self.dest, values)
+
+
 def _deadline(value):
     if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z', value):
         raise ValueError
@@ -879,6 +906,14 @@ def main(argv=None):
     commands.add_parser('journal')
     commands.add_parser('revoke').add_argument('grant_id')
     commands.add_parser('revoke-all')
+    hours = commands.add_parser('hours', allow_abbrev=False, help='review and limit one metered personal port')
+    hours.add_argument('--id', action=_Once, required=True, help='one active single-access grant ID')
+    hours.add_argument('--timezone', action=_Once, help='IANA time zone, required when setting a schedule')
+    hours.add_argument('--days', action=_Once, help='all, weekdays, weekend or comma-separated mon through sun')
+    hours.add_argument('--window', action=_Once, help='local HH:MM-HH:MM, default 00:00-24:00')
+    hours.add_argument('--minutes', action=_Once, type=int, help='total port-open minutes per window, 1 to 1440')
+    hours.add_argument('--clear', action='store_true', help='explicitly remove the time restriction')
+    hours.add_argument('--confirm', action=_Once, help='apply this exact preview within 120 seconds')
     batch = commands.add_parser('revoke-batch', allow_abbrev=False,
                                 help='preview selected revocations or apply the exact preview')
     scope = batch.add_mutually_exclusive_group(required=True)
@@ -895,6 +930,9 @@ def main(argv=None):
         if args.command == 'attention':
             from . import device_attention
             result = device_attention.report(args.data, days=args.days)
+        elif args.command == 'hours':
+            from . import grant_hours
+            result = grant_hours.action(args)
         elif args.command in ('revoke-batch', 'shorten'):
             store = GrantStore(args.data, read_only=args.confirm is None, existing_only=True)
             result = store.batch(args.command, reason=args.reason, ids=args.ids, confirm=args.confirm,
