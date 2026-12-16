@@ -698,6 +698,9 @@ class PersonalDesk:
         comparison = body.get('reference_status')
         if 'reference_status' in body and (comparison not in ('matched', 'changed') or not task):
             raise PersonalError('invalid_selection')
+        latest = body.get('latest_reference_status')
+        if 'latest_reference_status' in body and (task or latest not in ('matched', 'changed', 'unverified')):
+            raise PersonalError('invalid_selection')
         fmt = body.get('format', 'txt')
         template = None
         if fmt == 'template':
@@ -729,6 +732,12 @@ class PersonalDesk:
                 continue
             if stable and not history.get('stable'):
                 continue
+            if latest:
+                sites = history.get('sites')
+                if (not sites or sites[0]['checked_at'] != item['checked_at']
+                        or history.get('reference_status') != latest or sites[0].get('reference_status') != latest
+                        or (latest == 'matched' and (item['status'] != 'passed' or sites[0]['status'] != 'passed'))):
+                    continue
             if task:
                 site = next((s for s in history.get('sites', ()) if s['profile_id'] == task), None)
                 if (not site or (comparison and site.get('reference_status') != comparison)
@@ -1011,9 +1020,10 @@ class PersonalDesk:
             if row.status is None:
                 _skip_checks(self.progress, 'expired_skipped')
                 continue
-            if (queue.batch and 'reference' in config['targets'][0]
-                    and row.facts['reference_status'] not in ('matched', 'changed')):
-                self.progress['reference_skipped'] = self.progress.get('reference_skipped', 0) + 1
+            comparison = row.facts.get('reference_status')
+            if comparison in ('matched', 'changed', 'unverified'):
+                counter = 'reference_skipped' if comparison == 'unverified' else 'reference_' + comparison
+                self.progress[counter] = self.progress.get(counter, 0) + 1
             self.progress['checked'] += 1
             self.outcomes[row.status] += 1
             for wake, identities in self._pool_wakes.items():
@@ -1052,6 +1062,7 @@ class PersonalDesk:
     async def _check(self, items, config, rules):
         from . import personal_check, personal_recovery
         queue = self._check_queue
+        reference = personal_check.content_reference(config)
         limiter = _PrivateCheckRun(queue.rate, config, self.stop, items)
         saved = queue.remaining.saved if queue.remaining is not None else None
         if saved:
@@ -1135,13 +1146,17 @@ class PersonalDesk:
                         return
                     if '_manual_ca' in config:
                         personal_check.require_current_ca(config)
-                    comparison = getattr(measurement, 'reference_status', None)
-                    if (not queue.batch and 'reference' in config['targets'][0]
-                            and comparison not in ('matched', 'changed')):
-                        self.progress['reference_skipped'] = self.progress.get('reference_skipped', 0) + 1
+                    comparison = None
+                    if reference is not None:
+                        comparison = getattr(measurement, 'reference_status', None)
+                        if comparison not in ('matched', 'changed'):
+                            comparison = 'unverified'
                     if status in ('target_unavailable', 'network_down'):
                         self.progress['error'] = status
                         if limiter.backoff:
+                            # No receipt is committed during service backoff.
+                            if reference is not None:
+                                self.progress['reference_skipped'] = self.progress.get('reference_skipped', 0) + 1
                             if limiter.backoff.get('next_attempt_at'):
                                 self.progress['retry_at'] = limiter.backoff['next_attempt_at']
                                 if saved:
@@ -1158,6 +1173,7 @@ class PersonalDesk:
                         country, dict(traffic_bytes=transferred, family=family, exit_quality=labels,
                                       country_evidence=getattr(measurement, 'country_evidence', None),
                                       reference_status=comparison,
+                                      reference_encoding=getattr(measurement, 'reference_encoding', None),
                                       https_connect=getattr(measurement, 'https_connect', None)))
                     if queue.batch:
                         queue.batch.add(receipt)
