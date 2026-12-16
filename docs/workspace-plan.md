@@ -1,0 +1,78 @@
+# Declarative Workspace Plan
+
+Bootstrap a brand-new Proxy Workbench data directory from one local configuration file. Everything is validated offline first, staged in a private sibling directory using the application's standard writers, verified by read-back, and published atomically without replacing any existing directory.
+
+```sh
+python -m proxy_workbench.workspace_plan check examples/workspace-plan.json
+python -m proxy_workbench.workspace_plan plan  --data /path/to/new-data examples/workspace-plan.json
+python -m proxy_workbench.workspace_plan apply --data /path/to/new-data examples/workspace-plan.json --confirm PLAN_ID --approve-policy POLICY_ID
+```
+
+The shipped example includes ordered destination rules. Use the two IDs from the same preview. For a plan without rules, omit `--approve-policy`. Choose an existing private parent and a new directory name. Run the application with `--data` pointing to the new directory after verification.
+
+## File format
+
+The plan file uses UTF-8 JSON, the dependency-free subset of YAML 1.2 (`.json`, `.yaml`, or `.yml` filenames are accepted). YAML-only syntax (comments, block lists, `---`), duplicate JSON keys, `NaN`/`Infinity`, BOM, symlinks, includes (`include`, `$ref`, `path`), environment variables (`${VAR}`), executable code, secrets, private links, and arbitrary client URLs are refused.
+
+```json
+{
+  "schema": 1,
+  "name": "Example Workspace",
+  "sources": {"set": "quick", "catalog_ids": ["cur-01"], "disabled_ids": ["cur-01"], "use_sources": true},
+  "profiles": [{"id": "basic-service", "gallery_id": "service-basic", "is_default": true}],
+  "pools": [{"id": "eu-basic", "profile": "basic-service", "collection_id": "public-base", "desired": 5, "minimum": 2, "reserve": 2}],
+  "schedules": [{"id": "refill-eu-basic", "enabled": false, "pool_id": "eu-basic", "action": "refill", "kind": "interval", "interval_minutes": 30}],
+  "groups": [{"id": "0123456789abcdef", "name": "EU Basic Gateway", "port": 18901, "pool_id": "eu-basic"}]
+}
+```
+
+### Sections and cross-references
+
+- **`sources`** (optional): selects explicit collectable IDs from the bundled catalog (`catalog_ids`) and/or a catalog set (`set`, except `"custom"`). Optional `disabled_ids` must be a subset of the selected IDs. Optional `catalog_revision` pins the bundled catalog revision. Writes `gui-settings.json` through `source_management.write_settings`.
+- **`profiles`** (optional): verified check profiles referencing either a shipped gallery ID (`gallery_id`) or an inline service gallery entry (`entry`) using pinned catalog service presets. Validated with `profile_gallery.validate_entry` and `profile_gallery.roundtrip`. At most one profile may set `"is_default": true`. The worker resolves each rule from the installed service catalog. Demo gallery entries with separate probe definitions cannot be used in a workspace plan.
+- **`pools`** (optional): named pools stored in `proxies.sqlite3` via `pools.PoolStore.create`. Each pool's `profile` must reference a logical `id` declared in `profiles`, and `collection_id` must be `"public-base"` or `"legacy-collected"`. Pools start in state `"empty"` with zero members.
+- **`schedules`** (optional): saved in `proxies.sqlite3` via `scheduler.SqliteScheduleStore.save_spec`. Every schedule MUST stay disabled (`"enabled": false`, which is the default; `"enabled": true` is refused with `activation_forbidden`). Non-empty `pool_id` must reference a declared pool, and `"action": "refill"` requires `pool_id`. If specified, the schedule collection must match the linked pool. External delivery channels (`email`, `webhook`) and OS notifications are forbidden.
+- **`groups`** (optional): stopped group ports saved in `group-ports.json` via `group_plan._create_group` (`selection: null`, `used_bytes: 0`, `period_start: null`, no listeners). Non-empty `pool_id` must reference a declared pool. Ports must be unique across all listed groups. Optional `destinations` rules are validated with `route_policy.Policy` and require separate confirmation.
+
+## Plan, apply, no-op, and conflict
+
+1. `check FILE [--strict]` runs offline static, security, cross-reference, and round-trip checks without reading or creating any data directory. Exit code `0` means clean, `1` means findings (`--strict` also fails on warnings).
+2. `plan --data DIR FILE` is strictly read-only:
+   - If `DIR` does not exist, it returns `status: "create"`, `plan_id` (covering the resolved target path, normalized plan SHA-256, raw source SHA-256, and catalog hashes), and `policy_id` if any group defines `destinations`.
+   - If `DIR` was created from the same input bytes, normalized plan and catalog definitions, and the receipt, file hashes and stored state still agree, it returns `status: "noop"` with `will_write: false`.
+   - If `DIR` already exists as an unmanaged directory, has manual edits, extra files, or was created from a different plan, `plan` returns `status: "conflict"` and exits with `2`.
+3. `apply --data DIR FILE --confirm PLAN_ID --approve-policy POLICY_ID`:
+   - Refuses stale or missing `--confirm`, missing or stale `--approve-policy` (identical contract to `group-plan`), or any `conflict`.
+   - For `"noop"`, only reads existing files and returns `applied: false, status: "noop"`.
+   - For `"create"`, builds the entire configuration inside a private sibling staging directory (`0o700`), verifies every written artifact by read-back (`gui-settings.json`, read-only SQLite `proxies.sqlite3`, `group-ports.json`), writes `workspace-plan.state.json`, and publishes atomically without replacing any existing target (`renameatx_np(..., RENAME_EXCL)` on macOS, `renameat2(..., RENAME_NOREPLACE)` on Linux, `os.rename` on Windows).
+
+## Limitations
+
+- **New installations only**: `apply` never modifies, merges, or migrates an existing data directory.
+- **No activation or network I/O**: schedules stay `enabled: false`, group listeners stay stopped, and no source downloads, scans, or pool refills are executed.
+- **Bundled catalogs only**: arbitrary client source URLs, custom probe targets and demo-only references, credentials, private links, file includes, and environment reads are forbidden.
+- **Host ports not probed**: `check` and `plan` verify port uniqueness within the workspace plan, not whether a port is currently free on the OS.
+- **After first use** Workbench can add locks, logs and other runtime files. Further planning then reports a conflict. The tool has no update or merge mode. Even a formatting change in the input requires a new preview.
+
+---
+
+## Декларативный план рабочего пространства
+
+Создание новой директории данных Proxy Workbench из одного локального файла конфигурации. Все секции проверяются совместно в офлайне, собираются во временном приватном каталоге штатными средствами записи, полностью перечитываются для верификации и публикуются атомарно без замены существующей директории.
+
+```sh
+python -m proxy_workbench.workspace_plan check examples/workspace-plan.json
+python -m proxy_workbench.workspace_plan plan  --data /path/to/new-data examples/workspace-plan.json
+python -m proxy_workbench.workspace_plan apply --data /path/to/new-data examples/workspace-plan.json --confirm PLAN_ID --approve-policy POLICY_ID
+```
+
+В примере используются два профиля штатного каталога. Проверяющий модуль должен уметь найти каждую цель по её идентификатору. Демонстрационные профили с отдельными описаниями запросов для этого режима не подходят. Коллекция расписания должна совпадать с коллекцией указанного пула.
+
+Если план не содержит правил назначения, опустите `--approve-policy`. Сохраните исходный файл без изменений. При повторном чтении сверяются его байты, определения каталогов, квитанция и записанные настройки. После первого запуска приложения в каталоге могут появиться служебные файлы. В таком случае команда сообщит о конфликте и сохранит каталог без изменений.
+
+### Ограничения и гарантии
+
+- **Только новая инсталляция**: `apply` никогда не изменяет и не перезаписывает существующие пользовательские директории и файлы. Повторный `plan`/`apply` для неизменённой конфигурации сообщает `noop`, а при ручных изменениях или чужой директории — `conflict`.
+- **Без активации и сети**: расписания создаются только с `"enabled": false` (`"enabled": true` запрещён), группы остаются остановленными без запущенных сокетов, внешние каналы (`email`/`webhook`) и сетевые обращения не выполняются.
+- **Без секретов, произвольных URL и выполнения кода**: запрещены произвольные клиентские URL, учётные данные, приватные ключи/ссылки, файловые включения, чтение переменных окружения, синтаксис только YAML и дубликаты ключей.
+- **Отдельное подтверждение политик групп**: при наличии `destinations` в группах требуется `--approve-policy POLICY_ID` из того же вывода `plan`, аналогично `group-plan`.
