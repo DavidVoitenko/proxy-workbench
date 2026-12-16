@@ -18,6 +18,13 @@ interrupted command against the same stopped data folder. Use the same
 input paths, order, options, collection, profile and budgets. Run only one
 process at a time. Paths you explicitly supplied remain part of the key.
 
+Use `--sources FILE` to read that file as a flat URL list, including
+when FILE is the built-in `sources.json` or a symlink to it. Omit the
+option to use your saved catalog selection and pauses. Older installations
+treated an explicit reference to the built-in list as a catalog selection.
+Resume such a job on the original installation without `--sources`;
+a new explicit flat-file command starts a separate job.
+
 Older checkpoints are recognized by their original command fingerprint
 when the installation path is unchanged. For a checkpoint created before
 this update, resume at that installation before moving it. The CLI cannot

@@ -1490,8 +1490,11 @@ def resolve_collect_sources(args, *, data=None, catalog=None):
     if getattr(args, 'source_bundle', None) is not None:
         from . import source_bundle
         return source_bundle.load_bundle(args.source_bundle)[0]
-    bundled_default = explicit is not None and Path(explicit).resolve() == bundled_sources_path().resolve()
-    if explicit is not None and not bundled_default:
+    # A CLI filename is authoritative, even if it is the catalog file or
+    # a symlink to it. Older programmatic callers pass the bundled path
+    # to mean the saved selection without the CLI's explicit-file flag.
+    if explicit is not None and (getattr(args, '_sources_explicit', False)
+                                 or Path(explicit).resolve() != bundled_sources_path().resolve()):
         return read_sources_file(explicit)
     # The effective settings document: the stored one, or the defaults for an
     # install that has never saved any. ``read_settings`` migrates on the way.
@@ -8616,6 +8619,12 @@ EPILOG_RU = """примеры:
 PROXY_WORKBENCH_LANG=en — сообщения на английском."""
 
 
+class _SourcesFile(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        setattr(namespace, self.dest, values)
+        namespace._sources_explicit = True
+
+
 def parser(*, defaults=True):
     """Build the CLI grammar without resolving local settings for completion."""
     environ = os.environ if defaults else {}
@@ -8668,7 +8677,8 @@ def parser(*, defaults=True):
     source_input = p.add_mutually_exclusive_group()
     source_input.add_argument('--source-bundle', metavar='FILE', default=argparse.SUPPRESS,
                               help=tr('локальный пакет источников версии 1', 'local version 1 source bundle'))
-    source_input.add_argument('--sources', type=Path, default=ROOT / 'sources.json', help=tr('JSON-массив URL текстовых списков', 'JSON array of source list URLs'))
+    source_input.add_argument('--sources', type=Path, action=_SourcesFile, default=bundled_sources_path(),
+                              help=tr('JSON-массив URL текстовых списков', 'JSON array of source list URLs'))
     p.add_argument('--detect-protocols', action='store_true',
                    help=tr('адреса без протокола из --input пробовать как HTTP, SOCKS4 и SOCKS5',
                            'try addresses without a protocol from --input as HTTP, SOCKS4 and SOCKS5'))

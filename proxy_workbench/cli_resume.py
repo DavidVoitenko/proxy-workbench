@@ -23,6 +23,17 @@ def _run_identities(args):
     def digest():
         return hashlib.sha256(json.dumps(selection, sort_keys=True, default=str).encode()).hexdigest()
 
+    # A literal --sources file is distinct from the installation default,
+    # even when both refer to the same file. Older versions treated the
+    # bundled file and aliases as a catalog selection, so their previous
+    # key is not safe to reuse for an explicit flat-file request.
+    if selection.get('_sources_explicit'):
+        current = digest()
+        if selection['sources'].resolve() == bundled_sources_path().resolve():
+            return (current,)
+        del selection['_sources_explicit']
+        return current, digest()
+
     legacy = digest()
     if selection.get('sources') != bundled_sources_path():
         return (legacy,)
