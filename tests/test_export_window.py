@@ -64,11 +64,15 @@ class ExportWindowTests(unittest.TestCase):
         self.assertEqual(item.keys() - fields, {
             'endpoint_id', 'reputation_status', 'reputation_sources', 'exit_ip', 'listed_in',
             'source_keys', 'recommended', 'exit_country', 'asn', 'provider', 'hosting', 'checks',
+            'exit_timezone', 'exit_language', 'exit_timezone_basis',
             'passes', 'mbps', 'admitted', 'admission_reason', 'time_state', 'observation_state',
             'age_seconds', 'published_at', 'max_age_seconds', 'ttl_backfilled', 'detail'})
         self.assertEqual({k: item[k] for k in fields}, {k: original[k] for k in fields})
         self.assertEqual(item['endpoint_id'], db.endpoint_id(proxy))
         self.assertEqual(item['admission_reason'], 'OK')
+        # This fixture records only the entry country, never the exit.
+        for key in ('exit_timezone', 'exit_language', 'exit_timezone_basis'):
+            self.assertIsNone(item[key])
 
     def test_top_preserves_full_rows_ties_and_pre_limit_totals_across_filters(self):
         for i in reversed(range(64)):
