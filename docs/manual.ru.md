@@ -13,7 +13,7 @@ description: Установка, первая проверка личного с
 
 <a id="install"></a>
 
-## Установка
+## Установка Proxy Workbench
 
 Откройте [страницу выпуска 3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0). В Windows выберите установщик x64 или распакуйте весь переносной ZIP. На Mac откройте «Об этом Mac» и выберите DMG для Apple Silicon или Intel.
 
@@ -49,6 +49,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Для своего сайта [сверьте сохранённые текст и JavaScript](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#check-both-saved-files-in-one-run) через `proxy-workbench integrity-pair`. В выборку `--matched-only` попадут строки с двумя совпадениями. Если загрузка Webshare прервалась, [возобновите обновление](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md) перед сверкой числа доступов.
 
+Для регулярной проверки [сохраните два файла в личном профиле](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#check-a-saved-pair-with-a-personal-profile) и подтвердите имя своего сервера. Для каждого адреса профиль может выполнить до двух дополнительных запросов GET. При недоступности эталона результат сравнения останется неподтверждённым.
+
 <a id="gateway"></a>
 
 ## Подключить приложение к шлюзу
@@ -58,6 +60,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 Откройте свою страницу из подключённой программы. Если браузер не подключается, убедитесь, что шлюз запущен и есть хотя бы один свежий адрес. При остановке верните прежние настройки браузера. Для конфиденциальных данных используйте только доверенные выходы.
 
 **Рабочая ветка.** [Проверьте соединение](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md) через собственный HTTPS-сервис. [Системный прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy.md) изначально выключен и действует на приложения, которые учитывают настройки ОС. Чтобы APT и Docker CLI подхватывали настройки в новых терминалах, [выберите файл запуска оболочки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dev-clients.md#activate-apt-and-docker-in-new-shells). Для активированного устройства [измените подписку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#refresh-an-activated-device) и обновите её в клиенте.
+
+Владелец может [разрешить телефону выбрать страну](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/phone-control.md#choose-a-country) из разрешённых для устройства выходов. Изменение вступает в силу при обновлении подписки. Перед импортом файла можно [проверить его установленным клиентом](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#check-with-installed-clients).
 
 <a id="api"></a>
 
@@ -73,6 +77,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 При HTTP 403 проверьте права ключа и выбранную коллекцию. Если потерялся ответ на запуск задания, повторите тот же запрос с исходным ключом идемпотентности. [Описание API и примеры](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
 **Рабочая ветка.** [Поиск в личной коллекции](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md) использует имеющийся индекс адресов и пропускает посторонние записи при обновлении выдачи. Если провайдер ограничил частоту запросов, проверьте срок ожидания. Когда счётчик работающего устройства нельзя прочитать, приложение отмечает его как недоступный.
+
+Чтобы прочитать свежие результаты без новой проверки, используйте [запрос к сохранённым данным](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-saved-private-matches) или добавьте `--cached-only` к `quick-find`. Параметр `--min-valid-seconds 120` оставит результаты со сроком действия больше двух минут. Недобор адресов не запускает повторную проверку.
 
 <a id="export"></a>
 

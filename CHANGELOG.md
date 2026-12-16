@@ -6,6 +6,13 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Read fresh matches using `quick-find --cached-only` or `GET /v1/collections/{id}/matches`. Both respect failed verdicts even when earlier transport measurements were successful.
+- Allow a signed-in device to choose an approved subscription country, validate exported profiles with pinned clients and compare both saved reference files during scheduled checks.
+- Add an optional MCP batch monitor, a verified client IP from the owner's HTTPS response, a signed data catalog, offline OpenWrt packaging and reversible CI destination rules.
+- Read Windows Wi-Fi information with explicit consent and manage temporary WireGuard registrations with NetworkManager on Linux.
+- Fix open sockets after failed SOCKS setup, listener shutdown during regional checks, archive recovery after an interrupted trial, and Zsh profile selection with a custom startup directory.
+- Keep error codes across language changes. Show a separate local hint when Apple’s language model is unavailable. Distinguish incomplete handshakes from confirmed TLS and service errors in saved reports.
+
 - Use the existing access index during private search previews and result refreshes. Older databases keep their previous read-only lookup.
 - Close blocked WebSockets without hanging a browser check, keep a personal selection stable when a reference hint appears and preserve a provider's retry deadline.
 - Combine all seven CI tasks in **PR ready** and include a disabled repository rule template for owner review.

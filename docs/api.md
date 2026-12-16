@@ -107,11 +107,15 @@ summary for collection limits. See [restart scenarios](run-stream-recovery.md).
 ### Read saved private matches
 
 Use `GET /v1/collections/{id}/matches` for current results without a worker,
-job, or network check. Use a collection-scoped API key with `collections.read`,
+job, or network check. Set `COLLECTION_ID`, `PROFILE_ID` and `PROFILE_REVISION` as shown below.
+Use a collection-scoped API key with `collections.read`,
 `read.results` and `read.results.detail`. The output contains private addresses.
 
 ```sh
-workbench_api "$base/collections/$collection_id/matches?profile_id=$profile_id&profile_revision=1&want=5&countries=DE&min_valid_seconds=120"
+workbench_api -G "$base/collections/${COLLECTION_ID:?}/matches" \
+  --data-urlencode "profile_id=${PROFILE_ID:?}" \
+  --data-urlencode "profile_revision=${PROFILE_REVISION:?}" \
+  --data-urlencode want=5 --data-urlencode countries=DE --data-urlencode min_valid_seconds=120
 ```
 
 Supply the exact active profile ID, revision and `want` (1–1000). The default

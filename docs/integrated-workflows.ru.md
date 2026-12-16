@@ -6,6 +6,13 @@
 
 ## Новые команды и действия
 
+- [Быстрая выдача](quick-find.md#получить-только-готовые-результаты) доступна через `quick-find --cached-only` и [GET /v1/collections/{id}/matches](api.md#read-saved-private-matches). Новое задание не создаётся. Через [MCP](mcp-status.md#optional-progress-for-selected-jobs) можно дождаться изменения сразу в нескольких заданиях.
+- [Проверка двух эталонов в личном профиле](integrity.md#check-a-saved-pair-with-a-personal-profile) действует и при ручном запуске, и по расписанию. Для [получения IP от своего сервиса](owner-fetch.md#optional-exit-ip-reported-by-your-service) нужно явное согласие обеих сторон.
+- Для [выбора страны с телефона](phone-control.md#choose-a-country) выдайте отдельное разрешение. [Проверка файла клиентом](device-bundle.md#check-with-installed-clients) требует подтверждённую локальную версию клиента и изоляцию сети.
+- [Текущая сеть Wi-Fi на Windows](trusted-networks.md#current-wi-fi-on-windows) проверяется с согласия владельца. [Управление временным WireGuard в Linux](wireguard-profile.md) через NetworkManager доступно только для собственной регистрации.
+- [Сужение правил для CI](allowlist-from-usage.md#narrow-a-stopped-ci-group-from-a-local-log) действует на остановленную группу и допускает отмену. В [экспорте фильтра DNS](domain-blocklist.md#use-the-same-rules-in-adguard-home) передайте `--confirm-sha256` для сверки с ранее проверенным файлом.
+- Команда [asset-catalog](asset-catalog.md) проверяет подписанные файлы данных до установки. [Сборка OpenWrt](openwrt.md) работает с подготовленным SDK в Linux без загрузки пакетов.
+
 | Задача | Как выполнить | Что учитывать |
 | --- | --- | --- |
 | Сверить два файла своего сайта | [integrity-pair](integrity.md#check-both-saved-files-in-one-run) сравнивает текст и JavaScript по одной ревизии. | В выборку matched-only попадают строки с двумя совпадениями. |

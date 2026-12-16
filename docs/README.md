@@ -52,6 +52,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Read cached private matches](api.md#read-saved-private-matches), [check a saved text and JavaScript pair](integrity.md#check-a-saved-pair-with-a-personal-profile) or [watch selected jobs through MCP](mcp-status.md#optional-progress-for-selected-jobs).
+- [Let a phone choose its country](phone-control.md#choose-a-country), [check local client versions](device-bundle.md#check-with-installed-clients), [identify the active Windows Wi-Fi connection](trusted-networks.md#current-wi-fi-on-windows) or [manage a temporary WireGuard service](wireguard-profile.md).
+- [Read an exit IP from your service](owner-fetch.md#optional-exit-ip-reported-by-your-service), [narrow a stopped group policy](allowlist-from-usage.md#narrow-a-stopped-ci-group-from-a-local-log), [verify a data release](asset-catalog.md) or [build for OpenWrt](openwrt.md).
+
 - [Review a pull request across platforms](ci-checks.md) and check the Windows installer before merging. The repository rule template is disabled until the owner imports and enables it.
 
 - [Review a translated error](error-messages.md#recent-errors-in-desktop), [compare two reference files](integrity.md#check-both-saved-files-in-one-run) or [explain a saved check](check-explanation.md).

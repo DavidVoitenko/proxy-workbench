@@ -13,7 +13,7 @@ The installers below are for **3.1.0**. Features marked **source checkout** requ
 
 <a id="install"></a>
 
-## Install
+## Install Proxy Workbench
 
 Choose your platform on the [3.1.0 release page](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0). On Windows choose the x64 installer or extract the entire portable ZIP. On Mac choose the DMG for Apple Silicon or Intel according to **About This Mac**.
 
@@ -49,6 +49,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 For a service you own, [compare saved text and JavaScript](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#check-both-saved-files-in-one-run) with `proxy-workbench integrity-pair`. Only two matches qualify a row for `--matched-only`. If a Webshare update stops midway, [resume the update](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-adapters.md) before relying on a new account count.
 
+For regular checks, [save the pair in a personal profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#check-a-saved-pair-with-a-personal-profile). Confirm the hostname you control. The profile may send up to two additional GET requests per address. An unavailable reference leaves the comparison unverified.
+
 <a id="gateway"></a>
 
 ## Connect an application
@@ -58,6 +60,8 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
 **Source checkout.** [Check a connection](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/connection-review.md) through your own HTTPS observer before changing settings. [System proxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/system-proxy.md) starts off and affects applications that honor the operating system preferences. To use APT or Docker CLI in new terminals, [review a shell profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dev-clients.md#activate-apt-and-docker-in-new-shells). For an activated device, [edit its subscription](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-subscription.md#refresh-an-activated-device) and refresh it in the client.
+
+An owner can [let one phone choose a country](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/phone-control.md#choose-a-country) from approved exits for that device. The client must refresh its subscription after the change. To check a file before importing it, [verify it with your installed client](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/device-bundle.md#check-with-installed-clients).
 
 <a id="api"></a>
 
@@ -73,6 +77,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 For HTTP 403, check the key's permissions and collection. For a lost response to a job submission, repeat the same request with its original idempotency key. [API guide and examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md)
 
 **Source checkout.** [Private search](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/quick-find.md) uses existing per-address indexes to avoid reading the entire access history on each refresh. If a provider limits requests, check the next retry time before refreshing. A missing live device counter is shown as unavailable.
+
+To read fresh results without starting another check, use [the saved matches endpoint](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-saved-private-matches) or add `--cached-only` to `quick-find`. For example, `--min-valid-seconds 120` keeps results with more than two minutes of validity left. A short list does not trigger a retry.
 
 <a id="export"></a>
 
