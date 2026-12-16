@@ -25,7 +25,7 @@
   const status = $('quick-status'), address = $('quick-url'), count = $('quick-count');
   const country = $('quick-countries'), output = $('quick-output'), list = $('quick-list');
   const controls = ['check-advanced-accordion', 'open-target-health', 'matrix-health', 'report-comparison',
-    'collection-comparison', 'result-read-backups'].map($).filter(Boolean);
+    'collection-comparison', 'result-read-backups', 'redirect-review-panel', 'activity-open'].map($).filter(Boolean);
   let preference = null, known = false, initialized = false, submitting = false, job = null;
   try {
     preference = localStorage.getItem(modeKey);
