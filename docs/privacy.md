@@ -42,7 +42,7 @@ The ordinary saved evidence remains available without the model.
 
 ### Local gateway cache and diagnostics
 
-The optional [HTTP asset cache](http-asset-cache.md) applies to one confirmed private connection and the HTTP origins you specify. Other local clients able to use that listener can receive the same public files. Closing the listener clears the cache. The addresses `static.example.invalid` and `assets.example.invalid` are input examples. Workbench does not contact them automatically. The recovery test uses `fixture.invalid` as a label on a fixed loopback test server.
+The optional [HTTP asset cache](http-asset-cache.md) applies to one confirmed private connection and the HTTP origins you specify. Other local clients able to use that listener can receive the same public files. Offline replay stops new upstream connections on this listener. It keeps eligible responses in memory only until expiry, eviction or shutdown. Closing the listener clears the cache. The addresses `static.example.invalid` and `assets.example.invalid` are input examples. Workbench does not contact them automatically. The recovery test uses `fixture.invalid` as a label on a fixed loopback test server.
 
 [Dashboard widgets](dashboard-widgets.md) can read a chosen metrics port on this machine. A generated README example contains `img.shields.io` inside a code block. Workbench never contacts that service. Publishing a working image link can cause readers to send requests to that service. Review any public endpoint before sharing. [Exit region estimates](exit-regions.md) use packaged reference data.
 
@@ -107,6 +107,11 @@ Private schedules run only after confirmation and use the selected accounts and 
 Active group ports on `127.0.0.1` accept requests from other programs on this device. Stop them after use. The optional MCP process exposes aggregate counters to its client. The export-events command only delivers a summary with `--send` to an explicitly configured loopback webhook. The client or webhook can forward information elsewhere. Review its settings before enabling it.
 
 The optional encrypted file `personal.pwv` keeps addresses, metadata and secrets together. Once unlocked, they are available to the running app and its local tabs until you lock the file or quit. Store a backup separately. The app cannot recover a forgotten passphrase.
+
+**Show local client apps** requests a one-time match on each refresh
+between active loopback connections and the current user's local processes.
+Only a short name is displayed. The name is absent from gateway counters,
+logs and exports. The lookup runs locally and is off by default.
 
 While a relay is active, its listener keeps the destination host, port,
 transport, counters and a random identifier in memory. Only the authenticated

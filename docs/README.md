@@ -13,7 +13,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Control traffic costs | [Shared provider budgets](provider-budget.md) · [Compare trial bills](provider-cost.md) · [Block media](media-budget.md) · [Block selected domains](domain-blocklist.md) · [Group limits](traffic-budget.md) |
 | Reuse data-only checks and sources | [Source bundles](source-bundle.md) · [Check bundles](check-bundle.md) |
 | Inspect the region reported for an exit | [Time zone and language](exit-regions.md) |
-| Reduce repeated traffic | [Opt-in private HTTP caching](http-asset-cache.md) |
+| Reduce repeated traffic | [Cache and replay HTTP assets offline](http-asset-cache.md) |
 | Create a local status page | [Dashboard widgets](dashboard-widgets.md) |
 | Reproduce a setup on a new device | [Workspace plan](workspace-plan.md) · [Encrypted workspace transfer](workspace-transfer.md) |
 | Check an owned page after JavaScript runs | [Browser check](browser-check.md) · [Browser extension](browser-extension.md) · [Export local group ports](browser-groups.md) · [Regional comparison](region-report.md) |

@@ -10,12 +10,46 @@ Proxy Workbench provides an explicit, opt-in, RAM-only cache and single-flight r
 
 The local `personal/connect` action accepts `asset_cache_origins` with the same list. Omitting the field leaves caching off. Only the aggregate counters appear in `listener.asset_cache`. Access and local policy are checked before serving a hit and again after waiting for another response.
 
+## Replay a development run offline
+
+1. Start a private gateway with caching enabled. Send the first run through
+   the local port and wait for **Cached files** to show the expected assets.
+   Check the site's cache directives if the count is lower than expected.
+2. Close active connections. Choose **Replay offline** and confirm. Wait for
+   **Offline replay is on**. A pending handshake, unfinished request or an
+   empty or expired cache prevents the switch.
+3. Repeat the run against the same port. Only matching, unexpired files can
+   be served. A missing file, a cookie, a query string, POST or CONNECT
+   cannot reach the upstream. The gateway returns a local refusal, usually
+   HTTP 504. SOCKS5 is refused during negotiation. **Offline misses** counts
+   unsuccessful HTTP cache lookups. A policy refusal or tunnel request can
+   be rejected before lookup.
+4. Stop the listener to discard the recording. Starting another listener
+   permits ordinary forwarding again. There is no automatic online fallback.
+
+The recording is the set of eligible public assets still in this listener's
+RAM. Normal size limits, eviction and original expiration times apply. It is
+not a page archive. HTML, authenticated requests and HTTPS are outside the
+recording. Offline mode applies only to this port. Other programs, direct
+connections and other listeners remain independent.
+
+### Local control
+
+Read `listener.asset_replay` from authenticated `POST /api/personal/listener-status`
+with an empty object. Only cache-enabled listeners have this field. Post
+`{"binding":"<current binding>","confirm":true}` to
+`/api/personal/asset-replay`. Check the returned `listener.asset_replay.active`
+before starting the next run. A stale binding cannot change a new listener.
+An idle listener with eligible files returns `entered: true` on its first
+transition. A busy listener, an empty cache or a repeated request returns
+`entered: false`. Refresh the listener state if the response was lost.
+
 ## Safety Boundaries
 
 - **Loopback-only and pinned upstream**: The cache can only be enabled on a local loopback listener (`bind.local == True` and `bind.lan == False`) serving a single pinned trusted upstream (`pinned_upstream`) with no multi-proxy rotation. Passing an enabled cache to a LAN or non-loopback listener fails immediately with `ValueError`.
 - **Explicit HTTP origins only**: Requests are eligible only for full `http://` origins listed in `allowed_origins` (no `https://`, no wildcards, no paths/queries/userinfo). There is no TLS interception and `CONNECT` tunnels always bypass the cache.
 - **RAM-only**: Cached headers and bodies stay strictly in memory with LRU eviction and are cleared on `Gateway.shutdown()`. Nothing is written to disk.
-- **No change to misses**: Uncacheable requests, misses, bypassed requests, and error paths preserve normal gateway forwarding, status codes, rate limits, and traffic accounting.
+- **During recording**: Uncacheable requests, misses, bypassed requests, and error paths preserve normal gateway forwarding, status codes, rate limits, and traffic accounting.
 
 ## Cacheability Rules
 
@@ -71,4 +105,4 @@ cache = HttpAssetCache(config)
 server = await gateway.start(data_dir, asset_cache=cache)
 ```
 
-`Gateway.state()['asset_cache']` exposes aggregate counts and configured limits (`enabled`, `entries`, `bytes`, `hits`, `misses`, `coalesced_hits`, `bypasses`, `evictions`, `expirations`, `invalidations`, `rejected_responses`, `inflight`) without publishing origins, paths, upstream addresses, or credentials.
+`Gateway.state()['asset_cache']` exposes aggregate counts and configured limits (`enabled`, `entries`, `bytes`, `hits`, `misses`, `coalesced_hits`, `bypasses`, `evictions`, `expirations`, `invalidations`, `rejected_responses`, `inflight`, `replay_only`, `offline_misses`) without publishing origins, paths, upstream addresses, or credentials.

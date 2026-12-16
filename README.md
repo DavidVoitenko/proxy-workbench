@@ -66,7 +66,7 @@ The 3.1.0 installers are unsigned. [Check SHA-256 before opening a download](doc
 - [Set up a new workspace](docs/workspace-plan.md), [move an existing one in an encrypted file](docs/workspace-transfer.md), or [check a JavaScript page you own in Chrome](docs/browser-check.md).
 
 - [Add checks from JSON](docs/check-bundle.md), [inspect exit regions](docs/exit-regions.md) or [test recovery from a network interruption](docs/network-lab.md) locally.
-- [Cache public HTTP files](docs/http-asset-cache.md) on a private connection. Only listed sites are eligible. HTTPS is excluded.
+- [Cache and replay public HTTP files offline](docs/http-asset-cache.md) on one private gateway. Only fresh assets from listed sites qualify. HTTPS is excluded.
 
 - [Connect your own proxies](docs/personal.md) from Webshare, Proxy-Cheap or Proxy-Seller, [schedule checks](docs/personal-schedule.md) and [export private history](docs/research-report.md).
 - [Filter results by network](docs/network-facts.md), [inspect attempts](docs/check-explanation.md) or [compare regional redirects from saved HAR files](docs/redirect-report.md) without revisiting the sites.

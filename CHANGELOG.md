@@ -4,6 +4,12 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Gateway diagnostics and offline replay
+
+- Replay a private listener’s eligible public HTTP assets from RAM. An idle gateway can switch to replay once. A miss or expired file cannot start a new upstream request.
+- Show a local application name on request in the active connections panel on macOS and Linux. Private upstream addresses remain hidden.
+- Verify that the isolated Linux guest rejects a revoked test exit and delivers a second marker after access returns without restarting the TUN interface.
+
 ### Provider comparisons and service failures
 
 - Limit provider previews to the chosen store and providers, check allowances in a single pass, and verify the selection again at launch.

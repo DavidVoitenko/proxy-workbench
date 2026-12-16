@@ -24,7 +24,22 @@ The local GUI can request a snapshot of open relays from a listener. Each
 row shows the client protocol (`http`, `connect` or `socks5`), destination
 host and port, elapsed milliseconds and bytes transferred in each direction.
 The host comes from the proxy request. Ambiguous names are withheld.
-The gateway does not inspect TLS contents or identify the client application.
+The gateway does not inspect TLS contents.
+
+Enable **Show local client apps** to add an application column. The desktop
+checks the client side of each active loopback TCP pair for the current
+OS user. The lookup is off by default. It runs only on a requested refresh
+while that option is selected. Closing or hiding the panel resets the option.
+A dash indicates no unambiguous name was available. The name is a display
+hint. It does not authenticate the client or affect access decisions.
+
+On macOS this uses a bounded query to the system `lsof` tool. On Linux
+the lookup uses the kernel TCP tables and socket descriptors of the current
+user in `/proc`. Other platforms still show the ordinary connection details.
+Only a short application name is returned. The local GUI uses the same
+authenticated endpoint with `action` set to `applications`. The usual
+`list` action omits this field and performs no process lookup. A relay
+closed during lookup is removed before the response is sent.
 
 When a group policy matched, `rule` describes an exact name or address,
 a domain suffix or a CIDR range. Otherwise the field is empty. The pool
