@@ -63,3 +63,22 @@ Only fixed `VpnError.code` values cross this boundary.
 | `unavailable` | Check the personal desk and local rules before retrying |
 | `approval_required` | Select and approve the pool |
 | `approval_expired` | Discard the whole selection and obtain new approval |
+
+## From import to a private configuration
+
+Use the [personal importer](personal-import.md) for four-field
+`ip:port:user:pass` lines, proxy URLs, labeled messages and supported JSON
+records. A missing scheme means HTTP. URL credentials use percent encoding.
+In a separate JSON password field or a labeled message, `%40` is literal.
+Two logins at the same host and port are separate accounts. Select them by
+access ID and revision, never by the display address alone.
+
+The private core configuration and provider file include the credentials
+needed by each selected account. A device export requires separate consent
+to include credentials. Neither the VPN chooser nor the format report
+contains the proxy hostname, login or password. Keep exported files private.
+
+The core represents both SOCKS5 and SOCKS5h as SOCKS5. The
+[isolated SOCKS5h experiment](vm-lab.md#separate-socks5h-domain-forwarding-experiment)
+checks domain forwarding with an explicit TUN DNS mapping. A valid import or
+a successful configuration render alone cannot establish where DNS runs.
