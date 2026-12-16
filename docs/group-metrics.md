@@ -306,10 +306,38 @@ python -m proxy_workbench group-metrics --data ./data --working-from-publication
 
 Pass `--serve-port PORT` (`0` for an automatic port, or `1024..65535`) to serve the same anonymized documents dynamically on IPv4 loopback (`127.0.0.1`) without writing files. On startup, the command flushes one JSON line with `base_url` and `dashboard` to stdout (`{"base_url": "http://127.0.0.1:8910", "dashboard": "http://127.0.0.1:8910/group-dashboard.json", "port": 8910, "result": "serving"}`). Stop it with `Ctrl-C` (exit code `130`), which releases the port.
 
-- Only `GET` and `HEAD` for `/group-dashboard.json` and `/shields/<pseudonym>.json` are served. Every other route, query string, path traversal, `Origin` header, CORS preflight, `PUT`/`POST`, or `HTTP/0.9` request is refused, and `Host` must match `127.0.0.1:<port>` exactly.
-- Requests log nothing, run no outbound connections or proxy probes, and return only pseudonymous counts, byte budgets, states, and timestamps (never paths, addresses, group names, internal IDs, or error details).
-- Snapshots and working counts are cached for at most a second and re-read whenever a source file changes or an age/window limit expires. A damaged or missing snapshot or expired reading never reuses an earlier success (`503` with `check failed` badges for damaged snapshots).
+- Only `GET` and `HEAD` for `/group-dashboard.json`, `/widgets.json`, `/widgets/<pseudonym>.json`, and `/shields/<pseudonym>.json` are served. Every other route, query string, path traversal, `Origin` header, CORS preflight, `PUT`/`POST`, or `HTTP/0.9` request is refused, and `Host` must match `127.0.0.1:<port>` exactly.
+- Requests log nothing, run no outbound connections or proxy probes, and return only pseudonymous counts, budget summaries, states, and timestamps (never paths, addresses, group names, internal IDs, or error details).
+- Snapshots and working counts are cached for at most a second and re-read whenever a source file changes or an age/window limit expires. A damaged or missing snapshot or expired reading never reuses an earlier success (`503` with `check failed` badges for damaged snapshots, and `503` with an empty body on `/widgets.json` and `/widgets/<pseudonym>.json`).
 - Static output flags (`--format`, `--write`, `--keep`, `--badges`, `--history`) cannot be combined with `--serve-port` and write nothing in this mode.
+
+#### Compact widget JSON (opt-in routes)
+
+For local Homepage, Homarr, or Dashy dashboards running on the same machine, request the opt-in widget paths on the same loopback server (`127.0.0.1:<port>`): no extra listener is opened and no external requests are made.
+
+| Endpoint | Local URL example | Use |
+| --- | --- | --- |
+| Aggregate widget JSON | `http://127.0.0.1:8910/widgets.json` | Compact status and counts for all groups |
+| Single-group widget JSON | `http://127.0.0.1:8910/widgets/g3f0c9a1d2b4e5f60.json` | Compact status and counts for one pseudonym |
+| Full dashboard JSON | `http://127.0.0.1:8910/group-dashboard.json` | Full anonymized dashboard snapshot with budgets |
+| Shields.io endpoint badge | `http://127.0.0.1:8910/shields/g3f0c9a1d2b4e5f60.json` | Existing badge JSON for one pseudonym |
+
+`GET /widgets.json` (or `HEAD /widgets.json`):
+
+```json
+{"groups": {"g3f0c9a1d2b4e5f60": {"age_seconds": 600, "assigned": 3, "state": "working", "working": 2}, "g9a1d2b4e5f607890": {"age_seconds": null, "assigned": null, "state": "reserved", "working": null}}, "schema": 1}
+```
+
+`GET /widgets/g3f0c9a1d2b4e5f60.json` (or `HEAD /widgets/g3f0c9a1d2b4e5f60.json`):
+
+```json
+{"age_seconds": 600, "assigned": 3, "state": "working", "working": 2}
+```
+
+- Each group row contains only `state`, `working` (`int` or `null`), `assigned` (`int` or `null`), and `age_seconds` (`int` or `null`). It omits IP addresses, group names, file paths, secrets, `--label` values, URLs, ports, budget sizes/counters, and internal error messages.
+- Missing, stale, rejected, or unavailable measurements report `working: null` and `age_seconds: null`. A measured zero reports `working: 0` (typically `state: "down"`, or `"exhausted"` when the limit is used up) and is never turned into `null`.
+- An unreadable or damaged snapshot returns HTTP `503` with an empty body; an unknown pseudonym returns HTTP `404`. All `Host`, `Origin`/CORS, path, method, and `no-store` cache rules match `/group-dashboard.json` and `/shields/<pseudonym>.json`.
+- Because `Origin` headers are rejected, configure Homepage, Homarr, or Dashy to fetch these `127.0.0.1` URLs via server-side HTTP/JSON requests on the same host and read `state`, `working`, `assigned`, and `age_seconds` (or `groups.<pseudonym>.working`, etc.).
 
 ### CLI contract
 
@@ -317,7 +345,7 @@ Pass `--serve-port PORT` (`0` for an automatic port, or `1024..65535`) to serve 
 | --- | --- |
 | `--badges DIR` | Write `group-dashboard.json` and `shields/`. Can be combined with `--write`, not with `--format` or `--serve-port`. Logs `{"result": "badges_written", "snapshot", "badges", "removed", "working", "dropped"}`. |
 | `--format dashboard` | Print the dashboard document to stdout. |
-| `--serve-port PORT` | Serve `/group-dashboard.json` and `/shields/<pseudonym>.json` on `127.0.0.1:PORT` (`0` or `1024..65535`). Cannot be combined with `--format`, `--write`, `--keep`, `--badges`, or `--history`. |
+| `--serve-port PORT` | Serve `/group-dashboard.json`, `/widgets.json`, `/widgets/<pseudonym>.json`, and `/shields/<pseudonym>.json` on `127.0.0.1:PORT` (`0` or `1024..65535`). Cannot be combined with `--format`, `--write`, `--keep`, `--badges`, or `--history`. |
 | `--working FILE` | Opt in to working counts. Only with `--badges`, `--format dashboard`, or `--serve-port`. Read before anything is written or served. |
 | `--working-from-publication` | Count fresh published measurements for `--badges`, `--format dashboard`, or `--serve-port`. Mutually exclusive with `--working FILE`. |
 | `--working-max-age SECONDS` | 60 to 10000000, default 3600. Requires either working-count source. |
@@ -362,4 +390,6 @@ Pass `--serve-port PORT` (`0` for an automatic port, or `1024..65535`) to serve 
 
 Собственные замеры по-прежнему можно передать через `--working ФАЙЛ`. Выберите один источник показаний. Для обоих действует `--working-max-age` (по умолчанию 3600 секунд). Повреждённый файл ручных замеров отклоняется целиком без записи.
 
-Для динамической отдачи локальному дашборду без записи файлов на диск укажите `--serve-port ПОРТ` (`0` для автоматического выбора порта или `1024..65535`). Сервер слушает только IPv4 loopback `127.0.0.1`, печатает в `stdout` стартовую строку JSON с полями `base_url` и `dashboard` и корректно освобождает порт по `Ctrl-C` (код `130`). Доступны только `GET` и `HEAD` на `/group-dashboard.json` и `/shields/<псевдоним>.json` с точным заголовком `Host: 127.0.0.1:<порт>`, без `Origin`, CORS, лишних параметров, логов, путей, адресов, имён групп и подробностей ошибок. Снимки перечитываются при изменении файлов или истечении срока действия (не дольше секунды кэша), а при повреждении или устаревании данных прошлый успех не отдаётся. Статические флаги вывода (`--format`, `--write`, `--keep`, `--badges`, `--history`) с `--serve-port` несовместимы.
+Для динамической отдачи локальному дашборду без записи файлов на диск укажите `--serve-port ПОРТ` (`0` для автоматического выбора порта или `1024..65535`). Сервер слушает только IPv4 loopback `127.0.0.1`, печатает в `stdout` стартовую строку JSON с полями `base_url` и `dashboard` и корректно освобождает порт по `Ctrl-C` (код `130`). Доступны только `GET` и `HEAD` на `/group-dashboard.json`, `/widgets.json`, `/widgets/<псевдоним>.json` и `/shields/<псевдоним>.json` с точным заголовком `Host: 127.0.0.1:<порт>`, без `Origin`, CORS, лишних параметров, логов, путей, адресов, имён групп и подробностей ошибок. Снимки перечитываются при изменении файлов или истечении срока действия (не дольше секунды кэша), а при повреждении или устаревании данных прошлый успех не отдаётся. Статические флаги вывода (`--format`, `--write`, `--keep`, `--badges`, `--history`) с `--serve-port` несовместимы.
+
+Для локальных Homepage, Homarr и Dashy на той же машине используйте опциональные краткие пути без открытия новых портов: `http://127.0.0.1:8910/widgets.json` (`{"schema": 1, "groups": {"g3f0c9a1d2b4e5f60": {"state": "working", "working": 2, "assigned": 3, "age_seconds": 600}}}`) и `http://127.0.0.1:8910/widgets/<псевдоним>.json` (`{"state": "working", "working": 2, "assigned": 3, "age_seconds": 600}`), а также уже имеющиеся `http://127.0.0.1:8910/group-dashboard.json` и `http://127.0.0.1:8910/shields/<псевдоним>.json`. В ответе виджетов нет IP, имён групп, путей, секретов, ярлыков, URL, портов, размеров бюджетов и внутренних ошибок; при отсутствии, просрочке или недоступности замеров `working` и `age_seconds` равны `null`, реальный замер `0` сохраняется как `0`, ошибка чтения отчёта даёт `503`, неизвестный псевдоним — `404`. Настраивайте серверные HTTP/JSON-запросы на том же хосте без заголовка `Origin`.

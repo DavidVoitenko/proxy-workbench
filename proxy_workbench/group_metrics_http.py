@@ -1,8 +1,9 @@
-"""Local loopback HTTP endpoint for live anonymized group dashboards and shields.io badges."""
+"""Local loopback HTTP endpoint for live anonymized group dashboards, widget JSON and shields.io badges."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler
+import json
 import math
 import os
 from pathlib import Path
@@ -23,7 +24,11 @@ REQUEST_TIMEOUT = 5.0
 CACHE_SECONDS = 1.0
 MAX_CACHE_SECONDS = 2.0
 DASHBOARD_PATH = '/' + group_metrics.DASHBOARD_FILE
+WIDGETS_PATH = '/widgets.json'
+WIDGET_SCHEMA = 1
+WIDGET_ROW_KEYS = ('state', 'working', 'assigned', 'age_seconds')
 _SHIELD_PATH = re.compile(r'/shields/(g[0-9a-f]{16})\.json')
+_WIDGET_PATH = re.compile(r'/widgets/(g[0-9a-f]{16})\.json')
 _BAD_PATH_PARTS = ('?', '#', '..', '%', '\\', '/./')
 _HEADERS = (
     ('Cache-Control', 'no-store, max-age=0'),
@@ -40,6 +45,30 @@ def valid_port(port):
     if type(port) is not int or (port != 0 and not 1024 <= port <= 65535):
         raise ValueError('port must be 0 or 1024..65535')
     return port
+
+
+def _widget_row(item):
+    """Build one compact widget row without budgets, labels, URLs, ports, or errors."""
+    working = item['working']
+    age_seconds = item['working_age_seconds'] if working is not None else None
+    return {
+        'state': item['state'],
+        'working': working,
+        'assigned': item['assigned'],
+        'age_seconds': age_seconds,
+    }
+
+
+def _render_widgets(board):
+    payload = {
+        'schema': WIDGET_SCHEMA,
+        'groups': {name: _widget_row(item) for name, item in sorted(board['groups'].items())},
+    }
+    return json.dumps(payload, sort_keys=True) + '\n'
+
+
+def _render_widget(item):
+    return json.dumps(_widget_row(item), sort_keys=True) + '\n'
 
 
 @dataclass(frozen=True)
@@ -309,11 +338,24 @@ def _handler(provider, *, label, request_timeout):
                     or any(token in raw_path for token in _BAD_PATH_PARTS)):
                 return self._reply(400)
 
-            match = None
-            if raw_path != DASHBOARD_PATH:
+            route = None
+            name = None
+            if raw_path == DASHBOARD_PATH:
+                route = 'dashboard'
+            elif raw_path == WIDGETS_PATH:
+                route = 'widgets'
+            else:
                 match = _SHIELD_PATH.fullmatch(raw_path)
-                if match is None:
-                    return self._reply(404)
+                if match is not None:
+                    route = 'shield'
+                    name = match.group(1)
+                else:
+                    match = _WIDGET_PATH.fullmatch(raw_path)
+                    if match is not None:
+                        route = 'widget'
+                        name = match.group(1)
+                    else:
+                        return self._reply(404)
 
             try:
                 board = provider.get()
@@ -321,18 +363,26 @@ def _handler(provider, *, label, request_timeout):
                 return self._reply(503)
 
             healthy = board['snapshot'] in (group_metrics.OK, group_metrics.ABSENT)
-            if raw_path == DASHBOARD_PATH:
+            if route == 'dashboard':
                 body = group_metrics.render_dashboard(board).encode('utf-8')
                 return self._reply(200 if healthy else 503, body, 'application/json; charset=utf-8')
 
             if not healthy:
-                body = group_metrics.render_failed_badge(label=label).encode('utf-8')
-                return self._reply(503, body, 'application/json; charset=utf-8')
+                if route == 'shield':
+                    body = group_metrics.render_failed_badge(label=label).encode('utf-8')
+                    return self._reply(503, body, 'application/json; charset=utf-8')
+                return self._reply(503)
 
-            name = match.group(1)
+            if route == 'widgets':
+                body = _render_widgets(board).encode('utf-8')
+                return self._reply(200, body, 'application/json; charset=utf-8')
+
             if name not in board['groups']:
                 return self._reply(404)
-            body = group_metrics.render_badge(board['groups'][name], label=label).encode('utf-8')
+            if route == 'shield':
+                body = group_metrics.render_badge(board['groups'][name], label=label).encode('utf-8')
+            else:
+                body = _render_widget(board['groups'][name]).encode('utf-8')
             return self._reply(200, body, 'application/json; charset=utf-8')
 
         do_GET = do_HEAD = _serve
@@ -346,7 +396,7 @@ def _handler(provider, *, label, request_timeout):
 
 
 class GroupMetricsServer:
-    """Loopback-only HTTP server for anonymized group dashboard and shields endpoints."""
+    """Loopback-only HTTP server for anonymized group dashboard, widget JSON and shields endpoints."""
 
     def __init__(self, data_dir, *, port=0, key=b'', working_path=None,
                  working_from_publication=False, max_age=group_metrics.WORKING_MAX_AGE,
@@ -385,6 +435,7 @@ class GroupMetricsServer:
         self.port = server.server_port
         self.base_url = f'http://{HOST}:{self.port}'
         self.dashboard_url = f'{self.base_url}{DASHBOARD_PATH}'
+        self.widgets_url = f'{self.base_url}{WIDGETS_PATH}'
         self._thread = None
         self._lifecycle = threading.Lock()
         self._closed = False
