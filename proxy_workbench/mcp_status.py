@@ -18,6 +18,9 @@ from .secrets import proxy_authorization, SecretError
 # Mirrors jobs.JOB_STATES; a test keeps them equal without importing the engine here.
 JOB_STATES = ('created', 'queued', 'running', 'paused', 'succeeded', 'partial',
               'failed', 'cancelled', 'timed_out')
+_ISSUES = ('blocked', 'failed', 'partial', 'unreachable')
+_FINISHED = ('done', *_ISSUES)
+_ITEM_STATES = ('pending', 'prefiltered', 'probing', *_FINISHED)
 _JOB_ID = re.compile(r'[A-Za-z0-9_-]{1,128}')
 _CURSOR = re.compile(r'[A-Za-z0-9_-]{1,512}')
 LIST_PAGE = 250
@@ -105,8 +108,8 @@ def _dashboard(value, now):
 class Monitor:
     """Bounded access to fixed loopback listeners. No URL or port is a tool argument."""
 
-    def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, queue_status=False, per_minute=30,
-                 max_bytes=8_000_000, now=time.monotonic):
+    def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, queue_status=False,
+                 job_summary=False, per_minute=30, max_bytes=8_000_000, now=time.monotonic):
         if (not all(type(n) is int and 1 <= n <= 65535 for n in (api_port, gateway_port))
                 or gateway_port == api_port or not 1 <= per_minute <= 600 or not 1 <= max_bytes <= 500_000_000):
             raise ValueError('invalid monitor limits or ports')
@@ -120,14 +123,17 @@ class Monitor:
         if type(queue_status) is not bool:
             raise ValueError('invalid queue monitor setting')
         self.queue_status = queue_status
+        if type(job_summary) is not bool:
+            raise ValueError('invalid job summary setting')
+        self.job_summary = job_summary
         self._now = now
         self._minutes = deque()
         self._rate = per_minute
         self._remaining = max_bytes
         self._lock = threading.Lock()
 
-    def _read(self, path, *, gateway=False, key=False, dashboard=False):
-        strict = dashboard or path == '/v1/queue'
+    def _read(self, path, *, gateway=False, key=False, dashboard=False, strict=False):
+        strict = strict or dashboard or path == '/v1/queue'
         deadline = time.monotonic() + _DASHBOARD_TIMEOUT if strict else None
         if not self._lock.acquire(timeout=_DASHBOARD_TIMEOUT if strict else -1):
             return {'error': 'unavailable'}
@@ -286,6 +292,31 @@ class Monitor:
                     counters['next_attempt_at'] = stop['next_attempt_at']
         return counters
 
+    def summary(self, job_id):
+        """Report one check queue from a single scoped snapshot, even without a checkpoint."""
+        if not self.job_summary:
+            return {'error': 'disabled'}
+        if not isinstance(job_id, str) or not _JOB_ID.fullmatch(job_id):
+            return {'error': 'invalid_job'}
+        value = self._read('/v1/jobs/' + job_id + '?progress=true', key=True, strict=True)
+        if 'error' in value:
+            return self._project(value, ())
+        state, progress = value.get('state'), value.get('progress')
+        if (value.get('id') != job_id or state not in JOB_STATES or not isinstance(progress, dict)
+                or value.get('kind') not in ('check', 'recheck', 'quick_test', 'run', 'scan')):
+            return dict(_INVALID)
+        counts = progress.get('by_state')
+        totals = {field: progress.get(field) for field in ('total', 'finished', 'unfinished')}
+        if (not isinstance(counts, dict) or counts.keys() != set(_ITEM_STATES)
+                or not all(map(_count, counts.values())) or not all(map(_count, totals.values()))
+                or sum(counts.values()) != totals['total']
+                or sum(counts[k] for k in _FINISHED) != totals['finished']
+                or totals['finished'] + totals['unfinished'] != totals['total']):
+            return dict(_INVALID)
+        issues = [dict(state=k, count=counts[k]) for k in _ISSUES if counts[k]]
+        issues.sort(key=lambda row: -row['count'])
+        return dict(state=state, paused=state == 'paused', **totals, issues=issues)
+
     def jobs(self, state=None, limit=20):
         """Newest visible job IDs and states from the compact listing, with per-state counts.
 
@@ -363,6 +394,12 @@ def build_server(monitor):
         """
         return monitor.jobs(state, limit)
 
+    if getattr(monitor, 'job_summary', False):
+        @server.tool(annotations=policy)
+        def job_summary(job_id: str) -> dict:
+            """Read one check queue's state, finished and remaining counts and ranked issue categories."""
+            return monitor.summary(job_id)
+
     if getattr(monitor, 'queue_status', False):
         @server.tool(annotations=policy)
         def queue_status() -> dict:
@@ -383,6 +420,8 @@ def main(argv=None):
     parser.add_argument('--api-port', type=int, default=8765)
     parser.add_argument('--gateway-port', type=int, default=8899)
     parser.add_argument('--group-metrics-port', type=int, help='enable group_dashboard for this local metrics port')
+    parser.add_argument('--job-summary', action='store_true',
+                        help='enable job_summary for a scoped local API key with jobs.read')
     parser.add_argument('--queue-status', action='store_true',
                         help='enable queue_status for a local API key with read.status')
     parser.add_argument('--per-minute', type=int, default=30)

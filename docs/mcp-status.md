@@ -46,6 +46,41 @@ The defaults are 30 upstream requests per rolling minute and 8,000,000 bytes of 
 
 `job_list` reads `GET /v1/jobs?compact=true` in at most 4 pages of 250 rows, oldest first. Each page counts against the request and byte limits above. Up to `limit` (1 to 50) of the newest matching rows are returned, newest first, as `items` of `{"id", "state"}`. `state` keeps only one of `created`, `queued`, `running`, `paused`, `succeeded`, `partial`, `failed`, `cancelled` or `timed_out`. `total` is the number of visible jobs reported by the API, `scanned` the number read, and `states` the counts per state among them. When `complete` is `false`, newer jobs were not read, so `items` and `states` describe only the oldest 1000 jobs. Kinds, collections, profiles, filters, times and stream names are dropped. A malformed row, an unknown state, a duplicate ID or an unexpected cursor rejects the whole answer with `invalid_response`. Invalid arguments return `invalid_state` or `invalid_limit` without a request.
 
+## Optional summary for one check
+
+Start `python -m proxy_workbench.mcp_status --job-summary` to enable
+`job_summary(job_id)` for that process only. The operator supplies a
+collection-scoped `jobs.read` key in `PROXY_WORKBENCH_MCP_KEY`. Each call
+uses one `GET /v1/jobs/{id}?progress=true` on loopback with the shared
+request and byte limits and a three-second deadline. It needs no result
+or job-control permissions.
+
+For example, a paused check with two items still in its queue could return
+
+```json
+{
+  "state": "paused",
+  "paused": true,
+  "total": 11,
+  "finished": 9,
+  "unfinished": 2,
+  "issues": [{"state": "unreachable", "count": 3}, {"state": "blocked", "count": 1}]
+}
+```
+
+`finished` counts all terminal items, including blocked ones. It does
+not measure how many checks passed. `unfinished` includes pending,
+prefiltered and in-flight work. For a combined run the current queue can
+still grow. These counts come from the queue even when the worker has
+yet to save a checkpoint.
+
+`issues` ranks the nonzero counts of `blocked`, `failed`, `partial` and
+`unreachable` by frequency, breaking ties alphabetically. These are item
+outcomes. They cannot identify an underlying network cause. The tool
+omits identifiers, raw errors, addresses, filters and collection names.
+A mismatched job ID, an unsupported job kind, an unknown item state or
+inconsistent totals return `invalid_response`.
+
 ## Optional queue monitor
 
 Run `python -m proxy_workbench.mcp_status --queue-status` to expose
@@ -80,7 +115,7 @@ with the same port.
 python -m proxy_workbench.mcp_status --group-metrics-port 8910
 ```
 
-Without this flag the four existing tools remain the entire tool list.
+Without any optional monitoring flags only the four default tools are available.
 Choose a port from 1024 through 65535 distinct from the API and gateway
 ports. If the metrics server chose a port automatically, use its reported
 number. The monitor never starts the metrics server or probes a proxy.
