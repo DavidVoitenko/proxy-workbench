@@ -249,15 +249,31 @@ class NetworkManager:
             raise VpnError('unsupported_tools')
         return version
 
-    def prepare_activation(self, profile):
+    def _profile_flags(self, profile):
         if not profile.valid():
             raise VpnError('profile_unavailable')
         path = _bus('call', self.identity.owner, _ROOT + '/Settings', _NM + '.Settings',
                     'GetConnectionByUuid', 's', profile.uuid, signature='o')
         if path != profile.path:
             raise VpnError('state_changed')
-        # Refuse unsaved, generated, volatile and externally controlled profiles.
-        if self._get(path, _SETTINGS, 'Flags', 'u') != 0:
+        return self._get(path, _SETTINGS, 'Flags', 'u')
+
+    def check_registration(self, profile, version):
+        # UNSAVED alone. Generated, volatile and external profiles are excluded.
+        if (profile.kind != 'wireguard' or self._profile_flags(profile) != 1
+                or self.profile_version(profile) != version):
+            raise VpnError('state_changed')
+        self._same_manager()
+
+    def prepare_activation(self, profile, *, registered_version=None):
+        if registered_version is not None:
+            self.check_registration(profile, registered_version)
+            # Do not let NM reuse an interface already present under our generated name.
+            name = 'pwbwg-' + profile.uuid.replace('-', '')[:9]
+            for device in self._get(_ROOT, _NM, 'Devices', 'ao'):
+                if self._get(device, _NM + '.Device', 'Interface', 's') == name:
+                    raise VpnError('tunnel_conflict')
+        elif self._profile_flags(profile) != 0:
             raise VpnError('temporary_profile')
         previous = self._paths()
         active, other = self.active(paths=previous)
@@ -267,8 +283,10 @@ class NetworkManager:
             raise VpnError('tunnel_conflict')
         return previous
 
-    def activate(self, profile, *, version=None):
-        previous = self.prepare_activation(profile)
+    def activate(self, profile, *, version=None, registered_version=None):
+        previous = self.prepare_activation(profile, registered_version=registered_version)
+        if registered_version is not None:
+            self.check_registration(profile, registered_version)
         if version is not None and self.profile_version(profile) != version:
             raise VpnError('state_changed')
         # Target the daemon's unique bus name, never a later daemon that

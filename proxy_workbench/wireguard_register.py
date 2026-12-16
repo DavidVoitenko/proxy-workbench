@@ -114,6 +114,8 @@ def _serialize(GLib, NM, payload, profile, identifier, user):
 
 def _add(Gio, GLib, settings, profile, identifier, user, issued):
     from .host_vpn import _runtime
+    from .host_vpn_linux import Identity, Profile
+    from .wireguard_service import record_registration
     info = dict(uuid=str(identifier), activation_requested=False)
     bus_flags = Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION
     bus = Gio.DBusConnection.new_for_address_sync('unix:path=/run/dbus/system_bus_socket',
@@ -123,7 +125,17 @@ def _add(Gio, GLib, settings, profile, identifier, user, issued):
         return bus.call_sync(service, path, interface, method, params, GLib.VariantType.new(signature),
                              Gio.DBusCallFlags.NO_AUTO_START, 10000, None).unpack()
 
+    def version(path):
+        try:
+            revision, = call(owner, path, _BUS + '.Properties', 'Get',
+                             GLib.Variant('(ss)', (_SETTINGS + '.Connection', 'VersionId')), '(v)')
+            return revision
+        except Exception:
+            # Older daemons can still register but cannot authorize a service action.
+            return None
+
     try:
+        bus_id, = call(_BUS, '/org/freedesktop/DBus', _BUS, 'GetId', None, '(s)')
         owner, = call(_BUS, '/org/freedesktop/DBus', _BUS, 'GetNameOwner',
                       GLib.Variant('(s)', (_NM,)), '(s)')
         args = GLib.VariantBuilder.new(GLib.VariantType.new('(a{sa{sv}}ua{sv})'))
@@ -139,22 +151,30 @@ def _add(Gio, GLib, settings, profile, identifier, user, issued):
                              os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600, dir_fd=directory)
             except FileExistsError:
                 raise Refusal('confirmation_used') from None
-            os.close(fd)
             try:
                 path, _ = call(owner, _PATH, _SETTINGS, 'AddConnection2', parameters, '(oa{sv})')
                 if not re.fullmatch(_PATH + '/[0-9]+', path):
                     raise Refusal('unexpected_profile')
+                revision = version(path)
                 current, = call(owner, path, _SETTINGS + '.Connection', 'GetSettings', None, '(a{sa{sv}})')
                 _check_settings(current, profile, identifier, user, include_secrets=False)
                 unsaved, = call(owner, path, _BUS + '.Properties', 'Get',
                                 GLib.Variant('(ss)', (_SETTINGS + '.Connection', 'Unsaved')), '(v)')
                 if unsaved is not True:
                     raise Refusal('unexpected_persistence')
+                service = revision is not None
+                if service:
+                    if revision != version(path):
+                        raise Refusal('nm_profile_mismatch')
+                    record_registration(fd, Identity(bus_id, owner),
+                                        Profile(str(identifier), 'wireguard', path), revision)
             except Exception:
                 # A timeout may happen after a commit. Never retry a write, delete
                 # a replacement profile or assert that the service did nothing.
                 return dict(info, ok=False, code='registration_unconfirmed', registered=None)
-        return dict(info, ok=True, code='profile_registered', registered=True,
+            finally:
+                os.close(fd)
+        return dict(info, ok=True, code='profile_registered', registered=True, service_available=service,
                     autoconnect=False, persistent=False)
     finally:
         try:
