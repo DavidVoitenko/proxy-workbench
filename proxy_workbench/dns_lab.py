@@ -16,6 +16,9 @@ CLI::
         --cases cases.json [--transport auto|udp|tcp|dot|doh] [--ca-file ca.pem]
         [--rounds N] [--timeout SECONDS] [--qps N] [--output report.json]
         [--apply-to-clash INPUT COPY --confirm-owner [--confirm-credentials]]
+        [--save-lab-profile INPUT SELECTION --confirm-owner]
+    python -m proxy_workbench dns-lab run-profile --profile INPUT SELECTION
+        --ca-file ca.pem --cases cases.json --confirm-owner
     python -m proxy_workbench.dns_lab self-test [--rounds N] [--transport auto|udp|tcp]
 
 Integration interface (v1, stable):
@@ -345,12 +348,21 @@ def _exchange_tcp(port, payload, deadline):
         return _framed(sock, payload, deadline)
 
 
+@dataclass(frozen=True)
+class _PinnedCA:
+    path: Path
+    sha256: str
+
+
 def _lab_context(ca_file):
     from . import corporate_ca
     try:
         # Validate a bounded, certificate-only file. Load that same snapshot
         # into a dedicated store without system roots or client credentials.
-        _, pem = corporate_ca._inspect(Path(ca_file).absolute())
+        if isinstance(ca_file, _PinnedCA):
+            _, pem = corporate_ca._inspect(ca_file.path, ca_file.sha256)
+        else:
+            _, pem = corporate_ca._inspect(Path(ca_file).absolute())
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.verify_mode = ssl.CERT_REQUIRED
@@ -635,6 +647,10 @@ def run_lab(server, cases, *, transport='auto', rounds=1, timeout=1.0, qps=20.0)
     except LabInputError as error:
         return _invalid(error.code, error.index)
     exchange = _exchange_tcp if transport == 'tcp' else _exchange_udp
+    return _run_single(port, exchange, transport, cases, rounds, timeout, qps)
+
+
+def _run_single(port, exchange, transport, cases, rounds, timeout, qps):
     report = _measure({transport: (port, exchange)}, cases, rounds, timeout, _Pacer(qps))[transport]
     return dict(version=VERSION, verdict='fail' if report['summary']['failed'] else 'pass',
                 transport=transport, rounds=rounds, **report)
@@ -948,11 +964,16 @@ def _parser():
                                   help='compare UDP, TCP, DoT and DoH on one local test set')
     servers = commands.add_parser('servers', allow_abbrev=False,
                                   help='compare 2 to 8 local servers using the same transport in parallel')
+    profile = commands.add_parser('run-profile', allow_abbrev=False,
+                                  help='run cases using a saved local DoT or DoH selection')
+    profile.add_argument('--profile', nargs=2, required=True, metavar=('INPUT', 'SELECTION'),
+                         help='original reviewed Workbench Clash export and private DNS Lab selection')
+    profile.add_argument('--ca-file', required=True, help='same local PEM file used during selection')
     for command in (run, compare):
         command.add_argument('--server', required=True, help='UDP/TCP server, exactly 127.0.0.1:PORT')
     servers.add_argument('--server', action='append', required=True, metavar='127.0.0.1:PORT',
                          help='repeat for 2 to 8 distinct loopback ports')
-    for command in (run, compare, servers):
+    for command in (run, compare, servers, profile):
         command.add_argument('--cases', required=True, help='v1 JSON cases file, or - for stdin')
         command.add_argument('--rounds', type=int, default=1)
         command.add_argument('--timeout', type=float, default=1.0)
@@ -969,11 +990,14 @@ def _parser():
     servers.add_argument('--ca-file', help='Local PEM trust anchors, required for dot and doh')
     servers.add_argument('--apply-to-clash', nargs=2, action='append', metavar=('INPUT', 'COPY'),
                          help='write a new Workbench Mihomo profile with the measured local winner')
-    servers.add_argument('--confirm-owner', action='store_true',
-                         help='I own and approve the input exits and all listed local DNS servers')
-    servers.add_argument('--confirm-credentials', action='store_true',
-                         help='I accept copying existing plaintext credentials into the new private profile')
-    for command in (compare, servers):
+    servers.add_argument('--save-lab-profile', nargs=2, action='append', metavar=('INPUT', 'SELECTION'),
+                         help='save a private DoT or DoH choice for DNS Lab only, bound to a reviewed export')
+    for command in (servers, profile):
+        command.add_argument('--confirm-owner', action='store_true',
+                             help='I own and approve the input exits, local DNS servers and any supplied CA')
+        command.add_argument('--confirm-credentials', action='store_true',
+                             help='I approve a credentialed input and plaintext copying for --apply-to-clash')
+    for command in (compare, servers, profile):
         command.add_argument('--output', metavar='FILE',
                              help='write the JSON report to a new local file instead of stdout')
     check = commands.add_parser('self-test', help='run against the built-in loopback fixture')
@@ -992,12 +1016,12 @@ def main(argv=None):
         try:
             if args.command == 'servers':
                 validate_servers(args.server)
-            else:
+            elif args.command != 'run-profile':
                 parse_server(args.server)
             if args.command == 'compare':
                 parse_server(args.dot)
                 parse_server(args.doh)
-            if args.command in ('compare', 'servers'):
+            if args.command in ('compare', 'servers', 'run-profile'):
                 if args.cases.startswith(('//', '\\\\')):
                     raise LabInputError('cases_unreadable')
                 if args.output is not None:
@@ -1024,8 +1048,11 @@ def main(argv=None):
                         recommend=args.recommend, baseline=args.baseline,
                         include_conditions=args.output is not None, **options,
                     )
+                elif args.command == 'run-profile':
+                    from .dns_lab_profile import run_profile
+                    report = run_profile(args, cases, **options)
                 elif args.command == 'servers' and (
-                        args.apply_to_clash or args.confirm_owner or args.confirm_credentials):
+                        args.apply_to_clash or args.save_lab_profile or args.confirm_owner or args.confirm_credentials):
                     from .dns_lab_profile import compare_for_profile
                     report = compare_for_profile(args, cases, **options)
                 elif args.command == 'servers':

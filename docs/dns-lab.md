@@ -281,9 +281,11 @@ python -m proxy_workbench dns-lab servers \
   winner, at least two matching samples for the eligible candidates and
   a positive A case for this IPv4 profile. Use `udp` or `tcp`. The default
   `auto` exports UDP only when the winner needed no TCP retry. A retry
-  yields `mixed_transport`. DoT and DoH remain measurement-only because
-  the lab's CA trust is local to the check. Unsupported options, missing
-  approvals and file errors return 2.
+  yields `mixed_transport`. The standalone Clash export cannot guarantee
+  the lab's private TLS trust policy, so `--apply-to-clash` refuses DoT
+  and DoH. Use [DNS Lab's saved selection](#reuse-a-dot-or-doh-selection-in-dns-lab)
+  for encrypted checks. Unsupported options, missing approvals and file
+  errors return 2.
 
 Import the new file as a **full local profile** in a compatible Mihomo
 client. Disable client overrides to preserve its DNS configuration. Verify
@@ -296,6 +298,51 @@ settings. Testing reserved names proves only how the local server answered
 these cases. It cannot establish how the server handles other names,
 where a remote proxy resolves destinations or whether other applications
 use this resolver.
+
+### Reuse a DoT or DoH selection in DNS Lab
+
+Use a reviewed personal Workbench Clash export to identify your local
+stand. Keep the export, your approved test CA and the new selection in
+a directory you control. The first command compares two of your own DoT
+servers and saves a private selection. The second runs fresh cases over
+TLS against just the selected server.
+
+```sh
+python -m proxy_workbench dns-lab servers \
+  --server 127.0.0.1:8853 --server 127.0.0.1:8854 \
+  --transport dot --ca-file lab-ca.pem --cases cases.json --rounds 3 \
+  --save-lab-profile personal-device.yaml selected-dns.json --confirm-owner
+
+python -m proxy_workbench dns-lab run-profile \
+  --profile personal-device.yaml selected-dns.json --confirm-owner \
+  --ca-file lab-ca.pem --cases cases.json
+```
+
+For DoH, use `--transport doh` and your two HTTPS ports in the first
+command. The second command reads the transport and loopback port from
+the selection. DoH uses the same fixed `/dns-query` POST as `compare`.
+Both commands require `--confirm-owner` for the exits, servers and CA.
+For an export containing a login, keep it private and add
+`--confirm-credentials` to both commands.
+
+- Check for `profile.status` of `written` and `profile.target` of `dns_lab`.
+  The same eligibility, sample count, positive A answer and exclusive file
+  creation rules apply as for the Mihomo copy. The new file contains the
+  endpoint, transport, schema and a SHA-256 checksum binding that choice
+  to the exact export and PEM bytes. It omits credentials, certificates
+  and file paths. Use only a selection you created and kept private.
+  The checksum detects changes and provides no signature of origin.
+- `run-profile` reviews the source again, checks the binding and validates
+  the CA before connecting. A changed input can cause `invalid_lab_profile`,
+  `invalid_profile` or `invalid_ca` (exit 2). Rerun selection after changing
+  the export or CA. Each query verifies a new TLS connection against only
+  those anchors and the IP identity `127.0.0.1`. A certificate failure
+  gives `certificate_error` (exit 1) without sending a DNS question or
+  trying another server or transport.
+- This setting applies only to the current DNS Lab run, with the usual
+  reserved names and limits. It leaves the export, other clients, gateways,
+  system DNS and trust stores unchanged. To stop using the selection, omit
+  `run-profile` from your workflow.
 
 ## Single-server transport options
 
