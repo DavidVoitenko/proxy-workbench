@@ -727,6 +727,15 @@ def _keep(value):
     return number
 
 
+def _serve_port(value):
+    if not value.isascii() or not value.isdigit():
+        raise ValueError
+    number = int(value)
+    if number != 0 and not 1024 <= number <= 65535:
+        raise ValueError
+    return number
+
+
 def _parser():
     parser = _Parser(prog='python -m proxy_workbench.group_metrics', description=__doc__.split('\n\n')[0],
                      allow_abbrev=False)
@@ -754,6 +763,8 @@ def _parser():
                         help=f'drop working counts older than this (default {WORKING_MAX_AGE})')
     parser.add_argument('--label', type=home_metrics._label,
                         help='badge label (default proxies)')
+    parser.add_argument('--serve-port', type=_serve_port, metavar='PORT',
+                        help='serve dashboard and shields badges on 127.0.0.1:PORT (0 for an automatic port)')
     return parser
 
 
@@ -781,7 +792,7 @@ def main(argv=None):
     if args.history is not None:
         if args.working_from_publication or any(value is not None for value in (
                 args.key_file, args.format, args.write, args.keep, args.badges,
-                args.working, args.working_max_age, args.label)):
+                args.working, args.working_max_age, args.label, args.serve_port)):
             # The trend report takes no other options; say so like the parser does.
             sys.stderr.write('{"error": "invalid_arguments"}\n')
             return 2
@@ -789,14 +800,17 @@ def main(argv=None):
             return _print_trends(args.history)
         except KeyboardInterrupt:
             return 130
-    board_wanted = args.badges is not None or args.format == 'dashboard'
+    serving = args.serve_port is not None
+    board_wanted = serving or args.badges is not None or args.format == 'dashboard'
     has_readings = args.working is not None or args.working_from_publication
     if ((args.badges is not None and args.format is not None)
+            or (serving and any(value is not None for value in (
+                args.format, args.write, args.keep, args.badges)))
             or (not board_wanted and (has_readings or args.label is not None))
             or (not has_readings and args.working_max_age is not None)):
         sys.stderr.write('{"error": "invalid_arguments"}\n')
         return 2
-    printing = args.write is None and (args.badges is None or args.format is not None)
+    printing = not serving and args.write is None and (args.badges is None or args.format is not None)
     args.format = args.format or 'json'
     args.keep = DEFAULT_KEEP if args.keep is None else args.keep
     label = args.label or 'proxies'
@@ -808,12 +822,33 @@ def main(argv=None):
             return 2
         working = None
         if args.working is not None:
-            # Read before anything is written, so a bad file changes nothing.
+            # Read before anything is written or served, so a bad file changes nothing.
             try:
                 working = read_working(args.working)
             except (OSError, ValueError):
                 _log('invalid_working')
                 return 2
+        if serving:
+            if not args.data.is_dir():
+                _log('data_unavailable')
+                return 2
+            from . import group_metrics_http
+            try:
+                server = group_metrics_http.GroupMetricsServer(
+                    args.data,
+                    port=args.serve_port,
+                    key=key,
+                    working_path=args.working,
+                    working_from_publication=args.working_from_publication,
+                    max_age=args.working_max_age or WORKING_MAX_AGE,
+                    label=label,
+                )
+            except OSError:
+                _log('serve_failed')
+                return 1
+            _log('serving', base_url=server.base_url, dashboard=server.dashboard_url, port=server.port)
+            server.serve_forever()
+            return 0
         now = time.time()
         snapshot = read_snapshot(args.data)
         data, assigned = _collect(args.data, now, key, snapshot=snapshot)
