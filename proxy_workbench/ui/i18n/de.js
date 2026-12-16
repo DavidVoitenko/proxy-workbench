@@ -2993,6 +2993,7 @@
     'workspace.provider.limitEffective': "Wirksames Limit",
     'workspace.provider.limitResetFile': "Limits in der verschlüsselten Datei zurücksetzen",
     'workspace.provider.limitSaveFile': "Limits in der verschlüsselten Datei speichern",
+    'workspace.purchase.includeTimeline': "Uhrzeit (UTC) und Ergebnis jeder gespeicherten Prüfung in den JSON-Bericht aufnehmen",
     'workspace.purchase.acceptReview': 'Charge anhand gespeicherter Prüfungen bewerten',
     'workspace.purchase.acceptFresh': 'Maximales Alter einer Prüfung in Stunden',
     'workspace.purchase.acceptTitle': 'Chargenbewertung',

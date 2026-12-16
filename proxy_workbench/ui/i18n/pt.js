@@ -2993,6 +2993,7 @@
     'workspace.provider.limitEffective': "Limite efetivo",
     'workspace.provider.limitResetFile': "Redefinir limites no arquivo criptografado",
     'workspace.provider.limitSaveFile': "Salvar limites no arquivo criptografado",
+    'workspace.purchase.includeTimeline': "Incluir no relatório JSON o horário (UTC) e o resultado de cada verificação salva",
     'workspace.purchase.acceptReview': 'Avaliar o lote com as verificações guardadas',
     'workspace.purchase.acceptFresh': 'Idade máxima de uma verificação, em horas',
     'workspace.purchase.acceptTitle': 'Avaliação do lote',

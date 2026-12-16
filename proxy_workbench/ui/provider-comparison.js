@@ -839,6 +839,10 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     deny.type = 'checkbox';
     deny.name = 'blacklist_overlap';
     field(text('checkDeny'), deny);
+    const timeline = node('input');
+    timeline.type = 'checkbox';
+    timeline.name = 'include_timeline';
+    field(text('includeTimeline'), timeline);
     field(uiLabel('personal.trafficLimitMb'), limit);
     const days = node('input');
     days.type = 'number';
@@ -884,6 +888,7 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
         request.acceptance_stale_hours = age.valueAsNumber;
       }
       if (deny.checked) request.blacklist_overlap = true;
+      if (timeline.checked) request.include_timeline = true;
       if (limit.value) request.traffic_limit_mb = limit.valueAsNumber;
       const current = ++revision;
       const active = () => panel === area && revision === current;
@@ -898,9 +903,25 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
             report.conditions.network_type !== request.network_type ||
             report.conditions.public_overlap !== request.public_overlap ||
             report.conditions.blacklist_overlap !== request.blacklist_overlap ||
+            report.conditions.include_timeline !== request.include_timeline ||
             Boolean(report.blacklist_overlap) !== Boolean(request.blacklist_overlap) ||
             Boolean(report.network) !== Boolean(request.network_type) ||
             Boolean(report.public_overlap) !== Boolean(request.public_overlap)) throw new Error();
+        // Detailed timing is opt-in. Reject unrequested history or extra fields
+        // before offering an anonymous file for a support request.
+        if (request.include_timeline) {
+          if (!Array.isArray(report.items) || report.items.length !== report.summary.items) throw new Error();
+          for (const item of report.items) {
+            if (!Array.isArray(item.timeline) || item.timeline.length !== item.observations) throw new Error();
+            let previous = Math.max(report.conditions.checks_from, item.added_at);
+            for (const event of item.timeline) {
+              if (!event || Object.keys(event).length !== 2 || !Number.isFinite(event.at) ||
+                  event.at < previous || event.at > report.conditions.checks_until ||
+                  typeof event.status !== 'string' || !Object.hasOwn(item.statuses, event.status)) throw new Error();
+              previous = event.at;
+            }
+          }
+        } else if (report.items?.some(item => Object.hasOwn(item, 'timeline'))) throw new Error();
         const assessment = batchAssessment(report, request, text);
         const rules = report.blacklist_overlap;
         const denyLabels = {matched:'denyMatch', not_listed:'notListed', unknown_ip:'denyUnknown',

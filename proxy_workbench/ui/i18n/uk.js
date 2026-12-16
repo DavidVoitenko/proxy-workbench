@@ -2993,6 +2993,7 @@
     'workspace.provider.limitEffective': "Чинний ліміт",
     'workspace.provider.limitResetFile': "Скинути ліміти в зашифрованому файлі",
     'workspace.provider.limitSaveFile': "Зберегти ліміти в зашифрованому файлі",
+    'workspace.purchase.includeTimeline': "Додати до JSON час (UTC) і результат кожної збереженої перевірки",
     'workspace.purchase.acceptReview': 'Оцініть партію за збереженими перевірками',
     'workspace.purchase.acceptFresh': 'Максимальний вік перевірки, годин',
     'workspace.purchase.acceptTitle': 'Оцінка партії',

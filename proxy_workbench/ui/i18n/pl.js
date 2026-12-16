@@ -2993,6 +2993,7 @@
     'workspace.provider.limitEffective': "Obowiązujący limit",
     'workspace.provider.limitResetFile': "Zresetuj limity w zaszyfrowanym pliku",
     'workspace.provider.limitSaveFile': "Zapisz limity w zaszyfrowanym pliku",
+    'workspace.purchase.includeTimeline': "Dołącz do raportu JSON czas (UTC) i wynik każdej zapisanej kontroli",
     'workspace.purchase.acceptReview': 'Oceń partię na podstawie zapisanych sprawdzeń',
     'workspace.purchase.acceptFresh': 'Maksymalny wiek sprawdzenia w godzinach',
     'workspace.purchase.acceptTitle': 'Ocena partii',

@@ -2993,6 +2993,7 @@
     'workspace.provider.limitEffective': "Limite effective",
     'workspace.provider.limitResetFile': "Réinitialiser les limites dans le fichier chiffré",
     'workspace.provider.limitSaveFile': "Enregistrer les limites dans le fichier chiffré",
+    'workspace.purchase.includeTimeline': "Inclure l’heure (UTC) et le résultat de chaque vérification enregistrée dans le rapport JSON",
     'workspace.purchase.acceptReview': 'Évaluer le lot à partir des vérifications enregistrées',
     'workspace.purchase.acceptFresh': 'Âge maximal d’une vérification, en heures',
     'workspace.purchase.acceptTitle': 'Évaluation du lot',

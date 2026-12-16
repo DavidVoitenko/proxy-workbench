@@ -45,6 +45,9 @@ class ExitCountryBrowser(unittest.TestCase):
         self.button(area, 'Review a purchase').click()
         area.get_by_label('Expected country code, optional', exact=True).fill('DE')
         area.locator('input[name=acceptance_summary]').check()
+        timeline = area.locator('input[name=include_timeline]')
+        expect(timeline).not_to_be_checked()
+        timeline.check()
         self.button(area, 'Build report').click()
         expect(area.get_by_role('region', name='Batch assessment', exact=True)).to_be_visible()
         for text in ('Databases disagree', 'DE / NL'):
@@ -56,6 +59,15 @@ class ExitCountryBrowser(unittest.TestCase):
         report = json.loads(raw)
         self.assertEqual(report['conditions']['country'], 'DE')
         result, = report['items']
+        self.assertEqual(result['timeline'], [{'at': checked, 'status': 'passed'}])
+        timeline.uncheck()
+        expect(self.button(area, 'Save report as JSON')).to_have_count(0)
+        self.button(area, 'Build report').click()
+        with self.page.expect_download() as second:
+            self.button(area, 'Save report as JSON').click()
+        regular = json.loads(second.value.path().read_text(encoding='utf-8'))
+        self.assertNotIn('timeline', regular['items'][0])
+        self.assertNotIn('include_timeline', regular['conditions'])
         recorded = result['country_evidence']
         self.assertEqual({key: recorded[key] for key in evidence._fields}, evidence._asdict())
         self.assertEqual(recorded['counts']['conflict'], 1)

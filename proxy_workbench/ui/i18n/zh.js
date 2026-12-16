@@ -2993,6 +2993,7 @@
     'workspace.provider.limitEffective': "生效限额",
     'workspace.provider.limitResetFile': "重置加密文件中的限额",
     'workspace.provider.limitSaveFile': "将限额保存到加密文件",
+    'workspace.purchase.includeTimeline': "在 JSON 报告中包含每次已保存检查的时间（UTC）和结果",
     'workspace.purchase.acceptReview': '根据已保存的检查结果评估批次',
     'workspace.purchase.acceptFresh': '检查结果的最长有效时间（小时）',
     'workspace.purchase.acceptTitle': '批次评估',

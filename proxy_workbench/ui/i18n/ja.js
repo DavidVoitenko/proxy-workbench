@@ -2993,6 +2993,7 @@
     'workspace.provider.limitEffective': "適用される上限",
     'workspace.provider.limitResetFile': "暗号化ファイルの上限をリセット",
     'workspace.provider.limitSaveFile': "暗号化ファイルに上限を保存",
+    'workspace.purchase.includeTimeline': "保存済みの各チェックの時刻（UTC）と結果を JSON レポートに含める",
     'workspace.purchase.acceptReview': '保存済みチェックで一括評価',
     'workspace.purchase.acceptFresh': 'チェックの最大経過時間（時間）',
     'workspace.purchase.acceptTitle': '一括評価',

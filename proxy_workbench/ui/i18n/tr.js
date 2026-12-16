@@ -2993,6 +2993,7 @@
     'workspace.provider.limitEffective': "Geçerli sınır",
     'workspace.provider.limitResetFile': "Şifreli dosyadaki sınırları sıfırla",
     'workspace.provider.limitSaveFile': "Sınırları şifreli dosyaya kaydet",
+    'workspace.purchase.includeTimeline': "Kaydedilen her kontrolün saatini (UTC) ve sonucunu JSON raporuna ekle",
     'workspace.purchase.acceptReview': 'Partiyi kaydedilmiş denetimlere göre değerlendir',
     'workspace.purchase.acceptFresh': 'Bir denetimin en fazla yaşı (saat)',
     'workspace.purchase.acceptTitle': 'Parti değerlendirmesi',
