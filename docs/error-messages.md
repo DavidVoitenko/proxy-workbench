@@ -1,6 +1,31 @@
-# Error messages in the interface
+# Error messages in the interface and terminal
 
 The interface uses the selected language for common API failures and for the scan worker’s execution log. Select another language to reread the log. This changes how the page presents the messages. It leaves the original worker output on disk and the standalone terminal unchanged.
+
+## Terminal commands
+
+The CLI uses the system language for each invocation. Set `PROXY_WORKBENCH_LANG=ru` or `PROXY_WORKBENCH_LANG=en` for a command to choose Russian or English. Changing the interface language does not change this setting.
+
+Use `scan` to check stored addresses, `test` for an explicit list and `source check` to preview one source without checking its proxies. There is no standalone `check` command.
+
+| Where the command stopped | Next step |
+| --- | --- |
+| Argument parsing | Use `--help` for names and compatible options. Supply numbers in the range shown. Use a decimal point even in Russian. Unknown arguments are omitted from the error. |
+| `run`, `scan` or `test` before connecting | Check the selected target, configuration file or bundle. A target URL must omit credentials. Check local denylist permissions if prompted. |
+| `collect`, `run` or `source check` | Check the source format, access and collection limits. A failed source can coexist with successful sources. Check the report for partial results. |
+| A target requested a pause | Observe the minimum wait shown. Reduce `--rate` for HTTP 429. If watch mode is still running, let it handle the next attempt. |
+| Interrupted `run` or `scan` | Check that the job is no longer active. Repeat the same command with the original `--data`, collection, profile, inputs and limits so saved work can be reused. Changed settings may select a different job. |
+| `import` | Check `--input`, encoding and format. For a list, use `import preview` to review rejected rows and column mapping. If a write was interrupted, use `import list` before retrying. |
+| `export` or `get` | Check the data folder and filters. Complete a scan if no readable profile exists. Repeat a one-time selection before retrying a selected export. |
+| Busy folder, database error or failed save | Wait for active work to finish. Check write permissions and free space. Retain the database and backups. A database written by a newer release requires a compatible application. |
+
+### Scripts and privacy
+
+Use exit status and structured results in scripts. Success is `0`. A partial or unmet result can return `1`, for example a deferred scan or an empty `get` selection. Invalid arguments and command failures use `2`. An interrupted run returns `130`. Individual source errors do not automatically fail an entire collection.
+
+Argument failures write usage and a localized hint to standard error. Runtime guidance also uses standard error. Normal progress and text results can include status codes on standard output. For example, `test` explains up to five distinct failure codes on standard error in text mode. Its JSON validation response still uses `state`, `error` and `items`. Argument parsing can stop before the command creates a JSON response. Import refusals that carry a machine code keep it on a separate line.
+
+The new hints use declared option names, fixed instructions, known codes and numerical limits or delays. They omit rejected argument values, filenames, URLs and exception details. Requested results, including the proxy rows printed by `test` and `get`, can contain addresses. Keep those results private and review progress output before sharing it.
 
 ## What to check
 

@@ -37,6 +37,7 @@ from .branding import DEFAULT_REQUEST_PROFILE, PRODUCT_NAME, PRODUCT_VERSION, RE
 from .reputation import Denylist, local_denial, make_policy, result_allowed, screen_proxy, verdict_blocks
 from .maintenance import clear_runtime, exclusive_lock
 from . import anonymity
+from . import cli_messages
 from . import core
 from . import db as schema
 from . import diagnostics
@@ -557,8 +558,8 @@ def load_local_denylist(data, path=None):
 
 def _require_readable_denylist(denylist):
     if denylist is not None and denylist.error:
-        raise WorkbenchError(tr('Не удалось прочитать локальный список запретов.',
-                                'Could not read the local denylist.'), 'E_VALIDATION_FIELD')
+        raise _PublicRefusal(tr('Не удалось прочитать локальный список запретов. Проверьте --denylist-file и права чтения.',
+                                'Could not read the local denylist. Check --denylist-file and read permissions.'), 'E_VALIDATION_FIELD')
 
 
 def _local_normalizer(allow_private, *, cache_canonical=True, batch=None):
@@ -1109,17 +1110,25 @@ def source_key(entry):
 
 def _target_pause_message(state):
     if state.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE':
-        return tr('Система сообщает об отключении сети. Незавершённые проверки отложены.',
-                  'The operating system reports the network is down. Unfinished checks were deferred.')
+        return tr('Система сообщает об отключении сети. Незавершённые проверки отложены. После восстановления связи повторите исходную команду.',
+                  'The operating system reports the network is down. Unfinished checks were deferred. Retry the original command when back online.')
     index = state.get('target_index')
-    label = str(index + 1) if isinstance(index, int) else '?'
-    status = state['target_status']
+    label = str(index + 1) if type(index) is int and 0 <= index < 1_000_000 else '?'
+    status = state.get('target_status')
+    if type(status) is not int or not 100 <= status <= 599:
+        return tr('Проверки отложены. Проверьте доступность цели и состояние задания.',
+                  'Checks were deferred. Check the target availability and job state.')
     message = tr(f'Цель {label} вернула HTTP {status}. Незавершённые проверки отложены.',
                  f'Target {label} returned HTTP {status}. Unfinished checks were deferred.')
-    if state.get('next_attempt_at'):
-        delay = max(0, math.ceil(state['next_attempt_at'] - time.time()))
+    retry = state.get('next_attempt_at')
+    if type(retry) in (float, int) and 0 < retry < 10**12:
+        delay = max(0, math.ceil(retry - time.time()))
         message += tr(f' Повторите не раньше чем через {delay} с.',
                       f' Wait at least {delay} seconds before retrying.')
+    if status == 429:
+        message += tr(' Снизьте частоту запросов через --rate.', 'Reduce the request rate with --rate.')
+    elif status >= 500:
+        message += tr(' Проверьте доступность сервиса перед повтором.', 'Check service availability before retrying.')
     return message
 
 
@@ -3568,8 +3577,11 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     schema.prune_source_history(db, source_ids=[key])
             publish()
             if not quiet:
-                print(tr(f'Источник {index}: строк {count}, заблокировано {blocked}, страниц {pages}, ошибка {error or "нет"}',
-                         f'Source {index}: rows {count}, blocked {blocked}, pages {pages}, error {error or "none"}'), flush=True)
+                reason, hint = cli_messages.source_failure(error) if error else (None, None)
+                print(tr(f'Источник {index}: строк {count}, заблокировано {blocked}, страниц {pages}, ошибка {reason or "нет"}',
+                         f'Source {index}: rows {count}, blocked {blocked}, pages {pages}, error {reason or "none"}'), flush=True)
+                if hint:
+                    print(tr(f'Источник {index}. ', f'Source {index}. ') + hint, file=sys.stderr)
         try:
             async with asyncio.TaskGroup() as group:
                 for index, (kind, url, plan) in enumerate(specs, 1):
@@ -8629,6 +8641,16 @@ class WorkbenchError(RuntimeError):
         self.code = code
 
 
+class _PublicRefusal(WorkbenchError):
+    """A fixed localized instruction containing no input, paths or exception text."""
+
+
+def _cli_failure(exc, stage):
+    message = str(exc) if isinstance(exc, _PublicRefusal) else cli_messages.explain(exc, stage)
+    print(message, file=sys.stderr)
+    return 2
+
+
 EPILOG_EN = """examples:
   run --want 20 --country DE,NL --protocol socks5   20 working German/Dutch SOCKS5 proxies, fast
   run --url https://example.org/health              check against your own service
@@ -8738,7 +8760,7 @@ def parser(*, defaults=True):
     environ = os.environ if defaults else {}
     # Installed and `python -m` runs show the command people actually type.
     prog = None if Path(sys.argv[0]).name == 'proxytool.py' else 'proxy-workbench'
-    p = argparse.ArgumentParser(prog=prog, formatter_class=argparse.RawDescriptionHelpFormatter, epilog=tr(EPILOG_RU, EPILOG_EN),
+    p = cli_messages.Parser(prog=prog, formatter_class=argparse.RawDescriptionHelpFormatter, epilog=tr(EPILOG_RU, EPILOG_EN),
                                 description=tr(f'{PRODUCT_NAME}: сбор и полная проверка публичных прокси под HTTP-сервис', f'{PRODUCT_NAME}: collect public proxies and fully check them against your HTTP services'))
     p.add_argument('--version', action='version', version=f'{PRODUCT_NAME} {PRODUCT_VERSION}')
     p.add_argument('command', type=lambda value: 'source' if value == 'sources' else value,
@@ -9498,10 +9520,10 @@ def test_proxies(args):
     from . import pipeline as chain
     json_output = args.json or args.format == 'json'
 
-    def invalid(code, ru, en):
+    def invalid(code, ru, en=None):
         if json_output:
             print(json.dumps(dict(state='error', error=code, items=[])))
-        print(tr(ru, en), file=sys.stderr)
+        print(tr(ru, en) if en else ru, file=sys.stderr)
         return 2
 
     addresses = {}
@@ -9521,9 +9543,8 @@ def test_proxies(args):
                 duplicates += 1
             else:
                 addresses[proxy] = None
-    except (OSError, ValueError):
-        return invalid('INVALID_INPUT', 'Проверьте файл адресов, кодировку UTF-8 и лимиты.',
-                       'Check the address list file, UTF-8 encoding and size limits.')
+    except (OSError, ValueError) as exc:
+        return invalid('INVALID_INPUT', cli_messages.explain(exc, 'input'))
     if bad:
         print(tr(f'Пропущено недопустимых адресов: {bad}', f'Invalid addresses skipped: {bad}'), file=sys.stderr)
     if not addresses:
@@ -9532,20 +9553,35 @@ def test_proxies(args):
     if args.want and args.count_what == 'exit':
         return invalid('JUDGE_REQUIRED', 'Для подтверждения выходных IP используйте scan с --judge-url.',
                        'Use scan with --judge-url to confirm exit IPs.')
+    stage = 'config'
     try:
         denylist = load_local_denylist(args.data, args.denylist_file)
         config = target_config(args, denylist=denylist)
         if denylist.error and config['reputation'].get('local_enabled', True):
-            return invalid('DENYLIST_UNAVAILABLE', 'Не удалось прочитать локальный список запретов.',
-                           'Could not read the local denylist.')
+            return invalid('DENYLIST_UNAVAILABLE', 'Проверьте --denylist-file, его формат и права чтения.',
+                           'Check --denylist-file, its format and read permissions.')
+        stage = 'test'
         result = asyncio.run(_direct_checks(addresses, config, args, denylist=denylist, stream_items=True))
-    except (ValueError, OSError, chain.ValidationError, WorkbenchError):
-        return invalid('INVALID_CHECK', 'Проверьте конфигурацию и параметры проверки.',
-                       'Check the target configuration and measurement options.')
+    except (ValueError, OSError, chain.ValidationError, WorkbenchError, httpx.HTTPError, ExceptionGroup) as exc:
+        return invalid('INVALID_CHECK', cli_messages.explain(exc, stage))
     result.update(invalid=bad, duplicates=duplicates)
     if json_output:
         _print_direct_json(result)
     else:
+        from . import check_explanation
+
+        known = check_explanation._known_codes()
+        shown = set()
+
+        def display_code(value):
+            name = check_explanation._safe_code(value, known) or 'CHECK_FAILED'
+            if len(shown) < 5 and name not in shown:
+                info = diagnostics.explain_error(name)
+                if info.known and info.code != 'UNKNOWN_FAILURE':
+                    print(f'{name}. {info.action}', file=sys.stderr)
+                shown.add(name)
+            return name
+
         if result.get('target_status') or result.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE':
             print(_target_pause_message(result), file=sys.stderr)
         for row in result['items']:
@@ -9553,7 +9589,7 @@ def test_proxies(args):
                 print(row['proxy'].partition('://')[2] if args.format == 'hostport' else row['proxy'])
                 continue
             if row['state'] == 'pending':
-                print(f"PENDING {row['proxy']}  {row['errors'][0]}")
+                print(f"PENDING {row['proxy']}  {display_code(row['errors'][0])}")
                 continue
             if row.get('local_rule'):
                 print(f"BLOCKED {row['proxy']}  E_SCOPE_DENYLIST ({row['local_rule']})")
@@ -9564,7 +9600,7 @@ def test_proxies(args):
                 speed = tr(f" · частично, {sample['bytes']} байт", f" · partial, {sample['bytes']} bytes")
                 if sample.get('partial_mbps') is not None:
                     speed += f" · ~{sample['partial_mbps']} Mbit/s"
-            errors = ', '.join(row['errors'])
+            errors = ', '.join(display_code(value) for value in row['errors'])
             reference = ''
             if state := row.get('reference_state'):
                 reference = ' · ' + {
@@ -9623,6 +9659,7 @@ def management_command(args):
     """
     from . import apikeys
     action = (args.items or [''])[0]
+    source_check = args.command == 'source' and action == 'check'
     try:
         with Workbench(args.data) as workbench:
             handler = {
@@ -9633,6 +9670,10 @@ def management_command(args):
             }[args.command]
             return handler(workbench, args, action)
     except WorkbenchError as exc:
+        if args.command == 'import' or source_check:
+            _cli_failure(exc, 'source check' if source_check else 'import')
+            _print_code(exc.code)
+            return 2
         print(tr(f'Ошибка: {exc}', f'Error: {exc}'), file=sys.stderr)
         _print_code(exc.code)
         return 2
@@ -9641,7 +9682,10 @@ def management_command(args):
         _print_code(getattr(exc, 'code', None))
         return 2
     except (schema.DbError, scheduler_error(), secrets_error()) as exc:
-        print(tr(f'Ошибка базы данных: {exc}', f'Database error: {exc}'), file=sys.stderr)
+        if args.command == 'import' or source_check:
+            _cli_failure(exc, 'storage')
+        else:
+            print(tr(f'Ошибка базы данных: {exc}', f'Database error: {exc}'), file=sys.stderr)
         _print_code(getattr(exc, 'code', None))
         return 2
     except importer_error() as exc:
@@ -9649,7 +9693,7 @@ def management_command(args):
         # each one names its own ``E_*`` code.  Enumerating a
         # few of them here is how a ``ImportPartialBlocked`` or a
         # ``ImportBusy`` escaped as a traceback instead of a message.
-        print(tr(f'Ошибка импорта: {exc}', f'Import error: {exc}'), file=sys.stderr)
+        _cli_failure(exc, 'import')
         _print_code(getattr(exc, 'code', None))
         return 2
     except profiles_error() as exc:
@@ -9724,16 +9768,19 @@ def _cli_collection_id(conn, name, *, create=False):
     row = conn.execute('SELECT id, archived_at FROM collections WHERE id=?', (name,)).fetchone()
     if row is not None:
         if row[1] is not None:
-            raise WorkbenchError(tr('Коллекция в архиве.', 'The collection is archived.'))
+            raise _PublicRefusal(tr('Коллекция в архиве. Выберите действующую через --collection.',
+                                    'The collection is archived. Select an active one with --collection.'))
         return row[0]
     matches = conn.execute('SELECT id FROM collections WHERE name=? AND archived_at IS NULL LIMIT 2',
                            (name,)).fetchall()
     if len(matches) > 1:
-        raise WorkbenchError(tr('Найдено несколько коллекций. Укажите ID.', 'Ambiguous collection name. Use its ID.'))
+        raise _PublicRefusal(tr('Найдено несколько коллекций. Укажите ID в --collection.',
+                                'Ambiguous collection name. Use its ID with --collection.'))
     if matches:
         return matches[0][0]
     if not create:
-        raise WorkbenchError(tr('Коллекция не найдена.', 'Collection not found.'))
+        raise _PublicRefusal(tr('Коллекция не найдена. Проверьте --collection и --data.',
+                                'Collection not found. Check --collection and --data.'))
     from . import importer
     return importer.create_collection(conn, name, kind='private')
 
@@ -9764,10 +9811,11 @@ def _cmd_import(workbench, args, action):
                     '\n'.join(f"{row['id']} {row['state']} {row['collection_id']} rev={row['revision']}"
                               for row in rows) or tr('Импортов пока нет.', 'no imports yet'))
     if not args.input:
-        raise WorkbenchError(tr('Укажите файл: --input ФАЙЛ', 'give a file: --input FILE'))
+        raise _PublicRefusal(tr('Укажите файл через --input.', 'Supply a file with --input.'))
     path = Path(args.input[0])
     if not path.is_file():
-        raise WorkbenchError(tr(f'Файл не найден: {path}', f'file not found: {path}'))
+        raise _PublicRefusal(tr('Файл не найден. Проверьте --input и права чтения.',
+                                'File not found. Check --input and read permissions.'))
     # ``--collection NAME`` is how a user names their own list, so a name that
     # does not exist yet becomes an empty private collection instead of a
     # refusal that leaves them with no CLI way to start one.
@@ -10008,7 +10056,7 @@ def _source_command(workbench, args, action):
     if action == 'check':
         source_id = _source_flag(args, 'id', 'name', 'source_url') or _source_text(args)
         if not source_id:
-            raise WorkbenchError(tr('Укажите источник: source check ИД', 'name a source: source check ID'),
+            raise _PublicRefusal(tr('Укажите источник через source check ИД.', 'Supply a source with source check ID.'),
                                  'E_VALIDATION_FIELD')
         if '://' in source_id:
             descriptor = source_catalog.custom_source(
@@ -10024,7 +10072,8 @@ def _source_command(workbench, args, action):
             if record and spec:
                 record = source_catalog._plan_with_spec(source_id, record, spec) or record
         if record is None:
-            raise WorkbenchError(tr(f'Источник не найден: {source_id}', f'source not found: {source_id}'),
+            raise _PublicRefusal(tr('Источник не найден. Уточните ID через source list.',
+                                    'Source not found. Check the ID with source list.'),
                                  'E_STATE_NOT_FOUND')
         if not source_catalog.collectable_source(record):
             emit(args, {'source_id': source_id, 'collectable': False, 'proxies_checked': 0},
@@ -10036,13 +10085,17 @@ def _source_command(workbench, args, action):
             allow_private_sources=bool(getattr(args, 'allow_private_sources', False)),
             max_source_candidates=PREVIEW_CHECK_CANDIDATES))
         view = source_management.preview_view(report, source_id, record.get('name'))
+        reason = ''
+        if view.get('error'):
+            name, hint = cli_messages.source_failure(view['error'])
+            reason = f'\n{name}. {hint}'
         reasons = ', '.join(f'{key}={value}' for key, value in view['reject_reasons'].items())
         emit(args, view, tr(
             f'Распознано {view["recognized"]}, принято {view["accepted"]}, отклонено {view["rejected"]}; '
             'прокси не проверялись.',
             f'recognized {view["recognized"]}, accepted {view["accepted"]}, rejected {view["rejected"]}; '
             'no proxy was checked.') + (f'\n{reasons}' if reasons else '')
-            + (f'\n{view["error"]}' if view.get('error') else ''))
+            + reason)
         return 0 if view['accepted'] else 1
 
     if action == 'update':
@@ -11157,27 +11210,35 @@ def _as_json(value):
     return str(value)
 
 
+class _SelectionError(ValueError):
+    """Public guidance for selecting rows again. The selection is single-use."""
+
+
 def read_selection_file(path):
     """Read and remove the short-lived GUI allowlist passed to an export worker."""
     path = Path(path)
     try:
         if path.stat().st_size > 1_000_000:
-            raise ValueError('Слишком большой список выбранных прокси.')
+            raise _SelectionError(tr('Список выбранных прокси превышает 1 000 000 байт. Уменьшите выборку.',
+                                'The selection exceeds 1,000,000 bytes. Reduce the selection.'))
         values = json.loads(path.read_text(encoding='utf-8'))
     except FileNotFoundError:
-        raise ValueError('Файл выбранных прокси не найден.') from None
+        raise _SelectionError(tr('Файл выбранных прокси не найден. Повторите выбор.',
+                            'Selection file not found. Make a new selection.')) from None
     except (OSError, UnicodeError, json.JSONDecodeError):
-        raise ValueError('Не удалось прочитать список выбранных прокси.') from None
+        raise _SelectionError(tr('Не удалось прочитать список выбранных прокси. Повторите выбор.',
+                            'Could not read the selection. Make a new selection.')) from None
     finally:
         try:
             path.unlink(missing_ok=True)
         except OSError:
             pass
     if not isinstance(values, list) or not 1 <= len(values) <= 1000:
-        raise ValueError('Выберите от 1 до 1000 прокси.')
+        raise _SelectionError(tr('Выберите от 1 до 1000 прокси.', 'Select between 1 and 1000 proxies.'))
     normalized = [normalize(value) for value in values]
     if any(value is None for value in normalized):
-        raise ValueError('Выбранный список содержит неподдерживаемый адрес или credentials.')
+        raise _SelectionError(tr('Выберите поддерживаемые адреса без данных входа.',
+                            'Select supported addresses without credentials.'))
     return list(dict.fromkeys(normalized))
 
 
@@ -11193,10 +11254,10 @@ def _check_arguments(p, argv):
                 setattr(args, name, p.get_default(name))
         return args
     if args.command not in ('scan', 'test', 'run') or not all(hasattr(args, name) for name in flags):
-        p.error(tr('Для test, scan или run укажите все параметры', 'For test, scan or run supply all of')
+        p.reject(tr('Для test, scan или run укажите все параметры', 'For test, scan or run supply all of')
                 + ' --region-preset CC --region-key HEX --region-revision N --confirm-region')
     if any(getattr(args, name) is not None for name in fields):
-        p.error(tr('Нельзя совмещать набор с явными параметрами проверки.',
+        p.reject(tr('Нельзя совмещать набор с явными параметрами проверки.',
                    'A region preset cannot be combined with explicit check settings.')
                 + ' (--workers, --timeout, --rate, --max-bytes, --request-profile)')
     from . import i18n, region_presets
@@ -11204,10 +11265,10 @@ def _check_arguments(p, argv):
         selected = region_presets.select(args.data, args.region_preset, args.region_key,
                                          confirmed=args.confirm_region, language=i18n.LANG)
     except region_presets.PresetError as exc:
-        p.error(tr('Проверьте подпись и срок действия набора.', 'Check the preset signature and expiration.')
+        p.reject(tr('Проверьте подпись и срок действия набора.', 'Check the preset signature and expiration.')
                 + ' (' + exc.code + ')')
     if args.region_revision != selected['revision']:
-        p.error(tr('Ревизия изменилась. Сначала просмотрите новый набор.',
+        p.reject(tr('Ревизия изменилась. Сначала просмотрите новый набор.',
                    'Revision changed. Review the new preset first.'))
     for name in fields:
         setattr(args, name, selected['options'][name])
@@ -11220,84 +11281,95 @@ def main(argv=None):
     if argv[:1] == ['doctor']:
         from . import doctor
         return doctor.main(argv[1:])
-    p = parser()
-    args = _check_arguments(p, argv)
+    try:
+        p = parser()
+        args = _check_arguments(p, argv)
+    except (OSError, sqlite3.Error, schema.DbError, ValueError) as exc:
+        return _cli_failure(exc, 'storage')
+    source_check = args.command == 'source' and (args.items or [])[:1] == ['check']
+    if not source_check and args.command not in ('run', 'scan', 'test', 'collect', 'export', 'import', 'get'):
+        return _dispatch(p, args)
+    # Include startup (data folder, locks, database) and final progress writes.
+    # Parser errors still exit via SystemExit(2), outside this boundary.
+    try:
+        with contextlib.ExitStack() as resources:
+            return _dispatch(p, args, resources)
+    except (KeyboardInterrupt, asyncio.CancelledError):
+        print(tr('Остановлено. Проверьте состояние задания перед повтором.',
+                 'Stopped. Check the job state before retrying.'), file=sys.stderr)
+        return 130
+    except Exception as exc:
+        return _cli_failure(exc, 'source check' if source_check else args.command)
+
+
+def _dispatch(p, args, resources=None):
     if args.command == 'doctor':
         from . import doctor
         if args.items:
-            p.error('doctor takes no positional arguments')
+            p.reject(tr('Уберите позиционные аргументы doctor.', 'doctor takes no positional arguments.'))
         return doctor.run(data=args.data, port=args.port or 0, as_json=args.json)
     if getattr(args, 'check_bundle', None) is not None and args.command not in ('test', 'scan', 'run'):
-        p.error(tr('--check-bundle доступен в test, scan и run.', '--check-bundle requires test, scan or run.'))
+        p.reject(tr('--check-bundle доступен в test, scan и run.', '--check-bundle requires test, scan or run.'))
     if getattr(args, 'source_bundle', None) is not None and (args.command not in ('collect', 'run') or args.no_sources):
-        p.error(tr('--source-bundle требует collect или run без --no-sources.',
+        p.reject(tr('--source-bundle требует collect или run без --no-sources.',
                    '--source-bundle requires collect or run without --no-sources.'))
     if args.lan and args.command != 'gateway':
-        p.error('--lan is available only for gateway')
+        p.reject(tr('--lan доступен только для gateway.', '--lan is available only for gateway.'))
     if args.passed_only and args.command != 'test':
-        p.error(tr('--passed-only доступен только для test.', '--passed-only is only available for test.'))
+        p.reject(tr('--passed-only доступен только для test.', '--passed-only is only available for test.'))
     if args.cancel_on_goal and (args.command not in ('test', 'scan', 'run') or args.want <= 0):
-        p.error(tr('--cancel-on-goal требует --want больше нуля в test, scan или run.',
+        p.reject(tr('--cancel-on-goal требует --want больше нуля в test, scan или run.',
                    '--cancel-on-goal requires a positive --want in test, scan or run.'))
     if args.check_as_collected and args.command != 'run':
-        p.error(tr('--check-as-collected доступен только для run.', '--check-as-collected requires run.'))
+        p.reject(tr('--check-as-collected доступен только для run.', '--check-as-collected requires run.'))
     if args.prioritize_sources and args.command != 'run':
-        p.error(tr('--prioritize-sources доступен только для run.', '--prioritize-sources requires run.'))
+        p.reject(tr('--prioritize-sources доступен только для run.', '--prioritize-sources requires run.'))
     if (args.adaptive_timeout or args.confirm_passed) and args.command not in ('test', 'scan', 'run'):
-        p.error(tr('Параметры проверки доступны в test, scan и run.',
-                   'Check options require test, scan or run.'))
+        p.reject(tr('--adaptive-timeout и --confirm-passed доступны в test, scan и run.',
+                    '--adaptive-timeout and --confirm-passed require test, scan or run.'))
     collect_limits = (args.collect_max_items, args.collect_max_requests, args.collect_max_bytes)
     if any(n is not None for n in collect_limits) and args.command not in ('collect', 'run'):
-        p.error(tr('Лимиты сбора доступны в collect и run.', 'Collection limits apply to collect and run.'))
+        p.reject(tr('Лимиты сбора доступны в collect и run.', 'Collection limits apply to collect and run.'))
     if args.command == 'collect' and args.want and args.count_what != 'endpoint':
-        p.error(tr('collect считает адреса. Для IP используйте scan или run.',
+        p.reject(tr('collect считает адреса. Для IP используйте scan или run.',
                    'collect counts endpoints. Use scan or run for IP-based goals.'))
-    if (min(args.attempts, args.workers, args.max_bytes) < 1 or args.top < 0
-            or any(n is not None and n < 1 for n in collect_limits)
-            or (args.command in ('collect', 'run') and min(args.max_requests or 0, args.run_max_bytes or 0) < 0)
-            or not math.isfinite(args.rate) or args.rate < 0
-            or not math.isfinite(args.timeout) or args.timeout <= 0
-            or not math.isfinite(args.connect_timeout) or args.connect_timeout <= 0
-            or not math.isfinite(args.max_latency) or args.max_latency < 0
-            or not math.isfinite(args.source_timeout) or args.source_timeout <= 0
-            or not 1 <= args.source_max_bytes <= MAX_SOURCE_BYTES
-            or not 1 <= args.source_max_line_bytes <= MAX_SOURCE_LINE_BYTES
-            or not 1 <= args.source_max_candidates <= MAX_SOURCE_CANDIDATES
-            or not 0 <= args.source_max_redirects <= MAX_SOURCE_REDIRECTS
-            or not 0 <= args.min_success <= 1 or args.want < 0 or args.prefilter < 0
-            or not math.isfinite(args.prefilter_timeout) or args.prefilter_timeout <= 0
-            or args.max_per_host < 1 or args.judge_concurrency < 1
-            or not math.isfinite(args.min_host_interval) or args.min_host_interval < 0
-            or not math.isfinite(args.watch) or args.watch < 0):
-        p.error(tr('Неверные числовые параметры', 'Invalid numeric options'))
+    cli_messages.numeric_options(p, args, {
+        'source_max_bytes': (1, MAX_SOURCE_BYTES),
+        'source_max_line_bytes': (1, MAX_SOURCE_LINE_BYTES),
+        'source_max_candidates': (1, MAX_SOURCE_CANDIDATES),
+        'source_max_redirects': (0, MAX_SOURCE_REDIRECTS),
+        'min_success': (0, 1),
+    })
     if getattr(args, 'speedtest_url', None) and getattr(args, 'speedtest_bytes', None) is not None:
         from . import probes
         # Below the smallest honest sample every speed test ends "insufficient":
         # the run would pay for a download on every proxy and never get a number.
         if args.speedtest_bytes < probes.SPEED_LIMITS.min_bytes:
-            p.error(tr(f'--speedtest-bytes должен быть не меньше {probes.SPEED_LIMITS.min_bytes}',
+            p.reject(tr(f'--speedtest-bytes должен быть не меньше {probes.SPEED_LIMITS.min_bytes}',
                        f'--speedtest-bytes must be at least {probes.SPEED_LIMITS.min_bytes}'))
     try:
         countries = geoip.parse_countries(args.country)
         country_exclude = geoip.parse_countries(getattr(args, 'country_exclude', '') or '')
-    except ValueError as exc:
-        p.error(tr(str(exc), 'Countries: use two-letter ISO codes, for example DE,NL.'))
+    except ValueError:
+        p.reject(tr('Для --country и --country-exclude укажите двухбуквенные коды ISO через запятую, например DE,NL.',
+                    'Use comma-separated two-letter ISO codes for --country and --country-exclude, for example DE,NL.'))
     country_basis = getattr(args, 'country_basis', 'endpoint') or 'endpoint'
     country_unknown = getattr(args, 'country_unknown', 'exclude') or 'exclude'
     if args.command != 'export' and (args.selection_file is not None or args.export_query or args.export_hosting or args.export_quick):
-        p.error('--selection-file/--export-query/--export-hosting/--export-quick доступны только для export')
+        p.reject('--selection-file/--export-query/--export-hosting/--export-quick ' +
+                 tr('доступны только для export.', 'require export.'))
     if len(args.export_query) > 100:
-        p.error('Поиск экспорта слишком длинный: максимум 100 символов.')
+        p.reject(tr('Сократите --export-query до 100 символов.', 'Shorten --export-query to 100 characters.'))
     export_query = args.export_query.strip().lower()
     export_quick = args.export_quick.strip().lower()
     allowed_proxies = None
     if args.selection_file is not None:
-        if args.command != 'export':
-            p.error('--selection-file доступен только для export')
         try:
             allowed_proxies = read_selection_file(args.selection_file)
-        except ValueError as exc:
-            p.error(str(exc))
+        except _SelectionError as exc:
+            p.reject(str(exc))
+        except (ValueError, RecursionError):
+            p.reject(tr('Проверьте --selection-file и повторите выбор.', 'Check --selection-file and make a new selection.'))
     if args.command == 'test':
         return test_proxies(args)
     os.umask(0o077)
@@ -11317,6 +11389,8 @@ def main(argv=None):
     # second, so a worker started from the interface waits for that instead of
     # failing on the first try; only a run that keeps the folder busy is refused.
     lock = (args.data / 'workbench.lock').open('a+b')
+    if resources is not None:
+        resources.callback(lock.close)
     deadline = time.monotonic() + DATA_LOCK_WAIT_S
     while True:
         try:
@@ -11330,13 +11404,14 @@ def main(argv=None):
             break
         except OSError:
             if time.monotonic() >= deadline:
-                print(tr('Эта папка data уже используется другим запуском.', 'This data folder is already used by another run.'), file=sys.stderr)
-                lock.close()
+                print(cli_messages.busy(), file=sys.stderr)
+                if resources is None:
+                    lock.close()
                 return 2
             time.sleep(0.1)
     if args.command == 'clear-data':
         if not args.yes:
-            p.error(tr('clear-data требует явного --yes', 'clear-data needs an explicit --yes'))
+            p.reject(tr('clear-data требует явного --yes', 'clear-data needs an explicit --yes'))
         try:
             with exclusive_lock(args.data/'gui-instance.lock'):
                 removed = clear_runtime(args.data, keep_lock=True)
@@ -11353,7 +11428,8 @@ def main(argv=None):
         try:
             return management_command(args)
         finally:
-            lock.close()
+            if resources is None:
+                lock.close()
     geo_path = args.geoip_db or geoip.default_path(args.data)
     if args.command == 'update-geoip':
         try:
@@ -11391,6 +11467,8 @@ def main(argv=None):
                  'No provider database: --no-hosting has no effect. Download it with the update-geoip command.'),
               file=sys.stderr)
     db = open_db(args.data / 'proxies.sqlite3')
+    if resources is not None:
+        resources.callback(db.close)
     country_of = None
     config = None
     profile = None
@@ -11444,11 +11522,13 @@ def main(argv=None):
                                     if credentials == exportsvc.CREDENTIALS_REFERENCE else None),
                       active_profile_path=None if diagnostic else args.data / 'last-profile.txt')
 
+    stage = 'storage'
     try:
         # Normalize the scope before resolving any inputs. The same ID must
         # reach collection, queue construction, checking and publication.
         args.collection = _cli_collection_id(db, args.collection)
         if args.command in ('scan', 'run'):
+            stage = 'config'
             config = target_config(args, denylist=denylist)
             # Reject an unsupported HTTP plan before the combined command
             # starts collection, opens a job or contacts a judge.
@@ -11470,10 +11550,12 @@ def main(argv=None):
             if args.command == 'run' and scan_workbench is not None:
                 from .cli_resume import CollectionRun
                 from .overlap import CheckBatches
+                stage = 'resume'
                 collection_run = CollectionRun(scan_workbench, args, profile, job_filters, job_budgets)
                 batches = CheckBatches(**job_budgets)
                 collection_run.restore_checks(batches)
         if args.command in ('collect', 'run'):
+            stage = 'collect'
             # F13: without an explicit `--sources` the collection follows the
             # user's *selection* in the source catalog, not the bundled flat
             # list of 55 URLs.  Before this, a run always asked for a list file
@@ -11556,6 +11638,7 @@ def main(argv=None):
             # Include country metadata just received during this very run.
             country_of = country_resolver(db, geo)
         if args.command in ('scan', 'run'):
+            stage = 'scan'
             workers = fit_workers(args.workers)
             print(tr(f'Воркеров: {workers}; полный обход; профиль {profile}', f'Workers: {workers}; full pass; profile {profile}'), flush=True)
 
@@ -11580,6 +11663,7 @@ def main(argv=None):
             own_ips = ()
             if config.get('anonymity') or config.get('speedtest'):
                 if config.get('anonymity'):
+                    stage = 'judge'
                     try:
                         if collection_run is not None and batches.deadline is not None:
                             async def detect_before_deadline():
@@ -11598,9 +11682,11 @@ def main(argv=None):
                         else:
                             own_ips = asyncio.run(detect_own_ips(config))
                     except (httpx.HTTPError, TimeoutError, OSError, ValueError) as exc:
-                        reason = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
-                        print(tr(f'Не удалось определить внешний IP через judge URL: {reason}', f'Could not detect the external IP through the judge URL: {reason}'), file=sys.stderr)
-                        raise
+                        raise _PublicRefusal(tr('Не удалось определить внешний IP через --judge-url. ',
+                                                'Could not determine the external IP via --judge-url. ') +
+                                             (tr('Проверьте формат ответа сервиса.', 'Check the response format.')
+                                              if isinstance(exc, ValueError) else cli_messages.explain(exc, stage))) from None
+                    stage = 'scan'
                     print(tr(f'Проверка анонимности: judge {public_url(config["anonymity"]["judge_url"])}', f'Anonymity check: judge {public_url(config["anonymity"]["judge_url"])}'), flush=True)
                 # The profile hash covers the whole profile, judge and speedtest
                 # included, so only the copy the request stage reads is trimmed.
@@ -11772,14 +11858,19 @@ def main(argv=None):
             first_pass = True
             while True:
                 # A watch round rechecks only the passing set after the initial sweep.
+                stage = 'scan'
                 current_job_id[0] = ''
                 if first_pass and collection_run is not None:
+                    if args.check_as_collected:
+                        stage = 'collect'
                     last_scan_state = asyncio.run(stoppable(check_as_collected(), args.stop_file))
                     collection_run = None
                 else:
                     if first_pass:
                         if scan_workbench is not None:
+                            stage = 'resume'
                             open_job(None)
+                            stage = 'scan'
                         request = run_scan(recheck=args.recheck, recheck_passing=args.recheck_passing,
                                            want=args.want, cancel_on_goal=args.cancel_on_goal)
                     else:
@@ -11791,6 +11882,7 @@ def main(argv=None):
                     close_job()
                 deferred = (bool(last_scan_state.get('target_status')) or
                             last_scan_state.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE')
+                stage = 'export'
                 last_report = export_now(run_state=last_scan_state, diagnostic=deferred)
                 current_published = not deferred
                 if deferred:
@@ -11814,22 +11906,25 @@ def main(argv=None):
                           flush=True)
                 asyncio.run(stoppable(asyncio.sleep(next_check - now), args.stop_file))
         elif args.command == 'export':
+            stage = 'profile'
             profile = (args.data / 'last-profile.txt').read_text(encoding='utf-8').strip()
+            stage = 'export'
             # A selected slice is its own artifact and leaves the published
             # pointer alone, so the report is the only place the GUI
             # learns where that artifact is.
             last_report = export_now(selected=allowed_proxies)
             update_progress(last_report)
             current_published = last_report.get('kind') == 'published'
-    except WorkbenchError as exc:
-        print(str(exc), file=sys.stderr)
-        code = 2
     except (KeyboardInterrupt, asyncio.CancelledError):
-        if collection_run is not None:
+        if args.command == 'run':
             print(tr('Остановлено. Для продолжения повторите ту же команду run.',
                      'Stopped. Repeat the same run command to continue.'), flush=True)
+        elif args.command == 'scan':
+            print(tr('Остановлено. Для продолжения повторите scan с теми же параметрами и --data.',
+                     'Stopped. Repeat scan with the same options and --data to continue.'), flush=True)
         else:
-            print(tr('Остановлено. Завершённые проверки сохранены; scan продолжит проход.', 'Stopped. Finished checks are saved; the next scan continues where this one stopped.'), flush=True)
+            print(tr('Остановлено. Проверьте уже сохранённые результаты перед повтором.',
+                     'Stopped. Review saved results before retrying.'), file=sys.stderr)
         code = 130
     except Exception as exc:
         if collection_run is not None and collection_run.failed_cost is not None:
@@ -11837,7 +11932,7 @@ def main(argv=None):
                      'E_DATA_WRITE. Could not save collection progress. Check database access and repeat run.'),
                   file=sys.stderr)
         else:
-            print(tr(f'Ошибка: {type(exc).__name__}: проверьте файлы и параметры.', f'Error: {type(exc).__name__}: check the files and options.'), file=sys.stderr)
+            _cli_failure(exc, stage)
         code = 2
     finally:
         try:
@@ -11850,9 +11945,9 @@ def main(argv=None):
                 update_progress(dict(phase='exporting_diagnostic'))
                 try:
                     last_report = export_now(run_state=last_scan_state, diagnostic=True)
-                except Exception as exc:
-                    print(tr(f'Не удалось сохранить диагностический snapshot: {type(exc).__name__}.',
-                             f'Could not save the diagnostic snapshot: {type(exc).__name__}.'), file=sys.stderr)
+                except Exception:
+                    print(tr('Не удалось сохранить диагностический снимок. Проверьте свободное место и права записи.',
+                             'Could not save the diagnostic snapshot. Check free space and write permissions.'), file=sys.stderr)
                 else:
                     update_progress(last_report)
             if current_published and last_report:
@@ -11864,8 +11959,9 @@ def main(argv=None):
                                                   last_scan_state.get('stop_reason') == 'LOCAL_NETWORK_UNAVAILABLE'):
                 phase = 'partial'
             update_progress(dict(phase=phase, exit_code=code))
-            db.close()
-            lock.close()
+            if resources is None:
+                db.close()
+                lock.close()
     return code
 
 
