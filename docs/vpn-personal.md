@@ -66,19 +66,72 @@ Only fixed `VpnError.code` values cross this boundary.
 
 ## From import to a private configuration
 
-Use the [personal importer](personal-import.md) for four-field
-`ip:port:user:pass` lines, proxy URLs, labeled messages and supported JSON
-records. A missing scheme means HTTP. URL credentials use percent encoding.
-In a separate JSON password field or a labeled message, `%40` is literal.
-Two logins at the same host and port are separate accounts. Select them by
-access ID and revision, never by the display address alone.
+1. Open **Sources → Add my proxies**. Paste four-field `ip:port:user:pass`
+   lines, proxy URLs, a labeled provider message or a supported JSON document.
+   See the [personal importer](personal-import.md) for table headings and
+   the Proxy-Cheap and Proxy-Seller formats. A four-field line defaults to
+   HTTP. In a URL, encode a literal `@` in the password as `%40`. In a JSON
+   field or labeled message, `%40` remains three characters.
+2. Review the counts and rejected lines. Choose storage and confirm the import.
+   Two logins at the same host and port are separate accounts. Choose them
+   by access ID and revision. The **My proxies** list displays addresses.
+   The VPN chooser and format report omit hosts, usernames and passwords.
+3. In **My proxies**, check the selected accounts against a target you have
+   permission to use. This step makes network requests. Import alone grants
+   no access to the VPN pool.
+4. In the [VPN preview](vpn-preview.ru.md), select eligible accounts and
+   confirm ownership. Check the configuration with the pinned core or review
+   [device export compatibility](vpn-devices.md). The configuration and
+   private provider include credentials. Device exports omit credentials
+   by default and require separate confirmation to include them. Protect
+   files that contain passwords. Exporting a profile leaves the host tunnel off.
 
-The private core configuration and provider file include the credentials
-needed by each selected account. A device export requires separate consent
-to include credentials. Neither the VPN chooser nor the format report
-contains the proxy hostname, login or password. Keep exported files private.
+For plain JSON, supply an array of records or put the array under the sole
+top-level key `proxies`. Each record requires `protocol`, `host` and `port`.
+Supply both `username` and `password` for authentication, or omit both.
+Supported protocols are `http`, `https`, `socks5` and `socks5h`. Extra fields,
+partial credentials and conflicting passwords for the same access reject the
+whole document. These fictional examples illustrate the input shape.
 
-The core represents both SOCKS5 and SOCKS5h as SOCKS5. The
-[isolated SOCKS5h experiment](vm-lab.md#separate-socks5h-domain-forwarding-experiment)
-checks domain forwarding with an explicit TUN DNS mapping. A valid import or
-a successful configuration render alone cannot establish where DNS runs.
+```json
+{
+  "proxies": [
+    {"protocol":"http","host":"edge.invalid","port":8080,"username":"demo-one","password":"example-1"},
+    {"protocol":"socks5h","host":"relay.invalid","port":1080,"username":"demo-two","password":"example-2"}
+  ]
+}
+```
+
+## What the checks establish
+
+- **Import and export.** Run `python -m unittest tests.test_vpn_personal_path131`
+  from the checkout. The three tests import 13 synthetic accounts, including
+  different logins at a shared endpoint. They substitute successful network
+  measurements and exercise the real session store, history, selection,
+  approval and renderers. They compare complete endpoint and credential
+  tuples in the core configuration, private provider and Clash export,
+  including TLS verification for HTTPS. They also check redaction.
+- **Syntax.** In a separate check on macOS ARM64, SHA-256-verified Mihomo
+  v1.19.35 accepted the three core configurations and three Clash exports
+  through `-t` on standard input and rejected malformed JSON. The sandbox
+  denied network access. No tunnel was started. This check is separate
+  from the unit tests and cannot establish reachability.
+- **Traffic.** Previously recorded [diskless Linux ARM64](vm-lab.md) runs
+  exercised a real guest TUN with synthetic loopback responders and no
+  network adapter. Rechecking the original serial captures with their run
+  nonces reproduced the four results below. These were separate guest
+  fixtures. None used a real provider account or a host tunnel.
+
+| Guest experiment | Verified result |
+| --- | --- |
+| [HTTP CONNECT](vm-lab.md#repeat-the-offline-tun-experiment) | Three deliveries across provider replacement and configuration reload, with the same sampled PID and interface index. |
+| [HTTPS](vm-lab.md#separate-https-exit-trust-experiment) | Delivery with the test CA, fatal TLS alert with a foreign issuer, then delivery after restoring the trusted certificate. |
+| [SOCKS5](vm-lab.md#separate-guest-tun-exit-authorization-experiment) | Authenticated delivery, explicit password refusal with zero application bytes, then delivery with the valid credentials. |
+| [SOCKS5h](vm-lab.md#separate-socks5h-domain-forwarding-experiment) | Three domain CONNECT frames, two deliveries and one host-unreachable refusal. The configured DNS upstream received zero queries. |
+
+The core represents SOCKS5 and SOCKS5h with the same SOCKS5 provider type.
+The domain test mapped a synthetic proxy hostname to guest loopback and
+used the core's TUN DNS mapping for the destination. The receiving fixture
+verified the exact destination name and port in each CONNECT. This covers
+name forwarding in that setup. It cannot confirm how an external provider
+resolves names or how an arbitrary device handles DNS.
