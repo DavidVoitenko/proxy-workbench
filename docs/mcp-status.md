@@ -68,7 +68,7 @@ python -m proxy_workbench.mcp_status --api-port 8765 --allow-run \
 All five run options are required together. The revision is a positive
 integer. The operation label accepts up to 64 ASCII letters, digits,
 underscores and hyphens, beginning with a letter or digit. The special
-`unprofiled` selector is refused. Other tools remain read-only.
+`unprofiled` selector is refused. Export requires a separate opt-in.
 
 Call `start_run()` with no arguments. The tool rejects extra arguments,
 including targets, sources, addresses, tokens and overrides of the limits.
@@ -101,6 +101,47 @@ and `accepted: true` with an error means the progress read failed after
 HTTP 202. Keep the same label when recovering. Use a new label only to
 authorize a new run. A different API identity has its own idempotency
 namespace.
+
+## Optional local export of the approved run
+
+The operator can enable `export_run()` alongside `start_run()`. Give the
+same collection-scoped key the additional permissions `read.results`
+and `read.results.detail`. The process needs these permissions to read
+measurements from the job. The MCP client receives only `records` and
+`bytes` or a short error code.
+
+Choose a new absolute filename in an existing private local directory.
+Keep the report outside the gateway's publication directory.
+
+```sh
+python -m proxy_workbench.mcp_status --api-port 8765 --allow-run \
+  --run-collection "$COLLECTION_ID" --run-profile "$PROFILE_ID" \
+  --run-revision 1 --run-id daily-example-001 \
+  --allow-export --export-file "$HOME/approved-run-001.json"
+```
+
+1. Call `start_run()` in this process. To recover an existing run, use
+   its original operation label, key and settings. Reading a job by ID
+   does not authorize an export.
+2. Wait for `job_status(job_id)` to report `succeeded`.
+3. Call `export_run()` without arguments. The tool rejects caller-supplied
+   paths and job IDs. It creates the selected file exclusively, using
+   mode 0600 on POSIX. An existing entry, including a symlink, is refused.
+
+The tool verifies the job ID, approved collection, exact profile revision
+and saved input digest before and after reading the job's finite
+`GET /v1/jobs/{id}/results` stream. It accepts up to 20 measurements and
+writes up to 16 KiB. The three API reads share a six-second deadline and
+the usual process quotas. If a member was removed, the stream may no
+longer contain all checked rows. A count mismatch returns
+`incomplete_results` without creating the file.
+
+The local JSON contains `job_id`, `collection_id`, `profile_id`,
+`profile_revision` and `results`. Treat it as private. It includes
+credential-free addresses and recorded measurements in completion
+order. A successful job can contain failed checks. Reused observations
+omit `passed`. The report does not publish a gateway snapshot or change
+which addresses the gateway serves.
 
 ## Optional summary for one check
 

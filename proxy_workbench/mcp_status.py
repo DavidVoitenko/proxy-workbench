@@ -7,8 +7,10 @@ from http.client import HTTPConnection, HTTPException
 import hmac
 import json
 import os
+from pathlib import Path
 import re
 import socket
+import stat
 import sys
 import threading
 import time
@@ -36,6 +38,9 @@ _SEARCH_STOPS = (
     'want_unreachable_endpoint', 'want_unreachable_ip', 'want_unreachable_exit',
 )
 _RUN_PATH = '/v1/checks/run'
+_RUN_ITEMS = 20
+_EXPORT_BYTES = 16 * 1024
+_EXPORT_TIMEOUT = 6.0
 _RUN_NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}')
 _RUN_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}')
 _RUN_JOB = re.compile(r'job-[0-9a-f]{16}')
@@ -183,12 +188,99 @@ def _event_page(payload, job_id, after, state, limit):
     return stages, after, state
 
 
+def _result_rows(payload, job_id):
+    """Project only complete, strictly ordered events belonging to this job."""
+    from .apiv1 import encode_cursor
+    from .proxytool import normalize_custom
+    from .route_policy import unique_fields
+
+    stream = 'results:' + job_id
+    if not payload:
+        return []
+    if not payload.endswith(b'\n\n') or payload.count(b'\n\n') > _RUN_ITEMS:
+        raise ValueError
+    results, seen, previous = [], set(), 0
+    for frame in payload[:-2].decode('utf-8').split('\n\n'):
+        lines = frame.split('\n')
+        if len(lines) != 3 or lines[1] != 'event: check.result' or not lines[2].startswith('data: '):
+            raise ValueError
+        event = json.loads(lines[2][6:], object_pairs_hook=unique_fields)
+        if (not isinstance(event, dict) or event.get('stream') != stream or event.get('job_id') != job_id
+                or event.get('type') != 'check.result' or not _count(event.get('seq')) or event['seq'] <= previous
+                or lines[0] != 'id: ' + encode_cursor(stream, event['seq'])):
+            raise ValueError
+        previous = event['seq']
+        data = event.get('data')
+        if (not isinstance(data, dict) or data.get('state') not in ('done', 'unreachable')
+                or type(data.get('reused')) is not bool):
+            raise ValueError
+        address = data.get('proxy')
+        if (not isinstance(address, str) or not address or len(address) > 512 or '@' in address
+                or normalize_custom(address) != address or address in seen):
+            raise ValueError
+        seen.add(address)
+        row = dict(proxy=address, state=data['state'], reused=data['reused'])
+        for key in ('passed', 'confirmed', 'checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'):
+            if key not in data:
+                continue
+            n = data[key]
+            if key in ('passed', 'confirmed'):
+                if type(n) is not bool or (key == 'passed' and data['reused']):
+                    raise ValueError
+            elif type(n) not in (int, float) or not 0 <= n < 2**53:
+                raise ValueError
+            row[key] = n
+        results.append(row)
+    return results
+
+
+def _export_destination(path):
+    """Pin the operator's existing directory. Never create or follow the final entry."""
+    try:
+        raw = os.fspath(path)
+        if not isinstance(raw, str) or raw.startswith(('//', '\\\\')) or '\0' in raw:
+            raise ValueError
+        target = Path(raw)
+        if (not target.is_absolute() or '..' in target.parts or not target.name or ':' in target.name
+                or os.path.lexists(target) or os.name == 'nt' and (
+                    os.path.isreserved(target) if hasattr(os.path, 'isreserved') else target.is_reserved())):
+            raise ValueError
+        parent = target.parent.lstat()
+        if not stat.S_ISDIR(parent.st_mode) or getattr(parent, 'st_file_attributes', 0) & 0x400:
+            raise ValueError
+        return target, parent
+    except (OSError, ValueError, TypeError):
+        raise ValueError('export requires a new absolute file in an existing local directory') from None
+
+
+def _write_export(destination, content):
+    path, original = destination
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
+    directory = None
+    try:
+        if os.name == 'nt':
+            current = path.parent.lstat()
+        else:
+            directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            current = os.fstat(directory)
+        if not os.path.samestat(original, current):
+            raise OSError
+        fd = os.open(path.name if directory is not None else path, flags, 0o600, dir_fd=directory)
+        with os.fdopen(fd, 'wb') as output:
+            if output.write(content) != len(content):
+                raise OSError
+    finally:
+        if directory is not None:
+            os.close(directory)
+
+
 class Monitor:
     """Bounded access to fixed loopback listeners. No URL or port is a tool argument."""
 
     def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, queue_status=False,
                  job_summary=False, job_events=False, country_status=False,
                  allow_run=False, run_collection=None, run_profile=None, run_revision=None, run_id=None,
+                 allow_export=False, export_file=None,
                  per_minute=30, max_bytes=8_000_000, now=time.monotonic):
         if (not all(type(n) is int and 1 <= n <= 65535 for n in (api_port, gateway_port))
                 or gateway_port == api_port or not 1 <= per_minute <= 600 or not 1 <= max_bytes <= 500_000_000):
@@ -217,6 +309,7 @@ class Monitor:
             raise ValueError('run settings require --allow-run')
         self.allow_run = allow_run
         self._run_job = None
+        self._export_binding = None
         if allow_run:
             if (not all(type(x) is str and _RUN_NAME.fullmatch(x) for x in (run_collection, run_profile))
                     or run_profile == 'unprofiled' or type(run_revision) is not int or not 1 <= run_revision < 2**53
@@ -227,8 +320,13 @@ class Monitor:
             self._run_body = json.dumps(dict(
                 **self._run_scope, no_sources=True, want=1, cancel_on_goal=True, reuse_fresh=True,
                 max_seconds=30, workers=2, rate=2, max_per_host=1,
-                budget=dict(max_items=20, max_requests=40, max_bytes=1048576)),
+                budget=dict(max_items=_RUN_ITEMS, max_requests=40, max_bytes=1048576)),
                 separators=(',', ':'), sort_keys=True).encode('ascii')
+        if (type(allow_export) is not bool or allow_export != (export_file is not None)
+                or allow_export and not allow_run):
+            raise ValueError('export requires --allow-run, --allow-export and --export-file')
+        self.allow_export = allow_export
+        self._export = _export_destination(export_file) if allow_export else None
         self._cursor_key = os.urandom(32) if job_events else None
         self._now = now
         self._minutes = deque()
@@ -236,13 +334,16 @@ class Monitor:
         self._remaining = max_bytes
         self._lock = threading.Lock()
 
-    def _read(self, path, *, gateway=False, key=False, dashboard=False, strict=False, stream=None, submit=False):
+    def _read(self, path, *, gateway=False, key=False, dashboard=False, strict=False, stream=None, submit=False,
+              until=None):
         if submit and not (self.allow_run and path == _RUN_PATH and key and strict
                            and not gateway and not dashboard and stream is None):
             return {'error': 'disabled'}
         strict = strict or dashboard or path == '/v1/queue' or stream is not None
         deadline = time.monotonic() + _DASHBOARD_TIMEOUT if strict else None
-        if not self._lock.acquire(timeout=_DASHBOARD_TIMEOUT if strict else -1):
+        if until is not None:
+            deadline = min(deadline, until)
+        if not self._lock.acquire(timeout=max(0, deadline - time.monotonic()) if strict else -1):
             return {'error': 'unavailable'}
         try:
             now = self._now()
@@ -454,9 +555,9 @@ class Monitor:
                     counters['next_attempt_at'] = stop['next_attempt_at']
         return counters
 
-    def _run_progress(self, job_id):
+    def _run_progress(self, job_id, *, until=None, bind=False):
         # A replayed 202 can be older than the job, including its access scope.
-        value = self._read(f'/v1/jobs/{job_id}?progress=true&eta=true', key=True, strict=True)
+        value = self._read(f'/v1/jobs/{job_id}?progress=true&eta=true', key=True, strict=True, until=until)
         if 'error' in value:
             return self._project(value, ())
         state, eta = value.get('state'), value.get('eta')
@@ -491,6 +592,17 @@ class Monitor:
                 return dict(_INVALID)
             estimate[kind + '_s'] = seconds
             estimate[kind + '_reason'] = reason
+        if self.allow_export:
+            digest, scope = value.get('input_digest'), value.get('scope')
+            if (not isinstance(digest, str) or not re.fullmatch('[a-f0-9]{64}', digest)
+                    or not isinstance(scope, dict) or type(scope.get('profile_revision')) is not int
+                    or any(scope.get(k) != v for k, v in self._run_scope.items())):
+                return dict(_INVALID)
+            binding = job_id, digest
+            if bind and self._export_binding is None:
+                self._export_binding = binding
+            if binding != self._export_binding:
+                return dict(_INVALID)
         result['eta'] = estimate
         return result
 
@@ -514,11 +626,57 @@ class Monitor:
                 or reply.get('collection_id') != self._run_scope['collection_id']
                 or reply.get('no_sources') is not True):
             return dict(_INVALID)
-        report = self._run_progress(job_id)
+        report = self._run_progress(job_id, bind=True)
         if 'error' in report:
             return dict(report, accepted=True)
         self._run_job = job_id
         return report
+
+    def export_run(self):
+        """Write one bounded report from this process's approved, successful run."""
+        if not self.allow_export:
+            return {'error': 'disabled'}
+        job_id = self._run_job
+        if job_id is None:
+            return {'error': 'run_required'}
+        until = time.monotonic() + _EXPORT_TIMEOUT
+        first = self._run_progress(job_id, until=until)
+        if 'error' in first:
+            return first
+        if first['state'] != 'succeeded':
+            return {'error': 'run_not_succeeded'}
+        if not _count(first.get('checked')) or not first['checked'] <= first['progress']['total'] <= _RUN_ITEMS:
+            return dict(_INVALID)
+        payload = self._read(f'/v1/jobs/{job_id}/results?wait_s=0&limit={_RUN_ITEMS + 1}',
+                             key=True, stream='results:' + job_id, until=until)
+        if isinstance(payload, dict):
+            return self._project(payload, ())
+        try:
+            rows = _result_rows(payload, job_id)
+        except (ValueError, RecursionError, OverflowError):
+            return dict(_INVALID)
+        if len(rows) != first['checked']:
+            return {'error': 'incomplete_results'}
+        # A closed SSE connection alone cannot prove the last frame arrived.
+        # Recheck the approved job, profile revision and access before writing.
+        current = self._run_progress(job_id, until=until)
+        if 'error' in current:
+            return current
+        if current != first or job_id != self._run_job:
+            return dict(_INVALID)
+        content = (json.dumps(dict(job_id=job_id, **self._run_scope, results=rows),
+                              allow_nan=False, separators=(',', ':')) + '\n').encode('ascii')
+        if len(content) > _EXPORT_BYTES:
+            return {'error': 'export_limit'}
+        if time.monotonic() >= until:
+            return {'error': 'unavailable'}
+        try:
+            _write_export(self._export, content)
+        except FileExistsError:
+            return {'error': 'export_exists'}
+        except OSError:
+            return {'error': 'export_unavailable'}
+        return dict(records=len(rows), bytes=len(content))
 
     def summary(self, job_id):
         """Report one check queue from a single scoped snapshot, even without a checkpoint."""
@@ -655,9 +813,9 @@ def build_server(monitor):
     # a write so a mistaken request never submits the configured run.
     class RunServer(MCPServer):
         async def call_tool(self, name, arguments, context=None):
-            if name == 'start_run' and arguments:
+            if name in ('start_run', 'export_run') and arguments:
                 from mcp.server.mcpserver.exceptions import ToolError
-                raise ToolError('start_run accepts no arguments')
+                raise ToolError(name + ' accepts no arguments')
             return await super().call_tool(name, arguments, context)
 
     server_type = RunServer if getattr(monitor, 'allow_run', False) else MCPServer
@@ -696,6 +854,13 @@ def build_server(monitor):
             Calling again reuses the same operation ID. Use job_status for subsequent progress and ETA.
             """
             return monitor.start_run()
+
+    if getattr(monitor, 'allow_export', False):
+        @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False,
+                                                idempotentHint=False, openWorldHint=False))
+        def export_run() -> dict:
+            """Save the approved successful run to the operator's new local file. Return counts only."""
+            return monitor.export_run()
 
     if getattr(monitor, 'job_summary', False):
         @server.tool(annotations=policy)
@@ -748,6 +913,8 @@ def main(argv=None):
     parser.add_argument('--run-profile', help='approved existing profile ID for start_run')
     parser.add_argument('--run-revision', type=int, help='approved positive profile revision')
     parser.add_argument('--run-id', help='nonsecret operation label, reused for identical submissions')
+    parser.add_argument('--allow-export', action='store_true', help='enable export_run for this approved run')
+    parser.add_argument('--export-file', help='new local JSON file for export_run, absolute path')
     parser.add_argument('--per-minute', type=int, default=30)
     parser.add_argument('--max-bytes', type=int, default=8_000_000)
     try:
