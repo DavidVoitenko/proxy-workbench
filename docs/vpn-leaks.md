@@ -147,7 +147,7 @@ authenticity against a person able to replace the entire directory.
 
 An absent address family, timeout or failed request leaves that channel
 `unknown`. A missing AAAA record does not establish that IPv6 was blocked.
-This CLI has no independent WebRTC measurement. It always leaves that channel
+`vpn-observe` has no independent WebRTC measurement. It always leaves that channel
 unknown. Expect `incomplete` (exit 2) unless an observed leak signal takes
 precedence (exit 1). If neither family returned a valid observation, the
 command returns `not_recorded` and saves no snapshot. For a fresh measurement,
@@ -156,6 +156,52 @@ choose another directory and run ID. To review an existing pair offline, use
 ```sh
 proxy-workbench vpn-leaks --before ./trial/before.json --after ./trial/after.json --policy ./trial/policy.json
 ```
+
+### Combine observer and WebRTC files offline
+
+If you have separate external WebRTC measurements from the same authorized
+test, keep the original `vpn-observe` files intact. Supply the browser
+snapshots alongside them. The comparison reads local files only, merges
+the channels in memory and prints one report without addresses.
+
+```sh
+proxy-workbench vpn-leaks --before ./trial/before.json --after ./trial/after.json \
+  --policy ./trial/policy.json --webrtc-before ./rtc-before.json --webrtc-after ./rtc-after.json
+```
+
+Each optional file follows the [version 1 snapshot format](#separate-snapshots-and-policy)
+with just `webrtc` under `channels`. This synthetic `rtc-before.json`
+uses the policy below.
+
+```json
+{
+  "version": 1, "device_id": "lab-1", "run_id": "trial-7", "revision": 3,
+  "phase": "before", "captured_at": 1799999937,
+  "channels": {"webrtc": ["192.0.2.1"]}
+}
+```
+
+Use the external source addresses from the respective phase. A local
+candidate list or the Desktop summary cannot substitute for these files.
+For an offline exercise with the [synthetic example below](#separate-snapshots-and-policy),
+set `webrtc` to `"unknown"` in both synthetic observer files. Use the
+browser snapshot above and a second one with `phase` set to `"after"`,
+`captured_at` set to `1799999987` and `webrtc` set to `["198.51.100.2"]`.
+
+- All snapshots must match the policy's device, run and revision. Every
+  `before` timestamp must precede every `after` timestamp, even across
+  sources. Both sources must stay inside the policy window.
+- Each option fills only an unknown or missing WebRTC value for that phase.
+  A second source for an existing measurement yields
+  `conflicting_webrtc_evidence`. Other channels in the WebRTC file yield
+  `invalid_webrtc_snapshot`.
+- You can supply either optional file alone. A missing measurement stays
+  `unknown`. An unexpected address after connecting still yields
+  `leak_signal` even if the baseline is missing. IPv4, IPv6 and DNS keep
+  their own results.
+
+In Python, pass the optional files as original bytes using the keyword
+arguments `webrtc_before` and `webrtc_after` of `evaluate_pair`.
 
 ## Compare this browser tab with an expected time zone
 
@@ -173,19 +219,19 @@ establish an IP, DNS, IPv6 or WebRTC leak. Cancelling leaves the reading
 unsent. This check does not change the computer’s clock or network.
 
 
-Use this tool with two measurements from one authorized test of your own configuration. Prepare the expected address lists independently, before the test. Keep all three inputs private. The comparison makes no connections and changes no settings.
+Use this tool with two measurements from one authorized test of your own configuration. Prepare the expected address lists independently, before the test. Keep all input files private. The comparison makes no connections and changes no settings.
 
 ## Separate snapshots and policy
 
-Supply three local regular files. Each option is required exactly once in this mode. The CLI ignores standard input.
+Supply the three required local regular files, each exactly once. You can also [add separate WebRTC files](#combine-observer-and-webrtc-files-offline). The CLI ignores standard input.
 
 ```sh
 proxy-workbench vpn-leaks --before before.json --after after.json --policy policy.json
 ```
 
-In Python, call `proxy_workbench.vpn_leaks.evaluate_pair(before_bytes, after_bytes, policy_bytes, *, now=None)`. The first three arguments are the original UTF-8 bytes. The default clock is system time. For a reproducible test, supply `now` as Unix seconds.
+In Python, call `proxy_workbench.vpn_leaks.evaluate_pair(before_bytes, after_bytes, policy_bytes, *, webrtc_before=None, webrtc_after=None, now=None)`. The first three arguments are the original UTF-8 bytes. The default clock is system time. For a reproducible test, supply `now` as Unix seconds.
 
-For example, the following three files describe a synthetic test. With `now=1800000000`, this pair returns `no_leak_observed` and `documentation_only`. After the policy expires, the same pair returns `incomplete`.
+For example, the following three files describe a synthetic test. With `now=1800000000`, this pair returns `no_leak_observed` and `documentation_only`. The CLI uses the system clock. It returns `invalid_input` while a capture time is in the future and `incomplete` after this policy expires.
 
 **policy.json**
 
@@ -379,7 +425,7 @@ code. The three-file mode remains unchanged.
 | 2 | `incomplete` | Evidence is insufficient or the policy window has expired. |
 | 3 | `invalid_input` | Correct the input using the fixed `reason` code. |
 
-Each valid report includes `checks` keyed by channel. Each check has a verdict, a reason and unique address counts before and after. `baseline_matches` counts post-connection addresses also seen on a direct path or in the same baseline channel. `outside_count` counts addresses outside that channel's allowlist and is `null` when its policy is unknown. The report and errors contain no input addresses, paths, hostnames or raw parser messages.
+Each valid report includes `checks` keyed by channel. Each check has a verdict, a reason and unique address counts before and after. The `before_state` and `after_state` fields distinguish `addresses`, `unknown`, `unavailable` and `blocked` even when the count is zero or a leak signal takes precedence. `baseline_matches` counts post-connection addresses also seen on a direct path or in the same baseline channel. `outside_count` counts addresses outside that channel's allowlist and is `null` when its policy is unknown. The report and errors contain no input addresses, paths, hostnames or raw parser messages.
 
 The analyzer derives `address_kind` from all normalized input addresses. The possible values are `documentation_only`, `public_only`, `mixed` and `no_addresses`. A mixed document changes otherwise successful checks to `incomplete` with reason `mixed_address_evidence`. Known leak signals retain priority. A `public_only` classification describes the address ranges and cannot authenticate the observations.
 
