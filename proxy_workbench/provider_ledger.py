@@ -106,20 +106,31 @@ def _logins(conn, storage):
 
 def _events(conn, digest, start, end):
     """A missing session link is permanently unattributed, even with one login."""
-    groups, origins, combined = defaultdict(list), defaultdict(set), []
-    if not _exists(conn, 'private_gateway_usage'):
-        return groups, origins, combined
+    return _event_sets(conn, (digest,), start, end)[digest]
+
+
+def _event_sets(conn, digests, start, end):
+    """Read the bounded gateway history once for a multi-provider report."""
+    events = {key: (defaultdict(list), defaultdict(set), []) for key in digests}
+    if not events or not _exists(conn, 'private_gateway_usage'):
+        return events
     linked = _exists(conn, 'private_gateway_session_account')
     fields = 'a.account_id,a.revision,a.source,a.source_account_id' if linked else 'NULL,NULL,NULL,NULL'
     join = 'LEFT JOIN private_gateway_session_account a ON a.seq=u.seq' if linked else ''
     maximum = personal_usage.MAX_SESSIONS + personal.MAX_ROWS
-    for row in conn.execute(f"""SELECT u.started,u.ended,u.uploaded,u.downloaded,u.failed,
-            u.requests,u.errors,u.verified,{fields} FROM private_gateway_usage u {join}
-            WHERE u.provider=? ORDER BY u.seq LIMIT ?""", (digest, maximum + 1)):
-        if len(combined) >= maximum:
+    where = 'WHERE u.provider=?' if len(events) == 1 else ''
+    params = (next(iter(events)), maximum + 1) if where else (maximum + 1,)
+    rows = conn.execute(f"""SELECT u.started,u.ended,u.uploaded,u.downloaded,u.failed,
+            u.requests,u.errors,u.verified,{fields},u.provider FROM private_gateway_usage u {join}
+            {where} ORDER BY u.seq LIMIT ?""", params)
+    for index, row in enumerate(rows):
+        if index >= maximum:
             raise PersonalError('unavailable')
+        if row[12] not in events:
+            continue
+        groups, origins, combined = events[row[12]]
         record = tuple(row[:8])
-        token, revision, source, source_account = row[8:]
+        token, revision, source, source_account = row[8:12]
         if not (isinstance(token, str) and _ID.fullmatch(token) and type(revision) is int and revision > 0):
             token = None
         if (token is not None and type(record[0]) is int and record[0] < end
@@ -129,7 +140,7 @@ def _events(conn, digest, start, end):
             origins[token].add((source, source_account))
         groups[token].append(record)
         combined.append(record)
-    return groups, origins, combined
+    return events
 
 
 def _usage(rows, storage, start, end, *, now=None):
@@ -268,6 +279,9 @@ def _edit(desk, conn, body, key):
 
 def handler(app, payload):
     """Authenticated desktop route. Return only owner-facing labels and counters."""
+    if type(payload) is dict and 'action' in payload:
+        from . import provider_forecast
+        return provider_forecast.handler(app, payload)
     if type(payload) is not dict or payload.get('storage') not in provider_sync.STORES:
         raise PersonalError('invalid_request')
     storage = payload['storage']
