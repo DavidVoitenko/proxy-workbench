@@ -854,6 +854,36 @@ class _LatencyBound(Sequence):
         return self._rows[position] if self._ordered else next(islice(iter(self), position, None))
 
 
+class _AgeBound(Sequence):
+    """Scan only numeric columns. Fetch row objects when a page requests them.
+
+    Positions live for one request and fit in 32 bits under _MAX_CHECKED_AT_ROWS.
+    Each optional pair is a measurement column and its inclusive upper bound.
+    """
+
+    def __init__(self, rows, checked, cutoff, first=None, second=None):
+        self._rows = rows
+        if second is not None:
+            values, bound = first
+            other, maximum = second
+            indices = (i for i, stamp in enumerate(checked)
+                       if stamp >= cutoff and values[i] <= bound and other[i] <= maximum)
+        elif first is not None:
+            values, bound = first
+            indices = (i for i, stamp in enumerate(checked) if stamp >= cutoff and values[i] <= bound)
+        else:
+            indices = (i for i, stamp in enumerate(checked) if stamp >= cutoff)
+        self._positions = array('I', indices)
+
+    def __len__(self):
+        return len(self._positions)
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            return [self._rows[i] for i in self._positions[index]]
+        return self._rows[self._positions[index]]
+
+
 def _age_cutoff(clock, max_age):
     """Smallest float ``checked_at`` with ``clock - checked_at <= max_age``, or ``None``."""
     try:
@@ -1832,20 +1862,14 @@ class WorkbenchService(apiv1.Service):
                     else:
                         passing = map(and_, passing, map(bound.__ge__, latency))
                 return list(compress(rows, passing))
+            latency_filter = (latency, bound) if bound is not None else None
             if ordered:
-                stop = bisect_right(bandwidth, ceiling)
-                passing = map(cutoff.__le__, islice(checked, stop))
-                if bound is not None:
-                    passing = map(and_, passing, map(bound.__ge__, islice(latency, stop)))
-            elif bound is not None and sort == 'speed':
-                stop = bisect_right(latency, bound)
-                passing = map(and_, map(cutoff.__le__, islice(checked, stop)),
-                              map(ceiling.__ge__, islice(bandwidth, stop)))
-            else:
-                passing = map(and_, map(cutoff.__le__, checked), map(ceiling.__ge__, bandwidth))
-                if bound is not None:
-                    passing = map(and_, passing, map(bound.__ge__, latency))
-            return list(compress(rows, passing))
+                return _AgeBound(rows, islice(checked, bisect_right(bandwidth, ceiling)), cutoff,
+                                 latency_filter)
+            if bound is not None and sort == 'speed':
+                return _AgeBound(rows, islice(checked, bisect_right(latency, bound)), cutoff,
+                                 (bandwidth, ceiling))
+            return _AgeBound(rows, checked, cutoff, (bandwidth, ceiling), latency_filter)
         if bound is not None:
             if len(countries) > 1:
                 if columns is None:
@@ -1864,11 +1888,9 @@ class WorkbenchService(apiv1.Service):
             if checked is None:
                 return _LatencyBound(rows, column, bound, ordered=sort == 'speed')
             if sort == 'speed':
-                passing = map(cutoff.__le__, islice(checked, bisect_right(column, bound)))
-            else:
-                passing = map(and_, map(cutoff.__le__, checked), map(bound.__ge__, column))
-            return list(compress(rows, passing))
-        return list(compress(rows, map(cutoff.__le__, checked)))
+                return _AgeBound(rows, islice(checked, bisect_right(column, bound)), cutoff)
+            return _AgeBound(rows, checked, cutoff, (column, bound))
+        return _AgeBound(rows, checked, cutoff)
 
     def _op_results_list(self, call):
         rows, status, now = self._selected_rows(call)
