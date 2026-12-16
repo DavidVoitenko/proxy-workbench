@@ -162,6 +162,52 @@
     check.id = 'vpn-local-routes';
     return node('div', '', check, hint(title('localRoutesScope')), output);
   }
+  function zoneVerdict(report) {
+    if (report?.verdict === 'match') return title('zoneMatch');
+    if (report?.verdict === 'mismatch') return title('zoneMismatch');
+    if (report?.reason === 'invalid_expected') return title('zoneInvalid');
+    return evidence('unknown');
+  }
+  function timeZonePanel(owner) {
+    const expected = node('input');
+    expected.type = 'text';
+    expected.autocomplete = 'off';
+    expected.spellcheck = false;
+    expected.placeholder = 'Europe/Berlin';
+    expected.maxLength = 128;
+    const message = hint('');
+    message.setAttribute('role','status');
+    let revision = 0;
+    expected.addEventListener('input', () => {
+      revision++;
+      message.textContent = '';
+    });
+    const check = button(title('zoneCheck'), async () => {
+      if (owner !== generation || check.disabled) return;
+      const name = expected.value.trim();
+      message.textContent = '';
+      if (!name) {
+        message.textContent = title('zoneInvalid');
+        return;
+      }
+      if (!confirm(title('zoneConsent'))) return;
+      const seq = ++revision;
+      check.disabled = true;
+      try {
+        const date = new Date();
+        const reading = {
+          consent:true, expected:name, observed:Intl.DateTimeFormat().resolvedOptions().timeZone,
+          captured_at:Math.floor(date.getTime()/1000), offset_minutes:-date.getTimezoneOffset()
+        };
+        const report = await post({action:'timezone', reading});
+        if (owner === generation && seq === revision) message.textContent = zoneVerdict(report);
+      } catch {
+        if (owner === generation && seq === revision) message.textContent = evidence('unknown');
+      } finally { check.disabled = false; }
+    });
+    const section = node('div', 'vpn-timezone', node('label', '', title('zoneExpected'), expected), check, message);
+    return section;
+  }
   function evidencePanel(owner, paired = false) {
     const box = node('details', 'advanced-accordion', node('summary', '', evidence(paired ? 'pair' : 'title')),
       hint(evidence(paired ? 'bound' : 'description')));
@@ -207,6 +253,7 @@
           if (item.address_kind === 'documentation_only') output.append(hint(evidence('demo')));
           output.append(hint(evidence(messages[item.code] || 'unknown')));
           if (item.reason) output.append(hint(item.reason));
+          if (item.timezone) output.append(hint(zoneVerdict(item.timezone)));
           for (const [name, check] of Object.entries(item.channels || {})) {
             const label = {ipv4:'IPv4',ipv6:'IPv6',dns:'DNS',webrtc:'WebRTC'}[name];
             const state = {passed:'success',failed:'failure',unknown:'unknown'}[check.state];
@@ -592,7 +639,7 @@
 
     drawDevices(status.devices);
     drawRestore(status.restore);
-    details.append(restores, evidencePanel(current), evidencePanel(current, true), platformPanel(current), devices, secretLink);
+    details.append(restores, timeZonePanel(current), evidencePanel(current), evidencePanel(current, true), platformPanel(current), devices, secretLink);
     if (status.delivery?.sleeping) return;
     if (!status.candidates.length) {
       details.append(hint(title('noEntries')));

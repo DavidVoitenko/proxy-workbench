@@ -180,6 +180,13 @@ class Preview:
             return vpn_distribution.inventory(self.desk.path.parent)
         if body == {'action':'activity'}:
             return _activity(self.desk.path.parent)
+        if action == 'timezone':
+            from . import vpn_leaks
+            if set(body) != {'action', 'reading'} or type(body['reading']) is not dict:
+                raise VpnError('invalid_evidence')
+            if body['reading'].get('consent') is not True:
+                raise VpnError('confirmation_required')
+            return vpn_leaks.evaluate_timezone(body['reading'])
         if action == 'local-routes':
             if body.get('confirm') is not True:
                 raise VpnError('confirmation_required')

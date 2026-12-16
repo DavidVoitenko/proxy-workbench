@@ -121,7 +121,8 @@ def leak_check(report):
         channels[name] = _item(states[row['verdict']], row['reason'], complete=complete)
     complete = all(channels[name]['complete'] for name in vpn_leaks.CHANNELS)
     return _item(states[verdict], verdict, channels=channels, complete=complete,
-                 address_kind=report['address_kind'])
+                 address_kind=report['address_kind'],
+                 **({'timezone': report['timezone']} if 'timezone' in report else {}))
 
 
 def _conflicts(raw):

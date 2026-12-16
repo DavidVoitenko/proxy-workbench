@@ -1,5 +1,21 @@
 # Compare private VPN test results offline
 
+## Compare this browser tab with an expected time zone
+
+In the optional desktop VPN panel open **VPN setup**, enter an IANA name
+such as `Europe/Berlin` in **Expected time zone**, then choose **Check this
+tab**. Confirmation reads this tab’s zone name and current UTC offset and
+sends them to the local desktop process with the capture time. The comparison
+uses bundled time zone data for that instant, including daylight saving
+transitions. The response contains only the verdict and two comparison flags.
+Changing the expected zone clears the result.
+
+The comparison makes no external request. The expected zone is supplied by
+the operator. A country can have multiple zones and a mismatch alone cannot
+establish an IP, DNS, IPv6 or WebRTC leak. Cancelling leaves the reading
+unsent. This check does not change the computer’s clock or network.
+
+
 Use this tool with two measurements from one authorized test of your own configuration. Prepare the expected address lists independently, before the test. Keep all three inputs private. The comparison makes no connections and changes no settings.
 
 ## Separate snapshots and policy
