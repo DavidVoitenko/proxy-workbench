@@ -10,6 +10,7 @@ from .http_outcomes import service_stop
 
 def restore_costs(saved, limits, *, collecting=False):
     """Apply surviving balances after normal costs and profile caps."""
+    restored = unknown = False
     balance = saved.get('budget_remaining')
     if not isinstance(balance, dict):
         balance = {}
@@ -18,12 +19,15 @@ def restore_costs(saved, limits, *, collecting=False):
         cap, left = limits.get('max_' + unit), balance.get(unit)
         if key not in saved and type(cap) is int:
             if type(left) is int and 0 <= left <= cap:
+                restored = True
                 saved[key] = cap - left
                 limits['max_' + unit] = left
             else:
                 # Both parts of a finite allowance are gone. Never assume
                 # the whole cap is available again or invent a spent count.
+                unknown = True
                 limits['max_' + unit] = 0
+    return restored, unknown
 
 
 class RunStream:
@@ -52,8 +56,9 @@ class RunStream:
             if self.collect_limits.get(field) is not None:
                 spent = self.sources.get('added' if unit == 'items' else unit, 0)
                 self.collect_limits[field] = max(0, self.collect_limits[field] - spent)
+        self.restored = self.unknown_cost = False
         if saved is not None:
-            restore_costs(self.sources, self.collect_limits, collecting=True)
+            self.restored, self.unknown_cost = restore_costs(self.sources, self.collect_limits, collecting=True)
         self.collect_limits['max_seconds'] = limits.get('max_seconds')
         self.latest = {}
         self.failed = None
@@ -96,6 +101,12 @@ class RunStream:
             return self.sources
         if ((jobrunner._budget_spent(self.collect_limits) or self.collect_limits.get('max_items') == 0)
                 and self._feeds_settled()):
+            return self.sources
+        if self.unknown_cost:
+            # No collection segment can start. Accounting a zero-cost segment
+            # would turn missing usage into zero and refill the cap next time.
+            self.sources.update(state='partial', stop_reason='E_LIMIT_BUDGET')
+            self.save_collection(self.sources)
             return self.sources
         self.sources = await self.runner._collect_into(
             self.workbench, self.job, self.store, {}, self.collect_limits, self.sources, self.started,
@@ -152,6 +163,10 @@ class RunStream:
         saved = (self.store.checkpoint(self.job.id, 'execution') or {}).get('state') or {}
         stop = service_stop(saved, now=self.workbench.clock(), started=self.job.created_at)
         try:
+            if self.restored:
+                # A sealed or fully read plan may never checkpoint again.
+                # Both the seal and the status API read the durable counters.
+                self.save_collection(self.sources)
             if stop:
                 # Resume raced a service stop. Seal the committed members as
                 # for a normal target stop, without starting either transport.
