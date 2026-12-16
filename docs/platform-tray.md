@@ -4,13 +4,38 @@ macOS has its own menu bar helper (`desktop.Tray`, a small Swift program). Windo
 
 ## Turning it on
 
-Use one of these. They are checked in this order:
+In **Help → The background layer**, select **Show the system tray icon** and
+click **Apply**. The icon starts immediately. Clear the checkbox and apply to
+remove it. The choice is saved for this data folder. If the icon fails, the
+same panel explains what is missing. Click **Apply** to retry. Launch the
+application again to open the existing interface even without a tray.
+
+These settings are checked in order.
 
 1. the command line: `python -m proxy_workbench --platform-tray [--tray-icon PATH]`;
 2. the environment: `PROXY_WORKBENCH_PLATFORM_TRAY=1` and, optionally, `PROXY_WORKBENCH_TRAY_ICON=PATH`;
 3. the stored choice `platform_tray` in `desktop-preferences.json` inside the data folder, written by `platform_tray.remember(layout, True, icon=PATH)`.
 
-`--no-tray` always wins. The stored choice exists for the login item. **Start at login** runs the application with `--background` and nothing else. With the choice stored, that start shows the tray too. The login item is not changed.
+`--no-tray` always wins. A command-line or environment opt-in keeps the
+icon active for that session. Saving a different preference takes effect
+when the override is removed.
+
+## Starting at login
+
+Select **Start when I log in**. Leave **Start the local gateway at login**
+unchecked for a quiet start without the gateway, or check it to start the
+gateway on this computer only. Click **Apply** and confirm the choice.
+The change affects the next login. It does not interrupt current connections.
+Selecting **Do not start** and applying removes the login item and clears the
+gateway choice. Toggling login on from the tray starts with the gateway off.
+
+Windows uses the current user's Run entry. Linux uses an XDG desktop entry.
+Both launch Desktop with `--background` and the selected data folder. The
+silent launch skips the browser window and the separate API server. It only
+starts a gateway when the saved login choice explicitly requests one. That
+gateway binds to `127.0.0.1` and grants no LAN or system proxy access.
+You can still start a local gateway manually. An explicit `--no-gateway`
+disables manual start as well. A normal foreground launch is unchanged.
 
 ## What it needs
 
@@ -25,13 +50,17 @@ If something is missing, the application keeps running without an icon. `--statu
 
 ## The icon
 
-No image is drawn by the application. The first file that exists is used:
+The first file that exists is used:
 
 1. `--tray-icon PATH`, `PROXY_WORKBENCH_TRAY_ICON` or the stored `icon`;
 2. a packaged `tray/tray-icon.png` or `tray/tray-icon.ico` (`desktop.resource_path`);
 3. the existing demo asset `demo/assets/social-preview.png` in the package or `docs/assets/social-preview.png` in the source tree and Windows GUI bundle.
 
 A non-square image is cropped to its centre square. Anything larger than 64×64 is scaled down.
+The application tints the loaded icon in memory and leaves the source file
+intact. Green means a running gateway, amber a check in progress, and red an
+error. Errors take precedence. Idle uses the original colours. The tooltip
+and menu also describe the state in text.
 
 ## The menu
 
@@ -40,7 +69,13 @@ The tray holds no product logic. Every few seconds it asks the running instance 
 - the tooltip `Proxy Workbench — <headline> [<badge>]`, at most 127 characters;
 - the menu from `desktop.tray_menu`: status lines (disabled), **Open the interface** (the default item), **Pause the check**, **Start the check**, **Start at login**, **Version … available** when there is one, and **Quit**.
 
-A click sends the item's action (`activate`, `pause`, `resume`, `autostart`, `version`, `quit`) and redraws from the answer. If the instance refuses, for example *the interface is not up yet*, its own sentence appears as a disabled line under the headline. After **Quit** the icon goes away. If the instance stops answering three times in a row, the icon removes itself (`platform_tray.lost`).
+**Pause gateway** stops the local listener and disconnects its clients.
+**Start local gateway** opens the local listener again. These actions are
+available for loopback only, with the system proxy off. They are separate
+from **Pause the check** and **Start the check**, which stop the current
+check and start a fresh check with the saved settings.
+
+A click sends the item's action to Desktop and redraws from the answer. If the instance refuses, for example *the interface is not up yet*, its own sentence appears as a disabled line under the headline. After **Quit** the icon goes away. If the instance stops answering three times in a row, the icon removes itself (`platform_tray.lost`).
 
 ## System proxy indicator on all three platforms
 
