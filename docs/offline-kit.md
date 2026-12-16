@@ -2,7 +2,64 @@
 
 Use the offline kit to move the [pinned mihomo core](vpn-distribution.md) to a computer without internet access. Copy the kit folder to a USB stick or another local medium. The kit contains exact copies of the official release archives you already downloaded, plus one text listing. Workbench checks the kit against the release manifest packaged with Workbench on each computer. It downloads nothing, runs nothing and repacks nothing.
 
-## What the kit contains
+## Carry the Python dependencies separately
+
+Use a trusted local wheelhouse and the exact pins in the project's
+`requirements.txt`. Run the sender command in a working Workbench environment
+matching the destination Python version, OS and CPU. The output must be a
+new folder separate from any core kit, application or delivery folder.
+
+```sh
+python -m proxy_workbench offline-kit create --python-wheels \
+    --kit ./python-kit --requirements ./requirements.txt ./local-wheels
+```
+
+The command selects local wheels for this interpreter and follows active
+dependencies, including extras such as `httpx[socks]`. It checks wheel names,
+metadata, Python and platform tags, and the sizes and SHA-256 values in
+`RECORD`. Keep just one compatible version per required dependency in the
+source directory. Missing, ambiguous or incompatible choices, direct URLs
+and non-exact root pins stop creation. Source archives are never built.
+Limits are 128 wheels, 64 MiB per wheel and 256 MiB of wheel files in total.
+The output contains the selected wheels, normalized root pins without
+comments, and a hash-pinned `requirements.lock`. The output contains no Python
+interpreter. Use wheels you trust. A valid RECORD does not identify a publisher.
+
+Save the printed `lock_sha256` independently. Copy the complete new directory.
+On a destination with Workbench available, set `TRUSTED_LOCK_SHA256` to that
+independent digest and run
+
+```sh
+python -m proxy_workbench offline-kit verify --python-wheels \
+    --kit ./python-kit --lock-sha256 "$TRUSTED_LOCK_SHA256"
+```
+
+Before Workbench is installed, carry a separately trusted copy of
+[`portable_wheels.py`](../proxy_workbench/portable_wheels.py) outside the
+kit. Use Python 3.11+ with an existing `packaging` module or pip that bundles
+it. Both entry points perform the same verification and never run wheel code.
+
+```sh
+python3 -I -B portable_wheels.py --kit ./python-kit --lock-sha256 "$TRUSTED_LOCK_SHA256"
+```
+
+Stop on any verification failure. A successful result reports the interpreter
+target, wheel count and lock digest. To check installation feasibility without
+installing anything, run the following in the intended environment using a
+current pip with no additional configuration.
+
+```sh
+python3 -m pip --disable-pip-version-check --no-cache-dir install --dry-run \
+    --ignore-installed --no-index --only-binary=:all: --require-hashes \
+    --find-links ./python-kit -r ./python-kit/requirements.lock
+```
+
+The dry run checks dependency resolution. It does not import native extensions
+or prove that the application runs. A macOS kit cannot serve a Linux target.
+After preparing the environment, check the [portable folder](portable.md)
+with `--verify-bundle`.
+
+## What the core kit contains
 
 ```text
 my-kit/
