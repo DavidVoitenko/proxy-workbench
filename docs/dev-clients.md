@@ -71,6 +71,8 @@ a fixed executable search path. Git, pip and npm read configuration and
 versions. No project, package installation, build, daemon operation or
 network probe runs. A missing client or failed check returns nonzero.
 Success does not establish how a real project routes traffic.
+The optional [Docker user profile test](#isolated-docker-user-profile-test)
+checks the settings inside new containers in a disposable guest.
 
 ### Activate APT and Docker in new shells
 
@@ -614,3 +616,28 @@ change to `127.0.0.1:8899`, then return to the original HTTP proxy and
 unset HTTPS properties. The test also checks the restored file bytes and
 permissions. It uses no repositories or external plugins and sends no
 proxy requests.
+
+## Isolated Docker user profile test
+
+Run this optional test from the checkout in a disposable Linux VM with
+only loopback, Python and the project dependencies. Use a non-root test
+account with access to the guest's own Docker socket at
+`/var/run/docker.sock`. Preload a trusted `python:3.12-slim` image in
+that guest. Never share the host socket with the guest.
+
+```sh
+PWB_DOCKER_CONFIG_LAB=1 python -m unittest -v tests.test_docker_config152
+```
+
+The test uses a temporary home and a synthetic Compose declaration.
+Each fresh shell reads the test `~/.profile`. Before apply, after
+`setup apply --scope user --tool docker` with shell activation and
+after restore, Docker starts a fresh container with
+`--rm --pull=never --network=none`.
+
+While the profile is active, the container must see only `HTTP_PROXY`,
+`HTTPS_PROXY`, `NO_PROXY` and their lowercase copies among proxy variables.
+The test checks their exact values, excludes the old FTP proxy and the
+shell's `ALL_PROXY`, and verifies that restore brings back the original
+container defaults, file contents and permissions. It starts no Compose
+service and tests neither routing nor build arguments.
