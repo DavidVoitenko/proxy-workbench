@@ -240,3 +240,128 @@ fn session_stop_failure_needs_explicit_cleanup_and_drop_stops_active_runtime() {
         ["start", "stop", "stop", "start", "stop"]
     );
 }
+
+mod store {
+    use super::*;
+    use std::fs::{self, DirBuilder, Permissions};
+    use std::os::unix::fs::{symlink, DirBuilderExt, PermissionsExt};
+    use std::path::Path;
+    use vpn_helper::ProfileStore;
+
+    const ID: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+    fn with_store(name: &str, test: impl FnOnce(u32, &Path, ProfileStore)) {
+        let Some(uid) = user() else { return };
+        let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("store-{name}-{}", std::process::id()));
+        DirBuilder::new().mode(0o700).create(&dir).unwrap();
+        test(uid, &dir, ProfileStore::open(uid, &dir).unwrap());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn registration_requires_an_independent_pin_and_private_directory() {
+        with_store("register", |uid, dir, mut store| {
+            assert!(ProfileStore::open(uid ^ 1, dir).is_err());
+            assert!(ProfileStore::open(0, dir).is_err());
+            fs::set_permissions(dir, Permissions::from_mode(0o755)).unwrap();
+            assert!(ProfileStore::open(uid, dir).is_err());
+            assert_eq!(store.register(ID, pin(), SNAPSHOT), Err(Denied));
+            fs::set_permissions(dir, Permissions::from_mode(0o700)).unwrap();
+            for id in ["../escape", "/tmp/file", "", &"A".repeat(64)] {
+                assert_eq!(store.register(id, pin(), SNAPSHOT), Err(Denied));
+            }
+            assert_eq!(store.register(ID, pin(), b"fixture:8"), Err(Denied));
+            assert_eq!(store.register(ID, pin(), b""), Err(Denied));
+            let oversized = vec![0; 8 * 1024 * 1024 + 1];
+            let digest =
+                Revision::parse("4459f957d031a8b782dfee09d2c7070a4b5e6c33130a8f20ac35393fd97fc57a")
+                    .unwrap();
+            assert_eq!(store.register(ID, digest, &oversized), Err(Denied));
+            assert!(!dir.join(ID).exists());
+            symlink("missing", dir.join(ID)).unwrap();
+            assert_eq!(store.register(ID, pin(), SNAPSHOT), Err(Denied));
+            assert!(!dir.join("missing").exists());
+            fs::remove_file(dir.join(ID)).unwrap();
+            store.register(ID, pin(), SNAPSHOT).unwrap();
+            assert_eq!(store.register(ID, pin(), SNAPSHOT), Err(Denied));
+            let runtime = || Local(Rc::new(Fixture::default()));
+            let wrong = Revision::parse(&"b".repeat(64)).unwrap();
+            assert!(store.session(ID, wrong, Role::Operator, runtime()).is_err());
+            assert!(store
+                .session(&"b".repeat(64), pin(), Role::Operator, runtime())
+                .is_err());
+            let mut reopened = ProfileStore::open(uid, dir).unwrap();
+            assert!(reopened
+                .session(ID, pin(), Role::Operator, runtime())
+                .is_err());
+            assert_eq!(reopened.register(ID, pin(), SNAPSHOT), Err(Denied));
+        });
+    }
+
+    #[test]
+    fn changed_or_revoked_after_confirmation_stops_without_applying() {
+        for case in ["revoke", "change", "remove", "permissions", "directory"] {
+            with_store(case, |uid, dir, mut store| {
+                store.register(ID, pin(), SNAPSHOT).unwrap();
+                let fixture = Rc::new(Fixture::default());
+                let runtime = || Local(fixture.clone());
+                let mut session = store.session(ID, pin(), Role::Operator, runtime()).unwrap();
+                send(&mut session, uid, Command::Start(pin())).unwrap();
+                let cmd = Command::ApplyProfile(pin());
+                send(&mut session, uid, cmd).unwrap();
+                let (owner, client) = UnixStream::pair().unwrap();
+                let attempt = session.issue_to(cmd, owner).unwrap();
+                confirm_pair(client, uid, cmd).unwrap();
+                let path = dir.join(ID);
+                match case {
+                    "revoke" => {
+                        store.revoke(ID).unwrap();
+                        assert!(store.session(ID, pin(), Role::Operator, runtime()).is_err());
+                    }
+                    "change" => fs::write(path, b"fixture:8").unwrap(),
+                    "remove" => fs::remove_file(path).unwrap(),
+                    "permissions" => {
+                        fs::set_permissions(path, Permissions::from_mode(0o640)).unwrap()
+                    }
+                    "directory" => fs::set_permissions(dir, Permissions::from_mode(0o750)).unwrap(),
+                    _ => unreachable!(),
+                }
+                assert_eq!(attempt.receive(), Err(Denied));
+                assert_eq!(session.state(), State::Closed);
+                assert_eq!(*fixture.calls.borrow(), ["start", "apply", "stop"]);
+            });
+        }
+    }
+
+    #[test]
+    fn replacement_links_and_growth_are_refused_before_start() {
+        for case in ["replace", "symlink", "link", "growth"] {
+            with_store(case, |uid, dir, mut store| {
+                store.register(ID, pin(), SNAPSHOT).unwrap();
+                let fixture = Rc::new(Fixture::default());
+                let mut session = store
+                    .session(ID, pin(), Role::Operator, Local(fixture.clone()))
+                    .unwrap();
+                let path = dir.join(ID);
+                let other = dir.join("other");
+                match case {
+                    "replace" => {
+                        fs::copy(&path, &other).unwrap();
+                        fs::rename(other, path).unwrap();
+                    }
+                    "symlink" => {
+                        fs::rename(&path, &other).unwrap();
+                        symlink(other, path).unwrap();
+                    }
+                    "link" => fs::hard_link(path, other).unwrap(),
+                    "growth" => fs::write(path, b"fixture:7-extra").unwrap(),
+                    _ => unreachable!(),
+                }
+                assert_eq!(send(&mut session, uid, Command::Start(pin())), Err(Denied));
+                assert_eq!(session.state(), State::Closed);
+                assert!(fixture.calls.borrow().is_empty());
+            });
+        }
+    }
+}

@@ -19,9 +19,11 @@ mod pair;
 mod process;
 mod session;
 mod sha256;
+mod store;
 pub use pair::{confirm_pair, IssuedPair};
 pub use process::{is_worker, serve_worker, ProcessRuntime};
 pub use session::{Attempt, CleanupFailed, End, Operation, Receipt, Runtime, Session, State};
+pub use store::ProfileStore;
 
 const FRAME_SIZE: usize = 109;
 const APPROVAL_LIFETIME: Duration = Duration::from_secs(30);
