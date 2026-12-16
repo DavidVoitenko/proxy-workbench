@@ -301,7 +301,8 @@
       }
     }
     start.onclick = () => {
-      if (!plan || started || !confirm(label('runConfirm', {count:plan.eligible}))) return;
+      if (!current(epoch) || !plan || start.hidden || started ||
+          !window.confirm(label('runConfirm', {count:plan.eligible}))) return;
       ++sampleRead;
       started = true;
       start.hidden = review.hidden = true;
@@ -394,7 +395,6 @@
     async function showExisting(id, request, url, kind) {
       const current = () => revision === request && address.value.trim() === url &&
         format.value === kind && !local.checked;
-      const row = await api('/api/source-catalog/' + encodeURIComponent(id));
       if (!current()) return;
       feedback.textContent = uiLabel('suggestion.sameSource') + ' · ' + id + ' ';
       const details = element('button', 'button light');
@@ -405,6 +405,13 @@
         if (current()) document.getElementById('catalog-detail')?.scrollIntoView({block:'center'});
       };
       feedback.append(details);
+      // The local match is useful even if the secondary detail request fails.
+      // Never offer activation without a current catalog record.
+      let row;
+      try {
+        row = await api('/api/source-catalog/' + encodeURIComponent(id));
+      } catch { return; }
+      if (!current() || row?.id !== id) return;
       if (row.selected && !row.download_disabled) {
         feedback.append(' · ' + uiLabel('suggestion.sourceReady'));
       } else if (row.collectable) {

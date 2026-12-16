@@ -20,6 +20,10 @@ class Unavailable(ValueError):
     """Fixed refusal, without the list location, raw responses or endpoint names."""
 
 
+class Review(dict):
+    """Mark owner-generated controls while keeping preview_source JSON-compatible."""
+
+
 @dataclass
 class _Draft:
     expires: float
@@ -143,7 +147,7 @@ class Proposals:
                 self._items.pop(next(iter(self._items)))
             self._items[key] = _Draft(time.monotonic()+600,kind,len(unique),
                                       tuple(db.endpoint_id(a) for a in sample))
-        return dict(ticket=key, collections=collections, profiles=profiles, sampled=len(sample))
+        return Review(ticket=key, collections=collections, profiles=profiles, sampled=len(sample))
 
     def action(self, app, payload):
         if type(payload) is not dict or type(payload.get('ticket')) is not str:
@@ -158,6 +162,8 @@ class Proposals:
             if operation == 'review' and set(payload)=={'action','ticket','collection','profile','revision'}:
                 if draft.job_id:
                     raise Unavailable
+                # A failed change of scope must not leave the previous approval usable.
+                draft.approval = draft.selection = None
                 conn = app.read_connection()
                 if conn is None:
                     raise Unavailable
