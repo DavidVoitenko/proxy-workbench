@@ -13,7 +13,7 @@ import math
 import re
 import secrets
 
-from . import device_usage, vpn_grants, vpn_subscription
+from . import device_usage, phone_control_port, vpn_grants, vpn_subscription
 from .vpn_exits import VpnError
 from .vpn_personal import observed_country
 
@@ -21,7 +21,8 @@ from .vpn_personal import observed_country
 _TTL = 300
 _PROOF = re.compile('[A-Za-z0-9_-]{43}')
 _PERMISSION = re.compile('[a-f0-9]{32}')
-_PORT_ACTIONS = frozenset(('/phone/pause', '/phone/resume'))
+_POWER_ACTIONS = frozenset(('/phone/start', '/phone/stop'))
+_PORT_ACTIONS = frozenset(('/phone/pause', '/phone/resume')) | _POWER_ACTIONS
 ROUTES = frozenset(('/phone/open', '/phone/status', '/phone/revoke', '/phone/country')) | _PORT_ACTIONS
 
 
@@ -59,6 +60,7 @@ class _Permission:
     verifier: bytes
     expires: float
     can_revoke: bool
+    can_power: bool = False
     opened: bool = False
     binding: str | None = None
     country_binding: str | None = None
@@ -74,7 +76,7 @@ def _bound_listener(desk, key):
     if (not isinstance(listener, PersonalListener) or not isinstance(usage, ListenerUsage)
             or desk.closed or listener._closed or listener.phone_binding is None
             or listener.listen_host != '127.0.0.1' or listener.lan or listener.token
-            or not listener.thread.is_alive() or not listener.server.is_serving()
+            or not listener.thread.is_alive() or phone_control_port.state(listener) is None
             or listener.gateway.shutting_down or listener.gateway.traffic_budget is None
             or not usage.controls_port(key, listener.gateway._grant_guard)):
         return None
@@ -99,6 +101,7 @@ class Controls:
     def claimed(self, key, address):
         # A peer tag alone never permits access. The owner must separately
         # grant a new random capability after this invitation is activated.
+        self._rights.pop(key, None)
         self._peers[key] = self._peer(key, address)
 
     def forget(self, key):
@@ -148,22 +151,33 @@ class Controls:
         try:
             listener = _bound_listener(desk, key)
             if listener is not None:
-                return dict(binding=listener.phone_binding, paused=listener.phone_paused)
+                state = phone_control_port.state(listener)
+                if state is None:
+                    return None
+                budget = listener.gateway.traffic_budget
+                session = budget.snapshot() if listener._device_only else budget.session_snapshot()
+                if session is None:
+                    return None
+                return dict(binding=listener.phone_binding, paused=state == 'paused', state=state,
+                            remaining=session['remaining_bytes'], exhausted=budget.exhausted)
         finally:
             desk.lock.release()
         return None
 
-    def _set_port(self, key, binding, paused, *, right=None):
+    def _set_port(self, key, binding, action, *, right=None):
         owner = self.share.owner
         desk = owner._desk
         _require(type(binding) is str and _PERMISSION.fullmatch(binding))
-        if not paused:
+        _require(action in _PORT_ACTIONS)
+        power = action in _POWER_ACTIONS
+        if action in ('/phone/start', '/phone/resume'):
             usage = _traffic(owner, key)
             _require(usage is not None and usage['remaining'] > 0)
         expiry = self._active(key)
         now = self.sweep()
         if right is not None:
-            _require(self._rights.get(key) is right and right.binding == binding)
+            _require(self._rights.get(key) is right and right.binding == binding
+                     and right.can_power == power)
             expiry = min(expiry, right.expires)
         started = self._last[1]
         _require(now < expiry and desk.lock.acquire(blocking=False))
@@ -181,7 +195,11 @@ class Controls:
                         and desk.listener is listener and listener.phone_binding == binding
                         and not listener.revoked)
 
-            _require(listener.set_phone_pause(paused, authorized))
+            if power:
+                _require(phone_control_port.set_power(listener, action == '/phone/start', authorized))
+            else:
+                _require(phone_control_port.state(listener) in ('running', 'paused'))
+                _require(listener.set_phone_pause(action == '/phone/pause', authorized))
         finally:
             desk.lock.release()
 
@@ -258,13 +276,14 @@ class Controls:
             right = self._rights.get(key)
             if right:
                 row['permission'] = dict(id=right.identifier, opened=right.opened, can_revoke=right.can_revoke,
-                                         can_pause=right.binding is not None, can_country=right.country_binding is not None,
+                                         can_pause=right.binding is not None and not right.can_power,
+                                         can_power=right.can_power, can_country=right.country_binding is not None,
                                          seconds=math.ceil(right.expires - now))
             devices.append(row)
         return devices
 
-    def allow(self, key, can_revoke, *, binding=None, country_binding=None):
-        _require(type(can_revoke) is bool)
+    def allow(self, key, can_revoke, *, binding=None, country_binding=None, can_power=False):
+        _require(type(can_revoke) is bool and type(can_power) is bool and (not can_power or binding is not None))
         if country_binding is not None:
             _require(not can_revoke and binding is None and type(country_binding) is str
                      and re.fullmatch('[a-f0-9]{64}', country_binding)
@@ -272,13 +291,15 @@ class Controls:
         if binding is not None:
             port = self._port(key)
             _require(not can_revoke and port is not None and type(binding) is str
-                     and _PERMISSION.fullmatch(binding) and hmac.compare_digest(binding, port['binding']))
+                     and _PERMISSION.fullmatch(binding) and hmac.compare_digest(binding, port['binding'])
+                     and port['state'] in (('running', 'stopped') if can_power else ('running', 'paused')))
         expiry = self._active(key)
         now = self.sweep()
         _require(now < expiry and key not in self._rights)
         ticket = secrets.token_urlsafe(32)
         right = _Permission(secrets.token_hex(16), _digest(b'ticket', ticket),
-                            min(expiry, now + _TTL), can_revoke, binding=binding, country_binding=country_binding)
+                            min(expiry, now + _TTL), can_revoke, binding=binding,
+                            country_binding=country_binding, can_power=can_power)
         self._rights[key] = right
         return dict(link=self.share.settings.origin + '/phone#' + ticket, permission=right.identifier,
                     seconds=math.ceil(right.expires - now))
@@ -320,7 +341,8 @@ class Controls:
                 if choosing:
                     _require(right.country_binding is not None and body['confirm'] is True)
                 if controlling:
-                    _require(right.binding is not None and body['confirm'] is True)
+                    _require(right.binding is not None and right.can_power == (path in _POWER_ACTIONS)
+                             and body['confirm'] is True)
             except VpnError:
                 self._failures.append(now)
                 raise
@@ -338,15 +360,20 @@ class Controls:
                 share.revoke(key)
                 owner.stop_idle_listener()
                 return {'revoked': True}
-            port_paused = None
+            port_paused = power = None
             if right.binding is not None:
                 if controlling:
                     # A lost acknowledgement must not replay a state change.
                     right.verifier = b''
-                    self._set_port(key, right.binding, path == '/phone/pause', right=right)
+                    self._set_port(key, right.binding, path, right=right)
                 port = self._port(key)
                 _require(port is not None and port['binding'] == right.binding)
-                port_paused = port['paused']
+                if right.can_power:
+                    _require(port['state'] in ('running', 'stopped'))
+                    power = {field: port[field] for field in ('state', 'remaining', 'exhausted')}
+                else:
+                    _require(port['state'] in ('running', 'paused'))
+                    port_paused = port['paused']
                 now = self.sweep()
                 _require(self._rights.get(key) is right and now < expiry and owner._permits_delivery())
             country = None
@@ -361,7 +388,7 @@ class Controls:
             right.verifier = _digest(b'proof', proof)
             right.opened = True
             return dict(proof=proof, seconds=math.ceil(right.expires - now), expires_at=int(expiry),
-                        can_revoke=right.can_revoke, traffic=traffic, port_paused=port_paused, country=country)
+                        can_revoke=right.can_revoke, traffic=traffic, port_paused=port_paused, power=power, country=country)
 
 
 def handler(app, payload):
@@ -372,6 +399,8 @@ def handler(app, payload):
     keys = {'status': {'action'}, 'allow': {'action', 'id', 'confirm', 'revision', 'can_revoke'},
             'allow-country': {'action', 'id', 'confirm', 'revision', 'binding'},
             'allow-port': {'action', 'id', 'confirm', 'revision', 'binding'},
+            'allow-power': {'action', 'id', 'confirm', 'revision', 'binding'},
+            'start-port': {'action', 'id', 'confirm', 'revision', 'binding'},
             'resume-port': {'action', 'id', 'confirm', 'revision', 'binding'},
             'cancel': {'action', 'id', 'confirm', 'permission'}}
     if set(payload) != keys.get(action):
@@ -392,15 +421,18 @@ def handler(app, payload):
                 share.phone.cancel(key, payload['permission'])
                 return {'cancelled': True}
             _require(preview.delivery.matches_revision(payload['revision']))
+            if action == 'start-port':
+                share.phone._set_port(key, payload['binding'], '/phone/start')
+                return {'started': True}
             if action == 'resume-port':
-                share.phone._set_port(key, payload['binding'], False)
+                share.phone._set_port(key, payload['binding'], '/phone/resume')
                 return {'resumed': True}
             if action == 'allow-country':
                 _require(type(payload['binding']) is str)
                 reply = share.phone.allow(key, False, country_binding=payload['binding'])
-            elif action == 'allow-port':
+            elif action in ('allow-port', 'allow-power'):
                 _require(type(payload['binding']) is str)
-                reply = share.phone.allow(key, False, binding=payload['binding'])
+                reply = share.phone.allow(key, False, binding=payload['binding'], can_power=action == 'allow-power')
             else:
                 reply = share.phone.allow(key, payload['can_revoke'])
             if not preview.delivery.matches_revision(payload['revision']):
