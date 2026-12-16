@@ -65,8 +65,10 @@ class GroupPortTests(unittest.TestCase):
         return bytes(data)
 
     def save(self, **fields):
-        payload = dict(action='save', name='Test', port=free_port())
+        payload = dict(action='save', name='Test')
         payload.update(fields)
+        if 'port' not in payload:
+            payload['port'] = free_port()
         return self.manager.action(payload)['groups'][-1]
 
     def action(self, group, action):
