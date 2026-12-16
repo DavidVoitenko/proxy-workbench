@@ -327,6 +327,10 @@ class Monitor:
         issues = [dict(state=k, count=counts[k]) for k in _ISSUES if counts[k]]
         issues.sort(key=lambda row: -row['count'])
         result = dict(state=state, paused=state == 'paused', **totals, issues=issues)
+        if 'pause_reason' in value:
+            if state != 'paused' or value['pause_reason'] not in ('paused_by_user', 'heartbeat_timeout'):
+                return dict(_INVALID)
+            result['pause_reason'] = value['pause_reason']
         reason = value.get('stop_reason')
         if 'stop_reason' in value:
             if not (state == 'partial' and reason in _PARTIAL_STOPS

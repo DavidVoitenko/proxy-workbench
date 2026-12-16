@@ -1937,6 +1937,29 @@ class JobStore:
                                  (job_id,)).fetchone()
         return 0 if row is None or row[0] is None else int(row[0])
 
+    def pause_reason(self, job: Job) -> str | None:
+        """Expose a recognized pause transition, never its raw event or a stale interrupt."""
+        if job.state != 'paused':
+            return None
+        row = self._conn.execute(
+            "SELECT code, data_json FROM job_event WHERE job_id=? AND type='job.state' "
+            "ORDER BY seq DESC LIMIT 1", (job.id,)).fetchone()
+        if not row or row[0] not in ('paused_by_user', CODE_INTERRUPTED):
+            return None
+        try:
+            event = json.loads(row[1])
+            # A damaged or ambiguous record is not evidence for a pause reason.
+            if (not isinstance(event, dict) or event.get('to') != 'paused'
+                    or event.get('from') not in ('queued', 'running') or _canonical(event) != row[1]):
+                return None
+        except (ValueError, RecursionError, TypeError, OverflowError):
+            return None
+        if row[0] == 'paused_by_user' and event.get('action') == 'pause':
+            return 'paused_by_user'
+        if row[0] == CODE_INTERRUPTED and event.get('action') == 'recover':
+            return 'heartbeat_timeout'
+        return None
+
     def queue_progress(self, job: Job) -> dict:
         """Only queue counts and event position for an already loaded job."""
         conn = self._conn

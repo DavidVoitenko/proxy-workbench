@@ -2695,6 +2695,8 @@ class WorkbenchService(apiv1.Service):
             progress = store.queue_progress(job) if call.query.get('progress') else None
             if progress is not None:
                 answer['progress'] = progress
+                if job.state == 'paused' and (reason := store.pause_reason(job)):
+                    answer['pause_reason'] = reason
             from . import jobs as jobs_module
             deferred = jobs_module.schedule_deferrals(job)
             if job.state == 'queued':

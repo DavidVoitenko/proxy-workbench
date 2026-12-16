@@ -83,8 +83,47 @@ class SummaryReasons(unittest.TestCase):
                 store.cancel(job.id)
             reply = get(service, '/v1/jobs/' + job.id, key=reader.key_id, query='progress=true')
             self.assertEqual(reply.status_code, 200)
-            self.assertEqual(self.poll(reply.json()), dict(state=state, paused=state == 'paused', total=1,
-                                                           finished=0, unfinished=1, issues=[]))
+            expected = dict(state=state, paused=state == 'paused', total=1, finished=0, unfinished=1, issues=[])
+            if state == 'paused':
+                expected['pause_reason'] = 'paused_by_user'
+            self.assertEqual(self.poll(reply.json()), expected)
+
+    def test_recovery_then_manual_pause_then_unconfirmed_pause(self):
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        conn, _ = db.open_db(home / db.DB_FILENAME)
+        self.enterContext(closing(conn))
+        store = jobs.JobStore(conn, clock=lambda: 100.)
+        reader = apiv1.Principal('fixture', collections=('mine',), permissions=frozenset({'jobs.read'}))
+        service = apiv1.ApiV1(api.WorkbenchService(home), FakeKeys([reader]))
+        job = store.submit('check', jobs.Scope('mine', 'private-marker', 1), [jobs.QueueItem('item')])
+
+        def read(reason):
+            url = '/v1/jobs/' + job.id
+            self.assertNotIn('pause_reason', get(service, url, key=reader.key_id).json())
+            value = get(service, url, key=reader.key_id, query='progress=true').json()
+            self.assertEqual(value.get('pause_reason'), reason)
+            summary = self.poll(value)
+            self.assertNotIn('error', summary)
+            self.assertEqual(summary.get('pause_reason'), reason)
+            self.assertNotIn('private-marker', json.dumps(summary))
+
+        store.start(job.id)
+        store.recover(now=1000., heartbeat_timeout_s=20)
+        read('heartbeat_timeout')
+        store.resume(job.id)
+        read(None)
+        store.pause(job.id, reason_code='paused_by_user')
+        read('paused_by_user')
+        store.resume(job.id)
+        store.pause(job.id, reason_code='private-marker')
+        read(None)
+        with conn:
+            conn.execute("UPDATE job_event SET code='paused_by_user',data_json=? WHERE job_id=? AND seq=?",
+                         ('{"action":"pause","from":"running","to":"queued","to":"paused"}', job.id,
+                          store.last_seq(job.id)))
+        read(None)
+        for state, reason in [('running','paused_by_user'), ('paused','private-marker'), ('paused', None)]:
+            self.assertEqual(self.poll(dict(sample(), state=state, pause_reason=reason)), {'error':'invalid_response'})
 
     def test_missing_reason_never_comes_from_unrelated_fields(self):
         value = dict(sample(), state='partial', budget_remaining={'requests': 0}, next_attempt_at=1900000000,
