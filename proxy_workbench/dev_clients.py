@@ -21,7 +21,9 @@ Integration interface (no other module needs to change):
         ``url`` (plain http/https, no user, query or special characters) curl
         sends one GET, ``git ls-remote`` lists refs and ``npm ping`` pings
         a registry; probes ignore stored credentials.  pip has no network probe.
-    main(argv) -- CLI: ``plan``, ``restore`` and ``check`` subcommands.
+    project_plan(tool, project, target, port) -> dict
+        Preview a single project command. Only the user runs the resulting text.
+    main(argv) -- CLI: ``plan``, ``restore``, ``project`` and ``check`` subcommands.
 
 Rules: loopback only, passwordless gateway only (a nonempty
 PROXY_WORKBENCH_GATEWAY_TOKEN stops everything, as in launch_local), no shell,
@@ -34,7 +36,9 @@ import argparse
 from dataclasses import dataclass
 import json
 import os
+from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -61,6 +65,7 @@ REDACT = (
 USAGE = ('python -m proxy_workbench.dev_clients plan --port N --tool TOOL [--tool TOOL] [--shell posix|powershell] [--json]\n'
          'python -m proxy_workbench.dev_clients restore --tool TOOL [--shell posix|powershell]\n'
          'python -m proxy_workbench.dev_clients check --port N --tool TOOL [--url http(s)://host/path] [--json]\n'
+         'python -m proxy_workbench.dev_clients project --tool gradle|apt --project DIR --target NAME --port N [--json]\n'
          f'TOOL: {", ".join(TOOLS)} or all')
 
 
@@ -325,6 +330,42 @@ def check(tools, port, url=None, *, runner=subprocess.run, timeout=TIMEOUT, veri
     return results
 
 
+def project_plan(tool, project, target, port):
+    """Render a POSIX subshell command. No client lookup, execution or file changes."""
+    _passwordless()
+    port = _port(port)
+    if tool not in ('gradle', 'apt'):
+        raise DevClientError('invalid_tool', tr('Выберите gradle или apt.', 'Choose gradle or apt.'))
+    pattern = r'[a-z0-9][a-z0-9+.-]{1,127}' if tool == 'apt' else r'[A-Za-z][A-Za-z0-9_-]{0,127}'
+    if not isinstance(target, str) or not re.fullmatch(pattern, target):
+        raise DevClientError('target', tr('Укажите одно имя задачи или пакета.',
+                                          'Give a single task or package name.'))
+    try:
+        folder = Path(project).resolve(strict=True)
+        if (not project or not folder.is_dir() or not str(folder).isprintable()
+                or folder in (folder.parent, Path.home().resolve())
+                or folder.is_relative_to(Path('/etc').resolve())):
+            raise ValueError
+    except (OSError, ValueError, RuntimeError, TypeError):
+        raise DevClientError('project', tr('Выберите отдельную локальную папку проекта.',
+                                           'Choose a separate local project folder.')) from None
+    proxy = f'http://{HOST}:{port}'
+    if tool == 'apt':
+        argv = ['apt-get', '-o', 'Acquire::http::Proxy=' + proxy,
+                '-o', 'Acquire::https::Proxy=' + proxy, 'download', target]
+    else:
+        argv = ['gradle', '--no-daemon', '--gradle-user-home', './.gradle-user-home',
+                f'-Dhttp.proxyHost={HOST}', f'-Dhttp.proxyPort={port}',
+                f'-Dhttps.proxyHost={HOST}', f'-Dhttps.proxyPort={port}', target]
+    # The subshell contains cd and umask even on failure. No export or unset.
+    invocation = shlex.join(['env', f'HOME={folder}', *argv])
+    command = f'(umask 077 && cd {shlex.quote(str(folder))} && {invocation})'
+    restore = tr('Параметры прокси действуют одну команду. После завершения ничего сбрасывать не нужно.',
+                 'Proxy options expire when this command exits. No reset is needed.')
+    return dict(tool=tool, project=str(folder), proxy=proxy, argv=argv, one_shot=command,
+                restore=restore, executed=False)
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         # Never echo an untrusted URL or value from argv.
@@ -345,6 +386,13 @@ def _parser():
             sub.add_argument('--url')
         else:
             sub.add_argument('--shell', choices=SHELLS, default='posix')
+    project = commands.add_parser('project', allow_abbrev=False,
+                                  help='Preview a single POSIX project command without running it.')
+    project.add_argument('--tool', required=True, choices=('gradle', 'apt'))
+    project.add_argument('--project', required=True)
+    project.add_argument('--target', required=True, help='Gradle task or Debian package name')
+    project.add_argument('--port', required=True)
+    project.add_argument('--json', action='store_true')
     return parser
 
 
@@ -355,6 +403,15 @@ def main(argv=None):
         except SystemExit as exc:
             return exc.code
         command = options['command']
+        if command == 'project':
+            preview = project_plan(options['tool'], options['project'], options['target'], options['port'])
+            if options['json']:
+                print(json.dumps(preview, ensure_ascii=False, indent=2))
+            else:
+                print(tr('# Предпросмотр. Команда не запускалась.', '# Preview only. Command has not run.'))
+                print(preview['one_shot'])
+                print('# ' + preview['restore'])
+            return 0
         if command == 'restore':
             print(restore_snippet(options['tool'], options['shell']))
             return 0
@@ -383,7 +440,7 @@ def main(argv=None):
         results = check(options['tool'], options['port'], options['url'])
     except DevClientError as exc:
         print(str(exc), file=sys.stderr)
-        return 2 if exc.code in ('usage', 'invalid_tool', 'invalid_port', 'invalid_shell', 'invalid_url') else 1
+        return 2 if exc.code in ('usage', 'invalid_tool', 'invalid_port', 'invalid_shell', 'invalid_url', 'target', 'project') else 1
     if options['json']:
         print(json.dumps(results, ensure_ascii=False, indent=2))
     else:
