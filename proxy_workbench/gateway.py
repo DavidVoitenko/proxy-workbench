@@ -48,12 +48,14 @@ import struct
 import threading
 import time
 from collections import OrderedDict
+from datetime import date
 from pathlib import Path
 
 from . import gateway_quarantine, geoip, reputation, route_policy, secrets as secretstore, socks4, tls
 from .api import Exports, is_loopback, select
 from .auth_backoff import AuthBackoff
 from .gateway_stats import CountedWriter, GatewayStats, openmetrics_requested
+from .http_asset_cache import HttpAssetCache
 from .traffic_budget import TrafficLimit
 from .i18n import tr
 
@@ -1219,7 +1221,7 @@ async def _close_client(writer, timeout):
             raise
 
 
-async def pipe(reader, writer, idle, on_bytes=None, state=None):
+async def pipe(reader, writer, idle, on_bytes=None, state=None, on_chunk=None):
     """Copy one direction until EOF, idle timeout or cancel.
 
     ``on_bytes`` is called with the running byte count after every chunk, so the
@@ -1233,10 +1235,13 @@ async def pipe(reader, writer, idle, on_bytes=None, state=None):
             if not data:
                 if state is not None:
                     state['ended'] = True
+                    state['eof'] = True
                 break
             total += len(data)
             if on_bytes is not None:
                 on_bytes(total)
+            if on_chunk is not None:
+                on_chunk(data)
             writer.write(data)
             await _drain_relay(writer, idle)
         if writer.can_write_eof():
@@ -1244,6 +1249,7 @@ async def pipe(reader, writer, idle, on_bytes=None, state=None):
     except (OSError, asyncio.TimeoutError):
         if state is not None:
             state['ended'] = True
+            state['error'] = True
         writer.close()
     return total
 
@@ -1385,15 +1391,20 @@ def credential_state(source):
 class Gateway:
     _media_filter = None  # Installed only by an opted-in personal listener.
     _domain_blocklist = None  # Installed only by an opted-in personal listener.
+    _asset_cache = None  # Installed only by an explicit loopback opt-in.
 
     def __init__(self, pool, token=None, attempts=4, connect_timeout=8, idle_timeout=300,
                  allow_local_without_auth=False, *, handshake_timeout=30, response_timeout=15,
                  max_clients=MAX_CLIENTS, max_session=0, bind=None, token_origin=None,
                  drain_timeout=2.0, ssl_context=None, refresh_interval=2.0,
-                 credentials=None, binding=None, private=False, traffic_budget=None):
+                 credentials=None, binding=None, private=False, traffic_budget=None,
+                 asset_cache=None):
         self.pool = pool
         self._traffic = GatewayStats(private=private)
         self.traffic_budget = traffic_budget
+        if asset_cache is not None and not isinstance(asset_cache, HttpAssetCache):
+            raise TypeError('asset_cache must be an HttpAssetCache instance or None')
+        self._asset_cache = asset_cache
         self.token = token
         self.auth_backoff = AuthBackoff('Gateway')
         self.token_origin = token_origin or ('explicit' if token else 'none')
@@ -1412,6 +1423,9 @@ class Gateway:
         #: every sub-second cap into "no cap at all", so the fraction is kept.
         self.max_session = max(0.0, float(max_session))
         self.bind = bind or Bind()
+        if self._asset_cache is not None and self._asset_cache.enabled:
+            if not self.bind.local or self.bind.lan:
+                raise ValueError('HTTP asset cache requires a loopback-only, non-LAN bind')
         self.drain_timeout = drain_timeout
         self.ssl_context = ssl_context
         self.refresh_interval = float(refresh_interval)
@@ -1437,6 +1451,11 @@ class Gateway:
         self.closed_sessions = 0
 
     @property
+    def asset_cache(self):
+        """Optional RAM-only static HTTP asset cache for this listener."""
+        return self._asset_cache
+
+    @property
     def binding(self):
         """The binding this listener serves right now."""
         return self.pool.default_binding
@@ -1455,6 +1474,8 @@ class Gateway:
             self.pool.default_binding = binding if binding is not None else Binding()
             self.pool.cache.clear()
             rows = len(self.pool.matching(None, self.pool.default_binding))
+        if self._asset_cache is not None:
+            self._asset_cache.invalidate()
         return dict(binding=self.pool.default_binding.as_dict(), rows=rows,
                     generation=self.pool.generation,
                     profile=(self.pool.status or {}).get('profile'))
@@ -1697,7 +1718,7 @@ class Gateway:
         lease.release()
 
     async def relay(self, client_reader, client_writer, lease, upstream, first=b'', kind='tunnel', body_size=0,
-                    destination=None):
+                    destination=None, cache_capture=None, cache_stamp=None):
         """Carry one client exchange over one upstream, and report what it proved.
 
         ``first`` is the client's own request for the plain-HTTP path.  It is
@@ -1711,7 +1732,7 @@ class Gateway:
         upstream_writer = CountedWriter(upstream_writer, exchange, 'bytes_up', budget)
         downstream = CountedWriter(client_writer, exchange, 'bytes_down', budget)
         outcome = 'error'
-        state = {'ended': False, 'scored': False}
+        state = {'ended': False, 'scored': False, 'eof': False, 'error': False}
         transfers = []
         received = []
         task = asyncio.current_task()
@@ -1747,6 +1768,8 @@ class Gateway:
                 self._live[connection_id] = (task, time.monotonic(), fields, exchange)
             if first:
                 guard = ReplayGuard()
+                if cache_capture is not None:
+                    cache_capture.mark_request_sent()
                 try:
                     guard.write_once(lease, upstream_writer, first)
                 except UpstreamError:
@@ -1760,6 +1783,9 @@ class Gateway:
                     _forward_body(client_reader, upstream_writer, self.idle_timeout, body_size, lease.credentials)))
                 status, head, reason = await response_head(upstream_reader, self.response_timeout)
                 while status is not None and 100 <= status < 200 and status != 101:
+                    if cache_capture is not None:
+                        cache_capture.abort()
+                        cache_capture = None
                     downstream.write(head)
                     await _drain_relay(client_writer, self.idle_timeout)
                     # Only the final response supplies the health verdict.
@@ -1801,9 +1827,14 @@ class Gateway:
                 if head and status is not None:
                     if status >= 400:
                         outcome = 'error'
+                    if cache_capture is not None and not cache_capture.inspect_head(status, head, proxy):
+                        cache_capture = None
                     downstream.write(head)
                     await _drain_relay(client_writer, self.idle_timeout)
                 elif reason in ('head', 'closed', 'timeout', 'oversized'):
+                    if cache_capture is not None:
+                        cache_capture.abort()
+                        cache_capture = None
                     # The client asked for an HTTP request and got no usable
                     # answer.  Forwarding whatever arrived, or a bare disconnect,
                     # would look like a network glitch, so the gateway says what
@@ -1821,8 +1852,10 @@ class Gateway:
                 transfers.append(asyncio.create_task(
                     pipe(client_reader, upstream_writer, self.idle_timeout,
                          on_bytes=sent_bytes, state=state)))
-            download = asyncio.create_task(pipe(upstream_reader, downstream, self.idle_timeout,
-                                                on_bytes=saw_bytes, state=state))
+            download = asyncio.create_task(
+                pipe(upstream_reader, downstream, self.idle_timeout,
+                     on_bytes=saw_bytes, state=state,
+                     on_chunk=(cache_capture.feed if cache_capture is not None else None)))
             transfers.append(download)
             # Forward requests ask the upstream to close after its response.
             # Its EOF therefore ends the exchange even if an upload is still
@@ -1830,6 +1863,12 @@ class Gateway:
             # independent half-close semantics in both directions.
             await asyncio.wait_for(download if first else asyncio.gather(*transfers),
                                    self.max_session or None)
+            if (cache_capture is not None and cache_stamp is not None
+                    and state.get('eof') and not state.get('error')
+                    and outcome == 'ok' and not (budget and budget.stopped)
+                    and not self.shutting_down):
+                cache_capture.finish(cache_stamp)
+                cache_capture = None
             if not received and not first:
                 # Nothing came back.  A client that opened a socket and left is
                 # not evidence against the proxy, so only a client that really
@@ -1855,6 +1894,8 @@ class Gateway:
             outcome = 'error'
             self.pool.stats['closed_idle'] += 1
         finally:
+            if cache_capture is not None:
+                cache_capture.abort()
             if budget:
                 if budget.stopped:
                     outcome = 'stopped'
@@ -1902,6 +1943,7 @@ class Gateway:
         # to fit into it.  The relayed connection is not part
         # of the handshake and is governed by idle_timeout / max_session.
         deadline = loop.time() + self.handshake_timeout
+        plan = None
         try:
             first = await asyncio.wait_for(reader.readexactly(1), _left(deadline))
             plan = await asyncio.wait_for(
@@ -1912,6 +1954,8 @@ class Gateway:
         except (OSError, asyncio.TimeoutError, asyncio.IncompleteReadError, UpstreamError, ValueError):
             self.pool.stats['closed_deadline'] += 1
         finally:
+            if plan is not None and len(plan) > 6 and plan[6] is not None:
+                plan[6].abort()
             try:
                 if self.shutting_down or (task is not None and task.cancelling()):
                     _abort_writer(writer)
@@ -1921,6 +1965,131 @@ class Gateway:
                 if task is not None:
                     self.connections.pop(task, None)
                     self.tasks.discard(task)
+
+    async def _asset_cache_admit(self):
+        """Listeners with private credentials can revalidate them off the event loop."""
+        return True
+
+    def _asset_cache_context(self, request, session, binding, writer):
+        cache = self._asset_cache
+        if cache is None or not cache.enabled or self.shutting_down:
+            return None
+        if not self.bind.local or self.bind.lan or not self.local_client(writer):
+            return None
+        if self.traffic_budget is not None and self.traffic_budget.exhausted:
+            cache.invalidate()
+            return None
+        expires = getattr(self, 'expires', None)
+        if expires is not None and expires < date.today():
+            cache.invalidate()
+            return None
+        cfg = cache.config
+        pinned = cfg.pinned_upstream
+        with self.pool.lock:
+            now_mono = time.monotonic()
+            wall_now = time.time()
+            if self.pool.matching(None, binding) != [pinned]:
+                cache.invalidate()
+                return None
+            if not self.pool.allowed(pinned):
+                cache.invalidate()
+                return None
+            if self.pool.resting.get(pinned, 0) > now_mono:
+                return None
+            matching = self.pool.matching(request, binding) if request else [pinned]
+            if matching != [pinned]:
+                return None
+            if session:
+                pinned_session = self.pool._session(session, now_mono)
+                if pinned_session is not None and pinned_session != pinned:
+                    return None
+            row = self.pool.row_for(pinned)
+            if row is None:
+                cache.invalidate()
+                return None
+            valid_until = row.get('valid_until')
+            if valid_until is not None and valid_until <= wall_now:
+                cache.invalidate()
+                return None
+            row_country = (row.get('exit_country') or row.get('country') or '').upper()
+            req_countries = tuple(str(c).upper() for c in (request.get('countries') or ())) if request else ()
+            if cfg.exit_country:
+                if row_country != cfg.exit_country:
+                    return None
+                if req_countries and cfg.exit_country not in req_countries:
+                    return None
+            elif req_countries and row_country and row_country not in req_countries:
+                return None
+            access = getattr(self, 'access', None)
+            row_access_id = row.get('access_id') or (getattr(access, 'id', None) if access is not None else None) or ''
+            if cfg.owner_id and row_access_id and row_access_id != cfg.owner_id:
+                return None
+
+            policy = getattr(self.pool, 'route_policy', None)
+            policy_rules = tuple((str(p), a) for p, a in getattr(policy, 'rules', ())) if policy is not None else None
+            blocklist = self._domain_blocklist
+            blocklist_stamp = (
+                (blocklist._blocklist.patterns(), blocklist._blocklist.exceptions())
+                if blocklist is not None and hasattr(blocklist, '_blocklist')
+                else (id(blocklist) if blocklist is not None else None)
+            )
+            media = self._media_filter
+            media_stamp = media.domains if media is not None else None
+            binding_stamp = (
+                binding.pool_id,
+                binding.generation,
+                binding.profile_id,
+                binding.profile_revision,
+                tuple(sorted((k, tuple(v) if isinstance(v, list) else v) for k, v in binding.policy.items())),
+            ) if binding is not None else None
+            row_stamp = (
+                row.get('proxy'),
+                row_access_id,
+                row.get('access_revision') or (getattr(access, 'access_revision', None) if access is not None else None),
+                row.get('endpoint_id'),
+                row_country,
+            )
+            scope_key = (
+                cfg.owner_id,
+                row_access_id,
+                row.get('endpoint_id') or '',
+                cfg.owner_session,
+                cfg.exit_country or row_country,
+                binding.pool_id if binding is not None else 'default',
+                session or '',
+            )
+            policy_stamp = (
+                self.pool.rows_stamp,
+                self.pool.generation,
+                self.pool.denylist.digest,
+                row_stamp,
+                binding_stamp,
+                policy_rules,
+                blocklist_stamp,
+                media_stamp,
+                bool(self.token),
+                str(expires) if expires is not None else None,
+            )
+            return scope_key, policy_stamp
+
+    async def _http_policy_refusal(self, writer, authority, fields, host, port, path, absolute):
+        policy = getattr(self.pool, 'route_policy', None)
+        if policy is not None and not policy.allows_http(authority, fields, host, port, 443 if path is None else 80):
+            await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
+                               tr('Адрес запрещён правилами группы.', 'Destination blocked by group policy.').encode())
+            return True
+        if self._domain_blocklist is not None and self._domain_blocklist.blocks_http(
+                authority, fields, host, port, 443 if path is None else 80):
+            await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
+                               tr('Домен запрещён локальным списком блокировки.',
+                                  'Destination blocked by the local domain blocklist.').encode())
+            return True
+        if self._media_filter is not None and self._media_filter.blocks(host, absolute if path is not None else None):
+            await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
+                               tr('Запрос отклонён для экономии трафика личного шлюза.',
+                                  'Request blocked by the personal gateway traffic saver.').encode())
+            return True
+        return False
 
     def _refuse(self, writer, code, body):
         # handle() closes this writer after one request. A persistent HTTP/1.1
@@ -2008,56 +2177,113 @@ class Gateway:
         except (ValueError, UnicodeError, KeyError):
             writer.write(b'HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
             return await writer.drain()
-        policy = getattr(self.pool, 'route_policy', None)
-        if policy is not None and not policy.allows_http(
-                target.decode('ascii') if path is None else authority, fields, host, port, 443 if path is None else 80):
-            return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
-                                      tr('Адрес запрещён правилами группы.', 'Destination blocked by group policy.').encode())
-        if self._domain_blocklist is not None and self._domain_blocklist.blocks_http(
-                target.decode('ascii') if path is None else authority, fields, host, port, 443 if path is None else 80):
-            return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
-                                      tr('Домен запрещён локальным списком блокировки.',
-                                         'Destination blocked by the local domain blocklist.').encode())
-        if self._media_filter is not None and self._media_filter.blocks(host, absolute if path is not None else None):
-            return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
-                                      tr('Запрос отклонён для экономии трафика личного шлюза.',
-                                         'Request blocked by the personal gateway traffic saver.').encode())
-        sticky = 'strict' if (session and binding.option('sticky') == 'strict') else None
+        authority_or_target = target.decode('ascii') if path is None else authority
+        if await self._http_policy_refusal(
+                writer, authority_or_target, fields, host, port, path, absolute if path is not None else None):
+            return None
+        cache = self._asset_cache
+        cache_capture = None
+        cache_stamp_getter = None
+        if cache is not None and cache.enabled and path is not None:
+            if not await self._asset_cache_admit():
+                return await self._refuse(writer, b'HTTP/1.1 502 Bad Gateway\r\n',
+                                          tr('Доступ закрыт.', 'Access unavailable.').encode())
+            if await self._http_policy_refusal(
+                    writer, authority_or_target, fields, host, port, path, absolute):
+                return None
+            ctx = self._asset_cache_context(request, session, binding, writer)
+            if ctx is not None:
+                scope_key, policy_stamp = ctx
+                lookup = cache.begin_lookup(
+                    method=method,
+                    url=absolute,
+                    authority=authority,
+                    path=path,
+                    host=host,
+                    port=port,
+                    version=version,
+                    body_size=body_size,
+                    fields=fields,
+                    scope_key=scope_key,
+                    policy_stamp=policy_stamp,
+                )
+                if lookup.action == 'hit':
+                    writer.write(lookup.response)
+                    await _drain_relay(writer, self.idle_timeout)
+                    return None
+                if lookup.action == 'wait':
+                    entry = await cache.wait_for_inflight(lookup.inflight)
+                    if not await self._asset_cache_admit():
+                        return await self._refuse(writer, b'HTTP/1.1 502 Bad Gateway\r\n',
+                                                  tr('Доступ закрыт.', 'Access unavailable.').encode())
+                    if await self._http_policy_refusal(
+                            writer, authority_or_target, fields, host, port, path, absolute):
+                        return None
+                    if entry is not None:
+                        ctx_after = self._asset_cache_context(request, session, binding, writer)
+                        if ctx_after is not None:
+                            rendered = cache.render_coalesced_hit(entry, ctx_after[0], ctx_after[1])
+                            if rendered is not None:
+                                writer.write(rendered)
+                                await _drain_relay(writer, self.idle_timeout)
+                                return None
+                elif lookup.action == 'leader':
+                    cache_capture = lookup.capture
+                    cache_stamp_getter = lambda: self._asset_cache_context(request, session, binding, writer)
         try:
-            lease, upstream = await self._connect_request(host, port, forward=path is not None,
-                                                          request=request, session=session, binding=binding,
-                                                          sticky=sticky)
-        except TrafficLimit:
-            return await self._refuse(writer, b'HTTP/1.1 429 Too Many Requests\r\n',
-                                      tr('Лимит трафика исчерпан.', 'Traffic limit reached.').encode())
-        except UpstreamError as exc:
-            body = tr('Нет рабочих прокси: запустите проверку.', 'No working proxies: run a check first.') \
-                if str(exc) == 'NO_PROXIES' else tr('Все выбранные прокси не ответили.',
-                                                    'None of the tried proxies answered.')
-            return await self._refuse(writer, b'HTTP/1.1 502 Bad Gateway\r\n', body.encode())
-        # The slot is ours from here until the relay takes it.  Telling the
-        # client "connection established" is still an await, and a shutdown, a
-        # handshake deadline or a client that hangs up in exactly that window
-        # must not leave the slot taken.
-        try:
-            if path is None:
-                writer.write(b'HTTP/1.1 200 Connection established\r\n\r\n')
-                await writer.drain()
-                return lease, upstream, b'', 'tunnel', 0, _relay_destination('connect', host, port, policy)
-            # Plain HTTP: one request per connection keeps rotation simple and
-            # predictable.  The request is written exactly once, after the tunnel
-            # is up, and only to the upstream that owns this lease.
-            target = absolute if lease.proxy.startswith(('http://', 'https://')) else path
-            # The client authenticates to this listener only. An HTTP proxy
-            # receives its own credentials, never the client's proxy password.
-            kept = _forward_fields(fields, lease.credentials, lease.exchange)
-            extra = [header.encode('ascii') for header in
-                     filter(None, (authorization_header(lease.credentials),))]
-            payload = b'\r\n'.join([b' '.join([method, target.encode('ascii'), version or b'HTTP/1.1']),
-                                    *kept, *extra, b'Connection: close']) + b'\r\n\r\n'
-            return lease, upstream, payload, 'forward', body_size, _relay_destination('http', host, port, policy)
+            sticky = 'strict' if (session and binding.option('sticky') == 'strict') else None
+            try:
+                lease, upstream = await self._connect_request(host, port, forward=path is not None,
+                                                              request=request, session=session, binding=binding,
+                                                              sticky=sticky)
+            except TrafficLimit:
+                if cache_capture is not None:
+                    cache_capture.abort()
+                    cache_capture = None
+                return await self._refuse(writer, b'HTTP/1.1 429 Too Many Requests\r\n',
+                                          tr('Лимит трафика исчерпан.', 'Traffic limit reached.').encode())
+            except UpstreamError as exc:
+                if cache_capture is not None:
+                    cache_capture.abort()
+                    cache_capture = None
+                body = tr('Нет рабочих прокси: запустите проверку.', 'No working proxies: run a check first.') \
+                    if str(exc) == 'NO_PROXIES' else tr('Все выбранные прокси не ответили.',
+                                                        'None of the tried proxies answered.')
+                return await self._refuse(writer, b'HTTP/1.1 502 Bad Gateway\r\n', body.encode())
+            # The slot is ours from here until the relay takes it.  Telling the
+            # client "connection established" is still an await, and a shutdown, a
+            # handshake deadline or a client that hangs up in exactly that window
+            # must not leave the slot taken.
+            try:
+                if path is None:
+                    writer.write(b'HTTP/1.1 200 Connection established\r\n\r\n')
+                    await writer.drain()
+                    return lease, upstream, b'', 'tunnel', 0, _relay_destination('connect', host, port, getattr(self.pool, 'route_policy', None))
+                # Plain HTTP: one request per connection keeps rotation simple and
+                # predictable.  The request is written exactly once, after the tunnel
+                # is up, and only to the upstream that owns this lease.
+                target = absolute if lease.proxy.startswith(('http://', 'https://')) else path
+                # The client authenticates to this listener only. An HTTP proxy
+                # receives its own credentials, never the client's proxy password.
+                kept = _forward_fields(fields, lease.credentials, lease.exchange)
+                extra = [header.encode('ascii') for header in
+                         filter(None, (authorization_header(lease.credentials),))]
+                payload = b'\r\n'.join([b' '.join([method, target.encode('ascii'), version or b'HTTP/1.1']),
+                                        *kept, *extra, b'Connection: close']) + b'\r\n\r\n'
+                dest = _relay_destination('http', host, port, getattr(self.pool, 'route_policy', None))
+                if cache_capture is not None:
+                    if lease.proxy != cache.config.pinned_upstream:
+                        cache_capture.abort()
+                        cache_capture = None
+                    else:
+                        return lease, upstream, payload, 'forward', body_size, dest, cache_capture, cache_stamp_getter
+                return lease, upstream, payload, 'forward', body_size, dest
+            except BaseException:
+                self._discard(lease, upstream)
+                raise
         except BaseException:
-            self._discard(lease, upstream)
+            if cache_capture is not None:
+                cache_capture.abort()
             raise
 
     async def handle_socks5(self, reader, writer):
@@ -2164,6 +2390,8 @@ class Gateway:
         cutting it is the user's call, not a side effect of adding a rule.
         """
         self.pool.set_denylist(denylist)
+        if self._asset_cache is not None:
+            self._asset_cache.invalidate()
         denied = set(self.pool.revoke_streams())
         if not denied:
             return []
@@ -2197,6 +2425,8 @@ class Gateway:
         if pending:
             await asyncio.gather(*pending, return_exceptions=True)
         self._traffic.clear_recent()
+        if self._asset_cache is not None:
+            self._asset_cache.clear()
         return dict(drained=len(self.tasks) - len(pending), forced=len(pending),
                     closed_sessions=self.closed_sessions)
 
@@ -2229,7 +2459,9 @@ class Gateway:
                     refresh_interval=self.refresh_interval,
                     closing=self.shutting_down, supported=list(SUPPORTED),
                     strategies=list(STRATEGIES), sticky_modes=list(STICKY_MODES),
-                    revoke_policies=list(REVOKE_POLICIES))
+                    revoke_policies=list(REVOKE_POLICIES),
+                    asset_cache=(self._asset_cache.snapshot()
+                                 if self._asset_cache is not None else {'enabled': False}))
 
     def listen_address(self):
         """``host:port`` the socket really bound, brackets for IPv6."""
@@ -2318,7 +2550,7 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
                 handshake_timeout=30, max_clients=MAX_CLIENTS,
                 max_session=0, cache_limit=CACHE_LIMIT, attempts=4, connect_timeout=8,
                 idle_timeout=300, refresh_interval=2.0, response_timeout=15,
-                max_failures=2, cooldown=300):
+                max_failures=2, cooldown=300, asset_cache=None):
     """Listen for proxy clients and spread their connections over the export.
 
     A non-loopback address needs ``lan=True`` (or ``bind=Bind(lan=True)``) and its
@@ -2350,7 +2582,8 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
                       handshake_timeout=handshake_timeout, max_clients=max_clients,
                       max_session=max_session, bind=bind, token_origin=origin,
                       refresh_interval=refresh_interval, response_timeout=response_timeout,
-                      credentials=credentials, traffic_budget=traffic_budget)
+                      credentials=credentials, traffic_budget=traffic_budget,
+                      asset_cache=asset_cache)
     # The first read happens before the listener opens, off the loop, so the very
     # first client already sees a real generation.
     await pool.arefresh()
