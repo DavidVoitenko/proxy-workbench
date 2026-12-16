@@ -7,12 +7,52 @@ They do not run OpenClash, validate router firmware or test a live connection.
 Workbench creates a static local file. It cannot install it, update a
 subscription, change a router setting or contact a proxy.
 
-OpenClash remains the default. For HomeProxy, the CLI creates a local
-text file for **Import share links**. This mode transfers nodes only.
-It cannot carry routing, DNS, IPv6 or LAN policy. The desktop's existing
-OpenClash action still downloads its original format.
+OpenClash remains the default. For HomeProxy, VPN setup and the CLI can
+prepare a local text file for **Import share links**. This mode transfers
+nodes only. It cannot carry routing, DNS, UDP, IPv6 or LAN policy.
 
-## Import personal nodes into HomeProxy
+## Save HomeProxy links directly from VPN setup
+
+1. In **My proxies**, check your own accesses with a common check profile.
+   Open **VPN setup** and choose the eligible personal exits. Under
+   **Router export · OpenClash or HomeProxy**, select **HomeProxy**.
+   The router selector is separate from the device format selector.
+2. Set the node count and byte limits before confirming ownership.
+   A change of format, selection or limits clears the existing approval.
+   The defaults are 8 nodes and 65,536 bytes. The upper limits are 30
+   nodes and 262,144 bytes, including labels and newlines.
+3. If any selected node requires SOCKS5h, the export is blocked. The
+   interface identifies the incompatible selections. Site restrictions,
+   country assignments, application rules and a device traffic limit also
+   block the transfer. Keep those protections in a compatible format.
+4. Confirm ownership. The router password option starts off and has its
+   own plaintext confirmation. Acknowledge that you will manage router
+   policy separately. Choose **Preview HomeProxy nodes**.
+5. Review the retained nodes in file order, excluded nodes and reason,
+   byte size, credentials included or left for manual entry, and the
+   omitted policies. If a limit requires trimming, Workbench ranks the
+   selection using comparable check results. If it cannot compare them,
+   it refuses to select on your behalf.
+6. Tick the review confirmation and choose **Save HomeProxy links**.
+   Select a new empty `.txt` file in a private folder. The suggested name
+   is `homeproxy-links.txt`. A browser without a save picker can download
+   a password-free file after an additional warning. Credentials require
+   a save picker or the private CLI export.
+7. In HomeProxy, open **Nodes → Import share links** and paste the lines
+   from the saved file. Review the node settings and separately configure
+   routing, DNS, UDP, LAN and IPv6 restrictions before activating any node.
+
+The preview contains counts and positions, without links, usernames,
+passwords or addresses. The short-lived approval is held in memory for
+one save and expires after two minutes. A new review replaces the prior
+one. Saving rechecks the full selection under the personal desk lock,
+including access revisions, eligibility, limits, file contents and the
+exact list of exclusions. If approval expires or the selection changes,
+request another preview. Cancelling the browser picker can leave an empty
+file. Browser downloads use the permissions of the selected destination.
+Workbench does not change the router or the saved personal accesses.
+
+## Prepare HomeProxy links from a reviewed file
 
 1. In **My proxies**, use your own checked accesses. In **VPN setup**
    review the exact selection and save the personal **links** export.
@@ -81,17 +121,17 @@ present in your private input, pass both `--include-credentials` and
 It does **not** encrypt credentials. Protect the file and clipboard.
 The CLI never prints the generated links.
 
-## Save directly from VPN setup
+## Save OpenClash directly from VPN setup
 
 1. In **My proxies**, check your own accesses with the same profile.
    In **VPN setup**, choose the eligible personal exits. Set the destination
    restrictions or exact site-to-country assignments you want to keep.
    An application list cannot be exported to this router format. Clear it
    only if you intend to use a profile without application restrictions.
-2. Open **Router profile (OpenClash)**. Set the number of exits (1–30)
+2. Open **Router export · OpenClash or HomeProxy** and keep **OpenClash**
+   selected. Set the number of exits (1–30)
    and the UTF-8 byte limit (1–262144). The defaults are 8 and 65536.
-   The router action always produces a Clash file, independently of
-   the device format selector.
+   This choice produces a Clash file independently of the device format selector.
 3. Confirm ownership. The router has its own password checkbox, initially
    off. If you choose it, confirm that you accept plaintext credentials.
    Otherwise add the credentials for protected accounts on the router.

@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import base64
 from contextlib import suppress
+import hmac
+import json
+import secrets
 import threading
 import time
 
@@ -112,6 +115,7 @@ class Preview:
                                       record_ttl=record_ttl, confirmation_ttl=confirmation_ttl)
         self.subscriptions = self._new_server()
         self._reviewed = {}
+        self._router_review = None
         self._udp = vpn_udp.Measurements(self._now)
         self.closed = False
 
@@ -159,6 +163,7 @@ class Preview:
             if self.closed:
                 return
             self._reviewed.clear()
+            self._router_review = None
             self._udp.clear()
             try:
                 if not permanent:
@@ -252,6 +257,58 @@ class Preview:
         finally:
             pool.revoke()
 
+    def _home_router(self, pool, body):
+        """A single short-lived review under Preview.lock. Never retain the rendered links."""
+        from . import router_profile
+
+        pending, self._router_review = self._router_review, None
+        if set(body).intersection(('apps', 'country_routes', 'destination_policy', 'device_limit_mb')):
+            raise VpnError('homeproxy_policy_not_representable')
+        fields = {'action', 'selection', 'confirm', 'target', 'step', 'max_exits', 'max_bytes',
+                  'include_credentials', 'confirm_credentials', 'confirm_nodes_only'}
+        step = body.get('step')
+        if step == 'save':
+            fields.update(('preview_token', 'confirm_export'))
+        if step not in ('preview', 'save') or set(body) != fields:
+            raise VpnError('invalid_request')
+        if body['confirm'] is not True or body['confirm_nodes_only'] is not True:
+            raise VpnError('nodes_only_confirmation_required')
+        if (type(body['include_credentials']) is not bool
+                or body['confirm_credentials'] is not body['include_credentials']):
+            raise VpnError('confirmation_required')
+        if step == 'save':
+            token = body['preview_token']
+            if (body['confirm_export'] is not True or type(token) is not str or len(token) != 64
+                    or not token.isascii() or pending is None or time.monotonic() >= pending[0]):
+                raise VpnError('preview_expired')
+        if self.desk.running or self.desk.sync.busy:
+            raise VpnError('busy')
+        try:
+            approved = pool.approve(body['selection'], confirm=body['confirm'])
+            with self.desk.lock:
+                rendered = router_profile.export_selection(
+                    pool, approved, max_exits=body['max_exits'], max_bytes=body['max_bytes'],
+                    include_credentials=body['include_credentials'], confirm_credentials=body['confirm_credentials'],
+                    target='homeproxy', confirm_nodes_only=body['confirm_nodes_only'])
+                # Bind even omitted rows and vault replacements. Neither the
+                # approval state nor the preview response contains a password.
+                grants = [(grant.identity.hex(), grant.connection) for grant in pool._approved]
+                if self.desk.running or self.desk.sync.busy or len(grants) != len(approved):
+                    raise VpnError('preview_expired')
+                context = [self.delivery.state()['revision'], grants, approved, body['max_exits'],
+                           body['max_bytes'], body['include_credentials'], rendered]
+                key = secrets.token_bytes(32) if step == 'preview' else pending[1]
+                proof = hmac.new(key, json.dumps(context, sort_keys=True, separators=(',', ':')).encode(),
+                                 'sha256').hexdigest()
+                if step == 'preview':
+                    self._router_review = time.monotonic() + 120, key
+                    return dict(report=rendered['report'], preview_token=proof, expires_in=120)
+                if time.monotonic() >= pending[0] or not hmac.compare_digest(token, proof):
+                    raise VpnError('preview_expired')
+                return rendered
+        finally:
+            pool.revoke()
+
     def _action(self, body):
         action = body.get('action')
         if body == {'action':'inventory'}:
@@ -305,6 +362,10 @@ class Preview:
             return dict(version=1, can_enable_tunnel=False, checks=checks)
         pool = PersonalPool(self.desk, clock=self._now)
         data = self.desk.path.parent
+        if action == 'router-export':
+            if body.get('target') == 'homeproxy':
+                return self._home_router(pool, body)
+            self._router_review = None
         if action in ('udp-template', 'udp-import', 'udp-probe', 'udp-export'):
             return self._udp_action(pool, body)
         if action == 'rank':
