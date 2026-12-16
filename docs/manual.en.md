@@ -53,6 +53,8 @@ For a service you own, [compare saved text and JavaScript](https://github.com/Da
 
 For regular checks, [save the pair in a personal profile](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#check-a-saved-pair-with-a-personal-profile). Confirm the hostname you control. The profile may send up to two additional GET requests per address. An unavailable reference leaves the comparison unverified.
 
+**Source checkout.** In [Results](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#filter-saved-checks), **Only honest proxies** shows fresh matches against the reference. To see rejected rows, filter for changed or incomplete comparisons and open the local check failures. The site itself may have updated the file.
+
 <a id="gateway"></a>
 
 ## Connect an application
@@ -88,6 +90,8 @@ For HTTP 403, check the key's permissions and collection. For a lost response to
 
 To read fresh results without starting another check, use [the saved matches endpoint](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-saved-private-matches) or add `--cached-only` to `quick-find`. For example, `--min-valid-seconds 120` keeps results with more than two minutes of validity left. A short list does not trigger a retry.
 
+**Source checkout.** To [share an MCP budget](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#share-one-agent-budget-across-restarts) across processes for a single agent, create the file once with `--init-budget` and use the same path for `--budget-file` in each process. Restarting does not renew the byte allowance.
+
 <a id="export"></a>
 
 ## Export results
@@ -121,6 +125,8 @@ Use **Sources → Suggest a source** in the source checkout. Check the catalog f
 ### Which changes are available in my version?
 
 Compare your version with the [published releases](https://github.com/DavidVoitenko/proxy-workbench/releases). The [development matrix](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/implementation.ru.md) describes the checkout. The [roadmap discussion](https://github.com/DavidVoitenko/proxy-workbench/issues/17) is open to suggestions.
+
+**Source checkout.** To repeat a [local DoT or DoH check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#reuse-a-dot-or-doh-selection-in-dns-lab), run `dns-lab run-profile` with the saved selection, original profile and same CA certificate. This leaves the computer’s DNS settings unchanged.
 
 <a id="help"></a>
 

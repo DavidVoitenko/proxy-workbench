@@ -52,6 +52,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Review changed and incomplete comparisons](integrity.md#filter-saved-checks), [share one MCP budget across processes](mcp-status.md#share-one-agent-budget-across-restarts) or [reuse a local DoT or DoH selection](dns-lab.md#reuse-a-dot-or-doh-selection-in-dns-lab).
+
 - [Verify downloads from 3.1.0](signing.md#release-310), [test a private collection](quick-start.md#repeat-the-offline-browser-checks) or [run the installed n8n workflows](n8n.md#run-the-examples-in-the-native-engine).
 - [Export from a stopped Compose volume](workspace-plan.md#export-from-the-compose-volume), [refresh an AdGuard Home file](domain-blocklist.md#import-and-refresh-a-local-file-in-adguard-home) or [run the portable Linux build](portable.md).
 

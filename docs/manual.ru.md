@@ -53,6 +53,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Для регулярной проверки [сохраните два файла в личном профиле](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#check-a-saved-pair-with-a-personal-profile) и подтвердите имя своего сервера. Для каждого адреса профиль может выполнить до двух дополнительных запросов GET. При недоступности эталона результат сравнения останется неподтверждённым.
 
+**Рабочая ветка.** В [результатах](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#filter-saved-checks) фильтр «Только честные» показывает свежие совпадения с эталоном. Чтобы увидеть отклонённую строку, выберите расхождения или незавершённые сравнения и откройте «Ошибки локальных проверок». Расхождение возможно и при обновлении файла на самом сайте.
+
 <a id="gateway"></a>
 
 ## Подключить приложение к шлюзу
@@ -88,6 +90,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 Чтобы прочитать свежие результаты без новой проверки, используйте [запрос к сохранённым данным](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md#read-saved-private-matches) или добавьте `--cached-only` к `quick-find`. Параметр `--min-valid-seconds 120` оставит результаты со сроком действия больше двух минут. Недобор адресов не запускает повторную проверку.
 
+**Рабочая ветка.** Чтобы несколько процессов одного агента расходовали [общий лимит MCP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#share-one-agent-budget-across-restarts), создайте файл один раз через `--init-budget` и передавайте тот же путь в `--budget-file`. Перезапуск не восстанавливает запас байтов.
+
 <a id="export"></a>
 
 ## Выгрузить результаты
@@ -121,6 +125,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 ### Какие изменения есть в моей версии?
 
 Сравните свою версию со [списком выпусков](https://github.com/DavidVoitenko/proxy-workbench/releases). [Матрица разработки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/implementation.ru.md) описывает рабочую ветку. Оставить предложение можно в [обсуждении плана №17](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
+
+**Рабочая ветка.** Для повторной проверки [локального DoT или DoH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#reuse-a-dot-or-doh-selection-in-dns-lab) используйте `dns-lab run-profile` с сохранённым выбором, исходным профилем и тем же сертификатом CA. Настройки DNS компьютера не меняются.
 
 <a id="help"></a>
 
