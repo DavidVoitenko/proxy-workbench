@@ -2755,6 +2755,26 @@ class WorkbenchService(apiv1.Service):
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'id': job_id})
         return job
 
+    def _op_jobs_progress(self, call):
+        """A single read transaction for a dashboard's explicit job selection."""
+        apiv1.require_permission(call.principal, 'jobs.read', self.clock())
+        ids = apiv1.progress_ids(call.query.get('ids'))
+        with self._job_reader() as store:
+            visible = {} if store is None else store.progress_many(
+                ids, collection_ids=_scope_values(call.principal, 'collections'),
+                pool_ids=_scope_values(call.principal, 'pools'))
+        totals = dict(total=0, finished=0, unfinished=0)
+        items = []
+        for job_id in ids:
+            row = visible.get(job_id)
+            if row is None:
+                items.append(dict(id=job_id, status=404, code='E_STATE_NOT_FOUND'))
+                continue
+            for name in totals:
+                totals[name] += row['progress'][name]
+            items.append(dict(row, status=200))
+        return dict(requested=len(ids), visible=len(visible), totals=totals, items=items)
+
     def _op_jobs_list(self, call):
         limit = min(int(call.query.get('limit') or 50), 500)
         offset = self._offset(call)

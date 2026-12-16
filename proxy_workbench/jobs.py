@@ -2062,6 +2062,55 @@ class JobStore:
             current = type(seq) is int and seq == last
         return estimate(job, execution, collection, counts, current=current)
 
+    def progress_many(self, job_ids, *, collection_ids=None, pool_ids=None):
+        """One snapshot of visible queues. Never materialize a Job, checkpoint or event payload."""
+        if not job_ids:
+            return {}
+        marks = ','.join('?' for _ in job_ids)
+        params = list(job_ids)
+        conditions = [f'j.id IN ({marks})']
+        if collection_ids is not None:
+            conditions.append('j.collection_id IN (SELECT value FROM json_each(?))')
+            params.append(json.dumps(sorted(collection_ids)))
+        if pool_ids is not None:
+            # Only a pool-restricted caller needs this one field from the
+            # scope. Missing pool bindings on pool jobs must fail closed.
+            conditions.append("""
+                CASE WHEN json_valid(j.scope_json) THEN
+                    CASE WHEN json_type(j.scope_json, '$.filters.pool_id') = 'text'
+                         THEN json_extract(j.scope_json, '$.filters.pool_id') IN (SELECT value FROM json_each(?))
+                         ELSE json_extract(j.scope_json, '$.filters.pool_id') IS NULL
+                              AND substr(j.kind, 1, 5) <> 'pool_' END
+                ELSE 0 END""")
+            params.append(json.dumps(sorted(pool_ids)))
+        # Restrict the grouped scan to visible IDs before touching job_item.
+        # The journal primary key supplies the last sequence per visible job.
+        rows = self._conn.execute(f"""
+            WITH visible AS (
+                SELECT j.id, j.kind, j.state,
+                       (SELECT max(e.seq) FROM job_event e WHERE e.job_id=j.id) AS last_seq
+                FROM job j WHERE {' AND '.join(conditions)}
+            ), counts AS (
+                SELECT job_id, state, count(*) AS n FROM job_item
+                WHERE job_id IN (SELECT id FROM visible) GROUP BY job_id, state
+            )
+            SELECT v.id, v.kind, v.state, v.last_seq, c.state, c.n
+            FROM visible v LEFT JOIN counts c ON c.job_id=v.id""", params)
+        visible = {}
+        for job_id, kind, state, seq, item_state, count in rows:
+            if job_id not in visible:
+                progress = dict(total=0, finished=0, unfinished=0, last_seq=seq or 0,
+                                by_state=dict.fromkeys(ITEM_STATES, 0))
+                visible[job_id] = dict(id=job_id, kind=kind, state=state, progress=progress)
+            if count is not None:
+                progress = visible[job_id]['progress']
+                by_state = progress['by_state']
+                bucket = item_state if item_state in ITEM_STATES else 'unknown'
+                by_state[bucket] = by_state.get(bucket, 0) + count
+                progress['total'] += count
+                progress['finished' if item_state in TERMINAL_ITEM_STATES else 'unfinished'] += count
+        return visible
+
     def queue_progress(self, job: Job) -> dict:
         """Only queue counts and event position for an already loaded job."""
         conn = self._conn

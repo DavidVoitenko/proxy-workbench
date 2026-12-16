@@ -174,6 +174,80 @@ The next job creation adds these indexes to an existing database. Listing
 jobs never changes the schema. Order, collection restrictions, totals and
 cursors are the same with and without the indexes.
 
+## Poll several jobs in one snapshot
+
+Use `GET /v1/jobs/progress?ids=job-001,job-002` with `jobs.read`.
+Send one `ids` parameter containing 1–50 distinct job IDs separated by
+commas without spaces. Empty entries, duplicates, repeated parameters
+and invalid IDs return HTTP 400. Each ID can contain up to 128 ASCII
+letters, digits or characters from `._:@-`.
+
+The server reads the current job states, queue counts and event positions
+in one SQLite read transaction. It groups the selected queues without
+loading individual measurements, profile configurations or event bodies.
+The response follows the input order. For example, if only the first job
+is visible, the response might be
+
+```json
+{
+  "requested": 2,
+  "visible": 1,
+  "totals": {"total": 7, "finished": 5, "unfinished": 2},
+  "items": [
+    {
+      "id": "job-001", "status": 200, "kind": "check", "state": "running",
+      "progress": {
+        "total": 7, "finished": 5, "unfinished": 2, "last_seq": 21,
+        "by_state": {
+          "pending": 1, "prefiltered": 0, "probing": 1, "done": 4,
+          "unreachable": 1, "blocked": 0, "partial": 0, "failed": 0
+        }
+      }
+    },
+    {"id": "job-002", "status": 404, "code": "E_STATE_NOT_FOUND"}
+  ]
+}
+```
+
+Missing and inaccessible jobs produce the same entry and contribute
+nothing to `totals`. A visible job can have an empty queue. The counts
+refer to queue items, including failures and blocked items among
+`finished`. In a collecting run, the queue can still grow.
+
+This Python example gets IDs from the compact listing and reads two
+snapshots of the same selection. Set `PROXY_WORKBENCH_KEY` in the
+client environment and adjust the loopback port to match the local API.
+
+```python
+import os
+import time
+import httpx
+
+with httpx.Client(base_url="http://127.0.0.1:8765/v1/", trust_env=False,
+                  headers={"Authorization": "Bearer " + os.environ["PROXY_WORKBENCH_KEY"]}) as client:
+    listing = client.get("jobs", params={"compact": "true", "limit": 50})
+    listing.raise_for_status()
+    ids = [row["id"] for row in listing.json()["items"]]
+    if ids:
+        params = {"ids": ",".join(ids)}
+        first = client.get("jobs/progress", params=params)
+        first.raise_for_status()
+        snapshot = first.json()
+        print(snapshot["totals"])
+        time.sleep(2)
+        next_poll = client.get("jobs/progress", params=params,
+                               headers={"If-None-Match": first.headers["etag"]})
+        if next_poll.status_code != 304:
+            next_poll.raise_for_status()
+            snapshot = next_poll.json()
+        for item in snapshot["items"]:
+            print(item["id"], item.get("state", "unavailable"))
+```
+
+An unchanged snapshot returns HTTP 304 with an empty body when the
+offered ETag matches. Keep the same ordered IDs and credentials when
+revalidating. Use the individual job endpoint for detailed counters or ETA.
+
 ## Read progress and decide what to do next
 
 Poll `GET /v1/jobs/{id}?progress=true`. When enabled, `check_as_collected`
