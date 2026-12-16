@@ -915,9 +915,10 @@ async function runTests() {
       panel.addEventListener = document.addEventListener;
       const manifest = JSON.parse(fs.readFileSync(path.join(echoDir, "manifest.json"), "utf8"));
       runtime.getManifest = () => manifest;
-      let requests = 0, current = initial;
+      let requests = 0, current = initial, finishOld, oldSignal;
+      const onChange = makeEvent();
       const echoContext = vm.createContext({
-        [key]: {runtime:{...runtime, sendMessage(message, cb) {
+        [key]: {proxy:{settings:{onChange}}, runtime:{...runtime, sendMessage(message, cb) {
           assert.strictEqual(message.type, "get_state");
           return cb ? cb(current) : Promise.resolve(current);
         }}},
@@ -930,7 +931,13 @@ async function runTests() {
           assert.strictEqual(opts.referrerPolicy, "no-referrer");
           assert.strictEqual(opts.cache, "no-store");
           if (requests === 2) current = {ok:true, state:{...initial.state, enabled:false}};
-          const value = new TextEncoder().encode("192.0.2.55\n");
+          const address = requests === 4 ? "2001:db8::44" : "192.0.2.55";
+          if (requests === 3) {
+            // Simulate an already buffered reply that ignores abort.
+            oldSignal = opts.signal;
+            await new Promise(resolve => { finishOld = resolve; });
+          }
+          const value = new TextEncoder().encode(address + "\n");
           const chunks = [{done:false, value}, {done:true}];
           return {status:200, headers:{get:() => "text/plain"},
             body:{getReader:() => ({read:async () => chunks.shift()})}};
@@ -950,6 +957,30 @@ async function runTests() {
       await check.trigger("click");
       assert.strictEqual(requests, 2);
       assert.ok(result.textContent.startsWith("IP не подтверждён"));
+
+      current = initial;
+      const old = check.trigger("click");
+      await new Promise(resolve => setImmediate(resolve));
+      assert.strictEqual(oldSignal.aborted, false);
+      const group = initial.state.groups.find(g => g.id !== initial.state.activeGroupId);
+      current = {ok:true, state:{...initial.state, activeGroup:group, activeGroupId:group.id}};
+      onChange.emit();
+      await new Promise(resolve => setImmediate(resolve));
+      assert.strictEqual(oldSignal.aborted, true);
+      assert.ok(panel.getElementById("endpoint-value").textContent.includes(":" + group.port));
+      await check.trigger("click");
+      const newest = result.textContent;
+      assert.ok(newest.endsWith("2001:db8::44"));
+      finishOld();
+      await old;
+      assert.strictEqual(result.textContent, newest);
+      current = {ok:true, state:{...current.state, enabled:false, status:"disconnected"}};
+      onChange.emit();
+      await new Promise(resolve => setImmediate(resolve));
+      assert.strictEqual(check.disabled, true);
+      assert.ok(!result.textContent.includes("2001:db8::44"));
+      await check.trigger("click");
+      assert.strictEqual(requests, 4);
     }
 
     // Both packaged backgrounds must route settings messages, persist

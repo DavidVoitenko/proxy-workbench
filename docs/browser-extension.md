@@ -34,7 +34,13 @@ If you run an HTTPS echo endpoint, add `--echo-host ip.example.org` to **both** 
 
 Serve a GET response with status 200, `Content-Type: text/plain`, `Access-Control-Allow-Origin: *` and only the observed client IPv4 or IPv6 address (64 bytes maximum). Use a dedicated endpoint without authentication, redirects or user-specific content.
 
-Connect in whole-profile mode. Check the URL shown in the popup and click **Проверить IP сейчас**. The popup checks browser control and the group endpoint before and after the request. Timed connections need more than six seconds remaining. The request omits credentials and referrer, bypasses cache, refuses redirects and has a five-second timeout with no application retry. The server sees the request address and may receive the extension origin. A browser setting cannot guarantee the actual network path, especially if settings change during a request. The timestamped reply describes this request alone. The extension never stores it or switches groups on failure. Live measurement in Chrome and Firefox has not been tested.
+Connect in whole-profile mode. Check the URL shown in the popup and click **Проверить IP сейчас**. The popup checks browser control and the group endpoint before and after the request. Timed connections need more than six seconds remaining. The request omits credentials and referrer, bypasses cache, refuses redirects and has a five-second timeout with no application retry. The server sees the request address and may receive the extension origin. A browser setting cannot guarantee the actual network path, especially if settings change during a request. The timestamped reply describes this request alone. The extension never stores the reply or switches groups on failure.
+
+The displayed IP belongs to the open popup. A proxy change clears it and
+cancels any pending check. A late reply cannot replace a newer result.
+For a timed session the popup also clears the result and disables the button
+when six seconds or less remain. After a restart, verify the displayed route,
+reconnect if necessary and request a new measurement.
 
 ## Export and connect
 
@@ -188,8 +194,9 @@ The default `exit_ip: null` is displayed as **Неизвестно**. When an im
 Run `python -m unittest tests.test_browser_extension` with Node.js available. Offline tests load both unpacked builds with mock browser APIs. They cover control changes, timed release, site assignments, settings transfer and undo. The optional IP check uses a synthetic response.
 
 For an opt-in browser check, point the variables below at installed executables.
-Use Chromium or Chrome for Testing with unpacked extension support and Python
-Playwright for the first check. The second uses Firefox's built-in Marionette
+Use Chromium or Chrome for Testing with unpacked extension support, Python
+Playwright and the project's cryptography dependency for the Chromium checks.
+The Firefox check uses the browser's built-in Marionette
 driver. Omit either variable to skip that browser. Check the test names for
 skips. Each test builds and verifies a fresh package, compares its unpacked
 files to the ZIP and uses a disposable profile.
@@ -210,6 +217,17 @@ python -m unittest -v tests.test_browser_extension_live
   confirmed restore, undo and clearing. By default it ends the session early.
   Set `PWB_EXTENSION_WAIT_EXPIRY=1` to close the panel and check the route
   after 310 seconds, before reopening it.
+- **Chromium 156 with `--echo-host ip.workbench.test`** displayed synthetic
+  IPv4 and IPv6 replies from two local groups. Each group answers only the
+  configured HTTPS request via CONNECT and never forwards traffic. The test
+  passes the temporary certificate's public key hash to the test process
+  only. A fresh process with the same profile and no exception rejects the
+  certificate. No system trust settings change. The test checks the actual
+  route after restart before opening the popup. This build retained the
+  group selection but dropped the override. Reconnecting required a click.
+  The test also moves the saved five-minute session near its end and checks
+  the open popup, timer release and direct route. It does not change the
+  system clock.
 - **Firefox 162** installs and removes the verified MV2 build, then uses a
   separate temporary copy with one extra background test script. Marionette
   grants that copy private-window access in the disposable profile. The
@@ -219,18 +237,24 @@ python -m unittest -v tests.test_browser_extension_live
   servers check the receiving port, host and request target for direct and
   proxied requests. The test verifies both group ports, localhost bypass,
   return to the direct route after each disconnect, clearing the list and
-  a final direct request after removal. Firefox site rules, timed sessions
-  and settings transfer still have mock coverage only.
+  a final direct request after removal. Firefox site rules, timed sessions,
+  IP checks and settings transfer still have mock coverage only. Browser
+  restart was tested only in Chromium.
 
-Neither test exercises the toolbar file chooser, a live IP service, SOCKS5
-traffic, a browser restart or the desktop gateway. A passing test does not
-confirm the exit IP or availability of a real group.
+The tests do not exercise the toolbar file chooser, an external IP service,
+SOCKS5 traffic or the desktop gateway. A passing test does not confirm the
+exit IP or availability of a real group.
 
 ## Кратко по-русски
 
 Запустите группу в Workbench и экспортируйте выбранные локальные порты. В отдельном профиле откройте расширение, выберите **Импорт JSON**, страну и группу. Сверьте номер порта и нажмите **Включить**. Если файл не читается или в нём повреждена кодировка UTF-8, прежний список сохраняется. Экспортируйте файл заново. Статус показывает настройку браузера. **IP из файла** может устареть.
 
-Для ручной проверки добавьте к командам сборки и проверки архива `--echo-host ip.example.org`, заменив пример доменом своего HTTPS-сервера. Требования к ответу описаны выше. Подключите весь профиль, сверьте адрес сервера и нажмите **Проверить IP сейчас**. Сервер увидит адрес запроса. Результат с отметкой времени остаётся только в открытой панели. Без своего сервера проверка отключена.
+Для ручной проверки добавьте к командам сборки и проверки архива `--echo-host ip.example.org`, заменив пример доменом своего HTTPS-сервера. Требования к ответу описаны выше. Подключите весь профиль, сверьте адрес сервера и нажмите **Проверить IP сейчас**. Сервер увидит адрес запроса. Результат с отметкой времени остаётся только в открытой панели. При смене маршрута и за шесть секунд до конца сеанса панель убирает адрес и отменяет запрос. Запоздалый ответ не заменит новый. Без своего сервера проверка отключена.
+
+В Chromium 156 проверены локальные HTTPS-ответы с тестовыми IPv4 и IPv6.
+После перезапуска временного профиля выбор группы сохранился, а прокси
+отключился. Потребовалось снова нажать **Включить** и запросить IP.
+В Firefox проверка IP протестирована только на имитации API.
 
 Перед включением выберите **Срок подключения**. По умолчанию сеанс длится
 до ручного отключения. Для сеанса с таймером панель показывает оставшееся
