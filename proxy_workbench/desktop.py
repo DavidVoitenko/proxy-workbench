@@ -3352,7 +3352,10 @@ class DesktopHost:
         if notice is not None and self.url:
             with contextlib.suppress(Exception):
                 release = notice.status()
-                if release.get('available'):
+                local = release.get('catalog') or {}
+                if local.get('available'):
+                    result['available_version'] = local['version']
+                elif release.get('available'):
                     result['available_version'] = release['version']
         result['menu'] = tray_menu(result)
         return result

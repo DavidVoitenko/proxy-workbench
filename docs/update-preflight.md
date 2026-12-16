@@ -6,6 +6,18 @@ The command is for testing the update contract with an independently authenticat
 
 Use a private local directory with no concurrent writers. The download checker, signer and preview require nonempty regular files and reject symbolic links as file inputs. They compare the opened file with the selected path before and after reading. The signer and preview read the digest and container header through the same file descriptor. These checks do not lock the directory or authenticate the source of a download.
 
+## Signed catalog notifications
+
+The source checkout adds **How it works → Version notifications → Signed desktop catalog**. This option is separate from [GitHub notifications](version-notice.md). Both are off by default. Local checks make no network requests and never download, open as an application, mount or install a package.
+
+1. Get the publisher's Ed25519 **public** key through an independently authenticated channel. In your private Workbench data folder, save its 64 hexadecimal digits as plain ASCII in `update-publisher.pub`. A final newline is optional. Keep this file under your control, outside the package directory. Never use a private key or a key supplied with the download.
+2. Create `updates/` in that data folder. Place the signed `updates.json` there. Use local regular files and keep the original filenames. To see the notification you only need the catalog and key.
+3. Choose **Check catalog** for a single check, or select **Check the local catalog daily**. The app verifies the catalog and all entries, selects this computer's target and compares the stable version to the installed one. A newer release appears in the header and the desktop menu. Click the notice to see the filename, size, SHA-256 and publisher key ID. These values describe the signed release. The package has yet to be verified.
+4. Put the matching installer in `updates/`. Choose **Verify local package**. Desktop reopens the key and catalog and requires the same signed release. It checks the declared schema against this build's schema, then checks the package size, SHA-256 and container header. If the check fails, leave the file closed. Correct the problem and choose **Check catalog** again.
+5. Before installing, [verify the platform signature](signing.md), stop all database writers including Desktop and [run the CLI preview](#select-this-computers-package-from-a-catalog) with `--catalog DATA/updates/updates.json --release-dir DATA/updates --data DATA`, replacing `DATA` with the actual directory and supplying the trusted public key. [Create a recovery point](#create-an-encrypted-recovery-point). Desktop never checks the live database or creates a backup. The preview only describes the bytes checked at the displayed time.
+
+While the app runs, each automatic attempt consumes the next 24 hours, including failures. Manual checks are available at any time. The data folder's `desktop-updates.json` holds the local preference, last attempt time and, on success, the signed catalog. On restart the app authenticates a recent cached catalog again before showing a daily notification. Package verification is never restored from disk. Clear the checkbox to stop scheduled checks, discard pending results and clear the cached catalog. The publisher key, source catalog and package stay in place.
+
 ## Preview a local candidate
 
 Use `proxy-workbench update-preflight` or the equivalent module command below.

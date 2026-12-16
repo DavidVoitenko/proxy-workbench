@@ -1,0 +1,188 @@
+"""Opt-in local desktop catalog. GitHub never supplies a key, catalog or package."""
+from __future__ import annotations
+
+import re
+import threading
+import time
+
+from . import db, desktop, update_preflight as check, version_notice
+from .branding import PRODUCT_VERSION
+
+STATE_NAME = 'desktop-updates.json'
+PUBLIC_KEY = 'update-publisher.pub'
+DIRECTORY = 'updates'
+CATALOG = 'updates.json'
+
+
+def _load(path):
+    empty = dict(enabled=False, checked_at=None, catalog=None)
+    try:
+        _, state = check._read_pointer(path)
+        if (type(state) is dict and state.keys() == empty.keys() and type(state['enabled']) is bool
+                and (state['checked_at'] is None or
+                     type(state['checked_at']) is int and 0 <= state['checked_at'] < 10**12)
+                and (state['catalog'] is None or type(state['catalog']) is dict)):
+            return state
+    except (OSError, ValueError, RecursionError, check.Refusal):
+        pass
+    return empty
+
+
+def _read_key(path):
+    try:
+        before = check._stamp(path)
+        with check._checked_open(path, before) as source:
+            raw = source.read(67)
+        if re.fullmatch(rb'[A-Fa-f0-9]{64}(?:\r?\n)?', raw):
+            return before, raw.strip().decode('ascii')
+    except (OSError, check.Refusal):
+        pass
+    raise check.Refusal('trusted_public_key_required')
+
+
+def _inspect(data, current, *, cached=None, expected=None):
+    """Authenticate all pointers before deriving a filename. Only preview reads a package."""
+    key_path = data / PUBLIC_KEY
+    key_stamp, key = _read_key(key_path)
+    folder = data / DIRECTORY
+    path = folder / CATALOG
+    if cached is None:
+        check._require_release_dir(folder)
+        stamp, catalog = check._read_pointer(path)
+    else:
+        catalog = cached
+    name, candidate = check._select_catalog(catalog, key, require_newer=False)
+    newer = desktop.compare_versions(candidate.version, current) > 0
+    result = dict(version=candidate.version, artifact=name, sha256=candidate.sha256,
+                  size=candidate.size, key_id=candidate.key_id, publisher_verified=True,
+                  available=newer, code='available' if newer else 'current')
+    if expected is not None:
+        if not newer or expected != catalog:
+            raise check.Refusal('changed_during_check')
+        # The running GUI may have an active WAL. Do not open it or claim the
+        # user's data was verified. The stopped-data CLI still gates that step.
+        check._check_schema(candidate, db.SCHEMA_VERSION)
+        package = folder / name
+        original = check._verify_package(package, candidate)
+        check._require_unchanged(package, original)
+        result.update(package_verified=True, code='package_verified')
+    if cached is None:
+        check._require_release_dir(folder)
+        check._require_unchanged(path, stamp)
+    check._require_unchanged(key_path, key_stamp)
+    return result, catalog
+
+
+class _Catalog(version_notice.VersionNotice):
+    """Reuse the daily scheduler, condition, generation and shutdown contract."""
+
+    def __init__(self, data, *, clock, current_version):
+        super().__init__(data, clock=clock, current_version=current_version, state_name=STATE_NAME, load_state=_load)
+        self._result = {}
+
+    def _loop(self):
+        # Restore a recent notification without polling the source again. A cached
+        # version or verification flag alone is never evidence of a signature.
+        with self._condition:
+            restore = (not self._closed and self._state['enabled'] and self._remaining()
+                       and not self._checking and not self._result and self._state['catalog'])
+            if restore:
+                self._checking = True
+                generation = self._generation
+        if restore:
+            self._fetch(generation, cached=restore)
+        super()._loop()
+
+    def status(self):
+        with self._condition:
+            checked = self._state['checked_at']
+            state = dict(enabled=self._state['enabled'], checking=self._checking, checked_at=checked,
+                         available=False, version='', publisher_verified=False, package_verified=False,
+                         code='checking' if self._checking else 'unchecked')
+            if not self._checking and checked is not None:
+                if self._remaining():
+                    state.update(self._result or {'code': 'check_required'})
+                else:
+                    state.update(code='expired')
+            return state
+
+    def _fetch(self, generation, *, cached=None, expected=None):
+        catalog = None
+        try:
+            result, catalog = _inspect(self._path.parent, self._current, cached=cached, expected=expected)
+        except check.Refusal as exc:
+            result = dict(code=str(exc))
+        except (ValueError, RecursionError, desktop.UpdateError):
+            result = dict(code='invalid_manifest')
+        except OSError:
+            result = dict(code='file_unavailable')
+        with self._condition:
+            self._checking = False
+            self._condition.notify_all()
+            if self._closed or generation != self._generation:
+                return
+            self._result = result
+            if cached is None:
+                self._state.update(checked_at=int(self._clock()), catalog=catalog)
+                try:
+                    desktop._write_json(self._path, self._state)
+                except OSError:
+                    self._result['save_failed'] = True
+
+    def action(self, payload):
+        with self._condition:
+            if self._closed:
+                raise ValueError('closed')
+            if (set(payload) == {'action', 'enabled'} and payload['action'] == 'catalog-configure'
+                    and type(payload['enabled']) is bool):
+                state = dict(self._state, enabled=payload['enabled'])
+                if not state['enabled']:
+                    self._generation += 1
+                    state.update(checked_at=None, catalog=None)
+                    self._state = state
+                    self._result = {}
+                    self._condition.notify_all()
+                try:
+                    desktop._write_json(self._path, state)
+                except OSError:
+                    raise ValueError('preferences unavailable') from None
+                self._state = state
+                self._schedule()
+                return
+            expected = None
+            if (set(payload) == {'action', 'version', 'sha256'} and payload['action'] == 'catalog-preview'
+                    and self.status()['available'] and payload['version'] == self._result['version']
+                    and payload['sha256'] == self._result['sha256']):
+                expected = self._state['catalog']
+            elif payload != {'action': 'catalog-check'}:
+                raise ValueError('invalid catalog action')
+            if not self._checking:
+                self._checking = True
+                threading.Thread(target=self._fetch, args=(self._generation,), kwargs={'expected': expected},
+                                 name='desktop-catalog', daemon=True).start()
+
+
+class DesktopUpdates(version_notice.VersionNotice):
+    """Two independent opt-ins on the existing authenticated version-notice endpoint."""
+
+    def __init__(self, data, *, clock=time.time, current_version=PRODUCT_VERSION, transport=None):
+        super().__init__(data, clock=clock, current_version=current_version, transport=transport)
+        self.catalog = _Catalog(data, clock=clock, current_version=current_version)
+
+    def start(self):
+        super().start()
+        self.catalog.start()
+
+    def close(self):
+        self.catalog.close()
+        super().close()
+
+    def status(self):
+        return dict(super().status(), catalog=self.catalog.status())
+
+    def action(self, payload):
+        if isinstance(payload, dict) and payload.get('action') in (
+                'catalog-configure', 'catalog-check', 'catalog-preview'):
+            self.catalog.action(payload)
+            return self.status()
+        return super().action(payload)

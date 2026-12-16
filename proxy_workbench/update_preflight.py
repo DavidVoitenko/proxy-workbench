@@ -53,7 +53,8 @@ def _stamp(path):
 
 
 def _file_stamp(info):
-    if not stat.S_ISREG(info.st_mode) or not info.st_size:
+    if (not stat.S_ISREG(info.st_mode) or not info.st_size
+            or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
         raise Refusal('local_file_required')
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
@@ -162,8 +163,14 @@ def _verify_catalog(payload, publisher_key, *, require_newer):
 
 
 def _require_release_dir(directory):
-    if str(directory).startswith(('//', '\\\\')) or directory.is_symlink() or not directory.is_dir():
-        raise Refusal('local_release_directory_required')
+    if not str(directory).startswith(('//', '\\\\')):
+        try:
+            info = directory.lstat()
+            if stat.S_ISDIR(info.st_mode) and not getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                return
+        except OSError:
+            pass
+    raise Refusal('local_release_directory_required')
 
 
 def _target(version):
@@ -252,25 +259,41 @@ def _check_schema(candidate, current):
         raise Refusal('unsafe_schema_transition')
 
 
+def _read_pointer(manifest):
+    pointer = _stamp(manifest)
+    with _checked_open(manifest, pointer) as stream:
+        raw = stream.read(MAX_MANIFEST + 1)
+    if len(raw) > MAX_MANIFEST:
+        raise Refusal('invalid_manifest')
+    return pointer, json.loads(raw.decode('utf-8'), object_pairs_hook=_unique)
+
+
+def _select_catalog(payload, publisher_key, *, require_newer):
+    candidates = _verify_catalog(payload, publisher_key, require_newer=require_newer)
+    name = _target(payload['version'])
+    if name not in candidates:
+        raise Refusal('target_not_in_catalog')
+    return name, candidates[name]
+
+
+def _verify_package(artifact, candidate):
+    original = _stamp(artifact)
+    if original[2] != candidate.size:
+        raise Refusal('artifact_mismatch')
+    _artifact_digest(artifact, original, candidate.sha256)
+    return original
+
+
 def _preview(manifest, artifact, data, *, publisher_key, catalog, create=None):
     result = dict(ok=False, publisher_verified=False, package_verified=False, applied=False,
                   backup_created=False, rollback_plan=ROLLBACK, current_version=PRODUCT_VERSION)
     try:
         manifest, artifact, data = map(Path, (manifest, artifact, data))
-        pointer = _stamp(manifest)
-        with _checked_open(manifest, pointer) as stream:
-            raw = stream.read(MAX_MANIFEST + 1)
-        if len(raw) > MAX_MANIFEST:
-            raise Refusal('invalid_manifest')
-        payload = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique)
+        pointer, payload = _read_pointer(manifest)
         if catalog:
-            candidates = _verify_catalog(payload, publisher_key, require_newer=True)
-            name = _target(payload['version'])
-            if name not in candidates:
-                raise Refusal('target_not_in_catalog')
+            name, candidate = _select_catalog(payload, publisher_key, require_newer=True)
             _require_release_dir(artifact)
             artifact = artifact / name
-            candidate = candidates[name]
             result['artifact'] = name
         else:
             candidate = _verify_pointer(payload, publisher_key, require_newer=True)
@@ -280,10 +303,7 @@ def _preview(manifest, artifact, data, *, publisher_key, catalog, create=None):
             name = _target(candidate.version)
             if artifact.name != name or candidate.url != f'{PROJECT_URL}/releases/download/v{candidate.version}/{name}':
                 raise Refusal('wrong_artifact_pointer')
-        original = _stamp(artifact)
-        if original[2] != candidate.size:
-            raise Refusal('artifact_mismatch')
-        _artifact_digest(artifact, original, candidate.sha256)
+        original = _verify_package(artifact, candidate)
         current = _database(data)
         _require_unchanged(artifact, original)
         result['package_verified'] = True

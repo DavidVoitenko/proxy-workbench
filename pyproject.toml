@@ -77,7 +77,7 @@ proxy_workbench = [
   "ui/provider-trial.js", "ui/providers.js", "ui/quality-changes.js",
   "ui/quality-report.js", "ui/quality.js", "ui/quick-start.js", "ui/redirect-review.js",
   "ui/region-report.js", "ui/selection.js", "ui/share-report.js", "ui/source-compare.js",
-  "ui/start-guide.js", "ui/thresholds.js", "ui/version-notice.js", "ui/vpn-preview.js", "ui/device-invite.js", "ui/rtc-review.js", "ui/reachability.js", "ui/system-proxy.js", "ui/vpn-lab.js",
+  "ui/start-guide.js", "ui/thresholds.js", "ui/version-notice.js", "ui/desktop-updates.js", "ui/vpn-preview.js", "ui/device-invite.js", "ui/rtc-review.js", "ui/reachability.js", "ui/system-proxy.js", "ui/vpn-lab.js",
   "ui/i18n/de.js", "ui/i18n/es.js", "ui/i18n/fr.js", "ui/i18n/it.js", "ui/i18n/ja.js",
   "ui/i18n/pl.js", "ui/i18n/pt.js", "ui/i18n/tr.js", "ui/i18n/uk.js", "ui/i18n/zh.js",
 ]
