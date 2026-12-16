@@ -225,6 +225,12 @@ class Schedule:
                 if retry > now and retry > plan['next_at']:
                     row['backoff_until'] = retry
                 row.update(profile_id=plan['profile_id'], ids=list(plan['ids']))
+                if 'network_limit' in plan:
+                    row['network_paused'] = not plan['network_limit'].allowed()
+                    if row['network_paused']:
+                        # Report a temporary pause without clearing the actual
+                        # deadline, service backoff or permanent pause reasons.
+                        row.update(state='paused', next_at=None, backoff_until=None)
             plans.append(row)
         return dict(plans=plans, thread=self.thread is not None and self.thread.is_alive())
 
@@ -256,6 +262,12 @@ class Schedule:
             # A job cannot have ended before we last saw it running.
             self.inflight['last_seen'] = max(self.inflight['last_seen'], self.clock())
             if self.desk.running and self.inflight['worker'] is getattr(self.desk, 'worker', None):
+                plan = self.plans.get(self.inflight['plan'])
+                limit = plan.get('network_limit') if plan else None
+                if (limit is not None and self.inflight['worker'] is not None
+                        and not self.inflight.get('network_stop') and not limit.allowed()):
+                    self.desk.handle('stop', {})
+                    self.inflight['network_stop'] = True
                 return result
             result['finished'] = self._finish()
             return result
@@ -317,6 +329,8 @@ class Schedule:
 
     def _ready(self, plan, now):
         ready = max(plan['next_at'], plan['backoff_until'] or 0)
+        if 'network_limit' in plan and not plan['network_limit'].allowed():
+            return max(ready, now + MAX_SLEEP)
         if 'power_until' in plan:
             wait = plan['power_until'] - self._elapsed()
             if 0 < wait <= MAX_SLEEP:
@@ -396,6 +410,9 @@ class Schedule:
             options['launch_limits'] = check_limits(CHECK_WORKERS, CHECK_RATE, advice)
         if isinstance(self.desk, PersonalDesk):
             options['apply_saved_reference'] = False  # Preserve the approved profile ID.
+        # The network may have changed during profile verification.
+        if 'network_limit' in plan and not plan['network_limit'].allowed():
+            return False
         self.desk.handle('check', body, **options)
         self._recovery_until.update(retries)
         self.inflight = dict(plan=plan['id'], last_seen=now, worker=getattr(self.desk, 'worker', None),

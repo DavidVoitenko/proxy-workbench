@@ -21,6 +21,41 @@ The matching row is marked. Positions may change when you remove a rule.
 Network names, addresses, hashes, local labels and profile IDs stay out of the
 browser. The panel cannot start a tunnel, change routes or resume deliveries.
 
+### Limit an existing personal schedule to one network
+
+1. In **Sources → My proxies → Schedules**, check the position, interval
+   and selection of an existing [personal schedule](personal-schedule.md).
+   Only confirmed schedules from this session are eligible.
+2. Open **Sources → Trusted networks**, start the appropriate watcher below
+   and verify that the current network matches the intended saved rule.
+   On Mac or Windows confirm connectivity separately. For local snapshots
+   enable the file watcher at startup.
+3. Under **Personal schedules**, find the schedule by its position in
+   **Schedules**, interval and selection count. Confirm **Only on this
+   network** for that row. A pinned rule accepts only its matching profile.
+   Check the rule number and remaining minutes with **Refresh**.
+4. To keep the restriction active, confirm **Renew for one hour** on the
+   original network. After the hour the schedule waits for fresh consent.
+   To stop it permanently, remove it in **My proxies → Schedules**.
+   Quitting Desktop discards all schedules and confirmations.
+
+Each schedule can use one network in this session. Different schedules
+can use different networks. Leaving the exact connection, a login page,
+a failed reading, a snapshot over 30 seconds old or stopping observation
+pauses the selected schedule and requests cancellation of its own running
+check. Cancellation follows detection by the watcher and the scheduler's
+worker check, which runs every two seconds. Manual checks and other
+schedules keep their existing behavior.
+
+Returning with a fresh matching observation lets the scheduler run due
+checks under the existing interval, cooldown, power and service limits.
+An interrupted run waits for its next interval. Changing the profile,
+access revision or vault can permanently pause a plan. Forgetting the
+associated rule invalidates the restriction even if the rule is recreated.
+Remove that schedule and create a new one to change its network. A new
+observation never grants consent or extends the hour. The restriction
+does not control tunnels, subscriptions or system routes.
+
 ### Current Wi-Fi on Windows
 
 1. Select **Read current Wi-Fi on Windows** and confirm. Windows may ask

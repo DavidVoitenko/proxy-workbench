@@ -3,6 +3,7 @@
   const anchor = document.getElementById('vpn-preview');
   if (!anchor) return;
   const text = key => uiLabel('vpn.trust' + key);
+  const planText = key => uiLabel('trustPlan.' + key);
   const live = key => uiLabel('trustLive.' + key);
   const mac = key => uiLabel('trustMac.' + key);
   const windows = key => uiLabel('trustWindows.' + key);
@@ -64,6 +65,31 @@
     }
     return row;
   }
+  function schedules(state) {
+    if (!state.plans?.length) return;
+    content.append(node('h3', '', planText('title')));
+    if (!state.watching) content.append(hint(planText('watch')));
+    const current = state.rules.findIndex(rule => rule.current);
+    for (const plan of state.plans) {
+      const description = ['#' + (plan.index + 1), t('duration.minutes', {count: plan.interval_min}),
+        uiLabel('personal.selected') + ' ' + plan.count].join(' · ');
+      const parts = [description];
+      if (plan.rule !== null) parts.push(text('Rules') + ' #' + (plan.rule + 1));
+      if (plan.remaining !== null) {
+        parts.push(plan.allowed ? t('sched.enabled') : t('sched.paused'));
+        parts.push(plan.remaining > 0 ? t('duration.minutes', {count: Math.ceil(plan.remaining / 60)}) : planText('expired'));
+      }
+      const row = node('div', 'button-row', hint(parts.join(' · ')));
+      if (plan.can_limit && current >= 0) {
+        row.append(button(planText(plan.remaining === null ? 'limit' : 'renew'), () => {
+          if (window.confirm([planText('confirm'), description, text('Rules') + ' #' + (current + 1)].join('\n'))) {
+            request({action:'limit-plan', confirm:true, revision:state.revision, index:plan.index});
+          }
+        }));
+      }
+      content.append(row);
+    }
+  }
   function draw(state) {
     lastView = state;
     const usingManager = state.observer === 'networkmanager';
@@ -123,6 +149,7 @@
         }
       })));
     });
+    schedules(state);
   }
   async function request(payload) {
     if (pending || !panel.open || !root.isConnected) return;
