@@ -1,8 +1,8 @@
 """Trusted networks and sleep: a local, advisory policy. Nothing is applied here.
 
 The tracker classifies supplied snapshots and answers two questions for
-the supervisor. Only opt-in observations invoke the local Linux or macOS
-reader. Neither reader activates a connection or changes settings.
+the supervisor. Only opt-in observations invoke the local Linux, macOS or
+Windows reader. No reader activates a connection or changes settings.
 
 Integration contract (all failures are VpnError with a fixed code):
 
@@ -150,6 +150,12 @@ def current_network(*, seq):
 def current_mac_wifi(*, seq):
     """Private Desktop-only reading. A route alone cannot rule out a login page."""
     from .trusted_networks_macos import snapshot
+    return snapshot(seq)
+
+
+def current_windows_wifi(*, seq):
+    """Private opt-in reading. Never persist or expose the raw event."""
+    from .trusted_networks_windows import snapshot
     return snapshot(seq)
 
 
@@ -681,6 +687,11 @@ def _parser():
         source.add_argument('--snapshot')
         source.add_argument('--network-manager', action='store_true',
                             help='read the current Linux NetworkManager connection locally without a scan')
+        source.add_argument('--windows-wifi', action='store_true',
+                            help='read current Wi-Fi on Windows only (Windows may ask for location access)')
+        commands.choices[name].add_argument('--connectivity', choices=('online', 'portal'),
+                                            help='with --windows-wifi only, confirm internet without sign-in '
+                                                 '(online) or a pending sign-in page (portal)')
     commands.choices['trust'].add_argument('--label', required=True)
     commands.choices['trust'].add_argument('--vpn', choices=VPN_RULES, default='optional')
     commands.choices['trust'].add_argument('--profile')
@@ -692,6 +703,22 @@ def _parser():
         commands.choices[name].add_argument('--approved', action='append', default=[])
     commands.choices['interactive'].add_argument('--mode', choices=MODES, default='sample')
     return parser
+
+
+def _cli_event(args):
+    if args.windows_wifi:
+        event, _ = current_windows_wifi(seq=1)
+        if args.connectivity is None:
+            return event
+        online = args.connectivity == 'online'
+        return dict(event, online=online, captive='no' if online else 'yes')
+    if args.connectivity:
+        raise VpnError('invalid_arguments')
+    if args.network_manager:
+        return current_network(seq=1)
+    if args.command == 'trust':
+        return stamped(_read(args.snapshot), seq=0, observed_at=0.0)
+    return stamped(_read(args.snapshot), seq=1, observed_at=time.time())
 
 
 def main(argv=None, *, stdin=None, stdout=None):
@@ -711,13 +738,14 @@ def main(argv=None, *, stdin=None, stdout=None):
             if not args.confirm_change:
                 raise VpnError('confirmation_required')
             if args.command == 'trust':
-                event = (current_network(seq=1) if args.network_manager
-                         else stamped(_read(args.snapshot), seq=0, observed_at=0.0))
-                snapshot = parse_event(event)
-                if args.network_manager:
-                    compact = re.sub('[^0-9a-f]', '', args.label.lower())
-                    if any(mac.replace(':', '') in compact for mac in snapshot.anchors):
-                        raise VpnError('label_reveals_network')
+                snapshot = parse_event(_cli_event(args))
+                if args.network_manager or args.windows_wifi:
+                    fields = (args.label, args.profile or '') if args.windows_wifi else (args.label,)
+                    for field in fields:
+                        compact = re.sub('[^0-9a-f]', '', field.lower())
+                        if ((snapshot.name and snapshot.name.strip().casefold() in field.casefold())
+                                or any(mac.replace(':', '') in compact for mac in snapshot.anchors)):
+                            raise VpnError('label_reveals_network')
                 policy = policy.with_network(snapshot, label=args.label, vpn=args.vpn, profile=args.profile)
             else:
                 policy = policy.without(args.label)
@@ -727,8 +755,7 @@ def main(argv=None, *, stdin=None, stdout=None):
         approved = frozenset(args.approved)
         if args.command == 'check':
             # Omitted seq/observed_at are stamped with the current time.
-            event = (current_network(seq=1) if args.network_manager
-                     else stamped(_read(args.snapshot), seq=1, observed_at=time.time()))
+            event = _cli_event(args)
             mode = 'sample' if event.get('type') == 'sample' else 'operator'
             tracker = NetworkTracker(policy, mode=mode)
             report = dict(command='check', mode=mode, observe=tracker.observe(event).public(),

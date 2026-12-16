@@ -13,7 +13,8 @@ from . import trusted_networks as tn
 from .vpn_exits import VpnError
 
 
-_LIVE = {'darwin': 'macos', 'linux': 'networkmanager'}
+_LIVE = {'darwin': 'macos', 'win32': 'windows', 'linux': 'networkmanager'}
+_WIFI = ('macos', 'windows')
 
 
 def _private(path):
@@ -57,7 +58,7 @@ class _Panel:
         self.observer = None
         self.watching = False
         self.live_binding = None
-        self.mac_path = self.mac_evidence = None
+        self.wifi_path = self.wifi_evidence = None
         self.problem = None
         self.seen = self.observed_revision = self.review = self.revision = None
         self.failed = False
@@ -80,12 +81,13 @@ class _Panel:
             raise VpnError('policy_changed')
         return policy
 
-    def _mac_read(self, seq, tracker, delivery, statement):
+    def _wifi_read(self, seq, tracker, delivery, statement):
         """Combine passive association data with a short-lived, explicit owner statement."""
-        raw, path = tn.current_mac_wifi(seq=seq)
+        reader = tn.current_windows_wifi if sys.platform == 'win32' else tn.current_mac_wifi
+        raw, path = reader(seq=seq)
         snapshot = tn.parse_event(raw)
         if (snapshot.medium != 'wifi' or not snapshot.name or len(snapshot.anchors) != 1
-                or snapshot.type != 'snapshot' or snapshot.seq != seq):
+                or snapshot.type != 'snapshot' or snapshot.seq != seq or not path):
             raise VpnError('network_ambiguous')
         # A host offline signal takes priority over an operator statement.
         if delivery['network_online'] is False:
@@ -96,14 +98,15 @@ class _Panel:
                 state = tracker.status()
                 wall, mono = tracker._now()
                 name, anchors = tracker.policy._keys(snapshot)
-                same = (path == self.mac_path and self.live_binding == ('wifi', name, frozenset(anchors))
+                same = (tracker._last_observed is not None and path == self.wifi_path
+                        and self.live_binding == ('wifi', name, frozenset(anchors))
                         and self.seen == tracker._last_seq and self.observed_revision == delivery['revision']
                         and state.get('ref') == tracker._ref(snapshot)
                         and -tn.MAX_FUTURE_SKEW <= wall - tracker._last_observed <= tn.MAX_EVENT_AGE)
                 if same and statement is not None:
                     evidence = (statement, mono + tn.STATE_TTL)
-                elif same and self.mac_evidence and mono < self.mac_evidence[1]:
-                    evidence = self.mac_evidence
+                elif same and self.wifi_evidence and mono < self.wifi_evidence[1]:
+                    evidence = self.wifi_evidence
         if evidence is None:
             return dict(raw, online=None, captive='unknown'), path, None
         online = evidence[0] == 'online'
@@ -121,11 +124,12 @@ class _Panel:
             if tracker is not None:
                 with tracker._lock:
                     seq = tracker._last_seq + 1
-            if sys.platform == 'darwin':
-                raw, path, evidence = self._mac_read(seq, tracker, delivery, statement)
+            if _LIVE.get(sys.platform) in _WIFI:
+                raw, path, evidence = self._wifi_read(seq, tracker, delivery, statement)
             else:
                 raw = tn.current_network(seq=seq)
-            if not self.guard.matches_revision(delivery['revision']) or self._tracker() is not tracker:
+            if (not self.guard.matches_revision(delivery['revision']) or self._tracker() is not tracker
+                    or evidence and self.guard.state()['network_online'] is False):
                 raise VpnError('stale_review')
         else:
             raw = _private(self.source)
@@ -151,8 +155,8 @@ class _Panel:
             if live:
                 name, anchors = tracker.policy._keys(snapshot)
                 self.live_binding = (snapshot.medium, name, frozenset(anchors))
-                if self.observer == 'macos':
-                    self.mac_path, self.mac_evidence = path, evidence
+                if self.observer in _WIFI:
+                    self.wifi_path, self.wifi_evidence = path, evidence
                     tracker.limit_observation(result.seq, evidence[1] if evidence else None)
             return snapshot
         elif live or result.reason != 'stale_event':
@@ -182,7 +186,7 @@ class _Panel:
                             else 'hidden' if isinstance(error, VpnError) and error.code == 'wifi_hidden'
                             else 'asleep' if isinstance(error, VpnError) and error.code == 'asleep'
                             else 'unavailable')
-            self.mac_path = self.mac_evidence = None
+            self.wifi_path = self.wifi_evidence = None
             self.review = self.live_binding = None
             self._missing()
             return None
@@ -250,11 +254,12 @@ class _Panel:
                     binding = self.live_binding
                     fresh = bool(ready and binding and tracker and not self.failed and not self.problem
                                      and tracker._last_seq == self.seen and self.observed_revision == self.guard._revision
+                                     and tracker._last_observed is not None
                                      and binding[0] in tn.TRUSTABLE and binding[2]
                                      and -tn.MAX_FUTURE_SKEW <= tracker._now()[0] - tracker._last_observed
                                      <= tn.MAX_EVENT_AGE)
                     can_trust = fresh and state['reason'] == 'unknown_network'
-                    can_confirm = bool(fresh and self.observer == 'macos' and self.mac_path
+                    can_confirm = bool(fresh and self.observer in _WIFI and self.wifi_path
                                        and self.guard._network_online is not False and state.get('ref'))
                     candidate = live_snapshot if can_trust else None
                     medium = binding[0] if binding and ready and tracker and tracker._last_seq == self.seen else None
@@ -263,7 +268,7 @@ class _Panel:
                     candidate = self._candidate(tracker, state) if ready else None
                     can_trust = candidate is not None
                     medium = candidate.medium if candidate else None
-                stamp = (policy.dumps() if policy else None, tracker, self.observer, binding, self.mac_path,
+                stamp = (policy.dumps() if policy else None, tracker, self.observer, binding, self.wifi_path,
                          self.guard._revision, state['state'], state['reason'], can_trust)
                 if self.review != stamp:
                     self.review, self.revision = stamp, secrets.token_hex(16)
@@ -324,13 +329,14 @@ class _Panel:
                     raise VpnError('unavailable')
                 self.watching = False
                 self.review = None
-            elif action == 'mac-connectivity':
+            elif action in ('mac-connectivity', 'windows-connectivity'):
                 previous = self._view({'action': 'status'})
-                if (self.observer != 'macos' or not previous['can_confirm_network']
+                platform = 'macos' if action == 'mac-connectivity' else 'windows'
+                if (self.observer != platform or not previous['can_confirm_network']
                         or previous['revision'] != payload['revision']):
                     raise VpnError('stale_review')
                 live_snapshot = self._live(False, statement=payload['state'])
-                if live_snapshot is None or self.mac_evidence is None:
+                if live_snapshot is None or self.wifi_evidence is None:
                     raise VpnError('stale_review')
             elif action == 'trust' and self.observer in _LIVE.values():
                 previous = self._view({'action': 'status'})
@@ -361,10 +367,8 @@ def attach(app):
     mode = os.environ.get('PROXY_WORKBENCH_NETWORK_WATCH')
     if mode == '1':
         panel._start_watch('file')
-    elif mode == 'networkmanager' and sys.platform == 'linux':
-        panel._start_watch('networkmanager')
-    elif mode == 'macos' and sys.platform == 'darwin':
-        panel._start_watch('macos')
+    elif mode and mode == _LIVE.get(sys.platform):
+        panel._start_watch(mode)
 
 
 def close(app):
@@ -383,6 +387,7 @@ def action(app, payload):
     fields = {'status': set(), 'observe': {'confirm'}, 'trust': {'confirm', 'revision', 'vpn'},
               'observe-live': {'confirm'}, 'watch-live': {'confirm'}, 'stop-live': {'confirm'},
               'mac-connectivity': {'state', 'confirm', 'revision'},
+              'windows-connectivity': {'state', 'confirm', 'revision'},
               'forget': {'confirm', 'revision', 'index'}}
     if type(payload) is not dict or type(payload.get('action')) is not str:
         raise VpnError('invalid_request')
