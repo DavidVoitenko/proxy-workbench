@@ -21,6 +21,17 @@ JOB_STATES = ('created', 'queued', 'running', 'paused', 'succeeded', 'partial',
 _ISSUES = ('blocked', 'failed', 'partial', 'unreachable')
 _FINISHED = ('done', *_ISSUES)
 _ITEM_STATES = ('pending', 'prefiltered', 'probing', *_FINISHED)
+# Only the API's closed stop codes. Never infer a reason from costs,
+# item states or a retry deadline left by an earlier execution.
+_PARTIAL_STOPS = (
+    'RATE_LIMITED', 'TARGET_UNAVAILABLE', 'LOCAL_NETWORK_UNAVAILABLE',
+    'E_LIMIT_BUDGET', 'E_LIMIT_BODY', 'DEADLINE_EXCEEDED', 'budget_exhausted', 'deadline_exceeded',
+    'E_PUBLIC_QUARANTINE', 'E_STATE_NO_OBSERVATION', 'E_DATA_WRITE', 'stopped', 'recheck_passing',
+)
+_SEARCH_STOPS = (
+    'complete', 'want_reached', 'want_short_endpoint', 'want_short_ip', 'want_short_exit',
+    'want_unreachable_endpoint', 'want_unreachable_ip', 'want_unreachable_exit',
+)
 _JOB_ID = re.compile(r'[A-Za-z0-9_-]{1,128}')
 _CURSOR = re.compile(r'[A-Za-z0-9_-]{1,512}')
 LIST_PAGE = 250
@@ -315,7 +326,22 @@ class Monitor:
             return dict(_INVALID)
         issues = [dict(state=k, count=counts[k]) for k in _ISSUES if counts[k]]
         issues.sort(key=lambda row: -row['count'])
-        return dict(state=state, paused=state == 'paused', **totals, issues=issues)
+        result = dict(state=state, paused=state == 'paused', **totals, issues=issues)
+        reason = value.get('stop_reason')
+        if 'stop_reason' in value:
+            if not (state == 'partial' and reason in _PARTIAL_STOPS
+                    or state in ('partial', 'succeeded') and reason in _SEARCH_STOPS):
+                return dict(_INVALID)
+            result['stop_reason'] = reason
+        status = value.get('target_status')
+        if status is not None:
+            from .http_outcomes import TRANSIENT_TARGET_STATUSES
+            if type(status) is not int or not (
+                    reason == 'RATE_LIMITED' and status == 429
+                    or reason == 'TARGET_UNAVAILABLE' and status in TRANSIENT_TARGET_STATUSES):
+                return dict(_INVALID)
+            result['target_status'] = status
+        return result
 
     def jobs(self, state=None, limit=20):
         """Newest visible job IDs and states from the compact listing, with per-state counts.
@@ -397,7 +423,7 @@ def build_server(monitor):
     if getattr(monitor, 'job_summary', False):
         @server.tool(annotations=policy)
         def job_summary(job_id: str) -> dict:
-            """Read one check queue's state, finished and remaining counts and ranked issue categories."""
+            """Read one check queue's progress, ranked item issues and reported stop reason, when known."""
             return monitor.summary(job_id)
 
     if getattr(monitor, 'queue_status', False):

@@ -81,6 +81,32 @@ omits identifiers, raw errors, addresses, filters and collection names.
 A mismatched job ID, an unsupported job kind, an unknown item state or
 inconsistent totals return `invalid_response`.
 
+### Why a check stopped
+
+`job_summary` also reports the job-level `stop_reason` when the same
+snapshot supplies a public code. The optional `target_status` belongs
+to the checked service. For example, a partial job can report
+`"stop_reason": "TARGET_UNAVAILABLE", "target_status": 503` even when
+all items remain pending and `issues` is empty.
+
+| Reported code | Meaning |
+| --- | --- |
+| `RATE_LIMITED` | The target limited requests. Its HTTP status, when recorded, is 429. |
+| `TARGET_UNAVAILABLE` | The target was temporarily unavailable. The recorded status can be 502, 503 or 504. |
+| `LOCAL_NETWORK_UNAVAILABLE` | The worker reported a local connectivity problem. |
+| `E_LIMIT_BUDGET`, `budget_exhausted`, `E_LIMIT_BODY` | A job budget or response body limit stopped the check. |
+| `DEADLINE_EXCEEDED`, `deadline_exceeded` | The time allowance ran out. |
+| `E_PUBLIC_QUARANTINE`, `E_STATE_NO_OBSERVATION`, `E_DATA_WRITE` | Quarantine, missing observations or a write failure interrupted the work. |
+| `stopped`, `recheck_passing` | The worker stopped or entered a recheck of passing candidates. |
+| `complete`, `want_reached`, `want_short_*`, `want_unreachable_*` | A search ended, reached its goal, found too few matches or found none. The suffix is `endpoint`, `ip` or `exit`. |
+
+A paused job reports `"paused": true`. The current API does not identify
+who paused it. The summary never infers a cause from leftover budgets,
+item failures or retry times. A missing reason or HTTP status stays
+absent. An unknown code or inconsistent reason and status returns
+`invalid_response`. A `service_limit` error means the local API refused
+the monitor's request, independently of any target status.
+
 ## Optional queue monitor
 
 Run `python -m proxy_workbench.mcp_status --queue-status` to expose
