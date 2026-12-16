@@ -68,17 +68,32 @@
         return { ok: false, error: "proxy_apply_failed" };
       },
 
-      async disableProxy() {
+      async disableProxy(expected) {
         const control = await getControlState();
         if (control !== "controlled_by_self") {
           return { ok: false, error: control };
         }
         try {
+          if (expected && !await this.matchesProxy(expected)) {
+            return { ok: false, error: "proxy_state_mismatch" };
+          }
           if (await settings.clear({}) !== false) return { ok: true };
         } catch (_err) {
           // Keep the connection visible until the user can release it.
         }
         return { ok: false, error: "proxy_clear_failed" };
+      },
+
+      async scheduleEnd(name, when) {
+        await browserApi.alarms.create(name, { when, periodInMinutes: 1 });
+        const alarm = await browserApi.alarms.get(name);
+        if (!alarm || alarm.name !== name || !Number.isFinite(alarm.scheduledTime)) {
+          throw new Error("alarm_unavailable");
+        }
+      },
+
+      async cancelEnd(name) {
+        await browserApi.alarms.clear(name);
       },
 
       loadState: async function (key) {

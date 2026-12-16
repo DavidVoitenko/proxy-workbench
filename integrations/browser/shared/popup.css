@@ -87,6 +87,15 @@ body {
   gap: 8px;
 }
 
+#session-row[hidden] {
+  display: none;
+}
+
+#session-remaining {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .label {
   color: #475569;
   font-size: 12px;

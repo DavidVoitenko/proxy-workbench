@@ -26,6 +26,10 @@
         <strong id="exit-ip-value" class="mono">Неизвестно</strong>
       </div>
       <p id="exit-ip-note" class="hint">Нет локального подтверждённого измерения</p>
+      <div id="session-row" class="row" hidden>
+        <span class="label">До отключения</span>
+        <strong class="mono" id="session-remaining" role="timer"></strong>
+      </div>
     </section>
 
     <section class="controls" aria-label="Выбор группы">
@@ -39,6 +43,19 @@
         <select id="group-select"></select>
       </label>
 
+      <label class="field" for="duration-select">
+        <span>Срок подключения</span>
+        <select id="duration-select">
+          <option value="0">До ручного отключения</option>
+          <option value="5">5 минут</option>
+          <option value="15">15 минут</option>
+          <option value="30">30 минут</option>
+          <option value="60">1 час</option>
+          <option value="120">2 часа</option>
+          <option value="240">4 часа</option>
+          <option value="480">8 часов</option>
+        </select>
+      </label>
       <button id="toggle-btn" disabled type="button" class="primary-btn">Включить</button>
       <p id="lock-hint" class="hint" hidden>Для смены группы сначала выключите подключение.</p>
     </section>
