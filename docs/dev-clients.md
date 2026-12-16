@@ -522,7 +522,8 @@ is needed. Build outputs, caches and downloaded packages may remain in the
 project. Existing client configuration may still affect routing. The preview
 does not check the gateway, inspect client settings or run either client.
 Offline tests use substitute executables to verify arguments and shell state.
-Actual Gradle and apt routing remains unverified.
+The [isolated APT test](#isolated-apt-user-profile-test) covers user setup
+only. Routing with the Gradle and APT project previews remains unverified.
 
 ## Limits
 
@@ -566,3 +567,28 @@ After it closes, the same request must fail without reaching the origin.
 In both cases the next unprefixed command in the same shell must reach the
 origin directly. The pip fixture serves index metadata only. No package is
 downloaded or installed.
+
+## Isolated APT user profile test
+
+Run this optional check from the checkout as an unprivileged user in a
+disposable Linux guest. Give the guest only the loopback interface,
+an empty `/etc/apt` in the guest image, APT, Python and the project
+dependencies. Keep the host configuration separate.
+
+```sh
+PWB_APT_LAB=1 python -m unittest -v tests.test_apt_live152
+```
+
+The test runs `dev-clients setup` in a temporary home with
+`--scope user --tool apt --shell-profile profile`. Fresh shells read the
+test profile. `apt-config dump` checks both proxy keys before apply,
+after activation and after restore. The explicit `setup check` remains
+offline.
+
+Two loopback servers return different synthetic HTTP indexes and never
+forward requests. With fresh lists for each run, `apt-get update` and
+`apt-cache show` must see version 1.0 directly, 2.0 through the selected
+listener and 1.0 directly again after restore. Closing the listener before
+restore must cause an error without a request to the direct server.
+The test also checks the original startup file bytes and permissions.
+It retrieves no packages and makes no HTTPS or external requests.
