@@ -464,7 +464,7 @@ def write_outputs(out, files, report):
         written[relative] = hashlib.sha256(text.encode('utf-8')).hexdigest()
     summary = dict(report, files=written, submitted=False)
     (out / 'package-managers.json').write_text(json.dumps(summary, indent=2, sort_keys=True) + '\n',
-                                               encoding='utf-8')
+                                               encoding='utf-8', newline='\n')
     return summary
 
 

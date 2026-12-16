@@ -82,6 +82,58 @@ Next to the files, `package-managers.json` records the version, the artifact
 and SHA-256 behind each target, whether the Windows binaries carried a
 verified signature, the SHA-256 of every generated file and `submitted: false`.
 
+## Stage a local Homebrew tap or Scoop bucket offline
+
+Run `packaging/package_managers_catalog.py` from the project root with the
+[local builds](#local-generator-inputs) for one stable version. It runs the
+same verification as the local generator. An extracted Actions review bundle
+alone cannot establish the native signature and notarization checks here.
+The command makes no GitHub requests and never commits, installs or publishes.
+
+Pass an existing tap root with `--tap`, a bucket root with `--bucket`, or both.
+These can be local copies or empty directories for a first release. For example,
+to prepare a first transfer to two existing empty roots on a machine that can
+verify both builds, run
+
+```sh
+python packaging/package_managers_catalog.py --dist dist/3.2.0 --version 3.2.0 \
+  --tap ../homebrew-tap --bucket ../scoop-bucket --out build/kit-3.2.0
+```
+
+If the Windows executables are signed, prepare the bucket separately on Windows
+with `--bucket` and the tap on macOS with `--tap`. A failed signature or ticket
+check blocks the entire requested kit. For an unsigned or unnotarized Mac build
+you can request Scoop alone.
+
+The output directory must be new and outside all inputs. It contains only the
+selected files and two review records. Verify `SHA256SUMS` as in
+[Review and hand off](#review-and-hand-off) and inspect `package-managers.json`.
+After review and native validation, transfer just the following files manually.
+
+| Kit file | Destination relative to the selected root |
+| --- | --- |
+| `homebrew-tap/Casks/proxy-workbench.rb` | `Casks/proxy-workbench.rb` in the tap |
+| `scoop-bucket/bucket/proxy-workbench.json` | `bucket/proxy-workbench.json` in the bucket |
+
+Keep the entire reviewed kit in a trusted location. For the next release,
+supply it with `--previous` and choose a fresh output directory.
+
+```sh
+python packaging/package_managers_catalog.py --dist dist/3.2.1 --version 3.2.1 \
+  --tap ../homebrew-tap --bucket ../scoop-bucket --previous build/kit-3.2.0 \
+  --out build/kit-3.2.1
+```
+
+Without `--previous`, an existing destination file stops the run. Updates
+require a higher version, an intact previous checksum list and a byte-for-byte
+match between every selected destination and its retained file. Missing files,
+links and edits, including line ending changes, stop the transfer preparation.
+Review any differences before retrying. The checksums detect changes but do
+not authenticate the retained kit. Recheck the destination hashes against
+`replaces` immediately before manual transfer if the checkout could have changed.
+The tool reads only the selected paths in each checkout. It writes no files
+there and does not copy unrelated packages into the kit.
+
 ## Local generator inputs
 
 Only a local folder that holds the build manifests written by
@@ -132,8 +184,9 @@ such a release, ask for `--target winget --target scoop` only.
 
 ## Tests
 
-`python -m unittest tests.test_package_manager_release147 tests.test_package_managers`
-runs both the two-stage workflow fixture and the local generator tests.
+`python -m unittest tests.test_package_manager_release147 tests.test_package_managers tests.test_package_managers_catalog`
+runs the two-stage workflow fixture, the local generator tests and offline
+catalog creation, reproducibility, upgrade and conflict checks.
 The fixture simulates GitHub and native signature tools, exercises tag and
 commit checks, verifies the output checksums and covers a changed release
 between runners. It does not publish or use real signing credentials.
