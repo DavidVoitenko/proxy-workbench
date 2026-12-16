@@ -64,7 +64,7 @@ def _number(value, maximum):
     return value
 
 
-def _entry(host, port, user, password, scheme='http'):
+def _entry(host, port, user, password, scheme='http', *, anonymous=False):
     if not isinstance(host, str) or '%' in host or len(host) > 253:
         raise _invalid()
     try:
@@ -79,6 +79,8 @@ def _entry(host, port, user, password, scheme='http'):
         host = f'[{ip}]' if ip.version == 6 else str(ip)
     try:
         endpoint = personal.parse_entry(f'{scheme}://{host}:{_number(port, 65535)}').endpoint
+        if anonymous:
+            return personal.Entry(endpoint, None, None)
         return personal.Entry(endpoint, personal._credential(user, scheme, login=True),
                               personal._credential(password, scheme))
     except personal.PersonalError:
@@ -294,6 +296,33 @@ def proxyseller(token, *, transport=None, cancelled=None):
         raise _invalid() from None
 
 
+def _private_rows(rows):
+    """Validate a whole personal export before offering a one-use ticket."""
+    if type(rows) is not list:
+        raise _invalid()
+    if not rows:
+        raise personal.PersonalError('provider_empty')
+    if len(rows) > personal.MAX_ROWS:
+        raise personal.PersonalError('provider_limit')
+    fields = {'protocol', 'host', 'port'}
+    unique = {}
+    for row in rows:
+        if type(row) is not dict or set(row) not in (fields, fields | {'username', 'password'}):
+            raise _invalid()
+        scheme = row['protocol']
+        if type(scheme) is not str or not scheme.isascii() or scheme.lower() not in ('http', 'https', 'socks5', 'socks5h'):
+            raise _invalid()
+        if any('\ufffd' in row[k] for k in ('username', 'password') if isinstance(row.get(k), str)):
+            raise _invalid()
+        item = _entry(row['host'], row['port'], row.get('username'), row.get('password'),
+                      scheme.lower(), anonymous='username' not in row)
+        if unique.setdefault(item.key, item).password != item.password:
+            raise _invalid()
+    entries = list(unique.values())
+    return entries, dict(valid=len(entries), authenticated=sum(e.username is not None for e in entries),
+                         duplicates=len(rows) - len(entries), rejected=0, issues=[], ambiguous=False)
+
+
 def preview(text):
     """Use the ordinary one-time private import ticket. No sync link is created."""
     if not isinstance(text, str) or len(text) > personal.MAX_INPUT:
@@ -302,6 +331,10 @@ def preview(text):
         if len(text.encode('utf-8')) > personal.MAX_INPUT:
             raise personal.PersonalError('invalid_size')
         doc = _decode(text.lstrip('\ufeff'))
+        if isinstance(doc, dict) and set(doc) == {'proxies'}:
+            return _private_rows(doc['proxies'])
+        if isinstance(doc, list) and doc and isinstance(doc[0], dict) and 'host' in doc[0] and 'id' not in doc[0]:
+            return _private_rows(doc)
         if isinstance(doc, list):
             name, entries = 'Proxy-Cheap', [a.entry for a in _cheap(doc)]
         elif isinstance(doc, dict):
