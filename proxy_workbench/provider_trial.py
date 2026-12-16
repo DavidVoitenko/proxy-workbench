@@ -127,6 +127,8 @@ def _cost_row(row, rate):
     copied = dict(row)
     copied['errors'] = dict(row['errors'])
     copied['latency_ms'] = dict(row['latency_ms'])
+    if 'exit_diversity' in row:
+        copied['exit_diversity'] = dict(row['exit_diversity'])
     copied['rate_usd_per_gb'] = float(rate) if rate is not None else None
     copied['cost_usd'] = provider_report._cost(row['traffic_bytes'], rate, 1)
     copied['cost_per_success_usd'] = provider_report._cost(row['traffic_bytes'], rate, row['passed'])

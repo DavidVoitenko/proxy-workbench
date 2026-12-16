@@ -69,6 +69,8 @@ class TrialExitDiversity(unittest.TestCase):
                     dict(observations=2, unique_exits=1, repeated_assignments=1)]
         rows = result['results']['rows']
         self.assertEqual([row['exit_diversity'] for row in rows], expected)
+        prices = self.trial(action='cost', trial_id=result['trial_id'], rates={})
+        prices['rows'][0]['exit_diversity']['observations'] = -1
         rows[0]['exit_diversity']['observations'] = -1
         self.assertEqual(self.trial(action='status')['results']['rows'][0]['exit_diversity'], expected[0])
         for timed in (False, True):
