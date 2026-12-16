@@ -31,7 +31,7 @@ import json
 import re
 import sys
 
-from . import vpn_conflicts, vpn_readiness
+from . import vpn_conflicts, vpn_leaks, vpn_readiness
 from .i18n import tr
 
 
@@ -124,6 +124,18 @@ def _digest(value):
 
 # ------------------------------------------------------------ evidence checks
 
+def _leak_digest(evidence):
+    # The policy is not a measurement. Compare the validated observations in
+    # fixed phase/channel order using the evaluator's address equivalence.
+    samples = []
+    for phase in ('before', 'after'):
+        fields = evidence.get(phase, {})
+        for channel in vpn_leaks.CHANNELS:
+            state, addresses = vpn_leaks._sample(fields.get(channel), phase, channel)
+            samples.append((state, sorted(map(str, addresses))))
+    return _digest(samples)
+
+
 def _leak_outcomes(evidence, index):
     raw = json.dumps(evidence).encode()
     check = vpn_readiness.evidence_checks(leaks=raw)['leaks']
@@ -141,7 +153,7 @@ def _leak_outcomes(evidence, index):
         else:
             outcomes[condition] = ('passed', 'within_policy')
     # Documentation ranges can only come from a fixture, never from a device.
-    return outcomes, check.get('address_kind') == 'documentation_only', _digest(evidence)
+    return outcomes, check.get('address_kind') == 'documentation_only', _leak_digest(evidence)
 
 
 def _route_outcomes(evidence, os_name, index):
@@ -258,7 +270,7 @@ def _run(item, index, subject):
     return run
 
 
-def _runs(document, now, expected):
+def _runs(document, now, expected, max_age):
     if (type(document) is not dict or document.keys() != {'format', 'version', 'subject', 'runs'}
             or document['format'] != FORMAT or type(document['version']) is not int or document['version'] != 1):
         raise EvidenceError('invalid_document')
@@ -273,6 +285,8 @@ def _runs(document, now, expected):
     matches = all(want is None or want == have for want, have in zip(expected, pinned))
     runs = [_run(item, index, pinned) for index, item in enumerate(items)]
     by_id = {}
+    # Replacing a record cannot turn its old measurements into a new test.
+    digests = [run['digest'] for run in runs if run['digest'] is not None]
     for run in runs:
         if run['id'] in by_id:
             raise EvidenceError('duplicate_run_id', run['index'])
@@ -281,13 +295,20 @@ def _runs(document, now, expected):
             raise EvidenceError('future_time', run['index'])
         if not matches:
             run['current'] = False
+        run['exclusion'] = _exclusion(run, now, max_age)
+        run['reused'] = run['digest'] is not None and digests.count(run['digest']) > 1
     for run in runs:
+        # Validate every link, but never let an ineligible or incomplete retry
+        # erase an earlier signal and leave only an unrelated passing run.
+        can_replace = (run['exclusion'] is None and not run['reused']
+                       and all(state != 'incomplete' for state, _ in run['outcomes'].values()))
         for target in map(by_id.get, run['supersedes']):
             # Only an older run of the same OS and scenario can be replaced.
             if (target is None or target is run or (target['os'], target['scenario']) != (run['os'], run['scenario'])
                     or target['time'] >= run['time']):
                 raise EvidenceError('invalid_supersedes', run['index'])
-            target['superseded'] = True
+            if can_replace and target['release'] == run['release']:
+                target['superseded'] = True
     return runs, matches
 
 
@@ -333,17 +354,12 @@ def evaluate(document, *, now=None, max_age_days=DEFAULT_MAX_AGE_DAYS, expect_re
             or (expect_core is not None and not _match(_CORE, expect_core))):
         return _invalid('invalid_expectation')
     try:
-        runs, matches = _runs(document, now, (expect_revision, expect_core))
+        runs, matches = _runs(document, now, (expect_revision, expect_core), timedelta(days=max_age_days))
     except EvidenceError as error:
         return _invalid(error.reason, error.run)
     except RecursionError:
         return _invalid('invalid_document')
     active = [run for run in runs if not run.get('superseded')]
-    digests = [run['digest'] for run in active if run['digest'] is not None]
-    for run in runs:
-        run['exclusion'] = _exclusion(run, now, timedelta(days=max_age_days))
-        # The same original snapshot cannot stand for two runs or two systems.
-        run['reused'] = run['digest'] is not None and digests.count(run['digest']) > 1
     platforms = {}
     for os_name in OSES:
         mine = [run for run in active if run['os'] == os_name]

@@ -130,6 +130,10 @@ The analyzer derives `address_kind` from all normalized input addresses. The pos
 
 Keep the independently approved expectations and the two phases together for one test of a specific configuration revision. If the device, configuration or test setup changed, collect a new pair. Use the original evidence from a trusted source. A run name, version string or claimed verdict in an untrusted file cannot establish that the phases belong together. The required integer `version` identifies only the document format.
 
+The [platform review](vpn-platform-evidence.md) compares the normalized `before` and `after` observations across all runs in the file, including expired and replaced records. Changing an allowlist, timestamp, address spelling, list order or duplicate count cannot turn the same pair into independent evidence. Identical pairs yield `reused_evidence` even if separate tests happened to see exactly the same addresses.
+
+Use `supersedes` for a later, complete independent measurement of the same scenario and OS release. A synthetic, skipped, failed-to-run, incomplete or reused retry cannot clear a previous failure. The replacement must match the reviewed application revision and core version.
+
 Matching fields cannot authenticate the source or detect rewritten timestamps, fabricated observations or a policy copied from the results. Even the [readiness report](vpn-readiness.md) can mark a synthetic comparison complete. This grants no permission to enable a tunnel and establishes no protection on the current system.
 
 The tool cannot certify anonymity, identify DNS transport, test answer integrity or prove how a resolver was reached. It does not assess other UDP, QUIC, firewall or shutdown behavior. See the [VPN foundation](vpn-foundation.md) for the separate core preflight.
