@@ -10,6 +10,13 @@
 - A public proxy sees your IP and destination. It can read or change plain HTTP traffic. Keep passwords, payment details, cookies and API keys out of test URLs, headers and traffic through public proxies. A passing check proves neither safety nor anonymity.
 - For an offline tour, use the built-in demo. To stop repeat checks, disable schedules and watch mode. Closing a browser tab can leave a job running.
 
+### Local gateway cache and diagnostics
+
+The optional [HTTP asset cache](http-asset-cache.md) applies to one confirmed private connection and the HTTP origins you specify. Other local clients able to use that listener can receive the same public files. Closing the listener clears the cache. The addresses `static.example.invalid` and `assets.example.invalid` are input examples. Workbench does not contact them automatically. The recovery test uses `fixture.invalid` as a label on a fixed loopback test server.
+
+[Dashboard widgets](dashboard-widgets.md) can read a chosen metrics port on this machine. A generated README example contains `img.shields.io` inside a code block. Workbench never contacts that service. Publishing a working image link can cause readers to send requests to that service. Review any public endpoint before sharing. [Exit region estimates](exit-regions.md) use packaged reference data.
+
+
 ## What connects and how to opt out
 
 | Action | Destination and controls |

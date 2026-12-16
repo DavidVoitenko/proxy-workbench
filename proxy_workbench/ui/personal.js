@@ -536,7 +536,7 @@
       if (data.listener && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(data.listener.url)) {
         const url = data.listener.url;
         const queue = data.listener.provider_queue;
-        const autoUsage = data.listener.provider_budget || data.listener.blocklist_active;
+        const autoUsage = data.listener.provider_budget || data.listener.blocklist_active || data.listener.asset_cache;
         if (queue?.limit != null || data.listener.save_traffic || autoUsage) {
           const usage = node('div', 'imp-counters');
           const notice = hint('');
@@ -553,6 +553,13 @@
             }
             if (listener.blocklist_active) {
               usage.append(hint(uiLabel('blocklist.active')), counter(uiLabel('blocklist.blocked'), listener.blocklist_blocked));
+            }
+            if (listener.asset_cache) {
+              const cache = listener.asset_cache;
+              usage.append(counter(uiLabel('assetCache.hits'), cache.hits),
+                counter(uiLabel('assetCache.misses'), cache.misses),
+                counter(uiLabel('assetCache.files'), cache.entries),
+                counter(uiLabel('assetCache.bytes'), humanBytes(cache.bytes)));
             }
             if (listener.save_traffic) {
               usage.append(hint(uiLabel('media.active')), counter(uiLabel('media.hosts'), listener.media_domain_count),
@@ -706,6 +713,18 @@
         media.hidden = !saver.checked;
         if (!saver.checked) domains.value = '';
       };
+      const useCache = input('checkbox'), origins = node('textarea');
+      origins.rows = 2;
+      origins.maxLength = 2200;
+      origins.spellcheck = false;
+      origins.autocomplete = 'off';
+      const cacheOptions = node('div', '', label(uiLabel('assetCache.origins'), origins),
+        hint(uiLabel('assetCache.format')), hint(uiLabel('assetCache.note')));
+      cacheOptions.hidden = true;
+      useCache.onchange = () => {
+        cacheOptions.hidden = !useCache.checked;
+        if (!useCache.checked) origins.value = '';
+      };
       const listInfo = node('div'), applyList = input('checkbox');
       let reviewed = '';
       const review = button(uiLabel('blocklist.review'), () => {
@@ -754,6 +773,26 @@
           }
           options.blocklist_digest = reviewed;
           confirmation += '\n' + uiLabel('blocklist.use') + ' · SHA-256 ' + reviewed.slice(0, 16);
+        }
+        if (useCache.checked) {
+          const sites = origins.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+          const normalized = new Set();
+          try {
+            if (!sites.length || sites.length > 8) throw new Error();
+            for (const site of sites) {
+              if (!/^http:\/\/[!-~]+$/i.test(site) || /[\/?#@*\\%]/.test(site.slice(7))) throw new Error();
+              const parsed = new URL(site);
+              if (!parsed.hostname || parsed.port === '0' || site.endsWith(':')) throw new Error();
+              normalized.add(parsed.origin);
+            }
+            if (normalized.size !== sites.length) throw new Error();
+          } catch {
+            status.textContent = uiLabel('assetCache.format');
+            origins.focus();
+            return;
+          }
+          options.asset_cache_origins = [...normalized];
+          confirmation += '\n' + uiLabel('assetCache.confirm') + '\n' + options.asset_cache_origins.join('\n');
         }
         if (confirm(confirmation)) save('connect', options);
       });
@@ -960,11 +999,12 @@
       function renderBusy() {
         edit.replaceChildren(stop);
         for (const control of [all, ...boxes, target, echo, expected, contains, interval, hardLimit, checkAll,
-          checkChosen, change, rotate, download, remove, saver, domains, review, applyList, connect]) control.disabled = true;
+          checkChosen, change, rotate, download, remove, saver, domains, review, applyList, useCache, origins, connect]) control.disabled = true;
       }
       if (ids.length !== checkable.length) area.append(hint(uiLabel('personal.checksSkipTheActiveGatewayExpired')));
       if (!data.listener) area.append(hint(uiLabel('personal.forChromePlaywrightOrPacSelect')),
-        label(uiLabel('media.save'), saver), media, review, listInfo, connect);
+        label(uiLabel('media.save'), saver), media, review, listInfo,
+        label(uiLabel('assetCache.enable'), useCache), cacheOptions, connect);
       area.append(hint(warning()), label(uiLabel('personal.siteToCheck'), target),
         node('div', 'button-row', checkAll, checkChosen), count, node('div', 'imp-counters', change, rotate, download, remove),
         edit, node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)),
