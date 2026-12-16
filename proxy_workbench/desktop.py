@@ -3371,6 +3371,8 @@ class DesktopHost:
     def on_sleep(self, source='clock'):
         from .vpn_wake import interrupt
         interrupt(self.app, 'sleep')
+        from . import host_vpn_panel
+        host_vpn_panel.power(self.app, 'sleep')
         with self._wake_lock:
             self.platform_state['last_sleep'] = time.time()
             marked = mark_jobs_suspended(self.layout)
@@ -3383,6 +3385,8 @@ class DesktopHost:
         from .gateway_recovery import recover_current
         from .vpn_wake import interrupt
         interrupt(self.app, 'wake')
+        from . import host_vpn_panel
+        host_vpn_panel.power(self.app, 'wake')
         listener = getattr(self.app, 'gateway', None)
         with self._wake_lock:
             self.platform_state['last_wake'] = time.time()
