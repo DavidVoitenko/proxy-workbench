@@ -36,6 +36,23 @@ They share the desk lock with imports, edits and vault transitions.
    configurations when access is revoked. This adapter cannot withdraw a
    configuration already given to another process.
 
+## Selection by observed exit country
+
+For an operation that needs a country for every approved exit, call
+`exits, countries = pool.resolve_countries()`. Both lists follow the exact
+approval order. The chooser includes `verified_country` only when the latest
+successful HTTPS echo for this login and revision has an unambiguous time,
+address family and matching country from [two local country indexes](purchase-history.md#cross-check-the-measured-exit-country).
+The normal freshness limit applies. A provider label, the proxy's entry
+address, a single local lookup or an earlier success cannot fill a gap.
+
+The pool checks the entire selection before retrieving credentials. It
+then verifies that the country, check time, profile and address family
+are unchanged. If any observation is missing or changed, the operation
+returns no exits and raises `country_unverified`. An otherwise valid
+approval remains usable for ordinary operations. A revoked or expired
+approval still invalidates the whole selection.
+
 ## Eligibility and invalidation
 
 Each unlock of an encrypted file gets a new in-memory identity. A device grant from the previous unlock no longer works, even if a restored backup repeats the same record, revision and timestamp. Confirm the new selection before issuing another grant. This check uses no password or password-derived value.
@@ -62,6 +79,7 @@ Only fixed `VpnError.code` values cross this boundary.
 | `invalid_selection` | Refresh the chooser and review the exact records |
 | `unavailable` | Check the personal desk and local rules before retrying |
 | `approval_required` | Select and approve the pool |
+| `country_unverified` | Review the latest HTTPS exit checks and local country sources for all selected accounts |
 | `approval_expired` | Discard the whole selection and obtain new approval |
 
 ## From import to a private configuration
