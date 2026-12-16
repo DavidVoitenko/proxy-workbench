@@ -126,6 +126,15 @@ Only a complete `stable` receipt includes `guest_tun_rx_bytes` and `guest_tun_tx
 
 The verifier rejects incomplete, stale and mixed captures. Exit 0 means matching PID and interface index at four observation points, including after SOCKS5. Exit 1 means the experiment ran and identifiers changed. Exit 2 means invalid evidence. Matching samples cannot exclude an interruption between observations. The experiment covers Linux ARM64 only, with no external network, physical adapters, DNS service, host routes or firewall changes. It does not validate whole-device VPN operation.
 
+### Per-exit synthetic traffic accounting
+
+Each successful normal `stable` receipt also includes `guest_exit_traffic` (`measurement_basis: "synthetic_guest_exits_not_vpn_billing"`). For every synthetic exit (`a`, `b` combining deliveries B and C, `socks_bad`, and `socks_good`), the guest records both the local responder's measured wire bytes and the guest client's sent/received HTTP bytes:
+
+- **Application payload vs. framing and proxy overhead:** `http_response_body_bytes` isolates the 1-byte delivery marker (`0` on `socks_bad`), separate from `http_response_header_bytes` (`57` per delivery), `http_request_header_bytes` (`55` per delivery, `http_request_body_bytes: 0`), `proxy_overhead_rx_bytes` / `proxy_overhead_tx_bytes` (HTTP `CONNECT` or RFC 1929/SOCKS5 handshake bytes), and total `responder_rx_bytes` / `responder_tx_bytes`.
+- **Guest TUN per-exit windows and non-exit remainder:** `tun_rx_bytes` and `tun_tx_bytes` are the `pwbtest0` sysfs deltas across each exit's window, while `tun_overhead_rx_bytes` and `tun_overhead_tx_bytes` subtract the verified HTTP exchange bytes from those TCP/IP TUN totals. `non_exit_tun_rx_bytes` and `non_exit_tun_tx_bytes` capture the remaining `guest_tun_*` bytes outside the exit windows (provider updates, configuration reload, and rejected probes), preserving exact totals per direction.
+- **Cross-layer verification and scope limits:** The guest verifies that each responder's HTTP byte counts match the client's request and receipt byte lengths before emitting exit records, and `verify_console.py` refuses captures where any metric is missing, reordered, mismatched, or where TUN bytes fail to exceed the delivered HTTP bytes. These local loopback responder and guest TCP/TUN counters measure synthetic lab behavior only; they are not VPN tariff billing or remote provider metering.
+- **Archived TUN receipts and firewall separation:** For archived TUN captures recorded before per-exit metrics were added, pass `--tun-legacy` (`verify_console.py --tun-legacy --nonce NONCE SERIAL` or `verify_console(..., tun_legacy=True)`). Each mode accepts only its own format, and the `--firewall` workflow and receipts remain unchanged.
+
 ## Separate guest firewall crash experiment
 
 This opt-in experiment uses Linux Netfilter and nftables to test one IPv4 and one IPv6 documentation address inside the diskless ARM64 guest. The normal continuity experiment and its verifier remain separate. Always use the isolated launcher above. Never source either guest script on a host.

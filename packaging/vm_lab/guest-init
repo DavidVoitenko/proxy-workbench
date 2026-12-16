@@ -1,7 +1,7 @@
 #!/bin/sh
 # PID 1 on the disposable guest. Never source or run on a host.
 [ "$$" = 1 ] && [ -f /run/pwb/nonce ] && [ -x /run/pwb/core ] || exit 64
-export PATH=/usr/bin:/usr/sbin:/bin:/sbin HOME=/run/pwb
+export PATH=/usr/bin:/usr/sbin:/bin:/sbin HOME=/run/pwb LC_ALL=C
 umask 077
 cd /run/pwb || exit 1
 /bin/busybox --install -s >/dev/null 2>&1
@@ -146,24 +146,103 @@ controller_check() {
 }
 # Read a single CONNECT header and return one local marker. There is no
 # connection to a destination. Each responder binds only to guest loopback.
+file_bytes() {
+    [ -f "$1" ] || return 1
+    hex=$(od -An -v -tx1 <"$1" | tr -d '[:space:]') || return 1
+    [ $((${#hex} % 2)) -eq 0 ] || return 1
+    printf '%s\n' "$((${#hex} / 2))"
+}
+read_exit_meter() {
+    [ -s "$1" ] && [ "$(awk 'END {print NR}' "$1")" = 1 ] || return 1
+    IFS=' ' read -r m_prx m_ptx m_hrx m_htx m_hbody m_extra <"$1" || return 1
+    [ -z "$m_extra" ] || return 1
+    for val in "$m_prx" "$m_ptx" "$m_hrx" "$m_htx" "$m_hbody"; do
+        case "$val" in
+            ''|*[!0-9]*) return 1 ;;
+        esac
+    done
+}
+verify_exit_meter() {
+    read_exit_meter "$2" || fail "meter_$1"
+    c_rx=$(file_bytes "$3") || fail "meter_$1"
+    if [ -n "$4" ]; then
+        c_tx=$(file_bytes "$4") || fail "meter_$1"
+        [ "$c_tx" = "$m_hrx" ] || fail "meter_$1"
+    else
+        [ "$m_hrx" = 0 ] && [ "$m_htx" = 0 ] && [ "$m_hbody" = 0 ] || fail "meter_$1"
+    fi
+    [ "$c_rx" = "$m_htx" ] || fail "meter_$1"
+    printf '%s\n' "$c_rx" >"$5" || fail "meter_$1"
+}
+emit_exit_meter() {
+    read_exit_meter "$2" || fail "meter_$1"
+    [ -s "$3" ] && [ "$(awk 'END {print NR}' "$3")" = 1 ] || fail "meter_$1"
+    IFS= read -r m_crx <"$3" || fail "meter_$1"
+    case "$m_crx" in
+        ''|*[!0-9]*) fail "meter_$1" ;;
+    esac
+    note "exit_${1}_proxy_rx" "$m_prx"
+    note "exit_${1}_proxy_tx" "$m_ptx"
+    note "exit_${1}_http_rx" "$m_hrx"
+    note "exit_${1}_http_tx" "$m_htx"
+    note "exit_${1}_http_body_tx" "$m_hbody"
+    note "exit_${1}_client_rx" "$m_crx"
+}
+respond_exchange() {
+    tag=$1
+    meter_file=${2:-}
+    cr=$(printf '\r')
+    nl=$(printf '\n_')
+    nl=${nl%_}
+    IFS= read -r line && [ "$line" = "CONNECT 192.0.2.1:80 HTTP/1.1$cr" ] || return 1
+    proxy_rx=$((${#line} + 1))
+    found=no
+    blank=no
+    while IFS= read -r line; do
+        case "$line" in
+            *"$cr") ;;
+            *) return 1 ;;
+        esac
+        proxy_rx=$((proxy_rx + ${#line} + 1))
+        if [ "$line" = "$cr" ]; then
+            blank=yes
+            break
+        fi
+        if [ "$line" = "Proxy-Authorization: Basic $(cat basic)$cr" ]; then found=yes; fi
+    done
+    [ "$blank" = yes ] && [ "$found" = yes ] || return 1
+    connect_reply="HTTP/1.1 200 Connection established${cr}${nl}${cr}${nl}"
+    proxy_tx=${#connect_reply}
+    printf '%s' "$connect_reply" || return 1
+    IFS= read -r line && [ "$line" = "GET /$tag HTTP/1.1$cr" ] || return 1
+    http_rx=$((${#line} + 1))
+    blank=no
+    while IFS= read -r line; do
+        case "$line" in
+            *"$cr") ;;
+            *) return 1 ;;
+        esac
+        http_rx=$((http_rx + ${#line} + 1))
+        if [ "$line" = "$cr" ]; then
+            blank=yes
+            break
+        fi
+    done
+    [ "$blank" = yes ] || return 1
+    http_head="HTTP/1.1 200 OK${cr}${nl}Content-Length: 1${cr}${nl}Connection: close${cr}${nl}${cr}${nl}"
+    http_body=$tag
+    http_tx=$((${#http_head} + ${#http_body}))
+    printf '%s%s' "$http_head" "$http_body" || return 1
+    if [ -n "$meter_file" ]; then
+        printf '%s %s %s %s %s\n' "$proxy_rx" "$proxy_tx" "$http_rx" "$http_tx" "${#http_body}" >"$meter_file" || return 1
+    fi
+}
 respond() {
     tag=$1
     fifo="response-$tag"
+    : >"meter-$tag" || return 1
     mkfifo "$fifo" || return 1
-    nc -n -l -w 25 -s 127.0.0.1 -p "$2" <"$fifo" 2>/dev/null | (
-        cr=$(printf '\r')
-        IFS= read -r line && [ "$line" = "CONNECT 192.0.2.1:80 HTTP/1.1$cr" ] || exit 1
-        found=no
-        while IFS= read -r line; do
-            [ "$line" != "$cr" ] || break
-            if [ "$line" = "Proxy-Authorization: Basic $(cat basic)$cr" ]; then found=yes; fi
-        done
-        [ "$found" = yes ] || exit 1
-        printf 'HTTP/1.1 200 Connection established\r\n\r\n'
-        IFS= read -r line && [ "$line" = "GET /$tag HTTP/1.1$cr" ] || exit 1
-        while IFS= read -r line; do [ "$line" != "$cr" ] || break; done
-        printf 'HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\n%s' "$tag"
-    ) >"$fifo"
+    nc -n -l -w 25 -s 127.0.0.1 -p "$2" <"$fifo" 2>/dev/null | respond_exchange "$tag" "meter-$tag" >"$fifo"
 }
 # Guest /proc/net/tcp encodes 127.0.0.1:19882 in little-endian IPv4 and hex.
 # Only the single-use B responder for delivery C is on this port now.
@@ -224,13 +303,14 @@ deliver() {
         sample_bytes probes
     fi
     before=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
-    printf 'GET /%s HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' "$1" |
-        timeout 6 nc -n -w 4 192.0.2.1 80 >receipt 2>/dev/null
+    printf 'GET /%s HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' "$1" >"req-$1" || fail "req_$1"
+    cat "req-$1" | timeout 6 nc -n -w 4 192.0.2.1 80 >receipt 2>/dev/null
     grep -q '^HTTP/1[.]1 200 OK' receipt && [ "$(tail -c 1 receipt)" = "$1" ] ||
         fail "delivery_$1"
     wait "$fixture" || fail fixture
     after=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
     [ "$after" -gt "$before" ] || fail no_tun_packets
+    verify_exit_meter "$1" "meter-$1" receipt "req-$1" "client-rx-$1"
 }
 members=/providers/proxies/Approved
 check_member() {
@@ -243,38 +323,69 @@ read_hex() {
     dd bs=1 count="$1" 2>/dev/null | od -An -v -tx1 | tr -d '[:space:]'
 }
 socks_exchange() {
+    meter_file=${1:-}
     case "$(read_hex 3)" in
-        050102) ;;
-        050200) [ "$(read_hex 1)" = 02 ] || return 11 ;;
-        050202) [ "$(read_hex 1)" = 00 ] || return 11 ;;
+        050102) socks_rx=3 ;;
+        050200) [ "$(read_hex 1)" = 02 ] || return 11; socks_rx=4 ;;
+        050202) [ "$(read_hex 1)" = 00 ] || return 11; socks_rx=4 ;;
         *) printf '\005\377'; return 11 ;;
     esac
     printf '\005\002' || return 12
+    socks_tx=2
     frame=$(read_hex 42)
+    socks_rx=$((socks_rx + ${#frame} / 2))
     if [ "${#frame}" != 84 ] || [ "$frame" != "$(cat auth-good)" ]; then
         printf '\001\001' || return 12
+        socks_tx=$((socks_tx + 2))
         # A partial read, different login or arbitrary failure cannot pass.
-        [ "${#frame}" = 84 ] && [ "$frame" = "$(cat auth-bad)" ] && return 13
+        if [ "${#frame}" = 84 ] && [ "$frame" = "$(cat auth-bad)" ]; then
+            if [ -n "$meter_file" ]; then
+                printf '%s %s 0 0 0\n' "$socks_rx" "$socks_tx" >"$meter_file" || return 12
+            fi
+            return 13
+        fi
         return 14
     fi
     printf '\001\000' || return 12
+    socks_tx=$((socks_tx + 2))
     # CONNECT, IPv4 192.0.2.1:80 only. Report a synthetic loopback bind.
-    [ "$(read_hex 10)" = 05010001c00002010050 ] || return 15
+    connect=$(read_hex 10)
+    socks_rx=$((socks_rx + ${#connect} / 2))
+    [ "$connect" = 05010001c00002010050 ] || return 15
     printf '\005\000\000\001\177\000\000\001\115\253' || return 12
+    socks_tx=$((socks_tx + 10))
     cr=$(printf '\r')
+    nl=$(printf '\n_')
+    nl=${nl%_}
     IFS= read -r line && [ "$line" = "GET /D HTTP/1.1$cr" ] || return 16
+    http_rx=$((${#line} + 1))
+    blank=no
     while IFS= read -r line; do
+        case "$line" in
+            *"$cr") ;;
+            *) return 16 ;;
+        esac
+        http_rx=$((http_rx + ${#line} + 1))
         if [ "$line" = "$cr" ]; then
-            printf 'HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\nD'
-            return $?
+            blank=yes
+            break
         fi
     done
-    return 16
+    [ "$blank" = yes ] || return 16
+    http_head="HTTP/1.1 200 OK${cr}${nl}Content-Length: 1${cr}${nl}Connection: close${cr}${nl}${cr}${nl}"
+    http_body=D
+    http_tx=$((${#http_head} + ${#http_body}))
+    printf '%s%s' "$http_head" "$http_body" || return 12
+    if [ -n "$meter_file" ]; then
+        printf '%s %s %s %s %s\n' "$socks_rx" "$socks_tx" "$http_rx" "$http_tx" "${#http_body}" >"$meter_file" || return 12
+    fi
+    return 0
 }
 socks_serve() {
     fifo="socks-$1.fifo"
+    : >"meter-socks-$1" || return 17
     mkfifo "$fifo" || return 17
-    nc -n -l -w 8 -s 127.0.0.1 -p 19883 <"$fifo" 2>/dev/null | socks_exchange >"$fifo"
+    nc -n -l -w 8 -s 127.0.0.1 -p 19883 <"$fifo" 2>/dev/null | socks_exchange "meter-socks-$1" >"$fifo"
 }
 socks_control() {
     mv "provider-socks-$1.json" approved.json || fail socks_install
@@ -288,8 +399,8 @@ socks_control() {
     done
     grep -Eq ' 0100007F:4DAB +00000000:0000 +0A ' /proc/net/tcp || fail socks_listener
     before=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_before
-    printf 'GET /D HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' |
-        timeout 6 nc -n -w 4 192.0.2.1 80 >socks_receipt 2>/dev/null
+    printf 'GET /D HTTP/1.1\r\nHost: 192.0.2.1\r\nConnection: close\r\n\r\n' >"req-socks-$1" || fail socks_request_file
+    cat "req-socks-$1" | timeout 6 nc -n -w 4 192.0.2.1 80 >socks_receipt 2>/dev/null
     wait "$fixture"
     result=$?
     after=$(cat /sys/class/net/pwbtest0/statistics/tx_packets) || fail tx_after
@@ -302,11 +413,14 @@ socks_control() {
     esac
     if [ "$1" = bad ]; then
         [ "$result" = 13 ] && [ ! -s socks_receipt ] || fail socks_bad_password
+        verify_exit_meter "socks_$1" "meter-socks-$1" socks_receipt '' "client-rx-socks-$1"
     else
         [ "$result" = 0 ] && grep -q '^HTTP/1[.]1 200 OK' socks_receipt &&
             [ "$(tail -c 1 socks_receipt)" = D ] || fail socks_delivery
+        verify_exit_meter "socks_$1" "meter-socks-$1" socks_receipt "req-socks-$1" "client-rx-socks-$1"
     fi
     sample_bytes "socks_$1_end"
+    emit_exit_meter "socks_$1" "meter-socks-$1" "client-rx-socks-$1"
 }
 for n in $(seq 1 50); do
     kill -0 "$pid" || fail exited
@@ -329,11 +443,13 @@ if [ "$firewall_lab" = 1 ]; then
     fw_crash
     stop
 fi
+emit_exit_meter a meter-A client-rx-A
 mv provider-b.json approved.json || fail replace
 api PUT "$members" 204 && check_member b a || fail update
 sample_bytes provider
 deliver B 19882
 sample_bytes b
+emit_exit_meter b1 meter-B client-rx-B
 note provider_after 1
 sample provider
 controller_check provider
@@ -342,6 +458,7 @@ check_member b a || fail after_reload
 sample_bytes reload
 deliver C 19882
 sample_bytes c
+emit_exit_meter b2 meter-C client-rx-C
 sample reload
 controller_check reload
 note udp_dns_reject 1
