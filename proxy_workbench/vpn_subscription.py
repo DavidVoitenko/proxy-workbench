@@ -113,9 +113,10 @@ def render_profile(exits, kind, credentials, confirm, document):
 
 
 class _Served:
-    __slots__ = ('grant_id', 'kind', 'credentials', 'identities', 'policy_digest')
+    __slots__ = ('grant_id', 'kind', 'credentials', 'identities', 'policy_digest', 'country_plan')
 
-    def __init__(self, grant, kind, credentials, available, policy):
+    def __init__(self, grant, kind, credentials, available, policy, country_plan):
+        self.country_plan = country_plan
         self.policy_digest = _policy_digest(policy)
         self.grant_id = grant['id']
         self.kind = kind
@@ -174,7 +175,7 @@ class Subscriptions:
     # -- owner actions ---------------------------------------------------
 
     def issue(self, selection, *, kind, ttl, confirm, include_credentials=False, confirm_credentials=False,
-              destination_policy=None) -> dict:
+              destination_policy=None, country_plan=None) -> dict:
         """Owner action: grant one device the current approved selection. The
         returned 'url' carries the only copy of the token."""
         if confirm is not True or type(include_credentials) is not bool or type(confirm_credentials) is not bool:
@@ -184,6 +185,10 @@ class Subscriptions:
         if type(kind) is not str or kind not in KINDS:
             raise VpnError('invalid_kind')
         policy = normalized_policy(kind, destination_policy)
+        if country_plan is not None:
+            from .vpn_country_plan import CountryPlan
+            if type(country_plan) is not CountryPlan or policy is None or len(country_plan.bindings) < 2:
+                raise VpnError('invalid_policy')
         with self._lock, self._desk.lock:
             if self._closed or self._desk.closed:
                 raise VpnError('closed')
@@ -192,7 +197,10 @@ class Subscriptions:
             try:
                 available = self._pool.candidates()
                 self._pool.approve(selection, confirm=True)
-                self._render(self._pool.resolve(), kind, include_credentials, policy)
+                if country_plan is None:
+                    self._render(self._pool.resolve(), kind, include_credentials, policy)
+                else:
+                    country_plan.render(self._pool, kind, policy, include_credentials, confirm_credentials)
             finally:
                 self._pool.revoke()
             issued = store.issue(selection, available=available, ttl=ttl, confirm=True,
@@ -204,7 +212,9 @@ class Subscriptions:
                 self._end(grant['id'])
                 raise
             token = issued.take()
-            self._served[_digest(token)] = _Served(grant, kind, include_credentials, available, policy)
+            self._served[_digest(token)] = _Served(grant, kind, include_credentials, available, policy, country_plan)
+            if country_plan is not None:
+                grant['country_routed'] = True
             return dict(grant=grant, url=f'http://{HOST}:{port}/sub/{token}')
 
     def renew(self, grant_id, *, ttl, confirm) -> dict:
@@ -233,7 +243,11 @@ class Subscriptions:
                 if all(available.identities.get(key) == proof for key, proof in served.identities.items()):
                     try:
                         self._pool.approve(rows, confirm=True)
-                        self._render(self._pool.resolve(), served.kind, served.credentials, document)
+                        if served.country_plan is None:
+                            self._render(self._pool.resolve(), served.kind, served.credentials, document)
+                        else:
+                            served.country_plan.render(self._pool, served.kind, document,
+                                                       served.credentials, served.credentials)
                     finally:
                         self._pool.revoke()
                     # A credential prompt or rendering can outlast a check.
@@ -263,6 +277,8 @@ class Subscriptions:
                 for row in rows:
                     item = served.get(row['id'])
                     if item is not None and row['state'] == 'active':
+                        if item.country_plan is not None:
+                            row['country_routed'] = True
                         grants.append(dict(grant=row, kind=item.kind, credentials=item.credentials))
             port = self._server.server_address[1] if self._server is not None else None
             return dict(listening=port is not None, port=port, closed=self._closed, store=store,
@@ -342,6 +358,9 @@ class Subscriptions:
             rows = grant.rows()
             try:
                 self._pool.approve(rows, confirm=True)
+                if served.country_plan is not None:
+                    return grant, served.country_plan.render(self._pool, served.kind, document,
+                                                             served.credentials, served.credentials)
                 exits = self._pool.resolve()
             finally:
                 self._pool.revoke()
@@ -379,6 +398,8 @@ class Subscriptions:
         # an encrypted file can preserve revisions but changes unlock identity.
         with self._desk.lock:
             metadata = self._pool.subscription_metadata(served.identities)
+            if served.country_plan is not None:
+                served.country_plan.check(self._pool)
             if not self._store._still_active(grant):
                 raise VpnError('denied')
             return metadata

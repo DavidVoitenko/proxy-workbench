@@ -60,6 +60,7 @@ class _ActiveMeta:
     owner_proof: bytes
     access_proofs: dict
     policy_proof: bytes | None = None
+    country_routed: bool = False
 
     def __repr__(self):
         return f'_ActiveMeta(grant_label={self.grant_label!r}, format={self.format!r})'
@@ -99,6 +100,7 @@ class _InterruptedRecord:
     owner_proof: bytes
     access_proofs: dict
     policy_proof: bytes | None = None
+    country_routed: bool = False
     pending: _PendingConfirmation | None = None
 
     def __repr__(self):
@@ -188,15 +190,19 @@ class RestoreJournal:
 
     # -- lifecycle tracking ----------------------------------------------
 
-    def _policy_proof(self, document):
+    def _policy_proof(self, document, country_plan=None):
         if document is None:
             return None
         text = vpn_grants._policy_text(document)
+        if country_plan is not None:
+            return hmac.digest(self._key, b'countries\0' + text.encode('ascii') + b'\0' +
+                               country_plan.proof_bytes(), 'sha256')
         return hmac.digest(self._key, b'destinations\0' + text.encode('ascii'), 'sha256')
 
     def track_issued(self, *, grant, selection, fmt, minutes, include_credentials, device_name='',
-                     destination_policy=None):
-        if bool(grant.get('destination_restricted')) != (destination_policy is not None):
+                     destination_policy=None, country_plan=None):
+        if (bool(grant.get('country_routed')) != (country_plan is not None)
+                or bool(grant.get('destination_restricted')) != (destination_policy is not None)):
             raise VpnError('invalid_policy')
         keys = vpn_personal._selection(selection)
         with self._desk.lock, self._lock:
@@ -223,7 +229,8 @@ class RestoreJournal:
                 grant_expires_at=float(grant['expires_at']),
                 owner_proof=owner_proof,
                 access_proofs=access_proofs,
-                policy_proof=self._policy_proof(destination_policy),
+                policy_proof=self._policy_proof(destination_policy, country_plan),
+                country_routed=country_plan is not None,
             )
 
     def track_renewed(self, grant_id, *, minutes, expires_at):
@@ -273,6 +280,7 @@ class RestoreJournal:
                     owner_proof=meta.owner_proof,
                     access_proofs=dict(meta.access_proofs),
                     policy_proof=meta.policy_proof,
+                    country_routed=meta.country_routed,
                     pending=None,
                 )
             self._active.clear()
@@ -549,6 +557,7 @@ class RestoreJournal:
             vault_ready=vault_ready,
             old_subscription_revivable=False,
             **({'destination_restricted': True} if record.policy_proof is not None else {}),
+            **({'country_routed': True} if record.country_routed else {}),
             selection_count=len(record.selection),
             resumable_selection=[dict(zip(vpn_personal._FIELDS, key)) for key in resumable_keys],
             missing=missing,
@@ -617,7 +626,7 @@ class RestoreJournal:
                 entries=entries,
             )
 
-    def prepare_issue(self, *, body, delivery_guard, delivery_revision):
+    def prepare_issue(self, *, body, delivery_guard, delivery_revision, country_plan=None):
         if set(body) - {'destination_policy'} != _ISSUE_FIELDS:
             raise VpnError('invalid_request')
         if body.get('confirm') is not True:
@@ -701,7 +710,7 @@ class RestoreJournal:
                 raise VpnError('invalid_selection')
             # The journal retains a keyed digest, never the device's list of
             # domains. A fresh confirmation cannot silently remove that list.
-            proof = self._policy_proof(body.get('destination_policy'))
+            proof = self._policy_proof(body.get('destination_policy'), country_plan)
             if (proof is None) != (record.policy_proof is None) or (
                     proof is not None and not hmac.compare_digest(proof, record.policy_proof)):
                 raise VpnError('invalid_policy')
@@ -730,7 +739,7 @@ class RestoreJournal:
             return record, body['selection'], fmt, minutes, include_creds, confirm_creds
 
     def complete_issue(self, entry_id, *, grant, selection, fmt, minutes, include_credentials,
-                       destination_policy=None):
+                       destination_policy=None, country_plan=None):
         # Keep the interrupted record if revalidation fails. Its consumed
         # one-time confirmation cannot be replayed, so review is still required.
         with self._desk.lock, self._lock:
@@ -740,7 +749,7 @@ class RestoreJournal:
             self.track_issued(
                 grant=grant, selection=selection, fmt=fmt, minutes=minutes,
                 include_credentials=include_credentials, device_name=old.device_name,
-                destination_policy=destination_policy,
+                destination_policy=destination_policy, country_plan=country_plan,
             )
             del self._records[entry_id]
 

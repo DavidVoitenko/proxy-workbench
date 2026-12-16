@@ -228,7 +228,7 @@ class Preview:
             # and expose only the protocol in addition to the chooser fields.
             with self.desk.lock:
                 try:
-                    candidates = [dict(_safe_fields(item), scheme=item['proxy'].partition('://')[0])
+                    candidates = [dict(_safe_fields(item, self._now()), scheme=item['proxy'].partition('://')[0])
                                   for _, item in pool._available().values()]
                 except Exception:
                     raise VpnError('unavailable') from None
@@ -261,9 +261,24 @@ class Preview:
             else:
                 self._reviewed.pop(entry_id, None)
             return result
+        country_plan = None
         document = None
+        if 'country_routes' in body:
+            from . import vpn_country_plan
+            if (action not in ('country-export', 'issue', 'restore-issue', 'formats')
+                    or 'destination_policy' in body or body.get('confirm') is not True):
+                raise VpnError('invalid_policy')
+            if self.desk.running or self.desk.sync.busy:
+                raise VpnError('busy')
+            body = dict(body)
+            policy, country_plan = vpn_country_plan.prepare(
+                pool, body.get('selection'), body.pop('country_routes'),
+                subscription=action in ('issue', 'restore-issue'))
+            body['destination_policy'] = policy
+        elif action == 'country-export':
+            raise VpnError('invalid_policy')
         if 'destination_policy' in body:
-            if action not in ('issue', 'restore-issue', 'export', 'formats') or body['destination_policy'] is None:
+            if action not in ('issue', 'restore-issue', 'export', 'country-export', 'formats') or body['destination_policy'] is None:
                 raise VpnError('invalid_policy')
             document = normalized_policy('clash' if action == 'formats' else body.get('format'),
                                          body['destination_policy'])
@@ -271,7 +286,7 @@ class Preview:
         if action == 'restore-issue':
             revision = self.delivery.state()['revision']
             record, selection, fmt, minutes, include_creds, confirm_creds = self.restore.prepare_issue(
-                body=body, delivery_guard=self.delivery, delivery_revision=revision)
+                body=body, delivery_guard=self.delivery, delivery_revision=revision, country_plan=country_plan)
             reviewed = self._reviewed.pop(record.entry_id, frozenset())
             if not reviewed.issuperset(_selection(selection)):
                 raise VpnError('selection_changed')
@@ -279,7 +294,7 @@ class Preview:
                 raise VpnError('preview_expired')
             issued = self.subscriptions.issue(
                 selection, kind=fmt, ttl=minutes * 60, confirm=True,
-                include_credentials=include_creds, confirm_credentials=confirm_creds, destination_policy=document)
+                include_credentials=include_creds, confirm_credentials=confirm_creds, destination_policy=document, country_plan=country_plan)
             try:
                 if not self.delivery.matches_revision(revision):
                     raise VpnError('preview_expired')
@@ -290,7 +305,7 @@ class Preview:
                             issued['grant']['id'], record.device_name, confirm=True)
                 self.restore.complete_issue(
                     record.entry_id, grant=issued['grant'], selection=selection,
-                    fmt=fmt, minutes=minutes, include_credentials=include_creds, destination_policy=document)
+                    fmt=fmt, minutes=minutes, include_credentials=include_creds, destination_policy=document, country_plan=country_plan)
             except Exception:
                 self._cancel_unpublished(issued)
                 raise
@@ -340,13 +355,13 @@ class Preview:
             allowed.add('destination_policy')
         if action == 'formats':
             allowed.update(('include_credentials', 'confirm_credentials'))
-        if action in ('export','issue'):
+        if action in ('export','country-export','issue'):
             allowed.update(('format', 'include_credentials', 'confirm_credentials'))
         if action == 'issue':
             allowed.add('minutes')
-        if action not in ('check','readiness','export','issue','formats') or set(body) != allowed:
+        if action not in ('check','readiness','export','country-export','issue','formats') or set(body) != allowed:
             raise VpnError('invalid_request')
-        if action in ('export','issue') and (type(body['format']) is not str
+        if action in ('export','country-export','issue') and (type(body['format']) is not str
                                             or body['format'] not in vpn_devices.RENDERERS):
             raise VpnError('invalid_request')
         if self.desk.running or self.desk.sync.busy:
@@ -358,14 +373,14 @@ class Preview:
             issued = self.subscriptions.issue(
                 body['selection'], kind=body['format'], ttl=body['minutes'] * 60, confirm=body['confirm'],
                 include_credentials=body['include_credentials'], confirm_credentials=body['confirm_credentials'],
-                destination_policy=document)
+                destination_policy=document, country_plan=country_plan)
             try:
                 if not self.delivery.matches_revision(revision):
                     raise VpnError('preview_expired')
                 self.restore.track_issued(
                     grant=issued['grant'], selection=body['selection'], fmt=body['format'],
                     minutes=body['minutes'], include_credentials=body['include_credentials'],
-                    destination_policy=document)
+                    destination_policy=document, country_plan=country_plan)
             except Exception:
                 self._cancel_unpublished(issued)
                 raise
@@ -376,6 +391,9 @@ class Preview:
                 path, pin, version = vpn_distribution.resolve_pinned(data)
             pool.approve(body['selection'], confirm=body['confirm'])
             if action == 'formats':
+                if country_plan is not None:
+                    for kind in ('clash', 'sing-box'):
+                        country_plan.render(pool, kind, document, body['include_credentials'], body['confirm_credentials'])
                 return vpn_devices.compatibility(pool.resolve(), include_credentials=body['include_credentials'],
                                                  confirm=body['confirm_credentials'], recheck=pool.resolve,
                                                  destination_policy=document)
@@ -390,8 +408,12 @@ class Preview:
                 return result.public()
             kind = body['format']
             with self.desk.lock:
-                content = render_profile(pool.resolve(), kind, body['include_credentials'],
-                                         body['confirm_credentials'], document)
+                if country_plan is not None:
+                    content = country_plan.render(pool, kind, document, body['include_credentials'],
+                                                  body['confirm_credentials'])
+                else:
+                    content = render_profile(pool.resolve(), kind, body['include_credentials'],
+                                             body['confirm_credentials'], document)
                 return dict(filename=vpn_devices.FILENAMES[kind], content=content.decode('utf-8'))
         finally:
             pool.revoke()
