@@ -1,7 +1,7 @@
 """Prepare a packaged portable profile before importing the CLI or browser UI."""
 from __future__ import annotations
 
-from contextlib import closing
+from contextlib import ExitStack, closing, suppress
 import json
 import os
 from pathlib import Path
@@ -54,14 +54,23 @@ def _inspect(folder):
                             'A portable folder contains a link, junction or special file.'))
 
 
-def _folder(path):
-    path.mkdir(mode=0o700, exist_ok=True)
+def _check_folder(path):
     info = path.lstat()
     if not (_plain(info) and stat.S_ISDIR(info.st_mode)):
         raise ValueError(tr('Нужна обычная папка.', 'Expected a plain directory.'))
     if os.name == 'posix' and (info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700):
         raise ValueError(tr('Папка должна принадлежать вам и иметь права 0700.',
                             'The profile must be owned by you and support mode 0700.'))
+
+
+def _folder(path, rollback):
+    try:
+        path.mkdir(mode=0o700)
+    except FileExistsError:
+        pass
+    else:
+        rollback.callback(path.rmdir)  # Only our own empty directories.
+    _check_folder(path)
     with tempfile.NamedTemporaryFile(dir=path, prefix='.pw-write-') as probe:
         probe.write(b'1')
         probe.flush()
@@ -111,8 +120,12 @@ def prepare(base, argv, *, linux=False):
     else:
         adopt = False
         _validate_args(argv, data)
-    if linux:
-        _folder(base)
+    home, tmp = data / 'home', data / 'tmp'
+    folders = (base, data, cache, logs, home, tmp) if linux else (data, cache, logs)
+    # Check ancestors first. A refusal here must not probe or create siblings.
+    for path in folders:
+        with suppress(FileNotFoundError):
+            _check_folder(path)
     for path in ([data] if linux else [data, cache, logs]):
         _inspect(path)
     identity = data / desktop.PORTABLE_PROFILE_ID
@@ -128,13 +141,24 @@ def prepare(base, argv, *, linux=False):
         if not known:
             raise ValueError(tr('Метка профиля повреждена.', 'Invalid portable profile marker.'))
 
-    _folder(data)
-    _storage_probe(data)
-    if not known:
-        with identity.open('xb') as stream:
-            stream.write(PROFILE_CONTENT)
-    for folder in (cache, logs):
-        _folder(folder)
+    # A writable directory may still contain a read-only database after a copy.
+    # Request write access without creating, truncating or running SQLite on it.
+    from .db import DB_FILENAME
+    with suppress(FileNotFoundError):
+        with (data / DB_FILENAME).open('r+b'):
+            pass
+    with ExitStack() as rollback:
+        for folder in folders:
+            _folder(folder, rollback)
+        _storage_probe(data)
+        # Record adoption only after every location passed its write probe.
+        if not known:
+            with identity.open('xb') as stream:
+                rollback.callback(identity.unlink)
+                stream.write(PROFILE_CONTENT)
+                stream.flush()
+                os.fsync(stream.fileno())
+        rollback.pop_all()
     # Discard another copy's settings, credentials and migration source before
     # the CLI parser, GUI child environment or keyring can cache them.
     for key in tuple(os.environ):
@@ -142,9 +166,6 @@ def prepare(base, argv, *, linux=False):
             del os.environ[key]
     os.environ['PYTHON_KEYRING_BACKEND'] = 'keyring.backends.null.Keyring'
     if linux:
-        home, tmp = data / 'home', data / 'tmp'
-        _folder(home)
-        _folder(tmp)
         os.environ.update(HOME=str(home), TMPDIR=str(tmp), XDG_CONFIG_HOME=str(home / '.config'),
                           XDG_CACHE_HOME=str(cache), XDG_DATA_HOME=str(home / '.local/share'),
                           XDG_STATE_HOME=str(home / '.local/state'))
