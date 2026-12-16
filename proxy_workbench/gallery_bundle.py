@@ -1068,12 +1068,14 @@ def desktop(app, payload):
 
 
 def _parser() -> argparse.ArgumentParser:
+    from . import signed_gallery
     parser = argparse.ArgumentParser(
         prog='python -m proxy_workbench.gallery_bundle',
         allow_abbrev=False,
         description='Пакеты локальной галереи профилей: проверка, план и атомарный импорт без сети и кода.',
     )
     sub = parser.add_subparsers(dest='command', required=True)
+    signed_gallery.arguments(sub)
 
     check = sub.add_parser('check', allow_abbrev=False,
                            help='строгая проверка набора файлов или JSON-массивов пакета')
@@ -1106,6 +1108,9 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    if args.command not in ('check', 'plan', 'install'):
+        from . import signed_gallery
+        return signed_gallery.command(args)
     try:
         if args.command == 'check':
             report = check_bundle(args.inputs, bundle_files=args.bundle)
