@@ -1359,6 +1359,13 @@ def _resolve_plan_input(
 def _sections_summary(model: WorkspacePlanModel) -> dict[str, Any]:
     active_sources = (len(model.sources['selected_ids']) - len(model.sources['disabled_ids'])
                       if model.sources['use_sources'] else 0)
+    pool_collections = {pool.id: pool.collection_id for pool in model.pools}
+
+    def calendar(entries):
+        # Use the scheduler's normalized times and weekdays, omitting free-text labels.
+        return [{k: v for k, v in entry.to_dict().items() if k in ('at', 'window', 'weekdays')}
+                for entry in entries]
+
     return {
         'sources': {
             'use_sources': model.sources['use_sources'],
@@ -1396,7 +1403,16 @@ def _sections_summary(model: WorkspacePlanModel) -> dict[str, Any]:
                 'id': item.id,
                 'pool_id': item.spec.pool_id,
                 'action': item.spec.effective_action,
+                'collection_id': pool_collections.get(
+                    item.spec.pool_id, item.spec.collection_id or db.PUBLIC_COLLECTION_ID),
                 'kind': item.spec.kind,
+                'timezone': item.spec.timezone,
+                'interval_minutes': item.spec.interval_minutes,
+                'slots': calendar(item.spec.slots),
+                'windows': calendar(item.spec.windows),
+                'quiet_hours': calendar(item.spec.quiet_hours),
+                'catch_up': item.spec.catch_up,
+                'max_catch_up': item.spec.max_catch_up,
                 'enabled': False,
             }
             for item in model.schedules
@@ -1476,11 +1492,21 @@ def _plan_id(
     return _canonical_sha256(payload)
 
 
+def _upgrade_summary(report: dict[str, Any]) -> dict[str, Any]:
+    """Reflect runtime switches preserved by the upgrader in the effective preview."""
+    enabled = {warning['id'] for warning in report.get('warnings', ())
+               if warning.get('code') == 'schedule_runtime_enabled_preserved'}
+    for schedule in report.get('sections', {}).get('schedules', ()):
+        if schedule['id'] in enabled:
+            schedule['enabled'] = True
+    return report
+
+
 def plan(data: Any, spec_or_path: Any, *, to: Any = None, yaml: bool = False) -> dict[str, Any]:
     """Read-only plan against ``data`` (or upgrade preview into ``to``): returns create/upgrade/noop/conflict."""
     if to is not None:
         resolved = _resolve_plan_input(spec_or_path, yaml=True) if yaml else spec_or_path
-        return workspace_upgrade.plan_upgrade(data, to, resolved)
+        return _upgrade_summary(workspace_upgrade.plan_upgrade(data, to, resolved))
     catalog = source_catalog.load_bundled()
     svc_catalog = servicecatalog.load_catalog()
     model = _resolve_plan_input(spec_or_path, source_catalog_doc=catalog, svc_catalog=svc_catalog, yaml=yaml)
@@ -1565,9 +1591,9 @@ def apply(
             if not isinstance(confirm, str) or not _SHA256_RE.fullmatch(confirm):
                 raise WorkspacePlanError('confirmation_required')
             spec_or_path = _resolve_plan_input(spec_or_path, yaml=True)
-        return workspace_upgrade.apply_upgrade(
+        return _upgrade_summary(workspace_upgrade.apply_upgrade(
             data, to, spec_or_path, confirm, approve_policy=approve_policy
-        )
+        ))
     if not isinstance(confirm, str) or not _SHA256_RE.fullmatch(confirm):
         raise WorkspacePlanError('confirmation_required')
 

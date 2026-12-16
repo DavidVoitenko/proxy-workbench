@@ -61,6 +61,24 @@ With `--yaml`, `check`, `plan`, and `apply` (including `--to`) accept an explici
    - For `"noop"`, only reads existing files and returns `applied: false, status: "noop"`.
    - For `"create"`, builds the entire configuration inside a private sibling staging directory (`0o700`), verifies every written artifact by read-back (`gui-settings.json`, read-only SQLite `proxies.sqlite3`, `group-ports.json`), writes `workspace-plan.state.json`, and publishes atomically without replacing any existing target (`renameatx_np(..., RENAME_EXCL)` on macOS, `renameat2(..., RENAME_NOREPLACE)` on Linux, `os.rename` on Windows).
 
+### Review schedules before applying
+
+Inspect `summary.schedules` in `check` and `sections.schedules` in a successful
+`plan`. Each entry includes the effective collection (inherited from the pool
+when linked), action, time zone, interval or daily slots, allowed windows,
+quiet hours, and catch-up settings. Times use the scheduler's normalized
+format. Free-text calendar labels stay out of these reports.
+
+An upgrade can preserve an unchanged schedule that someone enabled in the
+application. In that case the preview and upgrade result show `enabled: true`
+and the warning `schedule_runtime_enabled_preserved`. The plan file itself
+must still omit `enabled` or set it to false.
+
+After upgrading an unused profile, run `plan --data NEW FILE` with the same
+input and format. The verifier checks the installed revision against the
+receipt, including revisions above 1. An otherwise pristine installation
+returns `noop`. User files or runtime changes still require the upgrade workflow.
+
 ## Limitations
 
 - **Initial mode (`plan` / `apply` without `--to`)**: creates only brand-new directories or confirms `noop` on an unmodified creation. After first use, Workbench adds locks, logs, or runtime state, so `plan` without `--to` reports `conflict`.
@@ -112,6 +130,23 @@ python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to
 - Обновление не включает отключённые загрузки, не снимает и не увеличивает лимит группы, не меняет его период.
 - **Отказ при неоднозначности и потерях**: даунгрейд каталога, удаление управляемых источников или профилей, смена `collection_id` или `profile` у пула, изменение используемого профиля, правка расписания с `enabled: true`, конфликт портов с пользовательской группой и удаление `destinations` отклоняются без записи.
 - **Подтверждения и запуск**: `apply --to` проверяет привязку `PLAN_ID` к исходной папке, целевому пути, снимку исходных файлов и плану. При добавлении или изменении правил `destinations` требуется отдельное подтверждение `--approve-policy POLICY_ID`. После миграции запускайте приложение с `--data /path/to/upgraded-data`.
+
+### Проверка расписаний и повторного применения
+
+Команда `check` показывает расписания в `summary.schedules`, а успешный
+`plan` — в `sections.schedules`. Перед применением проверьте коллекцию
+связанного пула, действие, часовой пояс, интервал или дни и часы запуска,
+разрешённые окна, тихие часы и параметры обработки пропущенных запусков.
+Подписи временных окон в отчёт не попадают.
+
+Если пользователь включил расписание в приложении и план его не меняет,
+при переносе `plan --to` и `apply --to` показывают `enabled: true` и
+предупреждение `schedule_runtime_enabled_preserved`. Включить расписание
+через YAML по-прежнему нельзя.
+
+После обновления неиспользуемого профиля повторный `plan --data NEW FILE`
+сверяет ревизию с квитанцией, в том числе для второй и последующих ревизий.
+При совпадении файла и настроек в чистом каталоге результат — `noop`.
 
 ### Ограничения и гарантии
 

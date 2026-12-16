@@ -327,12 +327,15 @@ def _verify_database(
                 raise WorkspaceStoreError('verification_failed', section='profiles')
             if rec.digest != item.entry.digest or rec.spec.as_dict() != item.entry.spec.as_dict():
                 raise WorkspaceStoreError('verification_failed', section='profiles')
-            if rec.is_default != item.is_default or rec.revision != 1:
+            # A fresh install starts at revision 1. An offline upgrade can
+            # legitimately advance it; pin that revision to the receipt below.
+            if rec.is_default != item.is_default or (expected_profile_refs is None and rec.revision != 1):
                 raise WorkspaceStoreError('verification_failed', section='profiles')
             if expected_profile_refs is not None:
                 expected_ref = expected_profile_refs.get(item.logical_id)
                 if (not isinstance(expected_ref, dict)
                         or rec.profile_id != expected_ref.get('profile_id')
+                        or type(expected_ref.get('profile_revision')) is not int
                         or rec.revision != expected_ref.get('profile_revision')):
                     raise WorkspaceStoreError('verification_failed', section='profiles')
             exported = profiles.export_profile(pstore, rec.profile_id, at=0.0)
