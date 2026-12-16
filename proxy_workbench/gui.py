@@ -8359,7 +8359,8 @@ class App:
         return dict(action=action, autostart=dataclass_as_dict(status))
 
     def close(self):
-        from . import network_trust_panel
+        from . import network_trust_panel, host_vpn_panel
+        host_vpn_panel.close(self)
         network_trust_panel.close(self)
         if getattr(self, 'vpn_lab', None) is not None:
             self.vpn_lab.close()
@@ -8438,6 +8439,8 @@ UI_ASSETS = {
                     'collection-find', 'desktop-batch', 'scrapoxy-import', 'archive-panel',
                     'workspace-panel', 'outage-retry', 'renewal-panel',
                     'phone-control', 'grants-panel', 'host-vpn', 'purchase-claim',
+                    'personal-ca-panel', 'observe-panel', 'device-replacement',
+                    'tray-settings', 'blocklist-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
                     'provider-trial', 'region-report', 'redirect-review')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
@@ -8451,6 +8454,9 @@ UI_ASSETS = {
 _OWNER_PANELS = {
     '/api/host-vpn': 1024, '/api/provider-invoice': 2 * 1024 * 1024,
     '/api/purchase-claim': 8192,
+    '/api/personal-ca-panel': 65536, '/api/device-replacement': 16384,
+    '/api/observe-panel': 384 * 1024, '/api/tray-settings': 4096,
+    '/api/signed-gallery': 2 * 1024 * 1024, '/api/blocklist-panel': 4 * 1024 * 1024,
     '/api/desktop-batch': 32 * 1024, '/api/collection-find': 16384,
     '/api/archive-panel': 16384, '/api/workspace-panel': 384 * 1024,
     '/api/scrapoxy-import': 4 * 1024 * 1024, '/api/outage-retry': 16384,
@@ -8460,7 +8466,7 @@ _OWNER_PANELS = {
 _OWNER_JSON_LIMITS = {
     **_OWNER_PANELS,
     '/api/fetch': 16384, '/api/system-proxy': 16384, '/api/vpn-lab': 16384,
-    '/api/developer-export': 16384, '/api/region-options': 16384,
+    '/api/developer-export': 16384, '/api/region-options': 1024 * 1024,
     '/api/personal/provider-reset-pages': 4096,
     '/api/personal/check-progress': 1024, '/api/personal/check-resume': 32768,
     '/api/personal/check-forget': 1024, '/api/personal/reference-store': 16384, '/api/network-trust': 16384,
@@ -8640,7 +8646,7 @@ class Handler(BaseHTTPRequestHandler):
                 content = inject_source_compare(content)
                 content = append_source_compare_script(content)
                 if self._host_vpn_enabled():
-                    content = content.replace('</head>', '<script src="/host-vpn.js" defer></script></head>')
+                    content = content.replace('</head>', f'<script src="/host-vpn.js" data-host-vpn-platform="{sys.platform}" defer></script></head>')
                 if getattr(self.app, 'vpn_lab', None) is not None:
                     content = content.replace('</head>', '<script src="/vpn-lab.js" defer></script></head>')
                 if getattr(self.app, 'system_proxy', None) is not None:
@@ -8652,6 +8658,8 @@ class Handler(BaseHTTPRequestHandler):
                                               '<script src="/vpn-preview.js" defer></script>'
                                               '<script src="/phone-control.js" defer></script>'
                                               '<script src="/grants-panel.js" defer></script>'
+                                              '<script src="/observe-panel.js" defer></script>'
+                                              '<script src="/device-replacement.js" defer></script>'
                                               '<script src="/network-trust.js" defer></script></head>')
                 # Asset URLs carry their file mtime: a changed style.css/app.js
                 # produces a new URL, so browsers never serve a stale copy.
@@ -8975,7 +8983,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.respond(code, result)
 
     def _host_vpn_enabled(self):
-        return (sys.platform == 'linux' and os.environ.get('PROXY_WORKBENCH_HOST_VPN') == '1'
+        return (sys.platform in ('darwin', 'linux') and os.environ.get('PROXY_WORKBENCH_HOST_VPN') == '1'
                 and self.server.server_address[0] == '127.0.0.1')
 
     def _owner_panel(self, path, payload):
@@ -8985,13 +8993,26 @@ class Handler(BaseHTTPRequestHandler):
         from .renewal_panel import RenewalPanelError
         if not isinstance(payload, dict):
             return self.respond(400, dict(code='invalid_request'))
-        if path in ('/api/phone-control', '/api/grants-panel') and self.app.vpn_preview is None:
+        if path in ('/api/phone-control', '/api/grants-panel', '/api/device-replacement',
+                    '/api/observe-panel') and self.app.vpn_preview is None:
             return self.respond(404, dict(code='disabled'))
         # Fixed imports also make the optional handlers visible to frozen desktop builds.
         if path == '/api/collection-find':
             from .collection_find import handler
         elif path == '/api/desktop-batch':
             from .desktop_batch import handler
+        elif path == '/api/observe-panel':
+            from .observe_panel import handler
+        elif path == '/api/device-replacement':
+            from .device_replacement import handler
+        elif path == '/api/personal-ca-panel':
+            from .personal_ca_panel import handler
+        elif path == '/api/tray-settings':
+            from .tray_settings import handler
+        elif path == '/api/signed-gallery':
+            from .signed_gallery_panel import handler
+        elif path == '/api/blocklist-panel':
+            from .blocklist_panel import handler
         elif path == '/api/host-vpn':
             if not self._host_vpn_enabled():
                 return self.respond(404, dict(code='disabled'))
@@ -9198,13 +9219,18 @@ class Handler(BaseHTTPRequestHandler):
             # This route accepts only an existing saved attempt. It cannot
             # choose a binary, supply a prompt or include a free-form reason.
             if (self.path != path or type(payload) is not dict
-                    or set(payload) != {'job_id', 'item', 'attempt', 'lang'}
+                    or set(payload) not in ({'job_id', 'item', 'attempt', 'lang'},
+                                            {'job_id', 'item', 'attempt', 'lang', 'backend', 'model'})
+                    or ('backend' in payload and (payload['backend'] != 'ollama'
+                        or not isinstance(payload['model'], str)
+                        or not local_explanation.valid_ollama_model(payload['model'])))
                     or payload['lang'] not in ('en', 'ru')):
                 return self.respond(400, dict(code='invalid_request', error='Invalid request.'))
             if not self.app._local_explanation.acquire(blocking=False):
                 return self.respond(409, dict(code='explanation_busy', error='An explanation is in progress.'))
             try:
                 lang = payload.pop('lang')
+                engine = {k: payload.pop(k) for k in ('backend', 'model') if k in payload}
                 conn = self.app.read_connection()
                 with closing(conn) if conn is not None else nullcontext():
                     attempt = local_failures.explain(conn, payload)
@@ -9214,7 +9240,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.respond(409, dict(code='attempt_unavailable', error='No supported failure.'))
                 code, category = evidence
                 result = local_explanation.desktop(
-                    dict(action='explain', code=code, category=category, lang=lang)
+                    dict(action='explain', code=code, category=category, lang=lang, **engine)
                 )
             except local_failures.LocalFailureError as exc:
                 return self.respond(400 if exc.code == 'invalid_request' else 409,

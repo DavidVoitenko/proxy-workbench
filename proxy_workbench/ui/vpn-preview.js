@@ -130,7 +130,7 @@
     const output = node('div');
     output.setAttribute('role', 'status');
     const check = button(title('localRoutes'), async () => {
-      if (owner !== generation || check.disabled || !confirm(title('localRoutesConfirm'))) return;
+      if (owner !== generation || check.disabled || !confirm(title('localRoutesConfirm') + ' ' + uiLabel('routes.windows'))) return;
       check.disabled = true;
       output.replaceChildren(hint(uiLabel('personal.working')));
       try {
@@ -1413,7 +1413,7 @@
       node('summary', '', title('appList')), hint(title('appNote')),
       node('label', '', title('appList'), appNames), exportApps));
     if (status.share === 'ready') {
-      controls.append(hint(title('inviteReady')), node('label', '', title('inviteBudget'), budget),
+      controls.append(node('strong', '', uiLabel('familyHelp.invite')), hint(title('inviteReady')), node('label', '', title('inviteBudget'), budget),
         hint(title('inviteBudgetHint')), invite);
     } else {
       controls.append(hint(title(status.share === 'invalid' ? 'inviteInvalidConfig' : 'inviteUnavailable')));
