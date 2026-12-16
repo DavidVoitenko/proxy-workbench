@@ -23,7 +23,6 @@ class ProviderRate(personal.PersonalError):
 
     def __init__(self, headers):
         super().__init__('provider_rate')
-        self.retry_at = 0
         values = headers.get_list('retry-after')
         if len(values) != 1 or len(values[0]) > 128:
             return
