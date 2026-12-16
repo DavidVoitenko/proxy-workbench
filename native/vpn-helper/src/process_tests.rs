@@ -6,6 +6,15 @@ use crate::{confirm_pair, Command as Action, End, Revision, Role, Session, State
 
 struct Fixture(Vec<u8>);
 
+// Only the parent-death fixture passes a separate witness socket on stderr.
+// Signal entry into the actual child callback before the test kills its parent.
+fn witness(marker: u8, block: bool) {
+    std::io::stderr().write_all(&[marker]).unwrap();
+    if block {
+        thread::sleep(Duration::from_secs(10));
+    }
+}
+
 fn simulate(mode: &[u8], hang: &[u8], exit: &[u8]) {
     if mode == hang {
         // Long enough to miss the deadline, finite if the supervisor regresses.
@@ -18,6 +27,9 @@ fn simulate(mode: &[u8], hang: &[u8], exit: &[u8]) {
 
 impl Runtime for Fixture {
     fn start(&mut self, snapshot: &[u8]) -> Result<(), Denied> {
+        if snapshot == b"lost-start" {
+            witness(b'S', true);
+        }
         simulate(snapshot, b"hang-start", b"exit-start");
         self.0 = snapshot.to_vec();
         if snapshot == b"exit-idle" {
@@ -30,6 +42,9 @@ impl Runtime for Fixture {
     }
 
     fn apply_profile(&mut self, snapshot: &[u8]) -> Result<(), Denied> {
+        if snapshot == b"lost-apply" {
+            witness(b'A', true);
+        }
         simulate(snapshot, b"hang-apply", b"exit-apply");
         if self.0 == snapshot {
             Ok(())
@@ -39,6 +54,11 @@ impl Runtime for Fixture {
     }
 
     fn stop(&mut self) -> Result<(), Denied> {
+        if self.0 == b"lost-stop" {
+            witness(b'T', true);
+        } else if self.0 == b"lost-idle" {
+            witness(b'C', false);
+        }
         simulate(&self.0, b"hang-stop", b"exit-stop");
         Ok(())
     }
@@ -55,8 +75,8 @@ fn ordinary_user() -> bool {
 // binary. Normal test discovery never reads stdin or enters the worker.
 #[test]
 fn vpn_helper_worker_v1() {
-    if is_worker() {
-        serve_worker(Fixture(Vec::new())).unwrap();
+    if is_worker() && serve_worker(Fixture(Vec::new())).is_err() {
+        std::process::exit(1);
     }
 }
 
@@ -196,5 +216,81 @@ fn process_owner_loss_interrupts_start_apply_and_stop_before_deadline() {
         assert_eq!(session.finish(), Ok(End::OwnerLost));
         assert_eq!(session.state(), State::Closed);
         assert!(before.elapsed() < Duration::from_secs(3), "{mode}");
+    }
+}
+
+// Run in an intermediate copy of this test binary. The test owns its Child
+// handle. The worker inherits a separate witness endpoint so the test can
+// observe the grandchild's exit without looking up or signalling its PID.
+#[test]
+fn isolated_holder_v1() {
+    if !std::env::args_os().skip(1).eq(["isolated_holder_v1"]) {
+        return;
+    }
+    let mut observer = UnixStream::from(std::io::stdin().as_fd().try_clone_to_owned().unwrap());
+    let (socket, _peer) = local_pair().unwrap();
+    pair::check_pair(&observer, KERNEL_PEER_CHECK(&socket).unwrap()).unwrap();
+    let mut phase = [0];
+    observer.read_exact(&mut phase).unwrap();
+    let profile = match phase[0] {
+        b'I' => "lost-idle",
+        b'S' => "lost-start",
+        b'A' => "lost-apply",
+        b'T' => "lost-stop",
+        _ => panic!("unknown test phase"),
+    };
+    let mut runtime = ProcessRuntime::new(Duration::from_secs(12)).unwrap();
+    runtime.witness = Some(OwnedFd::from(observer.try_clone().unwrap()));
+    runtime.start(profile.as_bytes()).unwrap();
+    match phase[0] {
+        b'I' => {
+            observer.write_all(b"I").unwrap();
+            thread::sleep(Duration::from_secs(10));
+        }
+        b'A' => runtime.apply_profile(profile.as_bytes()).unwrap(),
+        b'T' => runtime.stop().unwrap(),
+        _ => panic!("hung start returned"),
+    }
+}
+
+#[test]
+fn process_worker_exits_when_its_actual_parent_dies() {
+    if !ordinary_user() {
+        return;
+    }
+    for phase in *b"ISAT" {
+        let (mut probe, endpoint) = local_pair().unwrap();
+        probe
+            .set_read_timeout(Some(Duration::from_secs(4)))
+            .unwrap();
+        let mut holder = Command::new(std::env::current_exe().unwrap())
+            .arg("isolated_holder_v1")
+            .env_clear()
+            .current_dir("/")
+            .stdin(Stdio::from(OwnedFd::from(endpoint)))
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let mut marker = [0];
+        let ready = probe
+            .write_all(&[phase])
+            .and_then(|_| probe.read_exact(&mut marker));
+        // Kill only the intermediate process we created, even on a failed handshake.
+        let killed = holder.kill();
+        let exit = holder.wait().unwrap();
+        killed.unwrap();
+        assert!(!exit.success());
+        ready.unwrap();
+        assert_eq!(marker, [phase]);
+        if phase == b'I' {
+            // A responsive worker must actually invoke cleanup before exiting.
+            probe.read_exact(&mut marker).unwrap();
+            assert_eq!(marker, [b'C']);
+        }
+        // The last copy of the witness endpoint belongs to the worker.
+        // Its hung callbacks take ten seconds; the four-second read cannot
+        // succeed on natural return if parent-loss detection stops working.
+        assert_eq!(probe.read(&mut marker).unwrap(), 0, "phase {phase}");
     }
 }
