@@ -19,6 +19,7 @@ _READ = threading.Lock()
 
 class _Connection(c.Structure):
     # RASCONNW, including the correlation ID present since Windows 8.
+    _layout_ = 'ms'
     _pack_ = 4
     _fields_ = [
         ('size', _DWORD), ('handle', c.c_void_p), ('entry', c.c_wchar * 257),
@@ -30,6 +31,7 @@ class _Connection(c.Structure):
 
 class _Status(c.Structure):
     # RASCONNSTATUSW. Opaque RASTUNNELENDPOINT fields contain no evidence we need.
+    _layout_ = 'ms'
     _pack_ = 4
     _fields_ = [
         ('size', _DWORD), ('state', _DWORD), ('error', _DWORD),

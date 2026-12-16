@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from proxy_workbench import __main__, vpn_conflicts as vc, vpn_local_routes as local
+from proxy_workbench import __main__, vpn_conflicts as vc, vpn_local_routes as local, vpn_windows_connections as ras
 from tests.offline_guard import offline_network
 from tests.test_vpn_conflicts import LINUX_CLEAN, MACOS, PRIVATE, ROUTE_PRINT, codes
 
@@ -38,6 +38,7 @@ class LocalConflictsTests(unittest.TestCase):
         self.enterContext(patch.object(local, '_PROC', self.home))
         self.os = SimpleNamespace(platform='linux', byteorder='little')
         self.enterContext(patch.object(local, 'sys', self.os))
+        self.capture = self.enterContext(patch.object(ras, 'capture', return_value=None))
         blocked = AssertionError('unexpected process')
         self.launch = self.enterContext(patch.object(subprocess, 'Popen', side_effect=blocked))
         self.system = self.enterContext(patch.object(local, '_windows_directory',
@@ -141,7 +142,9 @@ class LocalConflictsTests(unittest.TestCase):
                 self.assertEqual(report['os'], system)
                 old = vc.analyze_bytes(output)
                 self.assertEqual(report['counts'], old['counts'])
-                self.assertEqual(codes(report).keys(), codes(old).keys())
+                extra = {'windows_vpn_unknown'} if system == 'windows' else set()
+                self.assertEqual(codes(report).keys(), codes(old).keys() | extra)
+                self.assertTrue(extra.isdisjoint(codes(old)))
                 self.assertEqual(self.launch.call_args.args, (expected,))
                 options = self.launch.call_args.kwargs
                 self.assertIs(options['shell'], False)
@@ -153,6 +156,37 @@ class LocalConflictsTests(unittest.TestCase):
                 self.assertEqual(options['env'], env)
                 self.assertTrue(child.stdout.closed)
                 child.kill.assert_not_called()
+
+    def test_windows_connection_snapshot_and_guidance(self):
+        self.os.platform = 'win32'
+        active = {1: ({'v4:10.8.0.2'}, {'v6:12'}), 2: (None, None)}
+        for snapshots, expected in ((({}, {}), 'none'), ((active, {}), 'unknown'), ((active, active), 'active')):
+            with self.subTest(expected=expected):
+                self.capture.side_effect = snapshots
+                self.fake_child(ROUTE_PRINT.encode('cp866'))
+                report = self.report()
+                found = codes(report)
+                self.assertEqual({key for key in found if key.startswith('windows_vpn_')},
+                                 {'windows_vpn_' + expected})
+                for family in (4, 6):
+                    prefix = f'ipv{family}_windows_vpn_'
+                    self.assertEqual({key for key in found if key.startswith(prefix)},
+                                     {prefix + 'full', prefix + 'unmapped'} if expected == 'active' else set())
+                for lang in ('ru', 'en'):
+                    text = vc.render(report, lang)
+                    for key in found:
+                        info = vc.guidance(key, lang, 'windows')
+                        self.assertIn(info['cause'], text)
+                        self.assertIn(info['steps'][0], text)
+
+    def test_windows_specific_and_absent_routes(self):
+        self.os.platform = 'win32'
+        self.capture.return_value = {1: ({'v4:10.8.0.2'}, {'v6:1'})}
+        routes = '\n'.join(line for line in ROUTE_PRINT.splitlines() if not line.strip().startswith('0.0.0.0'))
+        self.fake_child(routes.encode('cp866'))
+        found = codes(self.report())
+        self.assertIn('ipv4_windows_vpn_specific', found)
+        self.assertIn('ipv6_windows_vpn_absent', found)
 
     def test_invalid_or_unavailable_system_queries_return_only_existing_reasons(self):
         self.os.platform = 'unsupported'

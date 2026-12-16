@@ -67,6 +67,11 @@ stay out of both reports.
 | `ipv4_windows_vpn_absent` / `ipv6_windows_vpn_absent` | The interface was matched in a readable address family. No qualifying network route was seen on that interface. Host-only and special-purpose routes are excluded. |
 | `ipv4_windows_vpn_unmapped` / `ipv6_windows_vpn_unmapped` | The interface or route family could not be matched reliably. The presence of a route remains unknown. |
 
+Saved route exports and older reports may omit the RAS status. Only
+`windows_vpn_none` indicates that RAS reported no active VPN. If a compact
+report contains an unrecognized code, repeat the local check with the
+current app version and keep the code for support.
+
 Counts refer to connections in each category. A broad route establishes
 overlap with a proposed full tunnel. Actual path choice also depends on
 metrics and more specific routes. On Windows a tunnel-shaped default
@@ -207,6 +212,11 @@ corresponding fixed text. Errors use the existing `invalid_input` shape.
 семейства или неоднозначной привязке результат останется неизвестным.
 Сторонние клиенты могут не использовать RAS. Проверьте их состояние
 в собственных окнах. Изменения рабочего VPN согласуйте с администратором.
+В сохранённой таблице маршрутов или старом отчёте статус RAS может
+отсутствовать. Только `windows_vpn_none` означает, что RAS не обнаружила
+активных VPN. Если код в кратком отчёте не распознан, сохраните его
+для поддержки и повторите локальную проверку в текущей версии приложения.
+
 В Linux используются
 файлы `/proc/net`, в macOS и Windows — штатные команды чтения таблицы.
 Результат `--json` содержит только коды и обезличенные счётчики.
