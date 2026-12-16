@@ -74,6 +74,20 @@ docker compose -f compose.workspace.yml run --rm workspace
 docker compose -f compose.workspace.yml run --rm workspace apply --data /app/data/workspace /app/plan.json --confirm PLAN_ID --approve-policy POLICY_ID
 ~~~
 
+For a [block YAML declaration](workspace-plan.md), use the separate
+`workspace-yaml` profile service. Its input is mounted read-only and
+the setup container has no network. The default example is
+[workspace-plan.yaml](../examples/workspace-plan.yaml). To supply your
+own file, set `PW_WORKSPACE_YAML_FILE` to an existing local file.
+The JSON and YAML services share the same named volume, so choose one
+format for each new workspace.
+
+~~~sh
+docker compose -f compose.workspace.yml --profile yaml config --quiet
+docker compose -f compose.workspace.yml run --rm workspace-yaml
+docker compose -f compose.workspace.yml run --rm workspace-yaml apply --yaml --data /app/data/workspace /app/plan.yaml --confirm PLAN_ID --approve-policy POLICY_ID
+~~~
+
 Review the plan first. Replace both IDs with the values from the same
 preview. Omit the policy approval if no destination rules are declared.
 Changes to the plan invalidate the previous confirmation. Apply only to a

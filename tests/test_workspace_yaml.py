@@ -1,7 +1,8 @@
 """Offline CLI tests for block-YAML workspace-plan support (H33)."""
 from __future__ import annotations
 
-from contextlib import closing
+from contextlib import closing, redirect_stderr, redirect_stdout
+import io
 import hashlib
 import json
 import os
@@ -13,6 +14,7 @@ import tempfile
 import unittest
 
 from proxy_workbench import (
+    __main__,
     db,
     group_ports,
     pools,
@@ -220,8 +222,20 @@ class WorkspacePlanYamlCliTests(unittest.TestCase):
         return path
 
     def _cli(self, *args: object) -> subprocess.CompletedProcess[str]:
+        command = ['workspace-plan', *map(str, args)]
+        # Keep the shipped example on the real process entry point. The
+        # malformed-input matrix uses the same dispatcher without starting
+        # another Python interpreter for every invalid field.
+        if self._testMethodName != 'test_repo_example_yaml_matches_json':
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                try:
+                    code = __main__.main(command)
+                except SystemExit as exc:
+                    code = exc.code
+            return subprocess.CompletedProcess(command, code, out.getvalue(), err.getvalue())
         return subprocess.run(
-            [sys.executable, '-B', '-m', 'proxy_workbench', 'workspace-plan', *map(str, args)],
+            [sys.executable, '-B', '-m', 'proxy_workbench', *command],
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,

@@ -23,6 +23,21 @@ services:
         bind:
           create_host_path: false
 
+  workspace-yaml:
+    <<: *local
+    profiles: [yaml]
+    network_mode: none
+    entrypoint: ["python", "-m", "proxy_workbench", "workspace-plan"]
+    command: ["plan", "--yaml", "--data", "/app/data/workspace", "/app/plan.yaml"]
+    volumes:
+      - workspace-data:/app/data
+      - type: bind
+        source: ${PW_WORKSPACE_YAML_FILE:-./examples/workspace-plan.yaml}
+        target: /app/plan.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+
   api:
     <<: *local
     profiles: [api]

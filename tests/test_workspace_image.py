@@ -66,3 +66,25 @@ class WorkspaceImage(unittest.TestCase):
                                 '--confirm', plan['plan_id'], '--approve-policy', plan['policy_id']))
         self.assertEqual(result['status'], 'created')
         run('proxy_workbench.container_health', 'check')
+
+        yaml_spec = app / 'plan.yaml'
+        shutil.copyfile(ROOT / 'examples/workspace-plan.yaml', yaml_spec)
+        yaml_location = str(data / 'from-yaml')
+        cli = ('proxy_workbench', 'workspace-plan')
+        inspected = json.loads(run(*cli, 'check', '--yaml', '--strict', str(yaml_spec)))
+        self.assertTrue(inspected['ok'])
+        args = ('--yaml', '--data', yaml_location, str(yaml_spec))
+        prospect = json.loads(run(*cli, 'plan', *args))
+        reference = json.loads(run(*cli, 'plan', '--data', yaml_location, str(spec)))
+        # A confirmation binds the original bytes, not just the normalized
+        # settings. JSON and YAML must not reuse one another's approval.
+        self.assertEqual(prospect['normalized_sha256'], reference['normalized_sha256'])
+        self.assertNotEqual(prospect['source_sha256'], reference['source_sha256'])
+        self.assertNotEqual(prospect['plan_id'], reference['plan_id'])
+        self.assertNotEqual(prospect['policy_id'], reference['policy_id'])
+        self.assertFalse(Path(yaml_location).exists())
+        created = json.loads(run(*cli, 'apply', *args, '--confirm', prospect['plan_id'],
+                                 '--approve-policy', prospect['policy_id']))
+        self.assertEqual(created['status'], 'created')
+        env['PROXY_WORKBENCH_DATA'] = yaml_location
+        run('proxy_workbench.container_health', 'check')
