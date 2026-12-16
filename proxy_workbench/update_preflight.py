@@ -331,13 +331,15 @@ def _parser():
     source.add_argument('--catalog', type=Path, help='signed desktop catalog, used with --release-dir')
     source.add_argument('--verify-recovery', type=Path, metavar='FILE', help='check a saved recovery point')
     source.add_argument('--restore-recovery', type=Path, metavar='FILE', help='recover into a new data directory')
+    source.add_argument('--rehearse-recovery', type=Path, metavar='FILE',
+                        help='test opening and migrating a disposable restore with this build')
     files = parser.add_mutually_exclusive_group()
     files.add_argument('--artifact', type=Path)
     files.add_argument('--release-dir', type=Path, help='directory containing the local package for this host')
     parser.add_argument('--data', type=Path, help='stopped data directory for a preview or backup')
     parser.add_argument('--create-recovery', type=Path, metavar='FILE', help='save an encrypted point after preview')
     parser.add_argument('--restore-to', type=Path, metavar='NEW_DIR', help='new directory for --restore-recovery')
-    parser.add_argument('--confirm-sha256', help='required digest from creation for --restore-recovery')
+    parser.add_argument('--confirm-sha256', help='saved digest required to restore or rehearse')
     parser.add_argument('--passphrase-stdin', action='store_true', help='read recovery passphrase from non-TTY stdin')
     parser.add_argument('--publisher-key', help='independently trusted Ed25519 public key, 64 hexadecimal digits')
     return parser
@@ -347,15 +349,16 @@ def main(argv=None):
     utf8_output()
     parser = _parser()
     args = parser.parse_args(argv)
-    if args.restore_recovery or args.verify_recovery:
+    recovering = args.restore_recovery or args.verify_recovery or args.rehearse_recovery
+    if recovering:
         if (args.data or args.artifact or args.release_dir or args.create_recovery
                 or bool(args.restore_recovery) != bool(args.restore_to)
-                or bool(args.restore_recovery) != (args.confirm_sha256 is not None)):
+                or bool(args.restore_recovery or args.rehearse_recovery) != (args.confirm_sha256 is not None)):
             parser.error('invalid recovery options')
     elif (not args.data or not (args.catalog and args.release_dir or args.manifest and args.artifact)
           or args.restore_to or args.confirm_sha256 is not None or args.passphrase_stdin and not args.create_recovery):
         parser.error('invalid preview options')
-    if args.create_recovery or args.verify_recovery or args.restore_recovery:
+    if args.create_recovery or recovering:
         from . import update_preflight_recovery
         result = update_preflight_recovery.run(args)
     else:

@@ -5,6 +5,7 @@ import getpass
 import hashlib
 import json
 import os
+import re
 import secrets
 import sqlite3
 from contextlib import ExitStack, closing
@@ -17,6 +18,7 @@ from . import workspace_records as records
 from . import workspace_transfer as transfer
 from .update_preflight import Refusal
 
+_PROGRAM_VERSION = re.compile(r'[0-9]{1,9}(?:\.[0-9]{1,9}){2}(?:(?:a|b|rc)[0-9]{1,9})?')
 _MAGIC = b'PWBUPDATEBACKUP\x01'
 _HEADER = len(_MAGIC) + file_vault.SALT
 _LIMITS = {
@@ -107,7 +109,7 @@ def _seal(files, pointer, password):
     return header + nonce + file_vault._cipher(password, salt).encrypt(nonce, payload, header)
 
 
-def _open(raw, password, publisher_key):
+def _open(raw, password, publisher_key, *, rehearse=False):
     header = raw[:_HEADER]
     nonce = raw[_HEADER:_HEADER + file_vault.NONCE]
     if not header.startswith(_MAGIC) or len(nonce) != file_vault.NONCE:
@@ -125,9 +127,17 @@ def _open(raw, password, publisher_key):
             or not isinstance(index['sizes'], dict) or not set(index['sizes']) <= _LIMITS.keys()
             or db.DB_FILENAME not in index['sizes']):
         raise Refusal('invalid_recovery')
-    if index['previous'] != check.PRODUCT_VERSION:
+    previous = index['previous']
+    if not rehearse and previous != check.PRODUCT_VERSION:
         raise Refusal('previous_version_required')
-    candidate = check._verify_pointer(index['pointer'], publisher_key, require_newer=True)
+    candidate = check._verify_pointer(index['pointer'], publisher_key, require_newer=not rehearse)
+    if rehearse:
+        if (not isinstance(previous, str) or not _PROGRAM_VERSION.fullmatch(previous)
+                or desktop.compare_versions(candidate.version, previous) <= 0
+                or check.PRODUCT_VERSION not in (previous, candidate.version)):
+            raise Refusal('incompatible_rehearsal_version')
+        if candidate.extra['target_data_schema'] != db.SCHEMA_VERSION:
+            raise Refusal('incompatible_rehearsal_schema')
     name = check._target(candidate.version)
     if candidate.url != f'{check.PROJECT_URL}/releases/download/v{candidate.version}/{name}':
         raise Refusal('wrong_artifact_pointer')
@@ -144,6 +154,9 @@ def _open(raw, password, publisher_key):
     _check_settings(files)
     with closing(sqlite3.connect(':memory:')) as conn:
         conn.deserialize(files[db.DB_FILENAME])
+        if rehearse:
+            from .update_preflight_rehearsal import require_passive_schema
+            require_passive_schema(conn)
         schema = _check_database(conn)
     check._check_schema(candidate, schema)
     return files, schema, candidate.version
@@ -223,7 +236,8 @@ def _publish(target, files, recheck):
 
 
 def _recover(args):
-    archive = transfer._local_path(args.verify_recovery or args.restore_recovery)
+    rehearse = bool(args.rehearse_recovery)
+    archive = transfer._local_path(args.verify_recovery or args.restore_recovery or args.rehearse_recovery)
     target = transfer._local_path(args.restore_to) if args.restore_to else None
     if target:
         if os.path.lexists(target):
@@ -232,10 +246,10 @@ def _recover(args):
             raise Refusal('reserved_output')
     raw, info = transfer._read_regular_file(archive, _MAX_POINT)
     digest = hashlib.sha256(raw).hexdigest()
-    if target and args.confirm_sha256.lower() != digest:
+    if (target or rehearse) and args.confirm_sha256.lower() != digest:
         raise Refusal('pin_mismatch')
     password = transfer._read_passphrase(confirm=False, use_stdin=args.passphrase_stdin)
-    files, schema, version = _open(raw, password, args.publisher_key)
+    files, schema, version = _open(raw, password, args.publisher_key, rehearse=rehearse)
 
     def recheck():
         if transfer._stat_stamp(info) != transfer._stat_stamp(transfer._local_path(archive).lstat()):
@@ -244,9 +258,15 @@ def _recover(args):
     recheck()
     if target:
         _publish(target, files, recheck)
-    return {'ok': True, 'code': 'recovery_restored' if target else 'recovery_verified', 'recovery_sha256': digest,
-            'version': version, 'current_version': check.PRODUCT_VERSION, 'data_schema': schema, 'files': sorted(files),
-            'applied': False, 'publisher_verified': True, 'package_verified': False, 'backup_created': False}
+    result = {'ok': True, 'code': 'recovery_restored' if target else 'recovery_verified', 'recovery_sha256': digest,
+              'version': version, 'current_version': check.PRODUCT_VERSION, 'data_schema': schema, 'files': sorted(files),
+              'applied': False, 'publisher_verified': True, 'package_verified': False, 'backup_created': False}
+    if rehearse:
+        from .update_preflight_rehearsal import rehearse_open
+        result.update(rehearse_open(files, schema), code='recovery_rehearsed',
+                      tested_build='target' if version == check.PRODUCT_VERSION else 'previous')
+        recheck()
+    return result
 
 
 def run(args):
@@ -266,10 +286,13 @@ def run(args):
         code = exc.code
     except (getpass.GetPassWarning, EOFError, KeyboardInterrupt):
         code = 'cancelled'
-    except sqlite3.Error:
+    except (sqlite3.Error, db.DbError):
         code = 'database_not_verified'
     except (ValueError, RecursionError, desktop.UpdateError):
         code = 'invalid_recovery'
     except (OSError, NotImplementedError):
         code = 'io_error'
-    return {'ok': False, 'code': code, 'applied': False, 'backup_created': False}
+    result = {'ok': False, 'code': code, 'applied': False, 'backup_created': False}
+    if args.rehearse_recovery:
+        result['ready'] = False
+    return result

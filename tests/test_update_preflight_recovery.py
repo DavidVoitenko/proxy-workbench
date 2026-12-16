@@ -1,16 +1,18 @@
 """Offline recovery through the ordinary CLI, including no-clobber failures."""
 import base64
+import errno
 import io
 import json
 import os
 import sqlite3
 import sys
 from contextlib import closing, redirect_stderr, redirect_stdout
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from proxy_workbench import __main__, db, desktop
 from proxy_workbench import update_preflight as check
 from proxy_workbench import update_preflight_recovery as recovery
+from proxy_workbench import update_preflight_rehearsal as rehearsal
 from tests.test_update_preflight import SignedFixture
 
 
@@ -185,6 +187,9 @@ class Recovery(SignedFixture):
 
     def test_reject_incomplete_or_ambiguous_commands_without_echo(self):
         for args in (['--verify-recovery', 'file', '--data', 'data'], ['--restore-recovery', 'file'],
+                     ['--rehearse-recovery', 'file'],
+                     ['--rehearse-recovery', 'file', '--confirm-sha256', 'x', '--restore-to', 'dir'],
+                     ['--rehearse-recovery', 'file', '--confirm-sha256', 'x', '--data', 'dir'],
                      ['--manifest', 'path', '--artifact', 'file', '--data', 'data', '--passphrase', self.password]):
             with redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as exc:
                 __main__.main(['update-preflight', *args])
@@ -198,3 +203,106 @@ class Recovery(SignedFixture):
         os.link(self.settings, self.home / 'linked')
         self.assertEqual(self.create()['code'], 'hardlink_refused')
         self.assertFalse(self.point.exists())
+
+    def rehearse(self, digest, **kwargs):
+        with patch.object(rehearsal.tempfile, 'gettempdir', return_value=str(self.home)):
+            result = self.cli('--rehearse-recovery', self.point, '--confirm-sha256', digest, **kwargs)
+        self.assertEqual(result['ok'], result['ready'])
+        self.assertFalse(result['backup_created'])
+        self.assertFalse(list(self.home.glob('.pwb-rehearsal-*')))
+        return result
+
+    def test_rehearsal_opens_only_a_disposable_restore_and_identifies_build(self):
+        (self.data / 'denylist.txt').write_bytes(b'example.invalid\n')
+        (self.data / 'gui-views.json').write_bytes(b'{"views":[]}')
+        (self.data / 'personal.pwv').write_bytes(b'excluded')
+        digest = self.create()['recovery_sha256']
+        before = {p: p.read_bytes() for p in self.home.rglob('*') if p.is_file()}
+        with patch.object(db, 'open_db', wraps=db.open_db) as opener:
+            result = self.rehearse(digest)
+        opener.assert_called_once()
+        isolated = opener.call_args.args[0]
+        self.assertEqual(isolated.parent.parent, self.home)
+        self.assertNotEqual(isolated, self.database)
+        self.assertFalse(isolated.parent.exists())
+        self.assertFalse(opener.call_args.kwargs['create'])
+        self.assertEqual(result['code'], 'recovery_rehearsed', result)
+        self.assertEqual(result['database_status'], 'current')
+        self.assertEqual(result['tested_build'], 'previous')
+        self.assertEqual(result['settings_checked'], 3)
+        self.assertEqual(result['recovery_sha256'], digest)
+        self.assertTrue(result['publisher_verified'])
+        self.assertFalse(result['package_verified'])
+        self.assertEqual(before, {p: p.read_bytes() for p in self.home.rglob('*') if p.is_file()})
+
+    def test_target_build_rehearses_actual_migration_and_restores_only_with_previous(self):
+        self.database.unlink()
+        with patch.object(db, 'SCHEMA_VERSION', 18), patch.object(db, 'MIGRATIONS', db.MIGRATIONS[:19]):
+            db.migrate(self.database)
+        with closing(db.connect(self.database)) as conn:
+            eid = db.upsert_endpoint(conn, 'http://192.0.2.1:8000')
+            db.add_member(conn, db.create_collection(conn, 'local marker'), eid)
+            conn.execute("INSERT INTO schedules(id, enabled) VALUES ('local marker', 1)")
+            self.assertNotIn('revision', db.columns(conn, 'collections'))
+        digest = self.create()['recovery_sha256']
+        before = self.database.read_bytes()
+        with patch.object(check, 'PRODUCT_VERSION', self.fields['version']):
+            result = self.rehearse(digest)
+            self.assertEqual(self.restore(digest)['code'], 'previous_version_required')
+        self.assertEqual(result['code'], 'recovery_rehearsed', result)
+        self.assertEqual(result['tested_build'], 'target')
+        self.assertEqual(result['database_status'], 'migrated')
+        self.assertEqual(result['data_schema'], 18)
+        self.assertEqual(result['target_data_schema'], db.SCHEMA_VERSION)
+        self.assertGreater(result['tables_checked'], 20)
+        self.assertGreaterEqual(result['rows_checked'], 6)
+        self.assertEqual(self.database.read_bytes(), before)
+        self.assertEqual(desktop.sha256_file(self.point), digest)
+        self.assertEqual(self.restore(digest)['code'], 'recovery_restored')
+        self.assertEqual(db.current_version(self.target), 18)
+
+    def test_rehearsal_rejects_unauthorized_open_and_insufficient_disk(self):
+        digest = self.create()['recovery_sha256']
+        with patch.object(db, 'open_db', side_effect=AssertionError('unexpected open')):
+            self.assertEqual(self.rehearse('00' * 32)['code'], 'pin_mismatch')
+            self.assertEqual(self.rehearse(digest, key='00' * 32)['code'], 'publisher_key_mismatch')
+            with patch.object(check, 'PRODUCT_VERSION', '0.1.0'):
+                self.assertEqual(self.rehearse(digest)['code'], 'incompatible_rehearsal_version')
+            with patch.object(db, 'SCHEMA_VERSION', db.SCHEMA_VERSION + 1):
+                self.assertEqual(self.rehearse(digest)['code'], 'incompatible_rehearsal_schema')
+            with patch.object(rehearsal.shutil, 'disk_usage', return_value=Mock(free=0)):
+                self.assertEqual(self.rehearse(digest)['code'], 'insufficient_rehearsal_space')
+
+    def test_rehearsal_refuses_trigger_before_open(self):
+        with closing(db.connect(self.database)) as conn:
+            conn.execute('CREATE TRIGGER local_action AFTER INSERT ON schema_migrations '
+                         'BEGIN DELETE FROM collections; END')
+        digest = self.create()['recovery_sha256']
+        with patch.object(db, 'open_db', side_effect=AssertionError('unexpected open')):
+            self.assertEqual(self.rehearse(digest)['code'], 'unsupported_rehearsal_schema')
+
+    def test_rehearsal_refuses_incomplete_current_schema(self):
+        with closing(db.connect(self.database)) as conn:
+            conn.execute('DROP TABLE profiles')
+        digest = self.create()['recovery_sha256']
+        self.assertEqual(self.rehearse(digest)['code'], 'incomplete_rehearsal_schema')
+
+    def test_rehearsal_rechecks_values_and_cleans_up_on_failure(self):
+        digest = self.create()['recovery_sha256']
+        opener = db.open_db
+
+        def corrupt(path, **kwargs):
+            conn, report = opener(path, **kwargs)
+            conn.execute("UPDATE collections SET name='local marker'")
+            return conn, report
+
+        def change_settings(path, **kwargs):
+            (path.parent / self.settings.name).write_bytes(b'{}')
+            return opener(path, **kwargs)
+
+        for effect, code in ((corrupt, 'rehearsal_data_changed'), (change_settings, 'rehearsal_data_changed'),
+                             (db.DbError('error', str(self.home)), 'rehearsal_open_failed'),
+                             (OSError(errno.ENOSPC, str(self.home)), 'insufficient_rehearsal_space')):
+            with self.subTest(code=code), patch.object(db, 'open_db', side_effect=effect):
+                self.assertEqual(self.rehearse(digest)['code'], code)
+        self.assertEqual(desktop.sha256_file(self.point), digest)
