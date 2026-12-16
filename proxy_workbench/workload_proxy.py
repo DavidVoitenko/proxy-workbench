@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
-SCHEMA = 1
+SCHEMA = 2
 MAX_BYTES = 256 * 1024
 MAX_JSON_DEPTH = 16
 MAX_TARGETS = 32
@@ -487,6 +487,58 @@ def _validate_policy_name(name: str) -> str:
     return name
 
 
+def _env_guards(name: str, legacy: bool) -> list[dict[str, Any]]:
+    names = (name, name.lower())
+    if legacy:
+        return [{'key': key, 'operator': 'AllNotIn', 'value': '{{ element.env[].name || `[]` }}'}
+                for key in names]
+    # AllNotIn interprets "*" and "?" in unrelated env names as wildcards.
+    return [{'key': "{{ contains(element.env[].name || `[]`, '" + key + "') }}",
+             'operator': 'Equals', 'value': False} for key in names]
+
+
+def _env_mutations(guards: list[dict[str, Any]], name: str, value: str, legacy: bool) -> list[dict[str, Any]]:
+    entry = {'name': name, 'value': value}
+    guards = guards + _env_guards(name, legacy)
+    containers = 'request.object.spec.containers'
+    if legacy:
+        # Reconstruct v1 solely to compare an existing manifest in full during lint.
+        return [{
+            'list': containers, 'preconditions': {'all': guards},
+            'patchStrategicMerge': {'spec': {'containers': [{'name': '{{ element.name }}', 'env': [entry]}]}},
+        }]
+
+    # Strategic merge can move the selected container to the front of the Pod.
+    # Append by index, or initialize the array if absent, null or empty.
+    mutations = []
+    for empty in (False, True):
+        size = {'key': '{{ length(element.env || `[]`) }}',
+                'operator': 'Equals' if empty else 'GreaterThan', 'value': 0}
+        patch = {'op': 'add', 'path': '/spec/containers/{{elementIndex}}/env' + ('' if empty else '/-'),
+                 'value': [entry] if empty else entry}
+        mutations.append({
+            'list': containers, 'preconditions': {'all': guards + [size]},
+            'patchesJson6902': json.dumps([patch], separators=(',', ':')),
+        })
+    return mutations
+
+
+def _env_entry(fe: dict[str, Any]) -> dict[str, Any]:
+    """Read the first patch. Full template comparison also verifies the second branch."""
+    if 'patchStrategicMerge' in fe:
+        container = fe['patchStrategicMerge']['spec']['containers'][0]
+        if set(container) != {'name', 'env'} or container['name'] != '{{ element.name }}':
+            raise WorkloadProxyError('forbidden_container_mutation', 'Only environment changes are supported.')
+        return container['env'][0]
+    try:
+        patch, = json.loads(fe['patchesJson6902'])
+        if patch['op'] == 'add' and patch['path'] == '/spec/containers/{{elementIndex}}/env/-':
+            return patch['value']
+    except (ValueError, KeyError, TypeError, RecursionError):
+        pass
+    raise WorkloadProxyError('forbidden_container_mutation', 'Only environment changes are supported.')
+
+
 def generate_kyverno_policy(
     *,
     namespace: str,
@@ -495,6 +547,7 @@ def generate_kyverno_policy(
     no_proxy: Sequence[str] = (),
     policy_name: str | None = None,
     gateway_selector: dict[str, str] | None = None,
+    _legacy: bool = False,
 ) -> dict[str, Any]:
     """Generate an opt-in Kyverno ClusterPolicy limited to one labeled namespace and containers."""
     ns = validate_namespace(namespace)
@@ -516,13 +569,25 @@ def generate_kyverno_policy(
         'all-' + ns if wide else ns)
 
     rule_specs = (
-        ('inject-http-proxy', 'HTTP_PROXY', 'http_proxy', canonical_url),
-        ('inject-https-proxy', 'HTTPS_PROXY', 'https_proxy', canonical_url),
-        ('inject-no-proxy', 'NO_PROXY', 'no_proxy', no_proxy_str),
+        ('inject-http-proxy', 'HTTP_PROXY', canonical_url),
+        ('inject-https-proxy', 'HTTPS_PROXY', canonical_url),
+        ('inject-no-proxy', 'NO_PROXY', no_proxy_str),
     )
 
     rules: list[dict[str, Any]] = []
-    for rule_name, upper_var, lower_var, env_value in rule_specs:
+    for rule_name, upper_var, env_value in rule_specs:
+        guards = []
+        condition = ('contains(split(request.object.metadata.annotations."' + CONTAINERS_ANNOTATION
+                     + "\" || '', ','), element.name)")
+        if wide:
+            condition = ("contains(keys(request.object.metadata.annotations || `{}`), '"
+                         + CONTAINERS_ANNOTATION + "') == `false` || " + condition)
+        else:
+            guards.append({'key': '{{ element.name }}', 'operator': 'AnyIn', 'value': list(target_containers)})
+        guards.extend([
+            {'key': '{{ ' + condition + ' }}', 'operator': 'Equals', 'value': True},
+            {'key': '{{ length(element.envFrom || `[]`) }}', 'operator': 'Equals', 'value': 0},
+        ])
         rules.append({
             'name': rule_name,
             'skipBackgroundRequests': True,
@@ -568,60 +633,7 @@ def generate_kyverno_policy(
                     },
                 ],
             },
-            'mutate': {
-                'foreach': [
-                    {
-                        'list': 'request.object.spec.containers',
-                        'preconditions': {
-                            'all': [
-                                {
-                                    'key': '{{ element.name }}',
-                                    'operator': 'AnyIn',
-                                    'value': list(target_containers),
-                                },
-                                {
-                                    'key': (
-                                        '{{ contains(split(request.object.metadata.annotations."'
-                                        f'{CONTAINERS_ANNOTATION}" || \'\', \',\'), element.name) }}}}'
-                                    ),
-                                    'operator': 'Equals',
-                                    'value': True,
-                                },
-                                {
-                                    'key': '{{ length(element.envFrom || `[]`) }}',
-                                    'operator': 'Equals',
-                                    'value': 0,
-                                },
-                                {
-                                    'key': upper_var,
-                                    'operator': 'AllNotIn',
-                                    'value': '{{ element.env[].name || `[]` }}',
-                                },
-                                {
-                                    'key': lower_var,
-                                    'operator': 'AllNotIn',
-                                    'value': '{{ element.env[].name || `[]` }}',
-                                },
-                            ],
-                        },
-                        'patchStrategicMerge': {
-                            'spec': {
-                                'containers': [
-                                    {
-                                        'name': '{{ element.name }}',
-                                        'env': [
-                                            {
-                                                'name': upper_var,
-                                                'value': env_value,
-                                            },
-                                        ],
-                                    },
-                                ],
-                            },
-                        },
-                    },
-                ],
-            },
+            'mutate': {'foreach': _env_mutations(guards, upper_var, env_value, _legacy)},
         })
 
     policy = {
@@ -632,7 +644,7 @@ def generate_kyverno_policy(
             'labels': {
                 'app.kubernetes.io/managed-by': 'proxy-workbench',
                 'proxy-workbench.local/component': 'workload-proxy',
-                'proxy-workbench.local/schema': str(SCHEMA),
+                'proxy-workbench.local/schema': str(1 if _legacy else SCHEMA),
             },
             'annotations': {
                 KYVERNO_AUTOGEN_ANNOTATION: 'none',
@@ -669,14 +681,6 @@ def generate_kyverno_policy(
                 'key': '{{ request.object.metadata.labels."' + OPT_IN_KEY + '" || \'enabled\' }}',
                 'operator': 'Equals', 'value': OPT_IN_VALUE,
             })
-            guards = rule['mutate']['foreach'][0]['preconditions']['all']
-            del guards[0]
-            guards[0]['key'] = (
-                "{{ contains(keys(request.object.metadata.annotations || `{}`), '"
-                + CONTAINERS_ANNOTATION + "') == `false` || "
-                + 'contains(split(request.object.metadata.annotations."'
-                + CONTAINERS_ANNOTATION + "\" || '', ','), element.name) }}"
-            )
     return policy
 
 
@@ -874,6 +878,7 @@ def lint_kyverno_policy(doc: Any) -> dict[str, Any]:
             code = 'missing_no_proxy_rule' if len(rules) < 3 else 'unexpected_rules'
             raise WorkloadProxyError(code, 'Expected exactly three proxy environment rules.')
         wide = metadata.get('annotations', {}).get(SCOPE_KEY) == 'namespace'
+        legacy = metadata.get('labels', {}).get('proxy-workbench.local/schema') == '1'
         for rule in rules:
             if any(key in rule for key in ('validate', 'generate', 'verifyImages', 'context')):
                 raise WorkloadProxyError('forbidden_rule_type', 'Only generated mutate rules are supported.')
@@ -890,10 +895,7 @@ def lint_kyverno_policy(doc: Any) -> dict[str, Any]:
             fe = rule['mutate']['foreach'][0]
             if fe['list'] != 'request.object.spec.containers':
                 raise WorkloadProxyError('forbidden_foreach_list', 'Only regular containers may be targeted.')
-            container = fe['patchStrategicMerge']['spec']['containers'][0]
-            if set(container) != {'name', 'env'} or container['name'] != '{{ element.name }}':
-                raise WorkloadProxyError('forbidden_container_mutation', 'Only environment changes are supported.')
-            entry = container['env'][0]
+            entry = _env_entry(fe)
             name = entry['name']
             if name not in PROXY_ENV_VARS or not isinstance(entry['value'], str):
                 raise WorkloadProxyError('invalid_env_entry', 'Only static proxy environment entries are supported.')
@@ -902,7 +904,7 @@ def lint_kyverno_policy(doc: Any) -> dict[str, Any]:
                     raise WorkloadProxyError('missing_mandatory_no_proxy', 'Missing required NO_PROXY entries.')
             else:
                 validate_proxy_url(entry['value'], mode='k8s', namespace=ns)
-            if sum(cond.get('operator') == 'AllNotIn' for cond in fe['preconditions']['all']) != 2:
+            if any(guard not in fe['preconditions']['all'] for guard in _env_guards(name, legacy)):
                 raise WorkloadProxyError('missing_existing_env_guard', 'Upper and lowercase guards are required.')
 
         params = _extract_k8s_policy_spec(doc)
@@ -912,11 +914,14 @@ def lint_kyverno_policy(doc: Any) -> dict[str, Any]:
             no_proxy=params['vars']['NO_PROXY'].split(','),
             containers=params['containers'],
             policy_name=policy_name,
-            gateway_selector=params['gateway_selector'],
+            gateway_selector=params['gateway_selector'], _legacy=legacy,
         )
         # JSON comparison also distinguishes true/false from 1/0.
         if json.dumps(doc, sort_keys=True) != json.dumps(expected, sort_keys=True):
             raise WorkloadProxyError('unexpected_policy', 'Policy differs from the supported scoped template.')
+        if legacy:
+            _add_issue(warnings, 'legacy_policy', '$.metadata.labels',
+                       'Schema 1 can reorder containers. Regenerate the policy with workload-proxy k8s.')
         summary = {
             'policy_name': policy_name,
             'namespaces': [params['namespace']],
@@ -1082,7 +1087,7 @@ def _extract_k8s_policy_spec(policy_doc: dict[str, Any]) -> dict[str, Any]:
                 for cname in cond['value']:
                     if cname not in containers:
                         containers.append(cname)
-        env_item = fe['patchStrategicMerge']['spec']['containers'][0]['env'][0]
+        env_item = _env_entry(fe)
         vars_map[env_item['name']] = env_item['value']
     return {
         'policy_name': policy_doc['metadata']['name'],
@@ -1239,6 +1244,7 @@ def evaluate_kyverno_pods(
         'kind': 'kyverno',
         'policy_name': extracted['policy_name'],
         'target_namespace': target_ns,
+        'warnings': lint_report['warnings'],
         'namespace_label_assumed': False,
         'namespace_manifest_present': ns_obj is not None,
         'summary_counts': counts,

@@ -168,25 +168,39 @@ class WorkloadProxyTests(unittest.TestCase):
         bad_cases.append(('forbidden_foreach_list', p))
 
         p = copy.deepcopy(policy)
-        p['spec']['rules'][0]['mutate']['foreach'][0]['patchStrategicMerge']['spec']['containers'][0]['image'] = 'busybox'
+        fe = p['spec']['rules'][0]['mutate']['foreach'][0]
+        fe['patchesJson6902'] = fe['patchesJson6902'].replace('/env/-', '/image')
         bad_cases.append(('forbidden_container_mutation', p))
 
         p = copy.deepcopy(policy)
-        p['spec']['rules'][0]['mutate']['foreach'][0]['preconditions']['all'] = [
-            item for item in p['spec']['rules'][0]['mutate']['foreach'][0]['preconditions']['all']
-            if item.get('operator') != 'AllNotIn'
+        fe = p['spec']['rules'][0]['mutate']['foreach'][0]
+        fe['preconditions']['all'] = [
+            item for item in fe['preconditions']['all'] if 'element.env[].name' not in item['key']
         ]
         bad_cases.append(('missing_existing_env_guard', p))
 
         p = copy.deepcopy(policy)
-        p['spec']['rules'][0]['mutate']['foreach'][0]['patchStrategicMerge']['spec']['containers'][0]['env'][0]['value'] = (
-            'http://gw.other-ns.svc.cluster.local:8899'
-        )
+        fe = p['spec']['rules'][0]['mutate']['foreach'][0]
+        patch = json.loads(fe['patchesJson6902'])
+        patch[0]['value']['value'] = 'http://gw.other-ns.svc.cluster.local:8899'
+        fe['patchesJson6902'] = json.dumps(patch)
         bad_cases.append(('cross_namespace_proxy_forbidden', p))
 
         p = copy.deepcopy(policy)
-        p['spec']['rules'][2]['mutate']['foreach'][0]['patchStrategicMerge']['spec']['containers'][0]['env'][0]['value'] = 'localhost'
+        fe = p['spec']['rules'][2]['mutate']['foreach'][0]
+        patch = json.loads(fe['patchesJson6902'])
+        patch[0]['value']['value'] = 'localhost'
+        fe['patchesJson6902'] = json.dumps(patch)
         bad_cases.append(('missing_mandatory_no_proxy', p))
+
+        p = copy.deepcopy(policy)
+        fe = p['spec']['rules'][0]['mutate']['foreach'][1]
+        fe['patchesJson6902'] = fe['patchesJson6902'].replace('/env', '/image')
+        bad_cases.append(('unexpected_policy', p))
+
+        p = copy.deepcopy(policy)
+        p['spec']['rules'][0]['mutate']['foreach'][1]['preconditions']['all'].pop()
+        bad_cases.append(('unexpected_policy', p))
 
         p = copy.deepcopy(policy)
         p['spec']['rules'] = p['spec']['rules'][:2]
@@ -339,6 +353,24 @@ class WorkloadProxyTests(unittest.TestCase):
             self.assertNotIn('private-marker', json.dumps(wp.evaluate_compose(partial, base)))
             self.assertFalse(wp.lint_compose_override(override, base_compose=base)['ok'])
 
+    def test_legacy_kyverno_policies_remain_readable_with_warning(self):
+        for selector in (None, {'app': 'gw'}):
+            legacy = wp.generate_kyverno_policy(
+                namespace='team-apps', proxy_url='http://gw.team-apps.svc:8899',
+                containers=[] if selector else ['web'], gateway_selector=selector, _legacy=True,
+            )
+            report = wp.lint_kyverno_policy(legacy)
+            self.assertTrue(report['ok'], report)
+            self.assertEqual(report['warnings'][0]['code'], 'legacy_policy')
+            pod = {'kind': 'Pod', 'metadata': {'namespace': 'team-apps'}}
+            self.assertEqual(wp.evaluate_kyverno_pods(legacy, pod)['warnings'], report['warnings'])
+            with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+                path = Path(folder) / 'legacy.yaml'
+                wp.write_yaml_json(path, legacy)
+                self.assertEqual(wp.main(['lint', '--strict', '--kyverno', str(path)]), 1)
+            legacy['spec']['rules'][0]['mutate']['foreach'][0]['preconditions']['all'].pop()
+            self.assertFalse(wp.lint_kyverno_policy(legacy)['ok'])
+
     def test_kyverno_static_scope_and_closed_template(self):
         policy = wp.load_json_yaml(EXAMPLES / 'kyverno-clusterpolicy.yaml')
         namespace = wp.load_json_yaml(EXAMPLES / 'k8s-namespace.yaml')
@@ -369,7 +401,7 @@ class WorkloadProxyTests(unittest.TestCase):
             elif change == 'hostNetwork':
                 rule['preconditions']['all'][0]['key'] = 'hostNetwork'
             elif change == 'extra_patch':
-                fe['patchesJson6902'] = 'unexpected'
+                fe['patchStrategicMerge'] = {'unexpected': True}
             else:
                 conditions[0]['value'].append('other')
             self.assertFalse(wp.lint_kyverno_policy(broken)['ok'], change)
