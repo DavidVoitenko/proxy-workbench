@@ -1,6 +1,8 @@
 """Opt-in offline acceptance of app profiles with the pinned Mihomo releases."""
 import argparse
+from contextlib import closing
 import gzip
+from http.client import HTTPConnection, HTTPException
 import io
 import json
 from pathlib import Path
@@ -10,13 +12,16 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import vpn_app_routes, vpn_distribution
+from proxy_workbench import vpn_app_routes, vpn_core, vpn_distribution
+from proxy_workbench.vpn_controller import Peer
 from proxy_workbench.vpn_exits import Source, VpnError, parse_exit
 from tests.offline_guard import offline_network
-from vpn_core_lab import PROFILE
+from vpn_core_lab import PROFILE, _stop, owns
+from vpn_relay_fixture import HOST, _auth, local_relays
 
 
 def _profile(scheme='http', credentials=False):
@@ -45,6 +50,87 @@ def _preflight(directory, archive):
                 raise VpnError('preflight_failed')
             count += 1
     return dict(version=version, macos_profiles_checked=count)
+
+
+def _macos_app():
+    # A framework Python launcher can exec Python.app, so sys.executable
+    # (even resolved) is not necessarily the program opening the socket.
+    import ctypes
+
+    path = ctypes.create_string_buffer(4096)
+    size = ctypes.c_uint32(len(path))
+    if ctypes.CDLL(None)._NSGetExecutablePath(path, ctypes.byref(size)):
+        raise VpnError('unknown_lab_executable')
+    return Path(path.value.decode()).resolve().name
+
+
+def _macos_request(child, ports, target):
+    with closing(HTTPConnection(HOST, ports.mixed_port, timeout=5)) as client:
+        deadline = time.monotonic() + 8
+        while True:
+            if child.poll() is not None:
+                raise VpnError('core_exited')
+            try:
+                client.connect()
+                break
+            except ConnectionRefusedError:
+                if time.monotonic() >= deadline:
+                    raise VpnError('core_unavailable') from None
+                time.sleep(.04)
+        if not owns(child, Peer(client.sock.getsockname()[1], ports.mixed_port)):
+            raise VpnError('unverified_inbound')
+        client.request('GET', f'http://{target}/fixture', headers={
+            'Host': target, 'Connection': 'close', 'Proxy-Authorization': _auth('workbench', ports.password)})
+        with client.getresponse() as response:
+            return response.status, response.read(512)
+
+
+def _macos_verdict(log, relays, app, reply):
+    if any(s.invalid or s.seen or s.tunnel for s in (relays.trap, relays.second)) or relays.first.invalid:
+        raise VpnError('unexpected_fixture_traffic')
+    verdicts = [line for line in log.splitlines() if b'[TCP]' in line]
+    prefix = f'--> {relays.target} match '
+    expected = f'{prefix}ProcessName({app}) using exit-{relays.exits[0].id}"'.encode()
+    if len(verdicts) == 1:
+        if (verdicts[0].endswith(expected) and b'[Process] find process error' not in log
+                and relays.first.seen == 1 and reply == (200, relays.first.marker)):
+            return dict(ok=True, macos_process=dict(rule='PROCESS-NAME', status=200))
+        if (verdicts[0].endswith(f'{prefix}Match using REJECT"'.encode()) and reply[0] == 502
+                and not relays.first.seen and not relays.first.tunnel):
+            missing = b'[Process] find process error for 127.0.0.1: process not found"' in log
+            return dict(ok=False, code='macos_process_not_found' if missing else 'macos_process_unmatched',
+                        macos_process=dict(rule='MATCH,REJECT', status=502))
+    raise VpnError('macos_process_check_failed')
+
+
+def _macos_process(directory):
+    app = _macos_app()
+    with local_relays(True) as relays, tempfile.TemporaryFile(dir=directory) as log:
+        profile = vpn_app_routes.render(relays.exits[:1], [app], include_credentials=True, confirm=True)
+        runtime = json.loads(profile.to_bytes())
+        with vpn_core.reserve_ports() as ports:
+            runtime.update({'port': ports.mixed_port, 'bind-address': HOST, 'log-level': 'debug',
+                            'authentication': ['workbench:' + ports.password], 'tun': {'enable': False},
+                            'dns': {'enable': False}, 'geo-auto-update': False})
+        # The sandbox can reach only the non-forwarding exit. The target
+        # address is a separate local trap and never an allowed destination.
+        restrictions = PROFILE + f'(allow network-outbound (remote ip "localhost:{relays.first.server_port}"))\n'
+        binary, _, _ = vpn_distribution.resolve_pinned(directory / 'data')
+        command = ['/usr/bin/sandbox-exec', '-D', 'LAB=' + str(directory), '-p', restrictions,
+                   binary, '-d', directory, '-f', '-']
+        env = {key: str(directory) for key in ('HOME', 'TMPDIR', 'XDG_CONFIG_HOME')}
+        child = subprocess.Popen(command, env=env, cwd=directory, umask=0o077, stdin=subprocess.PIPE,
+                                 stdout=log, stderr=log)
+        try:
+            with child.stdin:
+                child.stdin.write(json.dumps(runtime).encode())
+            reply = _macos_request(child, ports, relays.target)
+            if child.poll() is not None:
+                raise VpnError('core_exited')
+        finally:
+            _stop(child)
+        log.seek(0)
+        return _macos_verdict(log.read(), relays, app, reply)
 
 
 # PID 1 only in a NIC-less disposable guest. All four clients run copies of
@@ -162,7 +248,7 @@ def _guest(directory, boot, archive):
                 process_name=['exit', 'direct', 'reject'], unmatched='reject')
 
 
-def run(archive, *, boot=None, linux_archive=None):
+def run(archive, *, boot=None, linux_archive=None, macos_process=False):
     if (boot is None) != (linux_archive is None):
         raise VpnError('incomplete_guest_inputs')
     if sys.platform != 'darwin' or not Path('/usr/bin/sandbox-exec').exists():
@@ -172,23 +258,28 @@ def run(archive, *, boot=None, linux_archive=None):
         if stat.S_IMODE(directory.stat().st_mode) != 0o700:
             raise VpnError('private_directory_required')
         result = _preflight(directory, archive)
+        result['ok'] = True
+        if macos_process:
+            result.update(_macos_process(directory))
         if boot is not None:
             result['guest'] = _guest(directory, boot, linux_archive)
         if problems:
             raise VpnError('unexpected_traffic')
-        return dict(ok=True, **result)
+        return result
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--archive', type=Path, required=True, help='Pinned local macOS archive.')
+    parser.add_argument('--macos-process', action='store_true',
+                        help='Require a local TCP request from this program to match its exported process rule.')
     parser.add_argument('--boot', type=Path, help='Local Alpine Virt boot inputs for the optional Linux guest.')
     parser.add_argument('--linux-archive', type=Path, help='Pinned local Linux ARM64 archive for the guest.')
     try:
         result = run(**vars(parser.parse_args(argv)))
     except VpnError as exc:
         result = dict(ok=False, code=exc.code)
-    except (OSError, ValueError, subprocess.SubprocessError):
+    except (OSError, ValueError, HTTPException, subprocess.SubprocessError):
         result = dict(ok=False, code='lab_failed')
     print(json.dumps(result, sort_keys=True))
     return 0 if result['ok'] else 1
