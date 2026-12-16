@@ -1011,6 +1011,50 @@ class _PageReader:
             self.closed = True
             self._drop()
 
+class _CountryDirectory:
+    """Sparse endpoint countries collected during an existing unfiltered read.
+
+    Keep only SQLite row IDs. An unknown code or an invalid measurement must
+    still reach the live reader for geography fallback or diagnostics.
+    """
+    def __init__(self, plan, version, capacity):
+        self.visible = weakref.ref(plan['visible'])
+        self.profile = plan['profile']
+        self.version = version
+        self.capacity = capacity
+        self.total = 0
+        self.groups = {}
+
+    def add(self, rowid, row):
+        code = row.get('country') if row else None
+        if not (isinstance(code, str) and len(code) == 2 and code.isascii() and code.isalpha()):
+            code = ''
+        else:
+            code = code.upper()
+        self.total += 1
+        if code not in self.groups:
+            self.groups[code] = []
+        ids = self.groups[code]
+        if ids is not None:
+            if len(ids) >= self.capacity:
+                self.groups[code] = None  # broad selections take the normal path
+            else:
+                ids.append(rowid)
+
+    def candidates(self, plan, version, countries):
+        if (self.version != version or self.profile != plan['profile']
+                or self.visible() is not plan['visible']):
+            return None
+        selected = []
+        for code in (*countries, ''):
+            ids = self.groups.get(code, ())
+            if ids is None or len(ids) + len(selected) > self.capacity:
+                return None
+            selected.extend(ids)
+        return (json.dumps(sorted(selected), separators=(',', ':')) if selected else '',
+                self.total - len(selected))
+
+
 class _CountryPages(_PageReader):
     """Keep only possible row IDs for the next page of a large country filter.
 
@@ -1020,12 +1064,17 @@ class _CountryPages(_PageReader):
     """
     minimum = 10_000
     capacity = 8192
+    directory = None
+
+    def _drop(self):
+        self.directory = None
+        super()._drop()
 
     def claim(self, plan, limit, counts, current_file):
         visible = plan.get('visible')
         return (counts is not None and not current_file and limit and 0 < limit <= PAGE_SIZE_MAX
                 and plan['sort'] == 'recommended' and plan['country_basis'] == 'endpoint'
-                and plan['countries'] and not plan['search'] and not plan['quick'] and not plan.get('network_type')
+                and not plan['search'] and not plan['quick'] and not plan.get('network_type')
                 and 'annotation_entries' not in plan and not plan['collection'] and not plan.get('stable_only')
                 and isinstance(visible, frozenset) and self.minimum <= len(visible) <= MAX_INDEXED_RESULTS
                 and self.lock.acquire(blocking=False))
@@ -1038,6 +1087,10 @@ class _CountryPages(_PageReader):
             old, visible, ids, misses = self.saved
             if old == signature and visible() is plan['visible']:
                 return signature, ids, misses
+        if self.directory is not None:
+            match = self.directory.candidates(plan, version, countries)
+            if match is not None:
+                return signature, *match
         return signature, None, 0
 
 
@@ -4141,6 +4194,13 @@ class App:
             return False
 
         index = getattr(self, '_country_pages', None)
+        directory = None
+        if (index is not None and conn is index.conn and not excluded and not collection
+                and counts is not None and not plan['countries'] and not criterion.active
+                and (by_rowid or self._has_result_rowid(conn))):
+            version = conn.execute('PRAGMA data_version').fetchone()[0]
+            directory = _CountryDirectory(plan, version, index.capacity)
+            locator = 'results.rowid'
         pending_index = None
         saved_ids = resume_after = None
         if (country_first and index is not None and conn is index.conn and not excluded
@@ -4271,8 +4331,14 @@ class App:
                         row = _decode_measurement(payload)
             except (TypeError, ValueError, RecursionError):
                 row = None
-            if (not isinstance(row, dict) or not isinstance(proxy, str) or not proxy.strip()
-                    or row.get('proxy') != proxy):
+            valid = (isinstance(row, dict) and isinstance(proxy, str) and proxy.strip()
+                     and row.get('proxy') == proxy)
+            if directory is not None:
+                if directory.total >= MAX_INDEXED_RESULTS:
+                    directory = None
+                else:
+                    directory.add(rowid, row if valid else None)
+            if not valid:
                 if diagnostics is not None:
                     diagnostics['skipped_invalid'] = diagnostics.get('skipped_invalid', 0) + 1
                 continue
@@ -4315,6 +4381,8 @@ class App:
                 yield row, verdict, bucket
         # Publish only a completely consumed scan. Abandoned generators and
         # failed queries cannot replace a known-good index.
+        if directory is not None:
+            index.directory = directory
         if pending_index is not None:
             index.saved = pending_index
 
