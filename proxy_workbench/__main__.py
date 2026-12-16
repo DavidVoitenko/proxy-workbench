@@ -230,6 +230,9 @@ def main(argv=None):
     if argv[:1] == ['profile-gallery']:
         from . import profile_gallery
         return profile_gallery.main(argv[1:])
+    if argv[:1] == ['region-report']:
+        from . import region_report
+        return region_report.main(argv[1:])
     if argv[:1] == ['browser-check']:
         from . import browser_check
         return browser_check.main(argv[1:])
