@@ -1,6 +1,9 @@
 """Opt-in offline Chrome test for the downloaded anonymous provider comparison."""
 
+import base64
 import gzip
+import hashlib
+import re
 import os
 import unittest
 from unittest.mock import patch
@@ -83,6 +86,10 @@ class TrialHTMLBrowser(unittest.TestCase):
             self.assertEqual(downloaded.value.suggested_filename, 'provider-trial.html')
             raw = downloaded.value.path().read_text(encoding='utf-8')
             self.assert_private(raw, forbid_providers=True)
+            css, = re.findall(r'<style>(.*?)</style>', raw, re.S)
+            digest = base64.b64encode(hashlib.sha256(css.encode()).digest()).decode()
+            self.assertIn("style-src 'sha256-" + digest + "'", raw)
+            self.assertNotIn('unsafe-inline', raw)
             for marker in ('11.22.33.', '192.0.2.', 'Local echo', payload['trial_id'], 'trial_period', 'duration_ms'):
                 self.assertNotIn(marker, raw)
             self.assertNotRegex(raw, r'(?i)@import\b|url\s*\(|https?://')

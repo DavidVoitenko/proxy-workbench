@@ -394,7 +394,7 @@
     const charset = node('meta'), policy = node('meta');
     charset.setAttribute('charset', 'utf-8');
     policy.httpEquiv = 'Content-Security-Policy';
-    policy.content = "default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'";
+    policy.content = "default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-tBwfZObinMUifwGhXF7OgaA0htEkxzLWobIEVGvHurk='";
     doc.head.prepend(charset, policy);
     doc.head.append(node('style', '', "body{font:15px/1.5 system-ui,sans-serif;max-width:84rem;margin:3vw auto;padding:0 2rem}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:.55rem;border-bottom:1px solid #bbb}th:first-child{text-align:left}.table-wrap{overflow:auto;margin:1.2rem 0}tr{break-inside:avoid}@media print{@page{size:landscape}body{font-size:10pt;padding:0}.table-wrap{overflow:visible}}"));
     const rows = exp.providers.map(({alias, ...numbers}) => ({...numbers, provider:alias}));
