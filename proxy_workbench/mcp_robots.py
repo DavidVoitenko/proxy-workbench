@@ -1,0 +1,116 @@
+"""Offline robots.txt check for one operator-approved, stored-only run."""
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import time
+
+import httpx
+
+from . import apiv1, branding, route_policy, web_bot_auth
+from .corporate_bundle import local_path
+
+
+_LIMIT = 128 * 1024
+_PATH = re.compile(r'/[A-Za-z0-9._~/-]*')
+
+
+def _stamp(info):
+    return info.st_dev, info.st_ino, info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _policy(data):
+    path = local_path(Path(data) / 'mcp-robots.json')
+    before = path.lstat()
+    if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1
+            or getattr(before, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            or not 0 < before.st_size <= _LIMIT or not 0 <= time.time() - before.st_mtime <= 86400):
+        raise ValueError
+    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_BINARY', 0)
+    with os.fdopen(os.open(path, flags), 'rb') as stream:
+        if not os.path.samestat(before, os.fstat(stream.fileno())):
+            raise ValueError
+        raw = stream.read(_LIMIT + 1)
+        if (len(raw) != before.st_size or _stamp(path.lstat()) != _stamp(before)
+                or _stamp(os.fstat(stream.fileno())) != _stamp(before)):
+            raise ValueError
+    policy = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+    if type(policy) is not dict or set(policy) != {
+            'collection_id', 'profile_id', 'profile_revision', 'origin', 'robots_txt'}:
+        raise ValueError
+    return policy
+
+
+def _rules(text):
+    """Only literal prefixes. Reject unsupported policy rather than dropping a directive."""
+    if type(text) is not str:
+        raise ValueError
+    agent = branding.PRODUCT_ID.lower()
+    groups = {agent: [], '*': []}
+    agents = set()
+    started = False
+    for line in text.removeprefix('\ufeff').replace('\r\n', '\n').replace('\r', '\n').split('\n'):
+        line = line.partition('#')[0].strip(' \t')
+        if not line:
+            continue
+        name, sep, value = line.partition(':')
+        name, value = name.rstrip(' \t').lower(), value.strip(' \t')
+        if not sep or not line.isascii():
+            raise ValueError
+        if name == 'user-agent':
+            if not re.fullmatch(r'[A-Za-z_-]+|\*', value):
+                raise ValueError
+            if started:
+                agents.clear()
+                started = False
+            agents.add(value.lower())
+        elif agents and name in ('allow', 'disallow'):
+            if not _PATH.fullmatch(value) and not (name == 'disallow' and not value):
+                raise ValueError
+            started = True
+            for key in groups:
+                if key in agents:
+                    groups[key].append((value, name == 'allow'))
+        else:
+            raise ValueError
+    selected = groups[agent] or groups['*']
+    if not started or not selected:
+        raise ValueError
+    return selected
+
+
+def _check_targets(config, origin, rules):
+    if (type(config) is not dict or type(config.get('targets')) is not list or not 1 <= len(config['targets']) <= 40
+            or config.get('speedtest') or config.get('anonymity')
+            or type(config.get('reputation', {})) is not dict or config.get('reputation', {}).get('dnsbl_enabled')):
+        raise ValueError
+    profile = config.get('request_profile', branding.DEFAULT_REQUEST_PROFILE)
+    for target in config['targets']:
+        if type(target) is not dict or type(target.get('headers')) is not dict:
+            raise ValueError
+        headers = branding.merge_headers(profile, target['headers'])
+        if headers.get('User-Agent') != f'{branding.PRODUCT_ID}/{branding.PRODUCT_VERSION}':
+            raise ValueError
+        url = web_bot_auth._target(target.get('method'), target.get('url'), origin)
+        path = url[len(origin):]
+        if not _PATH.fullmatch(path) or str(httpx.URL(url)) != url:
+            raise ValueError
+        # Case-sensitive longest prefix; Allow wins an equal-length tie.
+        if not max(((len(prefix), allow) for prefix, allow in rules if prefix and path.startswith(prefix)),
+                   default=(0, True))[1]:
+            raise ValueError
+
+
+def require(data, collection, profile_id, revision, config):
+    """Check all saved URLs before enqueueing. Return no policy or target data."""
+    try:
+        policy = _policy(data)
+        if (policy['collection_id'] != collection or policy['profile_id'] != profile_id
+                or type(policy['profile_revision']) is not int or policy['profile_revision'] != revision):
+            raise ValueError
+        origin = web_bot_auth._origin(policy['origin'])
+        _check_targets(config, origin, _rules(policy['robots_txt']))
+    except (OSError, ValueError, TypeError, RecursionError, httpx.InvalidURL):
+        raise apiv1.ApiError('E_VALIDATION_FIELD', status=412,
+                             details={'field': 'require_robots', 'reason': 'robots_refused'}) from None

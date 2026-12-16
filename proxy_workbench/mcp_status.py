@@ -386,7 +386,7 @@ class Monitor:
                  allow_matches=False, match_job=None, match_collection=None, match_countries=None,
                  collection_health=False, health_collection=None, health_profile=None, health_revision=None,
                  health_minimum=None, health_max_age=None, health_job=None,
-                 allow_run=False, run_collection=None, run_profile=None, run_revision=None, run_id=None,
+                 allow_run=False, run_collection=None, run_profile=None, run_revision=None, run_id=None, run_robots=False,
                  allow_export=False, export_file=None,
                  per_minute=None, max_bytes=None, now=None, budget_file=None):
         if (not all(type(n) is int and 1 <= n <= 65535 for n in (api_port, gateway_port))
@@ -448,7 +448,10 @@ class Monitor:
         if type(allow_run) is not bool or (not allow_run and any(
                 x is not None for x in (run_collection, run_profile, run_revision, run_id))):
             raise ValueError('run settings require --allow-run')
+        if type(run_robots) is not bool or run_robots and not allow_run:
+            raise ValueError('--run-robots requires --allow-run')
         self.allow_run = allow_run
+        self.run_robots = run_robots
         self._run_job = None
         self._export_binding = None
         if allow_run:
@@ -459,7 +462,8 @@ class Monitor:
             self._run_key = 'mcp-run:' + run_id
             self._run_scope = dict(collection_id=run_collection, profile_id=run_profile, profile_revision=run_revision)
             self._run_body = json.dumps(dict(
-                **self._run_scope, no_sources=True, want=1, cancel_on_goal=True, reuse_fresh=True,
+                **self._run_scope, **({'require_robots': True} if run_robots else {}),
+                no_sources=True, want=1, cancel_on_goal=True, reuse_fresh=True,
                 max_seconds=30, workers=2, rate=2, max_per_host=1,
                 budget=dict(max_items=_RUN_ITEMS, max_requests=40, max_bytes=1048576)),
                 separators=(',', ':'), sort_keys=True).encode('ascii')
@@ -537,6 +541,8 @@ class Monitor:
                         return {'error': 'service_limit'}
                     if stream is not None and response.status == 409:
                         return {'error': 'invalid_cursor'}
+                    if submit and self.run_robots and response.status == 412:
+                        return {'error': 'robots_refused'}
                     if submit and response.status == 409:
                         return {'error': 'run_conflict'}
                     if submit and response.status in (400, 404, 422):
@@ -875,7 +881,9 @@ class Monitor:
             return dict(_INVALID)
         reply = self._read(_RUN_PATH, key=True, strict=True, submit=True)
         if 'error' in reply:
-            return reply if reply['error'] in ('run_conflict', 'run_refused') else self._project(reply, ())
+            if reply['error'] in ('run_conflict', 'run_refused', 'robots_refused'):
+                return {'error': reply['error']}
+            return self._project(reply, ())
         job_id = reply.get('job_id')
         if (not isinstance(job_id, str) or not _RUN_JOB.fullmatch(job_id)
                 or reply.get('kind') != 'run' or reply.get('state') not in JOB_STATES
@@ -1230,6 +1238,8 @@ def _parser():
     parser.add_argument('--run-profile', help='approved existing profile ID for start_run')
     parser.add_argument('--run-revision', type=int, help='approved positive profile revision')
     parser.add_argument('--run-id', help='nonsecret operation label, reused for identical submissions')
+    parser.add_argument('--run-robots', action='store_true',
+                        help='require local API approval against mcp-robots.json before queuing the fixed run')
     parser.add_argument('--allow-export', action='store_true', help='enable export_run for this approved run')
     parser.add_argument('--export-file', help='new local JSON file for export_run, absolute path')
     parser.add_argument('--per-minute', type=int, help='requests per rolling minute (default 30)')

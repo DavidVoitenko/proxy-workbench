@@ -7185,6 +7185,9 @@
                   "reuse_fresh": {
                     "type": "boolean"
                   },
+                  "require_robots": {
+                    "type": "boolean"
+                  },
                   "private_find": {
                     "type": "boolean"
                   },

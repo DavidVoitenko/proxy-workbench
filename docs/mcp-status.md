@@ -255,6 +255,57 @@ HTTP 202. Keep the same label when recovering. Use a new label only to
 authorize a new run. A different API identity has its own idempotency
 namespace.
 
+### Require the owner's local robots.txt rules
+
+For an approved check of your own HTTPS service, save the current, complete
+robots.txt text in `mcp-robots.json` in the **API's data directory**. Use
+a local UTF-8 JSON file of at most 128 KiB without symbolic or hard links.
+Replace the example IDs, revision, origin and text with your own values.
+
+```json
+{
+  "collection_id": "approved-collection",
+  "profile_id": "approved-profile",
+  "profile_revision": 1,
+  "origin": "https://service.invalid",
+  "robots_txt": "User-agent: *\nDisallow: /\nAllow: /health\n"
+}
+```
+
+Add `--run-robots` to the approved launch command above and choose a new
+operation label. The client still calls `start_run()` without arguments.
+The flag sends `require_robots=true` on the existing stored-only run
+request. There are no additional API permissions or requests. Upgrade
+the API and worker together before enabling this option.
+
+The API checks **all** saved targets before queuing the job. The worker
+checks the same profile contents and the current file at dispatch and
+on resume. Replace the file after reviewing changes to your service's
+rules and at least daily while using this option. A modification time
+in the future or more than 24 hours old blocks approval. Workbench
+does not fetch the rules or verify when you obtained the copy.
+
+* Use a saved URL profile with 1–40 GET or HEAD targets on the exact
+  HTTPS origin and the built-in `ProxyWorkbench/<version>` User-Agent.
+  Catalog profiles, speed tests, anonymity checks and DNS blocklist
+  lookups are unavailable in this mode.
+* Supported directives are `User-agent`, `Allow` and `Disallow`, with
+  `#` comments. Groups for `ProxyWorkbench` combine case-insensitively.
+  The `*` groups apply only when the product has no group. The longest
+  matching literal path prefix wins, with `Allow` winning ties.
+  Within an applicable group, unmatched paths are allowed.
+* Use literal paths beginning with `/` and containing only ASCII
+  letters, digits, `/`, `.`, `_`, `~` and `-`. Queries, encoded paths,
+  patterns such as `*` or `$`, and other directives such as `Crawl-delay`
+  prevent approval. Keep the complete rules intact.
+
+A missing, invalid, stale or mismatched policy, no applicable group,
+or one forbidden target returns `robots_refused` at submission. The
+client receives no origin, paths or rules. A later refusal at dispatch
+or resume fails the queued job. Changing the file cannot interrupt a
+running check. This opt-in applies only to the configured run. It does
+not control separate API clients, browser traffic or personal ports.
+
 ## Optional local export of the approved run
 
 The operator can enable `export_run()` alongside `start_run()`. Give the
