@@ -1,8 +1,8 @@
-"""Anonymous renewal alert summary across open private proxy stores.
+"""Renewal alerts across open private proxy stores.
 
-Read-only, offline, deterministic and O(1) memory per scan. Never creates
-tables, performs network/DNS/provider/payment operations, or reads/returns
-provider names, URLs, endpoints, IDs, notes or secrets.
+The anonymous summary reads no IDs. The owner panel separately uses
+reminder_dates() to locate an access by ID. Both paths are read-only and
+offline. Neither needs provider names, URLs, endpoints, notes or secrets.
 """
 from __future__ import annotations
 
@@ -143,3 +143,29 @@ def summarize(connections, *, days=DEFAULT_DAYS, now=None):
         'unknown_expiry': counts['unknown_expiry'],
         'expired': counts['expired'],
     }
+
+
+# This is an owner-only projection for the desktop's per-record reminders.
+# The anonymous summarize() path above never reads identifiers.
+OVERDUE_DAYS = 7
+
+
+def reminder_dates(connections, *, days, now):
+    """Yield current-revision owner references and UTC dates. Caller holds the desk lock."""
+    first, last, _ = purchase_history._renewal_window(now, days)
+    today = date.fromisoformat(first).toordinal()
+    earliest = date.fromordinal(today - OVERDUE_DAYS).isoformat()
+    query = """SELECT p.id, p.revision, p.expires
+               FROM personal AS p JOIN accesses AS a ON p.id=a.id
+               WHERE p.revision=a.access_revision AND p.status!='delete_pending'
+                 AND typeof(p.expires)='text' AND p.expires BETWEEN ? AND ?"""
+    for storage in ('session', 'system', 'file'):
+        conn = connections.get(storage)
+        if conn is None:
+            continue
+        for identifier, revision, raw in conn.execute(query, (earliest, last)):
+            expiry = _parse_expiry(raw)
+            if (expiry is None or type(revision) is not int or not 1 <= revision <= 2**53 - 1
+                    or type(identifier) is not str or not re.fullmatch('acc_[a-f0-9]{24}', identifier)):
+                continue
+            yield storage, identifier, revision, expiry, date.fromisoformat(expiry).toordinal() - today

@@ -97,7 +97,7 @@
     limit.value = initial.limit_mb || '';
     const fields = node('div', 'field-grid two', label(providerTitle(), provider), label(noteTitle(), note),
       label(expiryTitle(), expires), label(limitTitle(), limit));
-    return {fields, values() {
+    return {fields, expires, values() {
       if (!expires.reportValidity() || !limit.reportValidity()) return null;
       return {provider:provider.value.trim(), note:note.value.trim(), expires:expires.value, limit_mb:Number(limit.value)};
     }};
@@ -349,7 +349,7 @@
     return score;
   }
 
-  function list(area, status, run, active) {
+  function list(area, status, run, active, renewal = null) {
     const selected = new Set(), target = input('url'), echo = input('checkbox');
     const expected = input('number'), contains = input('text'), interval = input('number');
     const hardLimit = input('checkbox'), name = input('text');
@@ -648,6 +648,19 @@
     function render(data) {
       clearTimeout(usageTimer);
       const {summary, running, progress} = data;
+      const requested = renewal;
+      renewal = null;
+      if (requested) {
+        const found = data.items.filter(item => item.id === requested.id);
+        const match = found[0];
+        if (found.length !== 1 || match.storage !== requested.storage ||
+            match.revision !== requested.revision || match.expires !== requested.expires ||
+            match.status === 'delete_pending') {
+          status.textContent = uiLabel('renewDesk.stale');
+          return;
+        }
+        selected.add(match.id);
+      }
       if (observedRunning && !running) document.dispatchEvent?.(new Event('pwb:check-settled'));
       observedRunning = Boolean(running);
       const tasks = new Map(), compared = new Set();
@@ -1072,7 +1085,10 @@
         checkAll.disabled = running || !!issue || !checkable.length;
         checkChosen.disabled = running || !!issue || !checkable.some(id => selected.has(id));
       };
-      const save = (action, fields) => run(() => post(action, {ids:[...selected], ...fields}), render);
+      const save = (action, fields) => run(() => post(action, {ids:[...selected], ...fields}), result => {
+        render(result);
+        if (action === 'update') document.dispatchEvent(new Event('pwb:personal-change'));
+      });
       const saver = input('checkbox'), domains = node('textarea');
       domains.rows = 3;
       domains.autocomplete = 'off';
@@ -1216,14 +1232,16 @@
         }
         if (confirm(confirmation)) save('connect', options);
       });
-      const change = button(uiLabel('personal.editDetails'), () => {
+      function editDetails() {
         const details = metadata(selected.size === 1 ? items.find(row => selected.has(row.id)) : {});
         edit.replaceChildren(details.fields, button(uiLabel('personal.saveChanges'), () => {
           const fields = details.values();
           if (!fields || (selected.size > 1 && !confirm(uiLabel('personal.replaceAllFourFieldsForEvery')))) return;
           save('update', fields);
         }, 'primary'));
-      });
+        return details.expires;
+      }
+      const change = button(uiLabel('personal.editDetails'), editDetails);
       const rotate = button(uiLabel('personal.changePassword'), () => {
         const password = input('password');
         password.required = true;
@@ -1511,11 +1529,30 @@
         label(uiLabel('personal.strictLimit'), hardLimit), hint(uiLabel('personal.capHint')));
       sync();
       if (running) renderBusy();
+      if (requested) {
+        const checkbox = boxes[ids.indexOf(requested.id)];
+        const canEdit = requested.edit && !running && !change.disabled;
+        const destination = canEdit ? editDetails() : checkbox;
+        if (requested.edit && !canEdit) status.textContent = uiLabel('renewDesk.editBlocked');
+        requestAnimationFrame(() => {
+          if (!active() || !area.contains(destination)) return;
+          destination.scrollIntoView({block:'center', inline:'nearest'});
+          destination.focus({preventScroll:true});
+        });
+      }
     }
     refresh();
   }
 
   document.addEventListener('pwb:language', reset);
+  document.addEventListener('pwb:renewal-open', event => {
+    const item = event.detail;
+    if (currentTab !== 'sources' || document.hidden || !item ||
+        typeof item.id !== 'string' || !/^acc_[a-f0-9]{24}$/.test(item.id) ||
+        !['session','system','file'].includes(item.storage) || !Number.isSafeInteger(item.revision) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(item.expires) || typeof item.edit !== 'boolean') return;
+    openPanel((area, status, run, active) => list(area, status, run, active, item));
+  });
   document.addEventListener('pwb:provider-change', () => { if (panel) openPanel(list); });
   document.addEventListener('pwb:tab', () => { if (currentTab !== 'sources') reset(); });
   window.addEventListener('pagehide', reset);
