@@ -58,3 +58,18 @@ See [provider support and replacement rules](provider-adapters.md), [importing s
 - This gateway listens only on a temporary port on `127.0.0.1`. A failure never switches the connection to a public pool. Closing the tab leaves the gateway running. Select **Stop private gateway** before editing this account or quit the application.
 - Export selected entries to TXT or a Clash or sing-box configuration section. Exports omit usernames and passwords by default. Explicitly including credentials creates a plaintext file.
 - Delete an entry in **My proxies** to remove its login and password from the vault. If deletion is pending, unlock the vault and retry. The main database backup excludes the private list. Make sure you can recover access through your provider.
+
+## Continue an interrupted manual check
+
+After a stop or a service pause, choose **Continue unfinished checks** in
+**My proxies**. Use the original site, response rules, reference and interval.
+Wait for any service cooldown. Repeating a quarantined selection requires
+fresh consent. A committed attempt leaves the list. An interrupted request
+may reach the service again. A changed access or a newer measurement on a
+remaining entry requires a new selection.
+
+**Forget unfinished list** retains all recorded history. The pending list
+lives in memory until a new manual check, closing the app or locking a
+related encrypted file. Scheduled checks and provider comparisons keep
+their own policies. During a run the panel retrieves only progress counters
+and reloads histories when the run finishes.

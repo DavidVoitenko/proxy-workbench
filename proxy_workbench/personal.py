@@ -434,6 +434,7 @@ class PersonalDesk:
         self._listener_usage = None
         self.stop = threading.Event()
         self.progress = {}
+        self._remaining = None
         self.closed = False
         self.sync = Sync(self)
         self.schedule = Schedule(self)
@@ -570,6 +571,7 @@ class PersonalDesk:
                                  errors=len(items) - status['passed'] - status['unchecked'],
                                  expiring=sum(i['expiring'] for i in items)),
                     running=self.running, progress=dict(self.progress),
+                    remaining=self._remaining.summary() if self._remaining and not self.running else None,
                     listener=self.listener.info() if self.listener else None)
 
     @property
@@ -866,7 +868,7 @@ class PersonalDesk:
         else:
             listener.slots.set_limit(limits.get(key))
 
-    def start(self, items, body, *, launch_limits=None):
+    def start(self, items, body, *, launch_limits=None, manual=False, original=None):
         from . import personal_profiles
         try:
             task, config, minutes = personal_profiles.validate(body)
@@ -887,6 +889,8 @@ class PersonalDesk:
         # Validate its own provider even when the selection is unrelated.
         self._refresh_listener_limit()
         limits = self._admission_limits(items)
+        from .personal_recovery import Remaining
+        remaining = Remaining(items, task, config, minutes, retry, original=original) if manual else None
         self.stop.clear()
         self.progress = dict(checked=0, total=len(items), skipped=count - len(items))
         # A schedule can still be collecting the previous job's result when
@@ -894,6 +898,7 @@ class PersonalDesk:
         self.outcomes = Counter()
         self._check_queue = _CheckQueue(items, limits, self.listener.slots if self.listener else None,
                                        launch_limits=launch_limits)
+        self._check_queue.remaining = remaining
         self.worker = threading.Thread(target=self._worker, args=(items, config, rules), daemon=True,
                                        name='personal-check')
         try:
@@ -901,6 +906,8 @@ class PersonalDesk:
         except RuntimeError:
             self.worker = self._check_queue = None
             raise PersonalError('unavailable') from None
+        if manual:
+            self._remaining = remaining
         return dict(started=True)
 
     def _worker(self, items, config, rules):
@@ -912,6 +919,11 @@ class PersonalDesk:
                 self.progress['error'] = 'unavailable'
         finally:
             with self.lock:
+                remaining = self._check_queue.remaining
+                if remaining is not None and remaining is self._remaining:
+                    remaining.settle(self.progress)
+                    if not remaining.pending:
+                        self._remaining = None
                 self._check_queue = None
                 try:
                     self._save_file()
@@ -956,6 +968,8 @@ class PersonalDesk:
                         if self.closed or self.stop.is_set():
                             return
                         if item['expires'] and date.fromisoformat(item['expires']) < date.today():
+                            if queue.remaining is not None:
+                                queue.remaining.finished(item)
                             _skip_checks(self.progress, 'expired_skipped')
                             continue
                         store = self._store(item['storage'])
@@ -1004,6 +1018,10 @@ class PersonalDesk:
                         dbconn.execute('UPDATE personal SET checked_at=?,latency_ms=?,status=?,country=? '
                                        'WHERE id=? AND revision=?',
                                        (stamp, latency, status, country, item['id'], item['revision']))
+                    if queue.remaining is not None:
+                        # Only committed attempts leave the unfinished set. The earlier
+                        # service-backoff return deliberately leaves that item pending.
+                        queue.remaining.finished(item)
                     for wake, identities in self._pool_wakes.items():
                         if (item['id'], item['revision'], item['storage']) in identities:
                             wake.set()
@@ -1073,8 +1091,10 @@ class PersonalDesk:
                 if 'device_id' in body:
                     from . import listener_usage
                     pinned = listener_usage.binding(self, body, item, store, access)
-                reservation = provider_budget.reserve(self, item['storage'], provider_key, budget)
-                usage_id = personal_usage.begin(store.conn, item['provider'])
+                reservation = provider_budget.reserve(
+                    self, item['storage'], provider_key, budget, access_id=access.id, revision=item['revision'])
+                usage_id = personal_usage.begin(
+                    store.conn, item['provider'], access_id=access.id, revision=item['revision'], storage=item['storage'])
                 if budget:
                     # Reservations are liabilities, not observed traffic.
                     store.conn.execute('INSERT OR REPLACE INTO private_holds VALUES(?,?)',
@@ -1166,6 +1186,8 @@ class PersonalDesk:
     def _lock_file(self):
         if self._file is None:
             return
+        if self._remaining and any(value[0] == 'file' for value in self._remaining.pending.values()):
+            self._remaining = None
         self._file.close()
         self._file = None
         self._db.pop('file').close()
@@ -1271,7 +1293,7 @@ class PersonalDesk:
                 'provider-report', 'provider-usage', 'provider-budget', 'provider-calendar'):
             return self.sync.handle(action, body)
         with self.lock:
-            if action == 'check' and apply_saved_reference:
+            if action in ('check', 'check-resume') and apply_saved_reference:
                 from . import personal_check
                 try:
                     body = personal_check.with_saved_reference(self.path.parent, body)
@@ -1279,14 +1301,19 @@ class PersonalDesk:
                     raise PersonalError('invalid_target') from None
             if action == 'purchase-history':
                 return self._dispatch(action, body, public_conn=public_conn, asn_lookup=asn_lookup)
-            result = self._dispatch(action, body, launch_limits=launch_limits)
+            result = self._dispatch(action, body, launch_limits=launch_limits,
+                                    manual=action == 'check' and apply_saved_reference)
             if action in ('import', 'update', 'delete', 'rotate', 'disconnect', 'profile-save', 'profile-delete'):
                 self._save_file()
             return result
 
-    def _dispatch(self, action, body, *, launch_limits=None, public_conn=None, asn_lookup=None):
+    def _dispatch(self, action, body, *, launch_limits=None, public_conn=None, asn_lookup=None, manual=False):
         if self.closed:
             raise PersonalError('unavailable')
+        if action == 'check-progress':
+            if body:
+                raise PersonalError('invalid_request')
+            return dict(running=self.running, progress=dict(self.progress))
         if action == 'reference-store':
             from . import reference_store
             return reference_store.action(self.path.parent, body)
@@ -1395,6 +1422,17 @@ class PersonalDesk:
             return self.listing()
         if self.running or self.sync.busy:
             raise PersonalError('busy')
+        if action in ('check-resume', 'check-forget'):
+            remaining = self._remaining
+            if not remaining or body.get('token') != remaining.token:
+                raise PersonalError('check_selection_changed')
+            if action == 'check-forget':
+                if set(body) != {'token'}:
+                    raise PersonalError('invalid_request')
+                self._remaining = None
+                return dict(forgotten=True)
+            selected = remaining.select(self, body)
+            return self.start(selected, body, launch_limits=launch_limits, manual=True, original=remaining)
         if action.startswith('vault-'):
             return self._file_action(action, body)
         if action in ('profile-save', 'profile-delete'):
@@ -1422,7 +1460,7 @@ class PersonalDesk:
         if action == 'update':
             return self.update(items, body)
         if action == 'check':
-            return self.start(items, body, launch_limits=launch_limits)
+            return self.start(items, body, launch_limits=launch_limits, manual=manual)
         if action == 'export':
             return self.export(items, body)
         raise PersonalError('invalid_request')
@@ -1431,6 +1469,7 @@ class PersonalDesk:
         self.schedule.close()
         with self.lock:
             self.closed = True
+            self._remaining = None
             for wake in self._pool_wakes:
                 wake.set()
             self._provider_limits = {}

@@ -29,6 +29,9 @@
     provider_empty: 'provider.noValidEntriesThePreviousList',
     provider_limit: 'provider.theListExceedsTheTimeSize',
     interval_active: 'personal.waitForCheck',
+    check_selection_changed: 'resumeOwn.stale',
+    check_profile_changed: 'resumeOwn.profile',
+    check_cooldown: 'resumeOwn.cooldown',
     blocklist_changed: 'blocklist.changed',
     budget_exhausted: 'personal.budgetExceeded',
     device_denied: 'personal.grantUnavailable',
@@ -577,9 +580,36 @@
     target.required = true;
     target.placeholder = 'https://example.org/';
     const refresh = () => run(() => post(networks ? 'network-inventory' : 'list', {}), render);
+    // While a run is in progress, avoid rereading and rebuilding all private histories.
+    // Keep Stop usable during a poll. Ignore any late response after leaving this panel.
+    let pollVersion = 0;
+    function nextProgress(delay) {
+      clearTimeout(timer);
+      const version = ++pollVersion;
+      timer = setTimeout(async () => {
+        if (!active() || version !== pollVersion) return;
+        try {
+          const state = await post('check-progress', {});
+          if (!active() || version !== pollVersion) return;
+          if (!state.running) {
+            if (area.inert) nextProgress(500);
+            else refresh();
+            return;
+          }
+          const p = state.progress;
+          status.textContent = uiLabel('resumeOwn.live', {done:p.checked, total:p.total, skipped:p.skipped});
+          nextProgress(1500);
+        } catch {
+          if (!active() || version !== pollVersion) return;
+          status.textContent = t('error.network');
+          nextProgress(5000);
+        }
+      }, delay);
+    }
     const stop = button(uiLabel('personal.stopCheck'), () => {
       clearTimeout(timer);
-      run(() => post('stop', {}), () => { timer = setTimeout(refresh, 500); });
+      ++pollVersion;
+      run(() => post('stop', {}), () => {}).finally(() => { if (active()) nextProgress(500); });
     });
     function schedules(data) {
       const box = node('details', 'advanced-accordion', node('summary', '', t('sched.title')));
@@ -647,6 +677,7 @@
     }
     function render(data) {
       clearTimeout(usageTimer);
+      ++pollVersion;
       const {summary, running, progress} = data;
       const requested = renewal;
       renewal = null;
@@ -799,7 +830,7 @@
       if (Array.isArray(data.profiles)) area.append(schedules(data));
       if (running) {
         status.textContent = uiLabel('personal.checkingProxies');
-        timer = setTimeout(refresh, 1500);
+        nextProgress(1500);
       }
       if (progress?.total || progress?.skipped || progress?.reference_skipped) {
         area.append(counter(uiLabel('personal.lastCheck'), progress.checked + ' / ' + progress.total));
@@ -1041,7 +1072,7 @@
         sync();
       });
       const edit = node('div'), count = node('p', 'hint');
-      const check = (chosen, manual = false) => {
+      const check = (chosen, manual = false, remaining = null) => {
         const fields = checkSpec();
         if (!fields) return;
         const url = new URL(target.value);
@@ -1055,18 +1086,38 @@
           status.textContent = uiLabel('personal.exitLookupRequiresAnHttpsEcho');
           return;
         }
-        const request = {ids:chosen, ...fields};
+        const request = remaining ? {...fields, token:remaining.token, confirm:true} : {ids:chosen, ...fields};
+        if (remaining?.retry) {
+          if (!window.confirm(uiLabel('resumeOwn.quarantine'))) return;
+          request.retry_quarantined = true;
+        }
         if (manual && items.some(item => selected.has(item.id) && item.history?.quarantined)) {
           request.retry_quarantined = true;
         }
-        run(() => post('check', request), result => {
+        run(() => post(remaining ? 'check-resume' : 'check', request), result => {
           if (!result.started) throw new Error();
           observedRunning = true;
           status.textContent = uiLabel('personal.checkingProxies');
-          timer = setTimeout(refresh, 500);
+          nextProgress(500);
+          if (resumeBox) resumeBox.remove();
           renderBusy();
         });
       };
+      let resumeBox;
+      if (!running && data.remaining?.pending > 0) {
+        const remaining = data.remaining;
+        const resume = button(uiLabel('resumeOwn.resume'), () => check(null, false, remaining), 'primary');
+        const forget = button(uiLabel('resumeOwn.clear'), () =>
+          run(() => post('check-forget', {token:remaining.token}), () => resumeBox.remove()));
+        resumeBox = node('div', 'maint-block', node('strong', '', uiLabel('resumeOwn.pending', remaining)),
+          hint(uiLabel('resumeOwn.help')));
+        if (remaining.retry_at) {
+          const time = new Date(remaining.retry_at * 1000).toLocaleString(lang);
+          resumeBox.append(hint(uiLabel('resumeOwn.wait', {time})));
+        }
+        resumeBox.append(node('div', 'button-row', resume, forget));
+        area.append(resumeBox);
+      }
       const checkAll = button(uiLabel('personal.checkAllNow'), () => check(checkable));
       const checkChosen = button(uiLabel('personal.checkSelected'),
         () => check(checkable.filter(id => selected.has(id)), true), 'primary');
