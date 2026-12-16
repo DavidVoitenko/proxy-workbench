@@ -15,6 +15,21 @@ The recent error list stays in the current tab for up to 15 minutes.
 
 ## Local files and optional features
 
+`har-export` uses `trace.invalid` as a placeholder in local files. It never
+resolves or contacts that name. Review exported traces before sharing them.
+
+When you confirm attachments for a device invitation, the first person
+who activates it can see the screenshots. The app removes source filenames
+and image metadata when preparing the copies. Visible information such as
+names, addresses and QR codes remains in the image. Printing alone does
+not attach images. Revocation cannot retract copies already received.
+
+With `--public-dns`, the CI listener resolves approved names on the runner.
+Its system resolver can see those names. Verifying a DMG with the separate
+macOS signature action can cause the operating system to contact Apple.
+Registering a temporary WireGuard profile shares the configuration with
+local NetworkManager. Connecting it can change system routing and DNS.
+
 When you choose a trusted file, the browser sends its SHA-256 and size
 to the local application. The selected file stays in the browser. The
 extension import file contains loopback ports and country filters. Only

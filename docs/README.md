@@ -52,6 +52,12 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- Manage [temporary WireGuard profiles on Linux](wireguard-profile.md#временный-wireguard-в-desktop-linux) or [add instructions to a one-time invitation](device-invite.md#invitation-pictures).
+- Use [a private CI network](allowlist-from-usage.md#require-private-networking-on-linux), [require public destinations](allowlist-from-usage.md#require-a-public-dns-answer-for-each-tunnel) or [read the shared agent budget](mcp-status.md#share-one-agent-budget-across-restarts).
+- [Compare failures by target](target-health.md#compare-failures-across-addresses-and-targets), [export saved traces to HAR](redirect-report.md#export-saved-runs-to-har) or [restore group rules after a PAC import](route-policy.md#compare-back-up-and-restore-a-group).
+- [Transfer approved OCI images together](oci-cache.md#transfer-a-set-of-images-to-offline-runners), [sign a reviewed gallery](gallery-bundle.md#подписать-проверенный-каталог-сообщества) or [resume an interrupted restore](update-preflight.md#check-the-saved-point-and-rehearse-a-restore).
+- [Verify a Mac disk image](update-preflight.md#verify-a-macos-disk-image) or [inspect a local test package](macos-pkg.md).
+
 - [Download a verified desktop package](update-preflight.md#signed-catalog-notifications), [upgrade an OpenWrt installation](openwrt.md#upgrade-the-application-apks) or [pull from a private OCI registry](oci-cache.md#pull-from-your-private-registry).
 - [Protect an active personal port on a network change](trusted-networks.md#pause-a-personal-gateway-when-the-network-changes), [measure a VPN transition](vpn-leaks.md#measure-twice-with-one-approval) or [bind a reviewed profile to the local helper](vpn-helper.md#bind-one-reviewed-profile).
 

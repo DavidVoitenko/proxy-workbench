@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Speed up private search previews, job list pagination and progress polling. Preserve removal approvals across provider outages and compare failures across targets in saved history.
+- Manage temporary Linux WireGuard profiles from Desktop, discard stale approvals on wake, keep paired observations when NetworkManager only updates activation metadata and pause a trusted Ethernet port after a gateway IP change.
+- Deliver optional guide screenshots on invitation activation, expose the remaining MCP budget and isolate trusted Linux CI jobs with optional public destination checks and per-connection limits.
+- Resume interrupted recovery, verify the publisher of a Mac disk image, transfer reviewed OCI image sets, restore group rules after PAC import, export saved traces to HAR and bind gallery signing to reviewed content.
+
 - Fix startup from the source launcher and select GTK on Linux desktops without Ayatana AppIndicator. Verify Firefox route changes and LAN revocation from an isolated second client.
 - Run the corporate certificate example with the build cache disabled so a changed or missing certificate cannot reuse a previous result.
 

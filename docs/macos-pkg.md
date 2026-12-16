@@ -8,7 +8,7 @@ existing ZIP and DMG workflow remains separate.
 
 On macOS, use a copy of `Proxy Workbench.app` from the existing
 [macOS build](../packaging/build_macos.py) for this checkout. Keep the
-output directory outside the app. From the repository root, run
+output directory outside the app. Use a fresh directory on a volume that supports hard links. The builder refuses to replace a previous test package. From the repository root, run
 
 ```sh
 python packaging/build_macos_pkg.py --test-unsigned \
