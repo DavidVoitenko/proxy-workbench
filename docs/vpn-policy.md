@@ -32,9 +32,27 @@ The example matches rule 2 and reports `destination: "allow"` with `action: "blo
 
 Status 0 means the validation or simulation completed, including a refusal. Status 2 means invalid input, invalid policy or a file error. Treat neither status nor the preview's `destination` field as authorization. The JSON summary omits names, addresses, paths, credentials and policy contents.
 
-## Require stronger checks for sensitive names
+## Check sensitive destinations
 
-Add the following optional top-level field to the example policy. Use domains reviewed by the owner or organization, including separate sign-in, recovery and payment services. These names are synthetic. No provider catalog is bundled or fetched.
+Every policy uses the [built-in domain list](../proxy_workbench/vpn_sensitive.py). It covers selected banks and payment services (`finance`), mail providers (`mail`), sign-in services (`accounts`), password managers (`passwords`), government services (`government`), healthcare (`health`), exchanges and wallets (`crypto`) and corporate sign-in (`organization`). The list ships with the application and needs no download.
+
+Inspect an address against the example policy, even before selecting an exit.
+
+```sh
+python -m proxy_workbench vpn-policy explain accounts.google.com --file ci.json
+python -m proxy_workbench vpn-policy explain api.example.test --file ci.json
+```
+
+The first address matches the built-in `accounts` category. The example policy has no permission for it, so `reason` is `default_block`. The second address matches rule 2 and needs a DNS answer. Use `--blocklist` to include the same filter as in a dry run. The explanation always reports `action: "block"` and `simulation: true`. It evaluates the destination without application, exit or DNS evidence.
+
+- `required_exit: "owner_approved"` applies to every destination. Both verified third-party nodes and untrusted exits are ineligible. There is no direct fallback.
+- `builtin_categories` and `local_categories` give all matching categories. Only this explicit local explanation displays them. Keep it out of shared logs.
+- `sensitive: true` means the name requires a matching profile and bound DNS evidence if permitted by the rules. A base denial or blocklist denial still takes priority. A blocklist exception cannot remove the profile requirement.
+- `sensitive: false` means no suffix matched. The list is incomplete. It cannot recognize every alias or establish ownership. A literal IP or invalid target has `sensitive: null`.
+
+### Extend the list locally
+
+Add the following optional top-level field to `ci.json`. Use domains reviewed by the owner or organization, including separate sign-in, recovery and payment services. These examples are synthetic. Adding a parent or child under another category preserves every built-in match. There is no exclusion, disable flag or replacement catalog in the policy.
 
 ```json
 {
@@ -51,18 +69,19 @@ Add the following optional top-level field to the example policy. Use domains re
 }
 ```
 
-Include any nonempty subset of these categories. Each must contain a nonempty array. Use up to 1,024 distinct qualified domains in total. The policy rejects unknown categories, duplicate names after normalization, wildcards, URLs and IP addresses. A name protects itself and every subdomain. For example, `login.mail.example.test` matches `mail.example.test`, while `notmail.example.test` does not. With the list enabled, both the entries and every label of a target name must round-trip through Python's IDNA codec. This includes prefixes allowed by a wildcard. Use the corresponding ASCII IDNA form for base rules, targets and DNS evidence. Case and a single final dot are insignificant.
+Include any nonempty subset of these categories. Each must contain a nonempty array. Use up to 1,024 distinct local domains in total. The policy rejects unknown categories, duplicate local names after normalization, wildcards, URLs and IP addresses. A name protects itself and every subdomain. For example, `login.mail.example.test` matches `mail.example.test`, while `notmail.example.test` does not. Both the entries and every label of an allowed target name must round-trip through Python's IDNA codec. This includes prefixes allowed by a wildcard. Use the corresponding ASCII IDNA form for base rules, targets and DNS evidence. Case and a single final dot are insignificant.
 
 ```sh
 python -m proxy_workbench vpn-policy validate ci.json
+python -m proxy_workbench vpn-policy explain login.mail.example.test --file ci.json
 python -m proxy_workbench vpn-policy dry-run login.mail.example.test --file ci.json --app ci-build --exit-id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --answer 93.184.216.34
 ```
 
-With this field added, validation reports `sensitive_count` of 9. The dry run returns `sensitive_profile_required` and blocks the destination. It cannot provide trusted evidence. Neither report includes the domain or its category.
+Validation reports a local `sensitive_count` of 9. The explanation identifies the local `mail` category. The dry run returns `sensitive_profile_required` and blocks the destination even with an answer. Neither validation nor the dry run includes the domain or its category.
 
-For a matching name, `Policy.decide` requires all normal checks plus a current profile ID matching the owner-approved exit check and a fresh DNS answer bound to that very check. A blocklist exception cannot remove this requirement. With the list enabled, literal destinations are refused with `sensitive_name_required` and the IPv4 lab exporter is unavailable. These paths cannot establish a domain identity. Editing the domain set or moving a name to another category invalidates previous checks.
+For a matching name, `Policy.decide` requires all normal checks plus a current profile ID matching the owner-approved exit check and a fresh DNS answer bound to that very check. A policy containing local additions or a name permission overlapping a built-in suffix refuses otherwise allowed literal destinations with `sensitive_name_required`. This includes a wildcard such as `*.google.com` covering `accounts.google.com`. The IPv4 lab exporter is unavailable for those policies. Other explicit IP permissions still require an owner-approved exit. Never substitute an IP for a requested name.
 
-Without the field the original policy and its ID are unchanged. Only owner-approved exits remain eligible for **all** destinations. This offline list cannot recognize unlisted aliases or prove domain ownership. Review each new authority and redirect independently.
+The policy ID includes the built-in list and the local additions. Obtain fresh checks after upgrading from an earlier version without built-in protection, after a catalog change or after editing local categories. Review each new authority and redirect independently. Only callers of `Policy.decide` enforce this policy. It does not configure system-wide traffic filtering.
 
 ## Apply a local domain blocklist
 
@@ -74,9 +93,9 @@ python -m proxy_workbench vpn-policy validate ci.json --blocklist blocklist.json
 python -m proxy_workbench vpn-policy dry-run ads.example.test --file ci.json --app ci-build --exit-id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --blocklist blocklist.json
 ```
 
-Validation reports `blocklist_count: 2` for the exact name and its subdomains. The preview reports `domain_blocked` before requiring an answer for either `ads.example.test` or `a.ads.example.test`. Its rule number still points to the original policy. A different name such as `api.example.test` continues through the usual checks. IP literals are unaffected.
+Validation reports `blocklist_count: 2` for the exact name and its subdomains. The preview reports `domain_blocked` before requiring an answer for either `ads.example.test` or `a.ads.example.test`. Its rule number still points to the original policy. A different name such as `api.example.test` continues through the usual checks. The blocklist itself does not match IP literals.
 
-Only a base permission can reach the filter. An owner exception removes the extra denial for that name. It cannot change a base refusal, skip address checks, confirm an exit or select a direct route. A missing, malformed or repeated list argument fails the command. Without the flag, the CLI reads no blocklist. Neither VPN policy command writes to either file.
+Only a base permission can reach the filter. An owner exception removes the extra denial for that name. It cannot change a base refusal, skip address checks, confirm an exit or select a direct route. A missing, malformed or repeated list argument fails the command. Without the flag, the CLI reads no blocklist. The VPN policy commands do not write to either file.
 
 In Python, pass the compiled document explicitly. The policy takes an immutable snapshot. The application must create a new policy when it changes the list. Adding, removing or changing the filter or its exceptions changes the policy ID and invalidates earlier exit evidence.
 

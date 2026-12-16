@@ -1,13 +1,71 @@
-"""Private, local suffixes requiring profile-bound VPN admission. No DNS or catalog downloads."""
+"""Built-in and owner-added suffixes requiring profile-bound VPN admission."""
 from __future__ import annotations
 
+from types import MappingProxyType
 import unicodedata
 
 from . import route_policy
 
 
-CATEGORIES = frozenset(('mail', 'finance', 'accounts', 'passwords', 'government', 'health', 'crypto', 'organization'))
+# Policy selectors, not a directory of verified services. Keep the source in
+# the package so a downloaded list or a policy file cannot replace the floor.
+_GROUPS = MappingProxyType({
+    'finance': (
+        'sberbank.ru', 'sber.ru', 'sberbank.com', 'tbank.ru', 'tinkoff.ru',
+        'alfabank.ru', 'vtb.ru', 'raiffeisen.ru', 'gazprombank.ru', 'cbr.ru',
+        'privatbank.ua', 'privat24.ua', 'monobank.ua', 'mono.bank', 'oschadbank.ua',
+        'chase.com', 'bankofamerica.com', 'wellsfargo.com', 'hsbc.com', 'barclays.co.uk',
+        'revolut.com', 'wise.com', 'paypal.com', 'stripe.com', 'yoomoney.ru',
+        'yookassa.ru', 'pay.google.com', 'applepay.apple.com', 'visa.com', 'mastercard.com',
+    ),
+    'mail': (
+        'mail.google.com', 'gmail.com', 'googlemail.com', 'mail.ru', 'mail.yandex.ru',
+        'mail.yandex.com', 'mail.yahoo.com', 'outlook.com', 'outlook.live.com',
+        'outlook.office.com', 'outlook.office365.com', 'hotmail.com', 'protonmail.com',
+        'mail.proton.me', 'tuta.com', 'fastmail.com', 'ukr.net', 'icloud.com',
+    ),
+    'accounts': (
+        'accounts.google.com', 'appleid.apple.com', 'account.apple.com', 'idmsa.apple.com',
+        'account.microsoft.com', 'login.live.com', 'account.proton.me', 'id.vk.com',
+        'passport.yandex.ru', 'passport.yandex.com', 'id.yandex.ru', 'login.yahoo.com',
+    ),
+    'passwords': (
+        '1password.com', '1password.eu', '1password.ca', 'bitwarden.com', 'bitwarden.eu',
+        'lastpass.com', 'dashlane.com', 'keepersecurity.com', 'nordpass.com',
+        'passwords.google.com', 'pass.proton.me', 'passbolt.com', 'enpass.io',
+    ),
+    'government': (
+        'gosuslugi.ru', 'gov.ru', 'nalog.ru', 'mos.ru', 'sfr.gov.ru', 'rosreestr.gov.ru',
+        'gov.ua', 'gov.uk', 'gov.pl', 'login.gov', 'usa.gov', 'irs.gov', 'canada.ca',
+        'service-public.fr', 'bund.de', 'europa.eu',
+    ),
+    'health': (
+        'emias.info', 'emias.mos.ru', 'minzdrav.gov.ru',
+        'helsi.me', 'ehealth.gov.ua', 'nhs.uk', 'mychart.com', 'epic.com',
+        'mayoclinic.org', 'clevelandclinic.org', 'healthcare.gov', 'medicare.gov',
+    ),
+    'crypto': (
+        'coinbase.com', 'binance.com', 'binance.us', 'kraken.com', 'okx.com',
+        'bybit.com', 'crypto.com', 'blockchain.com', 'metamask.io', 'trustwallet.com',
+        'trezor.io', 'ledger.com', 'exodus.com', 'phantom.app', 'walletconnect.com',
+    ),
+    'organization': (
+        'login.microsoftonline.com', 'login.microsoft.com', 'login.windows.net',
+        'microsoftonline.us', 'okta.com', 'okta-emea.com', 'oktapreview.com',
+        'auth0.com', 'onelogin.com', 'duosecurity.com', 'pingidentity.com',
+        'cloudflareaccess.com', 'awsapps.com', 'signin.aws.amazon.com',
+    ),
+})
+CATEGORIES = frozenset(_GROUPS)
 MAX_DOMAINS = 1024
+
+
+def index(groups):
+    """Snapshot a canonical group document without retaining its mutable lists."""
+    return MappingProxyType({name: category for category, names in groups.items() for name in names})
+
+
+BUILTIN = index(_GROUPS)
 
 
 def _name(value):
@@ -48,10 +106,25 @@ def parse(groups):
     return canonical, frozenset(seen)
 
 
-def matches(host, domains):
-    """Match the canonical ASCII host from route_policy at whole-label boundaries."""
+def _suffixes(host):
     while host:
-        if host in domains:
-            return True
+        yield host
         host = host.partition('.')[2]
-    return False
+
+
+def matches(host, domains=BUILTIN):
+    """Match the canonical ASCII host from route_policy at whole-label boundaries."""
+    return any(suffix in domains for suffix in _suffixes(host))
+
+
+def categories(host, domains):
+    """Include every matching category, even if a more specific suffix exists."""
+    return sorted({domains[suffix] for suffix in _suffixes(host) if suffix in domains})
+
+
+def covers_builtin(pattern):
+    """Could a name permission include a protected destination?"""
+    if not isinstance(pattern, str):
+        return False
+    return (matches(pattern.removeprefix('*.'))
+            or pattern.startswith('*.') and any(name.endswith(pattern[1:]) for name in BUILTIN))
