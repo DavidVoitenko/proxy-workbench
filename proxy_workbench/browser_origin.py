@@ -110,6 +110,13 @@ def confirmed_origin(group_port, host, port, deadline, *, pin=None):
                 await asyncio.wait_for(stop.wait(), max(0, deadline - time.monotonic()))
         finally:
             stop.set()
+            if isinstance(loop, asyncio.SelectorEventLoop):
+                # Selector loops attach accepted sockets to the server on
+                # the next tick. Stop accepting first, then let outstanding
+                # transports attach before close() invalidates the server.
+                for sock in server.sockets:
+                    loop.remove_reader(sock.fileno())
+                await asyncio.sleep(0)
             server.close()
             for task in list(clients):
                 task.cancel()

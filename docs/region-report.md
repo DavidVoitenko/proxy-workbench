@@ -173,6 +173,32 @@ out of the report. Different declared pages keep separate IDs even when
 their paths are identical. Compare only reports from the same schedule.
 `--confirm-same-page` cannot override the binding of this list.
 
+### Reproduce a two-cycle watch on loopback
+
+From a source checkout with the test dependencies, Playwright and Chrome,
+run the following command on macOS or Linux.
+
+~~~sh
+PROXY_WORKBENCH_TEST_CHROME=1 python3 -m unittest -v tests.test_region_watch151
+~~~
+
+The test runs the CLI against two temporary group listeners on
+`127.0.0.1`. Both serve HTTPS locally and never forward traffic. A synthetic
+country database and echo service provide DE and FR observations. The
+test passes a temporary CA to the echo client and trusts the temporary
+server key only in the Chrome processes it starts. System trust and host
+settings stay unchanged. The interval is simulated.
+
+Both countries first reach the approved store page after HTTP 302. In
+cycle 2, DE receives another approved URL with the same path and a different
+query. The comparison marks the change at step 1 using the page ID. In FR
+the store returns HTTP 307 to an unlisted site. The watch records
+`unapproved_redirect` at step 2 and `stop: policy` without contacting that
+site or starting cycle 3. Exit 1 from the watch is expected. The test
+replays the comparison offline and checks that hostnames, addresses and
+query values are absent from the saved reports and progress events.
+A successful test prints `OK`.
+
 ## Inspect redirects and repeat a run
 
 To check a responsive layout, inspect the same-origin redirects and estimate
@@ -453,6 +479,12 @@ was rejected, for example because the artifacts belong to different runs.
 создаётся новый контекст без переноса cookies. Приложения с общей сессией
 могут работать иначе. Лимит в пять переходов, время и число запросов общие
 для всего визита. Сравнивайте отчёты только из одной серии.
+
+[Локальный тест двух циклов](#reproduce-a-two-cycle-watch-on-loopback)
+запускает Chrome и два временных HTTPS-сервера на `127.0.0.1`. В нём
+проверяются изменение только параметра запроса для DE и остановка перед
+неподтверждённым сайтом на втором шаге для FR. В этом примере код возврата
+наблюдения 1 ожидаем. Успешная проверка выводит `OK`.
 
 Для узкого окна выберите `--viewport phone`. Чтобы учесть сенсорный ввод,
 плотность экрана 3× и мобильную разметку страницы, укажите `--viewport mobile`
