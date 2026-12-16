@@ -90,6 +90,7 @@
     node('label','check-label',confirm,text('span','permission')),node('div','button-row',run,stop,refresh));
   const notice = node('p','hint');
   notice.setAttribute('role','status');
+  notice.tabIndex = -1;
   const progress = node('progress');
   progress.id = 'find-desk-progress';
   const summary = node('p','hint');
@@ -303,11 +304,30 @@
     clearTimeout(timer);
     if (visible() && job && running) timer = setTimeout(poll, 900);
   }
+  // The catalog owns the identity, the search panel owns its asynchronous
+  // option list. Never infer completion from a button becoming enabled.
+  let pendingProfile = null, loadingOptions = false;
+  panel.addEventListener('pwb:choose-saved-profile', event => {
+    const ref = event.detail;
+    if (!ref || typeof ref.id !== 'string' || !Number.isSafeInteger(ref.revision)) return;
+    if (busy && !loadingOptions || running) {
+      notice.textContent = label('error_busy');
+      notice.hidden = false;
+      notice.focus();
+      return;
+    }
+    wizard = null;
+    confirm.checked = false;
+    pendingProfile = JSON.stringify([ref.id, ref.revision]);
+    profile.value = '';
+    last = job = null;
+    if (!loadingOptions) load();
+  });
   async function load() {
     if (busy) return;
     clearTimeout(timer);
     const serial = ++ticket;
-    busy = true;
+    busy = loadingOptions = true;
     toast = 'loading';
     confirm.checked = false;
     render();
@@ -317,7 +337,12 @@
       catalog = data;
       fill();
       toast = '';
-      if (wizard && !job && !data.recent?.some(row => ['queued','running'].includes(row.state))) {
+      if (pendingProfile && !data.recent?.some(row => ['queued','running'].includes(row.state))) {
+        const match = Array.from(profile.options).find(o => o.dataset.ref === pendingProfile);
+        profile.value = match?.value || '';
+        last = job = null;
+        if (!match) toast = 'error_invalid_profile';
+      } else if (wizard && !job && !data.recent?.some(row => ['queued','running'].includes(row.state))) {
         last = null;
       } else if (job !== data.current && !data.recent?.some(row => row.id === job)) {
         last = null;
@@ -328,8 +353,11 @@
       toast = explain(e);
     } finally {
       if (serial === ticket) {
-        busy = false;
+        const fromGallery = pendingProfile !== null;
+        pendingProfile = null;
+        busy = loadingOptions = false;
         render();
+        if (fromGallery && !busy && !running && visible()) profile.focus();
         if (job && !toast) poll();
         else next();
       }
@@ -535,6 +563,7 @@
       if (!catalog) load();
       else if (job) poll();
     } else {
+      pendingProfile = null;
       clearTimeout(timer);
       confirm.checked = false;
       if (!busy) ++ticket;

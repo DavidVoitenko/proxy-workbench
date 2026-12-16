@@ -203,27 +203,13 @@
   }
   function useProfile(result) {
     const panel = document.getElementById('collection-find');
-    const select = document.getElementById('find-desk-profile');
-    const refresh = document.getElementById('find-desk-refresh');
-    if (!panel || !select || !refresh) return;
-    const ref = JSON.stringify([result.profile_id,result.revision]);
+    if (!panel) return;
     showTab('scan');
     panel.open = true;
+    panel.dispatchEvent(new CustomEvent('pwb:choose-saved-profile', {
+      detail:{id:result.profile_id, revision:result.revision}
+    }));
     panel.scrollIntoView({block:'start'});
-    // Wait for the normal options refresh. Never select by name or submit the form.
-    const observer = new MutationObserver(() => {
-      if (refresh.disabled) return;
-      observer.disconnect();
-      if (!panel.open || currentTab !== 'scan' || select.disabled) return;
-      const match = Array.from(select.options).find(option => option.dataset.ref === ref);
-      select.value = match?.value || '';
-      select.dispatchEvent(new Event('input',{bubbles:true}));
-      select.focus();
-      if (!match) alert(signed('missing'));
-    });
-    observer.observe(refresh,{attributes:true,attributeFilter:['disabled']});
-    refresh.click();
-    setTimeout(() => observer.disconnect(),125000);
   }
   async function browse(afterInstall = false) {
     const request = ++revision;
