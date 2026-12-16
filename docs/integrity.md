@@ -9,9 +9,11 @@ For another file, choose **Compare with a local file** beside the URL
 before clicking **Check all now** or **Check selected**. You can save the
 fingerprint under **Checks and profiles** for future use.
 
-The check uses the single GET you requested. It never guesses a second
-path, contacts an external reference service or runs JavaScript. A URL
-without a reference has no integrity verdict.
+By default the comparison uses the single GET you requested. You can
+[select two saved files for your personal profile](#check-a-saved-pair-with-a-personal-profile)
+to check them together. Workbench never guesses a second path, contacts
+an external reference service or runs JavaScript. Without a reference
+there is no integrity verdict.
 
 Read the comparison separately from the service result.
 
@@ -117,8 +119,9 @@ copy. You can also use **Trusted reference file** under **Checks and profiles**.
 The picker clears immediately. When the browser finishes reading the file,
 the first 16 characters of its SHA-256 digest appear beside the URL.
 
-Use separate profiles for a text file and a JavaScript file. A reference
-must be nonempty and no larger than 128 KiB. Turn off exit lookup and use
+The local picker compares one file at a time. To check both files together,
+save each as a default and [select the pair](#check-a-saved-pair-with-a-personal-profile).
+A reference must be nonempty and no larger than 128 KiB. Turn off exit lookup and use
 HTTP 200. If you change the URL, choose the reference again or remove it.
 
 The browser computes the size and SHA-256 locally. The desktop receives
@@ -333,6 +336,51 @@ on standard error. For `review_changed` or `revision_changed`, start a
 fresh preview. `undo_unavailable` means there is no pending rollback.
 Malformed manifests, duplicate JSON keys and a pack with no valid URL
 are refused before a plan can be built.
+
+## Check a saved pair with a personal profile
+
+Use this option for a service **you operate** through your own private
+accesses. First save the two fingerprints in Desktop or import a
+[reference pack](#preview-and-save). Leave the option off to keep your
+single-request check.
+
+1. In **Sources → My proxies**, enter the service URL in **Site to check**.
+   Use the default status or HTTP 200 and turn off exit lookup. A keyword
+   applies only to the service URL. Clear any single-file reference.
+2. Select **Check my saved text and JavaScript files**. Enter the full
+   saved `.txt` and `.js` URLs. Repeat the hostname you control. For
+   example, use `https://owned.example/health`, `https://owned.example/status.txt`
+   and `https://owned.example/assets/current.js` with `owned.example`.
+   All three URLs must have the same scheme, host and effective port.
+   Use simple paths without credentials, queries or fragments. Choose
+   HTTPS for server authentication.
+3. Choose **Check selected** or save the check under **Checks and profiles**.
+   A saved profile keeps both URLs, sizes and SHA-256 digests in the session
+   or unlocked encrypted file. Saving and loading send no service requests.
+   To repeat the check, select the private accesses and confirm the schedule
+   for that profile. Review the service and both file URLs in the prompt.
+4. Read the `.txt` and `.js` results separately in the row. The profile
+   counts as a match only when both complete files match. A confirmed
+   change in either file triggers the warning, even if the other file was
+   unavailable. Otherwise a missing comparison gives **Comparison unavailable**.
+   Inspect the service version or CDN before attributing a change to the proxy.
+
+After a successful service GET, each selected access makes at most two
+extra GETs. If the service URL is one of the files, its response is reused.
+Requests run one at a time per access, through the same pinned proxy address,
+with the ordinary pacing, stop control, eight-second time limit and shared
+256 KiB decoded body allowance. Use small files so all responses fit. A
+redirect, incomplete transfer, exhausted allowance or unavailable file
+cannot establish a match. Service pauses such as HTTP 429 stop further
+dispatch. The main service result and latency remain separate from any
+companion file failure. Traffic includes the companion reads.
+
+A saved profile and its schedule retain the approved pair when you update
+or remove defaults. To use new defaults, turn the pair off and back on,
+verify both URLs and save again. Changed paths or fingerprints get a new
+profile ID and separate history. Replace any old schedule you no longer
+want. The pair is unavailable for one-request provider trials and for
+manual checks using an approval scoped to a single TLS target.
 
 ## Check both saved files in one run
 
