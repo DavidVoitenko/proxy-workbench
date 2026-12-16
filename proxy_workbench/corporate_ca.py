@@ -150,9 +150,17 @@ def preview(path):
     return _inspect(path)[0]
 
 
-def _confirmed(path, sha256):
+def _confirmed(path, sha256, *, bundle=False):
     if not isinstance(sha256, str) or not re.fullmatch('[a-fA-F0-9]{64}', sha256):
         raise CorporateCAError('pem_pin_required')
+    if bundle:
+        from . import corporate_bundle
+        try:
+            if not Path(path).is_absolute():
+                raise ValueError
+            path = corporate_bundle.local_path(path)
+        except (OSError, ValueError, TypeError):
+            raise CorporateCAError('local_pem_required') from None
     report, pem = _inspect(path, sha256)
     try:
         context = tls.default_context()
@@ -161,7 +169,26 @@ def _confirmed(path, sha256):
         context.load_verify_locations(cadata=pem)
     except (OSError, ValueError):
         raise CorporateCAError('ca_load_failed') from None
-    return report, context
+    return report, context, pem
+
+
+def create_bundle(path, sha256, directory):
+    """Publish only the certificate blocks from the verified in-memory snapshot."""
+    from . import corporate_bundle
+    report, _, pem = _confirmed(path, sha256, bundle=True)
+    try:
+        target = corporate_bundle.local_path(directory)
+        files = corporate_bundle.publish(target, pem)
+    except FileExistsError:
+        raise CorporateCAError('bundle_exists') from None
+    except NotImplementedError:
+        raise CorporateCAError('bundle_unsupported') from None
+    except (TypeError, ValueError):
+        raise CorporateCAError('local_bundle_required') from None
+    except OSError:
+        raise CorporateCAError('bundle_write_failed') from None
+    return dict(ok=True, code='bundle_created', sha256=report['sha256'], count=report['count'],
+                ca_sha256=hashlib.sha256(pem.encode('ascii')).hexdigest(), files=files)
 
 
 def build_context(path, sha256):
@@ -191,12 +218,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--pem', required=True, help='absolute local path to public CA certificates')
     parser.add_argument('--confirm-sha256', help='independently confirmed SHA-256 of the entire PEM file')
+    parser.add_argument('--bundle-dir', help='create a new local directory for a confirmed public CA bundle')
     args = parser.parse_args(argv)
     try:
-        if args.confirm_sha256 is None:
+        if args.bundle_dir is not None:
+            result = create_bundle(args.pem, args.confirm_sha256, args.bundle_dir)
+        elif args.confirm_sha256 is None:
             result = dict(preview(args.pem), code='preview')
         else:
-            report, _ = _confirmed(args.pem, args.confirm_sha256)
+            report, _, _ = _confirmed(args.pem, args.confirm_sha256)
             result = dict(report, code='confirmed')
     except CorporateCAError as exc:
         result = dict(ok=False, code=exc.code)
