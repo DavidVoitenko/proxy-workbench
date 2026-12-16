@@ -564,6 +564,26 @@ class DnsBaselineTests(unittest.TestCase):
             r7['rounds'] = True
             tampered_cases.append(r7)
 
+            for path, value in (
+                (('transports', 'dot', 'cases', 0, 'type'), []),
+                (('transports', 'doh', 'cases', 0, 'expected_rcode'), []),
+                (('transports', 'udp', 'cases', 0, 'latency_ms', 'max'), 10 ** 512),
+                (('run_conditions', 'case_profile', 0, 'index'), False),
+                (('run_conditions', 'case_profile', 0, 'expected_count'), True),
+                (('recommendation', 'status'), []),
+            ):
+                changed = json.loads(json.dumps(valid_report))
+                target = changed
+                for field in path[:-1]:
+                    target = target[field]
+                target[path[-1]] = value
+                tampered_cases.append(changed)
+
+            tie = json.loads(json.dumps(valid_report))
+            tie['recommendation']['status'] = 'tie'
+            del tie['recommendation']['recommended_transport']
+            tampered_cases.append(tie)
+
             for idx, doc in enumerate(tampered_cases):
                 with self.subTest(tampered=idx):
                     res = lab.compare_lab(

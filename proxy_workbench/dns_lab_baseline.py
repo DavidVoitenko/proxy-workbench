@@ -68,7 +68,11 @@ def _is_int(value):
 
 
 def _is_num(value):
-    return type(value) in (int, float) and math.isfinite(value)
+    try:
+        return type(value) in (int, float) and math.isfinite(value)
+    except OverflowError:
+        # JSON integers can exceed the range used for latency arithmetic.
+        return False
 
 
 def _reject_constant(_):
@@ -653,8 +657,8 @@ def validate_baseline_report(document):
             if type(row) is not dict or set(row) != _CASE_ROW_KEYS:
                 raise lab.LabInputError('invalid_baseline')
             if (not _is_int(row['index']) or row['index'] != expected_idx
-                    or row['type'] not in lab.TYPES
-                    or row['expected_rcode'] not in lab.EXPECTED_RCODES
+                    or type(row['type']) is not str or row['type'] not in lab.TYPES
+                    or type(row['expected_rcode']) is not str or row['expected_rcode'] not in lab.EXPECTED_RCODES
                     or not _is_int(row['expected_count'])
                     or not 0 <= row['expected_count'] <= lab.MAX_ADDRESSES):
                 raise lab.LabInputError('invalid_baseline')
@@ -746,15 +750,18 @@ def validate_baseline_report(document):
         for idx, (entry, expected) in enumerate(zip(rc['case_profile'], reference_profile)):
             if (type(entry) is not dict
                     or set(entry) != {'index', 'type', 'expected_rcode', 'expected_count'}
+                    or not _is_int(entry['index']) or not _is_int(entry['expected_count'])
                     or (entry['index'], entry['type'], entry['expected_rcode'], entry['expected_count']) != expected
                     or entry['index'] != idx):
                 raise lab.LabInputError('invalid_baseline')
 
     if 'recommendation' in document:
         rec = document['recommendation']
-        if type(rec) is not dict or rec.get('status') not in RECOMMENDATION_STATUSES:
+        if (type(rec) is not dict or type(rec.get('status')) is not str
+                or rec['status'] not in RECOMMENDATION_STATUSES
+                or 'recommended_transport' not in rec):
             raise lab.LabInputError('invalid_baseline')
-        rec_t = rec.get('recommended_transport')
+        rec_t = rec['recommended_transport']
         if rec['status'] == 'recommended':
             if rec_t not in lab.COMPARISON:
                 raise lab.LabInputError('invalid_baseline')
