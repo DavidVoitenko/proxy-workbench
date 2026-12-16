@@ -90,6 +90,37 @@ no eligible addresses.
   `partition_preview` carries the confirmation token when `partition_blockers`
   is empty.
 
+## Weekly review on a stopped copy
+
+Create a private state directory **outside** the copy and use it for one
+copy only. Run the following command manually or from a scheduler. This
+example cron entry runs at 09:00 on Mondays. Replace the three paths with
+your own. Workbench must already be stopped on the selected copy.
+
+```cron
+0 9 * * 1 /opt/workbench/bin/proxy-workbench orphans --data /srv/offline-copy --offline-copy --weekly-review /srv/review-state
+```
+
+The first invocation prints a JSON report with a plain-language `summary`,
+counts and `archive_preview`. After seven full days it issues a new report.
+A changed database, annotation, source setting or eligibility decision
+triggers an earlier review. An unchanged copy returns `due: false` and
+`next_review_at` (Unix seconds) without a token until the interval expires.
+A daily invocation also works if a weekly scheduler may run slightly early.
+
+Each invocation checks the copy again, including when a review is not yet due.
+A lock, journal, missing verified public scan within 30 days or any other
+archive blocker returns exit code 2 without advancing the review time.
+A successful review or early check returns 0. No eligible entries means
+a null token. To recover a missed report, use `--dry-run`.
+
+The state directory holds a lock and an atomically replaced
+`orphan-weekly-v1.json` with the last review time, a snapshot digest and
+two counts. Neither the file nor the output contains paths or addresses.
+The token appears only in the output. Review it privately and use the
+manual archive command below if you approve the selection. This mode
+never archives, deletes, installs a schedule or starts a service.
+
 ## Archive or undo
 
 The `--offline-copy` flag confirms that **you selected a stopped copy**.
@@ -113,7 +144,7 @@ Each operation requires its own current token. The command checks the
 selection again in a SQLite write transaction. A changed input or mismatched
 token requires a fresh review. The archive is limited to 10,000 rows and
 the command refuses a larger change instead of partially applying it.
-The generic `--apply` flag always fails. No weekly or background task runs.
+The generic `--apply` flag always fails. Workbench installs no background task.
 
 The operation never republishes results or removes endpoints, measurements,
 source evidence or historical exports. Existing published files can still
