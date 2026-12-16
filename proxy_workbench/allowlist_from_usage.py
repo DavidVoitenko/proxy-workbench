@@ -1,4 +1,4 @@
-"""Review a local application log and export exact rules. For a stopped group use plan, apply, rollback-plan or rollback."""
+"""Review a local application log and export exact rules. For a stopped group use plan, apply, rollback-plan, rollback or run."""
 from __future__ import annotations
 
 import argparse
@@ -140,6 +140,14 @@ def _parser(command=None):
     if command:
         parser.add_argument('--data', required=True, action=_Once, metavar='DIR', help='private Workbench data folder')
         parser.add_argument('--group', required=True, action=_Once, metavar='ID', help='stopped group ID')
+        if command == 'run':
+            parser.description = ('Start one trusted HTTP proxy client with a temporary subset of the group policy. '
+                                  'Append -- PROGRAM [ARG ...]. Direct traffic is outside this policy.')
+            parser.add_argument('--allow', action='append', required=True, metavar='NAME',
+                                help='permit this exact name if the group allows it, repeatable')
+            parser.add_argument('--max-bytes', required=True, type=int, action=_Once, help='relay budget in both directions')
+            parser.add_argument('--timeout', required=True, type=int, action=_Once, help='child deadline in seconds (1–86400)')
+            return parser
         if command in ('apply', 'rollback'):
             parser.add_argument('--confirm', action=_Once, metavar='PLAN_ID')
             parser.add_argument('--approve-policy', action=_Once, metavar='POLICY_ID')
@@ -243,6 +251,8 @@ def _group_run(command, args):
     stdin = _read('-') if getattr(args, 'input', None) == '-' else None
 
     def review_usage(policy):
+        if command == 'run':
+            return dict(selected=len(args.allow), policy=_selection(args.allow))
         return _review(args, stdin if args.input == '-' else _read(args.input), group=policy)
 
     try:
@@ -254,6 +264,13 @@ def _group_run(command, args):
 def main(argv=None):
     try:
         argv = sys.argv[1:] if argv is None else argv
+        if argv and argv[0] == 'run':
+            boundary = argv.index('--') if '--' in argv else len(argv)
+            args = _parser('run').parse_args(argv[1:boundary])
+            args.program = argv[boundary + 1:]
+            if not args.program or not 1 <= args.max_bytes < 2**53 or not 1 <= args.timeout <= 86400:
+                raise UsageError('invalid_arguments')
+            return _group_run('run', args)
         if argv and argv[0] in ('plan', 'apply', 'rollback-plan', 'rollback'):
             report = _group_run(argv[0], _parser(argv[0]).parse_args(argv[1:]))
         else:

@@ -32,12 +32,14 @@ def _receipt(data, group, raw, stamp, original):
                                               before=hashlib.sha256(original).hexdigest()))
 
 
-def _previous(layout, group, raw, stamp):
+def _undo_source(layout, group, raw, stamp):
     events = desktop.read_journal(layout, limit=desktop.JOURNAL_MAX_RECORDS)
     event = next((item for item in reversed(events) if isinstance(item, dict)
-                  and item.get('event') in (_EVENT + 'apply', _EVENT + 'rollback')), {})
+                  and (item.get('event') in (_EVENT + 'apply', _EVENT + 'rollback')
+                       or item.get('event') == _EVENT + 'run' and 'receipt' in item)), {})
     name = event.get('backup')
-    if event.get('event') != _EVENT + 'apply' or not isinstance(name, str) or not _BACKUP.fullmatch(name):
+    if (event.get('event') not in (_EVENT + 'apply', _EVENT + 'run')
+            or not isinstance(name, str) or not _BACKUP.fullmatch(name)):
         raise PlanError('rollback_unavailable')
     data = layout.data
     path = group_plan._check_folder(data / group_plan.BACKUPS) / name
@@ -46,6 +48,11 @@ def _previous(layout, group, raw, stamp):
     original = path.read_bytes()
     if event.get('receipt') != _receipt(data, group, raw, stamp, original):
         raise PlanError('stale_rollback')
+    return name, original
+
+
+def _previous(layout, group, raw, stamp):
+    _, original = _undo_source(layout, group, raw, stamp)
     # Never restore a whole backup or clear a policy. Plan only the old rules.
     previous = group_plan._loads(original)
     for item in previous['groups']:
@@ -94,6 +101,9 @@ def _process(layout, command, args, review_usage):
                 or route_policy.dry_run(policy, host, public_gateway=True)['action'] != 'allow'
                 for host, action in rules):
             raise PlanError('not_eligible')
+        if command == 'run':
+            from .allowlist_from_usage_run import run_job
+            return run_job(layout, args, current[group], review['policy'], raw, stamp)
     desired = dict(groups=[dict(id=group, destinations=review['policy'])])
     plan, _, _ = group_plan._compute(data, raw, current, desired)
     operation = 'rollback' if rollback else 'apply'
@@ -140,7 +150,7 @@ def _process(layout, command, args, review_usage):
 
 
 def run(command, args, review_usage):
-    if not command.endswith('plan') and args.confirm is None:
+    if command in ('apply', 'rollback') and args.confirm is None:
         raise PlanError('confirmation_required')
     data = group_plan._check_folder(corporate_bundle.local_path(args.data))
     layout = desktop.resolve_layout(environ={desktop.DATA_ENV: str(data)})
