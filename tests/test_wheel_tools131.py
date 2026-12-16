@@ -1,0 +1,50 @@
+"""Wheel data must be complete and exclude local files, even in a stale build."""
+from io import BytesIO
+from pathlib import Path
+import runpy
+import tomllib
+import unittest
+from zipfile import ZipFile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SETUP = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))['tool']['setuptools']
+verify = runpy.run_path(str(ROOT / 'packaging/verify_wheel.py'))['verify']
+
+
+def sample_wheel(*, extra=None, omit=None):
+    stream = BytesIO()
+    with ZipFile(stream, 'w') as archive:
+        for module in ('__init__', '__main__', 'proxytool', 'clients', 'dev_clients', 'i18n', 'vpn_preview'):
+            name = f'proxy_workbench/{module}.py'
+            if name != omit:
+                archive.writestr(name, '# fixture')
+        for package, files in SETUP['package-data'].items():
+            for filename in files:
+                name = f"{package.replace('.', '/')}/{filename}"
+                if name != omit:
+                    directory = SETUP['package-dir'].get(package, package)
+                    archive.write(ROOT / directory / filename, name)
+        if extra:
+            archive.writestr(extra, 'synthetic data')
+    return stream
+
+
+class WheelResources(unittest.TestCase):
+    def test_explicit_manifest_matches_verifier(self):
+        self.assertIs(SETUP['include-package-data'], False)
+        for files in SETUP['package-data'].values():
+            for name in files:
+                self.assertNotRegex(name, r'[*?\[]')
+        self.assertTrue(verify(sample_wheel()))
+
+    def test_rejects_stale_build_data(self):
+        for name in ('private.json', 'data/session.json', 'gallery/personal.json',
+                     'ui/client.key', 'ui/i18n/user.env'):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'unexpected wheel resource'):
+                verify(sample_wheel(extra=f'proxy_workbench/{name}'))
+
+    def test_rejects_missing_modules_and_assets(self):
+        for name in ('__main__.py', 'dev_clients.py', 'ui/client-examples.js', 'ui/i18n/uk.js'):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'is absent'):
+                verify(sample_wheel(omit=f'proxy_workbench/{name}'))

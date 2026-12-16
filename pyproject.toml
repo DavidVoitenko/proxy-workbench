@@ -51,10 +51,27 @@ Issues = "https://github.com/DavidVoitenko/proxy-workbench/issues"
 proxy-workbench = "proxy_workbench.__main__:main"
 
 [tool.setuptools]
+# Ship only the resources named below, even when a manifest is present.
+include-package-data = false
 packages = ["proxy_workbench", "proxy_workbench.demo", "proxy_workbench.gallery"]
 package-dir = {"proxy_workbench.demo" = "docs", "proxy_workbench.gallery" = "examples/gallery"}
 
 [tool.setuptools.package-data]
-"proxy_workbench.gallery" = ["*.json"]
+"proxy_workbench.gallery" = ["demo-public-api.json", "demo-status-page.json", "service-basic.json", "service-search.json"]
 "proxy_workbench.demo" = ["demo.html", "demo.css", "demo.js", "privacy.md", "privacy.ru.md", "assets/social-preview.png"]
-proxy_workbench = ["*.json", "data/*.json", "ui/*", "ui/i18n/*"]
+proxy_workbench = [
+  "openapi.json", "source-catalog.json", "sources.json", "vpn-cores.json",
+  "data/exit-regions.json", "data/service_sets.json",
+  "ui/index.html", "ui/style.css",
+  "ui/alerts.js", "ui/app.js", "ui/bootstrap.js", "ui/check-plan.js",
+  "ui/client-examples.js", "ui/compare.js", "ui/eco.js", "ui/encrypted-views.js",
+  "ui/gateway-connections.js", "ui/gateway-lan.js", "ui/gateway-traffic.js",
+  "ui/glossary.js", "ui/group-ports.js", "ui/issue-report.js", "ui/local-failures.js",
+  "ui/personal.js", "ui/profile-gallery.js", "ui/provider-comparison.js",
+  "ui/provider-trial.js", "ui/providers.js", "ui/quality-changes.js",
+  "ui/quality-report.js", "ui/quality.js", "ui/quick-start.js", "ui/redirect-review.js",
+  "ui/region-report.js", "ui/selection.js", "ui/share-report.js", "ui/source-compare.js",
+  "ui/start-guide.js", "ui/thresholds.js", "ui/version-notice.js", "ui/vpn-preview.js",
+  "ui/i18n/de.js", "ui/i18n/es.js", "ui/i18n/fr.js", "ui/i18n/it.js", "ui/i18n/ja.js",
+  "ui/i18n/pl.js", "ui/i18n/pt.js", "ui/i18n/tr.js", "ui/i18n/uk.js", "ui/i18n/zh.js",
+]
