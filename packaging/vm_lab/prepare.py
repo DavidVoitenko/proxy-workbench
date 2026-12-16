@@ -470,7 +470,8 @@ def pool_check_files(token, password):
 
 
 def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False,
-            transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False):
+            transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
+            https_check=None):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
     if type(transfer_check) is not bool:
@@ -484,10 +485,10 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
     if type(pool_check) is not bool:
         raise ValueError('pool_check must be a bool')
     if sum((firewall is not None, recovery is not None, udp_check, transfer_check,
-            lifecycle_check, auth_check, dns_check, pool_check)) > 1:
+            lifecycle_check, auth_check, dns_check, pool_check, https_check is not None)) > 1:
         raise ValueError(
             'firewall, recovery, udp-check, transfer-check, lifecycle-check, auth-check, '
-            'dns-check and pool-check experiments are mutually exclusive'
+            'dns-check, pool-check and https-check experiments are mutually exclusive'
         )
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
@@ -507,7 +508,15 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         programs.append('run/pwb/dns-check-helper')
     else:
         password = secrets.token_hex(16)
-        if pool_check:
+        if https_check is not None:
+            if __package__:
+                from . import https_fixture
+            else:
+                import https_fixture
+            payload = https_fixture.documents(render_lab(token, password)['config.json'], password)
+            payload.update(https_fixture.build(https_check))
+            programs.extend(('run/pwb/ld-musl-aarch64.so.1', 'run/pwb/https-fixture'))
+        elif pool_check:
             payload = pool_check_files(token, password)
         elif udp_check:
             payload = udp_check_files(token, password)
@@ -563,6 +572,8 @@ def _parser():
                              help='prepare the separate guest TUN DNS hijack positive/failure/restore test')
     experiments.add_argument('--pool-check', action='store_true',
                              help='replay synthetic admission expiry and stop in the TUN guest')
+    experiments.add_argument('--https-check', type=Path, metavar='ALPINE_ISO',
+                             help='check HTTPS exit trust with the pinned local Alpine ISO')
     return parser
 
 
@@ -571,7 +582,7 @@ def main(argv=None):
     print(prepare(args.boot, args.archive, args.parent, firewall=args.firewall, recovery=args.recovery,
                   udp_check=args.udp_check, transfer_check=args.transfer_check,
                   lifecycle_check=args.lifecycle_check, auth_check=args.auth_check,
-                  dns_check=args.dns_check, pool_check=args.pool_check))
+                  dns_check=args.dns_check, pool_check=args.pool_check, https_check=args.https_check))
     return 0
 
 

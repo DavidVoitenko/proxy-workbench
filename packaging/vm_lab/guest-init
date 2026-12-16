@@ -18,7 +18,7 @@ stop() {
         transfer_teardown
     elif [ "$lifecycle_check_lab" = 1 ]; then
         lifecycle_teardown
-    elif [ "$pool_check_lab" = 1 ]; then
+    elif [ "$pool_check_lab" = 1 ] || [ "$https_check_lab" = 1 ]; then
         auth_teardown
     elif [ "$auth_check_lab" = 1 ]; then
         auth_teardown
@@ -67,6 +67,13 @@ elif [ -f ./lifecycle-lab ]; then
     . ./lifecycle-lab || fail lifecycle_script
     lifecycle_check_lab=1
     lifecycle_prepare
+elif [ -f ./https-check-lab ]; then
+    . ./https-support && . ./https-check-lab || fail https_script
+    https_check_lab=1
+    note experiment tun_https_check
+    auth_baseline
+    mkdir empty-roots || fail https_roots
+    export SSL_CERT_FILE="$HOME/test-ca.pem" SSL_CERT_DIR="$HOME/empty-roots"
 elif [ -f ./pool-check-lab ]; then
     . ./pool-support && . ./pool-check-lab || fail pool_script
     pool_check_lab=1
@@ -92,6 +99,8 @@ if [ "$lifecycle_check_lab" != 1 ]; then
         cp provider-udp-disabled.json approved.json || fail install
     elif [ "$transfer_check_lab" = 1 ]; then
         cp provider-transfer.json approved.json || fail install
+    elif [ "$https_check_lab" = 1 ]; then
+        cp provider-https.json approved.json || fail install
     elif [ "$pool_check_lab" = 1 ]; then
         cp pool-before.json approved.json || fail install
     elif [ "$auth_check_lab" = 1 ]; then
@@ -504,6 +513,10 @@ if [ "$udp_check_lab" = 1 ]; then
 fi
 if [ "$transfer_check_lab" = 1 ]; then
     transfer_run
+    stop
+fi
+if [ "$https_check_lab" = 1 ]; then
+    https_run
     stop
 fi
 if [ "$pool_check_lab" = 1 ]; then

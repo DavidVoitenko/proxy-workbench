@@ -654,6 +654,47 @@ _SESSION_END = (
     (b'done', b'1'),
 )
 
+_HTTPS_CHECK = (
+    *_BOOT, (b'experiment', b'tun_https_check'), *_SESSION_START,
+    *_pair(b'start'), *_pair(b'a'), (b'marker_before', b'matched'),
+    (b'if_after_before', None), (b'pid_after_before', None), (b'controller_before', b'verified'),
+    *_pair(b'auth_deny_start'), *_pair(b'auth_deny_end'),
+    (b'certificate_alert', b'fatal'), (b'rejected_payload', b'0'),
+    (b'if_after_foreign', None), (b'pid_after_foreign', None), (b'controller_foreign', b'verified'),
+    *_pair(b'provider'), *_pair(b'b'), (b'marker_restore', b'matched'),
+    (b'if_after_restore', None), (b'pid_after_restore', None), (b'controller_restore', b'verified'),
+    *_SESSION_END,
+)
+
+
+def _https_check_error(code):
+    return dict(_error(code), https_check_verified=False)
+
+
+def _verify_https_check(samples, stage_bytes, fds):
+    if fds['baseline_fds'] != fds['fds_after']:
+        return _https_check_error('fd_count_changed')
+    for start, end in ((b'start', b'a'), (b'provider', b'b')):
+        for direction, minimum in ((b'rx', 58 + 40), (b'tx', 55 + 40)):
+            if stage_bytes[direction, end] - stage_bytes[direction, start] < minimum:
+                return _https_check_error('tun_below_http_exchange')
+    stages = (b'before', b'foreign', b'restore')
+    tun = all(samples[b'if_start'] == samples[b'if_after_' + stage] for stage in stages)
+    process = all(samples[b'pid_start'] == samples[b'pid_after_' + stage] for stage in stages)
+    if not (tun and process):
+        return dict(code='changed', experiment_complete=True, https_check_verified=False,
+                    tun_continuous=tun, process_continuous=process)
+    return dict(code='https_check_verified', experiment_complete=True, https_check_verified=True,
+                scope='disposable_offline_guest_lab_not_host_vpn',
+                tun_continuous=True, process_continuous=True, guest_controller_verified=True,
+                markers_delivered=2, foreign_issuer_rejected=True, rejected_payload_bytes=0,
+                restored=True, core_exit='clean', tun_removed=True, no_leftover_processes=True,
+                no_leftover_listeners=True, routes_restored=True, dns_restored=True,
+                fd_count_stable=True, direct_after='unreachable', cleanup_confirmed=True,
+                guest_tun_rx_bytes=stage_bytes[b'rx', b'b'] - stage_bytes[b'rx', b'start'],
+                guest_tun_tx_bytes=stage_bytes[b'tx', b'b'] - stage_bytes[b'tx', b'start'])
+
+
 _POOL_CHECK = (
     *_BOOT, (b'experiment', b'tun_pool_check'), *_SESSION_START,
     (b'provider_before', b'2'), *_pair(b'start'), *_pair(b'a'),
@@ -1396,7 +1437,8 @@ def _recovery_guest_reason(value):
 
 def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_legacy=False,
                    firewall_tcp_legacy=False, tun_legacy=False, recovery=False, udp_check=False,
-                   transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False):
+                   transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
+                   https_check=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
@@ -1411,6 +1453,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _auth_check_error(code, phase=phase or _auth_phase(index), reason=reason)
         if dns_check:
             return _dns_check_error(code, phase=phase or _dns_phase(index), reason=reason)
+        if https_check:
+            return _https_check_error(code)
         if pool_check:
             return _pool_check_error(code)
         return _error(code)
@@ -1430,10 +1474,12 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _dns_check_error('invalid_nonce', phase='capture')
         if pool_check is True:
             return _pool_check_error('invalid_nonce')
+        if https_check is True:
+            return _https_check_error('invalid_nonce')
         return _error('invalid_nonce')
     modes = (
         firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy,
-        recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, pool_check,
+        recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, pool_check, https_check,
     )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
             or type(raw) is not bytes or len(raw) > MAX_BYTES):
@@ -1451,6 +1497,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _dns_check_error('invalid_capture', phase='capture')
         if pool_check is True:
             return _pool_check_error('invalid_capture')
+        if https_check is True:
+            return _https_check_error('invalid_capture')
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
@@ -1476,6 +1524,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _DNS_CHECK
     elif pool_check:
         fields = _POOL_CHECK
+    elif https_check:
+        fields = _HTTPS_CHECK
     drops = {}
     index = 0
     samples = {}
@@ -1642,6 +1692,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         index += 1
     if index != len(fields):
         return fail('incomplete')
+    if https_check:
+        return _verify_https_check(samples, stage_bytes, auth_fds)
     if pool_check:
         return _verify_pool_check(samples, stage_bytes, auth_fds)
     if lifecycle_check:
@@ -1891,7 +1943,7 @@ def _parser():
     for flag in (
         '--firewall', '--firewall-ipv4-legacy', '--firewall-tcp-legacy',
         '--tun-legacy', '--recovery', '--udp-check', '--transfer-check', '--lifecycle-check',
-        '--auth-check', '--dns-check', '--pool-check',
+        '--auth-check', '--dns-check', '--pool-check', '--https-check',
     ):
         modes.add_argument(flag, action='store_true')
     parser.add_argument('--nonce', required=True)
@@ -1912,8 +1964,9 @@ def main(argv=None):
     auth_check = bool(argv) and argv[0] == '--auth-check'
     dns_check = bool(argv) and argv[0] == '--dns-check'
     pool_check = bool(argv) and argv[0] == '--pool-check'
+    https_check = bool(argv) and argv[0] == '--https-check'
     if (firewall or legacy or tcp_legacy or tun_legacy or recovery or udp_check
-            or transfer_check or lifecycle_check or auth_check or dns_check or pool_check):
+            or transfer_check or lifecycle_check or auth_check or dns_check or pool_check or https_check):
         argv = argv[1:]
     err = ((lambda code: _recovery_error(code, phase='capture')) if recovery
            else _udp_check_error if udp_check
@@ -1922,6 +1975,7 @@ def main(argv=None):
            else (lambda code: _auth_check_error(code, phase='capture')) if auth_check
            else (lambda code: _dns_check_error(code, phase='capture')) if dns_check
            else _pool_check_error if pool_check
+           else _https_check_error if https_check
            else _error)
     if len(argv) != 3 or argv[0] != '--nonce':
         report = err('invalid_arguments')
@@ -1938,14 +1992,14 @@ def main(argv=None):
                                     recovery=recovery, udp_check=udp_check,
                                     transfer_check=transfer_check,
                                     lifecycle_check=lifecycle_check, auth_check=auth_check,
-                                    dns_check=dns_check, pool_check=pool_check)
+                                    dns_check=dns_check, pool_check=pool_check, https_check=https_check)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
     return 0 if report['code'] in (
         'stable', 'firewall_verified', 'recovery_verified', 'udp_check_verified',
         'transfer_check_verified', 'lifecycle_check_verified', 'auth_check_verified',
-        'dns_check_verified', 'pool_check_verified',
+        'dns_check_verified', 'pool_check_verified', 'https_check_verified',
     ) else 1
 
 
