@@ -40,10 +40,12 @@ Do not place these settings in a profile, global config or system store.
 The optional container examples check that a public CA can be loaded.
 Review the base image and use an approved, already available local image.
 Dockerfile.example uses a BuildKit secret mount for a single build step.
+Keep --no-cache so that the check runs again when the PEM changes.
+--network=none applies to build steps. Use an offline builder if needed.
 compose.example.yaml mounts just the PEM read-only for a single service.
 Neither configures trust for the Docker daemon or registry operations.
 
-    docker build --network=none --secret id=company_ca,src=company-ca.pem -f Dockerfile.example .
+    docker build --no-cache --network=none --secret id=company_ca,src=company-ca.pem -f Dockerfile.example .
     docker compose --project-name ca-check -f compose.example.yaml run --rm ca-check
 
 ## End this task or withdraw approval
