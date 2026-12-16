@@ -52,6 +52,8 @@ static byte revision(byte command, int i) {
     return 0;
 }
 
+#include "service-interactive.h"
+
 /* Linux SO_PEERCRED on a pre-drop socketpair reports the creator's UID.
  * Use kernel-supplied SCM_CREDENTIALS for every post-drop packet instead. */
 static unsigned receive(int fd, int child, byte *packet, int size) {
@@ -95,10 +97,18 @@ static _Noreturn void client(int fd, int uid) {
     read_exact(3, &result, 1);
     if (uid != USER) done(result == 'D' ? 0 : 77);
     if (result != 'Y') done(78);
-    for (unsigned n=0; n<sizeof approved/sizeof approved[0]; n++) {
-        const struct step *s = approved+n;
+    byte state='R';
+    for (usize n=0; interactive || n<sizeof approved/sizeof approved[0]; n++) {
+        if (n+1==0) done(99);
+        struct step command;
+        const struct step *s = interactive ? &command : approved+n;
         read_exact(3, frame, FRAME);
-        if (!equal(frame, (const byte *)"PWC1", 4) || frame[11] != n+1 || frame[12] != s->op) done(79);
+        if (interactive) {
+            command.op=frame[12]; command.test=NORMAL;
+            command.result=transition(state,command.op);
+        }
+        if (!equal(frame, (const byte *)"PWC1", 4) || frame[12] != s->op) done(79);
+        for (int i=0;i<8;i++) if (frame[11-i] != (byte)((n+1)>>(8*i))) done(79);
         for (int i=0; i<64; i++) if (frame[13+i] != revision(s->op,i)) done(80);
         if (disconnect_client && s->test == REPLAY) {
             /* Fault injection in the UID 1200 process only. The previous
@@ -117,6 +127,10 @@ static _Noreturn void client(int fd, int uid) {
             if (result == 'E') done(0);
         }
         if (result != s->result) done(81);
+        if (interactive) {
+            state=result;
+            if (state=='0') break;
+        }
     }
     done(0);
 }
@@ -142,11 +156,20 @@ static void session(int uid) {
         for (long id=child; id; id/=10) digits[--i]='0'+id%10;
         send_exact(4, digits+i, sizeof digits-i);
         send_exact(fd,(const byte *)"Y",1);
-        for (unsigned n=0; n<sizeof approved/sizeof approved[0]; n++) {
-            const struct step *s=approved+n;
+        int tty=interactive ? terminal() : -1;
+        byte state='R';
+        for (usize n=0; interactive || n<sizeof approved/sizeof approved[0]; n++) {
+            if (n+1==0) done(99);
+            struct step command;
+            const struct step *s=interactive ? &command : approved+n;
+            if (interactive) {
+                announce(tty,state);
+                command.op=read_command(tty); command.test=NORMAL;
+                command.result=transition(state,command.op);
+            }
             for (int i=0;i<4;i++) expected[i]="PWC1"[i];
-            for (int i=4;i<11;i++) expected[i]=0;
-            expected[11]=n+1; expected[12]=s->op;
+            for (int i=0;i<8;i++) expected[11-i]=(byte)((n+1)>>(8*i));
+            expected[12]=s->op;
             for (int i=0;i<64;i++) expected[13+i]=revision(s->op,i);
             if (op(GETRANDOM,expected+77,32,0)!=32) done(85);
             unsigned any=0;
@@ -172,6 +195,10 @@ static void session(int uid) {
                 if (result == 'E') { failed=1; break; }
             }
             if (result != s->result) done(86);
+            if (interactive) {
+                state=result;
+                if (state=='0') break;
+            }
         }
     }
     op(CLOSE,fd,0,0);
@@ -190,6 +217,7 @@ _Noreturn void _start(void) {
     if (equal(revisions,revisions+64,64)) done(66);
     disconnect_client = op(ACCESS,-100,"/run/pwb/drop-client",0) == 0;
     disconnect_apply = op(ACCESS,-100,"/run/pwb/drop-apply",0) == 0;
+    interactive = op(ACCESS,-100,"/run/pwb/service-interactive",0) == 0;
     session(1201);
     session(USER);
     done(0);

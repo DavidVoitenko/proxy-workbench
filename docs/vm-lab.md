@@ -921,3 +921,51 @@ result covers the experiment. Inspect `pending`, `refused` and `restart`
 separately. Only the last session confirms the new revision. Restarts are
 explicit requests by the harness. This is a guest test of the C gate and
 fixed worker, with no host service or physical sleep event.
+
+## Interactive guest service
+
+Prepare a fresh private image with the same pinned local files and compiler
+as the [guest service experiment](#separate-guest-helper-and-unprivileged-client).
+Only the interactive launcher mode provides guest input. The Linux guest
+still has no NIC, shared directories or host sockets. Keep the ramdisk and
+serial capture private. Never execute the guest programs on the host.
+
+```sh
+set -eu
+umask 077
+guest=$(python3 packaging/vm_lab/prepare.py --boot "$lab/boot" --archive "$archive" \
+    --parent "$lab" --service-interactive)
+```
+
+The manager starts `IsolatedLinux --kernel IMAGE --initramfs RAMDISK
+--timeout 180 --interactive` with a pipe for standard input. Use the generated
+`Image` and `tests.cpio.gz`. Capture stdout separately from launcher stderr.
+The guest sends an initial `PWBCTRL/1 <nonce> READY` line after preflight
+and admission. Match the 32 hexadecimal characters from the image's
+`nonce` file. Wait for one reply per command. Ignore non-control lines for
+display and retain them for verification.
+
+| Exact ASCII command followed by LF | Allowed current state | Reply after checks |
+| --- | --- | --- |
+| `START` | `READY` | `ACTIVE_A` after TUN creation and marker A |
+| `STATUS` | `READY`, `ACTIVE_A`, `ACTIVE_B` | Same state after a fresh check |
+| `APPLY` | `ACTIVE_A` | `ACTIVE_B` after authenticated reload and marker B |
+| `STOP` | Any of the three states | `STOPPED` after cleanup, then poweroff |
+
+The gate opens guest `/dev/hvc0` without terminal echo and accepts only
+those four commands. A complete line must arrive within 90 seconds of
+the previous reply. Input never becomes a shell argument or a path.
+The guest uses the same UID 1200 confirmer, one-time challenges and fixed
+worker as the service check. A malformed command, invalid transition,
+timeout or failed check causes `ERROR` and shutdown. Send an explicit
+`STOP` even when skipping the profile change.
+
+Require a normal launcher exit **and** successful verification of the full
+stdout capture. With `verify_console(raw, nonce, service_interactive=True)`,
+require `service_interactive_verified: true`, `final_status: STOPPED` and
+the expected `commands` list. The equivalent CLI is
+`python3 packaging/vm_lab/verify_console.py --service-interactive --nonce NONCE SERIAL`.
+A stop before start has zero markers. A stop after start alone has one.
+Require two for evidence of both profiles. Each active state must follow
+the corresponding marker and controller checks. The host network is
+outside this experiment.
