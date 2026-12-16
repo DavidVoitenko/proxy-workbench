@@ -1,5 +1,38 @@
 # Explain one saved check
 
+## From a desktop result
+
+Open **Results**, open the details of the measurement you want and choose
+**Explain check** (**Разобрать проверку**). The report opens in a separate
+dialog. It uses the saved attempts for that row, without contacting the
+proxy or target again. The report is in Russian for the Russian interface
+and in English for other languages.
+
+Start with the overall reason. The stage tables distinguish recorded
+evidence from conclusions based on protocol order. A dash means no
+separate duration was recorded. An unknown stage does not establish a
+failure. The report describes the saved check. Today's filters and the
+age of the result can separately affect whether it is still usable.
+
+Leave the attempt number blank for the first 32 attempts. To inspect
+another attempt, enter its one-based position across all targets and
+choose **Explain check** again. The overall verdict still covers the
+whole measurement. A failure before HTTP can have a stage trace with no
+numbered attempts.
+
+Choose **Save offline report** to keep the displayed report as
+`check-report.html`. The file opens without Workbench or a network
+connection. It can include the check time, protocol schemes, status
+codes and measured durations. It omits proxy addresses, site names,
+credentials, headers, response bodies and personal notes.
+
+The local desktop request uses the selected row's signed detail token.
+If the measurement, publication or saved profile changed, refresh
+**Results** and select the intended row again. A later check of the
+same address cannot silently replace the selected measurement.
+
+## From a saved JSON file
+
 `check_explanation` walks through one check that the built-in HTTP client already ran. It reads a saved JSON report, opens no network sockets and measures nothing again. It lists the stages of each attempt with their status and the recorded durations. It then says whether the result is positive, negative or undetermined and who the failure belongs to.
 
 ```sh
