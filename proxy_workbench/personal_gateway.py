@@ -4,6 +4,7 @@ from collections import deque
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date
+import secrets
 import threading
 from urllib.parse import unquote_to_bytes
 
@@ -11,6 +12,26 @@ from . import gateway, personal_check, proxytool as engine, route_policy, secret
 
 
 QUEUE_TIMEOUT = 15
+
+
+def asset_cache_from_request(body, endpoint, access, country):
+    """Build a fresh cache for one explicitly approved listener, never from client-supplied credentials."""
+    if 'asset_cache_origins' not in body:
+        return None
+    origins = body['asset_cache_origins']
+    if (not hasattr(gateway.Gateway, '_asset_cache_admit')
+            or type(origins) is not list or not 1 <= len(origins) <= 8
+            or any(type(value) is not str or value != value.strip() for value in origins)):
+        raise ValueError('invalid_request')
+    from .http_asset_cache import HttpAssetCache, HttpAssetCacheConfig
+    config = HttpAssetCacheConfig(enabled=True, allowed_origins=tuple(origins),
+                                  pinned_upstream=endpoint.canonical, owner_id=access.id,
+                                  owner_session=secrets.token_hex(16), exit_country=country or '')
+    if config.pinned_upstream != endpoint.canonical:
+        raise ValueError('invalid_request')
+    return HttpAssetCache(config)
+
+
 _MEDIA_SUFFIXES = (
     b'.jpg', b'.jpeg', b'.jfif', b'.png', b'.apng', b'.gif', b'.webp', b'.avif', b'.bmp', b'.ico',
     b'.svg', b'.svgz', b'.tif', b'.tiff', b'.heic', b'.heif', b'.jxl',
@@ -94,6 +115,10 @@ class _ProviderSlots:
         with self._lock:
             self._closed = True
 
+    def permits_cache(self):
+        with self._lock:
+            return not self._closed and self._limit != 0
+
     def _full(self):
         return self._limit is not None and self._clients + self._checks >= self._limit
 
@@ -162,9 +187,13 @@ class _ProviderSlots:
 class _PrivatePool(gateway.Pool):
     """A fixed selection. Even /status must never read a public export."""
 
-    def __init__(self, data, endpoint):
+    def __init__(self, data, endpoint, access=None, asset_cache=None):
         super().__init__(data, max_per_proxy=16, max_failures=3, cooldown=30)
-        self.source_rows = [dict(proxy=endpoint.canonical)]
+        row = dict(proxy=endpoint.canonical)
+        if asset_cache is not None:
+            row.update(access_id=access.id, access_revision=access.access_revision,
+                       country=asset_cache.config.exit_country)
+        self.source_rows = [row]
         self.set_denylist(engine.load_local_denylist(data))
 
     def refresh(self):
@@ -182,9 +211,10 @@ class _PrivateGateway(gateway.Gateway):
     _client = ContextVar('personal_gateway_client')
 
     def __init__(self, data, bind, endpoint, access, vault, expires, slots, traffic_budget=None, media_filter=None,
-                 domain_blocklist=None):
-        super().__init__(_PrivatePool(data, endpoint), bind=bind, attempts=1, max_clients=24, private=True,
-                         drain_timeout=0, idle_timeout=90, traffic_budget=traffic_budget)
+                 domain_blocklist=None, asset_cache=None):
+        cache_options = {'asset_cache': asset_cache} if asset_cache is not None else {}
+        super().__init__(_PrivatePool(data, endpoint, access, asset_cache), bind=bind, attempts=1, max_clients=24,
+                         private=True, drain_timeout=0, idle_timeout=90, traffic_budget=traffic_budget, **cache_options)
         self.endpoint, self.access, self.vault = endpoint, access, vault
         self.expires = date.fromisoformat(expires) if expires else None
         self.slots = slots
@@ -211,7 +241,7 @@ class _PrivateGateway(gateway.Gateway):
             raise gateway.UpstreamError('NO_PROXIES')
         return await super().connect(*args, **kwargs)
 
-    def _read_access(self):
+    def _current_payload(self):
         # Keep SQLite on the GUI side. Edits to this access require stopping
         # the listener. Every new connection also rechecks the vault revision.
         access = self.access
@@ -220,8 +250,38 @@ class _PrivateGateway(gateway.Gateway):
         payload = self.vault.get(access.secret_ref)
         if payload.revision != access.access_revision:
             raise gateway.UpstreamError('NO_PROXIES')
+        return payload
+
+    def _read_access(self):
+        access = self.access
+        payload = self._current_payload()
         with vaults.ResolvedAccess(access, access.mode, payload.username, payload.password) as resolved:
             return vaults.transport_credentials(access, resolved, scheme=self.endpoint.scheme)
+
+    def _cache_policy(self):
+        # Both the file and the OS vault can block. No credential crosses back to the loop.
+        self._current_payload()
+        return engine.load_local_denylist(self.pool.data)
+
+    async def _asset_cache_admit(self):
+        """Check rights on a direct hit and again after waiting for another response."""
+        try:
+            rules = await asyncio.to_thread(self._cache_policy)
+        except (vaults.SecretError, gateway.UpstreamError, OSError, ValueError):
+            self.asset_cache.invalidate()
+            return False
+        if (rules.error or rules.invalid or rules.match(self.endpoint.canonical)
+                or self.access.id != self.asset_cache.config.owner_id
+                or not self.slots.permits_cache() or self.shutting_down
+                or (self.expires and self.expires < date.today())):
+            self.asset_cache.invalidate()
+            return False
+        if rules.digest != self.pool.denylist.digest:
+            # A new rule may name the upstream's resolved IP. Never reuse
+            # cached bytes until the normal tunnel path rechecks that address.
+            self.asset_cache.invalidate()
+            self.pool.set_denylist(rules)
+        return True
 
     async def _tunnel(self, proxy, host, port, forward):
         if proxy != self.endpoint.canonical or (self.expires and self.expires < date.today()):
@@ -248,7 +308,7 @@ class _PrivateGateway(gateway.Gateway):
 
 class PersonalListener(gateway.Background):
     def __init__(self, data, endpoint, access, vault, expires, *, traffic_budget=None, provider_budget=None,
-                 provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None):
+                 provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None, asset_cache=None):
         self.access_id = access.id
         self.provider_budget = provider_budget
         if provider_budget is not None:
@@ -256,14 +316,15 @@ class PersonalListener(gateway.Background):
         self.slots = _ProviderSlots(provider_key, provider_limit)
         super().__init__(data, host='127.0.0.1', port=0, lan=False, endpoint=endpoint,
                          access=access, vault=vault, expires=expires, traffic_budget=traffic_budget,
-                         slots=self.slots, media_filter=media_filter, domain_blocklist=domain_blocklist)
+                         slots=self.slots, media_filter=media_filter, domain_blocklist=domain_blocklist,
+                         asset_cache=asset_cache)
 
     def close(self):
         self.slots.close()
         super().close()
 
     async def _listen(self, data, *, bind, token, **options):
-        server_gateway = _PrivateGateway(data, bind, **options)
+        server_gateway = await asyncio.to_thread(_PrivateGateway, data, bind, **options)
 
         def protocol():
             return asyncio.StreamReaderProtocol(_ClientReader(limit=gateway.MAX_HEAD), server_gateway.handle)
@@ -275,6 +336,10 @@ class PersonalListener(gateway.Background):
     def info(self):
         result = dict(id=self.access_id, url=f'http://127.0.0.1:{self.port}',
                       provider_queue=self.slots.snapshot())
+        cache = getattr(self.gateway, 'asset_cache', None)
+        if cache is not None:
+            counts = cache.snapshot()
+            result['asset_cache'] = {key: counts[key] for key in ('hits', 'entries', 'bytes', 'misses')}
         media = self.gateway._media_filter
         if media is not None:
             result.update(save_traffic=True, media_domain_count=len(media.domains), media_blocked=media.blocked)
