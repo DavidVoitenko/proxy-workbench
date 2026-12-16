@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "name": "Example HTTPS Service Checks",
+  "description": "Declarative checks for a synthetic HTTPS service using .invalid hostnames.",
+  "sites": {
+    "app": {
+      "origin": "https://status.service.invalid",
+      "path_prefix": "/api",
+      "description": "Primary API origin"
+    },
+    "assets": {
+      "origin": "https://assets.service.invalid:8443",
+      "path_prefix": "/static",
+      "description": "Static release manifest origin"
+    }
+  },
+  "templates": {
+    "json_health": {
+      "description": "Reusable JSON health check template",
+      "method": "GET",
+      "rules": [
+        {
+          "type": "status",
+          "codes": [200]
+        },
+        {
+          "type": "content_type",
+          "value": "application/json"
+        },
+        {
+          "type": "text",
+          "not_contains": "maintenance"
+        },
+        {
+          "type": "size",
+          "min_bytes": 10,
+          "max_bytes": 65536
+        },
+        {
+          "type": "json",
+          "path": "status",
+          "op": "equals",
+          "value": "ok"
+        }
+      ]
+    },
+    "text_manifest": {
+      "description": "Reusable plain-text manifest check",
+      "method": "GET",
+      "rules": [
+        {
+          "type": "status",
+          "codes": [200]
+        },
+        {
+          "type": "content_type",
+          "value": "text/plain"
+        },
+        {
+          "type": "text",
+          "contains": "release="
+        }
+      ]
+    },
+    "head_liveness": {
+      "description": "HEAD liveness check without response body assertions",
+      "method": "HEAD",
+      "rules": [
+        {
+          "type": "status",
+          "codes": [200, 204]
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "api_health",
+      "name": "API Health",
+      "template": "json_health",
+      "site": "app",
+      "path": "/api/health",
+      "rules": [
+        {
+          "type": "json",
+          "path": "checks.db.ok",
+          "op": "equals",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "api_ready",
+      "name": "API Readiness",
+      "template": "json_health",
+      "site": "app",
+      "path": "/api/ready",
+      "rules": [
+        {
+          "type": "json",
+          "path": "uptime_s",
+          "op": "min",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "release_manifest",
+      "name": "Static Release Manifest",
+      "template": "text_manifest",
+      "site": "assets",
+      "path": "/static/release.txt",
+      "rules": [
+        {
+          "type": "sha256",
+          "value": "ce48c84039c59ceee4e4c9cbe35cc89a25aa3fb16b0d9d4b04a3b138bc16edee"
+        },
+        {
+          "type": "size",
+          "min_bytes": 14,
+          "max_bytes": 14
+        }
+      ]
+    },
+    {
+      "id": "edge_head",
+      "name": "Edge Ping HEAD",
+      "template": "head_liveness",
+      "origin": "https://edge.service.invalid",
+      "path": "/ping"
+    }
+  ]
+}
