@@ -11,12 +11,12 @@ Start the local Desktop with `PROXY_WORKBENCH_HOST_VPN=1`. The owner interface m
 3. Refresh to see the current selection and who manages it. The displayed time is the last reading. If online use is unconfirmed, check Tailscale before relying on the route.
 4. For a selection managed by Workbench, choose **Review removal**, verify the ID and choose **Stop using this exit**. Traffic can immediately return to your normal network. If you changed the selection elsewhere, manage it directly in Tailscale.
 
-Desktop keeps a single short-lived confirmation in memory for either action. Refreshing replaces the review. The CLI and Desktop share the same private ownership record for the Linux login. A selection made with one can be cleared with the other while the record remains valid.
+Desktop keeps a single short-lived confirmation in memory for either action. Refreshing or attempting an action while LAN sharing is enabled cancels the review. The CLI and Desktop share the same private ownership record for the Linux login. A selection made with one can be cleared with the other while the record remains valid.
 
 ## Select your home device from the CLI
 
 1. Run `proxy-workbench tailnet-exit list` and `proxy-workbench tailnet-exit status`. Match the full stable node ID to the home device you control. A host name is only a hint. Workbench cannot determine the physical location of a device.
-2. Run `proxy-workbench tailnet-exit preview --node NODE_ID` with that ID. Review the ID and host name. Preview writes a local confirmation record and leaves Tailscale unchanged.
+2. Run `proxy-workbench tailnet-exit preview --node NODE_ID` with that ID. Review the ID and host name. Preview writes a local confirmation record and leaves Tailscale unchanged. If Workbench observes another selection, conflicting settings, a changed daemon or tailnet, or either device becoming unavailable, repeat the preview even if the original state returns.
 3. If you want this computer to use that device for Internet traffic, run `proxy-workbench tailnet-exit apply --node NODE_ID --review CODE --confirm`. Substitute the code from the preview within 120 seconds. A new preview replaces the previous one. Routing and DNS may change for other programs on this computer.
 4. Read `proxy-workbench tailnet-exit status` again. The selection can persist after Workbench exits.
 5. To return to no selected exit, run `proxy-workbench tailnet-exit clear --node NODE_ID --confirm`. Use the same Linux login and the same ID. Traffic may return to your normal network immediately.

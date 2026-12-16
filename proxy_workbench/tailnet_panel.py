@@ -92,7 +92,11 @@ def handler(app, payload) -> dict:
         if type(payload) is not dict:
             raise VpnError('invalid_request')
         with app.mutex:
-            gateway = _local(app)
+            try:
+                gateway = _local(app)
+            except VpnError:
+                app._tailnet_review = None
+                raise
             if not hasattr(app, '_host_vpn_lock'):
                 app._host_vpn_lock = threading.Lock()
             lock = app._host_vpn_lock

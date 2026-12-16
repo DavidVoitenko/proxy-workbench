@@ -135,10 +135,21 @@ def _public(node):
     return dict(id=node.id, name=node.label, online=node.online)
 
 
-def _invalidate(directory, client, snapshot, record):
-    if record and record['phase'] == 'owned' and not _owned(client, snapshot, record):
-        os.unlink(_RECORD, dir_fd=directory)
-        os.fsync(directory)
+def _stale(client, snapshot, record):
+    if not record or record['phase'] == 'pending':
+        return False
+    if record['phase'] == 'owned':
+        return not _owned(client, snapshot, record)
+    # A CLI review stores only a digest. Find the reviewed node without
+    # keeping its raw ID, even when the observation is a list/status read.
+    return (bool(snapshot.selected) or snapshot.conflict or not snapshot.local_online
+            or not any(node.online and record['binding'] == _binding(client, snapshot, node)
+                       for node in snapshot.nodes.values()))
+
+
+def _discard(directory):
+    os.unlink(_RECORD, dir_fd=directory)
+    os.fsync(directory)
 
 
 def _read(client, operation):
@@ -148,15 +159,15 @@ def _read(client, operation):
         with _runtime(create=False) as directory:
             record = _load(directory)
             snapshot = client.snapshot()
-            if record and record['phase'] == 'owned' and not _owned(client, snapshot, record):
-                # Do not let a later manual re-selection revive a visibly lost claim.
+            if _stale(client, snapshot, record):
+                # Returning to the earlier state must not revive a claim or a review.
                 import fcntl
                 try:
                     fcntl.flock(directory, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 except BlockingIOError:
                     raise VpnError('busy') from None
                 if _load(directory) == record:
-                    _invalidate(directory, client, snapshot, record)
+                    _discard(directory)
     except VpnError as exc:
         if exc.code not in ('invalid_receipt', 'storage_unavailable', 'busy'):
             raise
@@ -198,8 +209,7 @@ def _change(client, directory, snapshot, node, binding, *, clear, guard=None):
                 or _binding(client, after, after.nodes[node.id]) != binding):
             raise VpnError('outcome_unknown')
         if clear:
-            os.unlink(_RECORD, dir_fd=directory)
-            os.fsync(directory)
+            _discard(directory)
             return dict(state='none', managed_by_workbench=False)
         _save(directory, 'owned', binding)
     except (OSError, VpnError):
@@ -212,7 +222,9 @@ def _change(client, directory, snapshot, node, binding, *, clear, guard=None):
 def _target(client, directory, key, *, clear):
     record = _load(directory)
     snapshot = client.snapshot()
-    _invalidate(directory, client, snapshot, record)
+    if _stale(client, snapshot, record):
+        _discard(directory)
+        record = None
     if snapshot.conflict:
         raise VpnError('selection_conflict')
     if clear:
