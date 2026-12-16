@@ -105,9 +105,32 @@ service deployed a new version before blaming the proxy.
 ## Remember a static reference for ordinary private checks
 
 Use this option to compare your own static files whenever you enter an
-exact URL in **Sources → My proxies**. The registration command is offline.
-Choose the same Workbench data directory as the desktop. Supply an HTTP or
-HTTPS origin you control and trusted local UTF-8 copies of the files.
+exact URL in **Sources → My proxies**.
+
+### Save or remove a single path in the desktop
+
+1. Enter the complete HTTP or HTTPS URL of a static file on a site you own.
+   Leave the field to see whether a default exists. To refresh that status,
+   open **Checks and profiles** and choose **Check saved default**.
+2. Select a trusted local copy under **Trusted reference file**. Choose
+   **Save as default for this path** and confirm the exact URL. The browser
+   sends only the file size and SHA-256 fingerprint with the URL and review
+   information. The local file name and contents stay in the browser.
+3. To stop using the default, choose **Remove saved default** and confirm.
+   This affects only the displayed path. The file selection for the current
+   check, saved profiles, other paths and previous observations stay intact.
+
+The desktop and CLI share one revision per origin. If another window or
+command changes any path on that origin, refresh the saved status and review
+the URL before confirming again. A saved default remains in the Workbench
+data directory across sessions. Its presence does not indicate that a
+check has run. The file picker and explicit rule still take precedence.
+
+### Manage all paths for one origin from the terminal
+
+The registration command is offline. Choose the same Workbench data
+directory as the desktop. Supply an HTTP or HTTPS origin you control and
+trusted local UTF-8 copies of the files.
 
 ~~~sh
 python -m proxy_workbench.reference_store set --data ./data --origin https://owned.example \
