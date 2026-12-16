@@ -25,8 +25,7 @@ with 0, 1 for a refused operation, or 2 for invalid arguments.
 """
 from __future__ import annotations
 
-import argparse
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 import hashlib
 import io
 from itertools import combinations
@@ -34,7 +33,8 @@ import json
 import os
 from pathlib import Path
 
-from . import vpn_distribution as dist
+from . import corporate_bundle, vpn_distribution as dist
+from .branding import PRODUCT_VERSION
 from .vpn_exits import VpnError
 
 
@@ -49,11 +49,14 @@ class _Discard:
         return len(block)
 
 
-def _current():
+def _current(*, app_sha256=None):
     """Current packaged pin for each allowed platform. Retired pins are excluded."""
     pins = {}
     for target in PLATFORMS:
-        pin = next(iter(dist._pins(target).values()))
+        versions = dist._pins(target)
+        if any(app_sha256 in (v.archive_sha256, v.sha256) for v in versions.values()):
+            raise VpnError('app_matches_core')
+        pin = next(iter(versions.values()))
         if pin.target != target:
             raise VpnError('invalid_manifest')
         pins[target] = pin
@@ -223,16 +226,108 @@ def verify(kit: Path, *, details=False) -> dict:
         return result
 
 
-def _write_new(path, content, created):
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
-    fd = os.open(path, flags, 0o644)
-    # Record the name only after an exclusive create succeeded: cleanup must never
-    # remove a file that this call did not make.
-    created.append(path.name)
-    with os.fdopen(fd, 'wb') as stream:
-        stream.write(content)
-        stream.flush()
-        os.fsync(stream.fileno())
+class _Stage:
+    """Track only our own directory entries, relative to pinned directories on POSIX."""
+
+    def __init__(self, parent, info, fd, stack):
+        self.stack = stack
+        self.parent = parent
+        self.directories = {parent: (info, fd)}
+        self.files = {}
+
+    def _entry(self, path):
+        info, fd = self.directories[path.parent]
+        if fd is None:
+            if not os.path.samestat(info, _folder(dist._local(path.parent))):
+                raise VpnError('changed_file')
+            return path, None
+        return path.name, fd
+
+    def mkdir(self, path):
+        name, fd = self._entry(path)
+        os.mkdir(name, 0o700, dir_fd=fd)
+        made = os.stat(name, dir_fd=fd, follow_symlinks=False)
+        dist._safe(made, directory=True, private=False)
+        self.directories[path] = (made, None)
+        opened = self.stack.enter_context(corporate_bundle._directory(name, fd))
+        if opened is not None and not os.path.samestat(made, os.fstat(opened)):
+            raise VpnError('changed_file')
+        self.directories[path] = (made, opened)
+
+    @contextmanager
+    def write(self, path):
+        name, parent = self._entry(path)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
+        with os.fdopen(os.open(name, flags, 0o600, dir_fd=parent), 'wb') as stream:
+            self.files[path] = os.fstat(stream.fileno())
+            if parent is not None:
+                # A replacement must not reuse the original inode before cleanup.
+                self.stack.callback(os.close, os.dup(stream.fileno()))
+            yield stream
+            stream.flush()
+            os.fsync(stream.fileno())
+            self.files[path] = os.fstat(stream.fileno())
+
+    def check(self):
+        for path, (made, fd) in self.directories.items():
+            if not os.path.samestat(made, _folder(dist._local(path))):
+                raise VpnError('changed_file')
+            if path == self.parent:
+                continue
+            expected = {p.name for p in (*self.files, *self.directories) if p.parent == path}
+            if set(os.listdir(path if fd is None else fd)) != expected:
+                raise VpnError('changed_file')
+        for path, made in self.files.items():
+            name, fd = self._entry(path)
+            now = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            if (not os.path.samestat(made, now) or now.st_nlink != 1 or made.st_size != now.st_size
+                    or made.st_mtime_ns != now.st_mtime_ns
+                    or (os.name != 'nt' and made.st_ctime_ns != now.st_ctime_ns)):
+                raise VpnError('changed_file')
+
+    def cleanup(self):
+        # A concurrent rename can put someone else's file under any old path.
+        # Never recurse into an unknown directory or delete a replacement.
+        entries = list(self.files.items())
+        entries.extend((p, info) for p, (info, _) in reversed(self.directories.items()) if p != self.parent)
+        for path, made in entries:
+            with suppress(OSError, VpnError):
+                name, fd = self._entry(path)
+                if os.path.samestat(made, os.stat(name, dir_fd=fd, follow_symlinks=False)):
+                    remove = os.rmdir if path in self.directories else os.unlink
+                    remove(name, dir_fd=fd)
+
+
+@contextmanager
+def _staged_folder(target, parent_info, exists_code):
+    """Make the complete, verified tree visible in one exclusive rename."""
+    with _errors('destination_unavailable'), ExitStack() as stack:
+        parent = target.parent
+        if not os.path.samestat(parent_info, _folder(dist._local(parent))):
+            raise VpnError('changed_file')
+        fd = stack.enter_context(corporate_bundle._directory(parent))
+        if not os.path.samestat(parent_info, os.fstat(fd) if fd is not None else _folder(parent)):
+            raise VpnError('changed_file')
+        stage = _Stage(parent, parent_info, fd, stack)
+        folder = parent / ('.pwb-kit-' + os.urandom(16).hex())
+        try:
+            stage.mkdir(folder)
+            yield folder, stage
+            stage.check()
+            try:
+                corporate_bundle._publish(fd, folder if fd is None else folder.name,
+                                          target if fd is None else target.name)
+            except FileExistsError:
+                raise VpnError(exists_code) from None
+        except BaseException:
+            stage.cleanup()
+            raise
+
+
+def _write_new(path, content, stage):
+    with stage.write(path) as stream:
+        if stream.write(content) != len(content):
+            raise VpnError('storage_error')
 
 
 def create(kit: Path, archives) -> dict:
@@ -260,37 +355,18 @@ def create(kit: Path, archives) -> dict:
             chosen[pin.target] = (pin, content)
     ordered = [chosen[target] for target in PLATFORMS if target in chosen]
     with _errors('destination_unavailable'):
-        folder = dist._local(kit)
-        _folder(folder.parent)
-        try:
-            os.mkdir(folder, 0o755)
-        except FileExistsError:
-            raise VpnError('kit_exists') from None
-    created = []
-    try:
-        with _errors('destination_unavailable'):
-            made = _folder(folder)
-            for pin, content in ordered:
-                _write_new(folder / pin.archive, content, created)
-            _write_new(folder / LISTING, _listing([pin for pin, _ in ordered]), created)
-            if not os.path.samestat(made, _folder(folder)):
-                raise VpnError('changed_file')
+        target = dist._local(kit)
+        parent_info = _folder(target.parent)
+        if os.path.lexists(target):
+            raise VpnError('kit_exists')
+    with _staged_folder(target, parent_info, 'kit_exists') as (folder, stage):
+        for pin, content in ordered:
+            _write_new(folder / pin.archive, content, stage)
+        _write_new(folder / LISTING, _listing([pin for pin, _ in ordered]), stage)
         result = verify(folder)
         if result['platforms'] != [pin.target for pin, _ in ordered]:
             raise VpnError('changed_file')
         return result
-    except BaseException:
-        # Remove only the files this call created, then the folder if it is empty.
-        for name in created:
-            try:
-                (folder / name).unlink()
-            except OSError:
-                pass
-        try:
-            folder.rmdir()
-        except OSError:
-            pass
-        raise
 
 
 def install(kit: Path, data: Path) -> dict:
@@ -310,9 +386,12 @@ def install(kit: Path, data: Path) -> dict:
     return dist.install(data, archive=path)
 
 
-def main(argv=None):
-    parser = dist._Parser(description='Create, verify or install from an offline kit. Nothing is run.',
-                          allow_abbrev=False)
+def _parser():
+    parser = dist._Parser(
+        prog='proxy-workbench offline-kit',
+        description='Create, verify or install from an offline kit or portable delivery folder. Nothing is run.',
+        allow_abbrev=False,
+    )
     commands = parser.add_subparsers(dest='command', required=True)
     make = commands.add_parser('create', allow_abbrev=False)
     make.add_argument('--kit', required=True, type=Path)
@@ -323,14 +402,56 @@ def main(argv=None):
     setup = commands.add_parser('install', allow_abbrev=False)
     setup.add_argument('--kit', required=True, type=Path)
     setup.add_argument('--data', required=True, type=Path)
-    args = parser.parse_args(argv)
+
+    make_delivery = commands.add_parser('create-delivery', allow_abbrev=False)
+    make_delivery.add_argument('--delivery', required=True, type=Path)
+    make_delivery.add_argument('--app', required=True, type=Path)
+    make_delivery.add_argument('--app-sha256', required=True,
+                               help='independently trusted SHA-256 of the local application file')
+    make_delivery.add_argument('--app-version', default=PRODUCT_VERSION,
+                               help='application semantic version (X.Y.Z)')
+    make_delivery.add_argument('archives', nargs='+', type=Path)
+
+    check_delivery = commands.add_parser('verify-delivery', allow_abbrev=False)
+    check_delivery.add_argument('--delivery', required=True, type=Path)
+    check_delivery.add_argument('--app-sha256', required=True,
+                                help='independently trusted SHA-256 of the local application file')
+    check_delivery.add_argument('--app-version', default=None,
+                                help='expected application semantic version (X.Y.Z)')
+    check_delivery.add_argument('--app-name', default=None,
+                                help='expected application filename inside app/')
+    check_delivery.add_argument('--details', action='store_true',
+                                help='report individual delivery components even if incomplete')
+    return parser
+
+
+def main(argv=None):
+    args = _parser().parse_args(argv)
     try:
         if args.command == 'create':
             result = create(args.kit, args.archives)
         elif args.command == 'verify':
             result = verify(args.kit, details=args.details)
-        else:
+        elif args.command == 'install':
             result = install(args.kit, args.data)
+        elif args.command == 'create-delivery':
+            from . import offline_delivery
+            result = offline_delivery.create_delivery(
+                args.delivery,
+                app=args.app,
+                app_sha256=args.app_sha256,
+                archives=args.archives,
+                app_version=args.app_version,
+            )
+        else:
+            from . import offline_delivery
+            result = offline_delivery.verify_delivery(
+                args.delivery,
+                app_sha256=args.app_sha256,
+                app_version=args.app_version,
+                app_name=args.app_name,
+                details=args.details,
+            )
     except VpnError as exc:
         result = dict(ok=False, code=exc.code)
     print(json.dumps(result, sort_keys=True))

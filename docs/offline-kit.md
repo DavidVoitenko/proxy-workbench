@@ -77,3 +77,55 @@ Copy missing or damaged files again from the original kit. If the listing is una
 ## Limits
 
 The checks cover file names, types, sizes and hashes. They don't cover Windows alternate data streams or folder ACLs. Copy the kit with an ordinary file copy. Archive tools and sync clients can add extra files.
+
+## Portable offline delivery folder (application + cores + guide)
+
+When you also want to carry a locally verified Proxy Workbench package or installer to a clean device in the same bundle, use `create-delivery` and `verify-delivery`. The original core-only commands (`create`, `verify`, `install`) and the `OFFLINE-KIT.txt` format remain unchanged.
+
+```text
+my-delivery/
+├── OFFLINE-DELIVERY.json
+├── OFFLINE-GUIDE.html
+├── OFFLINE-GUIDE.txt
+├── app/
+│   └── proxy-workbench-3.1.0-macos-arm64.dmg
+└── cores/
+    ├── OFFLINE-KIT.txt
+    ├── mihomo-darwin-arm64-v1.19.35.gz
+    └── mihomo-windows-amd64-v1.19.35.zip
+```
+
+### What the checks establish
+
+- Use an independently trusted SHA-256 for the exact application release on both computers. Never take it from the delivery folder alone. Run the verifier from a trusted checkout or Python environment with the same Workbench code and core pins. A 3.1.0 installer alone may lack these newer commands.
+- The tool copies the entire supplied file. It checks its SHA-256 and basic container markers for `.dmg`, `.exe`, `.zip`, `.msi`, `.whl`, `.pkg`, `.appimage` and `.tar.gz`. It cannot establish the package's identity, version, suitability for a platform or absence of private data by inspecting a header. Use a trusted release file with a public filename. The name appears in the guides, manifest and successful CLI output.
+- Pass `--app-name` and `--app-version` during verification to compare these labels with independently known values. Without them the labels come from the folder. Compare the returned platforms with your intended list. The app digest alone cannot authenticate that list.
+- The tool hashes each core archive against its packaged pin and decompresses the program for a separate size and hash check. It never runs the program. The standard `verify` and `install` commands work directly with `--kit ./my-delivery/cores`.
+- Both creation commands require a new destination in an idle, private directory. They verify the staged files, then use an atomic rename that refuses an existing destination. Unsupported filesystems may reject this operation. Cleanup skips replacements and unexpected files, so an interrupted or contested operation can leave a hidden `.pwb-kit-*` directory.
+- Verification rejects links, extra files, changed contents, noncanonical guides and mismatched hashes. Treat a failed check as a stop signal, even if `--details` reports some matching components. Use trusted instructions until verification succeeds.
+
+### Commands
+
+Set `TRUSTED_APP_SHA256` independently on each computer before running the relevant command.
+
+```sh
+python -m proxy_workbench.offline_kit create-delivery \
+    --delivery ./my-delivery \
+    --app ./dist/proxy-workbench-3.1.0-macos-arm64.dmg \
+    --app-sha256 "$TRUSTED_APP_SHA256" \
+    --app-version 3.1.0 \
+    ./downloads/mihomo-darwin-arm64-v1.19.35.gz \
+    ./downloads/mihomo-windows-amd64-v1.19.35.zip
+
+python -m proxy_workbench.offline_kit verify-delivery \
+    --delivery ./my-delivery \
+    --app-sha256 "$TRUSTED_APP_SHA256" \
+    --app-version 3.1.0 \
+    --app-name proxy-workbench-3.1.0-macos-arm64.dmg \
+    --details
+```
+
+### Signature, update and license limits
+
+- `offline_kit` does not verify OS code signatures (`Developer ID` / `Authenticode`) or Apple notarization (`code_signature_verified: false`, `notarization_verified: false`). Use [`verify_release.py`](../packaging/verify_release.py) with the complete original release. For signed updates, `python -m proxy_workbench.update_preflight` needs a separately trusted publisher key.
+- Creation and verification make no downloads and collect no workspace files. The bilingual guides include license notices for Proxy Workbench and mihomo.
