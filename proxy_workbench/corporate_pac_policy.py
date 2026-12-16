@@ -104,6 +104,29 @@ def _preview(program, digest, policy, targets):
     return rows
 
 
+def _compare(args, targets, rows):
+    from .group_ports import GroupPorts
+    if not args.group or not args.data:
+        raise ValueError('specify_data_and_group')
+    manager = GroupPorts(routes._local_data(args.data))
+    document = manager.action(dict(action='policy-get', id=args.group))['policy']
+    previous = routes.Policy(document) if document is not None else None
+    counts = dict(newly_allowed=0, newly_blocked=0, unchanged=0)
+    for (_, url), row in zip(targets, rows, strict=True):
+        before = routes.dry_run(previous, url, public_gateway=True)
+        row['previous'] = {key: before[key] for key in ('action', 'rule', 'reason')}
+        change = 'unchanged'
+        if before['action'] != row['action']:
+            change = 'newly_allowed' if row['action'] == 'allow' else 'newly_blocked'
+        row['change'] = change
+        counts[change] += 1
+    return dict(current_revision=routes.policy_revision(manager, args.group, document),
+                previous_rule_count=None if previous is None else len(previous.rules),
+                summary=counts,
+                message=(f"Across {len(rows)} test URLs, {counts['newly_allowed']} newly allowed, "
+                         f"{counts['newly_blocked']} newly blocked, {counts['unchanged']} unchanged."))
+
+
 def convert(args):
     """Report only line numbers and decisions. The new JSON contains only rules."""
     approved, _, proxy_host, _ = pac._parse_proxy_uri(args.approved_proxy)
@@ -111,7 +134,9 @@ def convert(args):
         raise ValueError('unsupported_proxy_name')
     program, digest = pac._load_program(args.pac, args.confirm_sha256, require_pin=True, only_proxy=approved)
     policy = _compile(program)
-    rows = _preview(program, digest, policy, pac._read_targets(args.urls_file))
+    targets = pac._read_targets(args.urls_file)
+    rows = _preview(program, digest, policy, targets)
+    comparison = _compare(args, targets, rows) if args.group is not None or args.data is not None else {}
     raw = (json.dumps(policy.document(), indent=2) + '\n').encode('utf-8')
     if len(raw) > routes.MAX_BYTES:
         raise ValueError('invalid_policy')
@@ -131,5 +156,5 @@ def convert(args):
     return {
         'mode': 'destinations_only', 'upstream_pinned': False, 'applied': False,
         'saved': args.save_destinations is not None, 'pac_sha256': digest,
-        'policy_sha256': hashlib.sha256(raw).hexdigest(), 'rule_count': len(policy.rules), 'rows': rows,
+        'policy_sha256': hashlib.sha256(raw).hexdigest(), 'rule_count': len(policy.rules), **comparison, 'rows': rows,
     }
