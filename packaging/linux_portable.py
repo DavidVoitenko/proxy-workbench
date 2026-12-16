@@ -131,20 +131,40 @@ def portable_environment(root):
     return env
 
 
+def portable_arguments(argv, root):
+    """Allow commands requiring --data to name only this copy's profile."""
+    data = root / 'portable/data'
+    forwarded = []
+    supplied = False
+    tokens = iter(argv)
+    for arg in tokens:
+        option, equals, value = arg.partition('=')
+        # argparse accepts unambiguous abbreviations of --data. The marker
+        # command would instead write next to the Python interpreter.
+        if option in ('--d', '--da', '--dat', '--portable', '--autostart'):
+            raise ValueError(f'Linux portable mode does not accept {option}')
+        if option == '--data':
+            if not equals:
+                value = next(tokens, '')
+            # Compare lexically without opening a caller-supplied path. Always
+            # forward our own absolute path, even if the caller used "..".
+            if supplied or not value or os.path.abspath(value) != str(data):
+                raise ValueError(f'--data may only name this portable profile once: {data}')
+            supplied = True
+            forwarded.extend(('--data', str(data)))
+        else:
+            forwarded.append(arg)
+    return forwarded
+
+
 def main(argv):
     if os.name != 'posix':
         print('Linux portable mode requires POSIX file permissions.', file=sys.stderr)
         return 2
-    for arg in argv:
-        option = arg.split('=', 1)[0]
-        # argparse accepts unambiguous abbreviations of --data. The marker
-        # command would instead write next to the Python interpreter.
-        if option in ('--d', '--da', '--dat', '--data', '--portable', '--autostart'):
-            print(f'Linux portable mode does not accept {option}', file=sys.stderr)
-            return 2
     os.umask(0o077)
     try:
         root = Path(__file__).resolve().parents[1]
+        argv = portable_arguments(argv, root)
         verify = argv[:1] == ['--verify-bundle']
         if verify and len(argv) > 2:
             raise ValueError('usage: --verify-bundle [SHA256]')
