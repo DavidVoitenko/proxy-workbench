@@ -9,7 +9,7 @@ import time
 from . import personal, vpn_devices, vpn_distribution
 from .vpn_core import Mihomo
 from .vpn_exits import VpnError
-from .vpn_personal import PersonalPool, _selection
+from .vpn_personal import PersonalPool, _safe_fields, _selection
 from .vpn_restore import DEFAULT_CONFIRMATION_TTL, DEFAULT_RECORD_TTL, RestoreJournal
 from .vpn_subscription import Subscriptions
 from .vpn_wake import DeliveryGuard
@@ -211,8 +211,16 @@ class Preview:
         pool = PersonalPool(self.desk, clock=self._now)
         data = self.desk.path.parent
         if body == {'action':'status'}:
+            # This pool is new and unapproved. Use one eligibility snapshot
+            # and expose only the protocol in addition to the chooser fields.
+            with self.desk.lock:
+                try:
+                    candidates = [dict(_safe_fields(item), scheme=item['proxy'].partition('://')[0])
+                                  for _, item in pool._available().values()]
+                except Exception:
+                    raise VpnError('unavailable') from None
             return dict(running=False, tunnel=False, core=vpn_distribution.status(data),
-                        candidates=pool.candidates(), devices=self._devices(),
+                        candidates=candidates, devices=self._devices(),
                         restore=self.restore.summary())
         if action == 'restore-status':
             if not set(body) <= {'action', 'entry_id'}:

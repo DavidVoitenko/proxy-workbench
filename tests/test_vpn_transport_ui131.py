@@ -1,8 +1,9 @@
 """Loopback Chrome exercise with a synthetic owner selection and stub delivery API."""
 import os
+import time
 import unittest
 
-from proxy_workbench import vpn_devices
+from proxy_workbench import personal_history, vpn_devices
 from proxy_workbench.vpn_exits import Source, parse_exit
 from tests import test_personal_browser as browser
 
@@ -79,3 +80,67 @@ class TransportPanelTests(unittest.TestCase):
         button(panel, 'Check export formats').click()
         expect(display).to_have_text(unknown)
         self.assertEqual(calls, ['status', 'formats', 'formats'])
+
+    def test_direct_delivery_uses_status_schemes_without_an_extra_request(self):
+        from playwright.sync_api import expect
+
+        browser.PersonalBrowser.setUp(self)
+        desk = self.server.app.personal
+        for scheme in ('http', 'socks5h'):
+            ticket = desk.handle('preview', dict(text=f'{scheme}://private-{scheme}.invalid:8123'))['ticket']
+            rows = desk.handle('import', dict(ticket=ticket, storage='session', provider=scheme))['items']
+            row = next(item for item in rows if item['provider'] == scheme)
+            conn, stamp = desk._db['session'], time.time()
+            self.assertTrue(personal_history.record(conn, row['id'], row['revision'],
+                                                    'https://service.invalid/ready', 'passed', 10., stamp))
+            conn.execute("UPDATE personal SET checked_at=?,status='passed',latency_ms=10 WHERE id=?",
+                         (stamp, row['id']))
+
+        calls, dialogs = [], []
+        panel = self.page.locator('#vpn-preview')
+        button = browser.PersonalBrowser.button
+        url = '/api/personal/vpn-preview'
+        self.page.on('request', lambda req: calls.append(req.post_data_json['action']) if req.url.endswith(url) else None)
+        with self.page.expect_response(lambda response: response.url.endswith(url)) as pending:
+            button(panel, 'VPN setup').click()
+        status = pending.value.json()
+        self.assertCountEqual([row['scheme'] for row in status['candidates']], ['http', 'socks5h'])
+        self.assertNotIn('.invalid', pending.value.text())
+        http = panel.get_by_role('checkbox', name='http')
+        remote = panel.get_by_role('checkbox', name='socks5h')
+        trust = panel.get_by_label('I trust these personal proxies for this operation.')
+        display = panel.locator('.vpn-transport')
+        output = panel.get_by_label('Device profile format')
+        lost = 'This format changes SOCKS5h to SOCKS5.'
+
+        def decline(dialog):
+            dialogs.append(dialog.message)
+            dialog.dismiss()
+
+        self.page.on('dialog', decline)
+        http.check()
+        trust.check()
+        button(panel, 'Save device profile').click()
+        self.assertNotIn(lost, dialogs[-1])
+        remote.check()
+        expect(trust).not_to_be_checked()
+        expect(display).to_contain_text(lost)
+        trust.check()
+        for kind in ('sing-box', 'clash', 'links', 'base64'):
+            output.select_option(kind)
+            for name in ('Save device profile', 'Create local subscription'):
+                button(panel, name).click()
+                self.assertEqual(lost in dialogs[-1], kind in ('sing-box', 'clash'))
+        output.select_option('clash')
+        remote.uncheck()
+        expect(display).to_be_empty()
+        trust.check()
+        button(panel, 'Create local subscription').click()
+        self.assertNotIn(lost, dialogs[-1])
+        remote.check()
+        expect(display).to_contain_text(lost)
+        button(panel, 'Refresh').click()
+        expect(display).to_be_empty()
+        expect(remote).not_to_be_checked()
+        self.assertEqual(calls, ['status', 'status'])
+        self.assertEqual(len(dialogs), 10)

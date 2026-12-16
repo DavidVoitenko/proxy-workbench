@@ -257,6 +257,10 @@
   function candidateFor(status, {id, revision, storage}) {
     return status.candidates.find(item => item.id === id && item.revision === revision && item.storage === storage);
   }
+  function losesSocks5h(format, snapshot, selection) {
+    return (format === 'sing-box' || format === 'clash') &&
+      selection.some(key => candidateFor(snapshot, key)?.scheme === 'socks5h');
+  }
   function restoreHint(code) {
     switch (code) {
       case 'sleeping': return title('sleeping');
@@ -561,7 +565,8 @@
         });
         const issue = button(title('restoreIssue'), () => {
           const selection = options.filter(item => item.input.checked).map(item => item.key);
-          if (!trust.input.checked || !selection.length || !confirm(title('grantWarning'))) return;
+          const notice = losesSocks5h(format, snapshot, selection) ? title('socks5hLost') + '\n\n' : '';
+          if (!trust.input.checked || !selection.length || !confirm(notice + title('grantWarning'))) return;
           const credentials = include?.input.checked === true;
           if (credentials && !confirm(title('restoreSecret'))) return;
           run({action:'restore-issue', entry_id, format, minutes, restore_revision,
@@ -599,15 +604,19 @@
     report.setAttribute('role','status');
     transportReport.setAttribute('role','status');
     let transport;
+    function dropsScheme() {
+      return transport?.socks5h_marker?.[output.value] === 'not_encoded' ||
+        losesSocks5h(output.value, status, [...selected.values()]);
+    }
     function showTransport(summary) {
       transport = summary;
       transportReport.replaceChildren();
-      if (!transport) return;
-      const marker = transport.socks5h_marker?.[output.value];
-      if (marker === 'not_encoded' || marker === 'retained') {
+      const lost = dropsScheme();
+      if (lost || transport?.socks5h_marker?.[output.value] === 'retained') {
         transportReport.append(node('strong', '', output.selectedOptions[0].textContent + ' · ' +
-          title(marker === 'not_encoded' ? 'socks5hLost' : 'socks5hKept')));
+          title(lost ? 'socks5hLost' : 'socks5hKept')));
       }
+      if (!transport) return;
       if (transport.proxy_hostnames?.length) {
         transportReport.append(hint(title('proxyHostnames') + ' · ' + transport.proxy_hostnames.length));
       }
@@ -634,9 +643,9 @@
       const entry = checkbox(candidateLabel(candidate));
       entry.input.addEventListener('change', () => {
         report.replaceChildren();
+        if (entry.input.checked) selected.set(candidate, {id, revision, storage});
+        else selected.delete(candidate);
         showTransport(null);
-        if (entry.input.checked) selected.set(id, {id, revision, storage});
-        else selected.delete(id);
         trust.input.checked = include.input.checked = false;
         for (const box of boxes) box.disabled = selected.size >= 30 && !box.checked;
         message.textContent = '';
@@ -665,8 +674,7 @@
           if (!minutes.reportValidity() || !Number.isInteger(minutes.valueAsNumber)) return;
           body.minutes = minutes.valueAsNumber;
         }
-        const notice = transport?.socks5h_marker?.[output.value] === 'not_encoded'
-          ? title('socks5hLost') + '\n\n' : '';
+        const notice = dropsScheme() ? title('socks5hLost') + '\n\n' : '';
         if (!confirm(notice + title(action === 'issue' ? 'grantWarning' : 'note'))) return;
         const credentials = include.input.checked;
         if (credentials && !confirm(title('passwordWarning'))) return;
