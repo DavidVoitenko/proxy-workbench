@@ -43,25 +43,43 @@ Quick start uses temporary worker inputs. It leaves the saved scan settings
 and local denylist unchanged. **Configure in Scan** fills the regular
 form for review. Review any unsaved edits before accepting a replacement.
 
-## Repeat the offline browser check
+## Repeat the offline browser checks
 
 From the checkout, use an environment with the project dependencies,
 Playwright and an installed Chrome browser. Run the following on macOS
 or Linux.
 
 ```sh
-PROXY_WORKBENCH_TEST_CHROME=1 python -B -m unittest tests.test_quick_start_browser
+PROXY_WORKBENCH_TEST_CHROME=1 python -B -m unittest \
+  tests.test_quickstart_live152 tests.test_quick_start_browser
 ```
 
-The test uses temporary data and a fresh browser profile. A child process
-runs the normal CLI with a synthetic feed, documentation addresses and
-simulated TCP and HTTP responses. The application computes the counts,
-writes the publication and serves the download. The test compares the
-20 displayed addresses with the file and captures copying inside Chrome.
-It checks that the public scan leaves the personal search panel closed
-and sends no requests to its API. It also checks progress at 7 of 20,
-a shorter list of 3, blocked clipboard access, a service outage,
-the saved files and the wizard messages in all 12 interface languages.
-The native goal picker is automated with one selection operation counted
-as two clicks. This test does not measure internet performance or establish
-that any public proxy works.
+Each test uses a fresh Chrome profile and temporary workspace. Clipboard
+writes stay inside the browser fixture.
+
+The loopback test starts 24 local HTTP listeners, puts their addresses in
+a personal collection and the local input, and disables external sources.
+There are no previous measurements. The test opens **My website**, enters
+a local URL, runs the normal CLI worker and compares the visible list with
+the published file and copied text. It uses four clicks including **Copy**
+and the M key to select the goal. Picking the option with the mouse would
+take a fifth click.
+
+The listeners answer requests themselves and never forward traffic. A
+separate listener detects direct requests to the target. For the second
+URL only three listeners return HTTP 200. The test checks the shorter list
+and guidance, rejects duplicate requests and prints request counts and
+elapsed time. The first interval starts at page navigation and ends when
+the list is visible. The second starts with entry of the new URL.
+
+The other browser tests run the CLI with a synthetic feed, documentation
+addresses and simulated TCP and HTTP responses. They check the default
+quick source set, progress at 7 of 20, publication, blocked clipboard
+access, a service outage, saved files and wizard messages in all 12
+interface languages.
+They also verify that a public scan leaves the personal search panel
+closed and sends no requests to its API. The automated preset selection
+counts as two clicks.
+
+These local checks cannot establish internet performance, public proxy
+availability or end-to-end forwarding.

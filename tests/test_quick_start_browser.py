@@ -76,7 +76,7 @@ def fixture_worker(argv):
 
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
-class QuickStartBrowser(unittest.TestCase):
+class QuickStartFixture(unittest.TestCase):
     def setUp(self):
         from playwright.sync_api import sync_playwright
         # Playwright may be supplied on a separate PYTHONPATH. The CLI needs
@@ -92,14 +92,6 @@ class QuickStartBrowser(unittest.TestCase):
         self.app.personal._factory = lambda: None
         self.app.personal.schedule.background = False
         self.base = f'http://127.0.0.1:{self.server.server.server_port}/'
-        self.commands = []
-
-        def command(*args):
-            result = [sys.executable, '-B', '-m', 'tests.test_quick_start_browser', '--fixture', *args]
-            self.commands.append(result)
-            return result
-
-        self.enterContext(patch.object(gui.paths, 'worker_command', command))
         self.enterContext(patch.dict(gui.CHILD_ENV, PYTHONPATH=os.environ['PYTHONPATH'],
                                      WORKBENCH_TEST_OFFLINE_LOG=str(guard.log)))
         pw = self.enterContext(sync_playwright())
@@ -126,14 +118,10 @@ class QuickStartBrowser(unittest.TestCase):
         errors = []
         self.page.on('pageerror', lambda error: errors.append(type(error).__name__))
         self.addCleanup(self.assertEqual, errors, [])
-        self.addCleanup(self.release)
         self.status = self.page.locator('#quick-status')
         self.rows = self.page.locator('#quick-list')
         self.goal = self.page.locator('#quick-goal')
         self.run_button = self.page.locator('#quick-run')
-
-    def release(self):
-        (self.home / 'continue-fixture').touch()
 
     def open(self):
         from playwright.sync_api import expect
@@ -144,6 +132,23 @@ class QuickStartBrowser(unittest.TestCase):
         expect(self.run_button).to_be_enabled()
         expect(self.page.locator('#quick-private')).to_be_visible()
         expect(self.page.locator('#collection-find')).to_have_js_property('open', False)
+
+
+class QuickStartBrowser(QuickStartFixture):
+    def setUp(self):
+        super().setUp()
+        self.commands = []
+
+        def command(*args):
+            result = [sys.executable, '-B', '-m', 'tests.test_quick_start_browser', '--fixture', *args]
+            self.commands.append(result)
+            return result
+
+        self.enterContext(patch.object(gui.paths, 'worker_command', command))
+        self.addCleanup(self.release)
+
+    def release(self):
+        (self.home / 'continue-fixture').touch()
 
     def submit(self, url):
         self.goal.select_option('youtube' if url == PRESET else 'site')
