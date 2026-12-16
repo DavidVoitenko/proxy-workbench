@@ -21,6 +21,12 @@ prefix. Each write runs in its own `BEGIN IMMEDIATE` transaction on a fresh
 connection. As a result, a revocation from another thread or process, or from
 an earlier run, applies to the next request.
 
+The first grant with destination rules upgrades the file to v2 in the
+same transaction as the issue. Existing grants, device names, tokens and
+journal entries survive. Upgrade all readers and writers before using this
+feature. Older versions refuse to open a v2 store. A restricted token has
+a distinct verifier format so a v1 process already running cannot match it.
+
 ## Application interface
 
 ```python
@@ -52,6 +58,40 @@ store.activity()                # per-grant summary, read-only (see below)
 The value of `token` is `pwg_` followed by 43 URL-safe characters, which
 encode 256 random bits. `IssuedGrant` and `Authorization` hide private values
 in `repr`. `IssuedGrant` and `GrantStore` cannot be pickled.
+
+## Destination rules
+
+Pass the document from `route_policy.Policy.document()` to `issue()` as
+`destination_policy`. A missing policy or `None` leaves destinations
+unrestricted. An empty rule list blocks all destinations. The store
+validates and copies the document at issue time. Renewal preserves the
+rules. Revoke and issue a new grant to change them.
+
+```python
+from proxy_workbench import route_policy
+
+policy = route_policy.Policy({
+    "schema": 1,
+    "rules": [{"match": "service.example.test", "action": "allow"}],
+})
+issued = store.issue(selection, available=pool.candidates(), confirm=True,
+                     destination_policy=policy.document())
+```
+
+The authorized request can read `grant.destination_restricted` and
+`grant.destination_policy()` to get its own copy of the rules. This
+snapshot does not check for subsequent revocation. For a live lookup use
+`store.destination_policy(grant_id)`. It returns a fresh `Policy` or
+`None` for an unrestricted active grant. Missing, inactive or damaged
+grants raise `VpnError`. A caller must refuse the operation on an error
+or if it cannot enforce the policy for the selected destination.
+
+The private grant row holds the rules and a grant-specific checksum.
+The checksum detects missing or changed data, including a policy copied
+from another row. It cannot protect against someone who can rewrite the
+whole database. Public grant records add only `destination_restricted: true`
+when restricted. Status, activity, device labels and the journal never
+include the policy document.
 
 ## Rules
 
