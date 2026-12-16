@@ -15,6 +15,9 @@ from . import db, personal, provider_lists, providers, secrets as vaults
 SOURCE = 'webshare'
 LABELS = {'webshare': 'Webshare', 'proxycheap': 'Proxy-Cheap', 'proxyseller': 'Proxy-Seller'}
 INTERVAL = 3600
+DEFAULT_MINUTES = INTERVAL // 60
+MIN_MINUTES = 15
+MAX_MINUTES = 1440
 STORES = ('session', 'system', 'file')
 _RETRY_CODES = frozenset({'provider_unavailable', 'provider_rate', 'provider_format', 'provider_limit', 'provider_empty'})
 _FETCH_CODES = frozenset({
@@ -76,8 +79,54 @@ def _setup(conn):
         conn.execute('CREATE TABLE provider_cleanup(ref TEXT PRIMARY KEY)')
 
 
+def _has_schedule(conn):
+    return conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='provider_schedule'").fetchone() is not None
+
+
+def _accounts(conn, source=None):
+    # Keep the original account table readable by existing installations.
+    # Passive calendar reads never create the optional settings table.
+    if not _exists(conn):
+        return iter(())
+    columns = 'a.source, a.automatic, a.last_sync, a.next_sync, a.failure, a.ref'
+    if _has_schedule(conn):
+        query = (f'SELECT {columns}, COALESCE(s.interval_minutes, {DEFAULT_MINUTES}) AS interval_minutes, '
+                 's.rate_floor FROM provider_account a LEFT JOIN provider_schedule s ON s.source=a.source')
+    else:
+        query = f'SELECT {columns}, {DEFAULT_MINUTES} AS interval_minutes, NULL AS rate_floor FROM provider_account a'
+    if source is not None:
+        return conn.execute(query + ' WHERE a.source=?', (source,))
+    return conn.execute(query)
+
+
 def _account(conn, source=SOURCE):
-    return conn.execute('SELECT * FROM provider_account WHERE source=?', (source,)).fetchone() if _exists(conn) else None
+    return next(_accounts(conn, source), None)
+
+
+def _minutes(value):
+    if type(value) is not int or not MIN_MINUTES <= value <= MAX_MINUTES:
+        raise personal.PersonalError('invalid_request')
+    return value
+
+
+def _save_schedule(conn, source, minutes, rate_floor=None):
+    # Called inside the same transaction as the corresponding account write.
+    conn.execute("""CREATE TABLE IF NOT EXISTS provider_schedule(
+        source TEXT PRIMARY KEY REFERENCES provider_account(source) ON DELETE CASCADE,
+        interval_minutes INTEGER NOT NULL CHECK(interval_minutes BETWEEN 15 AND 1440),
+        rate_floor REAL)""")
+    conn.execute("""INSERT INTO provider_schedule(source, interval_minutes, rate_floor) VALUES(?,?,?)
+        ON CONFLICT(source) DO UPDATE SET interval_minutes=excluded.interval_minutes,
+        rate_floor=excluded.rate_floor""", (source, _minutes(minutes), rate_floor))
+
+
+def _scheduled_at(account):
+    # For 429 the original column remains the exact manual retry deadline.
+    # A longer chosen interval only postpones the automatic attempt.
+    at = account['next_sync']
+    if account['failure'] == 'provider_rate' and _timestamp(account['rate_floor']):
+        at = max(at, account['rate_floor'])
+    return at
 
 
 def _stamp(conn):
@@ -196,7 +245,8 @@ def _plan(store, rows, source=SOURCE):
     return plan
 
 
-def _apply(store, plan, *, stamp, token=None, automatic=False, credential=None, source=SOURCE):
+def _apply(store, plan, *, stamp, token=None, automatic=False, credential=None, source=SOURCE,
+           interval_minutes=DEFAULT_MINUTES):
     """Stage fresh references before replacing any old identity. No in-place rotation."""
     conn, vault = store.conn, store.vault
     refs = [vaults.new_reference() for _ in plan.create]
@@ -224,14 +274,18 @@ def _apply(store, plan, *, stamp, token=None, automatic=False, credential=None, 
                 account = _account(conn, source)
                 if not account or vault.get(account['ref']) != credential:
                     raise personal.PersonalError('provider_conflict')
+                interval_minutes = _minutes(account['interval_minutes'])
+            next_sync = now + interval_minutes * 60
             if token is not None:
                 vault.stage(key, vaults.SecretPayload(source, token, vaults.make_verifier(token)))
                 vault.mark_ready(key)
                 conn.execute('INSERT INTO provider_account(source,ref,automatic,last_sync,next_sync) VALUES(?,?,?,?,?)',
-                             (source, key, automatic, now, now + INTERVAL))
+                             (source, key, automatic, now, next_sync))
+                if interval_minutes != DEFAULT_MINUTES:
+                    _save_schedule(conn, source, interval_minutes)
             else:
                 conn.execute("UPDATE provider_account SET last_sync=?, next_sync=?, failure='' WHERE source=?",
-                             (now, now + INTERVAL, source))
+                             (now, next_sync, source))
             meters = _meter_snapshot(conn, plan)
             for access, ref in plan.remove:
                 conn.execute('INSERT INTO provider_cleanup VALUES(?)', (ref,))
@@ -332,7 +386,7 @@ class Sync:
     def _due(self, account, storage, now):
         # Even another provider's write to this index invalidates a review
         # ticket. Let the user decide before starting a background refresh.
-        at = account['next_sync']
+        at = _scheduled_at(account)
         if self.preview and self.preview.storage == storage:
             at = max(at, now + self.preview.deadline - time.monotonic())
         return at
@@ -346,13 +400,15 @@ class Sync:
         now = time.time()
         due = []
         for storage, conn in self.desk._db.items():
-            for source in LABELS:
-                account = _account(conn, source)
-                if account and account['automatic'] == 1 and _timestamp(account['next_sync']):
+            for account in _accounts(conn):
+                source = account['source']
+                if (source in LABELS and account['automatic'] == 1 and _timestamp(account['next_sync'])
+                        and type(account['interval_minutes']) is int
+                        and MIN_MINUTES <= account['interval_minutes'] <= MAX_MINUTES):
                     due.append((self._due(account, storage, now), storage, source))
         if due:
             at, storage, source = min(due)
-            delay = min(INTERVAL, max(2, at - now))
+            delay = min(MAX_MINUTES * 60, max(2, at - now))
             self.timer = threading.Timer(delay, self._tick, args=(storage, source))
             self.timer.daemon = True
             self.timer.start()
@@ -382,7 +438,8 @@ class Sync:
             status['pending_cleanup'] = conn.execute('SELECT COUNT(*) FROM provider_cleanup').fetchone()[0]
         if account:
             status.update(automatic=bool(account['automatic']), last_sync=account['last_sync'],
-                          next_sync=account['next_sync'] if account['automatic'] else None,
+                          interval_minutes=_minutes(account['interval_minutes']),
+                          next_sync=_scheduled_at(account) if account['automatic'] else None,
                           error=account['failure'] if account['failure'] in _FETCH_CODES else '',
                           count=len(_links(conn, source)))
             if status['error'] == 'provider_rate':
@@ -411,14 +468,13 @@ class Sync:
             if not _exists(conn):
                 continue
             # A passive read may use a separate read-only tuple connection.
-            for source, automatic, last, due, failure, ref in conn.execute(
-                    'SELECT source, automatic, last_sync, next_sync, failure, ref FROM provider_account'):
+            for source, automatic, last, due, failure, ref, minutes, rate_floor in _accounts(conn):
                 if source not in LABELS:
                     continue
                 automatic = automatic == 1
                 due = _timestamp(due)
                 error = failure if failure in _FETCH_CODES else ''
-                account = dict(next_sync=due, failure=error)
+                account = dict(next_sync=due, failure=error, rate_floor=rate_floor)
                 until = _rate_deadline(account, now)
                 if error == 'provider_rate' and due and until is None:
                     error = ''
@@ -427,6 +483,7 @@ class Sync:
                     manual = until
                 scheduled = self._due(account, storage, now) if automatic and due else None
                 items.append(dict(source=source, storage=storage, connected=True, automatic=automatic,
+                                  interval_minutes=_minutes(minutes),
                                   account_id=_account_id(storage, source, ref),
                                   last_sync=_timestamp(last), next_sync=scheduled, manual_at=manual,
                                   available_now=manual == now, overdue=scheduled is not None and scheduled < now,
@@ -549,7 +606,7 @@ class Sync:
                         queue.append((storage, source, account))
             if selected is not None:
                 eligible = {_account_id(s, p, a['ref']): (s, p, a) for s, p, a in queue}
-                current = self._selection_id((key, row[2]['next_sync']) for key, row in eligible.items())
+                current = self._selection_id((key, self._due(row[2], row[0], now)) for key, row in eligible.items())
                 if not current or not hmac.compare_digest(snapshot, current) or not set(selected) <= eligible.keys():
                     raise personal.PersonalError('invalid_selection')
                 queue = [eligible[key] for key in selected]
@@ -557,7 +614,7 @@ class Sync:
 
     def _start_batch(self, queue, *, retry=False):
         """Start under the desk lock, consuming either kind of confirmation."""
-        queue.sort(key=lambda item: (item[2]['next_sync'], item[0], item[1]))
+        queue.sort(key=lambda item: (_scheduled_at(item[2]), item[0], item[1]))
         self._selection_nonce = secrets.token_bytes(32)
         batch = self._batch = _Batch(1 if not self._batch else self._batch.run + 1, len(queue), retry=retry)
         if not queue:
@@ -630,6 +687,7 @@ class Sync:
             until = _rate_deadline(account, now)
             if until is not None:
                 raise _rate_error(until)
+            period = _minutes(account['interval_minutes']) * 60 if account else INTERVAL
             if batch is None and account and self._batch:
                 # A subsequent manual or scheduled attempt supersedes the
                 # old failure even if its own result has the same timestamp.
@@ -718,26 +776,36 @@ class Sync:
                         conn.execute("""UPDATE provider_account SET next_sync=max(next_sync, ?),
                             failure=CASE WHEN failure='provider_rate' THEN '' ELSE failure END
                             WHERE ref=? AND next_sync=? AND automatic=1""",
-                            (time.time() + INTERVAL, account['ref'], account['next_sync']))
+                            (time.time() + period, account['ref'], account['next_sync']))
                     return
                 if not self.desk.closed:
                     # An existing pause is absolute. A blocked attempt must
                     # never restart the hour or erase a longer server delay.
-                    next_sync = pause_until if pause_until is not None else time.time() + INTERVAL
+                    failed_at = time.time()
+                    next_sync = pause_until if pause_until is not None else failed_at + period
                     if pause_key is not None and isinstance(exc, provider_lists.ProviderRate):
                         # Keep the full minimum even if the wall clock moved
                         # backwards during cleanup of an interrupted response.
-                        next_sync = max(next_sync, exc.received_at + INTERVAL, getattr(exc, 'retry_at', 0))
+                        failed_at = max(failed_at, exc.received_at)
+                        next_sync = max(failed_at + INTERVAL, getattr(exc, 'retry_at', 0))
                         pause_until = next_sync
                         self._pauses[pause_key] = (next_sync, None if account else storage)
                     if account:
                         # Another desk can write a newer schedule while the
                         # controller lock is released for the request. A stale
                         # result may only extend an existing provider wait.
-                        saved = conn.execute("""UPDATE provider_account SET failure=?,next_sync=?
-                            WHERE ref=? AND (next_sync=? OR
-                                (?='provider_rate' AND (failure!='provider_rate' OR next_sync<?)))""",
-                            (code, next_sync, account['ref'], account['next_sync'], code, next_sync))
+                        with conn:
+                            conn.execute('BEGIN IMMEDIATE')
+                            saved = conn.execute("""UPDATE provider_account SET failure=?,next_sync=?
+                                WHERE ref=? AND (next_sync=? OR
+                                    (?='provider_rate' AND (failure!='provider_rate' OR next_sync<?)))""",
+                                (code, next_sync, account['ref'], account['next_sync'], code, next_sync))
+                            if saved.rowcount and code == 'provider_rate' and _has_schedule(conn):
+                                # A local rejection for an already paused key
+                                # never starts another full interval.
+                                anchor = failed_at if isinstance(exc, provider_lists.ProviderRate) else None
+                                conn.execute("""UPDATE provider_schedule SET rate_floor=?+interval_minutes*60
+                                    WHERE source=?""", (anchor, source))
                         if (batch and contacted and saved.rowcount and code in _RETRY_CODES
                                 and account['failure'] != 'provider_reduced'):
                             key_id = _account_id(storage, source, account['ref'])
@@ -761,7 +829,38 @@ class Sync:
                 if batch is None:
                     self._schedule()
 
+    def _configure(self, conn, source, account, body):
+        previous = _minutes(account['interval_minutes'])
+        minutes = _minutes(body.get('interval_minutes', previous))
+        automatic = body.get('automatic', bool(account['automatic']))
+        if automatic == bool(account['automatic']) and minutes == previous:
+            return
+        with conn:
+            conn.execute('BEGIN IMMEDIATE')
+            if _account(conn, source) != account:
+                raise personal.PersonalError('provider_conflict')
+            if minutes != previous:
+                now = time.time()
+                next_sync = now + minutes * 60
+                # Preserve the real provider deadline independently of a
+                # shorter or longer schedule chosen during its hold.
+                limited = _rate_deadline(account, now) is not None
+                _save_schedule(conn, source, minutes, next_sync if limited else None)
+                if not limited:
+                    conn.execute("""UPDATE provider_account SET next_sync=?,
+                        failure=CASE WHEN failure='provider_rate' THEN '' ELSE failure END
+                        WHERE source=?""", (next_sync, source))
+            if automatic != bool(account['automatic']):
+                conn.execute('UPDATE provider_account SET automatic=? WHERE source=?', (automatic, source))
+        self._selection_nonce = secrets.token_bytes(32)
+        if self._batch:
+            self._batch.failures.pop((body['storage'], source), None)
+
     def handle(self, action, body):
+        if 'interval_minutes' in body:
+            if action not in ('provider-connect', 'provider-configure'):
+                raise personal.PersonalError('invalid_request')
+            _minutes(body['interval_minutes'])
         if action in ('provider-refresh-overdue', 'provider-refresh-selected', 'provider-cancel-overdue',
                       'provider-retry-failed'):
             return self._batch_action(action, body)
@@ -824,7 +923,8 @@ class Sync:
                 self._ready(pending.plan)
                 try:
                     _apply(store, pending.plan, stamp=pending.stamp, token=pending.token, automatic=automatic,
-                           source=source, credential=pending.credential)
+                           source=source, credential=pending.credential,
+                           interval_minutes=body.get('interval_minutes', DEFAULT_MINUTES))
                 except Exception as exc:
                     raise personal.PersonalError(_failure(exc)) from None
                 if storage == 'file':
@@ -852,7 +952,7 @@ class Sync:
                 if self.desk._vault(storage):
                     _cleanup(self.desk._store(storage))
             elif action == 'provider-configure':
-                conn.execute('UPDATE provider_account SET automatic=? WHERE source=?', (automatic, source))
+                self._configure(conn, source, account, body)
             else:
                 raise personal.PersonalError('invalid_request')
             if storage == 'file':

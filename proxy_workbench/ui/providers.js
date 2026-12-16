@@ -163,8 +163,20 @@
         row.insertCell().textContent = uiLabel(stores[item.storage]);
         row.insertCell().textContent = item.available_now ? uiLabel('group.available') :
           data.busy && !item.manual_at ? uiLabel('provider.queued') : date(item.manual_at);
-        row.insertCell().textContent = item.automatic ?
+        const timing = row.insertCell();
+        timing.textContent = item.automatic ?
           (item.overdue ? uiLabel('provider.overdue') + ' · ' : '') + date(item.next_sync) : t('sched.disabled');
+        if (item.connected) {
+          const period = uiLabel('provider.intervalLabel', {minutes:item.interval_minutes ?? 60});
+          const settings = button(period, () => {
+            storage = item.storage;
+            selected = item.source;
+            open();
+          });
+          settings.setAttribute('aria-label', name + ' · ' + period);
+          settings.disabled = data.busy;
+          timing.append(' ', settings);
+        }
         row.insertCell().textContent = item.connected ? date(item.last_sync) : '—';
         row.insertCell().textContent = item.error === 'provider_rate' ? uiLabel('attempt.kind.rate_limit') :
           item.error ? errorText(item.error, item.source) : '—';
@@ -495,16 +507,43 @@
       const auto = el('input');
       auto.type = 'checkbox';
       auto.checked = !!data.automatic;
-      const opt = label(uiLabel('provider.refreshEveryHourWhileWorkbenchRuns'), auto);
+      const savedMinutes = data.interval_minutes ?? 60;
+      const interval = el('input');
+      interval.type = 'number';
+      interval.required = true;
+      interval.min = '15';
+      interval.max = '1440';
+      interval.step = '1';
+      interval.value = String(savedMinutes);
+      const schedule = el('div'), opt = label('', auto);
+      schedule.className = 'field-grid two';
+      schedule.append(opt, label(uiLabel('provider.intervalMinutes'), interval));
+      const save = button(uiLabel('provider.saveSchedule'), () => {
+        if (!interval.reportValidity() || (auto.checked && !confirmSchedule())) return;
+        run('configure', {interval_minutes:interval.valueAsNumber, confirm:true}, render);
+      });
+      function confirmSchedule() {
+        return confirm(uiLabel('provider.confirmSchedule', {minutes:interval.valueAsNumber}) + '\n' + guard);
+      }
+      function editInterval() {
+        opt.querySelector('span').textContent = uiLabel(interval.valueAsNumber === 60 ?
+          'provider.refreshEveryHourWhileWorkbenchRuns' : 'provider.autoSync');
+        save.disabled = interval.valueAsNumber === savedMinutes;
+      }
+      interval.addEventListener('input', editInterval);
+      editInterval();
       if (data.connected) {
         area.append(hint((uiLabel('provider.managedEntries') + ' ') + data.count +
           (' ' + uiLabel('provider.lastSuccessfulSync') + ' ') + new Date(data.last_sync * 1000).toLocaleString(lang)));
         if (data.error) status.textContent = errorText(data.error, source, data.rate_limited_until);
         auto.addEventListener('change', () => {
-          if (auto.checked && !confirm(guard)) { auto.checked = false; return; }
           const enabled = auto.checked;
           auto.checked = !enabled;
-          run('configure', {automatic:enabled, confirm:true}, render);
+          if (enabled && (!interval.reportValidity() || !confirmSchedule())) return;
+          // A pause leaves both the previous period and its due date intact.
+          const fields = {automatic:enabled, confirm:true};
+          if (enabled) fields.interval_minutes = interval.valueAsNumber;
+          run('configure', fields, render);
         });
         const review = el('div');
         function refresh() {
@@ -522,7 +561,7 @@
               }), button(uiLabel('personal.close'), () => { discard(); review.replaceChildren(); }));
           });
         }
-        area.append(hint(guard), opt, review,
+        area.append(hint(guard), schedule, save, review,
           button(data.error === 'provider_reduced' ? uiLabel('provider.review') :
             providerText('provider.refreshWebshare', source), refresh),
           button(uiLabel('provider.disconnectAccount'), () => {
@@ -565,10 +604,11 @@
           invalidate();
           run('preview', fields, result => {
             pending = {ticket:result.ticket, storage, source};
-            preview.append(hint(counts(result)), hint(guard), opt,
+            preview.append(hint(counts(result)), hint(guard), schedule,
               button(uiLabel('provider.connectAndImport'), () => {
-                if (auto.checked && !confirm(guard)) return;
-                run('connect', {ticket:result.ticket, automatic:auto.checked, confirm:true}, changed);
+                if (!interval.reportValidity() || (auto.checked && !confirmSchedule())) return;
+                run('connect', {ticket:result.ticket, automatic:auto.checked,
+                  interval_minutes:interval.valueAsNumber, confirm:true}, changed);
               }));
           });
         }), preview);
