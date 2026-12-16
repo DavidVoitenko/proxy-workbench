@@ -4,6 +4,7 @@
   if (!anchor) return;
   const text = key => uiLabel('vpn.trust' + key);
   const live = key => uiLabel('trustLive.' + key);
+  const mac = key => uiLabel('trustMac.' + key);
   function node(tag, name, ...children) {
     const element = document.createElement(tag);
     if (name) element.className = name;
@@ -31,6 +32,9 @@
   const medium = value => value === 'wifi' ? 'Wi-Fi' : 'Ethernet';
   const rule = value => text(value === 'optional' ? 'Optional' : 'Blocked');
   function describe(state) {
+    if (state.live_platform === 'macos' && (state.live_problem || state.reason === 'captive_unknown')) {
+      return mac('unknown');
+    }
     if (state.reason === 'name_only_match') return text('Mismatch');
     if (state.reason === 'offline' || state.medium === 'none') return text('Offline');
     if (state.state === 'paused') return text('Login');
@@ -40,17 +44,18 @@
   }
   function controls(state) {
     const row = node('div', 'button-row', button(text('Refresh'), () => request({action:'status'})));
-    if (state?.observer !== 'networkmanager') {
+    if (!state?.observer || state.observer === 'file') {
       row.append(button(text('Observe'), () => {
         if (window.confirm(text('ObserveConfirm'))) request({action:'observe', confirm:true});
       }));
     }
     if (state?.live_available && state.observer !== 'file') {
       const watching = state.watching;
-      row.append(button(live('read'), () => {
-        if (window.confirm(live('confirm'))) request({action:'observe-live', confirm:true});
-      }), button(live(watching ? 'stop' : 'start'), () => {
-        if (window.confirm(live(watching ? 'stopConfirm' : 'startConfirm'))) {
+      const source = state.live_platform === 'macos' ? mac : live;
+      row.append(button(source('read'), () => {
+        if (window.confirm(source('confirm'))) request({action:'observe-live', confirm:true});
+      }), button(watching ? live('stop') : source('start'), () => {
+        if (window.confirm(watching ? live('stopConfirm') : source('startConfirm'))) {
           request({action:watching ? 'stop-live' : 'watch-live', confirm:true});
         }
       }));
@@ -60,17 +65,32 @@
   function draw(state) {
     lastView = state;
     const usingManager = state.observer === 'networkmanager';
+    const usingMac = state.observer === 'macos';
+    const source = usingManager ? 'NetworkManager · ' : usingMac ? 'macOS · ' : '';
     const last = new Map([['network','Network'], ['vault-lock','Lock'], ['sleep','Sleep'], ['wake','Wake']]);
     content.replaceChildren(hint(text('Hint')),
-      hint((usingManager ? 'NetworkManager · ' : '') + text(state.watching ? 'Watching' : 'Manual')),
+      hint(source + text(state.watching ? 'Watching' : 'Manual')),
       controls(state), ...(state.live_available ? [hint(live('source'))] : []),
       node('h3', '', text('Current')),
       hint([['wifi','ethernet'].includes(state.medium) ? medium(state.medium) : '', describe(state)].filter(Boolean).join(' · ')),
       hint(text('LastStop') + ' · ' + text(last.get(state.interruption) || 'None')));
     if (state.live_problem) {
       message.textContent = state.live_problem === 'asleep' ? text('Sleep') :
-        live(state.live_problem === 'ambiguous' ? 'ambiguous' : 'unavailable');
+        state.live_platform === 'macos' ? mac(state.live_problem === 'hidden' ? 'hidden' : 'unavailable') :
+          live(state.live_problem === 'ambiguous' ? 'ambiguous' : 'unavailable');
     } else if (state.failed) message.textContent = text('Error');
+    if (usingMac && state.can_confirm_network === true) {
+      const row = node('div', 'button-row');
+      const choice = value => button(mac(value), () => {
+        if (window.confirm(mac(value + 'Confirm'))) {
+          request({action:'mac-connectivity', state:value, confirm:true, revision:state.revision});
+        }
+      });
+      if (state.state === 'hold' || state.state === 'paused') row.append(choice('online'));
+      else content.append(hint(mac('confirmed')));
+      if (state.state !== 'paused') row.append(choice('portal'));
+      content.append(row);
+    }
     if (state.can_trust === true) {
       const select = node('select');
       select.autocomplete = 'off';
@@ -81,7 +101,7 @@
         select.append(option);
       }
       content.append(node('div', 'button-row', select, button(text('Add'), () => {
-        if (window.confirm((usingManager ? live('trustConfirm') : text('AddConfirm')) + '\n' + rule(select.value))) {
+        if (window.confirm((usingManager || usingMac ? live('trustConfirm') : text('AddConfirm')) + '\n' + rule(select.value))) {
           request({action:'trust', confirm:true, revision:state.revision, vpn:select.value});
         }
       })));

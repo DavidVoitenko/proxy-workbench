@@ -1,8 +1,8 @@
 """Trusted networks and sleep: a local, advisory policy. Nothing is applied here.
 
 The tracker classifies supplied snapshots and answers two questions for
-the supervisor. Only an explicit NetworkManager request invokes the local
-Linux reader. Neither component activates a connection or changes settings.
+the supervisor. Only opt-in observations invoke the local Linux or macOS
+reader. Neither reader activates a connection or changes settings.
 
 Integration contract (all failures are VpnError with a fixed code):
 
@@ -144,6 +144,12 @@ def stamped(value, *, seq, observed_at):
 def current_network(*, seq):
     """Explicit local operation. The caller must not store or expose the raw event."""
     from .trusted_networks_linux import snapshot
+    return snapshot(seq)
+
+
+def current_mac_wifi(*, seq):
+    """Private Desktop-only reading. A route alone cannot rule out a login page."""
+    from .trusted_networks_macos import snapshot
     return snapshot(seq)
 
 
@@ -361,6 +367,7 @@ class NetworkTracker:
         self._key = secrets.token_bytes(32)       # journal refs, never persisted
         self._journal = deque(maxlen=JOURNAL_SIZE)
         self._sleeping = False
+        self._observation_deadline = None
         self._last_seq = -1
         self._last_observed = None
         self._floor = None                         # observations before this wall time are stale
@@ -378,7 +385,15 @@ class NetworkTracker:
         return wall, mono
 
     def _hold(self, reason, mono):
+        self._observation_deadline = None
         self._state = _State(reason=reason, since=mono)
+
+    def limit_observation(self, seq, deadline):
+        """Bound a desktop decision by the lifetime of separate operator evidence."""
+        with self._lock:
+            if self._last_seq != seq or self._sleeping:
+                raise VpnError('stale_review')
+            self._observation_deadline = deadline
 
     def _tick(self):
         """Detect a wall clock moved back (rollback) or forward (sleep)."""
@@ -399,6 +414,8 @@ class NetworkTracker:
             self._hold('woke_from_sleep', mono)
         elif self._state.state == 'paused' and mono >= self._state.pause_until:
             self._hold('pause_expired', mono)
+        elif self._observation_deadline is not None and mono >= self._observation_deadline:
+            self._hold('state_expired', mono)
         return wall, mono
 
     def _decide(self, action, outcome, reason, seq=None, would=None):
