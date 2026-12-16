@@ -15,8 +15,9 @@ From the repository root on a supported Unix host, use an ordinary user account.
 cargo run --offline --locked --manifest-path native/vpn-helper/Cargo.toml --example local_session
 ```
 
-The [example](../native/vpn-helper/examples/local_session.rs) uses a fresh
-unnamed Unix socket pair for each operation. It starts an in-process worker,
+The [example](../native/vpn-helper/examples/local_session.rs) keeps a
+dedicated owner socket open across the session and uses a fresh unnamed
+Unix socket pair for each operation. It starts an in-process worker,
 checks the session state, reapplies a fixed synthetic snapshot and joins
 the worker on stop. The worker must receive the expected bytes twice.
 The last line is `Closed`. No client connection, personal profile, VPN core,
@@ -37,7 +38,8 @@ owner approval. The existing `confirm_pair` protocol is unchanged.
 `Attempt::receive()` consumes the confirmation, executes the operation once,
 and returns a local `Receipt` containing the operation ID and last confirmed
 state. Cancel the attempt explicitly or drop it to discard even a queued reply.
-The exclusive borrow prevents a concurrent close or another pending command.
+The exclusive borrow prevents another pending command. The owner monitor
+can still stop the runtime while a confirmation is pending.
 A session accepts no externally supplied `Authorized` value.
 
 | Command | Required state | Effect |
@@ -54,12 +56,49 @@ leaves the runtime untouched. Missing, empty or changed bytes close the
 session and stop an active runtime. A start or apply error also forces
 cleanup, including a partial start.
 
-`close()` permanently ends the session. A stop error leaves `StopRequired`,
-which rejects every command. Retry cleanup with `close()` and check its result.
-Dropping the session makes a best-effort cleanup attempt. The trusted runtime
-must support repeated cleanup and report errors through `Denied`. The state
-tracks completed calls and does not monitor independent process failures.
-This adapter does not validate an executable or implement privileged execution.
+## Monitor the owner and confirm cleanup
+
+Before issuing the first command, a trusted controller can bind
+`session.watch_owner(control)` to one extra inherited Unix socket pair.
+It requires the same unnamed-pair and kernel UID checks as the command
+channel. Keep the opposite descriptor with the owner only. Do not copy
+or forward it. The owner sends no bytes and keeps its write half open
+for the whole session. A duplicated descriptor could delay loss detection.
+A rejected initial binding closes admission. The controller cannot replace
+a bound monitor or attach one after starting commands.
+
+The monitor checks the silent socket about every 25 ms when idle.
+EOF, a write half-close, an unexpected byte or a read error ends the
+session and triggers cleanup. Ordinary EOF on a single-use command pair
+and cancellation of a pending confirmation leave the owner socket alone.
+The runtime lock is released during confirmation and profile loading, so
+a disconnected owner can stop an active runtime even during those waits.
+Owner checks before dispatch and after start or apply prevent a late
+success receipt once loss is detected. Runtime calls are serialized.
+A blocked runtime callback delays cleanup until it returns. Use bounded
+callbacks, and ensure the runtime can stop on the monitor thread
+(`Send + 'static`). The profile loader stays on the controller thread.
+
+Call `session.finish()` on every exit path, including a rejected command.
+It releases the control descriptor and joins the monitor. Handle its
+result before returning any earlier command error.
+
+| Result | Meaning |
+| --- | --- |
+| `Ok(End::Closed)` | Session ended and cleanup completed. |
+| `Ok(End::OwnerLost)` | Owner channel failed and cleanup completed. |
+| `Err(CleanupFailed)` | Cleanup could not be confirmed. Inspect local state and retry cleanup. |
+
+If the monitor could not stop the runtime, the first `finish()` reports
+that failure. A subsequent call can retry. A failed stop leaves
+`StopRequired`, which rejects all commands. Successful normal `Stop`
+returns to `Stopped` and needs no additional stop during cleanup.
+`close()` retains its existing uniform `Denied` error for compatibility.
+Drop makes a best-effort attempt and cannot report failure.
+
+Without `watch_owner`, the existing caller-managed lifetime still applies.
+Neither mode detects a process that keeps its socket open but hangs.
+The adapter does not validate an executable or implement privileged execution.
 
 ## Trust boundary
 

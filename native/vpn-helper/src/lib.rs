@@ -19,7 +19,7 @@ mod pair;
 mod session;
 mod sha256;
 pub use pair::{confirm_pair, IssuedPair};
-pub use session::{Attempt, Receipt, Runtime, Session, State};
+pub use session::{Attempt, CleanupFailed, End, Receipt, Runtime, Session, State};
 
 const FRAME_SIZE: usize = 109;
 const APPROVAL_LIFETIME: Duration = Duration::from_secs(30);
