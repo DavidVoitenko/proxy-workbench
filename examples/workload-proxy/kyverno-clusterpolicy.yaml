@@ -6,7 +6,7 @@
     "labels": {
       "app.kubernetes.io/managed-by": "proxy-workbench",
       "proxy-workbench.local/component": "workload-proxy",
-      "proxy-workbench.local/schema": "1"
+      "proxy-workbench.local/schema": "2"
     },
     "annotations": {
       "pod-policies.kyverno.io/autogen-controllers": "none",
@@ -127,32 +127,64 @@
                     "value": 0
                   },
                   {
-                    "key": "HTTP_PROXY",
-                    "operator": "AllNotIn",
-                    "value": "{{ element.env[].name || `[]` }}"
+                    "key": "{{ contains(element.env[].name || `[]`, 'HTTP_PROXY') }}",
+                    "operator": "Equals",
+                    "value": false
                   },
                   {
-                    "key": "http_proxy",
-                    "operator": "AllNotIn",
-                    "value": "{{ element.env[].name || `[]` }}"
+                    "key": "{{ contains(element.env[].name || `[]`, 'http_proxy') }}",
+                    "operator": "Equals",
+                    "value": false
+                  },
+                  {
+                    "key": "{{ length(element.env || `[]`) }}",
+                    "operator": "GreaterThan",
+                    "value": 0
                   }
                 ]
               },
-              "patchStrategicMerge": {
-                "spec": {
-                  "containers": [
-                    {
-                      "name": "{{ element.name }}",
-                      "env": [
-                        {
-                          "name": "HTTP_PROXY",
-                          "value": "http://workbench-gateway.workbench-workloads.svc.cluster.local:8899"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              }
+              "patchesJson6902": "[{\"op\":\"add\",\"path\":\"/spec/containers/{{elementIndex}}/env/-\",\"value\":{\"name\":\"HTTP_PROXY\",\"value\":\"http://workbench-gateway.workbench-workloads.svc.cluster.local:8899\"}}]"
+            },
+            {
+              "list": "request.object.spec.containers",
+              "preconditions": {
+                "all": [
+                  {
+                    "key": "{{ element.name }}",
+                    "operator": "AnyIn",
+                    "value": [
+                      "app",
+                      "worker"
+                    ]
+                  },
+                  {
+                    "key": "{{ contains(split(request.object.metadata.annotations.\"proxy-workbench.local/proxy-containers\" || '', ','), element.name) }}",
+                    "operator": "Equals",
+                    "value": true
+                  },
+                  {
+                    "key": "{{ length(element.envFrom || `[]`) }}",
+                    "operator": "Equals",
+                    "value": 0
+                  },
+                  {
+                    "key": "{{ contains(element.env[].name || `[]`, 'HTTP_PROXY') }}",
+                    "operator": "Equals",
+                    "value": false
+                  },
+                  {
+                    "key": "{{ contains(element.env[].name || `[]`, 'http_proxy') }}",
+                    "operator": "Equals",
+                    "value": false
+                  },
+                  {
+                    "key": "{{ length(element.env || `[]`) }}",
+                    "operator": "Equals",
+                    "value": 0
+                  }
+                ]
+              },
+              "patchesJson6902": "[{\"op\":\"add\",\"path\":\"/spec/containers/{{elementIndex}}/env\",\"value\":[{\"name\":\"HTTP_PROXY\",\"value\":\"http://workbench-gateway.workbench-workloads.svc.cluster.local:8899\"}]}]"
             }
           ]
         }
@@ -263,32 +295,64 @@
                     "value": 0
                   },
                   {
-                    "key": "HTTPS_PROXY",
-                    "operator": "AllNotIn",
-                    "value": "{{ element.env[].name || `[]` }}"
+                    "key": "{{ contains(element.env[].name || `[]`, 'HTTPS_PROXY') }}",
+                    "operator": "Equals",
+                    "value": false
                   },
                   {
-                    "key": "https_proxy",
-                    "operator": "AllNotIn",
-                    "value": "{{ element.env[].name || `[]` }}"
+                    "key": "{{ contains(element.env[].name || `[]`, 'https_proxy') }}",
+                    "operator": "Equals",
+                    "value": false
+                  },
+                  {
+                    "key": "{{ length(element.env || `[]`) }}",
+                    "operator": "GreaterThan",
+                    "value": 0
                   }
                 ]
               },
-              "patchStrategicMerge": {
-                "spec": {
-                  "containers": [
-                    {
-                      "name": "{{ element.name }}",
-                      "env": [
-                        {
-                          "name": "HTTPS_PROXY",
-                          "value": "http://workbench-gateway.workbench-workloads.svc.cluster.local:8899"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              }
+              "patchesJson6902": "[{\"op\":\"add\",\"path\":\"/spec/containers/{{elementIndex}}/env/-\",\"value\":{\"name\":\"HTTPS_PROXY\",\"value\":\"http://workbench-gateway.workbench-workloads.svc.cluster.local:8899\"}}]"
+            },
+            {
+              "list": "request.object.spec.containers",
+              "preconditions": {
+                "all": [
+                  {
+                    "key": "{{ element.name }}",
+                    "operator": "AnyIn",
+                    "value": [
+                      "app",
+                      "worker"
+                    ]
+                  },
+                  {
+                    "key": "{{ contains(split(request.object.metadata.annotations.\"proxy-workbench.local/proxy-containers\" || '', ','), element.name) }}",
+                    "operator": "Equals",
+                    "value": true
+                  },
+                  {
+                    "key": "{{ length(element.envFrom || `[]`) }}",
+                    "operator": "Equals",
+                    "value": 0
+                  },
+                  {
+                    "key": "{{ contains(element.env[].name || `[]`, 'HTTPS_PROXY') }}",
+                    "operator": "Equals",
+                    "value": false
+                  },
+                  {
+                    "key": "{{ contains(element.env[].name || `[]`, 'https_proxy') }}",
+                    "operator": "Equals",
+                    "value": false
+                  },
+                  {
+                    "key": "{{ length(element.env || `[]`) }}",
+                    "operator": "Equals",
+                    "value": 0
+                  }
+                ]
+              },
+              "patchesJson6902": "[{\"op\":\"add\",\"path\":\"/spec/containers/{{elementIndex}}/env\",\"value\":[{\"name\":\"HTTPS_PROXY\",\"value\":\"http://workbench-gateway.workbench-workloads.svc.cluster.local:8899\"}]}]"
             }
           ]
         }
@@ -399,32 +463,64 @@
                     "value": 0
                   },
                   {
-                    "key": "NO_PROXY",
-                    "operator": "AllNotIn",
-                    "value": "{{ element.env[].name || `[]` }}"
+                    "key": "{{ contains(element.env[].name || `[]`, 'NO_PROXY') }}",
+                    "operator": "Equals",
+                    "value": false
                   },
                   {
-                    "key": "no_proxy",
-                    "operator": "AllNotIn",
-                    "value": "{{ element.env[].name || `[]` }}"
+                    "key": "{{ contains(element.env[].name || `[]`, 'no_proxy') }}",
+                    "operator": "Equals",
+                    "value": false
+                  },
+                  {
+                    "key": "{{ length(element.env || `[]`) }}",
+                    "operator": "GreaterThan",
+                    "value": 0
                   }
                 ]
               },
-              "patchStrategicMerge": {
-                "spec": {
-                  "containers": [
-                    {
-                      "name": "{{ element.name }}",
-                      "env": [
-                        {
-                          "name": "NO_PROXY",
-                          "value": "localhost,127.0.0.1,::1,.svc,.svc.cluster.local,.cluster.local,kubernetes.default.svc,workbench-gateway.workbench-workloads.svc.cluster.local"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              }
+              "patchesJson6902": "[{\"op\":\"add\",\"path\":\"/spec/containers/{{elementIndex}}/env/-\",\"value\":{\"name\":\"NO_PROXY\",\"value\":\"localhost,127.0.0.1,::1,.svc,.svc.cluster.local,.cluster.local,kubernetes.default.svc,workbench-gateway.workbench-workloads.svc.cluster.local\"}}]"
+            },
+            {
+              "list": "request.object.spec.containers",
+              "preconditions": {
+                "all": [
+                  {
+                    "key": "{{ element.name }}",
+                    "operator": "AnyIn",
+                    "value": [
+                      "app",
+                      "worker"
+                    ]
+                  },
+                  {
+                    "key": "{{ contains(split(request.object.metadata.annotations.\"proxy-workbench.local/proxy-containers\" || '', ','), element.name) }}",
+                    "operator": "Equals",
+                    "value": true
+                  },
+                  {
+                    "key": "{{ length(element.envFrom || `[]`) }}",
+                    "operator": "Equals",
+                    "value": 0
+                  },
+                  {
+                    "key": "{{ contains(element.env[].name || `[]`, 'NO_PROXY') }}",
+                    "operator": "Equals",
+                    "value": false
+                  },
+                  {
+                    "key": "{{ contains(element.env[].name || `[]`, 'no_proxy') }}",
+                    "operator": "Equals",
+                    "value": false
+                  },
+                  {
+                    "key": "{{ length(element.env || `[]`) }}",
+                    "operator": "Equals",
+                    "value": 0
+                  }
+                ]
+              },
+              "patchesJson6902": "[{\"op\":\"add\",\"path\":\"/spec/containers/{{elementIndex}}/env\",\"value\":[{\"name\":\"NO_PROXY\",\"value\":\"localhost,127.0.0.1,::1,.svc,.svc.cluster.local,.cluster.local,kubernetes.default.svc,workbench-gateway.workbench-workloads.svc.cluster.local\"}]}]"
             }
           ]
         }
