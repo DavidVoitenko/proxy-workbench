@@ -59,3 +59,15 @@ For a merged policy file, use the `domain-blocklist policy` command above. The [
 Two cases are refused instead of being approximated. An exception inside a prepended `*.name` rule that overlaps an allow rule would need a new allow rule. In `too_many_rules`, the result would exceed the 256-rule policy limit. Use the compiled list in the client instead or narrow your allow rules. Validate and test the output with the target module before importing it.
 
 A domain list cannot stop a connection to a literal IP address or an encrypted DNS lookup. It does not inspect traffic inside a tunnel.
+
+## Use with the personal gateway
+
+To make a compiled `blocklist.json` available to the personal gateway in **My proxies**, set `PROXY_WORKBENCH_GATEWAY_BLOCKLIST` to an absolute path to a local regular non-symlink file before starting the app. Setting the variable enables nothing by itself; other gateways, checks and provider synchronization are unaffected.
+
+1. Call `POST /api/personal/blocklist-review` with `{}` (`desk.handle('blocklist-review', {})`). The request accepts no file path from the client.
+   - `{"state": "disabled"}` when the environment variable is unset or empty.
+   - `{"state": "unavailable"}` when the path is not absolute, points to a symlink, FIFO or missing file, exceeds size or time limits, has invalid JSON or duplicate keys, or fails `Blocklist.from_document()`.
+   - `{"state": "ready", "blocked": <int>, "exceptions": <int>, "digest": "<64-hex sha256>"}` when valid.
+2. To enable the reviewed list for one listener session, include `"blocklist_digest": "<digest>"` in `POST /api/personal/connect`. Omitting `blocklist_digest` keeps the default unfiltered behavior. If the file changed, disappeared or no longer matches `blocklist_digest` when opening the listener, `connect` fails with `blocklist_changed` before creating any budget reservation or usage entry.
+
+Once connected, the listener pins an immutable snapshot of the blocklist for that session and matches HTTP, `CONNECT` and SOCKS5 domain requests with `Blocklist.match()` (including user exceptions; IP literals never match). Blocked requests are refused locally with HTTP `403` or SOCKS5 reply code `2` before DNS resolution, provider slot admission, upstream connection, decryption, logging or budget charges. It works independently of `save_traffic`, and an overlapping refusal is counted once. When enabled, `listener` in `connect`, `list` and `listener-status` adds `blocklist_active: true` and `blocklist_blocked` (count of local refusals only; no domains, paths or file contents are exposed).

@@ -1384,6 +1384,7 @@ def credential_state(source):
 
 class Gateway:
     _media_filter = None  # Installed only by an opted-in personal listener.
+    _domain_blocklist = None  # Installed only by an opted-in personal listener.
 
     def __init__(self, pool, token=None, attempts=4, connect_timeout=8, idle_timeout=300,
                  allow_local_without_auth=False, *, handshake_timeout=30, response_timeout=15,
@@ -2009,6 +2010,10 @@ class Gateway:
                 target.decode('ascii') if path is None else authority, fields, host, port, 443 if path is None else 80):
             return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
                                       tr('Адрес запрещён правилами группы.', 'Destination blocked by group policy.').encode())
+        if self._domain_blocklist is not None and self._domain_blocklist.blocks(host, absolute if path is not None else None):
+            return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
+                                      tr('Домен запрещён локальным списком блокировки.',
+                                         'Destination blocked by the local domain blocklist.').encode())
         if self._media_filter is not None and self._media_filter.blocks(host, absolute if path is not None else None):
             return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
                                       tr('Запрос отклонён для экономии трафика личного шлюза.',
@@ -2096,6 +2101,7 @@ class Gateway:
             return await writer.drain()
         policy = getattr(self.pool, 'route_policy', None)
         if ((policy is not None and not policy.allows(host, port))
+                or (self._domain_blocklist is not None and self._domain_blocklist.blocks(host))
                 or (self._media_filter is not None and self._media_filter.blocks(host))):
             writer.write(b'\x05\x02\x00\x01' + bytes(6))
             return await writer.drain()

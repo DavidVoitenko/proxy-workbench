@@ -181,13 +181,15 @@ class _PrivatePool(gateway.Pool):
 class _PrivateGateway(gateway.Gateway):
     _client = ContextVar('personal_gateway_client')
 
-    def __init__(self, data, bind, endpoint, access, vault, expires, slots, traffic_budget=None, media_filter=None):
+    def __init__(self, data, bind, endpoint, access, vault, expires, slots, traffic_budget=None, media_filter=None,
+                 domain_blocklist=None):
         super().__init__(_PrivatePool(data, endpoint), bind=bind, attempts=1, max_clients=24, private=True,
                          drain_timeout=0, idle_timeout=90, traffic_budget=traffic_budget)
         self.endpoint, self.access, self.vault = endpoint, access, vault
         self.expires = date.fromisoformat(expires) if expires else None
         self.slots = slots
         self._media_filter = media_filter
+        self._domain_blocklist = domain_blocklist
 
     async def handle(self, reader, writer):
         # The handshake may run in a wait_for child task. Hold the same slot
@@ -246,7 +248,7 @@ class _PrivateGateway(gateway.Gateway):
 
 class PersonalListener(gateway.Background):
     def __init__(self, data, endpoint, access, vault, expires, *, traffic_budget=None, provider_budget=None,
-                 provider_key='', provider_limit=None, media_filter=None):
+                 provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None):
         self.access_id = access.id
         self.provider_budget = provider_budget
         if provider_budget is not None:
@@ -254,7 +256,7 @@ class PersonalListener(gateway.Background):
         self.slots = _ProviderSlots(provider_key, provider_limit)
         super().__init__(data, host='127.0.0.1', port=0, lan=False, endpoint=endpoint,
                          access=access, vault=vault, expires=expires, traffic_budget=traffic_budget,
-                         slots=self.slots, media_filter=media_filter)
+                         slots=self.slots, media_filter=media_filter, domain_blocklist=domain_blocklist)
 
     def close(self):
         self.slots.close()
@@ -276,6 +278,9 @@ class PersonalListener(gateway.Background):
         media = self.gateway._media_filter
         if media is not None:
             result.update(save_traffic=True, media_domain_count=len(media.domains), media_blocked=media.blocked)
+        blocklist = self.gateway._domain_blocklist
+        if blocklist is not None:
+            result.update(blocklist_active=True, blocklist_blocked=blocklist.blocked)
         if self.provider_budget is not None:
             result['provider_budget'] = self.provider_budget.snapshot()
             account = self.gateway.traffic_budget.total_snapshot()
