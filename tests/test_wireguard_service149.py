@@ -67,6 +67,10 @@ class WireGuardService(Case):
                      'dns-data': ['10.66.0.1']},
             'ipv6': {'method': 'manual', 'address-data': [{'address': 'fd00:66::2', 'prefix': 128}]},
         }
+        if self.sessions and self.failure in ('revision', 'settings', 'revision_jump', 'stale_time'):
+            settings['connection']['timestamp'] = 1 if self.failure == 'stale_time' else int(service.time.time())
+            if self.failure == 'settings':
+                settings['ipv4']['dns-data'] = ['10.66.0.3']
         if method == 'Get':
             if params[1] == 'VersionId' and self.revision is None:
                 raise RuntimeError(PRIVATE)
@@ -86,6 +90,8 @@ class WireGuardService(Case):
             self.changes.append((member, args[1]))
             if member == 'ActivateConnection':
                 self.sessions[ACTIVE] = (self.uuid, SETTINGS, 2)
+                if self.failure in ('revision', 'settings', 'revision_jump', 'stale_time'):
+                    self.revision += 2 if self.failure == 'revision_jump' else 1
                 if self.failure == 'unknown':
                     raise VpnError('outcome_unknown')
                 if self.failure == 'late_conflict':
@@ -149,6 +155,41 @@ class WireGuardService(Case):
         self.assertFalse((self.runtime / 'activation.json').exists())
         self.assertTrue(self.marker.exists())
 
+    def test_nm_activation_revision_preserves_exact_ownership_and_expires_previous_reviews(self):
+        self.failure = 'revision'
+        token = self.start()
+        self.assertEqual(json.loads(self.marker.read_text())['version'], 43)
+        self.assertClean(self.marker.read_text())
+        stop = self.action('disconnect')['service_preview']
+        self.assertEqual(self.action('disconnect', stop)['code'], 'disconnected')
+        self.assertEqual(self.action(confirm=token)['code'], 'preview_changed')
+        self.assertEqual(self.action(confirm=self.action()['service_preview'])['code'], 'connected')
+        self.assertEqual(json.loads(self.marker.read_text())['version'], 44)
+        self.assertEqual(self.action('disconnect', stop)['code'], 'preview_changed')
+
+    def test_activation_revision_rejects_dns_edit_or_multiple_changes(self):
+        for self.failure in ('settings', 'revision_jump', 'stale_time'):
+            with self.subTest(self.failure):
+                self.changes.clear()
+                self.register()
+                old = self.marker.read_bytes()
+                self.assertEqual(self.action(confirm=self.action()['service_preview'])['code'],
+                                 'activation_rolled_back')
+                self.assertEqual(self.changes, [('ActivateConnection', SETTINGS), ('DeactivateConnection', ACTIVE)])
+                self.assertEqual(self.marker.read_bytes(), old)
+                self.assertFalse((self.runtime / 'activation.json').exists())
+
+    def test_failed_registration_refresh_keeps_old_marker_and_rolls_back(self):
+        self.register()
+        old = self.marker.read_bytes()
+        self.failure = 'revision'
+        with patch.object(service, 'record_registration', side_effect=OSError(PRIVATE)):
+            self.assertEqual(self.action(confirm=self.action()['service_preview'])['code'],
+                             'activation_rolled_back')
+        self.assertEqual(self.marker.read_bytes(), old)
+        self.assertEqual(list(self.runtime.glob('.new-*')), [])
+        self.assertEqual(self.changes[-1], ('DeactivateConnection', ACTIVE))
+
     def test_elevated_execution_refused_before_lookup(self):
         with patch.object(service, 'NetworkManager', nm.NetworkManager), patch.object(nm.sys, 'platform', 'linux'), \
                 patch.object(nm.os, 'getuid', return_value=0), patch.object(nm.os, 'geteuid', return_value=0):
@@ -195,7 +236,7 @@ class WireGuardService(Case):
         token = preview['service_preview']
         with patch.object(service.time, 'time', return_value=preview['expires_at']):
             self.assertEqual(self.action(confirm=token)['code'], 'preview_expired')
-        with patch.object(service.time, 'time', side_effect=[preview['expires_at'] - 1, preview['expires_at']]):
+        with patch.object(service.time, 'time', side_effect=[preview['expires_at'] - 1] * 2 + [preview['expires_at']]):
             self.assertEqual(self.action(confirm=token)['code'], 'preview_expired')
         for field, value in [('flags', 0), ('flags', 3), ('revision', 43), ('kind', 'vpn'),
                              ('profile', SETTINGS + '1'), ('identity', nm.Identity(BUS, ':1.24'))]:

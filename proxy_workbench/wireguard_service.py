@@ -1,7 +1,7 @@
 """Manage only a verified in-memory WireGuard registration from this login."""
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 import hashlib
 import hmac
 import json
@@ -11,7 +11,7 @@ import secrets
 import stat
 import time
 
-from . import host_vpn
+from . import host_vpn, wireguard_register
 from .host_vpn_linux import Identity, NetworkManager, Profile, profile_uuid
 from .vpn_exits import VpnError
 from .wireguard_nm import _TTL
@@ -95,7 +95,30 @@ def _claim(directory, confirm):
     os.close(fd)
 
 
-def _connect(manager, directory, profile, version):
+def _advance_registration(directory, session, version, record):
+    """Replace the private marker under the login lock and invalidate prior reviews."""
+    name = 'wireguard-used-' + session.profile.uuid.replace('-', '')
+    temporary = '.new-' + secrets.token_hex(12)
+    fd = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600, dir_fd=directory)
+    try:
+        with os.fdopen(fd, 'wb', buffering=0):
+            record_registration(fd, session.manager, session.profile, version)
+        if _registration(directory, session.profile.uuid)[3] != record or host_vpn._load(directory) != session:
+            raise VpnError('state_changed')
+        os.replace(temporary, name, src_dir_fd=directory, dst_dir_fd=directory)
+        os.fsync(directory)
+    finally:
+        with suppress(FileNotFoundError):
+            os.unlink(temporary, dir_fd=directory)
+
+
+def _connect(manager, directory, profile, version, record):
+    manager.check_registration(profile, version)
+    try:
+        before, _ = wireguard_register.registration_settings(manager.identity, profile)
+    except Exception:
+        raise VpnError('manager_unavailable') from None
+    started = int(time.time())
     # A missing/ambiguous reply never authorizes adopting a session by UUID.
     session = manager.activate(profile, registered_version=version)
     if not session.valid() or session.manager != manager.identity or session.profile != profile:
@@ -103,10 +126,21 @@ def _connect(manager, directory, profile, version):
     try:
         host_vpn._save(directory, session)
         state = manager.wait(session, stopping=False, timeout=_TIMEOUT)
-        manager.check_registration(profile, version)
+        # NM 1.52 increments VersionId while loading WireGuard secrets. Allow
+        # only that single transition during our own confirmed activation.
+        current = manager.profile_version(profile)
+        if current == version + 1:
+            after, timestamp = wireguard_register.registration_settings(manager.identity, profile)
+            if before != after or type(timestamp) is not int or not started <= timestamp <= time.time():
+                raise VpnError('state_changed')
+        elif current != version:
+            raise VpnError('state_changed')
+        manager.check_registration(profile, current)
         active, other = manager.active()
         if state != 'activated' or active != {session: 'activated'} or other:
             raise VpnError('state_changed')
+        if current != version:
+            _advance_registration(directory, session, current, record)
     except (Exception, KeyboardInterrupt):
         # Compensate only for this exact returned object. If its identity or
         # cancellation cannot be verified, retain the receipt for inspection.
@@ -159,7 +193,7 @@ def _manage(operation, uuid, confirm):
         if preview is not None:
             return preview
         if operation == 'connect':
-            return _connect(manager, directory, profile, version)
+            return _connect(manager, directory, profile, version, record)
         result = host_vpn._disconnect(manager, directory, saved, uuid, _TIMEOUT, expected_state=state)
         return dict(result, ok=True, code='disconnected')
 
