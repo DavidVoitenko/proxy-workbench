@@ -4,6 +4,17 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Search, recovery and local tools
+
+- Load only the requested rows when paging through age-filtered results. Reduce repeated work in job event and queue progress reads. Bound memory when validating companion files in an export.
+- Keep the original Find N counters after resume and preserve collection limits across repeated pauses with incomplete checkpoints.
+- Respect longer provider retry delays and protect manual change reviews from scheduled refreshes.
+- Compare exit countries with a second local file. Optionally add check times and outcomes to purchase reports and track the refund deadline while a report is open.
+- Start a browser with a temporary profile through a local gateway. Show destination types for completed requests without logging the addresses.
+- Compare several loopback DNS servers under a shared query budget and verify a saved certificate chain against the Python TLS context.
+- Recheck VPN subscription grants before delivery and disallow reusing observations as a new platform check.
+- Add weekly archive reviews for stopped copies and a portable launcher for Linux source installations.
+
 ### Renewal notices and regional diagnostics
 
 - Measure exit repetition, countries and sticky-session duration through a single local port and an owned HTTPS echo. Export a timeline without IP addresses.

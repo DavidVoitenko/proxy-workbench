@@ -62,6 +62,8 @@ The 3.1.0 installers are unsigned. [Check SHA-256 before opening a download](doc
 
 ### In development after 3.1.0
 
+- [Launch a browser through a local gateway](docs/launch-local.md), [check how clients send destinations](docs/gateway-stats.md) or [compare local DNS servers](docs/dns-lab.md).
+
 - [Review purchases and upcoming renewals](docs/purchase-history.md), [measure exit stability](docs/exit-audit.md), [schedule site and redirect checks across 2–20 countries](docs/region-report.md) or [verify a local certificate chain](docs/corporate-chain.md).
 - [Set up a new workspace](docs/workspace-plan.md), [move an existing one in an encrypted file](docs/workspace-transfer.md), or [check a JavaScript page you own in Chrome](docs/browser-check.md).
 

@@ -310,6 +310,10 @@ limits, the server can prepare timestamps and measurements in one pass.
 It can also sort numeric columns for selections of 128 to 131,072 rows.
 Larger sorts and unsupported data use the original ordering function.
 Sorting columns are temporary. They do not cache filtered responses.
+When age excludes only part of the selection, the server collects matching
+positions in a request-local array. A page reads the selected row objects
+at those positions. Reusing the same cursor still rechecks the caller and
+the current time. An expired tail can produce an empty page.
 
 Larger selections, partial permissions, additional filters
 such as anonymity, and requests for stale or unknown records can require

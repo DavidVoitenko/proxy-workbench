@@ -68,6 +68,7 @@ link is revoked. No replacement is issued automatically.
 | --- | --- |
 | Direct installation check | Only `doctor --check-internet` requests `https://www.google.com/generate_204` directly. DNS can see the host, and `www.google.com` sees the connection IP. No account data, cookies or reports are sent. Omit the flag for offline use. The separate device route check reads local routes only after confirmation and makes no network requests. |
 | Version notice | A manual check or the optional daily check contacts `api.github.com` for public release metadata. Automatic checks start disabled. Disable them under **How it works**. Following release links and opening the issue form use `github.com` in your browser. The issue preview stays on this device. |
+| [Browser launcher](launch-local.md) | The launcher checks one local port before starting a supported browser with a separate temporary profile. The browser may make background requests or ignore its proxy flag. |
 | Developer tools | `dev-clients` uses `workbench.invalid` only to query Git’s local proxy configuration. It does not resolve that example name. With an explicit `check --url`, curl, Git or npm can contact your selected destination via the local gateway. Use a URL without credentials. |
 | Proxy-Seller | The optional active-list request sends your API key as part of the HTTPS path to `proxy-seller.com`. This server may log the key. Workbench disables redirects and system proxies for the request. The key goes into the selected store only after confirmation. Turn off hourly sync or disconnect under **Sources**. A saved JSON import makes no provider request. |
 | Webshare | When you explicitly connect, refresh or enable hourly sync, the app sends your API key only to `proxy.webshare.io` to read the direct proxy list. Disconnect under **Sources** to stop sync and remove the saved key. No provider is connected initially. |
@@ -92,6 +93,8 @@ link is revoked. No replacement is issued automatically.
 Placeholders and CLI examples use `example.org`. Substitute your own target before running an example. The gallery demo names `api.qa.example.invalid`, `cdn.qa.example.invalid`, `docs.qa.example.invalid` and `status.qa.example.invalid` are fictional. Viewing the gallery starts no checks.
 
 ## What stays on the device
+
+The optional [purchase timeline](purchase-history.md) gives exact check times and status codes. Review the file before sharing it. Country comparisons store only labels and the outcome of the comparison. The exit IP is omitted.
 
 The offline reference test uses `fixture.invalid` only as a label inside an in-memory HTTP transport. Neither DNS nor a remote service receives a request. The private history export can reveal patterns of activity through counts, month and observation order even though it omits addresses, URLs and credentials. Keep the directory private.
 
