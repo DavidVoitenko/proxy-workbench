@@ -1,13 +1,17 @@
 """One rolling request window and a finite body allowance per monitor or local agent."""
 from contextlib import closing, contextmanager
 import json
+import math
 import os
 from pathlib import Path
 import sqlite3
 import stat
+import threading
 import time
 
 from .corporate_bundle import local_path
+
+_BODY_CAP = 256 * 1024
 
 
 class BudgetUnavailable(Exception):
@@ -67,9 +71,10 @@ def _load(db):
 
 
 class Budget:
-    """The monitor lock serializes threads. SQLite serializes only accounting across processes."""
+    """Serialize accounting independently of network reads, with SQLite across processes."""
 
     def __init__(self, path=None, per_minute=None, max_bytes=None, now=None):
+        self._lock = threading.Lock()
         self.rate, self.remaining = _limits(per_minute, max_bytes)
         self.maximum = self.remaining
         self.requests = []
@@ -89,6 +94,11 @@ class Budget:
 
     @contextmanager
     def _locked(self):
+        with self._lock, self._transaction():
+            yield
+
+    @contextmanager
+    def _transaction(self):
         if self.path is None:
             yield
             return
@@ -118,14 +128,25 @@ class Budget:
             raise BudgetUnavailable
         return [t for t in self.requests if t > now - 60]
 
-    def status(self):
+    def status(self, *, details=False):
         # Read both counters from the same snapshot. A status request should
         # never consume a slot, expire the saved window or grant more bytes.
         with self._locked():
-            recent = self._recent(self.now())
-            return dict(per_minute=self.rate, requests_left=self.rate - len(recent),
-                        max_bytes=self.maximum, bytes_left=self.remaining,
-                        available=len(recent) < self.rate and self.remaining > 0)
+            now = self.now()
+            recent = self._recent(now)
+            result = dict(per_minute=self.rate, requests_left=self.rate - len(recent),
+                          max_bytes=self.maximum, bytes_left=self.remaining,
+                          available=len(recent) < self.rate and self.remaining > 0)
+            if details:
+                reasons = []
+                if len(recent) == self.rate:
+                    reasons.append('request_limit')
+                if not self.remaining:
+                    reasons.append('byte_limit')
+                result.update(scope='shared_file' if self.path else 'process',
+                              next_request_release_s=math.ceil(60 - (now - recent[0])) if recent else None,
+                              max_body_bytes=min(self.remaining, _BODY_CAP), stop_reasons=reasons)
+            return result
 
     def request(self, *, check_only=False):
         with self._locked():
@@ -140,7 +161,7 @@ class Budget:
     def reserve(self, length=None):
         """Recheck the latest balance after receiving headers, before reading any body."""
         with self._locked():
-            cap = min(self.remaining, 256 * 1024)
+            cap = min(self.remaining, _BODY_CAP)
             count = cap if length is None else length
             if not 0 < count <= cap:
                 return 0

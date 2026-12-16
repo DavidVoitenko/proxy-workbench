@@ -103,6 +103,46 @@ invalid budget. If accounting fails during a call, the tool returns
 before retrying. This file grants no API access and covers only processes
 launched with it.
 
+### Read the balance from MCP
+
+Add `--budget-tool` to the server arguments and call `budget_status()` with
+no arguments. This read-only tool works even at zero balance. It needs no
+key, makes no API requests, consumes no quota and cannot change the limits
+or choose another budget file. For example, two requests may have filled
+the rolling minute while some bytes remain.
+
+```json
+{
+  "scope": "shared_file",
+  "per_minute": 2,
+  "requests_left": 0,
+  "next_request_release_s": 17,
+  "max_bytes": 100000,
+  "bytes_left": 64000,
+  "max_body_bytes": 64000,
+  "available": false,
+  "stop_reasons": ["request_limit"]
+}
+```
+
+* `scope` is `shared_file` with `--budget-file` or `process` otherwise.
+  Both balances come from the same snapshot. Another client using the
+  file can spend the remaining allowance before the next call.
+* `next_request_release_s` is the time until the oldest request leaves
+  the window, rounded up to whole seconds. It is `null` for an empty
+  window. Expiry frees request slots only.
+* `bytes_left` already excludes outstanding reservations. `max_body_bytes`
+  is the smaller of this balance and 256 KiB. A JSON body can use the full
+  amount. A finite stream must end below it. A completed stream releases
+  unused bytes. A read interrupted by the deadline retains the full charge.
+* `stop_reasons` lists `request_limit`, `byte_limit` or both when exhausted.
+  An empty list means `available` is true. This only means a request can
+  start. A large response may still exceed the remaining bytes.
+
+A missing or unreadable budget or a clock behind the last recorded request
+returns `{"error":"unavailable"}`. The monitor never substitutes a cached
+balance. The report omits file paths, exact timestamps and client identities.
+
 ## Give an agent fresh results from one private search
 
 First complete an [API private search](api.md) with `private_find=true`,
@@ -631,4 +671,4 @@ Names, network destinations, tokens, rules, identifiers and exact timestamps
 are excluded. Stable pseudonyms still let the client correlate groups
 over time. Keep the local server and MCP client under your control.
 
-Only the optional `private_matches` tool returns proxy addresses directly. No tool returns credentials, changes a route or modifies settings. Job submission is disabled unless the operator enables the fixed run described above. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard tests.test_mcp_budget156` in the environment with the optional extra installed.
+Only the optional `private_matches` tool returns proxy addresses directly. No tool returns credentials, changes a route or modifies settings. Job submission is disabled unless the operator enables the fixed run described above. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard tests.test_mcp_budget156 tests.test_mcp_usage167` in the environment with the optional extra installed.
