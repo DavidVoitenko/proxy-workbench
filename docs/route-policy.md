@@ -94,6 +94,61 @@ Import replaces the group's rules after validation. Export creates a new file co
 
 To remove the restriction completely, run `python -m proxy_workbench.route_policy clear --data DATA --group ID`. Start the port explicitly in the GUI after reviewing the result.
 
+## Import destination rules from a local PAC
+
+Use this only when the administrator approves the **destination list** for your own group and its existing pool. The group still chooses the upstream. The PAC proxy is checked against every return during conversion. It is never installed or pinned by the JSON. If the administrator requires that exact proxy for traffic, skip this import. [PAC review](corporate-pac.md) can check such routes separately.
+
+For example, save this approved subset as `/local/sites.pac`.
+
+```javascript
+function FindProxyForURL(url, host) {
+  const P = "PROXY proxy.example:8080";
+  if (host === "portal.example") return P;
+  if (dnsDomainIs(host, ".apps.example")) return P;
+}
+```
+
+Save your own test URLs in `/local/services.txt`, one per line.
+
+```text
+https://portal.example/status
+https://one.apps.example/
+https://apps.example/
+```
+
+Set `PAC_SHA256` to the independently approved SHA-256 of the PAC bytes. Preview uses local files only. It runs neither JavaScript nor DNS and makes no connection.
+
+```sh
+python -m proxy_workbench.route_policy from-pac \
+  --pac /local/sites.pac --confirm-sha256 "$PAC_SHA256" \
+  --approved-proxy http://proxy.example:8080 --urls-file /local/services.txt
+```
+
+Read `rows` in input order. Each row gives the physical `input_line`, matching PAC return line (`pac_rule_line`), group rule number, action and reason. The first two URLs match rules 1 and 2. The parent domain on line 3 has no PAC route and gets `default_block`. A `personal_only` refusal takes priority over an allow. The list checks examples against both interpreters. The entire PAC determines the policy, including branches outside the examples.
+
+Set `POLICY_SHA256` to the reviewed preview's `policy_sha256`. Repeat the command with the two save options. Inspect the new JSON before importing it. Stop your approved group, quit the GUI and verify its ID with `list`. Import replaces the group's existing policy and leaves the listener stopped.
+
+```sh
+python -m proxy_workbench.route_policy from-pac \
+  --pac /local/sites.pac --confirm-sha256 "$PAC_SHA256" \
+  --approved-proxy http://proxy.example:8080 --urls-file /local/services.txt \
+  --save-destinations /local/rules.json --confirm-policy-sha256 "$POLICY_SHA256"
+python -m proxy_workbench.route_policy list --data DATA
+python -m proxy_workbench.route_policy import /local/rules.json \
+  --confirm-policy-sha256 "$POLICY_SHA256" --data DATA --group ID
+python -m proxy_workbench.route_policy dry-run apps.example --data DATA --group ID
+```
+
+The save command refuses an existing output. A changed PAC gives `pac_pin_mismatch`. The policy pin checks the exact JSON bytes at save and import, including whitespace. On `policy_pin_mismatch`, review the source and preview again. Keep the JSON private, since it contains the destination names.
+
+### Supported conditions
+
+- Each `if` or `else if` must return the same approved HTTP or HTTPS proxy when matched. Fall through without a return to block other destinations. A final unconditional proxy, any `DIRECT`, another proxy or a fallback chain rejects the whole conversion.
+- Combine positive tests with `||`. Use `host == "name.example"`, `===`, or `shExpMatch(host, "name.example")` for a lowercase exact name. The shell pattern `*.name.example` includes subdomains only. String constants are allowed.
+- `dnsDomainIs(host, "name.example")` adds both the parent and its subdomains. A leading dot omits the parent. The 256-rule limit applies after expansion. URL tests, negation, general globs and nested conditions in a matching branch are refused.
+- Use public DNS names for the proxy, patterns and examples. IPs, single labels, local names and known metadata destinations are refused. Offline name checks cannot verify where DNS will resolve. Group rules apply to every port and path for the requested host.
+- Use absolute local paths without links for the PAC, URL list and new JSON. The list accepts up to 256 HTTP(S) URLs in 64 KiB of UTF-8. Omit credentials, queries and fragments. One invalid example aborts the conversion.
+
 ## Правила назначения для порта группы
 
 Сначала проверьте файл командой `validate`, затем выполните `dry-run` для нужного адреса. Команда показывает решение и номер первого совпавшего правила. Действие `allow` разрешает запрос через текущую группу, а `block` отклоняет его. Если правило не найдено, запрос блокируется. Пустой список запрещает все назначения. Команда `clear` снимает ограничение, поэтому у неё другой результат.

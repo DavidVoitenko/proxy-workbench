@@ -778,7 +778,7 @@ class _Parser:
         raise self._error('unsupported_pac_syntax', tok)
 
 
-def _validate_program(program: _Program, pac_sha256: str) -> None:
+def _validate_program(program: _Program, pac_sha256: str, *, only_proxy: str | None = None) -> None:
     consts = program.consts
     params = frozenset(program.params)
 
@@ -848,7 +848,10 @@ def _validate_program(program: _Program, pac_sha256: str) -> None:
                 if val is None:
                     raise CorporatePACError('untrusted_return_expression', rule_line=stmt.line, pac_sha256=pac_sha256)
                 # Unsupported routes invalidate the whole PAC, including dead branches.
-                _parse_pac_directive(val, rule_line=stmt.line, pac_sha256=pac_sha256)
+                decision, _, upstream = _parse_pac_directive(val, rule_line=stmt.line, pac_sha256=pac_sha256)
+                if only_proxy is not None and upstream != only_proxy:
+                    code = 'direct_not_allowed' if decision == 'direct' else 'proxy_not_approved'
+                    raise CorporatePACError(code, rule_line=stmt.line, pac_sha256=pac_sha256)
             else:
                 raise CorporatePACError('unsupported_pac_syntax', pac_sha256=pac_sha256)
 
@@ -1043,7 +1046,8 @@ def _verify_sha256_pin(confirm_sha256: object, actual_sha256: str) -> None:
         raise CorporatePACError('pac_pin_mismatch', pac_sha256=actual_sha256)
 
 
-def _load_program(path: object, confirm_sha256: object = None, *, require_pin: bool = False) -> tuple[_Program, str]:
+def _load_program(path: object, confirm_sha256: object = None, *, require_pin: bool = False,
+                  only_proxy: str | None = None) -> tuple[_Program, str]:
     source, pac_sha256 = _read_local_pac(path)
 
     if require_pin or confirm_sha256 is not None:
@@ -1051,7 +1055,7 @@ def _load_program(path: object, confirm_sha256: object = None, *, require_pin: b
 
     tokens = _tokenize(source, pac_sha256)
     program = _Parser(tokens, pac_sha256).parse()
-    _validate_program(program, pac_sha256)
+    _validate_program(program, pac_sha256, only_proxy=only_proxy)
     return program, pac_sha256
 
 
@@ -1339,8 +1343,17 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _public_service_name(host: str) -> bool:
+    """Apply the same lexical exclusions to PAC status and group destinations."""
+    from .workload_proxy import FORBIDDEN_HOSTS
+
+    return ('.' in host and host.rsplit('.', 1)[-1][:1].isalpha() and host not in FORBIDDEN_HOSTS
+            and not host.endswith(('.localhost', '.local', '.internal', '.lan', '.home', '.localdomain',
+                                   '.private', '.intranet', '.corp', '.arpa', '.onion', '.svc')))
+
+
 def _check_status(args) -> dict:
-    from . import backup_guard, corporate_pac_status, workload_proxy
+    from . import backup_guard, corporate_pac_status
 
     if not args.confirm_owned_url or args.confirm_owned_url != args.url:
         raise CorporatePACError('owned_url_confirmation_required')
@@ -1354,10 +1367,7 @@ def _check_status(args) -> dict:
     # path so neither HTTPX nor the PAC can interpret another spelling.
     parts = urlsplit(args.url)
     host = parts.hostname or ''
-    if (args.url != f'https://{host}{parts.path}' or '.' not in host
-            or not host.rsplit('.', 1)[-1][:1].isalpha() or host in workload_proxy.FORBIDDEN_HOSTS
-            or host.endswith(('.localhost', '.local', '.internal', '.lan', '.home', '.localdomain',
-                              '.private', '.intranet', '.corp', '.arpa', '.onion', '.svc'))
+    if (args.url != f'https://{host}{parts.path}' or not _public_service_name(host)
             or not re.fullmatch(r'/[A-Za-z0-9._~/-]*', parts.path) or '//' in parts.path
             or backup_guard.contains_credential(args.url)):
         raise CorporatePACError('invalid_status_url')
