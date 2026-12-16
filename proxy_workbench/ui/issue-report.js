@@ -219,6 +219,7 @@
     const group = element('select'), profile = element('select');
     const review = element('button','button light'), start = element('button','button primary');
     const refresh = element('button','button light'), feedback = element('p','hint');
+    const restore = element('button','button light'), resume = element('button','button primary');
     const row = element('div','button-row'), note = element('p','hint');
     note.textContent = label('sampleScope');
     group.setAttribute('aria-label', t('col.scope'));
@@ -229,11 +230,13 @@
     review.textContent = label('samplePreview');
     start.textContent = label('runSample');
     refresh.textContent = label('sampleRetry');
-    refresh.hidden = start.hidden = true;
-    row.append(group, profile, review, start, refresh);
+    resume.textContent = uiLabel('keepCheck.resume');
+    refresh.hidden = start.hidden = restore.hidden = resume.hidden = true;
+    row.append(group, profile, review, start, restore, resume, refresh);
     liveSample.replaceChildren(note, row, feedback);
     liveSample.hidden = false;
-    let timer, plan, epoch = 0, closed = false, started = false, waiting = false, queued = false;
+    let timer, plan, paused, epoch = 0, closed = false, started = false, waiting = false;
+    let operation = 'start', attached = false;
     stopSampling = () => {
       closed = true;
       ++epoch;
@@ -249,7 +252,12 @@
       feedback.textContent = '';
       review.disabled = false;
       plan = null;
-      start.hidden = true;
+      start.hidden = restore.hidden = resume.hidden = true;
+    }
+    function savedStatus(saved) {
+      feedback.textContent = label('sampleRunning', {done:saved.done,total:saved.total});
+      paused = saved.state === 'paused' && saved.done < saved.total ? saved : null;
+      resume.hidden = !paused;
     }
     group.onchange = profile.onchange = invalidate;
     review.onclick = async () => {
@@ -264,6 +272,12 @@
         start.hidden = !(response.eligible > 0);
         feedback.textContent = start.hidden ? label('noMembers') :
           label('sampleEligible', {eligible:response.eligible,count:response.count});
+        if (response.saved) {
+          savedStatus(response.saved);
+          start.hidden = ['paused','running','queued'].includes(response.saved.state);
+          restore.textContent = start.hidden ? label('sampleRetry') : uiLabel('regionOptions.apply');
+          restore.hidden = false;
+        }
       } catch {
         if (current(request)) feedback.textContent = label('notQueued');
       } finally {
@@ -277,9 +291,18 @@
       waiting = true;
       refresh.disabled = true;
       try {
-        // Use the same approval for reconnects. A lost reply never creates a second job.
-        const result = queued ? await post('progress') : await post('start', {approval:plan.approval, confirm:true});
-        queued = true;
+        // Restore only reads. After a lost resume reply, read the current pause
+        // before asking for fresh consent. Never turn a reconnect into a new job.
+        const action = operation;
+        const fields = action === 'progress' ? {} : {approval:plan.approval};
+        if (action === 'start' || action === 'resume') fields.confirm = true;
+        if (action === 'resume') {
+          fields.pause_seq = paused.pause_seq;
+          operation = attached ? 'progress' : 'restore';
+        }
+        const result = await post(action, fields);
+        attached = true;
+        operation = 'progress';
         if (!current(request)) return;
         if (result.sample) {
           const line = sampleSummary(result.sample, kind);
@@ -289,7 +312,9 @@
           stopSampling();
           return;
         }
-        feedback.textContent = label('sampleRunning', {done:result.done,total:result.total}) + ' · ' + label('samplePending');
+        savedStatus(result);
+        if (paused) return;
+        feedback.textContent += ' · ' + label('samplePending');
         timer = setTimeout(progress, 2000);
       } catch {
         if (current(request)) feedback.textContent = t('jobs.readFailed');
@@ -300,17 +325,21 @@
         }
       }
     }
-    start.onclick = () => {
-      if (!current(epoch) || !plan || start.hidden || started ||
-          !window.confirm(label('runConfirm', {count:plan.eligible}))) return;
+    function begin(action, button, count) {
+      if (!current(epoch) || !plan || button.hidden || waiting ||
+          (action !== 'restore' && !window.confirm(label('runConfirm', {count})))) return;
       ++sampleRead;
       started = true;
-      start.hidden = review.hidden = true;
+      operation = action;
+      start.hidden = review.hidden = restore.hidden = resume.hidden = true;
       profile.disabled = group.disabled = sampleFile.disabled = true;
       refresh.hidden = false;
       feedback.textContent = label('checking');
-      progress();
-    };
+      return progress();
+    }
+    start.onclick = () => begin('start', start, plan?.eligible);
+    restore.onclick = () => begin('restore', restore);
+    resume.onclick = () => begin('resume', resume, paused?.total - paused?.done);
     refresh.onclick = progress;
   }
 

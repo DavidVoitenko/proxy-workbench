@@ -30,7 +30,9 @@ def _parser():
     parser.add_argument('--seed', type=int, default=0, help='public sampling seed, 0 to 4294967295')
     parser.add_argument('--json', action='store_true', help='print aggregate JSON instead of text')
     parser.add_argument('--output', help='create a new aggregate JSON file outside the data directory')
-    parser.add_argument('--queue-check', action='store_true', help='queue only sampled existing members')
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument('--resume', metavar='JOB', help='continue this paused sample with its remaining limits')
+    action.add_argument('--queue-check', action='store_true', help='queue only sampled existing members')
     parser.add_argument('--confirm', action='store_true', help='confirm permission to check these members')
     return parser
 
@@ -49,9 +51,47 @@ def _private_scope(conn, args):
     return scope, policy
 
 
-def _queue(data, args, members):
+def _sample_key(kind, addresses, size):
+    # Local lookup only. The key covers the entire normalized input, even
+    # entries outside the sample. No source path, URL or new address is saved.
+    return 'sample1-' + jobs._digest(kind, size, sorted(addresses))[:56]
+
+
+def _job_scope(collection, profile, revision, digest, members):
+    return jobs.Scope(collection, profile, revision, profile_digest=digest,
+                      filters=dict(source_sample=True, reuse_fresh=False, max_per_host=1),
+                      budgets=dict(max_items=len(members), workers=2, rate=2, max_requests=100,
+                                   max_seconds=60, max_bytes=2 * 1024 * 1024))
+
+
+def _submit(store, key, seed, selection, *, idempotency_key=None):
+    members = selection[-1]
+    items = [jobs.QueueItem(endpoint, access_id=proxytool.PUBLIC_ACCESS_ID, access_revision=1)
+             for endpoint, _ in members]
+    job = store.submit('check', _job_scope(*selection), items, idempotency_key=idempotency_key)
+    store.save_checkpoint(job.id, key, dict(seed=seed, membership=jobs._digest(members)), emit=False)
+    return job
+
+
+def _matches(store, job, key, seed, selection):
+    members = selection[-1]
+    saved = store.checkpoint(job.id, key)
+    if (not members or not saved or job.kind != 'check'
+            or (job.collection_id, job.profile_id, job.profile_revision) != selection[:3]
+            or job.scope.canonical() != _job_scope(*selection).canonical()
+            or saved['state'] != dict(seed=seed, membership=jobs._digest(members))):
+        return False
+    # Verify the actual queue, including the public access revision, before
+    # handing it back to the worker. Never reconstruct or extend the queue.
+    items = store.items(job.id, limit=MAX_SAMPLE + 1)
+    return (len(items) == len(members) and jobs._input_digest('check', job.scope, items) == job.input_digest
+            and all(item.item_id == item.endpoint_id == endpoint and item.access_id == proxytool.PUBLIC_ACCESS_ID
+                    and item.access_revision == 1 for item, (endpoint, _) in zip(items, members)))
+
+
+def _queue(data, args, selected, known, key):
     """Freeze the existing members in a check job. Never enqueue the whole collection."""
-    if not members:
+    if not known:
         raise assessment.Refusal('no_sample_members')
     orphans._snapshot(data)
     with ExitStack() as stack:
@@ -72,27 +112,35 @@ def _queue(data, args, members):
         profile, revision, config = jobrunner.resolve_profile(wb, scope.profile_id, scope.profile_revision, active=True)
         if profile != args.profile or revision != args.profile_revision or not config.get('targets'):
             raise assessment.Refusal('invalid_profile')
-        items = []
-        for address in members:
+        frozen = []
+        for address in selected:
             endpoint = db.endpoint_id(address)
-            if not conn.execute('SELECT 1 FROM membership m JOIN endpoints e ON e.id=m.endpoint_id '
-                                'WHERE m.collection_id=? AND e.id=? AND e.canonical=?',
-                                (scope.collection_id, endpoint, address)).fetchone():
+            row = conn.execute('SELECT m.added_at FROM membership m JOIN endpoints e ON e.id=m.endpoint_id '
+                               'WHERE m.collection_id=? AND e.id=? AND e.canonical=?',
+                               (scope.collection_id, endpoint, address)).fetchone()
+            if bool(row) != (address in known):
                 raise assessment.Refusal('membership_changed')
-            items.append(jobs.QueueItem(endpoint, access_id=proxytool.PUBLIC_ACCESS_ID, access_revision=1))
-        fixed = jobs.Scope(scope.collection_id, profile, revision, profile_digest=jobrunner._sample_profile_digest(config),
-                           filters=dict(source_sample=True, reuse_fresh=False, max_per_host=1),
-                           budgets=dict(max_items=len(items), workers=2, rate=2, max_requests=100,
-                                        max_seconds=60, max_bytes=2 * 1024 * 1024))
-        job = wb.jobs().submit('check', fixed, items)
+            if row:
+                frozen.append((endpoint, row[0]))
+        selection = (scope.collection_id, profile, revision, jobrunner._sample_profile_digest(config),
+                     tuple(sorted(frozen)))
+        store = wb.jobs()
+        if args.resume is not None:
+            job = store.job(args.resume)
+            if job.state != 'paused' or not _matches(store, job, key, args.seed, selection):
+                raise assessment.Refusal('sample_not_resumable')
+            job = store.resume(job.id, scope=job.scope)
+        else:
+            job = _submit(store, key, args.seed, selection)
+        pending = store.unfinished(job.id)
         conn.commit()
-        return job.id
+        return job.id, pending
 
 
 def _report(args):
-    if args.queue_check != args.confirm:
+    if (args.queue_check or args.resume is not None) != args.confirm:
         raise assessment.Refusal('confirmation_required')
-    if args.queue_check and args.output is not None:
+    if args.confirm and args.output is not None:
         raise assessment.Refusal('separate_queue_and_output')
     if not 1 <= args.size <= MAX_SAMPLE or not 0 <= args.seed < 2**32:
         raise assessment.Refusal('invalid_sample')
@@ -113,9 +161,9 @@ def _report(args):
                   requested=args.size, sampled=len(selected), **source, **counts)
     report['unchecked'] = counts['no_result'] + counts['inconclusive']
     job = None
-    if args.queue_check:
-        job = _queue(data, args, [address for address in selected if address in known])
-        report['queued_members'] = len(known)
+    if args.confirm:
+        key = _sample_key(args.source_format, addresses, args.size)
+        job, report['queued_members'] = _queue(data, args, selected, known, key)
     return report, job
 
 
