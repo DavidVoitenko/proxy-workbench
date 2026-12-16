@@ -3,7 +3,8 @@
   const anchor = document.getElementById('gateway-traffic');
   if (!anchor || document.getElementById('connection-review')) return;
   const label = (key, values) => uiLabel('connectionReview.' + key, values);
-  const post = data => api('/api/connection-review', data);
+  const own = (key, values) => uiLabel('ownReview.' + key, values);
+  const post = data => api('/api/connection-review', data, {timeoutMs:data.ipv6_consent ? 50000 : 30000});
   function node(tag, name, ...children) {
     const element = document.createElement(tag);
     if (name) element.className = name;
@@ -102,7 +103,7 @@
   }
 
   async function compare(sample, exit) {
-    if (!sample?.hosts.size || !window.crypto?.subtle) return hint(label('unknown'));
+    if (!exit || !sample?.hosts.size || !window.crypto?.subtle) return hint(label('unknown'));
     try {
       const literals = [...sample.hosts];
       const hashes = await Promise.all(literals.map(async ip => {
@@ -114,7 +115,8 @@
       const ipv6 = literals.filter(ip => ip.includes(':')).length;
       const message = !same ? 'different' : literals.length > 1 ? 'additional' : 'same';
       return hint(label(message), ' · IPv4 ', String(literals.length - ipv6), ' · IPv6 ', String(ipv6),
-        sample.partial ? ' · ' + label('partial') : '');
+        sample.partial ? ' · ' + label('partial') : '',
+        message === 'same' ? '' : ' · ' + own('rtcAdvice'));
     } catch { return hint(label('unknown')); }
   }
 
@@ -126,17 +128,76 @@
       hint(label(total ? 'advice' : 'dnsLimit')));
   }
 
-  function report({region, channels, exit}, tab, language, rtc) {
-    const result = node('div', 'imp-summary', node('h3', '', label('exit') + ' · IPv' + exit.family),
-      hint(region.country ? region.country + ' · ' + label(region.source) : label('noCountry')));
-    const reference = region.locale;
+  function observeTab(ticket, signal) {
+    return new Promise(resolve => {
+      const frame = node('iframe');
+      frame.hidden = true;
+      frame.setAttribute('sandbox', 'allow-scripts');
+      frame.referrerPolicy = 'no-referrer';
+      const timer = setTimeout(clear, 10500);
+      function finish(result) {
+        clearTimeout(timer);
+        window.removeEventListener('message', receive);
+        signal.removeEventListener('abort', clear);
+        frame.remove();
+        resolve(result);
+      }
+      function clear() { finish({}); }
+      function receive(event) {
+        if (event.origin === 'null' && event.source === frame.contentWindow) finish(event.data || {});
+      }
+      window.addEventListener('message', receive);
+      signal.addEventListener('abort', clear, {once:true});
+      frame.src = '/connection-review-frame?' + ticket;
+      root.append(frame);
+    });
+  }
+
+  function observations(result, {dns, ipv6, direct}, browser, exit) {
+    const note = (title, value) => result.append(hint(own(title), ' · ', value));
+    const peer = sample => {
+      if (!sample) return label('unknown');
+      return 'IPv' + sample.family + ' · ' + (!exit ? own('noExit') :
+        own(sample.digest === exit.digest ? 'sameExit' : 'differentExit'));
+    };
+    if (dns !== null) {
+      result.append(node('h3', '', own('dns')));
+      const sources = browser.dns?.dns || [];
+      const count = list => list.length ? own('sources', {count:list.length}) : label('unknown');
+      note('portDns', count(dns));
+      note('tabDns', count(sources));
+      note('tabPeer', peer(browser.dns));
+      if (dns.length && sources.length) {
+        const same = dns.length === sources.length && dns.every(hash => sources.includes(hash));
+        result.append(hint(own(same ? 'sameDns' : 'differentDns')));
+      } else result.append(hint(own('unknownDns')));
+      result.append(hint(own('dnsLimit')));
+    }
+    if (ipv6) {
+      result.append(node('h3', '', own('ipv6')));
+      note('device', direct ? own('reached') : label('unknown'));
+      note('tab6', peer(browser.ipv6));
+      if (direct && browser.ipv6) {
+        result.append(hint(own(direct === browser.ipv6.digest ? 'sameDirect' : 'differentDirect')));
+      } else result.append(hint(own('unknown6')));
+      result.append(hint(own('limit6')));
+    }
+  }
+
+  function report({region, channels, exit, live}, tab, language, rtc, browser) {
+    const result = node('div', 'imp-summary', node('h3', '', own('port') +
+      (exit ? ' · IPv' + exit.family : '')),
+      hint(!exit ? label('echo') : region.country ? region.country + ' · ' + label(region.source) : label('noCountry')));
+    const reference = region?.locale;
     const code = language.split('-')[0].toLowerCase();
     const verdict = !reference || !/^[a-z]{2,3}$/.test(code) ? 'unknown' :
       code === reference.split('-')[0] ? 'match' : 'mismatch';
-    result.append(hint(label('zone'), ' · ', tab.observed || '—', ' · ', label(region.timezone)),
+    result.append(hint(label('zone'), ' · ', tab.observed || '—', ' · ', label(region?.timezone || 'unknown')),
       hint(label('language'), ' · ', language || '—', reference ? ' / ' + reference : '', ' · ', label(verdict)),
-      hint(label('regionLimit')), node('h3', '', 'WebRTC'), rtc, hint(label('rtcLimit')),
-      node('h3', '', label('independent')));
+      hint(label('regionLimit')), node('h3', '', own('rtc')), rtc, hint(label('rtcLimit')));
+    if (live) observations(result, live, browser, exit);
+    if (channels.state === 'missing' && live) return result;
+    result.append(node('h3', '', label('independent')));
     for (const [key, title] of [['dns', 'DNS'], ['ipv6', 'IPv6']]) {
       const row = channels[key];
       result.append(hint(title, ' · ', row ? label(row.verdict) + ' · ' +
@@ -171,7 +232,7 @@
     cancel.setAttribute('aria-expanded', 'true');
     const body = node('div'), output = node('div');
     root.replaceChildren(node('div', 'card-title', node('h2', '', label('title')), cancel),
-      hint(label('intro')), body, status, output);
+      hint(own('intro')), body, status, output);
     let list;
     try {
       const response = await post({action:'ports'});
@@ -197,10 +258,15 @@
     const inputs = {before:input('file'), after:input('file'), policy:input('file')};
     const files = Object.values(inputs);
     const run = button('run', capture, 'primary');
-    const controls = [select, url, owner, consent, ...files];
+    const dns = input('checkbox'), ipv6 = input('checkbox');
+    const controls = [select, url, owner, consent, dns, ipv6, ...files];
     const optional = node('details', 'advanced-accordion', node('summary', '', label('optional')),
       hint(label('files')), ...Object.entries(inputs).map(([name, control]) => field(name, control)));
-    body.append(stats, field('url', url), field('owner', owner), optional, hint(label('privacy')),
+    body.append(stats, field('url', url), field('owner', owner),
+      node('h3', '', own('title')), hint(own('setup')),
+      node('label', 'check-label', dns, node('span', '', own('dnsConsent'))),
+      node('label', 'check-label', ipv6, node('span', '', own('ipv6Consent'))),
+      optional, hint(label('privacy')),
       node('label', 'check-label', consent, node('span', '', label('consent'))),
       node('div', 'button-row', run));
     function update() {
@@ -210,6 +276,7 @@
     }
     function edit(event) {
       if (event.target !== consent) consent.checked = false;
+      if (![consent, dns, ipv6].includes(event.target)) dns.checked = ipv6.checked = false;
       status.textContent = '';
       output.replaceChildren();
       if (event.target === select) {
@@ -235,7 +302,8 @@
       if (!live() || document.hidden || !consent.checked || run.disabled || controller) return;
       const row = list[select.value];
       controller = new AbortController();
-      consent.checked = false;
+      const dns_consent = dns.checked, ipv6_consent = ipv6.checked;
+      consent.checked = dns.checked = ipv6.checked = false;
       for (const control of controls) control.disabled = true;
       run.disabled = true;
       output.replaceChildren();
@@ -251,19 +319,21 @@
         const signal = controller.signal;
         const [reply, sample] = await Promise.all([
           post({action:'capture', group:row.group, binding:row.binding, consent:true,
-            url:url.value, owner:owner.value, tab, evidence}), gather(signal)
+            url:url.value, owner:owner.value, tab, evidence, dns_consent, ipv6_consent}), gather(signal)
         ]);
         if (!live()) return;
         if (!reply.ok) throw reply;
-        const rtc = await compare(sample, reply.exit);
+        const [rtc, browser] = await Promise.all([compare(sample, reply.exit),
+          reply.live ? observeTab(reply.live.frame, signal) : {}]);
         if (!live()) return;
         row.counts = reply.counts;
         stats.replaceChildren(counts(row.counts));
-        output.replaceChildren(report(reply, tab, language, rtc));
+        output.replaceChildren(report(reply, tab, language, rtc, browser));
         status.textContent = label('scope');
       } catch (error) {
         const key = ['changed','target','echo','evidence','busy'].includes(error?.code) ? error.code : 'unavailable';
-        if (live()) status.textContent = label(key === 'busy' ? 'inProgress' : key);
+        if (live()) status.textContent = error?.code === 'origin' ? own('origin') :
+          label(key === 'busy' ? 'inProgress' : key);
       } finally {
         if (live()) {
           controller.abort();

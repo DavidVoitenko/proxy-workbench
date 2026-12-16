@@ -22,6 +22,7 @@ from . import corporate_bundle, vpn_distribution, vpn_leaks as leaks, vpn_policy
 
 
 _PATH = '/.well-known/proxy-workbench/observation-v1'
+_REVIEW = '/.well-known/proxy-workbench/review-v1'
 _ORIGIN = re.compile(r'https://([a-z0-9.-]{3,208})(?::([1-9][0-9]{0,4}))?')
 _LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?')
 _CHALLENGE = re.compile('[0-9a-f]{32}')
@@ -71,12 +72,24 @@ def _name(host, challenge):
     return f'pwb-{challenge}.{host}.'
 
 
-def observer_handler(origin, *, dns_sources=None):
+def _digest(salt, address):
+    return hashlib.sha256(f'{salt}:{address}'.encode('ascii')).hexdigest()
+
+
+def _sources(reader, host, challenge):
+    if reader is not None:
+        with suppress(Exception):
+            return _dns(reader(_name(host, challenge))) or None
+    return None
+
+
+def observer_handler(origin, *, dns_sources=None, desktop_review=False):
     """Handler for an owner's direct TLS server. No listener is opened here.
 
     dns_sources(fqdn) may return a complete list of authoritative query
     sources for exactly this name, or None when complete evidence is absent.
     Never substitute the peer, an HTTP header or the A/AAAA answers for DNS.
+    Explicitly enable desktop_review for the Check setup GET endpoints.
     """
     host, _ = _origin(origin)
 
@@ -84,13 +97,17 @@ def observer_handler(origin, *, dns_sources=None):
         def log_message(self, *args):
             pass
 
-        def _reply(self, status, content=b''):
+        def _reply(self, status, content=b'', *, browser=False):
             self.close_connection = True
             self.send_response_only(status)
             self.send_header('Cache-Control', 'no-store')
             self.send_header('Content-Type', 'application/json')
             self.send_header('Content-Length', str(len(content)))
             self.send_header('Connection', 'close')
+            if browser:
+                # The isolated Workbench frame has an opaque origin. No credentials.
+                self.send_header('Access-Control-Allow-Origin', 'null')
+                self.send_header('Vary', 'Origin')
             self.end_headers()
             if content:
                 self.wfile.write(content)
@@ -110,14 +127,52 @@ def observer_handler(origin, *, dns_sources=None):
                 _require(type(doc) is dict and doc.keys() == {'challenge', 'family'}
                          and doc['family'] in _FAMILIES and _CHALLENGE.fullmatch(doc['challenge']))
                 address = _public(self.client_address[0], doc['family'])
-                dns = None
-                if dns_sources is not None:
-                    with suppress(Exception):
-                        dns = _dns(dns_sources(_name(host, doc['challenge']))) or None
+                dns = _sources(dns_sources, host, doc['challenge'])
                 content = _json(dict(doc, address=address, dns=dns))
             except Exception:
                 return self._reply(400)
             self._reply(200, content)
+
+        def do_GET(self):
+            """Dedicated desktop echo and optional isolated tab measurements."""
+            if desktop_review is not True:
+                return self._reply(404)
+            try:
+                _require(isinstance(self.connection, ssl.SSLSocket)
+                         and not any(h in self.headers for h in ('Authorization', 'Cookie', 'Proxy-Authorization',
+                                                               'Transfer-Encoding', 'Content-Length', 'Expect')))
+                authority = origin[8:]
+                hosts = self.headers.get_all('Host')
+                origins = self.headers.get_all('Origin')
+                peer = _public(self.client_address[0], 'peer')
+                if self.path == '/':
+                    _require(hosts == [authority] and origins is None)
+                    return self._reply(200, _json(dict(ip=peer)))
+                direct = re.fullmatch(re.escape(_REVIEW) + r'/ipv6/([0-9a-f]{32})', self.path)
+                if direct:
+                    _require(hosts == [authority] and origins is None and ipaddress.ip_address(peer).version == 6)
+                    return self._reply(200, _json(dict(ip=peer, challenge=direct[1])))
+                match = re.fullmatch(re.escape(_REVIEW) + r'/([0-9a-f]{32})/([0-9a-f]{32})', self.path)
+                _require(match and origins in (None, ['null']))
+                salt, challenge = match.groups()
+                browser = origins is not None
+                family = ipaddress.ip_address(peer).version
+                if hosts == [f'pwb-{challenge}.{authority}']:
+                    sources = _sources(dns_sources, host, challenge)
+                else:
+                    _require(browser and hosts == [f'v6.{authority}'] and family == 6)
+                    sources = None
+                # No raw peer or resolver literals in the cross-origin response.
+                doc = dict(challenge=challenge, family=family,
+                           dns=[_digest(salt, ip) for ip in sources] if sources else None)
+                if browser:
+                    doc['digest'] = _digest(salt, peer)
+                else:
+                    doc['ip'] = peer
+                content = _json(doc)
+            except Exception:
+                return self._reply(400)
+            self._reply(200, content, browser=browser)
 
     return Handler
 
@@ -164,10 +219,15 @@ def _request(origin, host, port, family, peer, challenge):
         timer.daemon = True
         timer.start()
         try:
-            body = _json(dict(family=family, challenge=challenge))
-            connection.request('POST', _PATH, body=body, headers={
-                'Host': origin[8:], 'Content-Type': 'application/json', 'Cache-Control': 'no-store',
-                'Accept-Encoding': 'identity', 'Connection': 'close'})
+            headers = {'Host': origin[8:], 'Cache-Control': 'no-store',
+                       'Accept-Encoding': 'identity', 'Connection': 'close'}
+            if challenge is None:
+                # Direct IPv6 echo only. No DNS challenge or authority log access.
+                nonce = secrets.token_hex(16)
+                connection.request('GET', f'{_REVIEW}/ipv6/{nonce}', headers=headers)
+            else:
+                body = _json(dict(family=family, challenge=challenge))
+                connection.request('POST', _PATH, body=body, headers={**headers, 'Content-Type': 'application/json'})
             with connection.getresponse() as response:
                 _require(response.status == 200 and response.getheader('Content-Type', '').split(';')[0] == 'application/json'
                          and response.getheader('Content-Encoding', 'identity') == 'identity')
@@ -176,6 +236,9 @@ def _request(origin, host, port, family, peer, challenge):
         finally:
             timer.cancel()
     reply = leaks._decode(raw)
+    if challenge is None:
+        _require(type(reply) is dict and reply.keys() == {'ip', 'challenge'} and reply['challenge'] == nonce)
+        return _public(reply['ip'], family), []
     _require(type(reply) is dict and reply.keys() == {'challenge', 'family', 'address', 'dns'}
              and reply['challenge'] == challenge and reply['family'] == family)
     # Bad or incomplete resolver evidence must not hide a valid peer outside
@@ -186,6 +249,20 @@ def _request(origin, host, port, family, peer, challenge):
     except ValueError:
         dns = []
     return address, dns
+
+
+def direct_ipv6(origin, verify):
+    """Exactly one public AAAA target, no fallback to IPv4 or another peer."""
+    host, port = _origin(origin)
+    verify()
+    try:
+        peer = _resolve(host, port).get('ipv6')
+        if peer:
+            verify()
+            return _request(origin, host, port, 'ipv6', peer, None)[0]
+    except (OSError, HTTPException, ValueError, RecursionError):
+        pass
+    return None
 
 
 def _measure(origin, policy, phase, *, active=None):
