@@ -1,4 +1,4 @@
-"""Synthetic console transcripts only. No virtual machine or guest tools required."""
+"""Archived aggregate TUN transcripts. Per-exit receipts live in test_vm_per_exit."""
 import importlib.util
 import json
 import os
@@ -47,7 +47,7 @@ class ConsoleTests(unittest.TestCase):
         self.addCleanup(guard.collect_children)
 
     def rejected(self, raw, nonce=NONCE):
-        report = console.verify_console(raw, nonce)
+        report = console.verify_console(raw, nonce, tun_legacy=True)
         self.assertIs(report['experiment_complete'], False)
         self.assertIsNone(report['tun_continuous'])
         self.assertIsNone(report['process_continuous'])
@@ -62,7 +62,7 @@ class ConsoleTests(unittest.TestCase):
     def test_console_noise_and_both_line_endings(self):
         noise = b'\xff\x00 PRIVATE login:\r\n'
         raw = noise + capture(RECORDS[:6]) + noise + capture(RECORDS[6:], b'\r\n') + noise
-        self.assertEqual(console.verify_console(raw, NONCE),
+        self.assertEqual(console.verify_console(raw, NONCE, tun_legacy=True),
                          dict(code='stable', experiment_complete=True,
                               tun_continuous=True, process_continuous=True, guest_controller_verified=True,
                               guest_tun_rx_bytes=1467, guest_tun_tx_bytes=3689))
@@ -72,7 +72,7 @@ class ConsoleTests(unittest.TestCase):
                      b'if_after_reload', b'pid_after_reload', b'if_after_socks', b'pid_after_socks'):
             with self.subTest(name=name):
                 lines = [name + b' 23' if row.startswith(name + b' ') else row for row in RECORDS]
-                report = console.verify_console(capture(lines), NONCE)
+                report = console.verify_console(capture(lines), NONCE, tun_legacy=True)
                 self.assertEqual(report, dict(code='changed', experiment_complete=True,
                                               tun_continuous=name.startswith(b'pid_'),
                                               process_continuous=name.startswith(b'if_')))
@@ -140,7 +140,7 @@ class ConsoleTests(unittest.TestCase):
 
     def test_unsigned_range_and_exact_integer_deltas(self):
         zero = capture().replace(b'rx_start 100', b'rx_start 0').replace(b'tx_start 200', b'tx_start 0')
-        report = console.verify_console(zero, NONCE)
+        report = console.verify_console(zero, NONCE, tun_legacy=True)
         self.assertEqual((report['guest_tun_rx_bytes'], report['guest_tun_tx_bytes']), (1567, 3889))
         maximum = (1 << 64) - 1
         records = []
@@ -150,8 +150,8 @@ class ConsoleTests(unittest.TestCase):
                 final = 1567 if name.startswith(b'rx_') else 3889
                 record = name + b' ' + str(maximum - final + int(value)).encode()
             records.append(record)
-        self.assertEqual(console.verify_console(capture(records), NONCE),
-                         console.verify_console(capture(), NONCE))
+        self.assertEqual(console.verify_console(capture(records), NONCE, tun_legacy=True),
+                         console.verify_console(capture(), NONCE, tun_legacy=True))
         for invalid in (b'18446744073709551616', b'0x10', b'99999999999999999999999'):
             self.assertEqual(self.rejected(capture().replace(b'tx_start 200', b'tx_start ' + invalid)),
                              'invalid_counter')
@@ -194,7 +194,7 @@ class ConsoleTests(unittest.TestCase):
             self.assert_private(proc.stdout.decode())
             return json.loads(proc.stdout)
 
-        args = ['--nonce', NONCE, path]
+        args = ['--tun-legacy', '--nonce', NONCE, path]
         run(args, 2)
         run(['--nonce', NONCE, directory], 2)
         run(['--nonce', 'PRIVATE', path], 2)
@@ -206,4 +206,5 @@ class ConsoleTests(unittest.TestCase):
                             (capture().replace(b'tx_socks_good_end 3889', b'tx_socks_good_end 3400'), 2),
                             (capture(RECORDS[:-1]), 2), (PREFIX + b'fail PRIVATE\n', 2)):
             path.write_bytes(raw)
-            self.assertEqual(run(args, status), console.verify_console(raw, NONCE))
+            run(args[1:], 2)  # A legacy receipt must never pass the current verifier.
+            self.assertEqual(run(args, status), console.verify_console(raw, NONCE, tun_legacy=True))
