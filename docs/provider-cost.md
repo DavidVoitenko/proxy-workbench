@@ -66,6 +66,17 @@ An export from an HTTPS exit-lookup trial can include
 observations, unique exits and repeats. Missing readings do not imply
 additional exits and these counts do not alter the bill calculation.
 
+Both export versions also accept optional `providers[].exit_quality`. If
+present, every provider must have both `exit_diversity` and `exit_quality`.
+The reader checks two sets of non-negative integer counts. Each set must
+sum to `exit_diversity.unique_exits`, even when that count is zero.
+
+- `network` includes `mobile`, `hosting`, `residential`, `isp` and `unknown`.
+- `denylist` includes `listed`, `not_listed` and `unknown`.
+
+A `not_listed` result means the local list had no match. It cannot establish
+a clean reputation. These counts do not affect rates, charges or rankings.
+
 ## Reference input (`provider-trial-bills/1`)
 
 ```json

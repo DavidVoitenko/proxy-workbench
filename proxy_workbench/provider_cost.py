@@ -42,6 +42,10 @@ _PROVIDER_EXPORT_KEYS = frozenset({
     'checks', 'passed', 'unknown', 'success_rate', 'errors', 'latency_ms', 'traffic_bytes',
     'rate_usd_per_gb', 'cost_usd', 'cost_per_success_usd',
 })
+_EXIT_QUALITY_FIELDS = {
+    'network': ('mobile', 'hosting', 'residential', 'isp', 'unknown'),
+    'denylist': ('listed', 'not_listed', 'unknown'),
+}
 _LATENCY_KEYS = frozenset({'samples', 'median', 'p95'})
 _REL_KEYS = frozenset({
     'schema', 'method', 'confidence', 'metric', 'denominator', 'independence', 'rows', 'comparisons',
@@ -348,7 +352,7 @@ def _validate_trial(data):
 
     export_rates = []
     for idx, row in enumerate(providers):
-        _require(_fields(row, _PROVIDER_EXPORT_KEYS, ('exit_diversity',)), 'invalid_trial')
+        _require(_fields(row, _PROVIDER_EXPORT_KEYS, ('exit_diversity', 'exit_quality')), 'invalid_trial')
         _require(
             row['alias'] == f'provider-{idx + 1}' and type(row['order']) is int and row['order'] == idx + 1,
             'invalid_trial',
@@ -384,6 +388,15 @@ def _validate_trial(data):
                      and diversity['unique_exits'] + diversity['repeated_assignments'] == diversity['observations']
                      and bool(diversity['unique_exits']) == bool(diversity['observations']),
                      'invalid_trial_counts')
+        _require(('exit_quality' in row) == ('exit_quality' in providers[0]), 'invalid_trial_counts')
+        if 'exit_quality' in row:
+            quality = row['exit_quality']
+            _require('exit_diversity' in row and _fields(quality, _EXIT_QUALITY_FIELDS), 'invalid_trial_counts')
+            unique = row['exit_diversity']['unique_exits']
+            for group, fields in _EXIT_QUALITY_FIELDS.items():
+                counts = quality[group]
+                _require(_fields(counts, fields) and all(_int(n, 0, unique) for n in counts.values())
+                         and sum(counts.values()) == unique, 'invalid_trial_counts')
         sr = row['success_rate']
         if row['checks'] == 0:
             _require(sr is None, 'invalid_trial_counts')
