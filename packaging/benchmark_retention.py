@@ -669,6 +669,74 @@ def _account_rows(main: Path, partitions: list[Path]) -> dict:
     }
 
 
+def _gzip_partition(source, plain, now, flags, markers):
+    """Build both formats from the same frozen files, with separate confirmations."""
+    packed = plain.with_name(plain.name + '-gzip')
+    options = (*flags, '--compress-cold')
+    preview = _run_orphans_cli(source, now, '--dry-run', *options, leak_markers=markers)
+    result = _run_orphans_cli(source, now, '--offline-copy', *options, '--partition-into', str(packed),
+                              '--confirm', preview['partition_preview'], leak_markers=markers)
+    metadata = json.loads((packed / history_partition.MANIFEST_FILENAME).read_text())['cold']
+    cold = plain / history_partition.COLD_DB_FILENAME
+    if (not result['verified'] or result['deleted'] or metadata['compression'] != 'gzip'
+            or db.sha256_file(cold) != metadata['uncompressed_sha256']
+            or cold.stat().st_size != metadata['uncompressed_bytes']
+            or db.sha256_file(plain / db.DB_FILENAME) != db.sha256_file(packed / db.DB_FILENAME)):
+        raise RuntimeError('Compression changed the working or cold database')
+    return packed
+
+
+def _check_gzip_restore(part, expected, now, markers, *, damage=False):
+    """Never modify either archive. Corrupt only a fresh disposable copy."""
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / 'restored.sqlite3'
+        if damage:
+            part = shutil.copytree(part, Path(tmp) / 'damaged')
+            with (part / history_partition.COMPRESSED_COLD).open('r+b') as handle:
+                handle.seek(-1, 2)
+                byte = handle.read(1)[0]
+                handle.seek(-1, 2)
+                handle.write(bytes([byte ^ 1]))
+        result = _run_orphans_cli(part, now, '--offline-copy', '--restore-partition-into', str(target),
+                                   expected=2 if damage else 0, leak_markers=markers)
+        if damage:
+            if target.exists():
+                raise RuntimeError('Damaged cold archive published a restored database')
+            return
+        with closing(sqlite3.connect(target.as_uri() + '?mode=ro&immutable=1', uri=True)) as restored:
+            if (not result['verified'] or result['source_snapshot_sha256'] != expected
+                    or history_partition._full_snapshot_digest(restored) != expected):
+                raise RuntimeError('Compressed archive failed full snapshot recovery')
+
+
+def _gzip_comparison(archives, weekly, markers):
+    """Reopen earlier partitions at year end, after subsequent jobs reused rowids."""
+    end = weekly[-1]['now']
+    raw_cold = packed_cold = raw_manifests = packed_manifests = 0
+    checkpoints = []
+    for week, plain, packed, expected in archives:
+        _check_gzip_restore(packed, expected, end, markers, damage=True)
+        _check_gzip_restore(packed, expected, end, markers)
+        row = weekly[week]
+        raw_cold += (plain / history_partition.COLD_DB_FILENAME).stat().st_size
+        packed_cold += (packed / history_partition.COMPRESSED_COLD).stat().st_size
+        raw_manifests += (plain / history_partition.MANIFEST_FILENAME).stat().st_size
+        packed_manifests += (packed / history_partition.MANIFEST_FILENAME).stat().st_size
+        if raw_cold != row['cumulative_cold_bytes'] or raw_manifests != row['cumulative_manifest_bytes']:
+            raise RuntimeError('Cold storage changed during the year')
+        snapshots = row['cumulative_partition_dirs_bytes'] - raw_cold - raw_manifests
+        saved = raw_cold + raw_manifests - packed_cold - packed_manifests
+        checkpoints.append(dict(
+            week=week, working_bytes=row['database_bytes'], original_bytes=row['cumulative_original_bytes'],
+            compact_snapshot_bytes=snapshots, plain_cold_bytes=raw_cold, gzip_cold_bytes=packed_cold,
+            plain_manifest_bytes=raw_manifests, gzip_manifest_bytes=packed_manifests,
+            plain_total_bytes=row['total_with_originals_bytes'],
+            gzip_total_bytes=row['total_with_originals_bytes'] - saved, saved_bytes=saved,
+        ))
+    return dict(checkpoints=checkpoints, initial_restores=len(archives), year_end_restores=len(archives),
+                damaged_archives_rejected=len(archives))
+
+
 def _run_scenario(
     name: str,
     *,
@@ -686,6 +754,7 @@ def _run_scenario(
     include_completed_jobs: bool = False,
     separate_active: bool = False,
     include_superseded_checks: bool = False,
+    compress_cold: bool = False,
 ) -> dict:
     """Execute one 52+ week controlled-clock experiment using only the real orphans CLI."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -757,6 +826,7 @@ def _run_scenario(
         total_cold_observations = 0
         missed_scan_blocker_observed = False
         partition_dirs: list[Path] = []
+        gzip_archives = []
         retained_reasons_history: list[dict] = []
 
         for week in range(1, weeks + 1):
@@ -866,6 +936,11 @@ def _run_scenario(
                         if split_cohorts and history_partition._full_snapshot_digest(res_conn) != pre_digest:
                             raise RuntimeError(f'Restored rowids or content differ at week {week}')
                     restored_file.unlink()
+
+                    if compress_cold:
+                        packed = _gzip_partition(work_dir, part_dir, now_w, partition_flags, leak_markers)
+                        _check_gzip_restore(packed, pre_digest, now_w, leak_markers)
+                        gzip_archives.append((week, part_dir, packed, pre_digest))
 
                     original_bytes += sum(p.stat().st_size for p in work_dir.iterdir() if p.is_file())
                     superseded_total += rep['partition'].get('superseded_public_observations', 0)
@@ -1020,6 +1095,8 @@ def _run_scenario(
                 mixed_jobs_kept=len(workload.mixed_jobs),
                 protected_observations_kept=len(workload.protected_observations),
             )
+        if compress_cold:
+            comparison_metrics['gzip_comparison'] = _gzip_comparison(gzip_archives, weekly, leak_markers)
         return {
             **comparison_metrics,
             'name': name,
@@ -1104,6 +1181,7 @@ def benchmark(
     seed_epoch: int = 1_700_000_000,
     compare_completed_jobs: bool = False,
     include_superseded_checks: bool = False,
+    compress_cold: bool = False,
 ) -> dict:
     """Run the repeatable 52+ week retention benchmark and return measured conclusions."""
     config = dict(
@@ -1117,6 +1195,8 @@ def benchmark(
         partition_every_weeks=partition_every_weeks,
         seed_epoch=seed_epoch,
     )
+    if type(compress_cold) is not bool or (compress_cold and not include_superseded_checks):
+        raise ValueError('--compress-cold requires --include-superseded-checks')
     if type(compare_completed_jobs) is not bool:
         raise ValueError('compare_completed_jobs must be a boolean')
     if type(include_superseded_checks) is not bool or (include_superseded_checks and not compare_completed_jobs):
@@ -1147,8 +1227,10 @@ def benchmark(
         if include_superseded_checks:
             common = dict(include_unreferenced=True, split_cohorts=True, separate_active=True,
                           include_completed_jobs=True, **config)
-            baseline = _run_scenario('active_v2', **common)
-            candidate = _run_scenario('active_extended', include_superseded_checks=True, **common)
+            if not compress_cold:
+                baseline = _run_scenario('active_v2', **common)
+            candidate = _run_scenario('active_extended', include_superseded_checks=True,
+                                      compress_cold=compress_cold, **common)
         elif compare_completed_jobs:
             baseline = _run_scenario('cohorts_v1', include_unreferenced=True, split_cohorts=True, **config)
             candidate = _run_scenario(
@@ -1160,6 +1242,19 @@ def benchmark(
         attempts.collect_children()
 
     elapsed_s = round(time.perf_counter() - t0, 3)
+    if compress_cold:
+        # A paired measurement has one working timeline. The compressed
+        # and plain partitions reproduce the same SQLite files byte-for-byte.
+        comparison = candidate.pop('gzip_comparison')
+        count = candidate['partition_runs']
+        ok = (not attempts and count > 0 and candidate['missed_scan_blocker_observed']
+              and candidate['archive_restore_verified'] and candidate['active_jobs_moved'] > 0
+              and candidate['partition_restores_verified'] == comparison['initial_restores']
+              == comparison['year_end_restores'] == comparison['damaged_archives_rejected'] == count)
+        config.update(compare_completed_jobs=True, include_superseded_checks=True, compress_cold=True)
+        return dict(ok=ok, config=config, external_attempts=len(attempts), elapsed_s=elapsed_s,
+                    verdict='refuted' if not candidate['working_db_bounded_over_year'] else 'inconclusive',
+                    scenarios={candidate['name']: candidate}, comparison=comparison)
     # A finite experiment can show continued growth, but a plateau in
     # either scenario alone does not establish a general storage bound.
     growth_detected = any(
@@ -1232,6 +1327,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument('--include-superseded-checks', action='store_true',
                         help='With --compare-completed-jobs, compare v2 with and without superseded public checks.')
+    parser.add_argument('--compress-cold', action='store_true',
+                        help='Pair plain and gzip archives on the same extended v2 timeline.')
     args = parser.parse_args(argv)
     try:
         result = benchmark(**vars(args))
