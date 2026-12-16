@@ -17,7 +17,7 @@ from proxy_workbench.branding import PRODUCT_VERSION, PROJECT_URL
 from tests.offline_guard import offline_network
 
 
-class LocalPreview(unittest.TestCase):
+class SignedFixture(unittest.TestCase):
     def setUp(self):
         attempts = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, attempts, [])
@@ -49,6 +49,8 @@ class LocalPreview(unittest.TestCase):
         self.manifest.write_text(json.dumps(payload), encoding='utf-8')
         return payload
 
+
+class LocalPreview(SignedFixture):
     def preview(self, key=None, *, system='darwin', machine='arm64'):
         args = ['--manifest', str(self.manifest), '--artifact', str(self.artifact), '--data', str(self.data)]
         if key != '':

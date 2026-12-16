@@ -1,4 +1,4 @@
-"""Read-only preview of an independently signed local desktop update."""
+"""Preview a signed local desktop update or manage an encrypted recovery point."""
 from __future__ import annotations
 
 import argparse
@@ -241,6 +241,18 @@ def _database(data):
 
 def preview(manifest, artifact, data, *, publisher_key=None, catalog=False):
     """Preview one pointer/file pair, or a signed catalog and local release directory."""
+    return _preview(manifest, artifact, data, publisher_key=publisher_key, catalog=catalog)
+
+
+def _check_schema(candidate, current):
+    target = candidate.extra['target_data_schema']
+    if current is not None and not candidate.min_data_schema <= current <= candidate.max_data_schema:
+        raise Refusal('unsupported_database')
+    if not 1 <= target <= db.SCHEMA_VERSION or (current is not None and target < current):
+        raise Refusal('unsafe_schema_transition')
+
+
+def _preview(manifest, artifact, data, *, publisher_key, catalog, create=None):
     result = dict(ok=False, publisher_verified=False, package_verified=False, applied=False,
                   backup_created=False, rollback_plan=ROLLBACK, current_version=PRODUCT_VERSION)
     try:
@@ -276,11 +288,15 @@ def preview(manifest, artifact, data, *, publisher_key=None, catalog=False):
         _require_unchanged(artifact, original)
         result['package_verified'] = True
         result['data_schema'] = current
-        if current is not None and not candidate.min_data_schema <= current <= candidate.max_data_schema:
-            raise Refusal('unsupported_database')
-        if not 1 <= target <= db.SCHEMA_VERSION or (current is not None and target < current):
-            raise Refusal('unsafe_schema_transition')
-        result.update(ok=True, code='preview_only')
+        _check_schema(candidate, current)
+        if create is not None:
+            def recheck():
+                _require_unchanged(manifest, pointer)
+                _require_unchanged(artifact, original)
+            recheck()
+            result.update(create(payload['entries'][name] if catalog else payload, current, recheck))
+        else:
+            result.update(ok=True, code='preview_only')
     except Refusal as exc:
         result['code'] = str(exc)
     except (ValueError, RecursionError, desktop.UpdateError):
@@ -294,18 +310,35 @@ def preview(manifest, artifact, data, *, publisher_key=None, catalog=False):
             _require_unchanged(manifest, pointer)
         except Refusal:
             result.update(ok=False, publisher_verified=False, package_verified=False, code='changed_during_check')
+    if result['package_verified'] and create is not None:
+        try:
+            _require_unchanged(artifact, original)
+        except Refusal:
+            result.update(ok=False, package_verified=False, code='changed_during_check')
     return result
 
 
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        # Never echo a misplaced passphrase or a private path.
+        self.exit(2, 'Invalid arguments. See update-preflight --help.\n')
+
+
 def _parser():
-    parser = argparse.ArgumentParser(prog='proxy-workbench update-preflight', description=__doc__)
+    parser = _Parser(prog='proxy-workbench update-preflight', description=__doc__, allow_abbrev=False)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--manifest', type=Path, help='one signed update pointer, used with --artifact')
     source.add_argument('--catalog', type=Path, help='signed desktop catalog, used with --release-dir')
-    files = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--verify-recovery', type=Path, metavar='FILE', help='check a saved recovery point')
+    source.add_argument('--restore-recovery', type=Path, metavar='FILE', help='recover into a new data directory')
+    files = parser.add_mutually_exclusive_group()
     files.add_argument('--artifact', type=Path)
     files.add_argument('--release-dir', type=Path, help='directory containing the local package for this host')
-    parser.add_argument('--data', required=True, type=Path)
+    parser.add_argument('--data', type=Path, help='stopped data directory for a preview or backup')
+    parser.add_argument('--create-recovery', type=Path, metavar='FILE', help='save an encrypted point after preview')
+    parser.add_argument('--restore-to', type=Path, metavar='NEW_DIR', help='new directory for --restore-recovery')
+    parser.add_argument('--confirm-sha256', help='required digest from creation for --restore-recovery')
+    parser.add_argument('--passphrase-stdin', action='store_true', help='read recovery passphrase from non-TTY stdin')
     parser.add_argument('--publisher-key', help='independently trusted Ed25519 public key, 64 hexadecimal digits')
     return parser
 
@@ -314,10 +347,20 @@ def main(argv=None):
     utf8_output()
     parser = _parser()
     args = parser.parse_args(argv)
-    if bool(args.catalog) != bool(args.release_dir):
-        parser.error('use --manifest with --artifact or --catalog with --release-dir')
-    result = preview(args.catalog or args.manifest, args.release_dir or args.artifact, args.data,
-                     publisher_key=args.publisher_key, catalog=args.catalog is not None)
+    if args.restore_recovery or args.verify_recovery:
+        if (args.data or args.artifact or args.release_dir or args.create_recovery
+                or bool(args.restore_recovery) != bool(args.restore_to)
+                or bool(args.restore_recovery) != (args.confirm_sha256 is not None)):
+            parser.error('invalid recovery options')
+    elif (not args.data or not (args.catalog and args.release_dir or args.manifest and args.artifact)
+          or args.restore_to or args.confirm_sha256 is not None or args.passphrase_stdin and not args.create_recovery):
+        parser.error('invalid preview options')
+    if args.create_recovery or args.verify_recovery or args.restore_recovery:
+        from . import update_preflight_recovery
+        result = update_preflight_recovery.run(args)
+    else:
+        result = preview(args.catalog or args.manifest, args.release_dir or args.artifact, args.data,
+                         publisher_key=args.publisher_key, catalog=args.catalog is not None)
     print(json.dumps(result, indent=2))
     return 0 if result['ok'] else 1
 

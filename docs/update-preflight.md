@@ -2,7 +2,7 @@
 
 **Releases do not automatically include a signed update pointer or catalog.** Maintainers can prepare either from local stable release files or [prepare a catalog for review in CI](#prepare-a-catalog-for-review-in-ci). The existing release manifests, GitHub attestations and SHA-256 files serve different purposes. A downloaded installer and a checksum alone cannot pass this preview. For ordinary release checks see [Verify a download](signing.md) and [Download warnings](download-warnings.md).
 
-The command is for testing the update contract with an independently authenticated publisher key. It never downloads, launches, mounts, extracts, installs or replaces a package. It does not create backups, change settings, migrate SQLite or request administrator privileges.
+The command is for testing the update contract with an independently authenticated publisher key. It never downloads, launches, mounts, extracts, installs or replaces a package. The default preview is read-only. You can explicitly [create, check and restore a recovery point](#recovery-plan). The command never changes the original settings, migrates the original SQLite file or requests administrator privileges.
 
 Use a private local directory with no concurrent writers. The download checker, signer and preview require nonempty regular files and reject symbolic links as file inputs. They compare the opened file with the selected path before and after reading. The signer and preview read the digest and container header through the same file descriptor. These checks do not lock the directory or authenticate the source of a download.
 
@@ -131,5 +131,51 @@ The catalog is a UTF-8 JSON object of at most 64 KiB with exactly five fields. D
 ## Recovery plan
 
 Before a separate installation, stop all writers. Keep the old program and a verified pre-update database and settings backup until the new version has launched and opened the data successfully. If it fails, set the newer data aside and restore the old program with its matching verified backup. Keep later changes separate for recovery. A preview is time-specific and grants no authorization to install later.
+
+### Create an encrypted recovery point
+
+Run the previous program's CLI before updating. Quit the desktop, GUI, scheduler and other writers. Use a private local directory outside the data folder with enough space for one new file. Keep the previous program, its independently trusted publisher public key and access to any separate vaults.
+
+Add `--create-recovery` to either preview command. The normal signature, package, platform, version and schema checks must pass. The following command uses a catalog.
+
+```sh
+proxy-workbench update-preflight \
+  --catalog /local/updates.json --release-dir /local/packages \
+  --data /local/offline-data --publisher-key "${PUBLIC_KEY_HEX:?trusted public key required}" \
+  --create-recovery /private-backups/before.pwr
+```
+
+Enter a unique recovery passphrase of 12 to 1,024 characters twice at the hidden prompt. For automation, `--passphrase-stdin` reads one line from a non-interactive pipe in all three modes. Never put the passphrase in command arguments. Keep it separately. A lost passphrase cannot be recovered.
+
+On `recovery_created`, save the printed `recovery_sha256` separately. Check the `files` list. The tool rebuilds the required `proxies.sqlite3` in memory and checks tables, rows, row IDs, sequence counters and integrity against the original. It includes `gui-settings.json`, `gui-views.json` and `denylist.txt` if present. Recognized plaintext credentials stop the operation. Other files, keychains, personal vaults, private indexes, logs and programs are excluded. Back up those separately as needed. A reference to a credential still requires the original vault.
+
+The point uses scrypt and AES-GCM. It contains the signed pointer for the selected package and the previous program version. The signature authenticates the publisher's release description only. The passphrase protects the local data. The command checks the saved file against the encrypted bytes. Limits are 256 MiB for SQLite, 8 MiB each for settings and views, and 2 MiB for the denylist. Allow memory for several copies. Use a filesystem that supports hard links for atomic file creation.
+
+### Check the saved point and rehearse a restore
+
+Use the **same previous version** of the program on the same desktop platform and architecture. The original package, manifest and data directory are unnecessary. Only open a point you created yourself. Verification decrypts in memory, checks the embedded signed pointer using the independent key and checks the database and settings again. Expect `recovery_verified` and compare `recovery_sha256` with the value saved at creation. Here `package_verified` stays false because no installer is read.
+
+```sh
+proxy-workbench update-preflight --verify-recovery /private-backups/before.pwr \
+  --publisher-key "${PUBLIC_KEY_HEX:?trusted public key required}"
+```
+
+Set `RECOVERY_SHA256` to the digest saved at creation. Choose a **new directory name** in an existing private local folder, separate from both data versions. An existing directory, even an empty one, is refused. The command writes the authorized files privately, reads them back and publishes the completed directory in one rename. The restored data has the same sensitivity as the original.
+
+```sh
+proxy-workbench update-preflight --restore-recovery /private-backups/before.pwr \
+  --publisher-key "${PUBLIC_KEY_HEX:?trusted public key required}" \
+  --confirm-sha256 "${RECOVERY_SHA256:?saved digest required}" \
+  --restore-to /private-backups/recovered-data
+```
+
+On `recovery_restored`, inspect the files and use the previous program with the recovered data directory. Review saved schedules and settings before starting it. No program is installed or launched, and the active data path stays unchanged. After any failed command, treat any output as unverified.
+
+| Result | Next step |
+| --- | --- |
+| `instance_running`, `close_database_first`, `pending_wal_changes`, `pending_changes`, `source_changed` | Stop every writer. Preserve journals and retry with a consistent stopped copy. |
+| `database_required`, `database_not_verified`, `invalid_settings`, `credentials_detected` | Check the original database and settings. Move plaintext secrets to the vault before creating a point. |
+| `output_exists`, `target_exists`, `reserved_output`, `unsafe_path`, `hardlink_refused` | Choose fresh local paths outside the source, without links. |
+| `previous_version_required`, `pin_mismatch`, `wrong_passphrase_or_damaged`, `recovery_changed`, `invalid_recovery` | Stop. Confirm the previous program, passphrase and separately recorded digest. Preserve both copies. |
 
 The legacy isolated-file transfer helper cannot replace the running interpreter, executable files or installer packages. It preserves a previous copy and pending receipt, blocks replacement of an unresolved copy, and checks the saved file, backup contents and compatible schema before rollback. It is not called by this command.
