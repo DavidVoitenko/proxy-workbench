@@ -6,6 +6,52 @@ The optional project profile stores separate settings. Existing `~/.gitconfig`, 
 profiles and system proxy settings stay as they are. To route an arbitrary
 program, use [launch_local](launch-local.md) instead.
 
+## Export from the desktop
+
+1. Start a personal gateway on `127.0.0.1` with a working route and
+   no listener password. Open **Gateway → Developer tools**. For a public
+   pool, select it explicitly. Its operators may see unencrypted traffic.
+   Use only trusted HTTPS destinations.
+2. Select Git, curl, npm, pip, Gradle or APT. Each click uses the selected
+   running gateway's actual port. An unavailable or password-protected
+   listener stops the export. Workbench never substitutes the other gateway.
+3. Choose **Copy one-command prefix**, paste into your project terminal
+   and append your normal arguments before pressing Enter. If clipboard
+   access is unavailable, select the displayed prefix manually. For example,
+   after the Git prefix you can append `status` for a local operation.
+4. Alternatively, choose **Download project settings**. Save the file with
+   the suggested name as described below, then use the displayed prefix
+   from the project root and append your arguments. Choose a new location
+   if a file would be overwritten. Keep these files out of version control.
+
+| Tool | Download | How the command uses it |
+| --- | --- | --- |
+| Git | `pwb-git.conf` | Adds a command-scoped include from the current directory. |
+| curl | `pwb-curl.conf` | Starts with `-q` and reads the file via `--config`. |
+| npm | `pwb-npmrc` | Selects a separate `--userconfig` for this invocation. |
+| pip | `pwb-pip.conf` | Sets `PIP_CONFIG_FILE` only in the child process. |
+| Gradle | `gradle.properties` | Save in a new `workbench-gradle` subdirectory of the project. The command selects that Gradle user home and disables the daemon. |
+| APT | `pwb-apt.conf` | Uses `apt-get -c` for a single invocation on systems with APT. |
+
+**Undo** by omitting the prefix or file option on your next command.
+Delete the downloaded file if you no longer need it. Gradle can leave
+build caches in its separate directory. Keep any unrelated files there.
+No global client or system settings are written. Generate a new export
+after the listener changes or restarts.
+
+Use a POSIX shell on macOS and Linux or PowerShell on Windows. The desktop
+generates text only. It never runs the selected tool, reads project files
+or contacts a remote registry. A tool must be installed for the command
+to run. Local environment variables and more specific client settings
+can still take precedence. Review the project scripts, destinations and
+credential settings before running commands.
+
+The owner endpoint `POST /api/developer-export` accepts exactly
+`{"tool":"git","gateway":"personal"}`, with the chosen lowercase tool and
+either `personal` or `public`. It returns `tool`, `gateway`, `port`,
+`command`, `filename`, `content` and `usage`. Ports, paths, command arguments,
+credentials and target URLs are never accepted as input.
+
 ## Plan, apply, restore
 
 ```sh
