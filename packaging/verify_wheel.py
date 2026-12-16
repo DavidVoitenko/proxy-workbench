@@ -16,7 +16,11 @@ def verify(path):
             except KeyError as error:
                 raise ValueError(f'{name} is absent') from error
 
-        for module in ('__main__', 'proxytool', 'clients', 'dev_clients', 'i18n', 'vpn_preview'):
+        # Also cover modules imported only when a GUI session or a subcommand starts.
+        for module in ('__init__', '__main__', 'proxytool', 'desktop', 'gui', 'owner_fetch',
+                       'clients', 'dev_clients', 'web_bot_auth', 'signed_playwright', 'signed_scrapy',
+                       'i18n', 'vpn_preview', 'profile_gallery', 'gallery_bundle',
+                       'dns_lab', 'export_events', 'check_explanation'):
             if not resource(f'proxy_workbench/{module}.py'):
                 raise ValueError(f'{module}.py is empty')
         for filename in ('sources.json', 'source-catalog.json', 'openapi.json', 'vpn-cores.json'):
