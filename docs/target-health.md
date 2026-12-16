@@ -167,6 +167,40 @@ observed recoveries. A gap, a rate limit or a network failure changes
 neither count. This history cannot establish uninterrupted downtime,
 current availability or a global outage.
 
+### Compare failures across addresses and targets
+
+In the version 2 output, read `comparisons` for one summary per historical
+window. Each summary gives the input `rows`, counts of distinct
+`endpoint_hosts` and `target_hosts`, a `finding` and its `reasons`.
+The period from `start_offset_s` to `end_offset_s` covers the observations,
+including contemporaneous controls, relative to the first observation
+in the history. Absolute timestamps and addresses stay out of the report.
+The per-target incidents and recoveries above use their original criteria.
+
+| Finding | Evidence in this window |
+| --- | --- |
+| `device_network` | All addresses failed to connect to every target. Every paired control recorded a device check failure and no HTTP reply. This suggests a shared connectivity problem. |
+| `target` | One service (zero-based `target`) consistently returned the same rejected 502, 503 or 504 across all addresses and on the direct path. The other targets passed in each measurement. The status appears in `reasons`. |
+| `single_address` | All targets failed to connect through one host. The other hosts passed every target and a common direct check passed. Use the one-based `failed_rows` to locate the affected measurements in the input. |
+| `passed` | All targets passed through all saved addresses and a common direct check passed. |
+| `unknown` | The sample was too small, incomplete, conflicting or missing a suitable control. Read `reasons` and the individual `measurements` before drawing conclusions. |
+
+For example, if `rows` is `[4, 5, 6]` and `single_address` lists
+`failed_rows: [5]`, the failure was confined to the path used by the fifth
+measurement in that window. This cannot identify the faulty component.
+
+The comparison requires at least three distinct endpoint hosts in
+`row.proxy`, two distinct target hosts, two complete attempts per target
+in every row and paired controls with at least two distinct recording
+times. Use the saved credential-free endpoint, such as
+`http://192.0.2.1:8080`. Changing scheme or port adds no host. Names
+are compared locally and may share infrastructure. Missing or unusable
+hosts yield `unidentified_host`. The example above with a single target
+cannot establish scope. Overlapping pairs spanning more than 60 seconds
+yield `extended_window`. Authentication errors, tunnel refusals, exhausted
+budgets and timeouts while reading a response cannot establish a shared
+connectivity failure. These comparisons describe only the supplied history.
+
 ## Review a single series in Python
 
 `assess_series` is an additional offline analysis for one target within one saved measurement. It leaves the Results response format unchanged. Pass the original profile, the zero-based target index and the Unix timestamp of the assessment. If an independent control was already recorded, supply its `diagnostics.ControlVerdict` or `to_dict()` value and its original Unix timestamp.
