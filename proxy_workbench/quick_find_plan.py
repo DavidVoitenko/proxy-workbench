@@ -68,25 +68,30 @@ def _policy(wb, job):
     engine._require_readable_denylist(denylist)
     countries = flags['countries']
     geo = geoip.CountryDB.load_optional(geoip.default_path(wb.data)) if countries else None
-    _, _, permitted = quick_find._selection(wb.conn, job.collection_id, flags['protocol'], countries, geo,
-                                           owned_only=True)
+    # Read the saved queue once. New members are irrelevant and must never
+    # consume the recovery budget or change the approved row order.
     selected = {}
     membership = hashlib.sha256()
     rows = wb.conn.execute("""
-        SELECT j.item_id,j.endpoint_id,j.access_id,j.access_revision,e.canonical,m.origin,m.added_at,
+        SELECT j.item_id,j.endpoint_id,j.access_id,j.access_revision,e.canonical,m.origin,m.added_at,c.country,
                EXISTS (SELECT 1 FROM accesses a WHERE a.endpoint_id=j.endpoint_id AND
                        (a.mode IS NOT 'none' OR a.secret_ref IS NOT NULL OR a.access_revision IS NOT 1))
         FROM job_item j LEFT JOIN endpoints e ON e.id=j.endpoint_id
         LEFT JOIN membership m ON m.endpoint_id=j.endpoint_id AND m.collection_id=?
+        LEFT JOIN candidate_meta c ON c.proxy=e.canonical
         WHERE j.job_id=? ORDER BY j.rowid""", (job.collection_id, job.id))
 
     def fixed():
-        for key, endpoint, access, revision, address, origin, added, restricted in rows:
-            if (address not in permitted or key != endpoint or db.endpoint_id(address) != endpoint
-                    or access != engine.PUBLIC_ACCESS_ID or revision != 1 or restricted):
+        for key, endpoint, access, revision, address, origin, added, declared, restricted in rows:
+            if (origin not in ('manual', 'import') or key != endpoint or access != engine.PUBLIC_ACCESS_ID
+                    or revision != 1 or restricted):
                 raise Refusal('plan_membership_or_access_changed')
-            selected[address] = permitted[address]
-            membership.update(_encoded([key, origin, added, permitted[address]]).encode())
+            eligible, country = quick_find._eligible_member(
+                endpoint, address, declared, flags['protocol'], countries, geo)
+            if not eligible:
+                raise Refusal('plan_membership_or_access_changed')
+            selected[address] = country
+            membership.update(_encoded([key, origin, added, country]).encode())
             yield key, endpoint, access, revision
 
     digest, count = jobs._digest_rows('run', job.scope, fixed())
@@ -355,7 +360,8 @@ def run(args, data, countries, output):
                     requests=state['requests'], bytes=state['bytes'], elapsed_s=round(state['seconds'], 3),
                     budget_remaining=left, limits=dict(requests=limits['max_requests'], bytes=limits['max_bytes'],
                                                        seconds=limits['max_seconds'], workers=limits['workers'],
-                                                       rate=limits['rate']),
+                                                       rate=limits['rate'],
+                                                       **({'max_items': limits['max_items']} if 'max_items' in limits else {})),
                     as_of=now, next_attempt_at=state.get('next_attempt_at'), can_resume=can_resume,
                     conservative=bool(state.get('conservative')), items=items,
                     reused=sum(item['reused'] for item in items),

@@ -33,10 +33,24 @@ def _parser(*, resume=False):
     parser.add_argument('--protocol', choices=engine.PROTOCOLS, default='all')
     parser.add_argument('--workers', type=int, default=8, help='maximum concurrent checks, 1 to 64')
     parser.add_argument('--rate', type=float, default=8, help='maximum request starts per second, up to 100')
+    parser.add_argument('--max-items', type=int, help='cap eligible rows before queueing, at least --want')
     parser.add_argument('--max-requests', type=int, default=100, help='check request limit (default 100)')
     parser.add_argument('--max-bytes', type=int, default=8 * 1024 * 1024, help='response byte limit (default 8388608)')
     parser.add_argument('--deadline', '--max-seconds', type=float, default=60, help='time limit in seconds (default 60)')
     return parser
+
+
+def _eligible_member(endpoint, address, declared, protocol, countries, geo):
+    """Use the same identity and geographic checks for a new plan and its saved rows."""
+    if (not isinstance(address, str) or not address or '@' in address
+            or not engine.matches_selection({'proxy': address}, protocol)
+            or engine.normalize_custom(address) != address or db.endpoint_id(address) != endpoint):
+        return False, None
+    country = declared or (geo.country_of(address) if geo else None)
+    country = country.strip().upper() if isinstance(country, str) else ''
+    if not geoip.COUNTRY_CODE.fullmatch(country) or country == 'ZZ':
+        country = None
+    return not countries or country in countries, country
 
 
 def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, finished_job=None, max_items=None):
@@ -60,15 +74,8 @@ def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, 
         params += (finished_job.id, finished_job.profile_id, finished_job.profile_revision, engine.PUBLIC_ACCESS_ID)
     for endpoint, address, declared in conn.execute(query + ' ORDER BY e.canonical', params):
         size += 1
-        if not isinstance(address, str) or not address or '@' in address or engine.normalize_custom(address) != address:
-            continue
-        if db.endpoint_id(address) != endpoint or not engine.matches_selection({'proxy': address}, protocol):
-            continue
-        country = (declared or (geo.country_of(address) if geo else None))
-        country = country.strip().upper() if isinstance(country, str) else ''
-        if not geoip.COUNTRY_CODE.fullmatch(country) or country == 'ZZ':
-            country = None
-        if countries and country not in countries:
+        eligible, country = _eligible_member(endpoint, address, declared, protocol, countries, geo)
+        if not eligible:
             continue
         selected[address] = country
         if finished_job is None:
@@ -80,6 +87,8 @@ def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, 
 
 def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
            api_request=None, idempotency_key=None, max_items=None):
+    if max_items is None:
+        max_items = getattr(args, 'max_items', None)
     store = wb.jobs()
     with store._write() as conn:
         if not api_request and store.jobs(state='running', limit=1):
@@ -102,9 +111,10 @@ def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
                       max_bytes=args.max_bytes, max_seconds=args.deadline)
         filters = dict(no_sources=True, reuse_fresh=True, max_per_host=1, protocol=args.protocol,
                        countries=countries, want=args.want, count_what='endpoint', cancel_on_goal=True)
+        if max_items is not None:
+            limits['max_items'] = max_items
         if api_request:
             filters['find_request'] = api_request
-            limits['max_items'] = max_items
         if desktop:
             filters['desktop_find'] = True
         if planned:
@@ -131,8 +141,10 @@ def _accepted(wb, job, selected, config, minimum, now):
                          deny_match=denylist.match if denylist is not None else None)
     identity = core.Scope(job.collection_id, job.profile_id, job.profile_revision, engine.snapshot_network(config))
     window = ("SELECT endpoint_id FROM job_item WHERE job_id=? AND state IN ('done','partial')", (job.id,))
+    if not selected:
+        return
     rows = engine._scoped_measurements(wb.conn, job.profile_id, identity, engine.PUBLIC_ACCESS, policy,
-                                       frozen=selected, compact=True, window=window)
+                                       frozen=selected, compact=True, window=window, fresh_at=now)
     for address, row, endpoint, _ in rows:
         if row.get('endpoint_id', endpoint) != endpoint:
             continue
@@ -197,7 +209,8 @@ def _find(args, data, countries):
                     requests=state.get('requests', 0), bytes=state.get('bytes', 0),
                     elapsed_s=round(time.monotonic() - started, 3), as_of=now,
                     limits=dict(requests=args.max_requests, bytes=args.max_bytes, seconds=args.deadline,
-                                workers=job.scope.budgets['workers'], rate=args.rate),
+                                workers=job.scope.budgets['workers'], rate=args.rate,
+                                **({'max_items': args.max_items} if args.max_items is not None else {})),
                     budget_remaining={k: balance[k] for k in ('requests', 'bytes', 'seconds') if k in balance},
                     next_attempt_at=state.get('next_attempt_at'), items=items,
                     hint=None if met else _hint(reason, selected, countries))
@@ -216,6 +229,8 @@ def main(argv=None):
             if (not args.collection.strip() or not args.profile.strip() or args.profile == 'unprofiled'
                     or '@' in args.profile or not 1 <= args.profile_revision <= 2**31 - 1):
                 raise Refusal('invalid_scope')
+            if args.max_items is not None and not args.want <= args.max_items <= jobs.DEFAULT_MAX_QUEUE_ITEMS:
+                raise Refusal('invalid_limit')
             if (not 1 <= args.workers <= 64 or not math.isfinite(args.rate) or not 0 < args.rate <= 100
                     or not 1 <= args.want <= jobs.DEFAULT_MAX_QUEUE_ITEMS or not 1 <= args.max_requests < 2**63
                     or not 1 <= args.max_bytes < 2**63 or not math.isfinite(args.deadline) or args.deadline <= 0):
