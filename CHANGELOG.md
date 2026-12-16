@@ -4,6 +4,13 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### 3.2.0b6 local build
+
+- Load history on demand for short searches of saved members. Resume a completed streaming check after a failed queue seal without spending its request budget again.
+- Confirm access to the owner's HTTPS listener with a one-time phone link and QR code. Check saved file fingerprints on matching private and CLI targets.
+- Watch a Webshare plan for IP changes without updating permissions. Stage a local OCI cache and prepare offline deployments for Debian LXC.
+- Verify a second client through a guest TUN, block delivery on tunnel loss and supervise a child worker after its owner's exit. Host VPN installation remains unfinished.
+
 ### 3.2.0b5 local build
 
 - Operate a real guest TUN from the Gateway tab after preparing an isolated Linux VM on Apple Silicon. The host network stays unchanged.
