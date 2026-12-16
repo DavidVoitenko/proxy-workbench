@@ -26,12 +26,13 @@ Integration interface (no other module needs to change):
     profile-create, profile-run, profile-rollback -- persistent project settings.
     project-create, project-check, project-rollback -- Gradle and apt profiles.
     setup plan/apply/status/check/restore -- one selected set of project tools.
+    setup ... --scope user -- preview, save and undo selected user defaults.
     main(argv) -- CLI: ``plan``, ``restore``, ``project`` and ``check`` subcommands.
 
 Rules: loopback only, passwordless gateway only (a nonempty
 PROXY_WORKBENCH_GATEWAY_TOKEN stops everything, as in launch_local), no shell,
 no arbitrary programs or arguments, no TLS changes, no installs, writes only
-in a temporary directory or a confirmed new profile, and no raw tool output.
+in a temporary directory or a confirmed profile, and no raw tool output.
 """
 from __future__ import annotations
 
@@ -506,8 +507,14 @@ def _setup_parser(commands):
             ('check', 'From the project root, check a saved client setting or probe a URL.'),
             ('restore', 'Remove the complete profile only if all its files are unchanged.')):
         sub = actions.add_parser(action, help=description, description=description, allow_abbrev=False)
-        sub.add_argument('--project', required=True)
-        sub.add_argument('--directory', required=True, help='Separate profile directory')
+        sub.add_argument('--scope', choices=('project', 'user'), default='project',
+                         help='Use user for persistent POSIX defaults without command prefixes.')
+        sub.add_argument('--project', help='Required for project profiles and Docker Compose review')
+        sub.add_argument('--directory', help='Separate directory for project profiles only')
+        if action == 'apply':
+            sub.add_argument('--revision', help='Required for user scope. Copy from setup plan.')
+        if action == 'restore':
+            sub.add_argument('--recover', action='store_true', help='Resume an interrupted user profile change')
         sub.add_argument('--json', action='store_true')
         if action in ('apply', 'check', 'restore'):
             sub.add_argument('--confirm', required=True, action='store_true')
@@ -519,7 +526,8 @@ def _setup_parser(commands):
             sub.add_argument('--service', help='Approved proxy service')
             sub.add_argument('--network', help='Internal Compose bridge')
         if action == 'check':
-            sub.add_argument('--tool', required=True, choices=('git', 'pip', 'npm'))
+            sub.add_argument('--tool', choices=tuple(dev_profile.SETUP_FILES),
+                             help='User scope checks the whole selection by default')
             sub.add_argument('--url', help='Optional remote, registry or HTTPS package index')
             sub.add_argument('--package', help='Package for a pip index lookup')
 
@@ -558,9 +566,49 @@ def _setup_prefixes(directory, tools, port):
     return {tool: shlex.join(commands[tool]) for tool in tools}
 
 
+def _user_setup(options):
+    from . import dev_user_check, dev_user_profile
+    action = options['action']
+    if options.get('directory') is not None or any(options.get(key) is not None for key in ('url', 'package')):
+        raise DevClientError('usage', USAGE)
+    if action in ('plan', 'apply'):
+        _passwordless()
+        if action == 'apply' and not options['revision']:
+            raise DevClientError('usage', tr('Сначала получите --revision из setup plan --scope user.',
+                                             'First get --revision from setup plan --scope user.'))
+    try:
+        kwargs = {}
+        if action in ('plan', 'apply'):
+            port = _port(options['port'])
+            if ('docker' in options['tool'] or 'all' in options['tool']) and not options['project']:
+                raise DevClientError('usage', tr('Для Docker нужен --project.', 'Docker requires --project.'))
+            kwargs = dict(port=port, **_setup_selection(options, port))
+        result = dev_user_profile.manage(action, project=options.get('project'), revision=options.get('revision'),
+                                         confirm=options.get('confirm', False), recover=options.get('recover', False),
+                                         **kwargs)
+        if action == 'check':
+            return dev_user_check.run(result, options['tool'])
+        return result
+    except DevClientError:
+        raise
+    except dev_user_profile.Conflict:
+        raise DevClientError('conflict', tr(
+            'Проверьте версию плана, файлы профиля и переменные окружения. Сначала восстановите прежний профиль.',
+            'Check plan revision, profile files and environment overrides. Restore any previous profile first.')) from None
+    except (OSError, ValueError, KeyError, TypeError, RecursionError):
+        raise DevClientError('profile', tr(
+            'Нужны обычная учётная запись POSIX, доступ к личным настройкам и верные параметры профиля.',
+            'An unprivileged POSIX account, accessible user files and valid profile options are required.')) from None
+
+
 def _setup(options):
     from . import dev_docker
     action, project, directory = options['action'], options['project'], options['directory']
+    if options.get('scope') == 'user':
+        return _user_setup(options)
+    if (not directory or not project or options.get('revision') is not None or options.get('recover')
+            or action == 'check' and options.get('tool') not in ('git', 'pip', 'npm')):
+        raise DevClientError('usage', USAGE)
     if action != 'restore':
         _passwordless()
     creating = action in ('plan', 'apply')
@@ -640,6 +688,21 @@ def _setup_cli(options):
         return 2 if exc.code in ('usage', 'invalid_port', 'invalid_url') else 1
     if options['json']:
         print(json.dumps(result, ensure_ascii=False))
+    elif options.get('scope') == 'user':
+        print(result['state'])
+        if options['action'] != 'restore':
+            for item in result.get('preview', ()):
+                print(item['tool'], item['file'], 'update' if item['existing'] else 'create')
+                print(item['settings'].rstrip())
+                if item['activation']:
+                    print(tr('Один раз на сеанс', 'Once per session'), item['activation'])
+            for check_result in result.get('checks', ()):
+                print(check_result['tool'], check_result['result'])
+            if options['action'] == 'plan':
+                print('--revision', result['revision'])
+            if result.get('preview'):
+                print(tr('Сеть не проверялась. Для Docker и Gradle проверяется только версия клиента.',
+                         'Connectivity untested. Docker and Gradle checks run only the version command.'))
     elif options['action'] == 'check':
         print('OK', result['tool'], result['action'], result['proxy'])
     else:
@@ -655,7 +718,7 @@ def _setup_cli(options):
                      'Command prefixes for the project root. Connectivity has not been checked.'))
             for prefix in result['prefixes'].values():
                 print(prefix)
-    return 0
+    return 1 if result.get('state') == 'failed' else 0
 
 
 def _parser():

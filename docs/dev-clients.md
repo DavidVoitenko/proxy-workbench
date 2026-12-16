@@ -1,10 +1,96 @@
 # Developer tools through a local gateway
 
-`proxy-workbench dev-clients` can save settings for several tools in one
-project profile or prepare a single command or terminal. Existing
-`~/.gitconfig`, `.npmrc`, `pip.conf`, `~/.curlrc`, shell
-profiles and system proxy settings stay as they are. To route an arbitrary
-program, use [launch_local](launch-local.md) instead.
+`proxy-workbench dev-clients` supports persistent user defaults, a separate
+project profile, or temporary settings for one command or terminal. Only
+**user scope** changes existing client files. Shell startup files and system
+proxy settings stay untouched. To route an arbitrary program, see
+[launch_local](launch-local.md).
+
+## Save defaults for your POSIX account
+
+These settings affect **all projects** that use the selected user files.
+Start your personal passwordless gateway and keep it running on the same
+port. Restore the settings before stopping the gateway, changing its port,
+or letting another application use that port. Use trusted HTTPS services.
+Repository, environment and site settings can take precedence.
+
+Open **Gateway → Save developer tool settings for this user**. Select
+Git, pip, npm, Gradle or APT and choose **Preview changes**. Review the
+files and new values, then **Confirm and save** within three minutes.
+The wizard checks the same personal listener again. It ignores the public
+pool selector in the one-command export above it. Use **Show saved
+settings** to revisit the selection, **Run offline client checks** for
+an explicit check, and **Restore all previous settings** to undo.
+Profiles including Docker use the CLI for every step.
+
+| Tool | User file | How to use it |
+| --- | --- | --- |
+| Git | `~/.gitconfig` | Run Git normally. The added `http.proxy` covers HTTP(S) remotes. |
+| pip | `~/.config/pip/pip.conf` | Run pip normally. On macOS an existing `~/Library/Application Support/pip` directory takes precedence. |
+| npm | `~/.npmrc` | Run npm normally. Both proxy keys are set. |
+| Gradle | `~/.gradle/gradle.properties` | The next Gradle invocation uses the HTTP and HTTPS system properties. |
+| APT | `~/.proxy-workbench-apt.conf` | In a fresh terminal run `export APT_CONFIG="$HOME/.proxy-workbench-apt.conf"` once, then use ordinary APT commands as your user. System settings may override this file. |
+| Docker CLI | `~/.proxy-workbench-docker/config.json` | In a dedicated terminal run `export DOCKER_CONFIG="$HOME/.proxy-workbench-docker"` once. Use only with the approved internal network. |
+
+APT and Docker keep their files between sessions. Repeat the export in
+each new terminal that needs those settings. Keep the usual Docker login
+directory separate. The CLI profile supplies proxy environment variables
+to new containers and build arguments to builds. It does not configure
+daemon pulls or attach workloads to a network.
+
+### Preview, apply, check and restore from the CLI
+
+Run as an ordinary POSIX user. Repeat `--tool` to choose a subset. Copy
+the printed revision from the preview into the apply command. Any change
+to the selection, port, file contents or modes requires a fresh preview.
+
+```sh
+proxy-workbench dev-clients setup plan --scope user --port 8899 --tool git --tool pip --tool npm
+proxy-workbench dev-clients setup apply --scope user --port 8899 --tool git --tool pip --tool npm --revision PREVIEW_REVISION --confirm
+proxy-workbench dev-clients setup status --scope user
+proxy-workbench dev-clients setup check --scope user --confirm
+proxy-workbench dev-clients setup restore --scope user --confirm
+```
+
+For Docker, add the following options to both plan and apply, using the
+[approved Compose service](#separate-docker-cli-profile-on-posix). Supply
+the same `--project` to status and check for the Compose review. Replace
+the tool selections with `--tool all` for all six tools.
+
+```sh
+--tool docker --project "$HOME/src/example" --base-compose "$HOME/src/example/compose.json" --service egress --network isolated
+```
+
+All commands accept `--json`. Only `check --confirm` runs clients. Add
+`--tool NAME` to check just one. After verifying the whole saved profile,
+Workbench uses only the generated proxy settings in temporary homes with
+a fixed executable search path. Git, pip and npm read configuration and
+`apt-config dump` reads APT defaults. Gradle and Docker only report their
+versions. No project, package installation, build, daemon operation or
+network probe runs. A missing client or failed check returns nonzero.
+Success does not establish how a real project routes traffic.
+
+### Undo and conflicts
+
+Only one user selection may be active. Keep the private
+`~/.proxy-workbench-dev.json` journal until restore completes. It records
+file hashes, permissions and insertion positions, plus project and service
+details for Docker. It contains no copy of old file contents. The preview
+shows only proposed settings. An existing single-line pip proxy assignment
+is commented in place. Ambiguous INI files, custom user file locations,
+links, shared writable paths and unsupported permissions can block setup.
+
+Close the terminals using the APT and Docker exports. Restore works
+offline and does not require the project. It checks every selected file
+before undoing any change, removes generated files and restores the
+previous bytes and permission bits of existing files. Empty parent
+directories may remain. An unexpected edit blocks restoration. Preserve
+your edits separately before returning the file to its exact saved state.
+After an interrupted write, keep any adjacent `.pwb-*` recovery directories
+and inspect their contents privately. Use
+`proxy-workbench dev-clients setup restore --scope user --recover --confirm`
+only after reviewing the files. It accepts a mix of original and applied
+states and refuses unrelated content.
 
 ## One project profile for selected tools
 
@@ -118,18 +204,21 @@ build caches in its separate directory. Keep any unrelated files there.
 No global client or system settings are written. Generate a new export
 after the listener changes or restarts.
 
-Use a POSIX shell on macOS and Linux or PowerShell on Windows. The desktop
-generates text only. It never runs the selected tool, reads project files
+Use a POSIX shell on macOS and Linux or PowerShell on Windows. The one-command
+export generates text only. It never runs the selected tool, reads project files
 or contacts a remote registry. A tool must be installed for the command
 to run. Local environment variables and more specific client settings
 can still take precedence. Review the project scripts, destinations and
 credential settings before running commands.
 
-The owner endpoint `POST /api/developer-export` accepts exactly
+The one-command request to `POST /api/developer-export` accepts exactly
 `{"tool":"git","gateway":"personal"}`, with the chosen lowercase tool and
 either `personal` or `public`. It returns `tool`, `gateway`, `port`,
 `command`, `filename`, `content` and `usage`. Ports, paths, command arguments,
-credentials and target URLs are never accepted as input.
+credentials and target URLs are never accepted as input. The separate
+user workflow sends `action: "user-plan"` with a `tools` array or
+`action: "user-status"` alone. Its `user-apply`, `user-check` and
+`user-restore` requests require the returned `revision` and `confirm: true`.
 
 ## Plan, apply, restore
 
