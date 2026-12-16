@@ -1,0 +1,243 @@
+"""Verify GitHub release assets without opening or installing their contents."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+
+from . import update_preflight as files
+from .branding import PROJECT_URL
+from .i18n import tr, utf8_output
+
+
+REPOSITORY = PROJECT_URL.removeprefix('https://github.com/')
+WORKFLOW = f'{REPOSITORY}/.github/workflows/release.yml'
+INDEX = 'SHA256SUMS'
+TAG = re.compile(r'v[0-9]{1,9}(?:\.[0-9]{1,9}){2}(?:(?:a|b|rc)[0-9]{1,9})?')
+COMMIT = re.compile('[0-9a-f]{40}')
+MESSAGES = {
+    'verified': tr('SHA-256 и происхождение в GitHub Actions подтверждены. Подпись издателя и безопасность файла не проверялись.',
+                   'SHA-256 and GitHub Actions origin verified. Publisher signature and file safety remain unchecked.'),
+    'invalid_target': tr('Укажите тег vX.Y.Z и, при необходимости, полный хеш коммита.',
+                         'Supply a vX.Y.Z tag and, optionally, a full commit hash.'),
+    'local_files': tr('Проверьте точные имена и наличие обычных файлов, включая SHA256SUMS. Для --all нужна отдельная папка всего выпуска.',
+                      'Check exact filenames and regular files including SHA256SUMS. For --all use a dedicated folder with the full release.'),
+    'changed': tr('Во время проверки файл изменился. Остановитесь.',
+                  'A file changed during verification. Stop here.'),
+    'gh_missing': tr('Нужен установленный GitHub CLI (gh) в PATH.', 'Install GitHub CLI (gh) on PATH.'),
+    'github': tr('Нет подтверждения от GitHub. Проверьте тег, соединение и вход в gh.',
+                 'GitHub confirmation unavailable. Check the tag, connection and gh authentication.'),
+    'wrong_commit': tr('Тег не указывает на ожидаемый коммит. Не запускайте файл.',
+                       'Tag does not resolve to the expected commit. Do not run the file.'),
+    'incomplete': tr('Состав выпуска или данные GitHub об именах и суммах отличаются от ожидаемых.',
+                     'Unexpected release contents or missing GitHub asset names and digests.'),
+    'uploader': tr('GitHub не подтверждает загрузку файла от github-actions[bot]. Возможна ручная перезагрузка.',
+                   'GitHub does not report github-actions[bot] as uploader. Possible manual replacement.'),
+    'mismatch': tr('SHA-256 расходится с выпуском или общим списком. Не запускайте файл.',
+                   'SHA-256 differs from the release or its index. Do not run this file.'),
+    'attestation': tr('Аттестация не подтверждена. Проверьте версию gh и доступ к GitHub. Не запускайте файл.',
+                      'Attestation unverified. Check your gh version and access to GitHub. Do not run this file.'),
+}
+
+
+class VerificationError(Exception):
+    def __init__(self, code, name=None):
+        super().__init__(code, name)
+        self.code = code
+        self.name = name
+
+
+def asset_names(tag):
+    """Only these build outputs can be selected. Never use remote names as paths."""
+    if not TAG.fullmatch(tag):
+        raise VerificationError('invalid_target')
+    version = tag[1:]
+    windows = f'proxy-workbench-{version}-windows-x64'
+    names = {
+        f'proxy-workbench-{tag}.tar.gz', f'proxy_workbench-{version}-py3-none-any.whl',
+        'proxy-workbench-gui.exe', 'proxy-workbench-cli.exe',
+        f'{windows}-portable.zip', f'{windows}-setup.exe', f'{windows}.manifest.json',
+    }
+    names |= {f'{name}.sha256' for name in names}
+    for arch in ('arm64', 'x86_64'):
+        mac = f'proxy-workbench-{version}-macos-{arch}'
+        names.update((f'{mac}.zip', f'{mac}.dmg', f'{mac}.manifest.json', f'SHA256SUMS-macos-{arch}'))
+    return names
+
+
+def gh(*args, timeout=60, failure='github', name=None):
+    # Never implicitly search the download folder for an executable on Windows.
+    command = 'gh.exe' if os.name == 'nt' else 'gh'
+    executable = next((Path(p) / command for p in os.get_exec_path()
+                       if Path(p).is_absolute() and (Path(p) / command).is_file()
+                       and os.access(Path(p) / command, os.X_OK)), None)
+    if executable is None:
+        raise VerificationError('gh_missing')
+    env = dict(os.environ, GH_HOST='github.com', GH_PROMPT_DISABLED='1', GH_NO_UPDATE_NOTIFIER='1')
+    try:
+        return subprocess.run([executable, *args], env=env, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              check=True, timeout=timeout).stdout
+    except (OSError, subprocess.SubprocessError):
+        raise VerificationError(failure, name) from None
+
+
+def _api(path):
+    raw = gh('api', '--hostname', 'github.com', f'repos/{REPOSITORY}/{path}')
+    try:
+        data = json.loads(raw, object_pairs_hook=files._unique)
+    except (ValueError, RecursionError, files.Refusal):
+        raise VerificationError('github') from None
+    if not isinstance(data, dict):
+        raise VerificationError('github')
+    return data
+
+
+def _tag_commit(tag):
+    # Resolve the exact tag namespace, never a same-named branch. A manual
+    # dispatch can create the tag after a build has started on a branch.
+    ref = _api(f'git/ref/tags/{tag}')
+    if ref.get('ref') != f'refs/tags/{tag}':
+        raise VerificationError('wrong_commit')
+    target = ref.get('object')
+    for _ in range(5):
+        if not isinstance(target, dict) or not COMMIT.fullmatch(str(target.get('sha'))):
+            break
+        if target.get('type') == 'commit':
+            return target['sha']
+        if target.get('type') != 'tag':
+            break
+        target = _api(f"git/tags/{target['sha']}").get('object')
+    raise VerificationError('wrong_commit')
+
+
+def checksum_bytes(digests):
+    return ''.join(f'{digests[name]}  {name}\n' for name in sorted(digests) if name != INDEX).encode('ascii')
+
+
+def release_info(tag, commit=None, *, preparing=False):
+    expected = asset_names(tag)
+    if commit is not None and not COMMIT.fullmatch(commit):
+        raise VerificationError('invalid_target')
+    resolved = _tag_commit(tag)
+    if commit is not None and commit != resolved:
+        raise VerificationError('wrong_commit')
+    release = _api(f'releases/tags/{tag}')
+    assets = release.get('assets')
+    if (release.get('tag_name') != tag or release.get('draft') is not False
+            or not isinstance(assets, list)):
+        raise VerificationError('incomplete')
+    digests = {}
+    for asset in assets:
+        if not isinstance(asset, dict):
+            raise VerificationError('incomplete')
+        name = asset.get('name')
+        digest = asset.get('digest')
+        if (not isinstance(name, str) or name not in expected | {INDEX} or name in digests
+                or asset.get('state') != 'uploaded' or not isinstance(digest, str)
+                or not re.fullmatch('sha256:[0-9a-f]{64}', digest)):
+            raise VerificationError('incomplete')
+        uploader = asset.get('uploader')
+        if not isinstance(uploader, dict) or uploader.get('login') != 'github-actions[bot]':
+            raise VerificationError('uploader', name)
+        digests[name] = digest[7:]
+    if preparing:
+        digests.pop(INDEX, None)  # Previous run's index is replaced only after verification.
+    else:
+        expected.add(INDEX)
+    if digests.keys() != expected:
+        raise VerificationError('incomplete')
+    if not preparing and hashlib.sha256(checksum_bytes(digests)).hexdigest() != digests[INDEX]:
+        raise VerificationError('mismatch', INDEX)
+    return resolved, digests
+
+
+def verify_files(directory, names, digests, commit):
+    """Check all local bytes before asking gh to look up any attestation."""
+    stamps = {}
+    for name in names:
+        path = directory / name
+        try:
+            stamp = files._stamp(path)
+            with files._checked_open(path, stamp) as stream:
+                digest = files._digest(stream, stamp[2])
+        except (OSError, ValueError, files.Refusal):
+            raise VerificationError('local_files', name) from None
+        if digest != digests[name]:
+            raise VerificationError('mismatch', name)
+        stamps[path] = stamp
+    try:
+        for path, stamp in stamps.items():
+            files._require_unchanged(path, stamp)
+            gh('attestation', 'verify', str(path.absolute()), '--repo', REPOSITORY,
+               '--signer-workflow', WORKFLOW, '--source-digest', commit,
+               failure='attestation', name=path.name)
+        for path, stamp in stamps.items():
+            files._require_unchanged(path, stamp)
+    except files.Refusal:
+        raise VerificationError('changed', path.name) from None
+
+
+def verify_release(tag, target, *, all_assets=False, commit=None):
+    report = dict(repository=REPOSITORY, workflow=WORKFLOW, publisher_verified=False,
+                  malware_scan_performed=False, ok=False, verified_files=[])
+    try:
+        expected = asset_names(tag) | {INDEX}
+        report['tag'] = tag
+        path = Path(target)
+        directory = path if all_assets else path.parent
+        if str(path).startswith(('//', '\\\\')) or directory.is_symlink() or not directory.is_dir():
+            raise VerificationError('local_files')
+        if all_assets:
+            if {entry.name for entry in directory.iterdir()} != expected:
+                raise VerificationError('local_files')
+            names = sorted(expected)
+        else:
+            if path.name not in expected:
+                raise VerificationError('local_files')
+            names = sorted({INDEX, path.name})
+        resolved, digests = release_info(tag, commit)
+        report['commit'] = resolved
+        verify_files(directory, names, digests, resolved)
+        report.update(ok=True, code='verified', verified_files=names)
+    except VerificationError as error:
+        report.update(code=error.code, failed_file=error.name)
+    except (OSError, ValueError):
+        report.update(code='local_files')
+    report['message'] = MESSAGES[report['code']]
+    return report
+
+
+def main(argv=None):
+    utf8_output()
+    parser = argparse.ArgumentParser(prog='proxy-workbench verify-release', description=tr(
+        'Сверить файл и SHA256SUMS по данным GitHub и проверить аттестации через gh.',
+        'Compare a download and SHA256SUMS with GitHub and verify attestations via gh.'))
+    parser.add_argument('tag', metavar='vVERSION')
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument('file', nargs='?', metavar='FILE', type=Path)
+    target.add_argument('--all', metavar='DIR', type=Path, help=tr(
+        'папка со всеми вложениями выпуска', 'folder with every release asset'))
+    parser.add_argument('--commit', type=str.lower, help=tr(
+        'ожидаемый коммит тега (40 символов)', 'expected full tag commit (40 hex characters)'))
+    parser.add_argument('--json', action='store_true')
+    args = parser.parse_args(argv)
+    report = verify_release(args.tag, args.file or args.all, all_assets=args.all is not None, commit=args.commit)
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False))
+    else:
+        print(report['message'])
+        if report.get('failed_file'):
+            print(report['failed_file'])
+        if report['ok']:
+            print(REPOSITORY, report['tag'], report['commit'])
+            print(*report['verified_files'], sep='\n')
+    return 0 if report['ok'] else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

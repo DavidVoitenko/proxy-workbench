@@ -15,11 +15,22 @@
 
 Если сумма отличается, происхождение не удалось подтвердить или предупреждение осталось, не продолжайте установку. Передайте специалисту по безопасности текст предупреждения и сведения о выпуске без самого файла, личных данных и ключей.
 
+### Проверка выпуска через GitHub
+
+Для выпусков с общим списком `SHA256SUMS` скачайте его рядом с нужным файлом. Используйте отдельно полученную доверенную версию Proxy Workbench с командой `verify-release` и GitHub CLI (`gh`) с выполненным входом. Замените `vVERSION` точным тегом, а `FILE` путём к загрузке. Для полной проверки укажите вместо `DIR` отдельную папку со всеми вложениями выпуска, включая списки сумм и манифесты. Автоматические архивы GitHub с пометкой «Source code» туда не входят.
+
+```sh
+proxy-workbench verify-release vVERSION FILE
+proxy-workbench verify-release vVERSION --all DIR
+```
+
+Команда через `gh` получает сведения о теге, вложениях и аттестациях по SHA-256. Содержимое загрузок остаётся на компьютере. Чтобы закрепить независимо проверенный коммит, добавьте `--commit` и все 40 символов его хеша. Успех подтверждает происхождение проверенных байтов из CI проекта. [Подпись издателя проверяется отдельно](signing.md). При ошибке, включая возможную ручную перезагрузку файла, остановитесь. Для 3.1.0 такой проверки происхождения нет.
+
 ### Локальная сверка SHA-256
 
 Для автоматической сверки используйте отдельно полученную доверенную копию исходного кода и Python 3.11 или новее. Выполняйте команды из корня проекта. Подставьте имя своего файла вместо примера с `VERSION`.
 
-Для одного файла положите рядом одноимённый файл с добавленным окончанием `.sha256`. Для macOS укажите список сумм для той же архитектуры вторым аргументом.
+Для одного файла положите рядом одноимённый файл с добавленным окончанием `.sha256`. Вторым аргументом можно указать общий `SHA256SUMS` или список сумм для нужной архитектуры macOS.
 
 ```sh
 python packaging/check_download.py proxy-workbench-VERSION-windows-x64-setup.exe
@@ -47,11 +58,22 @@ Check the [project releases page](https://github.com/DavidVoitenko/proxy-workben
 
 If the digest differs, the origin is uncertain or the warning persists, stop the installation. Share the warning text and release details with your security team. Keep the file, personal details and keys private.
 
+### Check a release through GitHub
+
+For releases with a common `SHA256SUMS`, download that file alongside the asset. Use a separately trusted installation of Proxy Workbench with `verify-release` and an authenticated GitHub CLI (`gh`). Replace `vVERSION` with the exact tag and `FILE` with your download path. For a full check, use a dedicated directory `DIR` with every attachment, including manifests and checksum lists. Exclude the two automatic GitHub “Source code” links.
+
+```sh
+proxy-workbench verify-release vVERSION FILE
+proxy-workbench verify-release vVERSION --all DIR
+```
+
+The command uses `gh` to look up tag and asset metadata and attestations by digest. File contents stay local. Add `--commit` followed by all 40 characters of an independently reviewed commit to pin it. Success confirms the checked bytes came from the project's release workflow. [Check the publisher signature separately](signing.md). Stop on any failure, including a possible manual re-upload. Release 3.1.0 has no such proof.
+
 ### Offline SHA-256 check
 
 For an automated comparison, use a separately trusted project checkout and Python 3.11 or newer. Run the commands from the project root and replace the example filenames containing `VERSION` with the actual names.
 
-For a single download, place its matching `.sha256` file next to it. For macOS, supply the matching architecture's checksum list as the second argument.
+For a single download, place its matching `.sha256` file next to it. Alternatively, supply the common `SHA256SUMS` or the matching macOS architecture's checksum list as the second argument.
 
 ```sh
 python packaging/check_download.py proxy-workbench-VERSION-windows-x64-setup.exe
