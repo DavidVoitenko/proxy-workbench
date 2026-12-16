@@ -249,4 +249,291 @@
   }
   window.addEventListener('pagehide', close);
   clear();
+
+  // Schedules belong to persisted device grants. Keep them separate from
+  // the live subscription list and never retain the owner's preview in storage.
+  const hours = (key, values) => uiLabel('grantHours.' + key, values);
+  const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+  const heading = node('summary'), notices = node('div', 'hint'), balances = node('div');
+  const editor = node('div'), hoursReview = node('div'), feedback = hint('');
+  const box = node('details', 'advanced-accordion', heading, balances, editor, hoursReview, feedback);
+  box.id = 'grant-hours';
+  notices.setAttribute('role', 'alert');
+  notices.hidden = true;
+  feedback.setAttribute('role', 'status');
+  root.append(notices, box);
+
+  let rows = [], alerts = new Set(), editing = '', version = -1, changes = null;
+  let serial = 0, loading = false, writing = false, refreshTimer, expiryTimer;
+  function action(key, handler) {
+    const control = node('button', 'button light', hours(key));
+    control.type = 'button';
+    control.addEventListener('click', handler);
+    return control;
+  }
+  function discard() {
+    changes = null;
+    clearTimeout(expiryTimer);
+    hoursReview.replaceChildren();
+  }
+  function timing(rule) {
+    if (!rule) return hours('unrestricted');
+    const names = rule.days.map(day => hours(day)).join(', ');
+    return [names, rule.window, rule.timezone, hours('minutes', {n:rule.minutes})].join(' · ');
+  }
+  function timeRemaining(row) {
+    const reading = row.time_budget;
+    if (['session_open', 'no_open_session'].includes(reading.state)) {
+      return hours('timeLeft', {n:reading.remaining_seconds.toLocaleString(lang)});
+    }
+    return hours(reading.state);
+  }
+  function trafficRemaining(row) {
+    const reading = row.traffic;
+    if (reading.state !== 'measured') return hours(reading.state);
+    return hours(reading.live ? 'liveBytes' : 'bytesLeft', {n:reading.remaining_bytes.toLocaleString(lang)});
+  }
+  function announce() {
+    const active = new Set(), messages = [], fresh = [];
+    for (const row of rows) {
+      for (const kind of row.alerts) {
+        const key = row.id + '-' + kind + (kind === 'time' ? '-' + row.revision : '');
+        const line = hours(kind === 'time' ? 'timeAlert' : 'trafficAlert', {id:short(row.id)});
+        messages.push(line);
+        active.add(key);
+        if (!alerts.has(key)) fresh.push(line);
+      }
+    }
+    alerts = active;
+    const value = messages.join(' · ');
+    if (notices.textContent !== value) notices.textContent = value;
+    notices.hidden = messages.length === 0;
+    if (fresh.length && typeof toast === 'function') toast(fresh.join(' · '), true);
+  }
+  function listHours() {
+    if (!rows.length) {
+      balances.replaceChildren(hint(hours('empty')), action('refresh', refreshHours));
+      return;
+    }
+    const body = node('tbody');
+    for (const row of rows) {
+      const choose = action('edit', () => edit(row));
+      choose.setAttribute('aria-label', hours('edit') + ' · ' + short(row.id));
+      choose.disabled = writing;
+      const status = row.alerts.map(kind => hours(kind === 'time' ? 'time_exhausted' : 'exhausted'));
+      body.append(node('tr', '', node('th', '', short(row.id)), node('td', '', timing(row.hours)),
+        node('td', '', timeRemaining(row)), node('td', '', trafficRemaining(row)),
+        node('td', '', node('strong', '', status.join(' · ')), choose)));
+    }
+    const head = node('tr', '', ...['device', 'schedule', 'time', 'traffic', 'actions']
+      .map(key => node('th', '', hours(key))));
+    balances.replaceChildren(hint(hours('scope')), action('refresh', refreshHours),
+      node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), body)),
+      hint(hours('basis')));
+  }
+  function field(key, control) {
+    return node('label', '', node('span', '', hours(key)), control);
+  }
+  function input(type, value) {
+    return Object.assign(node('input'), {type, value, autocomplete:'off', required:true});
+  }
+  function edit(row) {
+    if (writing) return;
+    discard();
+    editing = row.id;
+    version = row.revision;
+    feedback.textContent = '';
+    const rule = row.hours;
+    const zone = input('text', rule?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
+    zone.maxLength = 96;
+    const zones = node('datalist');
+    zones.id = 'grant-hours-zones';
+    zone.setAttribute('list', zones.id);
+    let systemZones = [];
+    try { systemZones = Intl.supportedValuesOf('timeZone'); } catch {}
+    for (const name of new Set(['UTC', zone.value, ...systemZones])) zones.append(new Option(name, name));
+    const week = node('fieldset', '', node('legend', '', hours('week')));
+    const checks = days.map(day => {
+      const check = node('input');
+      Object.assign(check, {type:'checkbox', autocomplete:'off', checked:!rule || rule.days.includes(day)});
+      week.append(node('label', 'check-label', check, hours(day)));
+      return check;
+    });
+    const [opening, closing] = (rule?.window || '08:00-20:00').split('-');
+    const start = input('time', opening);
+    const end = input('time', closing === '24:00' ? '00:00' : closing);
+    const midnight = node('input');
+    Object.assign(midnight, {type:'checkbox', checked:closing === '24:00', autocomplete:'off'});
+    end.disabled = midnight.checked;
+    const minutes = input('number', String(rule?.minutes ?? 60));
+    Object.assign(minutes, {min:'1', max:'1440', step:'1'});
+    const inputs = node('div', 'field-grid two', field('zone', zone), zones, field('limit', minutes),
+      field('start', start), field('end', end), node('label', 'check-label', midnight, hours('midnight')));
+    const draft = node('div', '', week, inputs);
+    draft.addEventListener('input', () => {
+      end.disabled = midnight.checked;
+      discard();
+      feedback.textContent = '';
+    });
+    const prepare = action('preview', () => {
+      if (![zone, start, end, minutes].every(control => control.reportValidity())) return;
+      const selected = days.filter((day, i) => checks[i].checked);
+      if (!selected.length) {
+        feedback.textContent = hours('invalid');
+        return;
+      }
+      const range = start.value + '-' + (midnight.checked ? '24:00' : end.value);
+      reviewHours({hours:{timezone:zone.value.trim(), days:selected, window:range, minutes:minutes.valueAsNumber}});
+    });
+    const remove = action('clear', () => reviewHours({clear:true}));
+    remove.disabled = !rule;
+    editor.replaceChildren(node('h3', '', hours('editing', {id:short(row.id)})), draft,
+      hint(hours('overnight')), node('div', 'button-row', prepare, remove));
+  }
+  function waitForHours(value) {
+    writing = balances.inert = editor.inert = hoursReview.inert = value;
+  }
+  async function reviewHours(fields) {
+    if (!box.open || writing || !editing) return;
+    const owner = ++serial;
+    loading = false;
+    discard();
+    waitForHours(true);
+    feedback.textContent = hours('working');
+    try {
+      const proposal = await post({action:'hours-preview', id:editing, revision:version, ...fields});
+      if (owner !== serial || !box.open) return;
+      if (proposal.id !== editing || proposal.revision !== version || proposal.applied !== false ||
+          !Number.isSafeInteger(proposal.review_expires_at) ||
+          !/^[0-9]{1,12}\.[a-f0-9]{64}$/.test(proposal.confirmation) ||
+          (proposal.proposed === null) !== Boolean(fields.clear)) throw new Error();
+      const remaining = proposal.review_expires_at * 1000 - Date.now();
+      if (remaining <= 0) throw Object.assign(new Error(), {code:'preview_expired'});
+      const commit = action('confirm', () => commitHours(proposal));
+      commit.className = 'button ' + (fields.clear ? 'danger' : 'primary');
+      hoursReview.replaceChildren(node('strong', '', hours('editing', {id:short(editing)})),
+        hint(hours('before') + ' · ' + timing(proposal.current)),
+        hint(hours('after') + ' · ' + timing(proposal.proposed)),
+        hint(hours('effect')), hint(hours('valid', {time:date(proposal.review_expires_at)})),
+        node('div', 'button-row', commit, action('cancel', discard)));
+      feedback.textContent = '';
+      changes = proposal;
+      expiryTimer = setTimeout(() => {
+        if (changes !== proposal) return;
+        discard();
+        feedback.textContent = hours('stale');
+      }, Math.min(120000, remaining));
+    } catch (error) {
+      if (owner === serial) {
+        feedback.textContent = hours(error.code === 'invalid_hours' ? 'invalid' :
+          error.code === 'unchanged' ? 'unchanged' : errorKey(error) === 'stale' ? 'stale' : 'error');
+      }
+    } finally {
+      if (owner === serial) {
+        waitForHours(false);
+        scheduleHours();
+      }
+    }
+  }
+  async function commitHours(proposal) {
+    if (writing || changes !== proposal || !box.open) return;
+    if (!window.confirm(hours(proposal.proposed ? 'confirmSet' : 'confirmClear', {id:short(editing)}))) return;
+    const owner = ++serial;
+    loading = false;
+    discard();
+    waitForHours(true);
+    feedback.textContent = hours('working');
+    try {
+      const reply = await post({action:'hours-apply', id:editing, confirmation:proposal.confirmation, confirm:true});
+      if (owner !== serial || !box.open) return;
+      if (!reply.applied || reply.id !== editing || reply.revision !== version + 1) throw new Error();
+      feedback.textContent = hours(reply.current ? 'saved' : 'cleared');
+      invalidate();
+      editor.replaceChildren();
+      editing = '';
+    } catch (error) {
+      if (owner === serial) feedback.textContent = hours(errorKey(error) === 'stale' ? 'stale' : 'uncertain');
+    } finally {
+      if (owner === serial) {
+        waitForHours(false);
+        refreshHours();
+      }
+    }
+  }
+  function scheduleHours() {
+    clearTimeout(refreshTimer);
+    if (!document.hidden && root.isConnected) refreshTimer = setTimeout(refreshHours, box.open ? 10000 : 30000);
+  }
+  async function refreshHours() {
+    if (loading || writing || document.hidden || !root.isConnected) return;
+    loading = true;
+    const owner = serial;
+    try {
+      const state = await post({action:'hours-status'});
+      if (owner !== serial || document.hidden) return;
+      rows = state.rows;
+      announce();
+      if (box.open) {
+        listHours();
+        if (editing && !rows.some(row => row.id === editing && row.revision === version)) {
+          discard();
+          editor.replaceChildren();
+          editing = '';
+          feedback.textContent = hours('stale');
+        }
+      }
+    } catch (error) {
+      if (owner !== serial) return;
+      if (error.code !== 'busy') {
+        discard();
+        notices.hidden = true;
+        notices.replaceChildren();
+        if (box.open) balances.replaceChildren(hint(hours('error')), action('refresh', refreshHours));
+      } else if (box.open && !balances.childNodes.length) {
+        balances.replaceChildren(hint(hours('working')), action('refresh', refreshHours));
+      }
+    } finally {
+      if (owner === serial) {
+        loading = false;
+        scheduleHours();
+      }
+    }
+  }
+  function resetHours() {
+    ++serial;
+    loading = false;
+    waitForHours(false);
+    discard();
+    editing = '';
+    rows = [];
+    notices.hidden = true;
+    notices.replaceChildren();
+    editor.replaceChildren();
+    balances.replaceChildren();
+    feedback.textContent = '';
+    heading.textContent = hours('title');
+    clearTimeout(refreshTimer);
+  }
+  box.addEventListener('toggle', () => {
+    resetHours();
+    refreshHours();
+  });
+  for (const name of ['pwb:language', 'pwb:vault-change', 'pwb:personal-change']) {
+    document.addEventListener(name, () => {
+      resetHours();
+      refreshHours();
+    });
+  }
+  document.addEventListener('pwb:tab', () => {
+    if (currentTab !== 'sources') box.open = false;
+    else refreshHours();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) resetHours();
+    else refreshHours();
+  });
+  window.addEventListener('pagehide', resetHours);
+  window.addEventListener('pageshow', refreshHours);
+  resetHours();
+  refreshHours();
 })();
