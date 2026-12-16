@@ -14,6 +14,8 @@ Collect addresses from public lists or your own files, check them against your s
 
 **English** · [Русский](README.ru.md)
 
+[Unreleased changes](CHANGELOG.md#unreleased) · [Continue private checks](docs/personal.md#continue-an-interrupted-manual-check) · [Usage by account](docs/provider-budget.md#traffic-by-account) · [Linux VPN](docs/host-vpn.md)
+
 **The 3.1.0 installers have no publisher signature.** Windows or macOS may show a warning. Before opening the file, run the command in the download folder, replacing `FILE` with its exact name.
 
 Windows PowerShell · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>

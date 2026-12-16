@@ -14,6 +14,8 @@
 
 [English](README.md) · **Русский**
 
+[Что добавлено в исходниках](docs/integrated-workflows.ru.md) · [Продолжение поиска](docs/quick-find.md) · [Сроки и лимиты](docs/provider-budget.md) · [VPN в Linux](docs/host-vpn.md)
+
 **Установщики 3.1.0 выпущены без подписи издателя.** Windows или macOS могут показать предупреждение. До запуска выполните команду в папке загрузки, заменив `FILE` точным именем файла.
 
 Windows PowerShell · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>

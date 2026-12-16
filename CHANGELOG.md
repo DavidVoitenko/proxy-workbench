@@ -6,6 +6,14 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Restore a recent private search, resume a CLI plan after interruption, or continue an unfinished manual check. Review service errors separately before queuing a limited retry.
+- Control selected jobs from Desktop or n8n. Fetch progress for up to 50 jobs at once and optionally wait for the next change. Give Home Assistant and MCP access to scoped summaries.
+- Import an owner-supplied Scrapoxy list, set per-account traffic budgets, compare a CSV invoice, estimate tariffs, track renewals and prepare a local claim.
+- Restore a YAML or JSON workspace in a separate directory. Manage weekly archive transfers and undo from Desktop. Install a signed gallery locally or update pipx from removable storage.
+- Manage an existing NetworkManager VPN profile from Linux Desktop or the CLI. Export a private WireGuard keyfile for manual registration.
+- Limit scheduled personal port time, manage device subscriptions, authorize phone self-service over HTTPS and install an approved Android package over USB.
+- Transfer extension settings with an import preview and undo. When only designated sites are selected, other destinations use a direct connection.
+
 - Find matches in a private collection, control a batch of API jobs and follow the selected run's goal and queue forecasts in the desktop app.
 - Apply signed regional settings, manage exact URL references, import profile bundles and record selected sample results in a draft.
 - Set an independent provider refresh interval and estimate usage at reset from saved measurements.
