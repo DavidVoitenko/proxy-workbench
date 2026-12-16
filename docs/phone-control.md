@@ -1,9 +1,9 @@
 # Let a phone review its own subscription
 
 The owner may give one activated device up to **five minutes** to view
-its subscription expiry and measured gateway usage. A separate choice
-also lets that device permanently revoke its own subscription. Both
-permissions are off by default. This feature reuses the existing HTTPS
+its subscription expiry and measured gateway usage. The owner can separately
+allow early revocation or pause and resume of one limited personal port.
+All permissions are off by default. This feature reuses the existing HTTPS
 sharing listener. It never opens a listener, enables LAN sharing, starts
 a tunnel or grants access to the desktop.
 
@@ -16,10 +16,10 @@ a tunnel or grants access to the desktop.
 2. In **Sources**, open **Phone access to one subscription**. Select
    **Refresh devices**. Match the last eight characters of the device
    code and its expiry against the subscription list in VPN setup.
-3. Choose **Allow viewing only** unless the recipient should be able to
-   end this subscription. To permit early revocation, choose **Allow
-   viewing and early revocation** instead. Review the selected device
-   and confirm the permission.
+3. Choose **Allow viewing only**, **Allow viewing and early revocation**
+   or **Allow pausing this device port**. Review the selected device and
+   confirm one permission. To change roles, withdraw the previous
+   permission first.
 4. Show the private QR directly to that phone. Do not send a screenshot
    or publish the code. The QR works once. The permission ends at the
    earlier of five minutes after issuance and the original grant expiry.
@@ -31,6 +31,36 @@ This invalidates both an unused QR and a previously opened permission.
 Hiding the QR only removes the displayed copy. If the QR is lost, cancel
 the permission before issuing another. The desktop can still revoke the
 subscription itself in VPN setup.
+
+## Pause one limited personal port
+
+1. On the computer, issue an HTTPS invitation for one checked personal
+   access with a hard traffic allowance. After activation, select that
+   device's grant when starting the [metered personal gateway](listener-usage.md).
+   Dedicate this port to the device. All software using this particular
+   loopback port shares the effect of a pause.
+2. Refresh the phone controls and choose **Allow pausing this device port**.
+   The choice appears only for the matching live, limited listener. It
+   includes usage viewing and excludes subscription revocation.
+3. On the phone, scan the one-time QR, open the status page and confirm
+   **Pause my device port**. Workbench cancels active transfers and pending
+   handshakes and rejects new clients. It keeps the socket reserved and
+   the original metering session open.
+4. To continue, confirm **Resume my device port**. The listener rechecks
+   the grant, vault identity, open metering session, allowed hours and
+   remaining allowance. Existing destination rules, filters, provider limits,
+   counters and deadlines still apply. The clock keeps running during a pause.
+   Applications must reconnect after a successful resume.
+
+The pause survives withdrawal or expiry of the phone's permission. On the
+computer, refresh the device list and select **Resume this port locally**
+to resume a still-eligible session. If the owner no longer wants phone
+control, withdraw it before resuming. Stopping or replacing the listener
+invalidates the permission. Neither device can use the resume command to
+start a new listener, restore a revoked grant or replenish an allowance.
+
+Only traffic through that one port is affected. Other ports, standalone
+client profiles, subscription downloads and desktop settings are unchanged.
 
 ## On the phone
 

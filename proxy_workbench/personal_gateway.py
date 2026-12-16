@@ -231,6 +231,7 @@ class _PrivateGateway(gateway.Gateway):
         self._grant_check_future = None
         self._grant_check_started = 0.0
         self._grant_server = None
+        self._phone_paused = False
 
     def start_grant_monitor(self, server):
         if self._grant_guard is None:
@@ -337,8 +338,43 @@ class _PrivateGateway(gateway.Gateway):
             if not await self._check_grant(fresh=False):
                 return
 
+    async def set_phone_pause(self, paused, authorized):
+        """Change admission on this same listener loop. Never reset a budget or a guard."""
+        guard = self._grant_guard
+        if (type(paused) is not bool or self._phone_paused == paused or guard is None
+                or guard.revoked or self.shutting_down or not authorized()):
+            return False
+        if paused:
+            # Keep the socket bound so a different process cannot take the port.
+            # Admission closes before any await, including queued handshakes.
+            self._phone_paused = True
+            pending = [task for task in self.tasks if not task.done()]
+            for task in pending:
+                writer = self.connections.get(task)
+                if writer is not None:
+                    with contextlib.suppress(OSError, RuntimeError):
+                        gateway._abort_writer(writer)
+                if not task.cancelling():
+                    task.cancel()
+            if pending:
+                await asyncio.wait(pending)
+            return not self.tasks and not self.streams
+
+        # A pause does not stop the grant monitor or the hours timer.
+        if not await self._check_grant(fresh=True):
+            return False
+        if (self.tasks or self.streams or self._live or self.shutting_down
+                or not self._grant_server.is_serving() or self._grant_guard is not guard
+                or guard.revoked or guard.next_delay() <= 0 or not self.slots.permits_cache()
+                or self.traffic_budget is None or self.traffic_budget.exhausted
+                or self.expires and self.expires < date.today()
+                or not self._phone_paused or not authorized()):
+            return False
+        self._phone_paused = False
+        return True
+
     async def handle(self, reader, writer):
-        if self._grant_guard is not None and self._grant_guard.revoked:
+        if self._phone_paused or self._grant_guard is not None and self._grant_guard.revoked:
             gateway._abort_writer(writer)
             return
         # The handshake may run in a wait_for child task. Hold the same slot
@@ -353,12 +389,12 @@ class _PrivateGateway(gateway.Gateway):
 
     async def connect(self, *args, **kwargs):
         client = self._client.get(None)
-        if client is None or client.admitted or self.shutting_down:
+        if client is None or client.admitted or self.shutting_down or self._phone_paused:
             raise gateway.UpstreamError('NO_PROXIES')
         if self._grant_guard is not None and not await self._check_grant(fresh=True):
             raise gateway.UpstreamError('NO_PROXIES')
         await self.slots.admit(client, self.max_clients)
-        if self.shutting_down or (self._grant_guard is not None and not await self._check_grant(fresh=True)):
+        if self.shutting_down or self._phone_paused or (self._grant_guard is not None and not await self._check_grant(fresh=True)):
             raise gateway.UpstreamError('NO_PROXIES')
         return await super().connect(*args, **kwargs)
 
@@ -386,6 +422,8 @@ class _PrivateGateway(gateway.Gateway):
 
     async def _asset_cache_admit(self):
         """Check rights on a direct hit and again after waiting for another response."""
+        if self._phone_paused:
+            return False
         if self._grant_guard is not None and not await self._check_grant(fresh=True):
             self.asset_cache.invalidate()
             return False
@@ -399,7 +437,7 @@ class _PrivateGateway(gateway.Gateway):
         if self._grant_guard is not None and not await self._check_grant(fresh=True):
             self.asset_cache.invalidate()
             return False
-        if (rules.error or rules.invalid or rules.match(self.endpoint.canonical)
+        if (self._phone_paused or rules.error or rules.invalid or rules.match(self.endpoint.canonical)
                 or self.access.id != self.asset_cache.config.owner_id
                 or not self.slots.permits_cache() or self.shutting_down
                 or (self._grant_guard is not None and self._grant_guard.revoked)
@@ -414,7 +452,7 @@ class _PrivateGateway(gateway.Gateway):
         return True
 
     def _asset_cache_context(self, request, session, binding, writer):
-        if self._grant_guard is not None and self._grant_guard.revoked:
+        if self._phone_paused or self._grant_guard is not None and self._grant_guard.revoked:
             if self._asset_cache is not None:
                 self._asset_cache.invalidate()
             return None
@@ -447,6 +485,8 @@ class _PrivateGateway(gateway.Gateway):
             raise gateway.UpstreamError('NO_PROXIES') from None
         if self._grant_guard is not None and not await self._check_grant(fresh=True):
             raise gateway.UpstreamError('NO_PROXIES')
+        if self._phone_paused:
+            raise gateway.UpstreamError('NO_PROXIES')
         stream = await gateway.open_tunnel(proxy, host, port, forward, credentials=auth, connect_address=address)
         return stream, auth
 
@@ -478,6 +518,9 @@ class PersonalListener(gateway.Background):
                  provider_key='', provider_limit=None, media_filter=None, domain_blocklist=None, asset_cache=None,
                  device_limit=None, grant_guard=None):
         self.replay_binding = secrets.token_hex(16) if asset_cache is not None else None
+        # A replacement listener for the same grant never inherits phone rights.
+        self.phone_binding = (secrets.token_hex(16) if grant_guard is not None
+                              and type(device_limit) is int and device_limit > 0 else None)
         self.access_id = access.id
         self.provider_budget = provider_budget
         if provider_budget is not None:
@@ -513,6 +556,32 @@ class PersonalListener(gateway.Background):
     def revoked(self) -> bool:
         guard = self.gateway._grant_guard
         return guard is not None and guard.revoked
+
+    @property
+    def phone_paused(self):
+        return self.gateway._phone_paused
+
+    def set_phone_pause(self, paused, authorized):
+        """Bridge a bounded request to the listener loop, never to a replacement."""
+        if (self.phone_binding is None or self._closed or self.loop.is_closed()
+                or threading.current_thread() is self.thread):
+            return False
+        end = time.monotonic() + gateway.LIVE_CONTROL_TIMEOUT
+
+        def live():
+            return authorized() and not self._closed and time.monotonic() < end
+
+        operation = self.gateway.set_phone_pause(paused, live)
+        try:
+            future = asyncio.run_coroutine_threadsafe(operation, self.loop)
+        except RuntimeError:
+            operation.close()
+            return False
+        try:
+            return future.result(max(0.0, end - time.monotonic()))
+        except TimeoutError:
+            future.cancel()
+            return False
 
     def enter_replay(self):
         guard = self.gateway._grant_guard
