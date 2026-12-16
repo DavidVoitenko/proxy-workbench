@@ -83,8 +83,95 @@ performed; errors, early stops, or zero verified countries never succeed.
 
 The [browser origin restriction](browser-check.md) also covers browser
 connectivity checks that can be triggered by an untrusted TLS certificate.
-Only the confirmed HTTPS host and port can reach the regional group during
-the browser step. The preceding echo check uses the explicitly named echo URL.
+Each browser context can reach only its confirmed HTTPS host and port.
+The preceding echo check uses the explicitly named echo URL.
+
+## Follow redirects between your own sites
+
+The default plan stays on one origin. For a link that leads through several
+sites you operate, add the following field to the plan above. Use your own
+servers and manually selected personal exits. Replace the four placeholders
+with the actual public IPv4 addresses of the servers you operate. Get those
+addresses from your deployment configuration. They are required even if
+two sites share an address.
+
+~~~json
+{
+  "owned_chain": {
+    "targets": [
+      "https://links.your-site.example/checkout",
+      "https://store.your-site.example/cart",
+      "https://store.your-site.example/cart-de"
+    ],
+    "pins": {
+      "app.your-site.example": "START_IPV4",
+      "links.your-site.example": "LINKS_IPV4",
+      "store.your-site.example": "STORE_IPV4",
+      "echo.your-site.example": "ECHO_IPV4"
+    }
+  }
+}
+~~~
+
+The plan's original `url` is the starting page. List 1–20 additional exact
+destinations across 2–6 page hosts including the start. Include any allowed
+same-site redirect destinations. The server chooses among these pages.
+The check never walks the list itself. Use lowercase ASCII hostnames,
+HTTPS on the implicit port 443, and an explicit path starting with `/`.
+Use letters, digits, dot, underscore, tilde, hyphen and slash in paths.
+Simple queries can also use `=`, `&` and `+`. Avoid secrets. No fragments,
+encoded characters, dot segments, credentials, wildcards or duplicate pages.
+The same URL rules apply to the start and echo. List each host in `pins`
+exactly once including echo. The local group must permit the pinned IPs.
+An IP pin prevents a DNS change at the exit from changing the destination.
+TLS still checks the hostname. This measures a particular server and can
+give different results from a site using location-dependent DNS.
+
+Use the [group setup below](#monitor-redirects-continuously). Preview
+offline first. Replace the four IPv4 placeholders in the live command with
+the addresses from your plan.
+
+~~~sh
+proxy-workbench region-run --plan plan.json --data DATA --viewport mobile
+
+proxy-workbench region-run --plan plan.json --data DATA --viewport mobile \
+  --country-db DATA/geoip/dbip-country-lite.csv.gz \
+  --confirm-owner app.your-site.example --confirm-own-exits \
+  --confirm-echo-owner echo.your-site.example \
+  --confirm-chain app.your-site.example=START_IPV4 \
+  --confirm-chain links.your-site.example=LINKS_IPV4 \
+  --confirm-chain store.your-site.example=STORE_IPV4 \
+  --confirm-chain echo.your-site.example=ECHO_IPV4 \
+  --watch checkout-mobile --interval-minutes 30 --runs 3
+~~~
+
+Use `--viewport desktop` and a new folder for the desktop run. For a single
+measurement, replace the last line with `--output site.json`. To get two saved
+runs without the watch directory, use `--output site.json --runs 2 --interval-minutes 30`.
+All three modes use JSON and automatically include a private trace.
+Review the whole plan before confirming ownership. These flags declare
+control, and the optional owner meta marker checks the final page.
+
+Only main-document HTTP 301, 302, 303, 307 and 308 can advance the chain.
+Every hop opens a fresh [isolated context](browser-check.md) without
+cookies or a referrer from the preceding page. This also applies to same-site
+hops. Flows that depend on session continuity may fail. Redirects of page
+resources are blocked. The five-redirect limit, request cap and time
+budget are shared across the entire visit. An unlisted target produces
+`unapproved_redirect` and ends repetition. A redirect instruction never
+authorizes clicks, forms, script navigation or third-party offers.
+
+In the report viewer, `h1.p1` identifies the starting page. Number the
+remaining pages from 2 in target order and the hosts in order of first
+appearance. Here `h3.p4` means the store's `/cart-de` page. Read the status
+between successive pages. Each slot's `browser.chain_final` gives the last
+page attempted, its filtered path, HTTP status, outcome code and
+`break_step`. A blocked redirect stops at the issuing step. A connection
+failure on the next visit has its own step and may have no HTTP status.
+Skipped visits have no final page. Hostnames, IPs and query values stay
+out of the report. Different declared pages keep separate IDs even when
+their paths are identical. Compare only reports from the same schedule.
+`--confirm-same-page` cannot override the binding of this list.
 
 ## Inspect redirects and repeat a run
 
@@ -143,8 +230,8 @@ so that a refusal or a changed configuration ends the schedule.
    still change IP between the echo and the browser visit.
 3. Choose `--viewport desktop`, `--viewport phone` or `--viewport mobile`.
    The phone setting changes the layout size only. The browser keeps its
-   user agent. It follows HTTP redirects only within the confirmed HTTPS
-   origin and does not click links, submit forms or follow third-party offers.
+   user agent. The default plan follows HTTP redirects only within the
+   confirmed HTTPS origin. It never clicks links, submits forms or follows third-party offers.
 
 Preview the per-cycle request budget offline. Use a new directory name in
 an existing private folder. Preview leaves the directory absent.
@@ -220,8 +307,9 @@ the observed HTTP status, browser outcome, country verdict and the step
 where a failure occurred. The resource is the last redirect destination
 or `start` for a direct response. The comparison never prints paths,
 operator labels, file names or run IDs. Paths are compared as saved.
-Query strings and fragments are absent from the source trace, so differences
-limited to those components cannot be detected.
+Query strings and fragments are absent from the source trace. Ordinary traces
+cannot distinguish query-only changes. Owned chains also compare the approved
+page IDs and therefore distinguish separate entries with identical paths.
 
 `countries[].changes` compares each adjacent pair of runs. A change followed
 by a recovery remains visible. Check `first_different_step` and `steps`
@@ -340,6 +428,31 @@ stop. Code 1 means at least one result needs review. Code 2 means the input
 was rejected, for example because the artifacts belong to different runs.
 
 ## Кратко по-русски
+
+Для переходов между своими сайтами добавьте в план
+[`owned_chain` по примеру выше](#follow-redirects-between-your-own-sites).
+В `targets` укажите от 1 до 20 точных HTTPS-адресов назначения, включая
+разрешённые переходы внутри сайта. Всего допустимо 2–6 доменов страниц
+вместе со стартовым. В `pins` укажите публичный IPv4 каждого сервера,
+включая начальный и эхо-сервис. Нужны имена в нижнем регистре ASCII,
+явный путь и стандартный HTTPS без указания порта. Используйте только свои
+серверы и вручную выбранные личные выходы.
+
+Сначала откройте предпросмотр без подтверждений. Для запуска укажите
+`--data`, базу стран, `--confirm-owner`, `--confirm-echo-owner`,
+`--confirm-own-exits` и отдельный `--confirm-chain ДОМЕН=IPv4` для каждого
+имени. Пример выше выполняет до трёх проверок на мобильной вёрстке.
+Для компьютера выберите `--viewport desktop` и новую папку. Для разовой
+проверки замените строку с `--watch` на `--output site.json`.
+
+В этом режиме JSON автоматически включает цепочку. Метка `h1.p1`
+обозначает старт. Номера доменов идут по первому появлению в плане,
+номера страниц — по списку после старта. В `browser.chain_final` видны
+последняя страница, путь, статус HTTP, код результата и шаг обрыва.
+Неразрешённый адрес останавливает переход и расписание. На каждый шаг
+создаётся новый контекст без переноса cookies. Приложения с общей сессией
+могут работать иначе. Лимит в пять переходов, время и число запросов общие
+для всего визита. Сравнивайте отчёты только из одной серии.
 
 Для узкого окна выберите `--viewport phone`. Чтобы учесть сенсорный ввод,
 плотность экрана 3× и мобильную разметку страницы, укажите `--viewport mobile`
