@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from subprocess import CompletedProcess, TimeoutExpired
 import tempfile
 import threading
 import unittest
@@ -12,6 +13,7 @@ from unittest.mock import patch
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from proxy_workbench import db, desktop, desktop_updates as local, update_preflight as check, version_notice
+from proxy_workbench import desktop_updates_macos as mac
 from proxy_workbench import release_provenance as origin, vpn_distribution as https
 from tests.offline_guard import offline_network
 from tests.test_sign_update import VERSION, dmg, pe, signer
@@ -368,6 +370,136 @@ class SignedUpdates(unittest.TestCase):
         self.assertEqual(transfer(lambda: self.anchor.write_text('00' * 32)), 'changed_during_check')
         self.assertCountEqual(self.folder.iterdir(), [self.path, self.other])
 
+    def mac_probes(self):
+        self.enterContext(patch.object(mac, 'sys', platform='darwin'))
+        self.host = self.enterContext(patch.object(mac, 'desktop', wraps=desktop))
+        self.host.frozen.return_value = True
+        self.host.macos_bundle.return_value = self.home / 'Proxy Workbench.app'
+        self.report = b'TeamIdentifier=ABC123DE45\n'
+        self.policy = b'source=Notarized Developer ID\n'
+        self.fail = None
+        self.commands = []
+
+        def probe(argv, **kwargs):
+            self.commands.append(argv)
+            report = self.report if '--display' in argv else self.policy if '--assess' in argv else b''
+            return CompletedProcess(argv, int(len(self.commands) == self.fail), b'', report)
+
+        self.run = self.enterContext(patch.object(mac, 'run', side_effect=probe))
+
+    def test_api_macos_requires_exact_consent_and_stops_before_install(self):
+        server = self.enterContext(closing(ServerFixture(self.home)))
+        service = server.app.version_notice
+        service.catalog._clock = lambda: self.now
+        self.mac_probes()
+        self.fake_release()
+
+        def post(payload):
+            return server.client.post('/api/version-notice', json=payload).status_code
+
+        self.assertEqual(post(dict(action='catalog-check')), 200)
+        request = self.confirmation(self.result(service))
+        native = dict(request, action='catalog-verify-macos')
+        self.assertEqual(post(native), 400)
+        self.assertEqual(post(request), 200)
+        self.assertEqual(self.result(service)['code'], 'downloaded')
+        for bad in (dict(path=str(self.package)), dict(confirm=False), dict(confirm=1), dict(action='catalog-install'),
+                    dict(team='ABC123DE45'), dict(artifact=self.other.name), dict(sha256='a'*64), dict(size=1),
+                    dict(version='0.1.0'), dict(key_id='a'*64)):
+            self.assertEqual(post(dict(native, **bad)), 400)
+        self.run.assert_not_called()
+        self.assertEqual(post(native), 200)
+        result = self.result(service)
+        self.assertEqual(result['code'], 'macos_installer_required')
+        self.assertTrue(result['package_verified'] and result['macos_verified'])
+        self.assertEqual(result['developer_team'], 'ABC123DE45')
+        self.assertNotIn(str(self.home), json.dumps(result))
+        self.assertNotIn('macos_verified', (self.home / local.STATE_NAME).read_text())
+        self.assertEqual([cmd[0] for cmd in self.commands],
+                         ['/usr/bin/codesign'] * 3 + ['/usr/bin/xcrun', '/usr/sbin/spctl'])
+        _, host, dmg_check, ticket, policy = self.commands
+        self.assertEqual(host[-1], str(os.getpid()))
+        self.assertIn('identifier "org.proxyworkbench.app"', host[-2])
+        self.assertIn(f'info[CFBundleVersion] = "{mac.PRODUCT_VERSION}"', host[-2])
+        self.assertIn(f'identifier "{self.package.name}"', dmg_check[-2])
+        for cmd in (host, dmg_check):
+            self.assertIn('--strict', cmd)
+            self.assertIn('--verify', cmd)
+            self.assertIn('anchor apple generic', cmd[-2])
+            self.assertIn('certificate leaf[field.1.2.840.113635.100.6.1.13] exists', cmd[-2])
+            self.assertIn('certificate leaf[subject.OU] = "ABC123DE45"', cmd[-2])
+        self.assertEqual(ticket[1:3], ['stapler', 'validate'])
+        self.assertIn('context:primary-signature', policy)
+        self.assertIn('--assess', policy)
+        for cmd in (dmg_check, ticket, policy):
+            self.assertEqual(cmd[-1], str(self.package))
+        self.package.write_bytes(b'changed')
+        self.run.reset_mock()
+        self.assertEqual(post(native), 200)
+        result = self.result(service)
+        self.assertEqual(result['code'], 'artifact_mismatch')
+        self.assertFalse(result['package_verified'] or result.get('macos_verified'))
+        self.run.assert_not_called()
+
+    def mac_request(self):
+        service = self.service()
+        self.mac_probes()
+        service.action(dict(action='catalog-check'))
+        request = dict(self.confirmation(self.result(service)), action='catalog-verify-macos')
+        service.action(dict(action='catalog-preview', version=VERSION, sha256=request['sha256']))
+        self.result(service, code='package_verified')
+        return service, request
+
+    def test_macos_rejects_source_adhoc_wrong_team_missing_ticket_and_policy_override(self):
+        service, request = self.mac_request()
+
+        def refused(code, count):
+            self.commands.clear()
+            service.action(request)
+            result = self.result(service)
+            self.assertEqual(result['code'], code)
+            self.assertIs(result.get('macos_verified'), False)
+            self.assertNotIn('developer_team', result)
+            self.assertEqual(len(self.commands), count)
+
+        self.host.frozen.return_value = False
+        refused('macos_signed_app_required', 0)
+        self.host.frozen.return_value = True
+        for report in (b'Signature=adhoc\nTeamIdentifier=not set', self.report * 2, b'TeamIdentifier=AAAAAAAAA"'):
+            with patch.object(self, 'report', report):
+                refused('macos_signed_app_required', 1)
+        for self.fail, code in enumerate(('macos_signed_app_required', 'macos_signed_app_required',
+                                          'macos_signature_failed', 'macos_ticket_failed', 'macos_policy_failed'), 1):
+            refused(code, self.fail)
+        self.fail = None
+        for policy in (b'', b'source=Developer ID', b'source=User Override', self.policy + b'source=Other'):
+            self.policy = policy
+            refused('macos_policy_failed', 5)
+        self.run.side_effect = TimeoutExpired('private', 60)
+        refused('macos_tool_unavailable', 0)
+
+    def test_macos_rechecks_catalog_key_and_package_between_probes(self):
+        for target in (self.anchor, self.package, self.path):
+            with self.subTest(target=target.name):
+                original = target.read_bytes()
+                service, request = self.mac_request()
+                probe = self.run.side_effect
+
+                def change(*args, **kwargs):
+                    result = probe(*args, **kwargs)
+                    if len(self.commands) == 3:
+                        target.write_bytes(b'changed')
+                    return result
+
+                self.run.side_effect = change
+                service.action(request)
+                result = self.result(service)
+                self.assertEqual(result['code'], 'changed_during_check')
+                self.assertFalse(result['package_verified'] or result.get('macos_verified'))
+                self.assertEqual(len(self.commands), 3)
+                target.write_bytes(original)
+                service.close()
+
     @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
     def test_help_panel_in_isolated_chrome(self):
         from playwright.sync_api import expect, sync_playwright
@@ -403,6 +535,18 @@ class SignedUpdates(unittest.TestCase):
         self.assertIn(VERSION, prompts[0])
         self.assertIn(str(len(dmg())), prompts[0])
         self.assertEqual(self.package.read_bytes(), dmg())
+        self.mac_probes()
+        mac_button = settings.get_by_role('button', name='Verify macOS signature')
+        page.once('dialog', lambda dialog: dialog.dismiss())
+        mac_button.click()
+        self.run.assert_not_called()
+        page.once('dialog', lambda dialog: (prompts.append(dialog.message), dialog.accept()))
+        mac_button.click()
+        expect(settings).to_contain_text('Desktop cannot install this DMG')
+        expect(settings).to_contain_text('ABC123DE45')
+        self.assertIn(self.package.name, prompts[-1])
+        self.assertIn(hashlib.sha256(dmg()).hexdigest(), prompts[-1])
+        self.assertEqual(self.run.call_count, 5)
         preview = settings.get_by_role('button', name='Verify local package')
         preview.click()
         expect(settings).to_contain_text('Package size, SHA-256 and header matched')

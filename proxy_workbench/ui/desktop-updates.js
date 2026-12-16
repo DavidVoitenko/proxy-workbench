@@ -27,15 +27,17 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
         showTab('help');
         settings.scrollIntoView({block: 'center'});
       }));
-      if (!data.package_verified) {
-        const download = button(label('download'), () => {
+      const confirmedAction = (title, prompt, action) => {
+        const control = button(label(title), () => {
           const {version, size, artifact, sha256, key_id} = data;
-          if (!window.confirm(label('confirmDownload', {version, size}) + '\n' + artifact + '\nSHA-256 ' + sha256)) return;
-          update({action: 'catalog-download', confirm: true, version, size, artifact, sha256, key_id});
+          if (!window.confirm(label(prompt, {version, size}) + '\n' + artifact + '\nSHA-256 ' + sha256)) return;
+          update({action, confirm: true, version, size, artifact, sha256, key_id});
         });
-        download.disabled = busy;
-        row.append(download);
-      }
+        control.disabled = busy;
+        row.append(control);
+      };
+      if (!data.package_verified) confirmedAction('download', 'confirmDownload', 'catalog-download');
+      else if (data.artifact.endsWith('.dmg')) confirmedAction('verifyMac', 'confirmMac', 'catalog-verify-macos');
       if (data.code === 'downloaded') message += ' · ' + label('downloaded');
       if (data.download_failed) {
         message += ' · ' + (data.code === 'output_exists' ? label('exists') : label('downloadFailed') + ' · ' + data.code);
@@ -57,6 +59,11 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
     const details = node('p', data.artifact + ' · ' + label('size', {size: data.size}) +
       ' · SHA-256 ' + data.sha256 + ' · Ed25519 ID ' + data.key_id, 'hint');
     details.style.overflowWrap = 'anywhere';
-    settings.append(details, node('p', label(data.package_verified ? 'verified' : 'unverified'), 'hint'));
+    let hint = label(data.package_verified ? 'verified' : 'unverified');
+    if (data.macos_verified === true) hint = label('macVerified', {team: data.developer_team});
+    if (data.macos_verified === false) {
+      hint = label(data.code === 'macos_signed_app_required' ? 'macAppRequired' : 'macFailed') + ' · ' + data.code;
+    }
+    settings.append(details, node('p', hint, 'hint'));
   }
 };
