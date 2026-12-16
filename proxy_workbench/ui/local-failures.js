@@ -42,6 +42,44 @@
     });
     return [node('p', '', verdict.join(' · ')), node('ol', '', ...steps), node('p', 'hint', explainLabel('capped'))];
   }
+  function localExplanation(selection, current) {
+    const label = key => explainLabel('ai.' + key);
+    const output = node('div', '');
+    output.setAttribute('role', 'status');
+    const language = lang === 'ru' ? 'ru' : 'en';
+    const ask = button(label('ask'), async () => {
+      if (!current() || ask.disabled) return;
+      ask.disabled = true;
+      output.textContent = label('wait');
+      try {
+        const data = await api('/api/results/local-explanation', {...selection, lang:language},
+          {timeoutMs:22000});
+        if (!current()) return;
+        if (data.schema !== 'proxy-workbench/local-explanation' || data.version !== 1 ||
+            data.action !== 'explain' || data.lang !== language || data.network_used !== false ||
+            data.backend !== 'apple_foundation_models') throw new Error();
+        if (data.ok === false && data.available === false) {
+          output.textContent = typeof data.message === 'string' && data.message || label('unavailable');
+          return;
+        }
+        const {probable_cause, safe_hint} = data.explanation || {};
+        if (data.ok !== true || data.available !== true ||
+            ![probable_cause, safe_hint].every(value => typeof value === 'string' && value.trim() && value.length <= 800))
+          throw new Error();
+        output.replaceChildren(node('h4', '', label('cause')), node('p', '', probable_cause),
+          node('h4', '', label('hint')), node('p', '', safe_hint), node('p', 'hint', label('warning')));
+      } catch (error) {
+        if (current()) output.textContent = label(error?.code === 'explanation_busy' ? 'busy' : 'unavailable');
+      } finally {
+        if (current()) {
+          ask.textContent = label('retry');
+          ask.disabled = false;
+        }
+      }
+    });
+    const note = label('scope') + (lang === language ? '' : ' ' + label('language'));
+    return node('section', '', node('p', 'hint', note), ask, output);
+  }
   async function show() {
     const id = ++revision;
     const title = node('h2', '', text('title'));
@@ -99,7 +137,11 @@
         const current = () => serial === request && ticket === revision && dialog.open && jobs.value === job_id;
         try {
           const data = await api(path, {job_id, item:row.item, attempt});
-          if (current()) content.replaceChildren(...describe(data));
+          if (!current()) return;
+          content.replaceChildren(...describe(data));
+          if (data.kind !== 'passed' && data.verdict !== 'positive') {
+            content.append(localExplanation({job_id, item:row.item, attempt}, current));
+          }
         } catch {
           if (current()) content.textContent = explainLabel('gone');
         }

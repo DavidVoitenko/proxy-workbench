@@ -61,6 +61,12 @@ def bundle_executable(bundle, app_name=APP_NAME):
     return bundle / 'Contents' / 'MacOS' / app_name
 
 
+def explanation_helper(bundle):
+    """The frozen desktop.resource_path lookup, rooted at sys._MEIPASS."""
+    from proxy_workbench import local_explanation
+    return bundle / tray_helper.BUNDLE_DATA_DIR / local_explanation.BUNDLE_SUBFOLDER / local_explanation.HELPER_NAME
+
+
 def pyinstaller_command(explicit=None):
     """How PyInstaller is invoked.
 
@@ -114,12 +120,13 @@ def require_signature(path, identity):
 
 
 def sign_app(bundle, identity):
-    """PyInstaller signs nested libraries. Sign the bundled Swift tool before the outer bundle."""
+    """PyInstaller signs nested libraries. Sign both Swift tools before the outer bundle."""
     helper = tray_helper.in_bundle(bundle)
     if not helper:
         raise BuildError('The menu bar helper is missing.')
-    for target in (helper, bundle):
-        run(['codesign', '--force', '--options', 'runtime', '--timestamp', '--sign', identity, target])
+    command = ['codesign', '--force', '--options', 'runtime', '--timestamp', '--sign', identity]
+    run([*command, helper, explanation_helper(bundle)])
+    run([*command, bundle])
     return require_signature(bundle, identity)
 
 
@@ -227,6 +234,13 @@ def verify_bundle(bundle):
                          'no swiftc and would run with no menu bar at all.')
     if not os.access(helper, os.X_OK):
         raise BuildError(f'the bundled menu bar helper {helper} is not executable.')
+    # PyInstaller classifies the Mach-O as a binary and creates a directory
+    # link in Resources. The runtime opens the real file under Frameworks.
+    explanation = explanation_helper(bundle)
+    if explanation.resolve() != explanation_helper(bundle.resolve()) or not explanation.is_file():
+        raise BuildError(f'The local explanation helper is missing or redirected: {explanation}')
+    if not os.access(explanation, os.X_OK):
+        raise BuildError(f'The local explanation helper is not executable: {explanation}')
     return True
 
 

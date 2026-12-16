@@ -2,6 +2,23 @@
 
 `local_explanation` provides optional, on-demand explanations of saved check failure codes using Apple's local `FoundationModels` framework on macOS. It requires no API keys, uses no cloud services, opens no network sockets, and never activates Apple Intelligence or downloads models automatically.
 
+## In the desktop app
+
+In **Results**, open the local failure list, choose an attempt and click
+**Explain** to see the recorded evidence. Then choose **Why did this check
+fail?** to request a model explanation. The first step does not run the model.
+Changing the selected attempt, job or filter dismisses the explanation.
+The answer is in Russian for the Russian interface and in English for
+other languages, subject to availability on your device.
+
+This optional step requires the macOS app with the built-in helper and a
+ready on-device model. When the model is unavailable, the saved details
+remain visible. AI suggestions are advisory and cannot start another
+check, change a route or edit saved results. The HTTP handler accepts
+only an existing public attempt number, its job and row, and a language.
+It releases the read transaction before passing the classified failure to
+the helper. It never accepts a prompt or helper path from the browser.
+
 ## Privacy and safety boundaries
 
 - **Closed inputs only:** Only a known machine failure code from the Workbench check catalog, a closed failure category, and the output language (`ru` or `en`) are passed to the helper.
@@ -59,7 +76,7 @@ To inspect the closed catalog of accepted codes and categories:
 python -m proxy_workbench.local_explanation --list-codes --json
 ```
 
-When integrated into the main CLI dispatcher, the same command is exposed as `proxy-workbench explain-local`.
+The main CLI exposes the same command as `proxy-workbench explain-local`.
 
 ## CLI flags and exit codes
 

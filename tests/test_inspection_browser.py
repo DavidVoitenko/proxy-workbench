@@ -89,7 +89,7 @@ class FailureBrowser(unittest.TestCase):
         expect(detail).to_contain_text('TCP connection to proxy')
         for marker in ['192.0.2.', 'service.invalid', 'fixture-marker', 'workspace.attempt']:
             self.assertNotIn(marker, detail.inner_html())
-        detail.get_by_role('button').click()
+        detail.get_by_role('button', name='Close', exact=True).click()
         expect(detail).to_be_hidden()
         expect(dialog.locator('[aria-controls="local-attempt-detail"]')).to_be_focused()
         dialog.locator('[aria-controls="local-attempt-detail"]').click()

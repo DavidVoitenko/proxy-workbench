@@ -8491,7 +8491,8 @@ Additional commands (use COMMAND --help)
   dashboard-widgets                             prepare local group summaries and widgets
   workspace-plan, workspace-transfer            set up or securely move a local workspace
   browser-check, region-report                 test page readiness and compare saved regions
-  evidence-self-check                          check diagnostic evidence
+  explain-local, evidence-self-check            local model and diagnostic evidence
+  device-usage, provider-cost                   device limits and provider bills
   audit-compare                                 compare two offline audit periods
   pool-report                                  standalone HTML of the active pool
   provider-audit, exit-audit, research-report    private reports and aggregate studies
@@ -8530,7 +8531,8 @@ EPILOG_RU = """примеры:
   dashboard-widgets                             сводки и виджеты для локальных групп
   workspace-plan, workspace-transfer            создание и перенос рабочей папки
   browser-check, region-report                 готовность страницы и сравнение регионов
-  evidence-self-check                          проверка достоверности диагностики
+  explain-local, evidence-self-check            локальная модель и данные для диагностики
+  device-usage, provider-cost                   лимиты устройства и счета провайдеров
   audit-compare                                 сравнение двух периодов
   pool-report                                  сводка текущего пула в одном HTML-файле
   provider-audit, exit-audit, research-report    стоимость и статистика проверок

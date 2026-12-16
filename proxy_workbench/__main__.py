@@ -260,6 +260,15 @@ def main(argv=None):
     if argv[:1] == ['audit-compare']:
         from . import audit_compare
         return audit_compare.main(argv[1:])
+    if argv[:1] == ['explain-local']:
+        from . import local_explanation
+        return local_explanation.main(argv[1:])
+    if argv[:1] == ['device-usage']:
+        from . import device_usage
+        return device_usage.main(argv[1:])
+    if argv[:1] == ['provider-cost']:
+        from . import provider_cost
+        return provider_cost.main(argv[1:])
     if argv[:1] == ['provider-audit']:
         from . import provider_audit
         return provider_audit.main(argv[1:])

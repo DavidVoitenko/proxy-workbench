@@ -81,6 +81,7 @@ def _grammar(names):
     from . import check_bundle, dashboard_widgets, offline_kit, source_bundle
     from . import apiv1, diagnostics, dns_lab, doctor, doctor_explain, domain_blocklist
     from . import audit_compare, dev_clients, group_metrics, trusted_networks
+    from . import local_explanation, device_usage, provider_cost
     from . import export_events, target_health, vpn_platform_evidence
     from . import export_templates, integrity, integrity_batch, network_lab
     from . import gallery_bundle, home_metrics, i18n, orphans, profile_gallery, proxytool, vpn_conflicts
@@ -134,6 +135,9 @@ def _grammar(names):
     flags(browser_check._parser(), 'browser-check')
     flags(region_report._parser(), 'region-report')
     flags(corporate_chain._parser(), 'corporate-chain')
+    flags(local_explanation._parser(), 'explain-local')
+    flags(device_usage._parser(), 'device-usage')
+    flags(provider_cost._parser(), 'provider-cost')
     flags(workspace_plan._parser(), 'workspace-plan')
     flags(workspace_transfer._parser(), 'workspace-transfer')
     for path, spec in _TOOLS.items():

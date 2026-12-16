@@ -1122,6 +1122,7 @@ class App:
         # One memory-hard transfer at a time. Never hold the view lock during scrypt.
         self._view_transfer = threading.Lock()
         self._redirect_review = threading.Lock()
+        self._local_explanation = threading.Lock()
         self._annotation_key = secrets.token_bytes(32)
         self._import_recovery_key = secrets.token_bytes(32)
         self._view_key = secrets.token_bytes(32)
@@ -8845,7 +8846,7 @@ class Handler(BaseHTTPRequestHandler):
 
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            if length > (1024 if path in ('/api/gateway/connections', '/api/results/local-failures') else MAX_BODY):
+            if length > (1024 if path in ('/api/gateway/connections', '/api/results/local-failures', '/api/results/local-explanation') else MAX_BODY):
                 self.close_connection = True
                 return self.respond(413, dict(error='Слишком большой запрос.'))
             if length <= 0:
@@ -8882,6 +8883,37 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, result)
         if path in _ENCRYPTED_VIEWS:
             return self._encrypted_views(path, payload)
+        if path == '/api/results/local-explanation':
+            from . import local_explanation, local_failures
+            # This route accepts only an existing saved attempt. It cannot
+            # choose a binary, supply a prompt or include a free-form reason.
+            if (self.path != path or type(payload) is not dict
+                    or set(payload) != {'job_id', 'item', 'attempt', 'lang'}
+                    or payload['lang'] not in ('en', 'ru')):
+                return self.respond(400, dict(code='invalid_request', error='Invalid request.'))
+            if not self.app._local_explanation.acquire(blocking=False):
+                return self.respond(409, dict(code='explanation_busy', error='An explanation is in progress.'))
+            try:
+                lang = payload.pop('lang')
+                conn = self.app.read_connection()
+                with closing(conn) if conn is not None else nullcontext():
+                    attempt = local_failures.explain(conn, payload)
+                # The read snapshot is closed before any model can start.
+                evidence = local_explanation.from_saved_attempt(attempt)
+                if evidence is None:
+                    return self.respond(409, dict(code='attempt_unavailable', error='No supported failure.'))
+                code, category = evidence
+                result = local_explanation.desktop(
+                    dict(action='explain', code=code, category=category, lang=lang)
+                )
+            except local_failures.LocalFailureError as exc:
+                return self.respond(400 if exc.code == 'invalid_request' else 409,
+                                    dict(code=exc.code, error='Check result unavailable.'))
+            except (OSError, sqlite3.Error, ValueError, TypeError, RecursionError, OverflowError):
+                return self.respond(409, dict(code='explanation_unavailable', error='Explanation unavailable.'))
+            finally:
+                self.app._local_explanation.release()
+            return self.respond(200, result)
         if path == '/api/results/local-failures':
             from . import local_failures
             if self.path != path or type(payload) is not dict:
@@ -9049,7 +9081,7 @@ class Handler(BaseHTTPRequestHandler):
             path = urlsplit(self.path).path
             if (path.startswith('/api/personal/') or path in ('/api/issue-report', '/api/source-proposal', '/api/redirect-review',
                     '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports',
-                    '/api/gateway/connections', '/api/results/local-failures', '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
+                    '/api/gateway/connections', '/api/results/local-failures', '/api/results/local-explanation', '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
                     or path in _SELECTION_ROUTES or path in _ENCRYPTED_VIEWS):
                 return self._strict_post(path)
             length = int(self.headers.get('Content-Length', '0'))
