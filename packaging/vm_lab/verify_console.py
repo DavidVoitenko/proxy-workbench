@@ -686,6 +686,58 @@ _SESSION_END = (
     (b'done', b'1'),
 )
 
+def _process_pair(index, denied, permitted):
+    return (*_pair(denied + b'_start'), *_pair(denied + b'_end'), (denied, b'rejected'),
+            *_pair(permitted + b'_start'), *_pair(permitted + b'_end'), (permitted, b'delivered'),
+            (b'identity_' + index, b'confirmed'), (b'if_after_pair_' + index, None),
+            (b'pid_after_pair_' + index, None), (b'controller_pair_' + index, b'verified'))
+
+
+_PROCESS_CHECK = (
+    *_BOOT, (b'experiment', b'tun_process_check'), *_SESSION_BASELINE,
+    (b'client_code', b'identical'), *_SESSION_CONTROLLER, (b'alpha_pid', None), (b'beta_pid', None),
+    *_process_pair(b'1', b'deny_beta', b'allow_alpha'), (b'allowlist', b'reversed'),
+    *_process_pair(b'2', b'deny_alpha', b'allow_beta'),
+    (b'alpha_final', None), (b'beta_final', None), (b'direct_deliveries', b'0'), *_SESSION_END,
+)
+
+
+def _process_error(code):
+    return dict(_error(code), process_check_verified=False)
+
+
+def _verify_process(samples, counters, fds):
+    if fds['baseline_fds'] != fds['fds_after']:
+        return _process_error('fd_count_changed')
+    pids = {samples[b'pid_start'], samples[b'alpha_pid'], samples[b'beta_pid']}
+    if len(pids) != 3 or b'1' in pids:
+        return _process_error('invalid_client_identity')
+    for stage in (b'deny_beta', b'allow_alpha', b'deny_alpha', b'allow_beta'):
+        start, end = stage + b'_start', stage + b'_end'
+        # Require the complete HTTP exchange plus TCP/IP framing for each
+        # marker. A refusal must still put packets through TUN both ways.
+        rx_min, tx_min = (98, 95) if stage.startswith(b'allow_') else (40, 40)
+        if (counters[b'rx', end] - counters[b'rx', start] < rx_min or
+                counters[b'tx', end] - counters[b'tx', start] < tx_min):
+            return _process_error('tun_below_exchange')
+    tun = samples[b'if_start'] == samples[b'if_after_pair_1'] == samples[b'if_after_pair_2']
+    core = samples[b'pid_start'] == samples[b'pid_after_pair_1'] == samples[b'pid_after_pair_2']
+    clients = all(samples[name + b'_pid'] == samples[name + b'_final'] for name in (b'alpha', b'beta'))
+    if not (tun and core and clients):
+        return dict(_process_error('changed'), experiment_complete=True,
+                    tun_continuous=tun, process_continuous=core, same_clients=clients)
+    return dict(code='process_check_verified', experiment_complete=True, process_check_verified=True,
+                scope='disposable_offline_guest_lab_not_host_vpn', device_profile='clash',
+                tun_continuous=True, process_continuous=True, guest_controller_verified=True,
+                same_clients=True, identical_client_code=True, same_destination=True, same_request=True,
+                matched_rule='PROCESS-NAME', allowed_deliveries=2, rejected_requests=2,
+                rejection_payload_bytes=0, allowlist_reversed=True, direct_deliveries=0,
+                guest_tun_rx_bytes=counters[b'rx', b'allow_beta_end'] - counters[b'rx', b'deny_beta_start'],
+                guest_tun_tx_bytes=counters[b'tx', b'allow_beta_end'] - counters[b'tx', b'deny_beta_start'],
+                routes_restored=True, dns_restored=True, tun_removed=True, no_leftover_processes=True,
+                no_leftover_listeners=True, fd_count_stable=True, cleanup_confirmed=True)
+
+
 _SOCKS_START = (*_SESSION_BASELINE, (b'upstream_watch', b'ready'), *_SESSION_CONTROLLER)
 _COUNTRY_CHECK = (
     *_BOOT, (b'experiment', b'tun_country_routes'), *_SOCKS_START,
@@ -1726,7 +1778,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                    firewall_tcp_legacy=False, tun_legacy=False, recovery=False, udp_check=False,
                    transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
                    https_check=False, socks_check=False, link_check=False, link_supervisor=False, policy_check=False,
-                   policy_reload=False, country_check=False, pool_loss=False):
+                   policy_reload=False, country_check=False, pool_loss=False, process_check=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
@@ -1745,6 +1797,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _supervisor_error(code)
         if link_check:
             return _link_error(code)
+        if process_check:
+            return _process_error(code)
         if pool_loss:
             return _pool_loss_error(code)
         if country_check:
@@ -1792,9 +1846,11 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _country_error('invalid_nonce')
         if pool_loss is True:
             return _pool_loss_error('invalid_nonce')
+        if process_check is True:
+            return _process_error('invalid_nonce')
         return _error('invalid_nonce')
     modes = (
-        firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, link_check, link_supervisor, policy_check, policy_reload, country_check, pool_loss,
+        firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, link_check, link_supervisor, policy_check, policy_reload, country_check, pool_loss, process_check,
         recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, pool_check, https_check, socks_check,
     )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
@@ -1829,6 +1885,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _country_error('invalid_capture')
         if pool_loss is True:
             return _pool_loss_error('invalid_capture')
+        if process_check is True:
+            return _process_error('invalid_capture')
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
@@ -1860,6 +1918,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _POOL_CHECK
     elif pool_loss:
         fields = _POOL_LOSS
+    elif process_check:
+        fields = _PROCESS_CHECK
     elif https_check:
         fields = _HTTPS_CHECK
     elif socks_check:
@@ -1939,7 +1999,7 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             if stage in (
                 b'start', b'recovery_start', b'udp_disabled_start', b'transfer_full_start',
                 b'cycle_1_start', b'cycle_2_start', b'cycle_3_start', b'auth_before_start',
-                b'dns_before_start',
+                b'dns_before_start', b'deny_beta_start',
             ):
                 counters[direction] = current
                 stage_bytes[(direction, stage)] = current
@@ -2049,6 +2109,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                                    reload=policy_reload)
     if https_check:
         return _verify_https_check(samples, stage_bytes, auth_fds)
+    if process_check:
+        return _verify_process(samples, stage_bytes, auth_fds)
     if pool_loss:
         return _verify_pool_loss(samples, stage_bytes, auth_fds)
     if pool_check:
@@ -2300,7 +2362,7 @@ def _parser():
     for flag in (
         '--firewall', '--firewall-ipv4-legacy', '--firewall-tcp-legacy',
         '--tun-legacy', '--recovery', '--link-check', '--link-supervisor', '--udp-check', '--transfer-check', '--lifecycle-check',
-        '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check', '--policy-check', '--policy-reload', '--country-check', '--pool-loss',
+        '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check', '--policy-check', '--policy-reload', '--country-check', '--pool-loss', '--process-check',
     ):
         modes.add_argument(flag, action='store_true')
     parser.add_argument('--nonce', required=True)
@@ -2329,9 +2391,10 @@ def main(argv=None):
     policy_reload = bool(argv) and argv[0] == '--policy-reload'
     country_check = bool(argv) and argv[0] == '--country-check'
     pool_loss = bool(argv) and argv[0] == '--pool-loss'
+    process_check = bool(argv) and argv[0] == '--process-check'
     if (firewall or legacy or tcp_legacy or tun_legacy or recovery or link_check or link_supervisor or udp_check
             or transfer_check or lifecycle_check or auth_check or dns_check or pool_check or https_check or socks_check
-            or policy_check or policy_reload or country_check or pool_loss):
+            or policy_check or policy_reload or country_check or pool_loss or process_check):
         argv = argv[1:]
     err = ((lambda code: _recovery_error(code, phase='capture')) if recovery
            else _udp_check_error if udp_check
@@ -2348,6 +2411,7 @@ def main(argv=None):
            else _policy_reload_error if policy_reload
            else _country_error if country_check
            else _pool_loss_error if pool_loss
+           else _process_error if process_check
            else _error)
     if len(argv) != 3 or argv[0] != '--nonce':
         report = err('invalid_arguments')
@@ -2366,7 +2430,8 @@ def main(argv=None):
                                     lifecycle_check=lifecycle_check, auth_check=auth_check,
                                     dns_check=dns_check, pool_check=pool_check, https_check=https_check,
                                     socks_check=socks_check, link_check=link_check, link_supervisor=link_supervisor,
-                                    policy_check=policy_check, policy_reload=policy_reload, country_check=country_check, pool_loss=pool_loss)
+                                    policy_check=policy_check, policy_reload=policy_reload, country_check=country_check, pool_loss=pool_loss,
+                                    process_check=process_check)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
@@ -2374,7 +2439,7 @@ def main(argv=None):
         'stable', 'firewall_verified', 'recovery_verified', 'link_check_verified', 'link_supervisor_verified', 'udp_check_verified',
         'transfer_check_verified', 'lifecycle_check_verified', 'auth_check_verified',
         'dns_check_verified', 'pool_check_verified', 'https_check_verified', 'socks_check_verified', 'policy_check_verified',
-        'policy_reload_verified', 'country_check_verified', 'pool_loss_verified',
+        'policy_reload_verified', 'country_check_verified', 'pool_loss_verified', 'process_check_verified',
     ) else 1
 
 

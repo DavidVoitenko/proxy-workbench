@@ -709,3 +709,55 @@ exchange stays on guest loopback and is separate from application traffic
 through TUN. This experiment exercises one controlled refusal with fixed
 synthetic endpoints inside Linux. It does not enable automatic switching
 in the desktop application or test an external provider.
+
+## Linux process name rules on a single TUN destination
+
+The `--process-check` experiment uses two persistent Linux clients and the
+pinned Mihomo core inside the NIC-less ARM64 guest. It uses the project
+Python environment, the local Swift launcher, the verified Alpine boot
+artifacts and core archive, `/usr/bin/clang` and `/opt/homebrew/bin/ld.lld`.
+Run only the launcher and Python preparation and verification tools on the
+host. Keep the private ramdisk local.
+
+```sh
+set -eu
+umask 077
+guest=$(PYTHONPATH="$PWD" python3 packaging/vm_lab/prepare.py --boot "$lab/boot" \
+    --archive "$archive" --parent "$lab" --process-check)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 180 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --process-check --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+Preparation renders and verifies two `vpn_app_routes` profiles for the same
+approved synthetic exit. Each contains one exact `PROCESS-NAME` permission,
+UDP rejection and a final rejection. The guest adds TUN and controller
+settings while retaining all profile fields. It loads the kernel's socket
+diagnostic modules from the pinned guest image if needed.
+
+The two executable files contain identical ARM64 code. They run under
+different filenames, `pwb-alpha` and `pwb-beta`. Each receives only a request
+or shutdown command and reports the observed response and local socket
+port. Both make the same HTTP request for `192.0.2.1:80`. Neither client
+receives a policy decision. The guest checks the live executable paths and
+process names in `/proc` and correlates each source port with a fresh
+decision in the core's private log.
+
+| Active allowlist | First request | Second request |
+| --- | --- | --- |
+| `pwb-alpha` | Beta receives no response bytes and matches the final reject rule. | Alpha matches the exact process rule and receives marker P. |
+| `pwb-beta` after authenticated reload | Alpha receives no response bytes and matches the final reject rule. | Beta matches the exact process rule and receives marker P. |
+
+For each pair the same single-use authenticated CONNECT responder must
+remain available after the denied request and serve the permitted one.
+No direct target listener is allowed. Each attempt must move both TUN
+counters. A missing process match, timeout or unrelated connection failure
+cannot demonstrate enforcement. Cleanup stops both clients and the core,
+removes TUN and checks processes, sockets, guest routes and DNS files.
+
+Require normal launcher exit and `process_check_verified: true`. Exit 1
+signals a sampled PID or interface change and exit 2 rejects incomplete or
+inconsistent evidence. The test verifies Linux filename matching for new
+TCP connections while both clients stay alive. An executable name is not
+proof of application identity or code signing. Existing flows, other
+operating systems and host network enforcement remain untested here.

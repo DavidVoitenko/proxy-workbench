@@ -581,10 +581,31 @@ def country_check_files(token, password):
     return files
 
 
+def process_check_files(token, password):
+    """Two policy exports, the same approved HTTP exit and identical guest clients."""
+    from proxy_workbench import vpn_app_routes
+    from proxy_workbench.vpn_exits import Source, parse_exit
+
+    runtime = json.loads(render_lab(token, password)['config.json'])
+    runtime['hosts'] = {}
+    runtime['log-level'] = 'debug'
+    owner = parse_exit(f'http://fixture:{password}@127.0.0.1:19881', source=Source.OWNER_APPROVED)
+    files = {'process-support': (HERE / 'auth-check-lab').read_bytes(),
+             'process-check-lab': (HERE / 'process-check-lab').read_bytes(),
+             'exit-name': ('exit-' + owner.id).encode('ascii'),
+             'basic': base64.b64encode(('fixture:' + password).encode())}
+    for app, filename in (('pwb-alpha', 'config.json'), ('pwb-beta', 'switched.json')):
+        raw = vpn_app_routes.render([owner], [app], include_credentials=True, confirm=True).to_bytes()
+        if not vpn_app_routes.verify(raw, [owner], [app], include_credentials=True):
+            raise ValueError('invalid process profile')
+        files[filename] = json.dumps(_guest_runtime(json.loads(raw), runtime)).encode('ascii')
+    return files
+
+
 def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=False,
             transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
             https_check=None, socks_check=False, link_check=None, link_supervisor=None, policy_check=False,
-            policy_reload=False, country_check=False, pool_loss=False):
+            policy_reload=False, country_check=False, pool_loss=False, process_check=False):
     if type(udp_check) is not bool:
         raise ValueError('udp_check must be a bool')
     if type(transfer_check) is not bool:
@@ -595,6 +616,8 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         raise ValueError('auth_check must be a bool')
     if type(dns_check) is not bool:
         raise ValueError('dns_check must be a bool')
+    if type(process_check) is not bool:
+        raise ValueError('process_check must be a bool')
     if type(pool_loss) is not bool:
         raise ValueError('pool_loss must be a bool')
     if type(pool_check) is not bool:
@@ -608,12 +631,12 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
     if type(socks_check) is not bool:
         raise ValueError('socks_check must be a bool')
     if sum((firewall is not None, recovery is not None, link_check is not None, link_supervisor is not None,
-            udp_check, transfer_check, policy_check, policy_reload, country_check, pool_loss,
+            udp_check, transfer_check, policy_check, policy_reload, country_check, pool_loss, process_check,
             lifecycle_check, auth_check, dns_check, pool_check, https_check is not None, socks_check)) > 1:
         raise ValueError(
             'firewall, recovery, link-check, link-supervisor, udp-check, transfer-check, lifecycle-check, auth-check, '
             'dns-check, pool-check, https-check, socks-check, policy-check, policy-reload, '
-            'country-check and pool-loss experiments are mutually exclusive'
+            'country-check, pool-loss and process-check experiments are mutually exclusive'
         )
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
@@ -633,7 +656,13 @@ def prepare(boot, archive, parent, *, firewall=None, recovery=None, udp_check=Fa
         programs.append('run/pwb/dns-check-helper')
     else:
         password = secrets.token_hex(16)
-        if socks_check or policy_check or policy_reload or country_check:
+        if process_check:
+            payload = process_check_files(token, password)
+            client = _cross_build_static_aarch64('process-client.c', 'process-client', 'guest-process-')
+            for name in ('pwb-alpha', 'pwb-beta'):
+                payload[name] = client
+                programs.append('run/pwb/' + name)
+        elif socks_check or policy_check or policy_reload or country_check:
             if country_check:
                 payload = country_check_files(token, password)
             elif socks_check:
@@ -738,6 +767,8 @@ def _parser():
                              help='exercise two independent guest-only exits with exact destination assignments')
     experiments.add_argument('--pool-loss', action='store_true',
                              help='narrow a supervised guest pool only after a real TCP refusal')
+    experiments.add_argument('--process-check', action='store_true',
+                             help='check Linux process name rules on two persistent TUN clients')
     return parser
 
 
@@ -749,7 +780,7 @@ def main(argv=None):
                   dns_check=args.dns_check, pool_check=args.pool_check, https_check=args.https_check,
                   socks_check=args.socks_check, link_check=args.link_check, link_supervisor=args.link_supervisor,
                   policy_check=args.policy_check, policy_reload=args.policy_reload, country_check=args.country_check,
-                  pool_loss=args.pool_loss))
+                  pool_loss=args.pool_loss, process_check=args.process_check))
     return 0
 
 
