@@ -260,7 +260,19 @@ standard field values. It is not a packet capture.
 
 For an HTTPS target through an HTTP proxy, reaching TLS implies CONNECT succeeded. Without a separate reply, the trace infers the handshake from protocol order and supplies no status number. With an HTTPS proxy, TLS can fail before CONNECT. If the target also uses HTTPS, the handshake remains `unknown` unless the report distinguishes the two TLS connections. With a plain HTTP target, TLS failure is on the connection to the HTTPS proxy.
 
-When a report includes a separate `proxy_status` of 2xx for an HTTP or HTTPS proxy, the reader requires a TLS failure or a target status in that same HTTPS attempt. It then marks CONNECT as passed using the recorded status. A subsequent TLS failure leaves the target response unrecorded. A target 429 or 503 belongs to the response stage, while a 429 or 503 from CONNECT stops at the handshake. Contradictory marks leave the attempt undetermined.
+A recorded `wire.status` of 2xx confirms that the proxy accepted CONNECT,
+even if the site never replied. The walkthrough shows the proxy status
+separately from the site status. Older records with only a 2xx
+`proxy_status` also need a TLS failure or a site response in the same HTTPS
+attempt to confirm the tunnel. If the two proxy status fields disagree,
+the handshake remains unknown.
+
+For example, a 503 from CONNECT stops the check at the handshake. After
+CONNECT 200, a 503 from the site is evaluated against the profile's allowed
+statuses. If the profile accepts 503, a later read or content check can
+still fail. A saved `hash_mismatch` outcome confirms the digest comparison.
+For 502, 503 or 504, an older `HASH_MISMATCH` error alone identifies the
+failed rule but leaves the comparison unverified.
 
 `elapsed_ms` is the time from the start of the attempt to the end of the stage. `duration_ms` is the length of the stage. Both are `null` when the report has no measurement. The engine row stores only the total per attempt. It is shown on the failed or last stage. Per-target `ttfb_ms` and `transfer_ms` are used only when the target had a single attempt. The built-in transport writes the same moment into `connect_ms`, `handshake_ms` and `ttfb_ms`. Those are shown as separate stages only when they differ.
 
