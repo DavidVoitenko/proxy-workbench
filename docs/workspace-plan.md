@@ -23,7 +23,7 @@ The shipped example includes ordered destination rules. Use the two IDs from the
 
 ## File format
 
-By default (without `--yaml`), the plan file uses UTF-8 JSON, the dependency-free subset of YAML 1.2 (`.json`, `.yaml`, or `.yml` filenames are accepted). In default mode, YAML-only syntax (comments, block lists, `---`), duplicate JSON keys, `NaN`/`Infinity`, BOM, symlinks, includes (`include`, `$ref`, `path`), environment variables (`${VAR}`), executable code, secrets, private links, and arbitrary client URLs are refused.
+By default (without `--yaml`), the plan file uses UTF-8 JSON, the dependency-free subset of YAML 1.2 (`.json`, `.yaml`, or `.yml` filenames are accepted). In default mode, YAML-only syntax (comments, block lists, `---`), duplicate JSON keys, `NaN`/`Infinity`, BOM, symlinks, includes (`include`, `$ref`, `path`), environment interpolation (`${VAR}`), executable code, secrets, private links, and arbitrary client URLs are refused.
 
 With `--yaml`, `check`, `plan`, and `apply` (including `--to`) accept an explicit, dependency-free restricted block-YAML subset (`proxy_workbench/workspace_yaml.py`) that normalizes identically to JSON (`examples/workspace-plan.yaml`):
 - **Allowed**: block mappings (root must be a mapping), block sequences of scalars or mappings (`- id: ...`), empty flow markers `[]`/`{}`, double/single-quoted strings, simple unquoted words, strict base-10 integers and finite decimals, `true`/`false`/`null`, and `#` comments (also screened for credentials/control chars).
@@ -48,6 +48,45 @@ With `--yaml`, `check`, `plan`, and `apply` (including `--to`) accept an explici
 - **`pools`** (optional): named pools stored in `proxies.sqlite3` via `pools.PoolStore.create`. Each pool's `profile` must reference a logical `id` declared in `profiles`, and `collection_id` must be `"public-base"` or `"legacy-collected"`. Pools start in state `"empty"` with zero members.
 - **`schedules`** (optional): saved in `proxies.sqlite3` via `scheduler.SqliteScheduleStore.save_spec`. Every schedule MUST stay disabled (`"enabled": false`, which is the default; `"enabled": true` is refused with `activation_forbidden`). Non-empty `pool_id` must reference a declared pool, and `"action": "refill"` requires `pool_id`. If specified, the schedule collection must match the linked pool. External delivery channels (`email`, `webhook`) and OS notifications are forbidden.
 - **`groups`** (optional): stopped group ports saved in `group-ports.json` via `group_plan._create_group` (`selection: null`, `used_bytes: 0`, `period_start: null`, no listeners). Non-empty `pool_id` must reference a declared pool. Ports must be unique across all listed groups. Optional `destinations` rules are validated with `route_policy.Policy` and require separate confirmation.
+
+### Optional API token reference
+
+To opt into the Compose service `api-yaml`, add this top-level section **before**
+previewing and applying the plan.
+
+```yaml
+runtime:
+  api_token_env: PROXY_WORKBENCH_API_TOKEN
+```
+
+Only this exact variable name is accepted. Literal tokens, templates, other
+variable names and extra runtime keys are refused. The existing `check`,
+`plan` and `apply` commands need no token. The reference is part of the
+approved plan. Its value stays out of plan IDs, receipts and generated files.
+
+Set `PW_WORKSPACE_YAML_FILE` to the applied YAML file and provide
+`PROXY_WORKBENCH_API_TOKEN` through the service environment. Use the same
+Compose project and volume as the [workspace setup](docker.md#create-a-workspace-from-a-plan).
+
+```sh
+docker compose -f compose.workspace.yml --profile api-yaml up -d --build api-yaml
+```
+
+This optional service shares the loopback host port with `api`. Start only
+one of them. Before starting `serve`, it checks the applied declaration
+against the receipt, verifies that the token is present and printable ASCII
+without surrounding whitespace, and checks database readiness. The API reads
+the token directly from the environment. Recreate the service to rotate it.
+Keep container inspection output and resolved Compose configuration private.
+
+For a workspace accessible on the host the following command checks the
+binding and environment offline, without starting a service. It permits
+normal database changes after setup. It requires the original declaration
+bytes and the matching normalized plan.
+
+```sh
+python -m proxy_workbench workspace-plan check-runtime --yaml --data /path/to/data plan.yaml
+```
 
 ## Plan, apply, no-op, and conflict
 
@@ -91,7 +130,7 @@ returns `noop`. User files or runtime changes still require the upgrade workflow
   - Refuses ambiguous or destructive changes instead of guessing: catalog downgrades, removing managed sources/profiles, changing pool `collection_id` or `profile`, modifying a profile currently used by a pool, editing a runtime-enabled schedule (unchanged enabled schedules are preserved with a warning), port collisions with untouched user groups, modifying budgets of reserved groups, or removing existing `destinations` rules.
   - Adding or changing group `destinations` rules requires a separate `--approve-policy POLICY_ID` printed by the same `plan --to` preview. After migration, launch Workbench with `--data /path/to/upgraded-data`.
 - **No activation or network I/O**: schedules added or updated stay `enabled: false`, group listeners stay stopped, and no source downloads, scans, or pool refills are executed.
-- **Bundled catalogs only**: arbitrary client source URLs, custom probe targets and demo-only references, credentials, private links, file includes, and environment reads are forbidden.
+- **Bundled catalogs only**: arbitrary client source URLs, custom probe targets and demo-only references, credentials, private links, file includes, and environment interpolation are forbidden.
 - **Host ports not probed**: `check` and `plan` verify port uniqueness within the workspace plan (and existing groups during upgrade), not whether a port is currently free on the OS.
 
 ---
@@ -120,6 +159,35 @@ python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to
 В примере используются два профиля штатного каталога. Проверяющий модуль должен уметь найти каждую цель по её идентификатору. Демонстрационные профили с отдельными описаниями запросов для этого режима не подходят. Коллекция расписания должна совпадать с коллекцией указанного пула.
 
 Если план не содержит правил назначения, опустите `--approve-policy`. Сохраните исходный файл без изменений. При повторном чтении сверяются его байты, определения каталогов, квитанция и записанные настройки. После первого запуска приложения в каталоге могут появиться служебные файлы. В таком случае команда сообщит о конфликте и сохранит каталог без изменений.
+
+### Ссылка на переменную для API
+
+Если нужен сервис Compose `api-yaml`, перед просмотром и применением добавьте
+в план раздел верхнего уровня.
+
+```yaml
+runtime:
+  api_token_env: PROXY_WORKBENCH_API_TOKEN
+```
+
+Разрешено только это имя. Значение токена, шаблоны, другие имена и лишние
+поля отклоняются. Командам `check`, `plan` и `apply` токен не нужен.
+Укажите путь к применённому файлу в `PW_WORKSPACE_YAML_FILE`, передайте
+`PROXY_WORKBENCH_API_TOKEN` через окружение сервиса и выберите тот же проект
+Compose и том данных, что при создании рабочего пространства.
+
+```sh
+docker compose -f compose.workspace.yml --profile api-yaml up -d --build api-yaml
+```
+
+Сервисы `api` и `api-yaml` занимают один порт. Запускайте только один из них.
+Перед запуском API команда `check-runtime` сверяет исходный файл и
+нормализованный план с квитанцией, затем проверяет наличие и формат токена.
+Для проверки на хосте без запуска сервиса используйте
+`python -m proxy_workbench workspace-plan check-runtime --yaml --data /путь/к/данным plan.yaml`.
+Сам токен считывает `serve` из окружения. При смене токена пересоздайте
+сервис. Повторно применять план не требуется. Не публикуйте вывод проверки
+окружения контейнера или развёрнутую конфигурацию Compose.
 
 ### Обновление и миграция в новый каталог (`--to`)
 
@@ -152,5 +220,5 @@ python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to
 
 - **Режим без `--to` (новая инсталляция)**: `apply` никогда не изменяет и не перезаписывает существующие пользовательские директории и файлы. Повторный `plan`/`apply` для неизменённой конфигурации сообщает `noop`, а при ручных изменениях, следах работы приложения или чужой директории — `conflict`.
 - **Без активации и сети**: добавляемые и обновляемые расписания остаются с `"enabled": false` (`"enabled": true` в файле плана запрещён), группы остаются остановленными без запущенных сокетов, внешние каналы (`email`/`webhook`) и сетевые обращения не выполняются.
-- **Без секретов, произвольных URL и выполнения кода**: запрещены произвольные клиентские URL, учётные данные, приватные ключи/ссылки, файловые включения, чтение переменных окружения, дубликаты ключей и неявные преобразования. Без `--yaml` принимается только UTF-8 JSON; с явным флагом `--yaml` разрешён ограниченный блочный YAML (`proxy_workbench/workspace_yaml.py`: блочные словари и списки `- id: ...`, списки строк, строки в кавычках и простые слова, `int`, `bool`, `null`, `#`-комментарии) без тегов, подстановок, anchors/aliases, `<<`, `---`/`...`, BOM, управляющих символов, неверной вложенности, неявных дат и сторонних библиотек, с тем же нормализованным представлением и проверками, что и для JSON (`examples/workspace-plan.yaml`).
+- **Без секретов, произвольных URL и выполнения кода**: запрещены произвольные клиентские URL, учётные данные, приватные ключи/ссылки, файловые включения, подстановки переменных окружения, дубликаты ключей и неявные преобразования. Без `--yaml` принимается только UTF-8 JSON; с явным флагом `--yaml` разрешён ограниченный блочный YAML (`proxy_workbench/workspace_yaml.py`: блочные словари и списки `- id: ...`, списки строк, строки в кавычках и простые слова, `int`, `bool`, `null`, `#`-комментарии) без тегов, подстановок, anchors/aliases, `<<`, `---`/`...`, BOM, управляющих символов, неверной вложенности, неявных дат и сторонних библиотек, с тем же нормализованным представлением и проверками, что и для JSON (`examples/workspace-plan.yaml`).
 - **Отдельное подтверждение политик групп**: при добавлении или изменении `destinations` в группах требуется `--approve-policy POLICY_ID` из того же вывода `plan`, аналогично `group-plan`.

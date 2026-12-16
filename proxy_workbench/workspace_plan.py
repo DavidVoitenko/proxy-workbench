@@ -9,7 +9,8 @@ Usage::
 By default, FILE is UTF-8 JSON, the dependency-free subset of YAML 1.2
 (``.json``, ``.yaml``, or ``.yml``). With ``--yaml``, FILE is parsed using the
 explicit restricted block-YAML subset in :mod:`proxy_workbench.workspace_yaml`.
-Includes, environment references, arbitrary client URLs, secrets, private links,
+Only the fixed API token environment name is allowed in runtime.
+Includes, environment interpolation, arbitrary client URLs, secrets, private links,
 activation flags, and code constructs are refused.
 """
 from __future__ import annotations
@@ -28,6 +29,7 @@ from typing import Any
 
 from . import (
     backup_guard,
+    container_health,
     db,
     gallery_bundle,
     group_plan,
@@ -55,7 +57,7 @@ MAX_NAME_LEN = 120
 MAX_DESC_LEN = 400
 
 _TOP_ALLOWED = frozenset((
-    'schema', 'name', 'description', 'sources', 'profiles', 'pools', 'schedules', 'groups',
+    'schema', 'name', 'description', 'sources', 'profiles', 'pools', 'schedules', 'groups', 'runtime',
 ))
 _SOURCE_ALLOWED = frozenset(('set', 'catalog_ids', 'disabled_ids', 'use_sources', 'catalog_revision'))
 _PROFILE_ALLOWED = frozenset(('id', 'gallery_id', 'entry', 'is_default'))
@@ -131,7 +133,7 @@ _NAMEABLE_FIELDS = frozenset((
     *_TOP_ALLOWED, *_SOURCE_ALLOWED, *_PROFILE_ALLOWED, *_POOL_ALLOWED,
     *_SCHEDULE_ALLOWED, *_GROUP_ALLOWED,
     *_WINDOW_ALLOWED, *_SLOT_ALLOWED, *_BUDGETS_ALLOWED, *_POWER_ALLOWED, *_NOTIFY_ALLOWED,
-    'email', 'webhook',
+    'email', 'webhook', 'api_token_env',
 ))
 
 
@@ -558,6 +560,9 @@ def _validate_top_structure(doc: Any) -> list[dict[str, Any]]:
             val = doc[key]
             if not isinstance(val, str) or not val.strip() or len(val) > limit:
                 findings.append(_finding('invalid_document', field=key, reason='invalid_value'))
+    # A closed declaration, never an arbitrary environment lookup or template.
+    if 'runtime' in doc and doc['runtime'] != {'api_token_env': container_health.API_TOKEN}:
+        findings.append(_finding('invalid_runtime_reference', section='runtime', field='api_token_env'))
     if 'sources' in doc and not isinstance(doc['sources'], dict):
         findings.append(_finding('invalid_section', section='sources', field='sources', reason='invalid_type'))
     for list_key, limit in (
@@ -1249,6 +1254,8 @@ def _evaluate_document(
         planned_schedules=planned_schedules,
         planned_groups=planned_groups,
     )
+    if 'runtime' in doc:
+        normalized_doc['runtime'] = dict(doc['runtime'])
     model = WorkspacePlanModel(
         schema=SCHEMA,
         name=plan_name,
@@ -1367,6 +1374,7 @@ def _sections_summary(model: WorkspacePlanModel) -> dict[str, Any]:
                 for entry in entries]
 
     return {
+        **({'runtime': dict(model.normalized_doc['runtime'])} if 'runtime' in model.normalized_doc else {}),
         'sources': {
             'use_sources': model.sources['use_sources'],
             'catalog_revision': model.catalog_revision,
@@ -1643,6 +1651,21 @@ def apply(
     }
 
 
+def check_runtime(data: Any, path: Any, *, yaml: bool = False) -> dict[str, bool]:
+    """Check the applied API binding immediately before serve reads the same environment."""
+    model = load_plan(path, yaml=yaml)
+    runtime = model.normalized_doc.get('runtime')
+    if not runtime:
+        raise WorkspacePlanError('runtime_reference_required', section='runtime')
+    workspace_plan_store.require_runtime_receipt(data, model)
+    token = os.environ.get(runtime['api_token_env'])
+    if not token:
+        raise WorkspacePlanError('runtime_variable_missing', section='runtime')
+    if not token.isascii() or not token.isprintable() or token != token.strip():
+        raise WorkspacePlanError('runtime_variable_invalid', section='runtime')
+    return {'ok': True}
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         # Argument values can be paths or sensitive strings.
@@ -1662,6 +1685,12 @@ def _parser() -> argparse.ArgumentParser:
     checker.add_argument('file', type=Path, help='JSON (YAML 1.2 subset) workspace plan file')
     checker.add_argument('--strict', action='store_true', help='Also fail on warnings')
     checker.add_argument('--yaml', action='store_true', help='Parse the plan file using the restricted block YAML format')
+
+    runtime = commands.add_parser('check-runtime', allow_abbrev=False,
+                                  help='Check the applied API environment reference without starting a service')
+    runtime.add_argument('--data', type=Path, required=True)
+    runtime.add_argument('--yaml', action='store_true')
+    runtime.add_argument('file', type=Path)
 
     planner = commands.add_parser('plan', allow_abbrev=False,
                                   help='Preview creating a new data directory, upgrading into --to, or detecting no-op / conflict')
@@ -1689,6 +1718,9 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0 if report['ok'] and not (args.strict and report['warnings']) else 1
     try:
+        if args.command == 'check-runtime':
+            print(json.dumps(check_runtime(args.data, args.file, yaml=args.yaml)))
+            return 0
         if args.command == 'plan':
             result = plan(args.data, args.file, to=args.to, yaml=args.yaml)
             print(json.dumps(result, ensure_ascii=False, indent=2))
