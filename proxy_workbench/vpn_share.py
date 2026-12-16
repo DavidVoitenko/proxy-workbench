@@ -1,4 +1,4 @@
-"""Private, explicitly configured HTTPS handoff. No management routes or DNS discovery."""
+"""Private HTTPS handoff and optional per-device self-service. No desktop API."""
 from __future__ import annotations
 
 from collections import deque
@@ -10,13 +10,16 @@ import threading
 from contextlib import suppress
 from http.server import ThreadingHTTPServer
 
-from . import route_policy, vpn_invite_page, vpn_reach_page, vpn_share_tls, vpn_subscription
+from . import phone_control, phone_control_page, route_policy, vpn_invite_page, vpn_reach_page, vpn_share_tls, vpn_subscription
 from .vpn_reach import Reach
 from .vpn_exits import VpnError
 from .vpn_invites import Invitations
 
 
 _ASSETS = {
+    '/phone': ('text/html; charset=utf-8', phone_control_page.page),
+    '/phone.js': ('text/javascript; charset=utf-8', phone_control_page.script),
+    '/phone.css': ('text/css; charset=utf-8', phone_control_page.stylesheet),
     '/check': ('text/html; charset=utf-8', vpn_reach_page.page),
     '/check.js': ('text/javascript; charset=utf-8', vpn_reach_page.script),
     '/check.css': ('text/css; charset=utf-8', vpn_reach_page.stylesheet),
@@ -92,6 +95,7 @@ class DeviceShare:
         self._reach_failures = deque(maxlen=vpn_subscription.FAIL_LIMIT)
         self._server = None
         self._stopping = threading.Event()
+        self.phone = phone_control.Controls(self)
 
     def _open(self):
         if self.settings is None or self._stopping.is_set():
@@ -130,6 +134,10 @@ class DeviceShare:
                             self._forget(key)
                             with suppress(VpnError):
                                 self.owner.revoke(key)
+                        # A failed phone clock invalidates that capability,
+                        # never unrelated subscriptions on the listener.
+                        with suppress(VpnError):
+                            self.phone.sweep()
                     if self._close_if_idle():
                         break
                 except Exception:
@@ -137,6 +145,7 @@ class DeviceShare:
                     break
 
     def _forget(self, key):
+        self.phone.forget(key)
         self._ledger.revoke(key)
         self._shared.discard(key)
 
@@ -154,6 +163,7 @@ class DeviceShare:
                 with suppress(VpnError):
                     self.owner.revoke(key)
             self._shared.clear()
+            self.phone.clear()
             self._ledger.clear()
             self._reach.clear()
             self._reach_failures.clear()
@@ -244,7 +254,7 @@ class DeviceShare:
                 self.revoke(key)
                 raise
 
-    def _claim(self, ticket):
+    def _claim(self, ticket, *, peer=None):
         with self.owner._lock:
             if self._stopping.is_set() or not self.owner._permits_delivery() or self.owner._limited():
                 raise VpnError('denied')
@@ -258,6 +268,8 @@ class DeviceShare:
                     not any(item['grant']['id'] == key for item in self.owner.status()['served'])):
                 self._forget(key)
                 raise VpnError('denied')
+            if peer is not None:
+                self.phone.claimed(key, peer)
             return dict(url=self.settings.origin + '/sub/' + token, kind=kind)
 
     def accepts(self, key):
@@ -309,7 +321,7 @@ def _handler(share):
                     self._send(404)
 
         def do_POST(self):
-            if (not self._addressed() or self.path not in ('/claim', '/check/begin', '/check/finish')
+            if (not self._addressed() or self.path not in ('/claim', '/check/begin', '/check/finish', *phone_control.ROUTES)
                     or self.headers.get_all('Origin') != [share.settings.origin]
                     or self.headers.get_all('Content-Type') != ['application/json']
                     or len(self.headers.get_all('Content-Length', [])) != 1
@@ -323,13 +335,22 @@ def _handler(share):
                 if self.path == '/claim':
                     if set(body) != {'ticket'}:
                         raise VpnError('denied')
-                    result = share._claim(body['ticket'])
+                    result = share._claim(body['ticket'], peer=self.client_address[0])
                 else:
                     if any(name in self.headers for name in ('Cookie', 'Authorization', 'Proxy-Authorization')):
                         raise VpnError('denied')
+                    if self.path in phone_control.ROUTES:
+                        # Serialize the short response with desktop cancellation.
+                        # A delayed reader cannot obtain a fresh proof afterwards.
+                        with owner._lock:
+                            result = share.phone.exchange(self.server, self.client_address[0], self.path, body)
+                            payload = json.dumps(result).encode('ascii')
+                            return self._send(200, payload, 'application/json; charset=utf-8')
                     result = share._exchange(self.server, self.path, body)
                 payload = json.dumps(result).encode('ascii')
             except Exception:
+                if getattr(self, '_reply_started', False):
+                    return
                 return self._send(404)
             self._send(200, payload, 'application/json; charset=utf-8')
 
