@@ -15,6 +15,7 @@ import math
 import os
 from pathlib import Path
 from urllib.parse import urlsplit
+import secrets
 import stat
 import sys
 import time
@@ -583,6 +584,7 @@ def execute(
     runner=None,
     trace_redirects=False,
     viewport='desktop',
+    page_key=None,
     sleep=time.sleep,
     monotonic=time.monotonic,
 ):
@@ -620,7 +622,7 @@ def execute(
     qa_results = verifier.run()
     geo_ts = _now_ts(now)
 
-    adapter = region_report.RunAdapter(max_age_seconds=plan.max_age_seconds, now=geo_ts)
+    adapter = region_report.RunAdapter(page_key=page_key, max_age_seconds=plan.max_age_seconds, now=geo_ts)
     qa_doc, _ = adapter.bind_region_qa_results(qa_results, now=geo_ts)
     adapter.page_id_for(
         url=plan.url,
@@ -818,6 +820,9 @@ def main(
             exit_code = EXIT_OK
         else:
             exit_code = EXIT_OK
+            # Bind the reviewed page across this schedule only. The key stays
+            # in memory and each measurement still gets its own run ID.
+            page_key = secrets.token_bytes(32) if scheduled and args.trace_redirects else None
             for index in range(args.runs):
                 if index:
                     sleep(args.interval_minutes * 60)
@@ -837,6 +842,7 @@ def main(
                     connect=connect,
                     runner=runner,
                     trace_redirects=args.trace_redirects,
+                    page_key=page_key,
                     viewport=args.viewport,
                     sleep=sleep,
                     monotonic=monotonic,

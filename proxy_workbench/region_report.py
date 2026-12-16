@@ -41,7 +41,7 @@ import sys
 import time
 
 from . import browser_check, geoip, region_qa, regional_projects, route_policy
-from .redirect_compare import write_new_file
+from .redirect_compare import trace_delta, write_new_file
 
 
 SCHEMA = 'region-report/1'
@@ -170,6 +170,9 @@ _BROWSER_BLOCKED_KEYS = frozenset({
 
 _REASONS = {
     'invalid_arguments': 'Invalid command-line arguments.',
+    'invalid_saved_report': 'Invalid or inconsistent saved region-report/1 measurement.',
+    'incompatible_reports': 'Use distinct linked runs in time order with the same viewport and slow threshold.',
+    'different_pages': 'Page IDs differ. Only use --confirm-same-page after independently checking the target.',
     'invalid_slow_ms': f'Slow latency threshold must be {MIN_SLOW_MS}..{MAX_SLOW_MS} ms.',
     'invalid_max_age': f'Max artifact age must be {MIN_MAX_AGE}..{MAX_MAX_AGE} seconds.',
     'invalid_max_gap': f'Max time gap between checks must be {MIN_MAX_GAP}..{MAX_MAX_GAP} seconds.',
@@ -311,10 +314,10 @@ def _load_json_file(path_value, *, invalid_code='input_invalid_json'):
     text = str(path_value)
     if not text.strip() or _has_control(text) or '://' in text or text.replace('\\', '/').startswith('//'):
         raise RegionReportError('input_missing')
-    path = Path(text).expanduser()
     try:
+        path = Path(text).expanduser()
         lstat = os.lstat(path)
-    except OSError:
+    except (OSError, RuntimeError, ValueError):
         raise RegionReportError('input_missing') from None
     if stat.S_ISLNK(lstat.st_mode):
         raise RegionReportError('input_symlink')
@@ -1869,6 +1872,160 @@ def render_text(report):
     return '\n'.join(lines) + '\n'
 
 
+# --------------------------------------------------------------------------- saved redirect comparisons
+
+def _saved_countries(doc):
+    """Validate the evidence used for comparison. Never display imported labels or reasons."""
+    def require(condition):
+        if not condition:
+            raise RegionReportError('invalid_saved_report')
+
+    require(doc['schema'] == SCHEMA and _is_int(doc['generated_at'], 0, MAX_TIMESTAMP))
+    require(_RUN_ID_RE.fullmatch(doc['run_id']) and _PAGE_ID_RE.fullmatch(doc['page_id']))
+    sources = doc['sources']
+    require(sources['linked'] is True and type(doc['freshness']['fresh']) is bool
+            and type(sources['stopped_early']) is bool
+            and sources.get('viewport', 'desktop') in browser_check.VIEWPORTS)
+    slow = doc['thresholds']['slow_ms']
+    require(_is_int(slow, MIN_SLOW_MS, MAX_SLOW_MS))
+    ports = doc['ports']
+    require(type(ports) is list and MIN_COUNTRIES <= len(ports) <= MAX_PORTS)
+    grouped = {}
+    names = set()
+    for row in ports:
+        country = row['country']
+        require(_is_country(country) and row['verdict'] in VERDICTS)
+        require(type(row['name']) is str and row['name'] not in names)
+        names.add(row['name'])
+        grouped.setdefault(country, []).append(row)
+        geo, browser = row['geo'], row['browser']
+        require(geo['status'] in (region_qa.VERIFIED, region_qa.UNVERIFIED))
+        verified = geo['status'] == region_qa.VERIFIED
+        require(not verified or geo['observed_country'] == country)
+        require(type(row['reasons']) is list and len(row['reasons']) <= 32
+                and all(type(r) is str for r in row['reasons']))
+        if browser is not None:
+            require(browser['status'] in ('ok', 'failed', 'refused', 'skipped')
+                    and browser['code'] in browser_check._REASONS
+                    and type(browser['http_reached']) is bool
+                    and (browser['http_status'] is None or _is_int(browser['http_status'], 100, 599)))
+            if 'redirects' in browser:
+                hops = browser['redirects']
+                require(browser_check.valid_redirect_trace(hops))
+                if hops:
+                    require(browser['status'] != 'skipped' and
+                            (browser['status'] != 'ok' or hops[-1]['location'] is not None))
+        if row['verdict'] in ('country_unverified', 'indeterminate'):
+            continue
+        require(verified and browser is not None and browser['status'] != 'skipped'
+                and browser['tls_verified'] is True and browser['isolated_context'] is True)
+        if row['verdict'] in ('open', 'slow'):
+            require(browser['status'] == browser['code'] == 'ok' and browser['http_ok'] is True
+                    and browser['http_reached'] is True and _is_int(browser['http_status'], 200, 299)
+                    and browser['http_status'] not in (204, 205) and browser['dom_ready'] is True
+                    and _is_int(row['latency_ms'], 0, MAX_LATENCY_MS)
+                    and row['latency_ms'] == browser['latency_ms']
+                    and (row['latency_ms'] >= slow) == (row['verdict'] == 'slow'))
+        else:
+            require(browser['status'] != 'ok' and browser['code'] != 'ok'
+                    and (browser['code'] in MARKER_FAILED_CODES) == (row['verdict'] == 'marker_failed'))
+    require(MIN_COUNTRIES <= len(grouped) <= MAX_COUNTRIES)
+    countries = _aggregate_countries(grouped, ports)
+    require(doc['countries'] == countries)
+    totals = {'countries': len(countries), 'ports': len(ports)}
+    for verdict in VERDICTS:
+        codes = [row['country'] for row in countries if row['verdict'] == verdict]
+        require(doc['comparison']['by_verdict'][verdict] == codes)
+        totals[verdict] = len(codes)
+    require(doc['totals'] == totals and all(type(v) is int for v in doc['totals'].values()))
+    return grouped
+
+
+def _observation(rows, aliases, fresh):
+    if not rows:
+        return {'issue': 'not_recorded'}
+    if not fresh:
+        return {'issue': 'stale_at_capture'}
+    if any(row['verdict'] in ('country_unverified', 'indeterminate') for row in rows):
+        return {'issue': 'unverified'}
+    browsers = [row['browser'] for row in rows]
+    if any('redirects' not in b for b in browsers):
+        return {'issue': 'trace_missing'}
+    first = browsers[0]
+    if any(any(b[k] != first[k] for k in ('redirects', 'http_status', 'code')) for b in browsers[1:]):
+        return {'issue': 'ambiguous'}
+
+    def alias(path):
+        if path is None:
+            return None
+        if path == '/[redacted]':
+            return 'hidden'
+        return aliases.setdefault(path, f'p{len(aliases) + 1}')
+
+    hops = [{'status': hop['status'], 'from': alias(hop['path']), 'to': alias(hop['location'])}
+            for hop in first['redirects']]
+    code = first['code']
+    blocked = hops and (hops[-1]['to'] is None or code in ('redirect_limit', 'request_limit'))
+    resource = (hops[-1]['to'] if hops else 'start') if first['http_reached'] and not blocked else None
+    final = dict(http_status=first['http_status'], code=code, resource=resource,
+                 verdict='slow' if any(r['verdict'] == 'slow' for r in rows) else rows[0]['verdict'],
+                 break_step=None if code == 'ok' else len(hops) if blocked else len(hops) + 1)
+    item = {'redirects': hops, 'final': final}
+    if any('hidden' in hop.values() for hop in hops):
+        item['issue'] = 'redacted'
+    return item
+
+
+def compare_reports(reports, *, confirm_same_page=False):
+    """Compare consecutive saved runs by country without pairing anonymous ports by position."""
+    if not 2 <= len(reports) <= 24 or type(confirm_same_page) is not bool:
+        raise RegionReportError('invalid_arguments')
+    try:
+        groups = [_saved_countries(doc) for doc in reports]
+    except (KeyError, TypeError, AttributeError, RecursionError):
+        raise RegionReportError('invalid_saved_report') from None
+    times = [doc['generated_at'] for doc in reports]
+    viewports = {doc['sources'].get('viewport', 'desktop') for doc in reports}
+    if (len({doc['run_id'] for doc in reports}) != len(reports) or times != sorted(times)
+            or len(viewports) != 1 or len({doc['thresholds']['slow_ms'] for doc in reports}) != 1):
+        raise RegionReportError('incompatible_reports')
+    same_page = len({doc['page_id'] for doc in reports}) == 1
+    if not same_page and not confirm_same_page:
+        raise RegionReportError('different_pages')
+    aliases, countries = {}, []
+    problems = any(has_problems(doc) for doc in reports)
+    for country in sorted(set().union(*groups)):
+        history = [_observation(group.get(country), aliases, doc['freshness']['fresh'])
+                   for group, doc in zip(groups, reports)]
+        changes = [dict(from_run=i, to_run=i + 1, **trace_delta(left, right))
+                   for i, (left, right) in enumerate(zip(history, history[1:]), 1)]
+        problems |= any(change['result'] != 'same' for change in changes)
+        countries.append(dict(country=country, history=history, changes=changes))
+    return dict(schema='region-redirect-comparison/1', generated_at=times, viewport=next(iter(viewports)),
+                page_binding='linked' if same_page else 'operator_confirmed',
+                countries=countries, review_required=problems)
+
+
+def _render_comparison(report):
+    lines = [f"Redirect comparison  {report['viewport']}  {report['page_binding']}"]
+    for row in report['countries']:
+        lines.append(row['country'])
+        for index, item in enumerate(row['history'], 1):
+            parts = [f"{hop['from']} -{hop['status']}-> {hop['to'] or 'blocked'}" for hop in item.get('redirects', [])]
+            if 'final' in item:
+                final = item['final']
+                parts.append(f"final {final['http_status'] or '-'} {final['code']} {final['verdict']}")
+                if final['break_step']:
+                    parts.append(f"break at step {final['break_step']}")
+            if 'issue' in item:
+                parts.append(item['issue'])
+            lines.append(f"  run {index}  " + ' | '.join(parts))
+        for change in row['changes']:
+            fields = [f"step {step['step']} " + ', '.join(step['fields']) for step in change['steps']]
+            lines.append(f"  {change['from_run']} -> {change['to_run']}  {change['result']}  " + ' | '.join(fields))
+    return '\n'.join(lines) + '\n'
+
+
 # --------------------------------------------------------------------------- CLI
 
 def _parser():
@@ -1880,6 +2037,10 @@ def _parser():
         ),
         allow_abbrev=False,
     )
+    parser.add_argument('--compare', nargs='+', metavar='REPORT',
+                        help='compare 2 to 24 saved regional redirect reports in chronological order')
+    parser.add_argument('--confirm-same-page', action='store_true',
+                        help='confirm independently that different page IDs refer to the same page and checks')
     parser.add_argument(
         '--region-qa',
         default=None,
@@ -1940,34 +2101,46 @@ def main(argv=None, *, now=None, stdout=None, stderr=None):
     try:
         args = _parser().parse_args(argv)
         output_path = _validate_output_path(args.output) if args.output is not None else None
-        region_qa_doc = (
-            _load_json_file(args.region_qa, invalid_code='invalid_region_qa')
-            if args.region_qa is not None else None
-        )
-        regional_projects_doc = (
-            _load_json_file(args.regional_projects, invalid_code='invalid_regional_projects')
-            if args.regional_projects is not None else None
-        )
-        browser_check_docs = [
-            _load_json_file(path, invalid_code='invalid_browser_check')
-            for path in args.browser_check
-        ]
-        link_docs = [
-            _load_json_file(path, invalid_code='invalid_link')
-            for path in args.link
-        ]
-        report = build_report(
-            region_qa_doc=region_qa_doc,
-            regional_projects_doc=regional_projects_doc,
-            browser_check_docs=browser_check_docs,
-            link_docs=link_docs,
-            slow_ms=args.slow_ms,
-            max_age_seconds=args.max_age,
-            max_gap_seconds=args.max_gap,
-            now=now,
-        )
+        if args.compare:
+            if (not 2 <= len(args.compare) <= 24 or args.region_qa or args.regional_projects
+                    or args.browser_check or args.link or args.slow_ms != DEFAULT_SLOW_MS
+                    or args.max_age != DEFAULT_MAX_AGE or args.max_gap != DEFAULT_MAX_GAP):
+                raise RegionReportError('invalid_arguments')
+            report = compare_reports([_load_json_file(path) for path in args.compare],
+                                     confirm_same_page=args.confirm_same_page)
+            problems = report['review_required']
+        else:
+            if args.confirm_same_page:
+                raise RegionReportError('invalid_arguments')
+            region_qa_doc = (
+                _load_json_file(args.region_qa, invalid_code='invalid_region_qa')
+                if args.region_qa is not None else None
+            )
+            regional_projects_doc = (
+                _load_json_file(args.regional_projects, invalid_code='invalid_regional_projects')
+                if args.regional_projects is not None else None
+            )
+            browser_check_docs = [
+                _load_json_file(path, invalid_code='invalid_browser_check')
+                for path in args.browser_check
+            ]
+            link_docs = [
+                _load_json_file(path, invalid_code='invalid_link')
+                for path in args.link
+            ]
+            report = build_report(
+                region_qa_doc=region_qa_doc,
+                regional_projects_doc=regional_projects_doc,
+                browser_check_docs=browser_check_docs,
+                link_docs=link_docs,
+                slow_ms=args.slow_ms,
+                max_age_seconds=args.max_age,
+                max_gap_seconds=args.max_gap,
+                now=now,
+            )
+            problems = has_problems(report)
         if args.format == 'text':
-            payload = render_text(report)
+            payload = _render_comparison(report) if args.compare else render_text(report)
         else:
             payload = json.dumps(
                 report,
@@ -1985,7 +2158,7 @@ def main(argv=None, *, now=None, stdout=None, stderr=None):
                 raise RegionReportError('output_write_failed') from None
         else:
             out_stream.write(payload)
-        return EXIT_PROBLEMS if has_problems(report) else EXIT_OK
+        return EXIT_PROBLEMS if problems else EXIT_OK
     except RegionReportError as exc:
         err_doc = {'error': exc.code, 'reason': exc.reason}
         err_stream.write(
