@@ -129,6 +129,10 @@ def render_pdf(apk_digest, manifest_digest):
                 if (page.locator('#qr svg').count() != 1
                         or page.locator('#ticket').text_content() != PREFIX + manifest_digest):
                     raise VpnError('qr_unavailable')
+                # Keep the command's deliberate line break between arguments. Otherwise
+                # A4 can wrap after the two hyphens of --profile-into. Leave the v2
+                # HTML bytes unchanged so earlier kits still verify.
+                page.add_style_tag(content='body > code:last-of-type { white-space: pre-line }')
                 pdf = page.pdf(format='A4', prefer_css_page_size=True, print_background=True)
             finally:
                 browser.close()

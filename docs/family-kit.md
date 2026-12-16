@@ -96,6 +96,19 @@ details. Share the expected `pdf_sha256` separately and compare it before
 opening the PDF. A page supplied with the files cannot establish their
 authenticity. The QR carries a receipt for `receive --scan`.
 
+Both languages appear on the same A4 page. Enter the printed command
+as a single line, with a space before `--scan`. For this layout, `FOLDER`
+means `./handover/transfer/kit`. Set `NEW_DIR` to a new private directory
+outside **all of** `./handover/transfer`. With `kit/` beside `PRINT.pdf`,
+`receive` refuses to write anywhere under that transfer folder, including
+beside the PDF. If the files have been renamed or separated, choose a
+destination off the transfer medium yourself.
+
+The sender's `create --pdf-guide` receipt includes the PDF hash.
+The recipient's `verify` and `receive` commands examine `kit/` alone.
+Their `pdf_requires_print: true` refers to the HTML inside it. It says
+nothing about the separate PDF.
+
 The isolated browser renders the built-in page in memory with offline
 networking. Workbench never feeds an HTML file from the source folder
 to the browser. A missing renderer, unavailable browser sandbox or QR
@@ -130,7 +143,7 @@ The profile stays encrypted in the folder until `receive` succeeds.
 The printable format (v2) commits to the HTML template with the 64 receipt
 digits zeroed. Verification regenerates the page using the actual family
 digest and checks every byte, including the embedded QR encoder. Use the
-same Workbench build on both computers. Omitting `--print-guide` retains
+same Workbench build on both computers. Omitting both guide options retains
 the original format (v1), including for sealed profiles.
 
 ## Recipient
@@ -190,3 +203,23 @@ Transfer that file directly to your device over a cable and use the
 intended client's local file import for the selected format. Keep the
 plaintext off shared storage and out of synchronization folders. The
 family kit remains sealed.
+
+## Reproduce the offline check
+
+From a source checkout, run `python -m unittest tests.test_family_kit`
+for the browser-free check. On macOS with Playwright, its matching
+Chromium and Swift already available, include the PDF check as follows.
+Use the local Playwright browser cache path if it differs from the default.
+
+```sh
+PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/Library/Caches/ms-playwright}" \
+  WORKBENCH_FAMILY_PDF_TEST=1 python -m unittest -v tests.test_family_kit
+```
+
+The test uses synthetic Android and core archives, test release hashes
+and English and Russian profile data. Separate CLI processes use temporary
+sender and recipient homes. The test checks both languages, reads each QR
+from the rendered page, passes the scan to `receive` and compares the
+recovered bytes with the original. It also checks refusal of an incorrect
+receipt, a wrong passphrase and a destination inside the transfer.
+This does not test a physical printer, a second computer or a phone client.
