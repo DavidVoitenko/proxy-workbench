@@ -1,12 +1,16 @@
-"""Offline integrity rule and report for the user's own HTTPS service.
+"""Offline integrity rule, bundle and report for the user's own HTTPS service.
 
-Two commands, no network activity:
+Three commands, no network activity:
 
 * ``rule`` reads a local reference file (bounded) and prints a ``--config``
   JSON for ``proxytool check``/``test``: one HTTPS target with the standard
   ``sha256`` rule and an exact known length (``min_body_bytes`` =
   ``max_body_bytes``).  Optional BOM/newline normalization describes what the
   service actually serves when the file on disk differs only in encoding form.
+* ``bundle`` reads up to 8 local reference files (for example text + JS)
+  paired with explicit HTTPS URLs via repeatable ``--pair URL FILE`` and
+  writes one ``--config`` JSON with unambiguous ``sha256`` and exact length for
+  each target, with no automatic downloading, no execution and no partial write.
 * ``report`` compares the reference with a saved local response sample and/or
   saved check results (``reference_checks`` / ``samples[].reference`` with
   ``matched``/``mismatch``/``unverified``) and explains the difference: length,
@@ -17,17 +21,20 @@ Two commands, no network activity:
 
 Response bodies, file names and proxy addresses never appear in the output:
 only sizes, offsets, digests and counters.  JSON input is parsed with
-:mod:`json`; nothing is evaluated.
+:mod:`json`; nothing is evaluated or executed.
 """
 from __future__ import annotations
 
 import argparse
 import copy
 import hashlib
+import ipaddress
 import json
 import os
 import re
 import stat
+import tempfile
+from itertools import islice
 import sys
 import zlib
 from types import SimpleNamespace
@@ -39,6 +46,9 @@ from .i18n import tr
 DEFAULT_MAX_BYTES = 1_048_576
 # The checker's per-target body rule is capped at 8 MiB (probes.validate_target).
 MAX_REFERENCE_BYTES = 8 * 1024 * 1024
+MAX_BUNDLE_FILES = 8
+DEFAULT_BUNDLE_TOTAL_BYTES = 8 * 1024 * 1024
+MAX_BUNDLE_TOTAL_BYTES = 64 * 1024 * 1024
 MAX_RESULTS_BYTES = 64 * 1024 * 1024
 # A compressed representation can be slightly larger than the original body.
 MAX_ENCODED_BYTES = MAX_REFERENCE_BYTES + 64 * 1024
@@ -54,7 +64,9 @@ _BOMS = (  # longest first: UTF-32 LE starts with the UTF-16 LE mark
 )
 _SECRET_QUERY = re.compile(
     r'(?:^|[_.-])(?:token|secret|password|passwd|pass|apikey|api_key|key|auth|signature|sig|session|sid|'
-    r'access_token|credential|credentials)$', re.IGNORECASE)
+    r'access_token|credential|credentials|bearer|authorization|cookie|jwt)$', re.IGNORECASE)
+_SCHEME_PREFIX = re.compile(r'^[A-Za-z][A-Za-z0-9+.-]+:')
+_UNRESERVED = frozenset('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~')
 
 
 class IntegrityError(ValueError):
@@ -113,6 +125,77 @@ def read_reference(path, max_bytes=DEFAULT_MAX_BYTES, *, stable=False):
                                 f'reference exceeds the {max_bytes} byte limit; no rule is built from a partial file'))
     if not data:
         raise IntegrityError(tr('эталон пуст: проверять нечего', 'reference is empty; nothing to verify'))
+    return data
+
+
+def _is_local_path(path):
+    try:
+        text = os.fspath(path)
+    except (TypeError, ValueError):
+        return False
+    if isinstance(text, bytes):
+        text = os.fsdecode(text)
+    if not text or '\0' in text or '\r' in text or '\n' in text:
+        return False
+    if '://' in text or text.replace('\\', '/').startswith('//'):
+        return False
+    if _SCHEME_PREFIX.match(text):
+        return False
+    return True
+
+
+def _read_bundle_reference(path, *, max_bytes, remaining_total, index):
+    """Read one local regular non-symlink reference file safely without leaking paths."""
+    if not _is_local_path(path):
+        raise IntegrityError(tr(f'пара #{index}: нужен локальный путь к файлу (без URL и UNC)',
+                                f'pair #{index}: a local file path (no URL or UNC path) is required'))
+    try:
+        before = os.lstat(path)
+    except (OSError, ValueError):
+        raise IntegrityError(tr(f'пара #{index}: файл эталона недоступен',
+                                f'pair #{index}: reference file is unavailable')) from None
+    if stat.S_ISLNK(before.st_mode):
+        raise IntegrityError(tr(f'пара #{index}: символические ссылки запрещены',
+                                f'pair #{index}: symbolic links are refused'))
+    if not stat.S_ISREG(before.st_mode):
+        raise IntegrityError(tr(f'пара #{index}: ожидается обычный файл',
+                                f'pair #{index}: a regular file is required'))
+    if before.st_size == 0:
+        raise IntegrityError(tr(f'пара #{index}: эталон пуст: проверять нечего',
+                                f'pair #{index}: reference is empty; nothing to verify'))
+    if before.st_size > max_bytes:
+        raise IntegrityError(tr(f'пара #{index}: файл больше лимита {max_bytes} байт',
+                                f'pair #{index}: file exceeds the {max_bytes} byte limit'))
+    if before.st_size > remaining_total:
+        raise IntegrityError(tr(f'пара #{index}: превышен суммарный лимит объёма (--max-total-bytes)',
+                                f'pair #{index}: total size limit (--max-total-bytes) exceeded'))
+    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NONBLOCK', 0)
+    try:
+        fd = os.open(path, flags)
+    except (OSError, ValueError):
+        raise IntegrityError(tr(f'пара #{index}: файл эталона не читается',
+                                f'pair #{index}: reference file is not readable')) from None
+    try:
+        with os.fdopen(fd, 'rb') as handle:
+            opened = os.fstat(handle.fileno())
+            if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
+                raise IntegrityError(tr(f'пара #{index}: файл изменился или не является обычным файлом',
+                                        f'pair #{index}: file changed or is not a regular file'))
+            data = handle.read(before.st_size + 1)
+            for after in (os.fstat(handle.fileno()), os.lstat(path)):
+                if (not os.path.samestat(before, after) or len(data) != before.st_size
+                        or after.st_size != before.st_size or before.st_mtime_ns != after.st_mtime_ns
+                        or before.st_ctime_ns != after.st_ctime_ns):
+                    raise IntegrityError(tr(f'пара #{index}: файл изменился во время чтения',
+                                            f'pair #{index}: file changed during reading'))
+    except IntegrityError:
+        raise
+    except (OSError, ValueError):
+        raise IntegrityError(tr(f'пара #{index}: ошибка чтения файла эталона',
+                                f'pair #{index}: failed to read reference file')) from None
+    if not data:
+        raise IntegrityError(tr(f'пара #{index}: эталон пуст: проверять нечего',
+                                f'pair #{index}: reference is empty; nothing to verify'))
     return data
 
 
@@ -253,25 +336,230 @@ def compare(reference, sample, *, sample_complete=True):
 
 # --------------------------------------------------------------------------- rule
 
-def validate_url(url):
-    if not isinstance(url, str) or not url or len(url) > 2048:
-        raise IntegrityError(tr('--url: нужен явный HTTPS URL своего сервиса', '--url: an explicit HTTPS URL of your own service is required'))
-    parts = urlsplit(url)
+def validate_url(url, *, label='--url'):
+    if (not isinstance(url, str) or not url or len(url) > 2048 or '\\' in url
+            or any(ord(ch) < 0x20 or ord(ch) == 0x7f or ch.isspace() for ch in url)):
+        raise IntegrityError(tr(f'{label}: нужен явный HTTPS URL своего сервиса',
+                                f'{label}: an explicit HTTPS URL of your own service is required'))
+    if '#' in url:
+        raise IntegrityError(tr(f'{label}: фрагмент #… не отправляется серверу, уберите его',
+                                f'{label}: a #fragment is never sent to the server; remove it'))
     try:
-        parts.port
+        parts = urlsplit(url)
     except ValueError:
-        raise IntegrityError(tr('--url: некорректный порт', '--url: invalid port')) from None
-    if parts.scheme != 'https' or not parts.hostname:
-        raise IntegrityError(tr('--url: поддерживается только https://', '--url: only https:// is supported'))
-    if parts.username or parts.password:
-        raise IntegrityError(tr('--url: учётные данные в URL запрещены', '--url: credentials in the URL are refused'))
-    if parts.fragment:
-        raise IntegrityError(tr('--url: фрагмент #… не отправляется серверу, уберите его',
-                                '--url: a #fragment is never sent to the server; remove it'))
+        raise IntegrityError(tr(f'{label}: некорректный URL', f'{label}: invalid URL')) from None
+    if '@' in parts.netloc or parts.username is not None or parts.password is not None:
+        raise IntegrityError(tr(f'{label}: учётные данные в URL запрещены',
+                                f'{label}: credentials in the URL are refused'))
+    authority = parts.netloc.rsplit('@', 1)[-1]
+    if authority.startswith('['):
+        closing = authority.find(']')
+        suffix = authority[closing + 1:] if closing >= 0 else ''
+        if closing < 0 or suffix == ':' or (suffix and not suffix.startswith(':')):
+            raise IntegrityError(tr(f'{label}: некорректный порт', f'{label}: invalid port'))
+    elif authority.count(':') == 1 and authority.endswith(':'):
+        raise IntegrityError(tr(f'{label}: некорректный порт', f'{label}: invalid port'))
+    try:
+        port = parts.port
+    except ValueError:
+        raise IntegrityError(tr(f'{label}: некорректный порт', f'{label}: invalid port')) from None
+    if port is not None and not 1 <= port <= 65535:
+        raise IntegrityError(tr(f'{label}: некорректный порт', f'{label}: invalid port'))
+    hostname = parts.hostname
+    if parts.scheme != 'https' or not hostname:
+        raise IntegrityError(tr(f'{label}: поддерживается только https://',
+                                f'{label}: only https:// is supported'))
+    if hostname.startswith('.') or '..' in hostname or '%' in hostname:
+        raise IntegrityError(tr(f'{label}: некорректный hostname', f'{label}: invalid hostname'))
+    host = hostname[:-1].lower() if hostname.endswith('.') else hostname.lower()
+    if not host:
+        raise IntegrityError(tr(f'{label}: некорректный hostname', f'{label}: invalid hostname'))
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        if any(ch in host for ch in '[]:'):
+            raise IntegrityError(tr(f'{label}: некорректный hostname', f'{label}: invalid hostname')) from None
+        try:
+            host = host.encode('idna').decode('ascii').lower()
+        except (UnicodeError, ValueError):
+            raise IntegrityError(tr(f'{label}: некорректный hostname', f'{label}: invalid hostname')) from None
+    if not host or len(host) > 253:
+        raise IntegrityError(tr(f'{label}: некорректный hostname', f'{label}: invalid hostname'))
     if any(_SECRET_QUERY.search(name) for name, _ in parse_qsl(parts.query, keep_blank_values=True)):
-        raise IntegrityError(tr('--url: параметр запроса похож на секрет; конфиг не должен его хранить',
-                                '--url: a query parameter looks like a secret; the config must not store it'))
+        raise IntegrityError(tr(f'{label}: параметр запроса похож на секрет; конфиг не должен его хранить',
+                                f'{label}: a query parameter looks like a secret; the config must not store it'))
     return url
+
+
+def _normalize_percent_encoding(value):
+    out = []
+    i = 0
+    length = len(value)
+    while i < length:
+        ch = value[i]
+        if ch == '%':
+            if i + 2 >= length:
+                raise IntegrityError(tr('URL: некорректная %-кодировка', 'URL: invalid percent-encoding'))
+            hex_pair = value[i + 1:i + 3]
+            if not re.fullmatch(r'[0-9A-Fa-f]{2}', hex_pair):
+                raise IntegrityError(tr('URL: некорректная %-кодировка', 'URL: invalid percent-encoding')) from None
+            decoded = chr(int(hex_pair, 16))
+            out.append(decoded if decoded in _UNRESERVED else f'%{hex_pair.upper()}')
+            i += 3
+        else:
+            out.append(ch)
+            i += 1
+    return ''.join(out)
+
+
+def _remove_dot_segments(path):
+    output = []
+    while path:
+        if path.startswith('../'):
+            path = path[3:]
+        elif path.startswith('./'):
+            path = path[2:]
+        elif path.startswith('/./'):
+            path = '/' + path[3:]
+        elif path == '/.':
+            path = '/'
+        elif path.startswith('/../'):
+            path = '/' + path[4:]
+            if output:
+                output.pop()
+        elif path == '/..':
+            path = '/'
+            if output:
+                output.pop()
+        elif path in ('.', '..'):
+            path = ''
+        else:
+            start = 1 if path.startswith('/') else 0
+            slash = path.find('/', start)
+            if slash < 0:
+                output.append(path)
+                path = ''
+            else:
+                output.append(path[:slash])
+                path = path[slash:]
+    return ''.join(output)
+
+
+def canonical_url_key(url):
+    """Canonical tuple for duplicate and equivalent HTTPS URL detection."""
+    url = validate_url(url, label='URL')
+    parts = urlsplit(url)
+    hostname = parts.hostname[:-1].lower() if parts.hostname.endswith('.') else parts.hostname.lower()
+    try:
+        host = ipaddress.ip_address(hostname).compressed
+    except ValueError:
+        host = hostname.encode('idna').decode('ascii').lower()
+    port = parts.port if parts.port is not None else 443
+    path = _remove_dot_segments(_normalize_percent_encoding(parts.path or '/')) or '/'
+    query = _normalize_percent_encoding(parts.query)
+    return ('https', host, port, path, query)
+
+
+def build_bundle(pairs, *, bom='keep', newlines='keep', statuses=(200,),
+                 max_bytes=DEFAULT_MAX_BYTES, max_total_bytes=DEFAULT_BUNDLE_TOTAL_BYTES):
+    """Build one validated multi-target ``--config`` from local ``(url, path)`` pairs."""
+    if type(max_bytes) is not int or not 1 <= max_bytes <= MAX_REFERENCE_BYTES:
+        raise IntegrityError(tr(f'--max-bytes: от 1 до {MAX_REFERENCE_BYTES}', f'--max-bytes: 1..{MAX_REFERENCE_BYTES}'))
+    if type(max_total_bytes) is not int or not 1 <= max_total_bytes <= MAX_BUNDLE_TOTAL_BYTES:
+        raise IntegrityError(tr(f'--max-total-bytes: от 1 до {MAX_BUNDLE_TOTAL_BYTES}',
+                                f'--max-total-bytes: 1..{MAX_BUNDLE_TOTAL_BYTES}'))
+    if bom not in ('keep', 'strip') or newlines not in ('keep', 'lf', 'crlf'):
+        raise IntegrityError('normalize: bom=keep|strip, newlines=keep|lf|crlf')
+    if isinstance(statuses, (str, bytes)) or not hasattr(statuses, '__iter__'):
+        raise IntegrityError(tr('--status: нужен непустой список HTTP-кодов',
+                                '--status: a non-empty list of HTTP status codes is required'))
+    clean_statuses = []
+    for status in statuses:
+        if type(status) is not int or not 100 <= status <= 599:
+            raise IntegrityError(tr('--status: ожидаются целые коды 100..599',
+                                    '--status: integer HTTP codes 100..599 are expected'))
+        if status not in clean_statuses:
+            clean_statuses.append(status)
+    if not clean_statuses:
+        raise IntegrityError(tr('--status: нужен хотя бы один HTTP-код',
+                                '--status: at least one HTTP status code is required'))
+    if isinstance(pairs, (str, bytes)) or not hasattr(pairs, '__iter__'):
+        raise IntegrityError(tr('--pair: ожидается от 1 до 8 пар URL FILE',
+                                '--pair: expected 1 to 8 URL FILE pairs'))
+    pair_list = list(islice(pairs, MAX_BUNDLE_FILES + 1))
+    if not 1 <= len(pair_list) <= MAX_BUNDLE_FILES:
+        raise IntegrityError(tr(f'--pair: поддерживается от 1 до {MAX_BUNDLE_FILES} файлов за запуск',
+                                f'--pair: 1 to {MAX_BUNDLE_FILES} files per run are supported'))
+
+    validated_pairs = []
+    seen_urls = {}
+    for index, pair in enumerate(pair_list, 1):
+        if isinstance(pair, (str, bytes)) or not isinstance(pair, (tuple, list)) or len(pair) != 2:
+            raise IntegrityError(tr(f'пара #{index}: ожидается (URL, FILE)',
+                                    f'pair #{index}: expected (URL, FILE)'))
+        raw_url, path = pair
+        url = validate_url(raw_url, label=f'#{index}')
+        key = canonical_url_key(url)
+        if key in seen_urls:
+            raise IntegrityError(tr(f'пары #{seen_urls[key]} и #{index}: дублирующийся или эквивалентный HTTPS URL',
+                                    f'pairs #{seen_urls[key]} and #{index}: duplicate or equivalent HTTPS URL'))
+        seen_urls[key] = index
+        validated_pairs.append((url, path))
+
+    total_source_bytes = 0
+    total_rule_bytes = 0
+    targets = []
+    target_facts = []
+    for index, (url, path) in enumerate(validated_pairs, 1):
+        reference = _read_bundle_reference(
+            path, max_bytes=max_bytes, remaining_total=max_total_bytes - total_source_bytes, index=index)
+        total_source_bytes += len(reference)
+        try:
+            body = normalize(reference, bom=bom, newlines=newlines)
+        except IntegrityError:
+            raise IntegrityError(tr(f'пара #{index}: перевод строк в UTF-16/32 побайтно не нормализуется',
+                                    f'pair #{index}: newlines in UTF-16/32 cannot be normalized byte-wise')) from None
+        if not body:
+            raise IntegrityError(tr(f'пара #{index}: после нормализации эталон пуст',
+                                    f'pair #{index}: reference is empty after normalization'))
+        if len(body) > max_bytes:
+            raise IntegrityError(tr(f'пара #{index}: нормализованный эталон ({len(body)} байт) больше лимита {max_bytes}',
+                                    f'pair #{index}: normalized reference ({len(body)} bytes) exceeds the {max_bytes} limit'))
+        if total_rule_bytes + len(body) > max_total_bytes:
+            raise IntegrityError(tr(f'пара #{index}: суммарный объём правил превышает лимит {max_total_bytes}',
+                                    f'pair #{index}: total rule size exceeds the {max_total_bytes} limit'))
+        total_rule_bytes += len(body)
+        digest = hashlib.sha256(body).hexdigest()
+        targets.append(dict(
+            name=f'integrity {index} {digest[:12]}',
+            url=url,
+            method='GET',
+            statuses=list(clean_statuses),
+            sha256=digest,
+            min_body_bytes=len(body),
+            max_body_bytes=len(body),
+        ))
+        target_facts.append(dict(
+            index=index,
+            url=url,
+            source=describe(reference),
+            rule=describe(body),
+            exact_length=True,
+            checker_max_bytes=len(body),
+        ))
+
+    config = dict(targets=targets)
+    check_config(config, max_bytes=max_bytes)
+    facts = dict(
+        count=len(targets),
+        total_source_bytes=total_source_bytes,
+        total_rule_bytes=total_rule_bytes,
+        normalization=dict(bom=bom, newlines=newlines),
+        exact_length=True,
+        checker_max_bytes=max(item['checker_max_bytes'] for item in target_facts),
+        targets=target_facts,
+    )
+    return config, facts
 
 
 def build_rule(reference, url, *, bom='keep', newlines='keep', exact_length=True, statuses=(200,),
@@ -776,6 +1064,21 @@ def _parser():
     rule.add_argument('--status', type=int, action='append', dest='statuses')
     rule.add_argument('--out', help=tr('записать конфиг в новый файл (не перезаписывает)', 'write the config to a new file (never overwrites)'))
     rule.add_argument('--json', action='store_true', help=tr('вывести конфиг и факты', 'print config and facts'))
+    bundle = commands.add_parser(
+        'bundle', allow_abbrev=False,
+        help=tr('собрать один --config для нескольких локальных эталонов',
+                'build one --config from several local reference files'))
+    bundle.add_argument('--pair', nargs=2, action='append', required=True, dest='pairs', metavar=('URL', 'FILE'),
+                        help=tr('пара явный HTTPS URL и локальный файл (до 8; повторяется)',
+                                'explicit HTTPS URL and local file pair (up to 8; repeatable)'))
+    bundle.add_argument('--max-bytes', type=int, default=DEFAULT_MAX_BYTES)
+    bundle.add_argument('--max-total-bytes', type=int, default=DEFAULT_BUNDLE_TOTAL_BYTES)
+    bundle.add_argument('--bom', choices=('keep', 'strip'), default='keep')
+    bundle.add_argument('--newlines', choices=('keep', 'lf', 'crlf'), default='keep')
+    bundle.add_argument('--status', type=int, action='append', dest='statuses')
+    bundle.add_argument('--out', help=tr('записать конфиг в новый файл (не перезаписывает)',
+                                        'write the config to a new file (never overwrites)'))
+    bundle.add_argument('--json', action='store_true', help=tr('вывести конфиг и факты', 'print config and facts'))
     report = commands.add_parser('report', help=tr('сравнить эталон с образцом и результатами', 'compare reference with sample and results'))
     report.add_argument('--reference', required=True)
     report.add_argument('--sample', help=tr('сохранённый локально образец ответа', 'locally saved response sample'))
@@ -792,18 +1095,51 @@ def _parser():
 
 
 def _write_new(path, text):
+    if not _is_local_path(path):
+        raise IntegrityError(tr('--out: нужен локальный путь к новому файлу',
+                                '--out: a local path to a new file is required'))
+    # Stage in a private sibling directory. Never unlink the public path on
+    # errors, even if a competing writer creates it while we are writing.
+    target = os.fsdecode(path)
     try:
-        with open(path, 'x', encoding='utf-8') as handle:
-            handle.write(text)
+        with tempfile.TemporaryDirectory(dir=os.path.dirname(target) or '.') as folder:
+            staged = os.path.join(folder, 'config.json')
+            fd = os.open(staged, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, 'w', encoding='utf-8') as handle:
+                handle.write(text)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.link(staged, target)
     except FileExistsError:
         raise IntegrityError(tr('--out: файл уже существует', '--out: the file already exists')) from None
-    except OSError as exc:
-        raise IntegrityError(tr(f'--out: запись не удалась ({exc.strerror})', f'--out: write failed ({exc.strerror})')) from None
+    except OSError:
+        raise IntegrityError(tr('--out: не удалось записать новый файл',
+                                '--out: could not write the new file')) from None
 
 
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:
+        if args.command == 'bundle':
+            config, facts = build_bundle(
+                args.pairs,
+                bom=args.bom,
+                newlines=args.newlines,
+                statuses=tuple(args.statuses or (200,)),
+                max_bytes=args.max_bytes,
+                max_total_bytes=args.max_total_bytes,
+            )
+            text = json.dumps(config, ensure_ascii=False, indent=2) + '\n'
+            if args.out:
+                _write_new(args.out, text)
+            if args.json:
+                print(json.dumps(dict(config=config, facts=facts), ensure_ascii=False, indent=2))
+            elif not args.out:
+                sys.stdout.write(text)
+            if facts['checker_max_bytes'] > DEFAULT_MAX_BYTES:
+                print(tr(f'Запускайте проверку с --max-bytes {facts["checker_max_bytes"]} или больше.',
+                         f'Run the check with --max-bytes {facts["checker_max_bytes"]} or more.'), file=sys.stderr)
+            return EXIT_CONSISTENT
         encoding = None
         if args.command == 'report' and args.sample_encoding:
             if not args.sample or len(args.sample_encoding) != 1 or args.sample_encoding[0] not in SAMPLE_ENCODINGS:
