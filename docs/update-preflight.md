@@ -1,6 +1,6 @@
 # Offline desktop update preview
 
-**No current release supplies the signed update pointer required by this command.** The existing release manifests, GitHub attestations and SHA-256 files serve different purposes. A downloaded installer and a checksum alone cannot pass this preview. For ordinary release checks see [Verify a download](signing.md) and [Download warnings](download-warnings.md).
+**Release automation does not supply a signed update pointer or catalog.** A maintainer can prepare either from local stable release files. The existing release manifests, GitHub attestations and SHA-256 files serve different purposes. A downloaded installer and a checksum alone cannot pass this preview. For ordinary release checks see [Verify a download](signing.md) and [Download warnings](download-warnings.md).
 
 The command is for testing the update contract with an independently authenticated publisher key. It never downloads, launches, mounts, extracts, installs or replaces a package. It does not create backups, change settings, migrate SQLite or request administrator privileges.
 
@@ -20,8 +20,24 @@ python -m proxy_workbench.update_preflight \
 
 Substitute the real filename and version. The command prints JSON. Exit 0 and `preview_only` mean the local checks passed. Exit 1 means the candidate was refused. Invalid command syntax returns 2. There is no apply option.
 
+### Select this computer's package from a catalog
+
+Put the package for this computer in a local directory with its original filename. You need the signed catalog and only that package. Supply the same independently trusted public key and offline data directory as above.
+
+```sh
+python -m proxy_workbench.update_preflight \
+  --catalog /local/updates.json --release-dir /local/packages \
+  --data /local/offline-data \
+  --publisher-key "${PUBLIC_KEY_HEX:?trusted public key required}"
+```
+
+The preview verifies the catalog and **every** pointer, then computes the expected filename for this operating system and CPU. The JSON `artifact` field identifies the selected file. Only that file's bytes are checked. The same version, package and database checks apply in both modes. A signature authenticates one release and cannot tell you whether another release is available.
+
 | Result | Next step |
 | --- | --- |
+| `invalid_catalog`, `duplicate_manifest_key`, `invalid_manifest` | Obtain the original complete JSON file. Keep the catalog and single-pointer options separate. |
+| `unsupported_desktop_target`, `target_not_in_catalog` | No matching package is available through this preview. Check the release and the CPU architecture. |
+| `local_release_directory_required`, `file_unavailable` | Check the local directory and the original filename. A catalog contains no package bytes. |
 | `signed_update_manifest_required`, `trusted_public_key_required`, `publisher_key_mismatch`, `invalid_publisher_signature` | Stop. Confirm the publisher identity and the independent source of the public key. |
 | `wrong_artifact_pointer`, `artifact_mismatch`, `unexpected_container`, `changed_during_check` | Leave the file unopened. Verify version, platform, filename and origin. |
 | `close_database_first`, `database_changed`, `database_not_verified` | Stop writers and check a consistent local copy. Preserve all journals. |
@@ -51,7 +67,7 @@ Start with a dry run. It checks the artifact and prints the fields it would sign
 ```sh
 python packaging/sign_update.py \
   --artifact dist/proxy-workbench-VERSION-macos-arm64.dmg \
-  --min-data-schema 18 --max-data-schema 21 --target-data-schema 21 \
+  --min-data-schema 18 --max-data-schema 20 --target-data-schema 20 \
   --public-key "${PUBLIC_KEY_HEX:?published public key required}"
 ```
 
@@ -75,6 +91,30 @@ Before writing, the command refuses to continue if the key does not belong to `-
 | `changed_during_check`, `output_exists`, `output_write_failed` | Stop concurrent writers, check the files and choose a new local output path. |
 
 Before publishing, run the preview above on a copy of real user data with the independently published public key. Signing proves only that the key holder described these bytes. It does not replace Authenticode, Apple notarization or a malware scan.
+
+## Prepare a desktop catalog (maintainers)
+
+Put the final verified release files for **one stable version** together in `dist/`. The signer checks the top level only. It includes every supported DMG and Windows setup EXE present and ignores other assets such as ZIPs, checksums and release manifests. Check the target list against the intended release. A subset of the three targets is allowed. Preview labels such as `3.2.0b6` are ineligible.
+
+Use the actual schema bounds for the release. The numbers here illustrate a release that accepts schemas 18 through 20 and writes schema 20. Omit `--sign --output updates.json` for a dry run.
+
+```sh
+python packaging/sign_update.py \
+  --release-dir dist \
+  --min-data-schema 18 --max-data-schema 20 --target-data-schema 20 \
+  --public-key "${PUBLIC_KEY_HEX:?published public key required}" \
+  --sign --output updates.json
+```
+
+The command checks all eligible packages before requesting the private key once. The same hidden prompt, optional `--key-stdin`, output checks and exit codes apply as for one pointer. `no_desktop_artifacts` means no candidate was found. For `mixed_release_versions`, separate releases into different directories. For `unsupported_artifact_name`, check the original stable names. Stop on any failure. A successful run writes one new catalog atomically. It neither publishes the catalog nor changes the installers.
+
+### Catalog format and older clients
+
+The catalog is a UTF-8 JSON object of at most 64 KiB with exactly five fields. Duplicate keys at any depth are refused.
+
+* `format` is `proxy-workbench-update-catalog-v1` and `version` is the stable numeric release version.
+* `entries` maps each exact installer filename to a complete signed v1 pointer as specified above. The pointers must agree on version, publisher and schema bounds including the target. For a client that accepts only `--manifest`, save the corresponding **value** as its own JSON file and use the single-candidate command. That client verifies only its own pointer and package.
+* `key_id` and `signature` use the pointer encodings. Sign the catalog with the same key and JSON serialization, using the ASCII prefix `proxy-workbench-update-catalog-v1` and one zero byte. Omit only the top-level `signature`. All filenames and nested signatures remain in the signed message.
 
 ## Recovery plan
 
