@@ -32,6 +32,7 @@ EXPORT_FILENAME = 'provider-trial-anonymized.json'
 TIMED_EXPORT_SCHEMA = 'provider-trial-export/2'
 TIMED_EXPORT_FILENAME = 'provider-trial-timed.json'
 COST_BASIS = 'response_bodies_only'
+DIVERSITY_FIELDS = ('observations', 'unique_exits', 'repeated_assignments')
 STORAGES = ('session', 'file')
 MIN_PROVIDERS = 2
 MAX_PROVIDERS = 5
@@ -234,6 +235,8 @@ def _anonymized_export(state, results, progress, rates):
             cost_usd=provider_report._cost(traffic_bytes, rate, 1),
             cost_per_success_usd=provider_report._cost(traffic_bytes, rate, passed),
         ))
+        if 'exit_diversity' in row:
+            exported_rows[-1]['exit_diversity'] = {k: int(row['exit_diversity'][k]) for k in DIVERSITY_FIELDS}
     return dict(
         schema=EXPORT_SCHEMA,
         state=state,
@@ -410,6 +413,8 @@ def _copy_results(results):
         copied = dict(row)
         copied['errors'] = dict(row['errors'])
         copied['latency_ms'] = dict(row['latency_ms'])
+        if 'exit_diversity' in row:
+            copied['exit_diversity'] = dict(row['exit_diversity'])
         rows.append(copied)
     rel = results.get('reliability')
     if rel is not None:
@@ -531,6 +536,19 @@ def _estimates(sample, providers_count, max_bytes):
     )
 
 
+def _exit_diversity(picked, tags):
+    """Treat each fixed-sample access as one sessionless exit-audit observation."""
+    from . import exit_audit
+    observed = []
+    for index, (event, (_, access_id), _) in enumerate(picked):
+        if (event.status == 'passed' and event.family and event.origin.startswith('https://')
+                and access_id in tags):
+            observed.append((event.at, index, None, tags[access_id], f'ipv{event.family}', None))
+    repetition, _ = exit_audit._repetition([(None, observed)], observed, None, None)
+    return dict(observations=repetition['assignments'], unique_exits=repetition['unique_exits'],
+                repeated_assignments=repetition['repeated_assignments'])
+
+
 class Trial:
     """Controlled preview -> confirm -> run -> stop -> results lifecycle."""
 
@@ -593,6 +611,8 @@ class Trial:
         if self._run and self._run['storage'] == 'file':
             self._run['results'] = None
             self._run['connection'] = None
+            self._run.pop('exit_key', None)
+            self._run.pop('exit_tags', None)
             if self._is_running():
                 self._run['stopped'] = True
                 self.desk.stop.set()
@@ -602,6 +622,19 @@ class Trial:
         if run and run['worker'] is threading.current_thread() and run['finished_at'] is None:
             return run
         return None
+
+    def prepare_exit_observer(self, options):
+        """Install the observer only on this trial's worker, under desk.lock."""
+        run = self._worker_run()
+        if run is not None and 'exit_key' in run:
+            options['exit_observer'] = self._observe_exit
+
+    def _observe_exit(self, access_id, packed):
+        with self.desk.lock:
+            run = self._worker_run()
+            if run is not None and 'exit_key' in run and access_id in run['provider_of']:
+                # Only a successfully committed check can contribute to the final counts.
+                run['exit_tags'][access_id] = hmac.digest(run['exit_key'], packed, 'sha256')
 
     def on_recorded(self, access_id, stamp):
         """Track only observations committed by this trial's worker under desk.lock."""
@@ -620,12 +653,15 @@ class Trial:
         if progress.get('retry_at'):
             key = (run['storage'], run['profile_id'])
             self._retry_after[key] = max(self._retry_after.get(key, 0), progress['retry_at'])
-        if self._run_storage_valid(run):
-            try:
+        run.pop('exit_key', None)
+        try:
+            if self._run_storage_valid(run):
                 run['results'] = self._collect_results(run)
-            except (sqlite3.Error, ValueError, TypeError, OverflowError, KeyError):
-                # Never retry against another worker's history or expose database details.
-                progress['error'] = progress.get('error') or 'unavailable'
+        except (sqlite3.Error, ValueError, TypeError, OverflowError, KeyError):
+            # Never retry against another worker's history or expose database details.
+            progress['error'] = progress.get('error') or 'unavailable'
+        finally:
+            run.pop('exit_tags', None)
 
     def on_stop(self):
         """Called under desk.lock when the desk receives a stop action."""
@@ -1036,6 +1072,8 @@ class Trial:
             recorded={},
             results=None,
         )
+        if spec.get('exit_lookup') is True:
+            self._run.update(exit_key=secrets.token_bytes(32), exit_tags={})
         return self._render_run()
 
     def _run_state(self, run):
@@ -1165,6 +1203,8 @@ class Trial:
             cell = provider_report._cell(picked, run['sample'], None)
             for cost_key in ('rate_usd_per_gb', 'cost_usd', 'cost_per_success_usd'):
                 cell.pop(cost_key, None)
+            if 'exit_tags' in run:
+                cell['exit_diversity'] = _exit_diversity(picked, run['exit_tags'])
             rows.append(dict(profile_id=run['profile_id'], provider=label, **cell))
             row_shares.append(provider_report._largest_share(picked))
 

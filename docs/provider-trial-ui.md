@@ -30,6 +30,26 @@ provider.
 
 **This comparison only** shows the recorded outcomes for this run. **Compare saved checks for the shared period** separately reads the last seven days across all open stores, for the same provider labels, profile and requested sample size. It can include earlier observations. Even a completed trial can lack a shared observation period. In that case the panel reports no comparable data.
 
+### Repeated exits in a fixed sample
+
+To measure repeated exits, save a profile with **exit lookup** enabled
+before previewing the comparison. Use your own HTTPS endpoint that returns
+one public IP as plain text or in a JSON `ip` or `origin` field. The trial
+uses the existing response from each selected access. It sends no extra requests.
+
+For each provider, `exit_diversity` gives the number of usable echoes
+(`observations`), distinct addresses (`unique_exits`) and observations after
+the first occurrence of each address (`repeated_assignments`). For example,
+three usable echoes of one address count as two repeats. A zero observation
+count means the trial could not measure diversity. Failed, ambiguous and
+uncommitted responses do not contribute. A local country database is optional.
+
+Only counts reach the trial results and both anonymized exports. The temporary
+comparison key and per-access tags are discarded when the run finishes.
+Ordinary saved history cannot reconstruct the counts. These numbers describe
+the selected accesses during this trial. They cannot establish a provider's
+pool size, rotation policy or consistency over time.
+
 ## Response-body cost and anonymized export
 
 To compare a bill for this exact trial, use **Export JSON with trial start and end times (UTC)**.

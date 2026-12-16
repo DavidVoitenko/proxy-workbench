@@ -904,8 +904,10 @@ class PersonalDesk:
                             continue
                         store = self._store(item['storage'])
                         access = self._access(store, item)
+                        options = {'countries': countries} if countries else {}
+                        if config.get('exit_lookup'):
+                            self.trial.prepare_exit_observer(options)
                     endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
-                    options = {'countries': countries} if countries else {}
                     measurement = await personal_check.check_one(
                         store, access, endpoint, config, limiter, rules, **options)
                     status, latency, country, observation, transferred, family = measurement
