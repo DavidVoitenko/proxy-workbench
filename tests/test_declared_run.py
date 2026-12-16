@@ -74,6 +74,14 @@ class DeclaredRun(unittest.TestCase):
                 self.assertEqual(status, 2)
                 dispatch.assert_not_called()
 
+    def test_omitted_bundle_flags_do_not_change_preexisting_resume_keys(self):
+        parser = proxytool.parser(defaults=False)
+        previous = vars(parser.parse_args(['run']))
+        self.assertNotIn('check_bundle', previous)
+        self.assertNotIn('source_bundle', previous)
+        selected = vars(parser.parse_args(['run', '--source-bundle', 's', '--check-bundle', 'c']))
+        self.assertEqual(selected, dict(previous, source_bundle='s', check_bundle='c'))
+
     def test_public_preview_accepts_both_plugin_types_and_redacts_paths(self):
         for command, path in (('check-bundle', self.check), ('source-bundle', self.source)):
             status, text = self.invoke(command, 'preview', str(path))
