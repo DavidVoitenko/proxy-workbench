@@ -952,6 +952,14 @@ def _copy_result(row, now):
     return result
 
 
+def _copy_page_items(rows, now, with_age):
+    items = [_copy_result(row, now) for row in rows]
+    if not with_age:
+        for item in items:
+            del item['age_seconds']
+    return items
+
+
 class Exports:
     """One coherent current generation, reloaded when its pointer or files change.
 
@@ -1722,11 +1730,15 @@ class WorkbenchService(apiv1.Service):
             # change its rows or total even without a new publication.
             version = (epoch, repr(now) if with_age and page['items'] else None, page['total'],
                        tuple(map(id, page['items'])))
-            page = apiv1.ResultPage(page, version)
-        page['items'] = [_copy_result(row, now) for row in page['items']]
-        if not with_age:
-            for item in page['items']:
-                del item['age_seconds']
+            if type(call) is apiv1._ConditionalResultsCall:
+                # The validator keeps only version, never these borrowed rows.
+                # Preserve the JSON field order, including on an ETag miss.
+                selected, page['items'] = page['items'], None
+                page = apiv1.ResultPage(page, version, lambda: _copy_page_items(selected, now, with_age))
+            else:
+                page = apiv1.ResultPage(page, version)
+        if page['items'] is not None:
+            page['items'] = _copy_page_items(page['items'], now, with_age)
         page['generation'] = status.get('generation')
         page['state'] = status.get('state')
         page['state_detail'] = status.get('state_detail')

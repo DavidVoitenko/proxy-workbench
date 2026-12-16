@@ -1011,12 +1011,21 @@ class Call:
     method: str = 'GET'
 
 
-class ResultPage(dict):
-    """A detached mapping with a private identity from a verified export window."""
+def _can_validate_page(principal):
+    return type(principal) is Principal and principal.kind in ('api_key', 'subscription', 'legacy')
 
-    def __init__(self, page, version):
+
+class _ConditionalResultsCall(Call):
+    """Only the HTTP response writer may defer copying a page until an ETag miss."""
+
+
+class ResultPage(dict):
+    """A verified page version and, for conditional reads, a request-local copier."""
+
+    def __init__(self, page, version, copy_items=None):
         super().__init__(page)
         self.version = version
+        self.copy_items = copy_items
 
 
 class EventStream:
@@ -2297,10 +2306,14 @@ class ApiV1:
         self._check_sensitive(route, principal, body, query)
         self._apply_guard(route, body)
         expected = self._expected_revision(request, body, route)
-        call = Call(operation=route.operation, principal=principal, params=params,
-                    query=query, body=body, idempotency_key=idem_key,
-                    expected_revision=expected, deadline_s=self.config.request_timeout_s,
-                    path=request.path, method=request.method)
+        call_type = Call
+        if (route.operation == 'results.list' and request.header('If-None-Match')
+                and _can_validate_page(principal)):
+            call_type = _ConditionalResultsCall
+        call = call_type(operation=route.operation, principal=principal, params=params,
+                         query=query, body=body, idempotency_key=idem_key,
+                         expected_revision=expected, deadline_s=self.config.request_timeout_s,
+                         path=request.path, method=request.method)
         self.slots.acquire()
         # The key's own slot is taken after the server-wide one and released in
         # the same `finally`, so a refusal by either limiter cannot leak the
@@ -2556,7 +2569,7 @@ class ApiV1:
                                      'the service layer did not return an object'))
         validator = None
         if (route.operation == 'results.list' and type(result) is ResultPage
-                and type(principal) is Principal and principal.kind in ('api_key', 'subscription', 'legacy')):
+                and _can_validate_page(principal)):
             # Authenticate, apply quota and re-select from a verified current
             # publication on every request. Remember validators only, never
             # credentials, rows, response headers, or error/denial outcomes.
@@ -2571,6 +2584,9 @@ class ApiV1:
                         headers.append(('ETag', offered))
                         headers.extend(self._cors_headers(request))
                         return Response(304, b'', 'application/json; charset=utf-8', tuple(headers))
+        if type(result) is ResultPage and result.copy_items is not None:
+            result['items'] = result.copy_items()
+            result.copy_items = None
         body = _guard_scope(principal, _redact(result, principal))
         if route.paginated:
             if not isinstance(body.get('items'), list) or not isinstance(body.get('stream_id'), str):
