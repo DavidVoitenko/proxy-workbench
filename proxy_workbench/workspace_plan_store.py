@@ -498,10 +498,15 @@ def stage_and_publish(
     *,
     source_catalog_doc: dict[str, Any],
     service_catalog_obj: Any,
+    expected_parent: tuple[int, int] | None = None,
 ) -> dict[str, Any]:
     """Build a verified installation in a private sibling directory and publish it atomically."""
     parent = target.parent
     before_parent = parent.lstat()
+    if expected_parent is not None and (
+        expected_parent != (before_parent.st_dev, before_parent.st_ino) or not _is_private_dir(before_parent)
+    ):
+        raise WorkspaceStoreError('target_conflict')
     if not _real_directory(before_parent) or not _is_private_parent(before_parent):
         raise WorkspaceStoreError('data_not_private')
 

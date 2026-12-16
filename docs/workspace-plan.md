@@ -21,6 +21,31 @@ python -m proxy_workbench.workspace_plan apply --data /path/to/current-data --to
 
 The shipped example includes ordered destination rules. Use the two IDs from the same preview. For a plan without rules, omit `--approve-policy`. Choose an existing private parent and a new directory name. Run the application with `--data` pointing to the new directory after verification.
 
+## Transfer settings in the desktop app
+
+Open **Transfer workspace settings**. To download the current configuration,
+choose JSON or YAML, click **Preview export**, review the counts and confirm
+**Download plan**. The desktop reads a transaction of the active database
+including committed WAL changes. It exports only the portable settings listed
+below. The owner chooses the file location in the browser. The CLI export
+described below still requires an explicitly selected stopped workspace.
+
+To restore settings, select a plan up to 256 KiB and choose the matching
+format. Enter only a suffix, for example `team-01`. **Preview restoration**
+shows the new sibling folder `workspace-team-01`, the file digest and the
+planned sections. Review the actual destination rules in the input file
+before approving them separately. Click **Create new workspace** and confirm
+the folder. The desktop never accepts an arbitrary server path, restores over
+an existing directory or switches the active workspace. Use the CLI to select
+a different private parent.
+
+Confirmations are single-use, session-local and valid for five minutes.
+Changes to the file, destination, catalog definitions or exported configuration
+require a new preview. The running session remains on the original data.
+Open the new directory separately with `--data`. Group listeners and
+schedules start disabled. No accounts, history, measurements or active jobs
+move with this plan.
+
 ## Export the current settings
 
 Stop the app and its workers. Select the existing workspace explicitly
@@ -178,6 +203,18 @@ returns `noop`. User files or runtime changes still require the upgrade workflow
 ## Декларативный план рабочего пространства
 
 Создание новой директории данных Proxy Workbench из одного локального файла конфигурации. Все секции проверяются совместно в офлайне, собираются во временном приватном каталоге штатными средствами записи, полностью перечитываются для верификации и публикуются атомарно без замены существующей директории.
+
+### Перенос через настольное приложение
+
+1. В блоке **Перенос настроек рабочего пространства** выберите JSON или YAML и нажмите **Посмотреть состав выгрузки**. Панель читает сохранённые настройки текущего приложения. Несохранённые изменения формы не попадут в файл.
+2. Посмотрите, сколько расписаний будет отключено, сколько внешних уведомлений и безымянных профилей будет пропущено. Нажмите **Скачать план** и подтвердите выгрузку. Храните файл в закрытой папке. В нём могут быть имена профилей, теги и правила сайтов.
+3. Для восстановления выберите файл до 256 КиБ и проверьте формат. Если в файле с расширением `.yaml` записан JSON, выберите JSON вручную. Укажите суффикс, например `team-01`. Разрешены латинские буквы, цифры, дефис и подчёркивание. Первый знак должен быть буквой или цифрой. Максимальная длина — 48 знаков.
+4. Нажмите **Посмотреть план восстановления**. Папка `workspace-team-01` будет создана рядом с текущей папкой данных. Сверьте SHA-256, состав источников, профили, размеры пулов, расписания и порты. Для групп с правилами назначения просмотрите сами правила в файле и дайте отдельное согласие. В панели показаны только количества разрешений и запретов.
+5. Нажмите **Создать рабочее пространство** и подтвердите имя. Исходная папка останется активной. Для работы с копией откройте приложение отдельно с параметром `--data`, указав путь к новой папке.
+
+Панель не заменяет существующие каталоги и не принимает произвольный путь от браузера. Если имя занято, выберите другой суффикс. Если родительский каталог общий или недоступен для безопасной записи, используйте команды ниже с отдельным личным каталогом. При потере ответа сначала убедитесь, что папка ещё не появилась.
+
+Одноразовое подтверждение действует пять минут в текущем сеансе. После смены файла, формата, выбранного имени или выгружаемых настроек повторите предпросмотр. Если настройки нельзя воспроизвести без потерь, например у группы выбрана конкретная выборка адресов, экспорт остановится. Записи личного хранилища, ключи, история, расход трафика, результаты измерений и состав пулов остаются в текущей папке. Используйте [перенос рабочего пространства](workspace-transfer.md), если требуется отдельный перенос поддерживаемых личных данных.
 
 ```sh
 python -m proxy_workbench.workspace_plan check examples/workspace-plan.json
