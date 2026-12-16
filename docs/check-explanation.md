@@ -12,6 +12,38 @@ python -m proxy_workbench.check_explanation before.json --compare after.json
 
 `--lang ru|en` selects the language. Without it, `PROXY_WORKBENCH_LANG` and then the system language decide, as in other commands. Exit status 0 means the report was explained. Exit status 2 means the file is unreadable, not UTF-8 JSON, larger than 8 MiB or not a single-check report. In text mode the fixed error message goes to standard error. With `--json`, standard output holds `{"error": "<code>", "message": ...}`.
 
+## Print a saved check offline
+
+```sh
+python -m proxy_workbench explain-check check.json --html check.html --lang en
+python -m proxy_workbench explain-check - --attempt 2 --evidence --html attempt.html --lang ru < check.json
+```
+
+Open the new UTF-8 file locally and use the browser’s Print command.
+The report needs no script, external font, server or network connection.
+It contains the overall verdict and a table for each displayed attempt.
+Selecting `--attempt N` limits the tables while the verdict still covers
+the full check. Without a selection the first 32 attempts are shown.
+For a saved failure before HTTP, the report shows any available stage
+trace without inventing an attempt.
+
+The status basis distinguishes recorded marks, protocol order and missing
+evidence. The timing source distinguishes separate measurements from a
+single attempt total. A dash means no separate measurement is available.
+Add `--evidence` to see the fixed names of supporting marks, failure
+summary and limits of the full check. No raw fields or anonymity header
+lists are embedded. If printing to PDF, disable browser-added headers and
+footers to keep the local file path out of the printout.
+
+`--html FILE` creates a new file only. A pre-existing file, a symbolic
+link at the output path, `--html -`, or a combination with `--json` or
+`--compare` returns exit status 2. Invalid input and an out-of-range
+attempt are rejected before creating the file.
+
+In Python, call `check_explanation.render_html(report, lang='en', attempt=2,
+include_evidence=True)` with a decoded report. It returns a string after
+applying the same privacy filter as the terminal walkthrough.
+
 ## Accepted reports
 
 The command reads the formats the engine already writes. It adds no fields to them.
