@@ -70,6 +70,7 @@ _PAGE = """<!doctype html>
     </label>
   </div>
   <p id="guide"></p>
+  <div id="sources" class="actions"></div>
   <details id="transfer" hidden>
     <summary data-text="transfer"></summary>
     <p data-text="scan"></p>
@@ -91,6 +92,18 @@ _PAGE = """<!doctype html>
   <p id="finish" data-text="finish"></p>
   <p class="note" data-text="lifetime"></p>
   <button id="clear" type="button" data-text="clear"></button>
+</section>
+<section id="connection" hidden>
+  <button id="review" type="button" data-text="review" aria-controls="reviewSteps" aria-expanded="false"></button>
+  <div id="reviewSteps" hidden>
+    <p id="profileResult"></p>
+    <p data-text="reviewHelp"></p>
+    <div class="actions">
+      <button id="works" type="button" data-text="works"></button>
+      <button id="trouble" type="button" data-text="trouble"></button>
+    </div>
+    <p id="verdict" role="status"></p>
+  </div>
 </section>
 </main>
 </body>
@@ -117,6 +130,11 @@ _SCRIPT = r"""(() => {
   const messages = {
     en: {
       title: 'Set up a subscription',
+      review: 'Check connection', unchecked: 'Profile availability has not been checked here.',
+      reviewHelp: 'In the app, check that the imported profile is selected and connected. Open a familiar page in a new tab and refresh it. Did it load? Your answer stays on this page.',
+      works: 'Connected and page loaded', trouble: 'Something went wrong',
+      confirmed: 'You confirmed the app status and page load. This does not verify the traffic route.',
+      help: 'Check that you imported the expected profile. If the problem persists, tell the owner which step failed. Keep the link and QR code private.',
       intro: 'Activate this one-time invitation only if you trust the sender. Keep the subscription URL private.',
       phone: 'Phone', client: 'Client', auto: 'Match the profile', manual: 'Other client',
       transfer: 'Show or print the one-time QR code',
@@ -147,6 +165,11 @@ _SCRIPT = r"""(() => {
     },
     ru: {
       title: 'Настройка подписки',
+      review: 'Проверить подключение', unchecked: 'Доступность профиля здесь ещё не проверяли.',
+      reviewHelp: 'Убедитесь, что в приложении выбран импортированный профиль и виден статус «Подключено». Откройте знакомую страницу в новой вкладке и обновите её. Она загрузилась? Ответ останется на этой странице.',
+      works: 'Подключено, страница открылась', trouble: 'Не получилось',
+      confirmed: 'Вы подтвердили статус в приложении и загрузку страницы. Маршрут трафика по этим признакам определить нельзя.',
+      help: 'Проверьте, тот ли профиль вы импортировали. Если проблема осталась, сообщите владельцу, на каком шаге возникла ошибка. Не пересылайте ссылку и QR-код.',
       intro: 'Активируйте одноразовое приглашение, только если доверяете отправителю. Никому не передавайте ссылку на подписку.',
       phone: 'Телефон', client: 'Приложение', auto: 'По формату профиля', manual: 'Другое приложение',
       transfer: 'Показать или распечатать одноразовый QR-код',
@@ -187,6 +210,31 @@ _SCRIPT = r"""(() => {
   ]);
   let url = '', kind = '', deadline = 0, timer, checked = false;
   let status = valid ? '' : 'invalid';
+  let profileResult = 'unchecked', verdict = '';
+  function reviewStatus() {
+    if (!id('connection')) return;
+    const text = messages[id('language').value];
+    id('profileResult').textContent = text[profileResult];
+    id('verdict').textContent = verdict ? text[verdict] : '';
+  }
+  function showSources(platform, format) {
+    const sources = id('sources');
+    if (!sources) return;
+    sources.replaceChildren();
+    if (!ticket) return;
+    function publisher(name, homepage) {
+      const link = document.createElement('a');
+      link.textContent = name;
+      link.href = homepage;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      sources.append(link);
+    }
+    if (!format || format === 'sing-box') publisher('sing-box', 'https://sing-box.sagernet.org/');
+    if (platform === 'android' && (!format || format === 'clash')) {
+      publisher('Clash Meta for Android', 'https://github.com/MetaCubeX/ClashMetaForAndroid');
+    }
+  }
   const controller = new AbortController();
   const options = {mode:'same-origin', credentials:'omit', cache:'no-store', redirect:'error',
                    signal:controller.signal};
@@ -206,8 +254,12 @@ _SCRIPT = r"""(() => {
     document.title = text.title + ' · Proxy Workbench';
     for (const element of document.querySelectorAll('[data-text]')) element.textContent = text[element.dataset.text];
     const platform = id('platform').value;
+    const selected = id('client').value;
+    const suggested = kind || (selected === 'auto' ? '' : selected);
+    showSources(platform, suggested);
+    reviewStatus();
     id('guide').textContent = typeof familyGuide === 'function'
-      ? familyGuide(lang, platform, kind || (imports.has(id('client').value) ? id('client').value : ''))
+      ? familyGuide(lang, platform, suggested)
       : text[platform];
     if (url) {
       const format = kind === 'sing-box' ? 'sing-box' : kind === 'clash' ? 'Clash' : text[kind];
@@ -249,6 +301,8 @@ _SCRIPT = r"""(() => {
     id('open').disabled = true;
     clearTimeout(timer);
     controller.abort();
+    if (profileResult === 'checking') profileResult = 'unchecked';
+    reviewStatus();
     id('actions').hidden = id('setup').hidden = true;
     show('cleared');
   }
@@ -273,6 +327,7 @@ _SCRIPT = r"""(() => {
     id('claim').disabled = true;
     const body = JSON.stringify({ticket});
     ticket = '';
+    id('sources')?.replaceChildren();
     removeQR();
     show('activating');
     try {
@@ -288,6 +343,7 @@ _SCRIPT = r"""(() => {
       timer = setTimeout(clear, 60000);
       id('claim').hidden = true;
       id('actions').hidden = false;
+      if (id('connection')) id('connection').hidden = false;
       status = 'ready';
       update();
     } catch {
@@ -304,6 +360,17 @@ _SCRIPT = r"""(() => {
     id('claim').disabled = !ticket;
     id('claim').addEventListener('click', activate, {once:true});
     id('clear').addEventListener('click', clear);
+    id('review')?.addEventListener('click', () => {
+      id('reviewSteps').hidden = !id('reviewSteps').hidden;
+      id('review').setAttribute('aria-expanded', String(!id('reviewSteps').hidden));
+      reviewStatus();
+    });
+    for (const [button, result] of [['works', 'confirmed'], ['trouble', 'help']]) {
+      id(button)?.addEventListener('click', () => {
+        verdict = result;
+        reviewStatus();
+      });
+    }
     window.addEventListener('pagehide', clear, {once:true});
     document.addEventListener('visibilitychange', active);
     id('copy').addEventListener('click', async () => {
@@ -329,6 +396,8 @@ _SCRIPT = r"""(() => {
     id('check').addEventListener('click', async () => {
       if (!active() || id('check').disabled) return;
       id('check').disabled = true;
+      profileResult = 'checking';
+      verdict = '';
       checked = false;
       update();
       show('checking');
@@ -339,10 +408,15 @@ _SCRIPT = r"""(() => {
         checked = response.status === 200 && !response.redirected && response.url === url &&
           response.headers.get('Content-Type') === media.get(kind) &&
           /^[1-9][0-9]*$/.test(response.headers.get('Content-Length'));
+        profileResult = checked ? 'available' : 'unavailable';
         update();
-        show(checked ? 'available' : 'unavailable');
+        show(profileResult);
       } catch {
-        if (active()) show('unavailable');
+        if (active()) {
+          profileResult = 'unavailable';
+          reviewStatus();
+          show(profileResult);
+        }
       } finally {
         id('check').disabled = false;
       }
@@ -382,7 +456,7 @@ button:disabled { opacity: .58; cursor: default }
 #transfer summary { cursor: pointer; font-weight: 600 }
 #code svg { display: block; width: min(100%, 352px); height: auto; margin: auto }
 @media print {
-  #transfer button, #claim, #actions, header select { display: none !important }
+  #transfer button, #claim, #actions, #connection, header select { display: none !important }
   #transfer { break-inside: avoid }
 }
 """
