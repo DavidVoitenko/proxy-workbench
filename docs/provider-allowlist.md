@@ -1,10 +1,10 @@
-# Move one Webshare IP authorization
+# Monitor or move one Webshare IP authorization
 
-Use `provider-allowlist` in a private terminal after **your own public IPv4
-address** changes. It is a one-time operator action, separate from [automatic
-provider refresh](provider-adapters.md). It never watches your network,
-discovers an address to authorize on its own, changes a subscription or
-requests an upgrade. Only a synthetic Webshare transport has been tested.
+Use `provider-allowlist` in a private terminal to monitor **your own public
+IPv4 address** or review a one-time move. Monitoring is opt-in and separate
+from [automatic provider refresh](provider-adapters.md). It cannot change
+an authorization or a subscription. Only a synthetic Webshare transport
+has been tested.
 
 ## Before you start
 
@@ -26,7 +26,61 @@ does not supply a per-operation quote. Only declare zero additional cost
 when you have independently confirmed it. If unsure, stop. A single-slot
 plan is unsupported because removing the old address first can lock you out.
 
-## Prepare a private snapshot
+## Watch for changes
+
+Create a separate owner-only file named `watch.json` with the current plan
+and your existing Webshare authorization. Use mode `0600` on POSIX. The
+reserved example address must be replaced with your real authorized IPv4.
+
+```json
+{
+  "schema": "webshare-watch/1",
+  "plan_id": 71,
+  "monthly_price_usd": 9.99,
+  "owned_authorization": {
+    "id": 42,
+    "ip_address": "192.0.2.1",
+    "created_at": "2026-03-01T10:00:00Z",
+    "last_used_at": null
+  }
+}
+```
+
+```sh
+python -m proxy_workbench provider-allowlist --watch --snapshot watch.json --interval 300 --draft next.json
+```
+
+The command prompts once for the API key and holds it only in process
+memory. Each poll reads the plan, its authorization list and the address
+seen by Webshare over direct HTTPS. No background service is installed.
+Keep the terminal open. Press Ctrl+C to stop or add `--checks 4` for four
+polls. The interval defaults to 300 seconds and accepts 60 through 86400.
+A transport failure waits for the next poll. HTTP 429 pauses polling for
+at least the interval and the longest valid `Retry-After` delay. The pause
+lasts within this process. Do not restart early to skip it.
+
+Standard output is JSON Lines. The first observation emits `started`.
+Subsequent notifications report a different address (`changed`), a return
+to the original IP (`returned`), an interruption (`rate_limited` or
+`unavailable`) or recovery (`resumed`). Repeated identical observations
+stay silent. The state `already_authorized` means the address already
+belongs to another entry in this plan. No addresses, record IDs, file paths
+or keys are logged. A changed plan, changed input file or replaced owner
+record ends the watch. An updated `last_used_at` on the same record is allowed.
+
+Omit `--draft` to avoid writing a file. If supplied, use a **new path** in a
+private directory. A change to an unlisted IP creates or updates a private
+draft containing both addresses. The watch only replaces its own unedited
+draft. A return, loss of a reliable observation or plan mismatch invalidates
+the candidate. Treat any draft left after interruption as stale.
+
+**No automatic transfer.** The draft has a separate schema and blank
+approvals. `--watch` and `--apply` cannot be combined. Stop the watch, verify
+the proposed address, ownership and price independently, then prepare a
+separate owner snapshot as described below. A finite watch exits with
+code 0 for a valid final reading and 2 for an unavailable reading or error.
+
+## Prepare a private snapshot for a move
 
 Create an owner-only UTF-8 JSON file, at most 8 KiB, mode `0600` on POSIX.
 Copy exactly the old entry you own from Webshare's [authorization
