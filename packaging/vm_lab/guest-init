@@ -18,6 +18,8 @@ stop() {
         transfer_teardown
     elif [ "$lifecycle_check_lab" = 1 ]; then
         lifecycle_teardown
+    elif [ "$auth_check_lab" = 1 ]; then
+        auth_teardown
     fi
     poweroff -f
     exit 1
@@ -61,6 +63,10 @@ elif [ -f ./lifecycle-lab ]; then
     . ./lifecycle-lab || fail lifecycle_script
     lifecycle_check_lab=1
     lifecycle_prepare
+elif [ -f ./auth-check-lab ]; then
+    . ./auth-check-lab || fail auth_check_script
+    auth_check_lab=1
+    auth_prepare
 fi
 auth=$(cat token) || fail token
 case "$auth" in
@@ -73,6 +79,8 @@ if [ "$lifecycle_check_lab" != 1 ]; then
         cp provider-udp-disabled.json approved.json || fail install
     elif [ "$transfer_check_lab" = 1 ]; then
         cp provider-transfer.json approved.json || fail install
+    elif [ "$auth_check_lab" = 1 ]; then
+        cp provider-auth-allow.json approved.json || fail install
     else
         cp provider-a.json approved.json || fail install
     fi
@@ -479,6 +487,10 @@ if [ "$udp_check_lab" = 1 ]; then
 fi
 if [ "$transfer_check_lab" = 1 ]; then
     transfer_run
+    stop
+fi
+if [ "$auth_check_lab" = 1 ]; then
+    auth_run
     stop
 fi
 check_member a b || fail first
