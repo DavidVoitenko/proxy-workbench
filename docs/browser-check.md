@@ -14,6 +14,20 @@ The operator explicitly declares ownership of one domain. Repeating the domain c
 - **Minimal sequential load & immediate stop:** Ports run sequentially with bounded timeouts (`--timeout`, `--total-timeout`), a per-port request cap (`--max-requests`), and an inter-port pause (`--delay-ms`). The checker skips remaining ports after `429`, `401`/`403`/`407`/`451` (including a response from a page resource), proxy authentication or tunnel failure, ownership meta mismatch or invalid selector. A refused response cannot trigger further requests. Requests already in flight may have reached the server.
 - **Anonymous JSON output:** Reports contain counts, separate HTTP/DOM status, latencies, and static reason codes — never URLs, domains, ports, selectors, paths, headers, response bodies, or secrets.
 
+## Browser-initiated network checks
+
+Chrome can attempt a connectivity check of its own when a page has a
+certificate error. Such requests may occur outside the page's ordinary
+request events. Each HTTPS check creates a temporary listener on
+`127.0.0.1` for the duration of one browser context. It accepts only a
+CONNECT request for the confirmed hostname and HTTPS port, sends a new
+CONNECT header to the chosen local group, then relays the encrypted bytes
+after a successful tunnel response. Plain HTTP and connections to other
+hosts are refused before contacting the group. Browser TLS verification
+stays enabled. Closing the check closes the temporary port and its streams.
+This restriction is local to the check. It does not configure the system
+proxy or isolate other applications on the device.
+
 ## Optional Playwright Setup (Manual Only)
 
 Playwright is **not** a runtime dependency of Proxy Workbench and is never installed automatically. The installed binding must provide `BrowserContext.route_web_socket`. If missing, the CLI exits with `2` and prints these manual steps:

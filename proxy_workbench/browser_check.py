@@ -594,6 +594,17 @@ def _check_one_port(browser, port, slot, config: CheckedConfig, timeout_s, Playw
     if not region_qa.port_open(port, min(timeout_s, 2.0)):
         return _slot_result(slot, status='failed', code='port_closed', network_error=True, blocked=blocked)
 
+    if config.origin[0] == 'https':
+        from .browser_origin import confirmed_origin
+        with confirmed_origin(port, config.origin[1], config.origin[2], deadline) as local_port:
+            return _browser_context(browser, local_port, slot, config, start, deadline, blocked,
+                                    PlaywrightError, PlaywrightTimeoutError)
+    # Only the internal loopback fixtures allow plaintext .invalid pages.
+    return _browser_context(browser, port, slot, config, start, deadline, blocked,
+                            PlaywrightError, PlaywrightTimeoutError)
+
+
+def _browser_context(browser, port, slot, config, start, deadline, blocked, PlaywrightError, PlaywrightTimeoutError):
     allowed_requests = 0
     redirect_hops = 0
     main_block_reason = None

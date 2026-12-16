@@ -8,6 +8,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 - Check your own HTTPS site with `region-run` and inspect the saved country report in Results. Preview the traffic plan offline before confirming the domain.
 - Show shared subnets, ASNs and week-long subnet success in My proxies. Limit the visible selection per IPv4 /24 or IPv6 /64.
+- Reject browser background requests to other destinations before they reach a selected local group during HTTPS checks.
 - Bind a private port to one active device grant from the desktop. Revocation interrupts active transfers even with the panel closed.
 
 ### Gateway diagnostics and offline replay

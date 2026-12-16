@@ -81,6 +81,11 @@ proxy-workbench region-run --plan plan.json \
 No automatic port/country substitution, refusal bypass, or user simulation is
 performed; errors, early stops, or zero verified countries never succeed.
 
+The [browser origin restriction](browser-check.md) also covers browser
+connectivity checks that can be triggered by an untrusted TLS certificate.
+Only the confirmed HTTPS host and port can reach the regional group during
+the browser step. The preceding echo check uses the explicitly named echo URL.
+
 ## Review the report in the desktop app
 
 In **Results → Site availability by country**, open the JSON report
