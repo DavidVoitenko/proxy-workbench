@@ -23,6 +23,7 @@ import shutil
 import socket
 import sqlite3
 import ssl
+import stat
 import statistics
 import sys
 import tempfile
@@ -2137,6 +2138,28 @@ def _feed_digest(plan, denylist):
     return hashlib.sha256(encoded.encode()).hexdigest()
 
 
+async def _matches_local_input(handle, fingerprint, size, expected, expired):
+    """Verify on the same descriptor used for parsing if the proof fails."""
+    proof = fingerprint.copy()
+    # Read at most one byte beyond the committed length, even if the
+    # file grows during verification. Yield between chunks for stop-file.
+    remaining = size
+    while remaining:
+        chunk = handle.buffer.read(min(remaining, 256 * 1024))
+        if not chunk:
+            break
+        proof.update(chunk)
+        remaining -= len(chunk)
+        if remaining:
+            await asyncio.sleep(0)
+            if expired():
+                break
+    if not remaining and not handle.buffer.read(1) and proof.hexdigest() == expected:
+        return True
+    handle.seek(0)
+    return False
+
+
 class _LocalGoalReached(Exception):
     """Stop a refill even in the middle of expanding one line into protocols."""
 
@@ -2152,7 +2175,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                   *, preview=False, bounded_prefix=False, max_pages=DEFAULT_SOURCE_PAGES,
                   sleep=None, sample_limit=50, quiet=False,
                   max_requests=None, max_items=None, max_bytes=None, _refill_sources=None, on_checkpoint=None,
-                  _completed_feeds=None, _batches=None):
+                  _completed_feeds=None, _completed_inputs=None, _batches=None):
     """Download every source and put the addresses into one collection.
 
     ``urls`` is the flat ``--sources`` list; ``plans`` is the same thing after
@@ -2239,7 +2262,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         while saved_reports < len(reports):
             report = reports[saved_reports]
             saved_sources += int('source' in report)
-            saved_reused += int(report.get('resumed') is True)
+            saved_reused += int('source' in report and report.get('resumed') is True)
             saved_blocked += report.get('blocked', 0)
             saved_reports += 1
         on_checkpoint(dict(requests=collection_budget['requests'], bytes=collection_budget['bytes'],
@@ -2609,10 +2632,29 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
         count = invalid = blocked = 0
         input_error = None
         check_early = refill
+        input_key = str(input_index)
+        fingerprint = None
+        start_bytes = collection_budget['bytes']
         try:
             # Validate UTF-8 per line. A broken byte beyond a budget boundary
             # must not fail the accepted prefix when the text reader buffers ahead.
             with Path(path).open(encoding='utf-8', errors='surrogateescape', newline='') as handle:
+                if _completed_inputs is not None and handle.seekable():
+                    info = os.fstat(handle.fileno())
+                    if stat.S_ISREG(info.st_mode):
+                        rules = ['local-v1', input_index, denylist.digest, allow_private_endpoints,
+                                 detect_protocols, line_limit, max_source_candidates]
+                        fingerprint = hashlib.sha256(json.dumps(rules).encode())
+                        saved = _completed_inputs.get(input_key)
+                        if saved and saved[0] == info.st_size:
+                            if await _matches_local_input(handle, fingerprint, *saved, collection_deadline_expired):
+                                reports.append(dict(input=f'local-input-{input_index}', rows=0, invalid=0,
+                                                    blocked=0, complete=True, error=None, resumed=True))
+                                continue
+                            if collection_deadline_expired():
+                                break
+                if _completed_inputs is not None:
+                    _completed_inputs.pop(input_key, None)
                 # Bound allocation before reading a possibly unterminated line.
                 # The extra character distinguishes a full line from a longer one.
                 def read_line():
@@ -2645,6 +2687,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         if window:
                             flush_local()
                         raise SourceFetchError('SOURCE_LINE_TOO_LARGE')
+                    if fingerprint is not None:
+                        # newline='' preserves CR/LF and the first line still
+                        # includes the BOM. Hash exactly what was admitted.
+                        fingerprint.update(line.encode() if raw is None else raw)
                     if not position:
                         line = line.removeprefix('\ufeff')
                     line = _local_address(line)
@@ -2675,6 +2721,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                       blocked=blocked, complete=input_error is None and not goal_reached, error=input_error)
         if goal_reached:
             report['stop_reason'] = 'want_reached'
+        if report['complete'] and fingerprint is not None:
+            _completed_inputs[input_key] = [collection_budget['bytes'] - start_bytes, fingerprint.hexdigest()]
         reports.append(report)
         total_rows += count
         commit()
@@ -11240,7 +11288,9 @@ def main(argv=None):
                               max_requests=source_limit(args.collect_max_requests, args.max_requests),
                               max_bytes=source_limit(args.collect_max_bytes, args.run_max_bytes))
                 if collection_run is not None:
-                    options.update(_completed_feeds=collection_run.completed, on_checkpoint=collection_run.checkpoint)
+                    options.update(_completed_feeds=collection_run.completed,
+                                   _completed_inputs=collection_run.completed_inputs,
+                                   on_checkpoint=collection_run.checkpoint)
                     for key, counter in (('max_requests', 'requests'), ('max_bytes', 'bytes'), ('max_items', 'added')):
                         limits[key] = collection_run.remaining(counter, limits[key])
                 return collect_to_size(

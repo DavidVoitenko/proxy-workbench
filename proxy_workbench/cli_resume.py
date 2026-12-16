@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import deque
 import hashlib
 import json
+import re
 import sqlite3
 import time
 
@@ -72,6 +73,17 @@ class CollectionRun:
         saved_feeds = saved.get('completed_feeds')
         self.completed = CompletedFeeds(saved_feeds if isinstance(saved_feeds, list) else ())
 
+        # Positions refer to this command's ordered input list. Persist only
+        # byte counts and fingerprints of files committed through EOF.
+        self.completed_inputs = {}
+        records = saved.get('completed_inputs')
+        if isinstance(records, dict):
+            for index in range(1, len(args.input) + 1):
+                entry = records.get(str(index))
+                if (isinstance(entry, list) and len(entry) == 2 and type(entry[0]) is int and entry[0] >= 0
+                        and isinstance(entry[1], str) and re.fullmatch('[a-f0-9]{64}', entry[1])):
+                    self.completed_inputs[str(index)] = entry
+
     def ensure_root(self):
         # Wait until input validation has succeeded. An unreadable input
         # must not leave an empty job behind for the background worker.
@@ -103,6 +115,8 @@ class CollectionRun:
             counters[key] += self.previous.get(key, 0)
         counters['collection_before'] = self.previous.get('collection_before', counters['collection_before'])
         counters['completed_feeds'] = self.completed.checkpoint()
+        if self.completed_inputs:
+            counters['completed_inputs'] = self.completed_inputs
         counters['queue_ready'] = bool(self.ids)
         try:
             if self.failed_cost is not None:
