@@ -9,6 +9,9 @@ from pathlib import Path
 import re
 import sqlite3
 import stat
+import subprocess
+import sys
+import tempfile
 import time
 
 from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
@@ -108,32 +111,114 @@ def _entries(doc, *, roundtrip):
     return [item.entry for item in source.items]
 
 
-def _publish(target, payload):
+def _publish(target, payload, *, expected_parent=None):
     try:
-        corporate_bundle.publish_private_file(target, payload)
+        corporate_bundle.publish_private_file(target, payload, expected_parent=expected_parent)
     except FileExistsError:
         raise ReleaseError('already_exists') from None
     _sync_directory(target.parent)
 
 
+def _gallery_snapshot(folder):
+    """Read only single-link gallery entries, with a bound on count and size."""
+    root = corporate_bundle.local_path(folder).lstat()
+    if not corporate_bundle._real_directory(root) or (os.name == 'posix' and root.st_uid != os.getuid()):
+        raise ReleaseError('invalid_gallery')
+    files = {}
+    with os.scandir(folder) as listing:
+        for item in listing:
+            path = Path(item.path)
+            if (len(files) >= bundles.MAX_BUNDLE_ENTRIES or path.suffix != '.json'
+                    or not profile_gallery._ENTRY_ID.fullmatch(path.stem)):
+                raise ReleaseError('invalid_gallery')
+            info = path.lstat()
+            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                    or getattr(info, 'st_file_attributes', 0) & (
+                        stat.FILE_ATTRIBUTE_REPARSE_POINT | stat.FILE_ATTRIBUTE_HIDDEN)
+                    or os.name == 'posix' and (info.st_uid != os.getuid() or info.st_mode & 0o111)):
+                raise ReleaseError('invalid_gallery')
+            raw, before = bundles._read_local_bytes(path, max_bytes=bundles.MAX_ENTRY_BYTES)
+            if info != before or len(raw) != info.st_size:
+                raise ReleaseError('confirmation_changed')
+            files[item.name] = raw
+    if not files:
+        raise ReleaseError('invalid_gallery')
+    return (root.st_dev, root.st_ino), files
+
+
+def _moderated_source(files):
+    # The PR checker reads files several times. Give it a private snapshot and
+    # never let a community checkout supply the executable or inherit key stdin.
+    checker = Path(__file__).resolve().parents[1] / 'packaging' / 'check_gallery.py'
+    if checker.is_symlink() or checker.parent.is_symlink() or not checker.is_file():
+        raise ReleaseError('gallery_checker_unavailable')
+    with tempfile.TemporaryDirectory(prefix='pw-release-') as tmp:
+        for name, raw in files.items():
+            (Path(tmp) / name).write_bytes(raw)
+        result = subprocess.run(
+            [sys.executable, '-I', '-B', '-S', '-X', 'utf8', checker, tmp, '--canonical', '--json'],
+            stdin=subprocess.DEVNULL, capture_output=True,
+        )
+        if result.returncode:
+            raise ReleaseError('gallery_moderation_failed')
+        report = json.loads(result.stdout)
+    source = bundles._parse_bundle(((Path(name), False, files[name]) for name in sorted(files)),
+                                   servicecatalog.load_catalog())
+    checked = [(item['file'], item['sha256']) for item in report.get('items', [])]
+    if (not report.get('passed') or report.get('bundle_check', {}).get('content_sha256') != source.content_sha256
+            or checked != [(f.path.name, f.sha256) for f in source.files]):
+        raise ReleaseError('gallery_moderation_failed')
+    return source
+
+
 def _sign(args, public):
-    source = bundles.read_bundle(bundle_files=[corporate_bundle.local_path(args.bundle)])
+    target = corporate_bundle.local_path(args.output)
+    parent = target.parent.lstat()
+    if os.path.lexists(target):
+        raise ReleaseError('already_exists')
+    if args.gallery is not None:
+        if args.key_stdin != (args.confirm_sha256 is not None):
+            raise ReleaseError('confirmation_and_key_required')
+        folder = corporate_bundle.local_path(args.gallery)
+        identity, files = _gallery_snapshot(folder)
+        if (parent.st_dev, parent.st_ino) == identity:
+            raise ReleaseError('output_inside_gallery')
+        source = _moderated_source(files)
+    else:
+        if not args.key_stdin or args.confirm_sha256 is not None:
+            raise ReleaseError('invalid_sign_arguments')
+        source = bundles.read_bundle(bundle_files=[corporate_bundle.local_path(args.bundle)])
     doc = dict(kind=_KIND, version=1, publisher=args.publisher, key_sha256=_sha(public),
                revision=args.revision, issued_at=args.issued_at, expires_at=args.expires_at,
                entries=[item.entry.as_dict() for item in source.items])
     _metadata(doc, args.publisher, public)
     _window(doc)
     entries = _entries(doc, roundtrip=True)
-    target = corporate_bundle.local_path(args.output)
-    if os.path.lexists(target):
-        raise ReleaseError('already_exists')
+
+    def check_inputs():
+        if args.gallery is not None and (
+                _gallery_snapshot(folder) != (identity, files) or _public(args.public_key_file) != public):
+            raise ReleaseError('confirmation_changed')
+
+    if args.gallery is not None:
+        manifest = [dict(file=f.path.name, sha256=f.sha256) for f in source.files]
+        confirmation = _sha(_DOMAIN + b'approve-gallery\0' + _bytes(dict(
+            gallery=str(folder), identity=identity, files=manifest, output=str(target),
+            parent=(parent.st_dev, parent.st_ino), release=doc)))
+        check_inputs()
+        if args.confirm_sha256 is None:
+            return dict(ok=True, signed=False, confirm_sha256=confirmation,
+                        files=manifest, count=len(entries), **doc)
+        if args.confirm_sha256 != confirmation:
+            raise ReleaseError('confirmation_changed')
     sig = sign_from_stdin(_DOMAIN + _bytes(doc), public)
     envelope = dict(doc, signature=base64.b64encode(sig).decode('ascii'))
     _window(_verified(envelope, args.publisher, public))
     raw = _bytes(envelope) + b'\n'
     if len(raw) > _LIMIT:
         raise ReleaseError('bundle_too_large')
-    _publish(target, raw)
+    check_inputs()
+    _publish(target, raw, expected_parent=parent)
     return dict(ok=True, signed=True, key_sha256=_sha(public), sha256=_sha(raw),
                 revision=doc['revision'], count=len(entries))
 
@@ -247,12 +332,19 @@ def _run(args):
 def arguments(sub):
     for name in _COMMANDS:
         command = sub.add_parser(name, allow_abbrev=False, help='Offline Ed25519 gallery release')
-        command.add_argument('--bundle', required=True, help='Local JSON array for signing, signed file otherwise')
+        if name == 'sign':
+            source = command.add_mutually_exclusive_group(required=True)
+            source.add_argument('--bundle', help='Local JSON array for direct signing')
+            source.add_argument('--gallery', help='Preview a moderated local gallery directory')
+            command.add_argument('--confirm-sha256', help='Approve the --gallery preview with --key-stdin')
+        else:
+            command.add_argument('--bundle', required=True, help='Signed release file')
         command.add_argument('--publisher', required=True, help='Approved publisher ID')
         command.add_argument('--public-key-file', required=True, help='Independent Ed25519 public key, hexadecimal')
         if name == 'sign':
             command.add_argument('--output', required=True)
-            command.add_argument('--key-stdin', action='store_true', required=True)
+            command.add_argument('--key-stdin', action='store_true',
+                                 help='Required to sign. Omit for a --gallery preview')
             for field in ('revision', 'issued-at', 'expires-at'):
                 command.add_argument('--' + field, type=int, required=True)
         if name in ('signed-plan', 'signed-install'):
