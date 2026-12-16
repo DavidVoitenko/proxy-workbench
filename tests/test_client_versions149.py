@@ -151,10 +151,17 @@ class ClientVersions(unittest.TestCase):
             ('clash', None, 'slow', 'timeout'),
             ('clash', None, 'slow_check', 'timeout'),
         ]:
-            with self.subTest(case=case, target=target, reason=reason), patch.object(checker, '_TIMEOUT', 1):
+            # Use the actual validator deadline. Shortening it for all cases
+            # can turn sandbox startup under load into a false version error.
+            with self.subTest(case=case, target=target, reason=reason):
                 args = self.pin(target, banner=banner, case=case)
                 plan = self.cli(*args, '--confirm-client-check')
-                self.assertEqual(plan['clients'][0]['client_check']['status'], reason)
+                report = plan['clients'][0]['client_check']
+                self.assertEqual(report['status'], reason)
+                if case == 'slow':
+                    self.assertIsNone(report['installed_version'])
+                if case == 'slow_check':
+                    self.assertEqual(report['installed_version'], '1.19.35')
                 self.assertIsNone(plan['confirmation'])
                 self.assertFalse(self.output.exists())
 
