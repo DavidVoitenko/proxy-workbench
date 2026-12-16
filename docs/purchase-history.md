@@ -1,6 +1,6 @@
 # Purchase acceptance report
 
-`proxy_workbench.purchase_history.build(connections, request, now=None, *, public_conn=None, asn_lookup=None)`
+`proxy_workbench.purchase_history.build(connections, request, now=None, *, public_conn=None, asn_lookup=None, denylist_path=None)`
 reviews one purchased batch from a named provider. It uses saved
 [personal proxy checks](personal-history.md) and the conditions you enter. It
 produces a JSON table with one numbered row per access. Check the timestamps and counters before attaching it to
@@ -35,6 +35,7 @@ local GUI reads exact labels from `POST /api/personal/purchase-providers` with
 | `country` | no | Expected exit country, ISO 3166-1 alpha-2 code |
 | `network_type` | no | Expected type of the saved endpoint IP. Choose `residential`, `mobile`, `hosting` or `isp`. Omit this field or leave it empty to skip. |
 | `public_overlap` | no | Set to `true` to check exact endpoint membership in the local public base. Defaults to `false`. |
+| `blacklist_overlap` | no | Set to `true` to compare saved literal entry IPs against an explicit local IP/CIDR denylist file. Defaults to `false`. The request never accepts a filename or path. |
 | `traffic_limit_mb` | no | Refund traffic limit in decimal MB (1 MB = 10^6 bytes), an integer from 1 to 10^12 |
 
 Times are Unix seconds or ISO 8601 strings with an explicit offset or `Z`, for
@@ -107,8 +108,8 @@ during it.
 
 ## Compare the endpoints you bought
 
-The two optional comparisons are independent. If you skip both, the existing
-report format is unchanged. Both use local data available when you build the
+The optional comparisons are independent. If you skip all of them, the existing
+report format is unchanged. They use local data available when you build the
 report. They cannot establish the situation at the time of the purchase.
 Two logins at one address count as two accesses.
 
@@ -171,6 +172,52 @@ The top-level `public_overlap` counts those results and gives the state
 are unknown. Python callers pass an open local read-only snapshot as
 `public_conn`. The desktop request accepts no database or CSV path.
 
+### Local IP/CIDR denylist
+
+With `blacklist_overlap` set to `true`, the report compares only already saved
+literal IPv4 and IPv6 entry addresses against an explicit local IP/CIDR denylist
+file (`scope: "local_entry_ip_cidr"`). IPv4-mapped IPv6 addresses are normalized
+to IPv4. The comparison performs no DNS lookup, no network call, no external
+reputation or DNSBL query, and no exit-IP claim.
+
+Sources are resolved in this order:
+
+1. `denylist_path` passed by a Python caller.
+2. `PROXY_WORKBENCH_PURCHASE_DENYLIST` set to the absolute path of a local regular
+   non-symlink file.
+3. `<data>/denylist.txt` in the active Workbench data directory, including
+   for session storage and unlocked file storage. A standalone Python caller
+   using only in-memory databases must provide a path or set the variable.
+
+In **Sources → Review a purchase**, select **Check entry IPs against the local
+denylist**. Selecting or clearing this box invalidates an earlier download.
+The exported summary includes aggregate counts and item numbers only for
+this comparison. A missing match gives no information about exit reputation.
+
+Client requests never supply filenames or arbitrary paths. Exact proxy-URL
+lines in `denylist.txt` are accepted as valid non-IP/CIDR rules and do not
+produce IP/CIDR matches. A missing file gives `state: "missing"`; a valid file
+with no IP/CIDR rules gives `state: "empty"`; unreadable, oversized, symlinked,
+non-regular, changed or malformed files fail closed as `state: "corrupt"` with
+a fixed `error` code.
+
+The top-level `blacklist_overlap` object reports `state`, `error`, `scope`,
+`matched`, `not_listed`, `unknown_ip`, `incomplete`, `no_data`, per-family counts
+(`families.ipv4` and `families.ipv6`), and `unique_ips` (`matched` and
+`not_listed`) so repeated logins, ports or overlapping rules are not double
+counted. Each item gets `blacklist_overlap`:
+
+| Value | Meaning |
+| --- | --- |
+| `matched` | Saved literal entry IP matches at least one local IP or CIDR rule. |
+| `not_listed` | Saved literal entry IP is not in the local IP/CIDR list. Not a clean or external-reputation claim. |
+| `unknown_ip` | Entry endpoint is a hostname or non-literal address; never resolved. |
+| `incomplete` | Endpoint evidence in the store is missing/corrupt, or the denylist file is `corrupt`. |
+| `no_data` | No local IP/CIDR list is present (`missing` or `empty`). |
+
+The comparison never changes the check verdict, exit-country counts, traffic or
+refund period, and never includes raw IPs, CIDRs, URLs, rule text or paths.
+
 Neither comparison changes the original check verdict, exit-country counts,
 traffic or refund period. The file omits endpoint addresses and their hashes,
 organization names, AS numbers, credentials and local filenames.
@@ -214,8 +261,10 @@ The result contains no provider label, access ID, address, login, password,
 note, URL, site or exit IP. It contains only your conditions, times, dates,
 fixed status codes and counters. Review it before sending.
 
-- The report does not check blacklists, external geolocation databases or
-  provider APIs. Country data comes from the saved check alone.
+- The report does not query external blacklists, DNSBL zones, external
+  geolocation databases or provider APIs. Country data comes from the saved
+  check alone, and the optional `blacklist_overlap` comparison reads only an
+  explicit local IP/CIDR denylist file against already saved entry IPs.
 - The batch is based on when each access was added to **My proxies**, which may
   differ from the provider's order time. Deleted accesses, earlier
   credentials and accesses without a saved time are not included.

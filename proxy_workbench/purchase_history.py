@@ -8,7 +8,7 @@ stores directly, like :func:`provider_report.build`.
 Contract (schema ``purchase-history/1``)
 ========================================
 
-``build(connections, request, now=None, *, public_conn=None, asn_lookup=None) -> dict``
+``build(connections, request, now=None, *, public_conn=None, asn_lookup=None, denylist_path=None) -> dict``
 
 * ``connections`` -- ``PersonalDesk._db``: a mapping of storage name to an open
   ``sqlite3.Connection``, or an iterable of connections. Only read; no tables
@@ -28,6 +28,7 @@ Contract (schema ``purchase-history/1``)
       country           expected exit country, ISO 3166-1 alpha-2
       network_type      optional expected endpoint type, never an exit claim
       public_overlap    optional comparison with the local public base
+      blacklist_overlap optional comparison with an explicit local IP/CIDR denylist
       traffic_limit_mb  refund traffic limit in decimal MB, 1..10**12
 
   Times are Unix seconds or ISO 8601 strings with an explicit offset or ``Z``;
@@ -83,7 +84,7 @@ import re
 import sqlite3
 import time
 
-from . import db, network_facts, personal_history as history, provider_report as report
+from . import db, network_facts, personal_history as history, provider_report as report, purchase_denylist
 
 
 SCHEMA = 'purchase-history/1'
@@ -94,7 +95,8 @@ MAX_LIMIT_MB = 10**12
 MIN_CONFIRMED = 2
 VERDICTS = ('fault_confirmed', 'unconfirmed', 'intermittent', 'working', 'not_attributable', 'unchecked')
 _FIELDS = frozenset({'provider', 'purchased_from', 'purchased_until', 'checks_from', 'checks_until'})
-_OPTIONAL = frozenset({'country', 'traffic_limit_mb', 'refund_until', 'renewal_days', 'network_type', 'public_overlap'})
+_OPTIONAL = frozenset({'country', 'traffic_limit_mb', 'refund_until', 'renewal_days',
+                       'network_type', 'public_overlap', 'blacklist_overlap'})
 _RENEWAL_STATES = ('fault_confirmed', 'working', 'unchecked', 'stale', 'incomplete', 'inconclusive')
 _ISO = re.compile(r'\d{4}-\d{2}-\d{2}T[0-9:.]{5,15}(?:Z|[+-]\d{2}:\d{2})')
 
@@ -152,6 +154,11 @@ def parse_request(request, now):
         raise PurchaseError('invalid_request')
     if overlap:
         times['public_overlap'] = True
+    blacklist = request.get('blacklist_overlap', False)
+    if type(blacklist) is not bool:
+        raise PurchaseError('invalid_request')
+    if blacklist:
+        times['blacklist_overlap'] = True
     country = request.get('country')
     if country is not None:
         if not isinstance(country, str) or not re.fullmatch('[A-Za-z]{2}', country):
@@ -440,17 +447,19 @@ def _public_overlap(items, endpoints, conn):
     return dict(counts, state='ready' if listed is not None else 'unavailable')
 
 
-def build(connections, request, now=None, *, public_conn=None, asn_lookup=None):
+def build(connections, request, now=None, *, public_conn=None, asn_lookup=None, denylist_path=None):
     """Anonymous per-access acceptance table for one purchased batch."""
     now = time.time() if now is None else now
     if not history._number(now):
         raise PurchaseError('invalid_time')
     provider, conditions = parse_request(request, now)
-    review_endpoints = 'network_type' in conditions or 'public_overlap' in conditions
+    review_endpoints = ('network_type' in conditions or 'public_overlap' in conditions
+                        or 'blacklist_overlap' in conditions)
     if isinstance(connections, Mapping):
         connections = connections.values()
+    conns = tuple(dict.fromkeys(connections))
     accesses = []
-    for store, conn in enumerate(dict.fromkeys(connections)):
+    for store, conn in enumerate(conns):
         found = _batch(conn, provider, conditions['purchased_from'], conditions['purchased_until'], now)
         if review_endpoints:
             _endpoints(conn, found)
@@ -505,4 +514,7 @@ def build(connections, request, now=None, *, public_conn=None, asn_lookup=None):
             result['network'] = _network(items, endpoints, conditions['network_type'], asn_lookup)
         if 'public_overlap' in conditions:
             result['public_overlap'] = _public_overlap(items, endpoints, public_conn)
+        if 'blacklist_overlap' in conditions:
+            result['blacklist_overlap'] = purchase_denylist.evaluate(
+                items, endpoints, conns, denylist_path=denylist_path)
     return result

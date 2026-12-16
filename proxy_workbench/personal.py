@@ -13,6 +13,7 @@ from datetime import date
 import hashlib
 import hmac
 import json
+import os
 from pathlib import Path
 import re
 import secrets
@@ -1151,8 +1152,15 @@ class PersonalDesk:
                 from . import purchase_history
                 if action == 'purchase-providers':
                     return dict(providers=purchase_history.providers(self._db))
+                denylist_path = None
+                if isinstance(body, dict) and body.get('blacklist_overlap') is True:
+                    from . import purchase_denylist
+                    if not os.environ.get(purchase_denylist.ENV_NAME):
+                        # Session and unlocked file storage both use in-memory SQLite.
+                        denylist_path = self.path.parent / purchase_denylist.DEFAULT_FILENAME
                 try:
-                    return purchase_history.build(self._db, body, public_conn=public_conn, asn_lookup=asn_lookup)
+                    return purchase_history.build(self._db, body, public_conn=public_conn,
+                                                  asn_lookup=asn_lookup, denylist_path=denylist_path)
                 except purchase_history.PurchaseError as exc:
                     raise PersonalError(exc.code) from None
             if action == 'provider-report':
