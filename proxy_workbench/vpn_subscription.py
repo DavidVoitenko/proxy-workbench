@@ -43,6 +43,9 @@ from __future__ import annotations
 from collections import deque
 from contextlib import suppress
 import hashlib
+import hmac
+import json
+import secrets
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 import re
@@ -66,6 +69,8 @@ _PATH = re.compile(r'/sub/(pwg_[A-Za-z0-9_-]{43})')
 _TYPES = {'links': 'text/plain; charset=utf-8', 'sing-box': 'application/json',
           'clash':'application/yaml', 'base64':'text/plain; charset=us-ascii'}
 _RENDER = vpn_devices.RENDERERS
+_STANDARD_RENDERERS = _RENDER.copy()
+_MAX_SEALED_PROFILE = 256 * 1024
 _HEADERS = (
     ('Cache-Control', 'no-store, max-age=0'),
     ('Pragma', 'no-cache'),
@@ -112,10 +117,25 @@ def render_profile(exits, kind, credentials, confirm, document):
     return content
 
 
+_STANDARD_PROFILE = render_profile
+
+
+def _profile_binding(token, served, exits, document):
+    # Exit.id deliberately excludes the password. Authenticate all inputs,
+    # including credentials even when the device won't receive them.
+    members = [(item.id, item.source.value, item.udp, item.ipv6,
+                item.entry.endpoint.scheme, item.entry.endpoint.host, item.entry.endpoint.port,
+                item.entry.username, item.entry.password) for item in exits]
+    payload = json.dumps([served.grant_id, served.kind, served.credentials, document, members],
+                         separators=(',', ':'), ensure_ascii=False).encode()
+    return hmac.digest(token, b'pwb-subscription-input-v1\0' + payload, 'sha256')
+
+
 class _Served:
-    __slots__ = ('grant_id', 'kind', 'credentials', 'identities', 'policy_digest', 'country_plan')
+    __slots__ = ('grant_id', 'kind', 'credentials', 'identities', 'policy_digest', 'country_plan', 'sealed')
 
     def __init__(self, grant, kind, credentials, available, policy, country_plan):
+        self.sealed = None
         self.country_plan = country_plan
         self.policy_digest = _policy_digest(policy)
         self.grant_id = grant['id']
@@ -229,6 +249,7 @@ class Subscriptions:
             if served is None:
                 raise VpnError('unknown_grant')
             vpn_grants._ttl(ttl)
+            served.sealed = None
             # Never prompt for a credential on an inactive grant. The write
             # transaction below owns the final expiry and revocation checks.
             grants = self._store.status()['grants']
@@ -265,6 +286,7 @@ class Subscriptions:
         with self._lock:
             for digest, served in list(self._served.items()):
                 if served.grant_id == grant_id:
+                    served.sealed = None
                     del self._served[digest]
             return self._grants().revoke(grant_id)
 
@@ -278,6 +300,10 @@ class Subscriptions:
                     store = 'ok'
                 except VpnError:
                     rows, store = [], 'unavailable'
+                active = {row['id'] for row in rows if row['state'] == 'active'}
+                for grant_id, item in served.items():
+                    if grant_id not in active:
+                        item.sealed = None
                 for row in rows:
                     item = served.get(row['id'])
                     if item is not None and row['state'] == 'active':
@@ -291,6 +317,7 @@ class Subscriptions:
     def close(self) -> None:
         """Stop serving and revoke every grant issued by this instance."""
         with self._lock:
+            self._clear_profiles()
             served, self._served = list(self._served.values()), {}
             self._closed = True
             server, self._server = self._server, None
@@ -313,6 +340,10 @@ class Subscriptions:
                 thread.join(REQUEST_TIMEOUT)
 
     # -- internals -------------------------------------------------------
+
+    def _clear_profiles(self):
+        for served in self._served.values():
+            served.sealed = None
 
     def _grants(self):
         if self._store is None:
@@ -368,7 +399,43 @@ class Subscriptions:
                 exits = self._pool.resolve()
             finally:
                 self._pool.revoke()
-        return grant, self._render(exits, served.kind, served.credentials, document)
+        return grant, self._refresh_profile(token, served, exits, document)
+
+    def _refresh_profile(self, token, served, exits, document):
+        # No callable or closure belongs in the cache. A changed renderer
+        # must run its own validation and can never inherit a previous output.
+        render = self._render
+        if (render is not _STANDARD_RENDER or render_profile is not _STANDARD_PROFILE
+                or _RENDER[served.kind] is not _STANDARD_RENDERERS[served.kind]):
+            served.sealed = None
+            return render(exits, served.kind, served.credentials, document)
+
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+        # Grant tokens contain 256 random bits. Derive a separate encryption
+        # key per grant, only while the caller presents the original token.
+        secret = token.encode('ascii')
+        binding = _profile_binding(secret, served, exits, document)
+        cipher = AESGCM(hmac.digest(secret, b'pwb-subscription-seal-v1\0', 'sha256'))
+        cached = served.sealed
+        if cached is not None and hmac.compare_digest(binding, cached[0]):
+            vpn_devices._check_consent(served.credentials, served.credentials)
+            content = cipher.decrypt(cached[1], cached[2], binding)
+            if document is None:
+                vpn_devices._approved(exits)
+            else:
+                vpn_devices.verify_restricted_profile(served.kind, content, exits, served.credentials, document)
+            return content
+
+        served.sealed = None
+        content = render(exits, served.kind, served.credentials, document)
+        if len(content) <= _MAX_SEALED_PROFILE:
+            nonce = secrets.token_bytes(12)
+            sealed = binding, nonce, cipher.encrypt(nonce, content, binding)
+            with self._lock:
+                if self._served.get(_digest(token)) is served and len(self._served) <= vpn_grants.MAX_ACTIVE:
+                    served.sealed = sealed
+        return content
 
     def _device_traffic(self, grant_id):
         """Only verified directional counts for this grant's own measured period."""
@@ -411,6 +478,7 @@ class Subscriptions:
     def _deny(self, handler, digest, served):
         with self._lock:
             self._fail()
+            served.sealed = None
             self._served.pop(digest, None)
             self._end(served.grant_id)
             if self._desk.closed:
@@ -461,6 +529,9 @@ class Subscriptions:
                 with suppress(VpnError):
                     self._store.record_delivery(served.grant_id)
             return sent
+
+
+_STANDARD_RENDER = Subscriptions._render
 
 
 def _handler(owner):
