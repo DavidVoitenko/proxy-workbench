@@ -1,9 +1,15 @@
-// Loaded only by the opted-in, loopback Linux Desktop. No query on mount or poll.
+// Loaded only by the opted-in, loopback Desktop. No query on mount or poll.
 (() => {
   'use strict';
   const page = $('page-gateway');
   if (!page || $('host-vpn')) return;
-  const label = (key, values) => uiLabel('hostVpn.' + key, values);
+  let mac = document.currentScript?.dataset.hostVpnPlatform === 'darwin';
+  const macLabels = new Set([
+    'title', 'intro', 'loading', 'applying', 'empty', 'owner', 'external', 'summary',
+    'connectWarning', 'disconnectWarning', 'stale', 'notOwned', 'conflict', 'denied', 'disabled',
+    'unavailable', 'uncertain', 'activation', 'identity', 'shared', 'resume', 'resumed', 'storage', 'changed'
+  ]);
+  const label = (key, values) => uiLabel((mac && macLabels.has(key) ? 'macHost.' : 'hostVpn.') + key, values);
   function node(tag, cls = '') {
     const element = document.createElement(tag);
     element.className = cls;
@@ -59,7 +65,10 @@
     temporary_profile: 'profile', ambiguous_profile: 'profile', base_connection_missing: 'base',
     storage_unavailable: 'storage', invalid_receipt: 'storage', busy: 'busy',
     disconnect_pending: 'pending', connect_pending: 'pending', receipt_rollback: 'rolledBack',
-    receipt_lost: 'uncertain', outcome_unknown: 'uncertain'
+    receipt_lost: 'uncertain', outcome_unknown: 'uncertain',
+    mac_activation: 'activation', mac_identity: 'identity', mac_shared: 'shared',
+    mac_sleep: 'resume', mac_interrupted: 'resume', mac_unavailable: 'unavailable',
+    mac_storage: 'storage', mac_profile: 'changed'
   };
 
   function describe(row) {
@@ -70,6 +79,7 @@
   function operation() {
     if (!selected || !list || !['ok', 'stale'].includes(list.ownership)) return null;
     if (selected.managed_by_workbench && ['activated', 'activating'].includes(selected.state)) return 'disconnect';
+    if (mac && list.profiles.some(row => row.state === 'unknown')) return null;
     if (selected.state === 'inactive' && !list.active_profiles && !list.other_tunnels) return 'connect';
     return null;
   }
@@ -99,7 +109,7 @@
     else if (selected && !operation()) {
       if (selected.state === 'inactive') hint = 'conflict';
       else hint = selected.managed_by_workbench ? 'pending' : 'notOwned';
-    }
+    } else if (mac && list?.resumed) hint = 'resumed';
     status.textContent = hint ? label(hint) : result ? label('final', {
       uuid: result.uuid, state: label(result.state)
     }) : '';
@@ -148,6 +158,7 @@
       const response = await api('/api/host-vpn', payload, {timeoutMs: 90000});
       if (current !== generation) return;
       if (response?.ok !== true) throw Object.assign(new Error(), {code: response?.code});
+      mac = response.platform === 'darwin';
       if (action === 'list') {
         list = response;
         loadedAt = new Date();
@@ -179,7 +190,27 @@
   }
 
   document.addEventListener('pwb:language', render);
+  let clockOffset = Date.now() - performance.now();
+  let wakeAt = state?.gateway_recovery?.at;
+  function invalidateOnWake() {
+    if (!mac) return;
+    const now = Date.now() - performance.now();
+    const recovery = state?.gateway_recovery;
+    const woke = recovery?.code === 'wake' && recovery.at !== wakeAt;
+    wakeAt = recovery?.at;
+    const paused = Math.abs(now - clockOffset) > 2000;
+    clockOffset = now;
+    if (!(woke || paused) || !(list || result || review || busy)) return;
+    generation++;
+    dismiss();
+    list = selected = result = null;
+    message = busy === 'apply' ? 'uncertain' : 'resume';
+    render();
+  }
+  document.addEventListener('visibilitychange', invalidateOnWake);
+  window.addEventListener('focus', invalidateOnWake);
   document.addEventListener('pwb:state', () => {
+    invalidateOnWake();
     const next = Boolean(state?.gateway?.lan);
     if (lan === next) return;
     lan = next;

@@ -1,4 +1,4 @@
-"""Owner-only Desktop controls for saved Linux NetworkManager profiles."""
+"""Owner-only Desktop controls for saved Linux and macOS VPN services."""
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -25,8 +25,11 @@ def _now():
 
 def _local(app):
     """The owner handler has already checked the GUI peer, origin and token."""
-    if sys.platform != 'linux' or os.environ.get('PROXY_WORKBENCH_HOST_VPN') != '1':
+    if (sys.platform not in ('linux', 'darwin') or os.environ.get('PROXY_WORKBENCH_HOST_VPN') != '1'
+            or getattr(app, '_host_vpn_closed', False)):
         raise VpnError('disabled')
+    if getattr(app, '_host_vpn_sleeping', False):
+        raise VpnError('mac_sleep')
     port = getattr(app, '_gui_port', None)
     if type(port) is not int or not 1 <= port <= 65535:
         raise VpnError('disabled')
@@ -52,6 +55,10 @@ class _Review:
     state: str
     saved: Session | None
     version: int | None
+
+    @property
+    def uuid(self):
+        return self.profile.uuid
 
     def current(self, app):
         if _local(app) is not self.gateway or _now() >= self.expires:
@@ -119,6 +126,110 @@ def _apply(app, review):
     return dict(ok=True, operation=review.operation, **result)
 
 
+@dataclass(frozen=True, repr=False)
+class _MacReview:
+    confirmation: str
+    operation: str
+    uuid: str
+    gateway: object
+    generation: int
+    holder: object
+    revision: bytes
+    issued: float
+    wall: float
+
+    def current(self, app):
+        elapsed = time.monotonic() - self.issued
+        if (_local(app) is not self.gateway or self.generation != getattr(app, '_host_vpn_generation', 0)
+                or not 0 <= elapsed < _TTL or abs(time.time() - self.wall - elapsed) > 2):
+            raise VpnError('stale_review')
+
+
+def _mac_read(app, gateway, operation='list', uuid=None):
+    from .host_vpn_macos import desktop_snapshot
+
+    with app.mutex:
+        holder = getattr(app, '_host_vpn_holder', None)
+        generation = getattr(app, '_host_vpn_generation', 0)
+    snapshot = desktop_snapshot(holder, operation, uuid)
+    with app.mutex:
+        if _local(app) is not gateway or generation != getattr(app, '_host_vpn_generation', 0):
+            raise VpnError('stale_review')
+        if operation == 'list':
+            resumed = bool(generation and any(row['managed_by_workbench'] for row in snapshot['profiles'])
+                           and holder and holder.generation < generation)
+            return dict(ok=True, resumed=resumed, **snapshot)
+        if operation == 'connect' and holder and not holder.ended.is_set():
+            raise VpnError('busy')
+        review = _MacReview(secrets.token_urlsafe(32), operation, uuid, gateway, generation,
+                            holder, snapshot, time.monotonic(), time.time())
+        app._host_vpn_review = review
+    state = 'inactive' if operation == 'connect' else 'activated'
+    return dict(ok=True, operation=operation, uuid=uuid, type='vpn', state=state,
+                confirmation=review.confirmation, expires_in=_TTL)
+
+
+def _mac_apply(app, review):
+    from .host_vpn_macos import DesktopSession, desktop_snapshot
+
+    @contextmanager
+    def guard():
+        with app.mutex:
+            review.current(app)
+            if app._host_vpn_holder is not holder or holder.cancel.is_set():
+                raise VpnError('stale_review')
+            yield
+
+    with app.mutex:
+        review.current(app)
+        if getattr(app, '_host_vpn_holder', None) is not review.holder:
+            raise VpnError('stale_review')
+        if review.operation == 'connect':
+            holder = DesktopSession(review.uuid, review.revision, review.generation)
+            app._host_vpn_holder = holder
+            holder.start(guard)
+        else:
+            holder = review.holder
+    if review.operation == 'connect':
+        holder.wait_ready()
+        state = 'activated'
+    else:
+        if desktop_snapshot(holder, 'disconnect', review.uuid) != review.revision:
+            raise VpnError('stale_review')
+        holder.disconnect(guard)
+        state = 'deactivated'
+        with app.mutex:
+            if getattr(app, '_host_vpn_holder', None) is holder:
+                app._host_vpn_holder = None
+    return dict(ok=True, operation=review.operation, uuid=review.uuid, type='vpn', state=state,
+                managed_by_workbench=state == 'activated')
+
+
+def power(app, event):
+    """Invalidate reviews across power transitions without initiating a connection."""
+    if sys.platform != 'darwin' or event not in ('sleep', 'wake') or getattr(app, 'mutex', None) is None:
+        return
+    with app.mutex:
+        app._host_vpn_sleeping = event == 'sleep'
+        app._host_vpn_generation = getattr(app, '_host_vpn_generation', 0) + 1
+        app._host_vpn_review = None
+        holder = getattr(app, '_host_vpn_holder', None)
+        if holder and not holder.ready.is_set():
+            holder.cancel.set()
+
+
+def close(app):
+    """Called outside the app mutex. No client lookup or stop by UUID on exit."""
+    with app.mutex:
+        app._host_vpn_closed = True
+        app._host_vpn_review = None
+        holder = getattr(app, '_host_vpn_holder', None)
+        if holder is not None:
+            holder.cancel.set()
+    if holder is not None:
+        holder.ended.wait(3)
+
+
 def _request(app, payload):
     if type(payload) is not dict:
         raise VpnError('invalid_request')
@@ -138,6 +249,8 @@ def _request(app, payload):
     try:
         action = payload.get('action')
         if action == 'list' and set(payload) == {'action'}:
+            if sys.platform == 'darwin':
+                return _mac_read(app, gateway)
             result = host_vpn._inspect(NetworkManager(), None)
             with app.mutex:
                 if _local(app) is not gateway:
@@ -149,14 +262,18 @@ def _request(app, payload):
         uuid = profile_uuid(payload.get('uuid'))
         fields = {'action', 'operation', 'uuid'}
         if action == 'preview' and set(payload) == fields:
+            if sys.platform == 'darwin':
+                return _mac_read(app, gateway, operation, uuid)
             return _preview(app, gateway, operation, uuid)
         if action != 'apply' or set(payload) != fields | {'confirm', 'confirmation'}:
             raise VpnError('invalid_request')
         token = payload['confirmation']
         if (payload['confirm'] is not True or type(token) is not str or not token.isascii()
-                or review is None or review.operation != operation or review.profile.uuid != uuid
+                or review is None or review.operation != operation or review.uuid != uuid
                 or not secrets.compare_digest(review.confirmation, token)):
             raise VpnError('stale_review')
+        if sys.platform == 'darwin':
+            return _mac_apply(app, review)
         return _apply(app, review)
     finally:
         lock.release()
@@ -164,9 +281,9 @@ def _request(app, payload):
 
 def handler(app, payload) -> dict:
     try:
-        return _request(app, payload)
+        return dict(platform=sys.platform, **_request(app, payload))
     except VpnError as exc:
-        if exc.code in host_vpn._MESSAGES or exc.code in ('invalid_request', 'disabled', 'lan_enabled', 'stale_review'):
+        if exc.code in host_vpn._MESSAGES or exc.code in ('invalid_request', 'disabled', 'lan_enabled', 'stale_review', 'mac_sleep'):
             return dict(ok=False, code=exc.code)
     except Exception:
         # Never pass plugin diagnostics, local paths or server exceptions into the UI.

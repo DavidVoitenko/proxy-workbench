@@ -2,6 +2,21 @@
 
 The `host-vpn` CLI supports macOS SystemConfiguration and Linux NetworkManager. Use an ordinary login and only a profile you control. Either system can apply the profile's existing DNS and routing policy to the whole computer. Workbench never asks for a password, edits a VPN profile or tests external traffic. Each change needs the complete UUID and `--confirm`.
 
+## macOS Desktop
+
+Set `PROXY_WORKBENCH_HOST_VPN=1` in the environment of the Desktop process before starting it. Use the authenticated local Desktop on 127.0.0.1 with gateway LAN access off. No terminal needs to remain open.
+
+1. Open **Gateway → macOS VPN · System Settings**. Press **Load VPN profiles** and match the full service UUID to a saved VPN you control. Opening the panel does not query SystemConfiguration.
+2. Select the inactive service and choose **Review connection**. Read the UUID, state and warning about DNS and routing. Press **Connect VPN** to approve this one change. Cancel or Escape dismisses the review.
+3. Keep Desktop running. **Refresh VPN status** requests a new snapshot. **Held by this Desktop** identifies the session this instance can release. Another Desktop instance, the CLI or System Settings may control other sessions.
+4. To disconnect, refresh the list, select your Desktop session, choose **Review disconnection** and press **Disconnect VPN**. If macOS cannot confirm disconnection, check System Settings. Workbench never forces another client off the service.
+
+The review expires in 60 seconds. A new review, a refreshed list, sleep or wake invalidates it. Desktop checks the service UUID, the system preferences signature and the gateway again before applying the change. The CLI and Desktop share a per-login activation lock. Desktop uses an in-process connection holder and does not expose a control socket.
+
+After waking, refresh the snapshot. The holder processes pending system events and checks the original connection and its start time. Desktop also reads the current system service independently. A changed or unverifiable session loses its management controls. Workbench does not reconnect automatically. Closing the browser tab leaves Desktop running. Quitting Desktop releases its non-lingering connection reference, which can end that session. It does not issue a stop by UUID.
+
+The service coverage, start-time requirements and limitations of SystemConfiguration described below also apply to Desktop. If the necessary service metadata is missing, manage that VPN directly in System Settings or its original app.
+
 ## macOS CLI
 
 Use two terminals in the same login. Run these commands in the first one, replacing `PROFILE_UUID` with the full identifier of your saved service.
