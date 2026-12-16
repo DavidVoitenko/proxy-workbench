@@ -1221,7 +1221,8 @@ class PersonalDesk:
             raise PersonalError('invalid_request')
         return self._file_status()
 
-    def handle(self, action, body, *, launch_limits=None, public_conn=None, asn_lookup=None):
+    def handle(self, action, body, *, launch_limits=None, public_conn=None, asn_lookup=None,
+               apply_saved_reference=True):
         if type(body) is not dict:
             raise PersonalError('invalid_request')
         if action == 'device-options':
@@ -1270,6 +1271,12 @@ class PersonalDesk:
                 'provider-report', 'provider-usage', 'provider-budget', 'provider-calendar'):
             return self.sync.handle(action, body)
         with self.lock:
+            if action == 'check' and apply_saved_reference:
+                from . import personal_check
+                try:
+                    body = personal_check.with_saved_reference(self.path.parent, body)
+                except ValueError:
+                    raise PersonalError('invalid_target') from None
             if action == 'purchase-history':
                 return self._dispatch(action, body, public_conn=public_conn, asn_lookup=asn_lookup)
             result = self._dispatch(action, body, launch_limits=launch_limits)

@@ -1079,7 +1079,7 @@ class Trial:
         check_body = dict(spec)
         check_body.pop('retry_quarantined', None)
         check_body['ids'] = list(pending['selected_ids'])
-        self.desk.handle('check', check_body)
+        self.desk.handle('check', check_body, apply_saved_reference=False)
 
         self._run = dict(
             id=secrets.token_hex(8),

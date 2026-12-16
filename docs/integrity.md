@@ -102,6 +102,72 @@ Exports repeat those checks in the desktop process. The comparison
 cannot identify which party changed a response. Check whether your
 service deployed a new version before blaming the proxy.
 
+## Remember a static reference for ordinary private checks
+
+Use this option to compare your own static files whenever you enter an
+exact URL in **Sources → My proxies**. The registration command is offline.
+Choose the same Workbench data directory as the desktop. Supply an HTTP or
+HTTPS origin you control and trusted local UTF-8 copies of the files.
+
+~~~sh
+python -m proxy_workbench.reference_store set --data ./data --origin https://owned.example \
+  --pair /status.txt ./trusted/status.txt --pair /assets/current.js ./trusted/current.js --confirm
+python -m proxy_workbench.reference_store show --data ./data --origin https://owned.example
+~~~
+
+Enter `https://owned.example/assets/current.js` in the ordinary private
+check. Leave the reference picker and keyword empty, turn off exit lookup,
+and use the default status or HTTP 200. The desk takes one snapshot of the
+matching rule before the batch. The existing GET compares the decoded
+bytes against the saved size and SHA-256. No additional resource is
+requested, redirects are not followed and JavaScript is never executed.
+The local copies are no longer needed for that check.
+
+A complete, different body records `changed` separately from the normal
+HTTP result. A redirect, incomplete transfer, ambiguous framing or failed
+request cannot establish a change. The normal service backoff still applies.
+A deferred check can leave the preceding observation intact. Check its
+timestamp. HTTP cannot establish authenticity.
+
+- The scheme, DNS name, effective port and exact case-sensitive path must
+  match. The default port may be explicit. Use a qualified ASCII host
+  and paths such as `/release/v2/check.js`. Path segments may contain
+  letters, digits, periods, underscores, hyphens and tildes. Empty,
+  dot and parent segments, URL parameters, percent escapes, wildcards,
+  queries and fragments are outside this format.
+- Choose one to eight nonempty files, each at most 128 KiB. No partial
+  rules are saved on an invalid input. The two built-in control paths
+  retain their versioned definitions. An explicitly supplied reference,
+  keyword, different response status or exit lookup takes precedence.
+- Routine private checks use a profile identity that includes the reference
+  digest and byte count. Updating a file creates separate evidence.
+  Existing named profiles and their keys are unchanged. Scheduled jobs
+  and provider comparisons keep their explicitly approved profile.
+- The private `personal-references` directory holds the revision, hashed
+  origin and paths, sizes and content digests. It stores no file contents,
+  local filenames, plaintext URLs or credentials. Hashes of predictable
+  names or files can be guessed. Protect this directory with the rest of
+  your private data. A damaged record stops a matching check before dispatch.
+
+`show` returns the current revision and number of paths. An origin starts
+at revision 0. To update the files, repeat `set` with the full desired list
+and `--revision N` from `show`. A stale revision cannot overwrite a newer
+selection. To disable all defaults for that origin, run the following
+command with its current revision.
+
+~~~sh
+python -m proxy_workbench.reference_store remove --data ./data --origin https://owned.example --revision 1 --confirm
+~~~
+
+Removal keeps the new revision number with an empty list. All three commands
+return JSON. Exit 2 reports a refusal without showing a path or address.
+
+For a reproducible local measurement run `python -B -m tests.test_saved_reference140`.
+It alternates 20 pairs of warmed-up private check workers with and without
+the saved default on the same origin, URL, access and synthetic JavaScript
+response. It checks every GET count and reports the median worker duration
+in milliseconds. The HTTPX mock makes no network requests.
+
 ## Build and inspect offline rules
 
 `python -m proxy_workbench.integrity` turns local reference files into a standard check rule or multi-file bundle config and explains saved results. It makes no network requests, opens no database and never prints response bodies, file names or proxy addresses — only sizes, offsets, SHA256 digests and counters. JSON inputs are parsed with `json`; nothing is evaluated or executed.
