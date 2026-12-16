@@ -1,6 +1,7 @@
 """One private gateway allowance per normalized provider and storage."""
 from __future__ import annotations
 
+from datetime import date
 import secrets
 import sqlite3
 import time
@@ -10,6 +11,7 @@ from .traffic_budget import TrafficBudget, TrafficLimit, _window, usage_after_ed
 
 
 _MAX = 2**53 - 1
+_DAY = 86400
 _SCHEMA = """CREATE TABLE IF NOT EXISTS private_provider_budget(
     digest BLOB PRIMARY KEY NOT NULL, period TEXT NOT NULL, limit_bytes INTEGER,
     period_start INTEGER NOT NULL, spent_until INTEGER NOT NULL,
@@ -94,6 +96,98 @@ def _edit(conn, digest, body):
                         VALUES(?,?,?,?,?,?,NULL)''', (digest, period, limit, start, floor, used))
 
 
+def _account_terms(conn, key):
+    """Local expiry dates are user-entered and do not establish payment."""
+    today = date.today()
+    count = expired = unknown = 0
+    nearest = None
+    if conn is not None:
+        rows = conn.execute("""SELECT p.provider, p.expires FROM personal p
+            JOIN accesses a ON a.id=p.id WHERE p.revision=a.access_revision
+            AND p.status!='delete_pending'""")
+        for label, expiry in rows:
+            if not isinstance(label, str) or _provider_name(label).casefold() != key:
+                continue
+            count += 1
+            try:
+                day = date.fromisoformat(expiry)
+                if day.isoformat() != expiry:
+                    raise ValueError
+            except (TypeError, ValueError):
+                unknown += 1
+                continue
+            if day < today:
+                expired += 1
+            elif nearest is None or day < nearest:
+                nearest = day
+    return dict(count=count, expired=expired, unknown=unknown,
+                next_expiry=nearest.isoformat() if nearest is not None else None)
+
+
+def _forecast(conn, storage, label, days, budget):
+    """Project uncapped demand from settled sessions, independently of billing."""
+    from . import personal_usage
+
+    now = int(time.time())
+    end = now - now % _DAY
+    start = end - days * _DAY
+    key = _provider_name(label).casefold()
+    usage = personal_usage.summary(conn, dict(provider=label, storage=storage, start=start, end=end))
+    total = usage['gateway_bytes']
+    reasons = list(usage['reasons'])
+    first = last = None
+    measured = None if 'unverified_session' in reasons else 0
+    if usage['sessions'] and 'unverified_session' not in reasons:
+        # The usage reader above owns counter validation and boundary rules.
+        # Enrich only the same whole sessions, without allocating a session's
+        # aggregate to each day it happened to cross.
+        first, last, measured, count, amount = conn.execute("""
+            SELECT min(started), max(ended)-1, count(DISTINCT ((ended-1)/86400)),
+                   count(*), sum(uploaded+downloaded)
+            FROM private_gateway_usage WHERE provider=? AND verified=1
+            AND started>=? AND ended<=?""", (_limit_digest(key), start, end)).fetchone()
+        if count != usage['sessions'] or amount != total:
+            raise PersonalError('unavailable')
+    if measured is not None and measured < days:
+        reasons.append('missing_days')
+    result = dict(schema='provider-budget-forecast/1', as_of=now, start=start, end=end, days=days,
+                  sessions=usage['sessions'], measured_bytes=total, measured_days=measured,
+                  missing_days=days - measured if measured is not None else None,
+                  first_measurement_at=first, last_measurement_at=last,
+                  accounts=_account_terms(conn, key), payment_status='unknown',
+                  reset_at=budget['reset_at'] if budget else None, reasons=reasons,
+                  state='insufficient', daily_bytes=None, projected_bytes=None,
+                  excess_bytes=None, exhaust_at=None)
+    if reasons:
+        return result
+    result['daily_bytes'] = (total + days - 1) // days
+    if not budget:
+        result['state'] = 'no_limit'
+        return result
+    if budget['unconfirmed']:
+        reasons.append('unconfirmed')
+        return result
+    limit, used, remaining = budget['limit_bytes'], budget['used_bytes'], budget['remaining_bytes']
+    reset = budget['reset_at']
+    if (not budget['period_start'] <= now < reset or remaining != max(0, limit - used)):
+        reasons.append('clock_uncertain')
+        return result
+    span = end - start
+    # Keep the numerator unrounded until the final byte or second.
+    demand = used + (total * (reset - now) + span - 1) // span
+    if demand > _MAX:
+        reasons.append('range')
+        return result
+    excess = max(0, demand - limit)
+    result.update(projected_bytes=demand, excess_bytes=excess,
+                  state='exhausted' if not remaining else 'at_risk' if excess else 'within_limit')
+    if remaining and total:
+        hit = now + (remaining * span + total - 1) // total
+        if hit < reset:
+            result['exhaust_at'] = hit
+    return result
+
+
 def action(desk, body):
     """Called under the desk lock. Never read credentials to inspect settings."""
     storage, label = body.get('storage'), body.get('provider')
@@ -113,7 +207,12 @@ def action(desk, body):
         raise PersonalError('vault_locked')
     listener = desk.listener
     running = bool(listener and listener.storage == storage and listener.slots.key == key)
-    if set(body) != {'storage', 'provider'}:
+    days = body.get('forecast_days')
+    if 'forecast_days' in body:
+        if (set(body) != {'storage', 'provider', 'forecast_days'}
+                or type(days) is not int or not 1 <= days <= 90):
+            raise PersonalError('invalid_request')
+    elif set(body) != {'storage', 'provider'}:
         limit = body.get('limit_bytes')
         expected = {'storage', 'provider', 'limit_bytes', 'confirm'}
         if limit is not None:
@@ -144,7 +243,13 @@ def action(desk, body):
         else:
             summary = _budget(row).snapshot()
             summary['unconfirmed'] = row['hold'] is not None and summary['period_start'] == row['period_start']
-    return dict(storage=storage, enabled=summary is not None, running=running, budget=summary)
+    result = dict(storage=storage, enabled=summary is not None, running=running, budget=summary)
+    if days is not None:
+        try:
+            result['forecast'] = _forecast(conn, storage, label, days, summary)
+        except (sqlite3.Error, ValueError, OverflowError, OSError):
+            raise PersonalError('unavailable') from None
+    return result
 
 
 def reserve(desk, storage, key, total):

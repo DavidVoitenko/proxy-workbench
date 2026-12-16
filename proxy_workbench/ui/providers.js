@@ -214,10 +214,12 @@
   function allowance() {
     const current = ++turn;
     discard();
-    const text = key => uiLabel('allowance.' + key);
+    const text = (key, values) => uiLabel('allowance.' + key, values);
     const bar = el('div'), fields = el('div'), form = el('form');
     const storage = el('select'), provider = el('select'), period = el('select');
     const amount = el('input'), summary = el('div'), status = hint('');
+    const forecast = el('div'), history = el('input'), outlook = el('div');
+    const calculate = button(text('forecast'), estimate);
     const save = button(text('save'), () => form.requestSubmit());
     const remove = button(text('remove'), () => write(null));
     const refresh = button(uiLabel('traffic.refresh'), () => load(true));
@@ -234,6 +236,19 @@
     amount.maxLength = 17;
     amount.autocomplete = 'off';
     amount.name = 'provider-limit-gb';
+    history.type = 'number';
+    history.name = 'provider-forecast-days';
+    history.min = '1';
+    history.max = '90';
+    history.step = '1';
+    history.value = '7';
+    history.required = true;
+    history.addEventListener('input', () => outlook.replaceChildren());
+    outlook.setAttribute('aria-live', 'polite');
+    const forecastInputs = el('div');
+    forecastInputs.className = 'button-row';
+    forecastInputs.append(label(text('historyDays'), history), calculate);
+    forecast.append(forecastInputs, outlook);
     status.setAttribute('role','status');
     bar.className = 'card-title';
     bar.append(el('h2', text('title')), refresh, button(uiLabel('personal.close'), reset));
@@ -241,7 +256,7 @@
     fields.append(label(uiLabel('provider.storage'), storage), label(uiLabel('personal.provider'), provider));
     form.id = 'provider-budget-form';
     form.append(label(text('period'),period), label(text('limit'),amount), hint(text('hint')), save, remove);
-    root.replaceChildren(bar,hint(text('scope')),fields,status,summary,form);
+    root.replaceChildren(bar,hint(text('scope')),fields,status,summary,forecast,form);
 
     // Parse decimal GB as a fixed-point integer. Rounding a fractional byte
     // up could otherwise authorize more than the owner entered.
@@ -257,6 +272,9 @@
     }
     function clear() {
       summary.replaceChildren();
+      forecast.hidden = true;
+      outlook.replaceChildren();
+      calculate.disabled = history.disabled = false;
       amount.value = '';
       period.value = 'day';
       form.hidden = true;
@@ -290,7 +308,61 @@
       status.textContent = data.running ? uiLabel('provider.stopThePrivateGatewayBeforeUpdating') : '';
       save.disabled = period.disabled = amount.disabled = data.running;
       remove.disabled = data.running || !b;
+      forecast.hidden = false;
       form.hidden = false;
+    }
+    function showForecast(data) {
+      const f = data.forecast, b = data.budget;
+      if (data.storage !== storage.value || f?.schema !== 'provider-budget-forecast/1' ||
+          f.days !== history.valueAsNumber || !Array.isArray(f.reasons)) throw new Error();
+      const stamp = at => Number.isSafeInteger(at) ?
+        new Date(at * 1000).toISOString().slice(0,19).replace('T',' ') + ' UTC' : '—';
+      const terms = f.accounts;
+      const lines = [
+        text('forecastBasis', {days:f.days}),
+        text('measured', {bytes:humanBytes(f.measured_bytes), sessions:f.sessions, days:f.measured_days ?? '—'}),
+        text('measuredPeriod') + ' · ' + stamp(f.first_measurement_at) + ' – ' + stamp(f.last_measurement_at),
+        text('accountTerms', terms) + (terms.next_expiry ? ' · ' + text('nextExpiry') + ' ' + terms.next_expiry : ''),
+        text('paymentUnknown')
+      ];
+      if (f.missing_days) lines.push(text('missingDays', {days:f.missing_days}));
+      for (const reason of f.reasons) {
+        if (['history_start','no_sessions','session_overlap','unfinished_session','unverified_session'].includes(reason)) {
+          lines.push(uiLabel('meter.' + reason));
+        }
+      }
+      if (b?.unconfirmed) lines.push(uiLabel('personal.balanceHeld'));
+      if (Number.isSafeInteger(f.daily_bytes)) lines.push(text('dailyUsage') + ' ' + humanBytes(f.daily_bytes));
+      if (f.state === 'insufficient') lines.push(text('uncertain'));
+      if (Number.isSafeInteger(f.projected_bytes)) {
+        lines.push(text('atReset') + ' ' + humanBytes(f.projected_bytes) + ' · ' +
+          text('excess') + ' ' + humanBytes(f.excess_bytes) + ' · ' + text('resets') + ' ' + stamp(f.reset_at));
+        if (f.exhaust_at !== null) lines.push(text('runsOut') + ' ' + stamp(f.exhaust_at));
+      }
+      outlook.replaceChildren(...lines.map(hint));
+      if (b && !data.running && !b.unconfirmed && b.limit_bytes > 0 &&
+          Number.isSafeInteger(f.projected_bytes) && f.projected_bytes > b.limit_bytes) {
+        outlook.append(button(text('fillForecast'), () => {
+          if (current !== turn || writing || form.hidden || amount.disabled) return;
+          period.value = b.period;
+          amount.value = gb(f.projected_bytes);
+          amount.focus();
+        }));
+      }
+    }
+    async function estimate() {
+      if (writing || current !== turn || forecast.hidden || calculate.disabled || !history.reportValidity()) return;
+      const id = ++sequence;
+      calculate.disabled = history.disabled = true;
+      outlook.replaceChildren(hint(uiLabel('provider.loading')));
+      try {
+        const data = await post('budget', {...selected(), forecast_days:history.valueAsNumber});
+        if (active(id)) showForecast(data);
+      } catch {
+        if (active(id)) outlook.replaceChildren(hint(uiLabel('meter.failed')));
+      } finally {
+        if (active(id)) calculate.disabled = history.disabled = false;
+      }
     }
     async function load(labels) {
       if (writing || current !== turn) return;

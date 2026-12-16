@@ -49,6 +49,45 @@ A limit of 0 blocks traffic. Use **Disable traffic budget** to remove a cap.
 Review the label, store and value before confirming. Stop a running private
 gateway for that provider before editing. Refresh to see the latest usage.
 
+## Forecast usage before reset
+
+Select the provider and store, enter **History in days** from 1 to 90
+(default 7), then choose **Usage forecast**. This reads saved data only.
+All logins with the same normalized provider label in this store contribute
+to one budget. The session history has no per-login byte split. Use distinct
+labels for separately billed accounts.
+
+The panel shows the verified byte subtotal, completed sessions, days with
+measurements, first opening time and last measured second. The window
+ends at the most recent UTC midnight. Today's charges are reflected in
+the current balance and are excluded from the historical daily average.
+The account summary uses locally recorded expiry dates, including expired
+entries and entries without a usable date. The nearest date uses the same
+inclusive local calendar as **My proxies**. A recorded expiry cannot confirm
+payment, remaining provider credit or the provider's actual billing cycle.
+
+The estimate requires complete local coverage and at least one verified
+session ending on each selected UTC day. A session crossing midnight counts
+once, on the day of its last measured second. A session crossing either
+outer boundary is excluded. No traffic is imputed to missing days.
+If coverage is incomplete, inspect the displayed reasons and try a shorter
+window with complete records. An unsettled reservation or an inconsistent
+clock also prevents a projection against the cap.
+
+The forecast assumes the same average demand until the saved UTC reset.
+It adds the projected future bytes to the current charge, using the exact
+historical total divided by the number of seconds in the window. An
+estimated limit time appears only for a future crossing before reset.
+Demand above the cap indicates traffic the gateway would need to refuse.
+The hard cap remains in force. Actual usage can differ, especially if
+an earlier cap already constrained the measured traffic.
+
+If estimated demand exceeds a positive limit and the gateway is stopped,
+**Fill in estimated limit** copies the projected total and saved period
+into the form. Review your provider's actual allowance first. Only **Save
+traffic budget** and the existing confirmation change the local cap.
+No action here buys traffic or changes the provider account.
+
 ## Local API
 
 Use the authenticated local route `POST /api/personal/provider-budget` or
@@ -60,6 +99,21 @@ together to read the current setting.
 ```json
 {"provider":"Alpha West","storage":"file"}
 ```
+
+For an optional forecast, add `forecast_days` to this read request.
+
+```json
+{"provider":"Alpha West","storage":"file","forecast_days":7}
+```
+
+The integer range is 1–90. Requests without this field keep the original
+response. A forecast request adds `forecast` with schema
+`provider-budget-forecast/1`, UTC Unix times, coverage counts and reasons,
+account expiry counts, `payment_status: "unknown"`, and the estimates
+`daily_bytes`, `projected_bytes`, `excess_bytes` and `exhaust_at`.
+Unavailable values are null. The state is `insufficient`, `no_limit`,
+`within_limit`, `at_risk` or `exhausted`. The forecast request cannot
+include edits. It contains no account IDs, addresses or credentials.
 
 To set or replace one allowance, use an existing provider in that store and
 confirm explicitly. The period is `day` or `month`. The limit is a whole
