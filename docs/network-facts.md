@@ -1,6 +1,6 @@
 # Local network facts
 
-The [network overlap report](network-overlap.md) can count mobile, hosting, residential and ISP entries from a local CSV. The file is optional. The application does not fetch it, resolve hostnames, contact an IP service or require an API key. The report describes the saved proxy endpoints. It cannot verify the exit network of a rotating service or determine reputation.
+The [network overlap report](network-overlap.md) can count mobile, hosting, residential and ISP entries from a local CSV. The file is optional. The application does not fetch it, resolve hostnames, contact an IP service or require an API key. The overlap report describes saved proxy endpoints. A [separate provider trial](provider-trial-ui.md) can also classify observed exits locally when you enable exit lookup. Network type does not establish reputation.
 
 ## Validate a file
 

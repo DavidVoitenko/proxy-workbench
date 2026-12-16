@@ -4,6 +4,14 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Provider reports and recovery
+
+- Classify observed exits using local network and IP lists. Save an anonymous HTML file for a confirmed trial or for several profiles from saved checks.
+- Combine age and scope filters in indexed API reads when all fresh rows share the requested values and the caller can see the full publication.
+- Restore outstanding work after a service stops the last permitted request. Distinguish manual pauses from recovery in API progress and the optional MCP summary.
+- Revoke LAN access on a network change even if VPN preview shutdown fails. Check pinned DNS answers again during destination review.
+- Exercise pool changes in the diskless Linux guest. Verify 52 weeks of archive accounting and compare full restores on synthetic data.
+
 ### Verification and provider comparisons
 
 - Create a static test kit for your own site with `integrity site-files` or in My proxies. Check the two standard paths during the original GET and distinguish inconclusive responses from changed files.

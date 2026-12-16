@@ -238,6 +238,17 @@ labels and sites as private metadata.
 The report only reads. It does not create tables in a store that has no history
 yet, and it opens no databases of its own.
 
+### Share a comparison without site or provider names
+
+Select **Save anonymized HTML** in the sample comparison. This file uses
+`provider-1`, `profile-1` and similar labels in selection order. It excludes
+names, sites, profile identifiers, generation time and exact comparison
+windows. Counts, latency, success rates, traffic, sample limitations and any
+prices you entered remain visible. Review the file before sharing it.
+
+**Save HTML** and **Save report as JSON** still include the original labels
+and other identifying details. Use them only when those details are needed.
+
 ## Reuse the measurements
 
 Choose **Save report as JSON** to download the same sample as a `provider-report/1` document. Confirm the warning about names, origins and prices first. Use the resulting file with the [provider audit](provider-audit.md). Treat the JSON and HTML as unencrypted private files.

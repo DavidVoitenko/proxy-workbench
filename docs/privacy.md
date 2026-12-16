@@ -112,6 +112,12 @@ counts are cleared when you leave Sources.
 
 **[Test my providers](provider-trial-ui.md).** Previewing the plan sends no site requests. Confirming it sends HTTPS requests through your selected personal proxies and records observations in private history. Providers may charge for traffic. The preview covers response bodies only. It excludes requests, headers and transport overhead. Trial traffic is recorded separately and does not reduce the gateway budget. Closing the panel leaves checks running. If the screen times out, check **Last comparison** before starting again. Use **Stop check** to stop the run.
 
+The optional [exit profile](provider-trial-ui.md) uses the single HTTPS
+echo already requested by the trial. A per-trial comparison key is discarded
+at completion. Only aggregate counts go into the trial report. The anonymous
+HTML omits the provider names, site and time window. Prices and other
+aggregates can still be identifying.
+
 [Network summaries](network-overlap.md) use saved checks without contacting providers. Reports can reveal provider labels, autonomous system numbers and activity counts. Review them before sharing.
 
 Active group ports on `127.0.0.1` accept requests from other programs on this device. Stop them after use. The optional MCP process exposes aggregate counters to its client. The export-events command only delivers a summary with `--send` to an explicitly configured loopback webhook. The client or webhook can forward information elsewhere. Review its settings before enabling it.

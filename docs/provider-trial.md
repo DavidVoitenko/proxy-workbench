@@ -397,6 +397,31 @@ Response after completion (`state` may be `"idle"`, `"running"`, `"stopping"`, `
 }
 ```
 
+#### Optional fields for your HTTPS echo
+
+For a profile with exit lookup, `exit_diversity` gives the number of usable
+measurements (`observations`), distinct addresses (`unique_exits`) and
+`repeated_assignments`. Each provider has a separate count. No address or
+stable identifier is retained for these measurements.
+
+[Optional local files](provider-trial-ui.md) also enable `exit_quality` on
+the trial result rows, cost rows and anonymous provider rows. For example,
+three successful observations could cover two distinct exits.
+
+~~~json
+{
+  "exit_diversity": {"observations": 3, "unique_exits": 2, "repeated_assignments": 1},
+  "exit_quality": {
+    "network": {"mobile": 0, "hosting": 1, "residential": 0, "isp": 0, "unknown": 1},
+    "denylist": {"listed": 1, "not_listed": 1, "unknown": 0}
+  }
+}
+~~~
+
+Each block sums to `unique_exits`. Zero observations cannot establish any
+network or denylist result. These fields do not affect availability, pricing,
+routing or permissions. A historical report cannot reconstruct them.
+
 ### 5. Stop running trial (`stop`)
 
 Request:

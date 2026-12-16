@@ -131,6 +131,13 @@ is `true` in both the submission response and the job details. During
 grow. A zero pending count at this point can be temporary. The queue is
 fixed once `phase` changes to `"check"`.
 
+On paused jobs the same progress poll can return `pause_reason`.
+`paused_by_user` means an explicit pause was recorded.
+`heartbeat_timeout` means recovery paused a job after missing heartbeats.
+The field is absent if the last state change cannot confirm the reason,
+after a resume or cancellation, and on requests without `progress=true`.
+A pause does not imply a failed proxy.
+
 Read list costs under `collect` and check costs at the top level.
 `budget_remaining.seconds`, when present, is the shared time remaining.
 `progress.finished` includes failures. Use `passed` for

@@ -100,8 +100,10 @@ all items remain pending and `issues` is empty.
 | `stopped`, `recheck_passing` | The worker stopped or entered a recheck of passing candidates. |
 | `complete`, `want_reached`, `want_short_*`, `want_unreachable_*` | A search ended, reached its goal, found too few matches or found none. The suffix is `endpoint`, `ip` or `exit`. |
 
-A paused job reports `"paused": true`. The current API does not identify
-who paused it. The summary never infers a cause from leftover budgets,
+A paused job reports `"paused": true`. The optional field `pause_reason`
+distinguishes an explicit pause (`paused_by_user`) from recovery after a
+missing heartbeat (`heartbeat_timeout`). It identifies no person. The
+summary never infers a cause from leftover budgets,
 item failures or retry times. A missing reason or HTTP status stays
 absent. An unknown code or inconsistent reason and status returns
 `invalid_response`. A `service_limit` error means the local API refused

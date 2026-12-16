@@ -50,6 +50,24 @@ Ordinary saved history cannot reconstruct the counts. These numbers describe
 the selected accesses during this trial. They cannot establish a provider's
 pool size, rotation policy or consistency over time.
 
+### Check the network and local denylist of each distinct exit
+
+Set either or both variables in the environment that starts the application.
+Only profiles with exit lookup enabled use these files.
+
+| Variable | Local file |
+| --- | --- |
+| `PROXY_WORKBENCH_NETWORK_FACTS` | Absolute path to a [network classification CSV](network-facts.md) |
+| `PROXY_WORKBENCH_EXIT_DENYLIST` | Absolute path to a UTF-8 file with one IP or CIDR range per line |
+
+The exit denylist is independent of the entry denylist. The comparison
+reads both sources locally. No address is submitted for a reputation lookup.
+Each distinct exit counts once per provider. The same address observed twice
+at provider A and once at provider B counts once in each provider's table.
+A missing or changed file makes its results unknown for the whole trial.
+An address absent from the list has no match in that file. That does not
+establish a good reputation or a safe connection.
+
 ## Response-body cost and anonymized export
 
 To compare a bill for this exact trial, use **Export JSON with trial start and end times (UTC)**.
@@ -63,5 +81,11 @@ After a comparison ends (even with errors, stopped early, or zero successes), yo
 - If a provider has zero successful checks, total response-body cost is still shown when traffic and a rate exist, while cost per success displays `—`.
 - Your provider’s tariff invoice (transport headers, TLS/TCP handshakes, rounding, retries) may differ from this response-body estimate.
 - Choose **Export anonymized JSON** (with or without rates) to download `provider-trial-anonymized.json` containing only sequential aliases (`provider-1`, `provider-2`, …), counts, optional cost figures, and an `incomplete` flag—without provider names, profile IDs, trial IDs, addresses, or secrets.
+
+Choose **Save anonymized HTML** for an offline, printable copy of the
+current comparison. It uses the rates in the form at the moment you click,
+refers to the providers as `provider-1`, `provider-2` and so on, and omits the
+site and exact trial times. Aliases refer to the current selection order.
+Check the order before comparing two files. No further site checks are run.
 
 For multi-profile history comparisons and HTML or full JSON reports, open **Compare my providers → Compare by sample size** and select **Equal samples from a shared period**. See the [trial API](provider-trial.md) and [sampling rules](provider-report.md).

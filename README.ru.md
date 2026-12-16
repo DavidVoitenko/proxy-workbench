@@ -64,7 +64,7 @@ pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && 
 
 ### В разработке после 3.1.0
 
-- [Скачайте контрольные файлы текста и JavaScript для своего сайта](docs/integrity.md) или [сравните число уникальных IP выхода у провайдеров](docs/provider-trial-ui.md).
+- [Скачайте контрольные файлы текста и JavaScript для своего сайта](docs/integrity.md) или [сравните выходы провайдеров и сохраните обезличенный HTML-отчёт](docs/provider-trial-ui.md).
 - [Запустите браузер через локальный шлюз](docs/launch-local.md), [проверьте, как клиенты передают адреса](docs/gateway-stats.md), или [сравните локальные DNS-серверы](docs/dns-lab.md).
 
 - [Проверьте покупку и сроки продления](docs/purchase-history.md), [измерьте стабильность IP](docs/exit-audit.md), [запланируйте проверку своего сайта и редиректов в 2–20 странах](docs/region-report.md) или [проверьте цепочку сертификатов](docs/corporate-chain.md).
