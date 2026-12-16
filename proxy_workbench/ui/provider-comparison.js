@@ -195,12 +195,57 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     }
   }
 
+  const matchReasons = {
+    insufficient_sample:'matchedShort', no_checks:'matchedNoChecks', periods_disjoint:'matchedDisjoint',
+    empty_overlap:'matchedEmptyOverlap', profile_conflict:'matchedConflict'
+  };
+
+  function matchesSelection(data, request) {
+    if (data.schema !== 'provider-report/1' || data.sample !== request.sample ||
+        data.profiles.length !== request.profiles.length || data.providers.length !== request.providers.length ||
+        data.rows.length !== request.providers.length * request.profiles.length ||
+        data.providers.some((name, i) => name !== request.providers[i])) return false;
+    // Both the availability counters and the reliability estimates use request order.
+    return data.profiles.every(({profile_id, matching}, index) => {
+      if (profile_id !== request.profiles[index]) return false;
+      if (!request.matched) return matching === undefined;
+      if (!matching) return false;
+      const {state, reason, actual, available, conclusive, excluded_unknown, since, until} = matching;
+      if (![available, conclusive, excluded_unknown].every(values => Array.isArray(values) &&
+          values.length === data.providers.length && values.every(n => Number.isSafeInteger(n) && n >= 0)) ||
+          actual !== Math.min(data.sample, ...available)) return false;
+      if (actual === data.sample) {
+        if (state !== 'full' || reason !== null) return false;
+      } else if (actual) {
+        if (state !== 'short' || reason !== 'insufficient_sample') return false;
+      } else if (state !== 'unavailable' || !Object.hasOwn(matchReasons, reason) ||
+                 reason === 'insufficient_sample') return false;
+      if (actual || reason === 'empty_overlap') {
+        if (!Number.isFinite(since) || !Number.isFinite(until) || since > until) return false;
+      } else if (since !== null || until !== null) return false;
+      return data.providers.every((provider, i) => {
+        const row = data.rows[index * data.providers.length + i];
+        return available[i] <= conclusive[i] && row?.profile_id === profile_id && row.provider === provider &&
+          row.observations === actual && row.checks === actual && row.unknown === 0;
+      });
+    });
+  }
+
   function sampleReport(data, exporting = false) {
     const updated = new Date(data.generated_at * 1000).toLocaleString(lang);
-    const summary = data.comparable ? label('complete') :
-      label('incomplete') + ' · ' + count(data.insufficient_cells) + ' / ' + count(data.rows.length);
+    const matched = data.profiles[0].matching;
+    let summary = label('complete');
+    if (matched && data.profiles.every(p => !p.matching.actual)) {
+      summary = label('matchedUnavailable');
+    } else if (matched && !data.comparable) {
+      const below = data.profiles.filter(p => p.matching.actual < data.sample).length;
+      summary = label('matchedBelow') + ' · ' + count(below) + ' / ' + count(data.profiles.length);
+    } else if (!data.comparable) {
+      summary = label('incomplete') + ' · ' + count(data.insufficient_cells) + ' / ' + count(data.rows.length);
+    }
     const content = node('section', '', hint(uiLabel('traffic.updated') + ' ' + updated + ' · N = ' + count(data.sample)),
       node('p', '', node('strong', '', summary)), hint(label('sampleHelp')));
+    if (matched && exporting) content.append(hint(label('matchedHelp')));
     if (data.rows.some(row => row.truncated)) content.append(hint('* ' + label('partial')));
     const estimate = data.totals.some(row => Number.isFinite(row.rate_usd_per_gb));
     if (estimate) content.append(hint(label('formula')));
@@ -209,8 +254,23 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
 
     const reliability = data.reliability;
     if (reliability) content.append(hint(label('precision')));
-    function table(title, rows, target, assessments) {
+    function table(title, rows, target, assessments, matching) {
       const {table:grid, metric, outcomes} = comparisonTable(rows);
+      content.append(node('h3', '', title));
+      if (matching) {
+        const {actual, state, reason, since, until} = matching;
+        const utc = stamp => new Date(stamp * 1000).toISOString().replace('T', ' ').replace(/(\.000)?Z$/, '');
+        const size = label('matchedSize') + ' · ' + count(actual) + ' / ' + count(target);
+        content.append(node('p', '', node('strong', '', size)));
+        if (reason) {
+          const missing = state === 'unavailable' && data.profiles.length > 1;
+          content.append(hint((missing ? label('matchedUnavailable') + ' ' : '') + label(matchReasons[reason])));
+        }
+        if (since !== null) content.append(hint(label('matchedPeriod') + ' · ' + utc(since) + ' – ' + utc(until)));
+        metric('matchedConclusive', (_, i) => count(matching.conclusive[i]));
+        metric('matchedExcluded', (_, i) => count(matching.excluded_unknown[i]));
+        metric('matchedAvailable', (_, i) => count(matching.available[i]));
+      }
       metric('observations', row => count(row.observations) + ' / ' + count(target));
       if (rows.some(row => row.insufficient)) metric('shortfall', row => count(row.shortfall));
       outcomes();
@@ -234,14 +294,14 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
         metric('cost', row => number(row.cost_per_success_usd));
       }
       if (exporting) grid.setAttribute('border', '1');
-      content.append(node('h3', '', title), node('div', 'table-wrap', grid));
+      content.append(node('div', 'table-wrap', grid));
     }
     if (data.profiles.length > 1) table(label('totals'), data.totals, data.sample * data.profiles.length,
       reliability?.totals);
-    for (const [index, {profile_id, site}] of data.profiles.entries()) {
+    for (const [index, {profile_id, site, matching}] of data.profiles.entries()) {
       // Only the report carries masked hosts. Never substitute /compare origins.
       table((site || '—') + ' · ' + profile_id, data.rows.filter(row => row.profile_id === profile_id), data.sample,
-        reliability?.rows.slice(index * data.totals.length, (index + 1) * data.totals.length));
+        reliability?.rows.slice(index * data.totals.length, (index + 1) * data.totals.length), matching);
     }
     return content;
   }
@@ -289,10 +349,18 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
         return selected;
       };
     }
-    area.append(hint(label('matrixHint')));
+    const help = hint(label('matrixHint')), mode = node('select');
+    mode.autocomplete = 'off';
+    mode.append(new Option(label('latest'), 'latest'), new Option(label('matched'), 'matched'));
+    mode.addEventListener('change', () => {
+      help.textContent = label(mode.value === 'matched' ? 'matchedHelp' : 'matrixHint');
+      invalidate();
+    });
+    area.append(help);
     const providers = choices(uiLabel('personal.provider'), names, 5);
     const profiles = choices(label('profile'), ids, 10);
-    area.append(node('div', 'field-grid two', node('label', '', node('span', '', label('sample')), sample)),
+    area.append(node('div', 'field-grid two', node('label', '', node('span', '', label('sample')), sample),
+      node('label', '', node('span', '', label('sampleMode')), mode)),
       tariffs, node('div', 'button-row', build), status, result);
     let selected, picked, revision = 0;
     function change() {
@@ -333,38 +401,40 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
         if (input.value) prices[name] = value;
       }
       const request = {providers:selected, profiles:picked, sample:n, rates:prices};
-      const current = revision;
+      if (mode.value === 'matched') request.matched = true;
+      const current = ++revision;
+      const active = () => panel === area && revision === current;
       result.replaceChildren();
       build.disabled = true;
       status.textContent = uiLabel('provider.loading');
       try {
         const data = await api('/api/personal/provider-report', request);
-        if (panel !== area || revision !== current) return;
-        if (data.schema !== 'provider-report/1') throw new Error();
+        if (!active()) return;
+        if (!matchesSelection(data, request)) throw new Error();
         const save = button(label('save'), async () => {
-          if (!confirm(label('matrixConfirm'))) return;
+          if (!active() || !confirm(label('matrixConfirm'))) return;
           try {
             await downloadReport(label('matrix'), sampleReport(data, true), 'provider-report.html');
           } catch {
-            status.textContent = label('saveFailed');
+            if (active()) status.textContent = label('saveFailed');
           }
         });
         const saveData = button(label('saveJson'), async () => {
-          if (panel !== area || revision !== current || !confirm(label('jsonConfirm'))) return;
+          if (!active() || !confirm(label('jsonConfirm'))) return;
           try {
             const file = new Blob([JSON.stringify(data, null, 2) + '\n'], {type:'application/json'});
             await saveAsFallback(file, 'provider-report.json');
           } catch {
-            status.textContent = label('saveFailed');
+            if (active()) status.textContent = label('saveFailed');
           }
         });
         result.append(node('div', 'button-row', save, saveData), sampleReport(data));
         status.textContent = '';
       } catch (error) {
-        if (panel === area && revision === current) status.textContent =
+        if (active()) status.textContent =
           label(error?.code === 'invalid_rates' ? 'badRate' : 'failed');
       } finally {
-        if (panel === area && revision === current) build.disabled = false;
+        if (active()) build.disabled = false;
       }
     }
     change();
