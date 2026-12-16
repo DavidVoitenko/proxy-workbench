@@ -38,7 +38,7 @@ _FIREWALL_IPV4_LEGACY = (
     (b'drops_first', _DROPS), (b'drops_second', _DROPS), (b'guard_removed', b'1'),
     (b'local_after', b'received'), (b'cleanup', b'1'), (b'done', b'1'),
 )
-_FIREWALL = (
+_FIREWALL_TCP_LEGACY = (
     *_BOOT, (b'experiment', b'firewall_dual'),
     (b'local_ip_before', b'received'), (b'local_ip6_before', b'received'), (b'guard', b'armed'),
     *_FIRST, (b'core_exit', b'killed'), (b'fallback_ip', b'loopback'), (b'fallback_ip6', b'loopback'),
@@ -46,6 +46,18 @@ _FIREWALL = (
     (b'drops_ip_first', _DROPS), (b'drops_ip6_first', _DROPS),
     (b'drops_ip_second', _DROPS), (b'drops_ip6_second', _DROPS),
     (b'guard_removed', b'1'), (b'local_ip_after', b'received'), (b'local_ip6_after', b'received'),
+    (b'cleanup', b'1'), (b'done', b'1'),
+)
+_FIREWALL = (
+    *_BOOT, (b'experiment', b'firewall_tcp_udp'),
+    (b'local_ip_before', b'received'), (b'local_udp_ip_before', b'received'),
+    (b'local_ip6_before', b'received'), (b'local_udp_ip6_before', b'received'), (b'guard', b'armed'),
+    *_FIRST, (b'core_exit', b'killed'), (b'fallback_ip', b'loopback'), (b'fallback_ip6', b'loopback'),
+    *((b'drops_' + channel + b'_' + stage, _DROPS)
+      for stage in (b'start', b'first', b'second') for channel in (b'ip', b'ip6', b'udp_ip', b'udp_ip6')),
+    (b'guard_removed', b'1'),
+    (b'local_ip_after', b'received'), (b'local_udp_ip_after', b'received'),
+    (b'local_ip6_after', b'received'), (b'local_udp_ip6_after', b'received'),
     (b'cleanup', b'1'), (b'done', b'1'),
 )
 _FIELDS = (
@@ -71,15 +83,22 @@ def _error(code):
     return dict(code=code, experiment_complete=False, tun_continuous=None, process_continuous=None)
 
 
-def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_legacy=False):
+def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_legacy=False, firewall_tcp_legacy=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     if type(nonce) is not str or not _NONCE.fullmatch(nonce):
         return _error('invalid_nonce')
-    if (type(firewall) is not bool or type(firewall_ipv4_legacy) is not bool or (firewall and firewall_ipv4_legacy)
+    modes = (firewall, firewall_ipv4_legacy, firewall_tcp_legacy)
+    if (any(type(value) is not bool for value in modes) or sum(modes) > 1
             or type(raw) is not bytes or len(raw) > MAX_BYTES):
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
-    fields = _FIREWALL if firewall else _FIREWALL_IPV4_LEGACY if firewall_ipv4_legacy else _FIELDS
+    fields = _FIELDS
+    if firewall:
+        fields = _FIREWALL
+    elif firewall_ipv4_legacy:
+        fields = _FIREWALL_IPV4_LEGACY
+    elif firewall_tcp_legacy:
+        fields = _FIREWALL_TCP_LEGACY
     drops = {}
     index = 0
     samples = {}
@@ -107,11 +126,13 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
                 return _error('invalid_sample')
             samples[name] = value
         elif expected is _DROPS:
-            family = b'ip6' if name.startswith(b'drops_ip6_') else b'ip'
-            if (not _DROPS.fullmatch(value) or (name.endswith(b'_start') and value != b'0')
-                    or int(value) <= drops.get(family, -1)):
+            channel, stage = name.rsplit(b'_', 1)
+            previous = drops.get(channel, -1)
+            if (not _DROPS.fullmatch(value) or (stage == b'start' and value != b'0')
+                    or int(value) <= previous
+                    or (channel.startswith(b'drops_udp_') and int(value) != previous + 1)):
                 return _error('invalid_drop_count')
-            drops[family] = int(value)
+            drops[channel] = int(value)
         elif expected is _BYTES:
             if not _BYTES.fullmatch(value) or int(value) >= 1 << 64:
                 return _error('invalid_counter')
@@ -137,6 +158,10 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
     if index != len(fields):
         return _error('incomplete')
     if firewall:
+        return dict(code='firewall_verified', experiment_complete=True,
+                    guest_firewall_verified=True, families=['ipv4', 'ipv6'], transports=['tcp', 'udp'],
+                    blocked_probes=8, local_deliveries=8, cleanup_confirmed=True)
+    if firewall_tcp_legacy:
         return dict(code='firewall_verified', experiment_complete=True,
                     guest_firewall_verified=True, families=['ipv4', 'ipv6'],
                     blocked_probes=4, local_deliveries=4, cleanup_confirmed=True)
@@ -178,7 +203,8 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     firewall = bool(argv) and argv[0] == '--firewall'
     legacy = bool(argv) and argv[0] == '--firewall-ipv4-legacy'
-    if firewall or legacy:
+    tcp_legacy = bool(argv) and argv[0] == '--firewall-tcp-legacy'
+    if firewall or legacy or tcp_legacy:
         argv = argv[1:]
     if len(argv) != 3 or argv[0] != '--nonce':
         report = _error('invalid_arguments')
@@ -190,7 +216,8 @@ def main(argv=None):
         except (OSError, ValueError):
             report = _error('unreadable_capture')
         else:
-            report = verify_console(raw, argv[1], firewall=firewall, firewall_ipv4_legacy=legacy)
+            report = verify_console(raw, argv[1], firewall=firewall, firewall_ipv4_legacy=legacy,
+                                    firewall_tcp_legacy=tcp_legacy)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
