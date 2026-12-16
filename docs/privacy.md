@@ -161,3 +161,13 @@ By default the optional `vpn --download` installer contacts `github.com` and one
 A phone check link is separate from a profile invitation. Do not share either publicly. The link can remain in your clipboard or messaging history. The HTTPS check expires automatically and is invalidated on a reported network change. Clear the clipboard after use.
 
 The `reference-store` command keeps sizes and hashes of the selected static files and hashes of their origin and paths in the data directory. It adds no requests. The local `oci-cache` stores entire image layers. It does not inspect layer contents for secrets. Anyone able to reach its enabled loopback port can read the approved images.
+
+With consent, the group observer holds destination names in the current tab.
+Downloaded rules can disclose private hostnames. Keep them private. Network
+trust reads an operator-supplied local snapshot manually or when explicitly enabled.
+
+`oci-cache pull` contacts the HTTPS registry you select through the chosen
+private gateway. The registry sees the repository name and requested digests.
+Use local import to stay offline. A one-shot UDP measurement sends a random
+marker through a selected personal SOCKS5 exit to the owner's configured
+server. Importing a note sends no traffic.

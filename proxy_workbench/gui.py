@@ -1114,10 +1114,14 @@ class App:
         self.personal = personal.PersonalDesk(self.data)
         from .owner_fetch import OwnerFetch
         self.owner_fetch = OwnerFetch.configured()
+        from .proposal_sample import Proposals
+        self.proposal_samples = Proposals()
         self.vpn_preview = None
         if os.environ.get('PROXY_WORKBENCH_VPN_PREVIEW') == '1':
             from .vpn_preview import Preview
             self.vpn_preview = Preview(self.personal)
+            from . import network_trust_panel
+            network_trust_panel.attach(self)
         self.group_ports = None
         self._group_lab = None
         self.version_notice = version_notice.VersionNotice(self.data)
@@ -1496,7 +1500,7 @@ class App:
             raise ValueError('Такого источника нет в каталоге.')
         return source_id, item, payload.get('allow_private') is True
 
-    def preview_source(self, payload):
+    def preview_source(self, payload, *, proposal=False):
         """Availability and format check. Never writes candidates or settings.
 
         The check runs the collector's own fetch path -- the same destination
@@ -1513,8 +1517,18 @@ class App:
         source_id, plan, allow_private = self._preview_plan(payload, settings)
         if not source_catalog.collectable_source(plan):
             raise ValueError('Это не список прокси-адресов: формат источника не поддерживается сборщиком.')
-        report = self._preview_report(plan, allow_private=allow_private)
-        return source_management.preview_view(report, source_id, plan.get('name'))
+        if proposal:
+            report = proxytool.run_preview(None, [plan], timeout=self.PREVIEW_TIMEOUT,
+                max_source_candidates=proxytool.PREVIEW_CHECK_CANDIDATES,
+                sample_limit=proxytool.PREVIEW_CHECK_CANDIDATES, allow_private_sources=False,
+                allow_private_endpoints=False)
+        else:
+            report = self._preview_report(plan, allow_private=allow_private)
+        preview = source_management.preview_view(report, source_id, plan.get('name'))
+        if proposal and preview['outcome'] in ('available', 'partial', 'limit_exceeded'):
+            with suppress(ValueError, OSError, sqlite3.Error):
+                preview['review'] = self.proposal_samples.offer(self, payload['kind'], report.get('sample'))
+        return preview
 
     def _preview_report(self, plan, *, allow_private=False):
         """One checked source, through ``proxytool``, writing nothing."""
@@ -8345,6 +8359,8 @@ class App:
         return dict(action=action, autostart=dataclass_as_dict(status))
 
     def close(self):
+        from . import network_trust_panel
+        network_trust_panel.close(self)
         if getattr(self, 'vpn_lab', None) is not None:
             self.vpn_lab.close()
         if getattr(self, 'system_proxy', None) is not None:
@@ -8418,7 +8434,8 @@ UI_ASSETS = {
        for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
                     'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'developer-export', 'region-options', 'issue-report', 'version-notice', 'glossary',
-                    'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
+                    'group-ports', 'allowlist-from-usage', 'attempt-report', 'network-trust',
+                    'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
                     'provider-trial', 'region-report', 'redirect-review')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
@@ -8428,6 +8445,13 @@ UI_ASSETS = {
 }
 
 
+_OWNER_JSON_LIMITS = {
+    '/api/fetch': 16384, '/api/system-proxy': 16384, '/api/vpn-lab': 16384,
+    '/api/developer-export': 16384, '/api/region-options': 16384,
+    '/api/personal/reference-store': 16384, '/api/network-trust': 16384,
+    '/api/attempt-report': 4096, '/api/allowlist-from-usage': 128 * 1024,
+    '/api/gallery-bundle': 1400000, '/api/proposal-sample': 16384,
+}
 _ENCRYPTED_VIEWS = {'/api/views/encrypted-preview': False, '/api/views/encrypted-import': True}
 _MARK_ROUTES = {'/api/results/marks-preview': False, '/api/results/marks-apply': True}
 _SELECTION_ROUTES = {'/api/collections/from-selection-preview': False, '/api/collections/from-selection': True}
@@ -8608,7 +8632,8 @@ class Handler(BaseHTTPRequestHandler):
                     content = content.replace('</head>', '<script src="/device-invite.js" defer></script>'
                                               '<script src="/rtc-review.js" defer></script>'
                                               '<script src="/reachability.js" defer></script>'
-                                              '<script src="/vpn-preview.js" defer></script></head>')
+                                              '<script src="/vpn-preview.js" defer></script>'
+                                              '<script src="/network-trust.js" defer></script></head>')
                 # Asset URLs carry their file mtime: a changed style.css/app.js
                 # produces a new URL, so browsers never serve a stale copy.
                 try:
@@ -8938,7 +8963,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             return obj
 
-        if path in ('/api/fetch', '/api/system-proxy', '/api/developer-export', '/api/region-options', '/api/personal/reference-store', '/api/vpn-lab') and (self.path != path or 'Transfer-Encoding' in self.headers
+        if path in _OWNER_JSON_LIMITS and (self.path != path or 'Transfer-Encoding' in self.headers
                 or len(self.headers.get_all('Content-Length', [])) != 1
                 or len(self.headers.get_all('Content-Type', [])) != 1
                 or not re.fullmatch('[0-9]{1,10}', self.headers.get('Content-Length', ''))
@@ -8947,7 +8972,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(400, dict(code='invalid_request'))
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            if path in ('/api/fetch', '/api/system-proxy', '/api/developer-export', '/api/region-options', '/api/personal/reference-store', '/api/vpn-lab') and length > 16384:
+            if path in _OWNER_JSON_LIMITS and length > _OWNER_JSON_LIMITS[path]:
                 self.close_connection = True
                 return self.respond(413, dict(code='invalid_request'))
             if length > (1024 if path in ('/api/gateway/connections', '/api/results/local-failures', '/api/results/local-explanation') else MAX_BODY):
@@ -8958,7 +8983,7 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length), object_pairs_hook=unique_object)
         except (ValueError, RecursionError, OverflowError):
             self.close_connection = True
-            if path in ('/api/fetch', '/api/system-proxy', '/api/developer-export', '/api/region-options', '/api/personal/reference-store', '/api/vpn-lab', '/api/source-proposal', '/api/redirect-review') or path in _ENCRYPTED_VIEWS:
+            if path in _OWNER_JSON_LIMITS or path in ('/api/source-proposal', '/api/redirect-review') or path in _ENCRYPTED_VIEWS:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             if path == '/api/check-plan':
                 return self.respond(400, _invalid_plan())
@@ -8969,6 +8994,35 @@ class Handler(BaseHTTPRequestHandler):
             if path in _SELECTION_ROUTES:
                 return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
+        if path == '/api/proposal-sample':
+            try:
+                reply = self.app.proposal_samples.action(self.app, payload)
+            except Exception:
+                return self.respond(409, dict(code='sample_unavailable'))
+            return self.respond(200, reply)
+        if path == '/api/network-trust':
+            from . import network_trust_panel
+            from .vpn_exits import VpnError
+            if self.app.vpn_preview is None:
+                return self.respond(404, dict(code='disabled'))
+            try:
+                reply = network_trust_panel.action(self.app, payload)
+            except VpnError as exc:
+                return self.respond(400 if exc.code == 'invalid_request' else 409, dict(code=exc.code))
+            except Exception:
+                return self.respond(503, dict(code='unavailable'))
+            return self.respond(200, reply)
+        if path in ('/api/allowlist-from-usage', '/api/attempt-report'):
+            from . import allowlist_from_usage, attempt_report
+            service = allowlist_from_usage if path == '/api/allowlist-from-usage' else attempt_report
+            try:
+                reply = service.action(self.app, payload)
+            except (allowlist_from_usage.UsageError, attempt_report.ReportError) as exc:
+                status = 409 if exc.code in ('gateway_changed', 'gateway_unavailable', 'measurement_unavailable') else 400
+                return self.respond(status, dict(code=exc.code))
+            except Exception:
+                return self.respond(503, dict(code='unavailable'))
+            return self.respond(200, reply)
         if path in ('/api/region-options', '/api/developer-export'):
             from . import developer_export, region_options
             service = region_options if path == '/api/region-options' else developer_export
@@ -9121,7 +9175,7 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, RuntimeError):
                 return self.respond(503, dict(error='Gateway unavailable.', code='unavailable'))
             return self.respond(200, result)
-        if path in ('/api/issue-report', '/api/source-proposal', '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports'):
+        if path in ('/api/issue-report', '/api/source-proposal', '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/gallery-bundle', '/api/group-ports'):
             if self.path != path or type(payload) is not dict:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             if path == '/api/source-proposal':
@@ -9134,10 +9188,11 @@ class Handler(BaseHTTPRequestHandler):
                     # The transport exception can carry a private URL or a path.
                     return self.respond(503, dict(error='Preview unavailable.', code='unavailable'))
                 return self.respond(200, result)
-            if path == '/api/profile-gallery':
-                from . import profile_gallery
+            if path in ('/api/profile-gallery', '/api/gallery-bundle'):
+                from . import gallery_bundle, profile_gallery
                 try:
-                    result = profile_gallery.desktop(self.app, payload)
+                    service = gallery_bundle if path == '/api/gallery-bundle' else profile_gallery
+                    result = service.desktop(self.app, payload)
                 except profile_gallery.GalleryError as exc:
                     code = {profile_gallery.E_GALLERY_CONFIRM: 'changed',
                             profile_gallery.E_GALLERY_SHADOW: 'conflict'}.get(exc.code, 'invalid_request')
@@ -9277,7 +9332,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, dict(session=self._browser_pass(secrets.token_hex(16))))
         try:
             path = urlsplit(self.path).path
-            if (path.startswith('/api/personal/') or path in ('/api/fetch', '/api/system-proxy', '/api/developer-export', '/api/region-options', '/api/personal/reference-store', '/api/vpn-lab', '/api/issue-report', '/api/source-proposal', '/api/redirect-review',
+            if (path.startswith('/api/personal/') or path in _OWNER_JSON_LIMITS or path in ('/api/issue-report', '/api/source-proposal', '/api/redirect-review',
                     '/api/browser-groups', '/api/group-network-lab',
                     '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports',
                     '/api/gateway/connections', '/api/results/local-failures', '/api/results/local-explanation', '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES

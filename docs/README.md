@@ -11,6 +11,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Protect credentials and backups | [Storage and recovery](storage.md) · [Provider adapters](provider-adapters.md) |
 | Check a service or diagnose missing results | [Quick start wizard](quick-start.md) · [Local failures by job](target-health.md) · [Local AI on Mac](local-explanation.md) |
 | Control traffic costs | [Shared provider budgets](provider-budget.md) · [Compare trial bills](provider-cost.md) · [Block media](media-budget.md) · [Block selected domains](domain-blocklist.md) · [Group limits](traffic-budget.md) |
+| Find matches in your own collection | [Quick find](quick-find.md) · [Run forecasts](api.md#estimate-remaining-work) |
+| Change a local installation | [Signed pipx update](pipx-update.md) · [Offline guest service](proxmox.md) |
+| Prepare private delivery | [Compatible profiles](device-bundle.md) · [Family transfer](family-kit.md) |
+| Work with recorded evidence | [Explain an attempt](check-explanation.md) · [Propose destination rules](allowlist-from-usage.md) |
 | Check with signed settings | [Regional check presets](region-presets.md) |
 | Transfer approved local data | [Router profile](router-profile.md) · [Offline kit and signature](offline-kit.md) · [History archive](retention-year.md) |
 | Reuse data-only checks and sources | [Source bundles](source-bundle.md) · [Check bundles](check-bundle.md) |

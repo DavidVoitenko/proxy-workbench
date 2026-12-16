@@ -24,6 +24,9 @@
 
   const opener = element('button', 'button light');
   const dialog = element('dialog');
+  const liveSample = element('div');
+  liveSample.hidden = true;
+  let stopSampling = () => {};
   const heading = element('h2');
   const close = element('button', 'button light');
   const header = element('div', 'card-title');
@@ -46,7 +49,7 @@
   status.setAttribute('role', 'status');
   header.append(heading, close);
   actions.append(copy, github);
-  dialog.append(header, note, sampleBox, label, edit, status, actions);
+  dialog.append(header, note, liveSample, sampleBox, label, edit, status, actions);
   root.append(opener, dialog);
 
   const words = () => Object.fromEntries(
@@ -116,6 +119,7 @@
     if (dialog.open) return;
     ++sequence;
     ++sampleRead;
+    stopSampling();
     sampleFile.value = proposalKind = '';
     edit.value = status.textContent = '';
   });
@@ -146,6 +150,7 @@
       const summary = sampleSummary(JSON.parse(await file.text()), kind);
       if (!current()) return;
       edit.value += '\n\n' + summary;
+      stopSampling();
       sampleFile.disabled = true;
       copy.disabled = false;
       status.textContent = uiLabel('suggestion.sampleAdded');
@@ -160,7 +165,109 @@
   function publicOnly() {
     return uiLabel('suggestion.addThePublicListLinkManuallyOmit');
   }
-  function sourceDraft(result, kind) {
+  function offerCheck(offer, kind) {
+    stopSampling();
+    if (!offer?.ticket || !offer.collections?.length || !offer.profiles?.length) return;
+    const owner = sequence;
+    const label = (name, args) => uiLabel('suggestion.' + name, args);
+    const group = element('select'), profile = element('select');
+    const review = element('button','button light'), start = element('button','button primary');
+    const refresh = element('button','button light'), feedback = element('p','hint');
+    const row = element('div','button-row'), note = element('p','hint');
+    note.textContent = label('sampleScope');
+    group.setAttribute('aria-label', t('col.scope'));
+    profile.setAttribute('aria-label', t('gwb.profile'));
+    feedback.setAttribute('role','status');
+    offer.collections.forEach(item => group.append(new Option(item.name, item.id)));
+    offer.profiles.forEach((item,index) => profile.append(new Option(item.id + ' · v' + item.revision, String(index))));
+    review.textContent = label('samplePreview');
+    start.textContent = label('runSample');
+    refresh.textContent = label('sampleRetry');
+    refresh.hidden = start.hidden = true;
+    row.append(group, profile, review, start, refresh);
+    liveSample.replaceChildren(note, row, feedback);
+    liveSample.hidden = false;
+    let timer, plan, epoch = 0, closed = false, started = false, waiting = false, queued = false;
+    stopSampling = () => {
+      closed = true;
+      ++epoch;
+      clearTimeout(timer);
+      liveSample.replaceChildren();
+      liveSample.hidden = true;
+      stopSampling = () => {};
+    };
+    const current = request => !closed && dialog.open && owner === sequence && request === epoch;
+    const post = (action, fields={}) => api('/api/proposal-sample', {action,ticket:offer.ticket,...fields});
+    function invalidate() {
+      ++epoch;
+      feedback.textContent = '';
+      review.disabled = false;
+      plan = null;
+      start.hidden = true;
+    }
+    group.onchange = profile.onchange = invalidate;
+    review.onclick = async () => {
+      if (started || review.disabled) return;
+      invalidate();
+      const request = epoch, selected = offer.profiles[Number(profile.value)];
+      review.disabled = true;
+      try {
+        const response = await post('review', {collection:group.value, profile:selected.id, revision:selected.revision});
+        if (!current(request)) return;
+        plan = response;
+        start.hidden = !(response.eligible > 0);
+        feedback.textContent = start.hidden ? label('noMembers') :
+          label('sampleEligible', {eligible:response.eligible,count:response.count});
+      } catch {
+        if (current(request)) feedback.textContent = label('notQueued');
+      } finally {
+        if (current(request)) review.disabled = false;
+      }
+    };
+    async function progress() {
+      if (!started || closed || waiting) return;
+      clearTimeout(timer);
+      const request = ++epoch;
+      waiting = true;
+      refresh.disabled = true;
+      try {
+        // Use the same approval for reconnects. A lost reply never creates a second job.
+        const result = queued ? await post('progress') : await post('start', {approval:plan.approval, confirm:true});
+        queued = true;
+        if (!current(request)) return;
+        if (result.sample) {
+          const line = sampleSummary(result.sample, kind);
+          edit.value += '\n\n' + line;
+          copy.disabled = false;
+          status.textContent = result.state === 'succeeded' ? label('sampleAdded') : label('sampleInterrupted');
+          stopSampling();
+          return;
+        }
+        feedback.textContent = label('sampleRunning', {done:result.done,total:result.total}) + ' · ' + label('samplePending');
+        timer = setTimeout(progress, 2000);
+      } catch {
+        if (current(request)) feedback.textContent = t('jobs.readFailed');
+      } finally {
+        if (current(request)) {
+          waiting = false;
+          refresh.disabled = false;
+        }
+      }
+    }
+    start.onclick = () => {
+      if (!plan || started || !confirm(label('runConfirm', {count:plan.eligible}))) return;
+      ++sampleRead;
+      started = true;
+      start.hidden = review.hidden = true;
+      profile.disabled = group.disabled = sampleFile.disabled = true;
+      refresh.hidden = false;
+      feedback.textContent = label('checking');
+      progress();
+    };
+    refresh.onclick = progress;
+  }
+
+  function sourceDraft(result, kind, review) {
     const outcome = {
       available: uiLabel('suggestion.available'),
       empty: uiLabel('suggestion.emptyList'),
@@ -200,6 +307,7 @@
     dialog.showModal();
     edit.focus();
     edit.setSelectionRange(link.length, link.length);
+    offerCheck(review, kind);
   }
 
   if (proposal) {
@@ -248,7 +356,7 @@
           feedback.textContent = uiLabel('suggestion.noMatchingAddressInTheCatalog');
         } else {
           feedback.textContent = '';
-          sourceDraft(reply.preview, kind);
+          sourceDraft(reply.preview, kind, reply.review);
         }
       } catch (error) {
         if (revision === request) feedback.textContent = error?.code === 'invalid_source' ? invalid()

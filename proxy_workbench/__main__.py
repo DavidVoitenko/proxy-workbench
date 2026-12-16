@@ -248,6 +248,15 @@ def main(argv=None):
     if argv[:1] == ['pipx-update']:
         from . import pipx_update
         return pipx_update.main(argv[1:])
+    if argv[:1] == ['family-kit']:
+        from . import family_kit
+        return family_kit.main(argv[1:])
+    if argv[:1] == ['device-bundle']:
+        from . import device_bundle
+        return device_bundle.main(argv[1:])
+    if argv[:1] == ['allowlist-from-usage']:
+        from . import allowlist_from_usage
+        return allowlist_from_usage.main(argv[1:])
     if argv[:1] == ['region-presets']:
         from . import region_presets
         return region_presets.main(argv[1:])

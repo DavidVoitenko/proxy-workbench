@@ -121,6 +121,17 @@ An empty queue stays empty. Do not combine this option with `collect_budget`,
 `prioritize_sources: true` or `check_as_collected: true`. The [MCP tool](mcp-status.md)
 and [n8n node](n8n.md) use this mode for operator-approved runs.
 
+## Selected desktop job
+
+Open a run in **Jobs** to follow two estimates. One covers the search goal,
+the other the remaining queue. Paused time is excluded. The rate uses new
+measurements, and reused results are shown separately. If collection is
+still growing the interface shows the reason for waiting. It reports an
+unreachable goal when the remaining candidate count cannot satisfy it.
+The GUI only refreshes the selected job while its details are visible.
+The displayed state of the first CLI batch can differ from the forecast
+for its whole run.
+
 ## Estimate remaining work
 
 Use `GET /v1/jobs/{id}?eta=true` on a run with the existing `jobs.read`

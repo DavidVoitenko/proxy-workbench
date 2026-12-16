@@ -9,6 +9,31 @@ Open **Sources → Add your own list address → Suggest a source**. You can com
 5. Enter the public list link manually in the editor. Even a URL path can contain a private token, so the app always leaves this line blank. Check the link and remove any private details.
 6. Select **Copy report**, then **Open blank GitHub issue**. Paste the reviewed text into GitHub and decide whether to submit it. The app neither posts an issue nor puts the draft into a GitHub URL.
 
+## Run a sample from the draft
+
+If a private collection, saved profile and background worker are available, the
+preview offers a sample of at most 50 unique addresses from the bounded list
+preview. Workbench keeps only endpoint IDs in the short-lived review and uses
+the same selection when you change the profile. A truncated preview covers
+only the portion the application received.
+
+1. Choose a private collection you own and a profile revision whose targets
+   you are authorized to check. Select **Review sample**.
+2. Review how many sampled addresses belong to that collection. No member
+   is added. A changed membership or profile invalidates the plan.
+3. Confirm **Check up to 50 saved members**. Workbench queues only the
+   approved intersection, with two workers, one concurrent request per host,
+   two starts per second, 100 requests, 60 seconds and 2 MiB maximum.
+4. Keep the dialog open to insert the measured counters. If the task stops
+   early, remaining addresses are shown without a successful verdict.
+   Closing the dialog leaves the job under **Jobs**. You can later generate
+   a local report using the instructions below.
+
+The preview expires in ten minutes. Reconnecting to an existing submission
+uses its original job. No gateway publication is replaced. Local IDs,
+tokens, request bodies and addresses never become part of the issue draft.
+Review and submit it yourself.
+
 ## Include a local sample
 
 Run [source-sample](source-assessment.md#sample-up-to-50-entries-for-a-source-proposal)

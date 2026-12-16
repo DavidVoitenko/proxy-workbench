@@ -112,7 +112,9 @@ def source_proposal(app, payload):
     if duplicate or payload['action'] == 'lookup':
         return {'duplicate_id': duplicate, 'preview': None}
 
-    result = app.preview_source({'url': url, 'kind': kind, 'allow_private': False})
+    request = {'url':url, 'kind':kind, 'allow_private':False}
+    result = (app.preview_source(request, proposal=True) if getattr(app, 'proposal_samples', None)
+              else app.preview_source(request))
     if result.get('error') in ('SOURCE_PRIVATE_DESTINATION', 'SOURCE_URL_INVALID'):
         raise ValueError
     # Never include a path, URL, sample, diagnostic, local ID, error string
@@ -126,4 +128,8 @@ def source_proposal(app, payload):
     for field in ('recognized', 'accepted', 'rejected', 'duplicate', 'unique'):
         if _count(result.get(field)):
             preview[field] = result[field]
-    return {'duplicate_id': None, 'preview': preview}
+    reply = {'duplicate_id': None, 'preview': preview}
+    # Keep local selection controls outside the public draft projection.
+    if result.get('review') and getattr(app, 'proposal_samples', None):
+        reply['review'] = result['review']
+    return reply

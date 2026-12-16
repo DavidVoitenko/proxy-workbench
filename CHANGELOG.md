@@ -4,6 +4,18 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Integrated source changes awaiting acceptance
+
+- Find matches in a private collection, control a batch of API jobs and follow the selected run's goal and queue forecasts in the desktop app.
+- Apply signed regional settings, manage exact URL references, import profile bundles and record selected sample results in a draft.
+- Set an independent provider refresh interval and estimate usage at reset from saved measurements.
+- Export developer settings, OpenClash profiles and compatible device bundles. Shorten or revoke multiple device grants. Print localized handover instructions and transfer encrypted profiles offline.
+- Manage network trust, observe group destination names with consent and choose exact rules. Distinguish an owner-reported UDP result from a measured reply.
+- Export workspace plans, schedule reversible archive passes and expire browser proxy sessions.
+- Stage a signed pipx update, run a guest service on Proxmox, prepare Kustomize overlays and retrieve pinned OCI layers through a personal listener.
+
+These changes are local and have not been built or tested.
+
 ### 3.2.0b6 local build
 
 - Load history on demand for short searches of saved members. Resume a completed streaming check after a failed queue seal without spending its request budget again.

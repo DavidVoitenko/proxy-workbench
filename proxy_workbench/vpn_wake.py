@@ -157,6 +157,7 @@ class DeliveryGuard:
         action = body.get('action')
         if action not in ('status', 'restore-status', 'restore-issue',
                           'issue', 'invite', 'reach-issue', 'renew', 'label', 'export', 'country-export', 'app-export', 'router-export',
+                          'udp-template', 'udp-import', 'udp-probe', 'udp-export',
                           'check', 'readiness', 'formats'):
             return dispatch(body)
         with self._lock:

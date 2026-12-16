@@ -12926,6 +12926,7 @@ function renderDetails(row) {
   $('details-body').innerHTML = html;
   if ($('check-log-open')) $('check-log-open').onclick = () => openCheckLog(row);
   renderAttemptInspector(row);
+  window.pwbAttemptReport?.(row);
 }
 
 // Unsaved changes live only in this tab, keyed by the address whose dialog was closed.

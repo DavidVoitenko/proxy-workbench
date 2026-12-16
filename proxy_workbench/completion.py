@@ -149,6 +149,10 @@ def _grammar(names):
     flags(history_archive._parser(), 'history-archive')
     flags(router_profile._parser(), 'router-profile')
     flags(region_presets._parser(), 'region-presets')
+    from . import allowlist_from_usage, device_bundle, family_kit
+    flags(family_kit._parser(), 'family-kit')
+    flags(device_bundle._parser(), 'device-bundle')
+    flags(allowlist_from_usage._parser(), 'allowlist-from-usage')
     from . import quick_find, pipx_update
     flags(quick_find._parser(), 'quick-find')
     flags(pipx_update._parser(), 'pipx-update')
@@ -239,7 +243,8 @@ def _grammar(names):
     # A transfer pack takes a confirmation switch. Plans and archive
     # operations require an explicit confirmation identifier instead.
     values.discard('--confirm')
-    for verb in ('workspace-plan/apply', 'group-plan/apply', 'team-access/issue', 'browser-groups/export',
+    for verb in ('workspace-plan/apply', 'workspace-plan/export', 'allowlist-from-usage', 'device-bundle',
+                 'group-plan/apply', 'team-access/issue', 'browser-groups/export',
                  'orphans', 'history-archive', 'vpn-grants/revoke-batch', 'vpn-grants/shorten'):
         table['operand/' + verb] = ('--confirm',)
     # A local router export confirms ownership with a switch. Live checks
