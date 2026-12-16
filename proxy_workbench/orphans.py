@@ -13,7 +13,7 @@ import time
 from contextlib import ExitStack, closing
 from pathlib import Path
 
-from . import db, orphan_compact, orphan_evidence
+from . import db, history_partition, orphan_compact, orphan_evidence
 
 DAY = 86400
 LOCKS = ('workbench.lock', 'gui-instance.lock', 'desktop-instance.lock', 'schedule-runtime.lock')
@@ -53,6 +53,8 @@ def _guard_existing_locks(data, stack):
     # even a freshly migrated directory unchanged.
     for name in LOCKS:
         path = data / name
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            raise ReportError(BUSY)
         if not path.exists():
             continue
         handle = stack.enter_context(path.open('rb'))
@@ -168,6 +170,9 @@ def report(directory, *, now=None):
         db_path = data / db.DB_FILENAME
         storage = orphan_compact.storage_estimate(conn, db_path)
         compact_blockers = orphan_compact.compact_blockers(conn, db_path, storage)
+        partition, partition_blockers, partition_rows = history_partition.evaluate(
+            data, conn, db_path, when, marked=marked
+        )
         if _snapshot(data) != before:
             raise ReportError(BUSY)
 
@@ -178,13 +183,18 @@ def report(directory, *, now=None):
     compact_preview = None if compact_blockers else _token(
         data, before, 'compact', orphan_compact.plan_fingerprint(storage)
     )
+    partition_preview = None if partition_blockers else _token(
+        data, before, 'partition', history_partition.plan_fingerprint(partition, partition_rows)
+    )
     return dict(evidence, mode='report_only', total=total, outside_collections=total - groups.get('collection', 0),
                 groups=groups, latest_measurement_at=latest, last_seen_cutoff=cutoff,
                 eligible=len(eligible), restorable=len(restore), deleted=0,
                 storage=storage, compact_blockers=compact_blockers,
+                partition=partition, partition_blockers=partition_blockers,
                 archive_preview=_token(data, before, 'archive', eligible),
                 restore_preview=_token(data, before, 'restore', restore),
-                compact_preview=compact_preview)
+                compact_preview=compact_preview,
+                partition_preview=partition_preview)
 
 
 def _move(directory, action, confirmation):
@@ -258,6 +268,44 @@ def _compact(directory, destination, confirmation):
     )
 
 
+def _partition(directory, destination, confirmation):
+    """Partition aged safe public archive observations into a new directory with compact DB and cold archive."""
+    data = Path(directory).absolute()
+    if data.is_symlink() or not data.is_dir():
+        raise ReportError('Select an existing data directory without a symbolic link.')
+    target = history_partition.validate_output_dir(data, destination, error_cls=ReportError)
+    parent_info = target.parent.stat()
+    before = _snapshot(data)
+    now = time.time()
+    if not confirmation.isascii():
+        raise ReportError('No matching preview. Inspect the offline copy again.')
+    return history_partition.partition_database(
+        data,
+        data / db.DB_FILENAME,
+        target,
+        before=before,
+        snapshot_fn=_snapshot,
+        guard_locks_fn=_guard_existing_locks,
+        marked_fn=lambda: _marked(data / ANNOTATIONS),
+        verify_plan=lambda plan: hmac.compare_digest(_token(data, before, 'partition', plan), confirmation),
+        busy_message=BUSY,
+        error_cls=ReportError,
+        parent_info=parent_info,
+        now=now,
+    )
+
+
+def _restore_partition(directory, destination):
+    """Verify a partitioned directory and reconstruct the full database into a new standalone file."""
+    return history_partition.restore_partition(
+        directory,
+        destination,
+        guard_locks_fn=_guard_existing_locks,
+        busy_message=BUSY,
+        error_cls=ReportError,
+    )
+
+
 def _parser():
     parser = argparse.ArgumentParser(prog='proxy-workbench orphans', description=__doc__, allow_abbrev=False)
     parser.add_argument('--data', required=True, help='explicit path to a stopped Workbench data directory')
@@ -269,6 +317,16 @@ def _parser():
         '--compact-into',
         metavar='NEW.sqlite3',
         help='write a compacted copy of the stopped database into a new standalone file',
+    )
+    mode.add_argument(
+        '--partition-into',
+        metavar='NEW_DIR',
+        help='partition aged public archive observations into a new directory with compact DB and cold archive',
+    )
+    mode.add_argument(
+        '--restore-partition-into',
+        metavar='NEW.sqlite3',
+        help='restore a partitioned directory into a new verified standalone database file',
     )
     parser.add_argument('--offline-copy', action='store_true', help='confirm this is a stopped, independent copy')
     parser.add_argument('--confirm', help='matching preview token from the same copy')
@@ -282,6 +340,10 @@ def main(argv=None):
         parser.error('--data cannot be empty')
     if args.compact_into is not None and not args.compact_into.strip():
         parser.error('--compact-into cannot be empty')
+    if args.partition_into is not None and not args.partition_into.strip():
+        parser.error('--partition-into cannot be empty')
+    if args.restore_partition_into is not None and not args.restore_partition_into.strip():
+        parser.error('--restore-partition-into cannot be empty')
     action = (
         'archive'
         if args.archive
@@ -289,15 +351,26 @@ def main(argv=None):
         if args.restore
         else 'compact'
         if args.compact_into is not None
+        else 'partition'
+        if args.partition_into is not None
+        else 'restore-partition'
+        if args.restore_partition_into is not None
         else None
     )
-    if action and not (args.offline_copy and args.confirm):
+    if action == 'restore-partition':
+        if not args.offline_copy or args.confirm is not None:
+            parser.error('A stopped offline copy without --confirm is required to restore a partition.')
+    elif action and not (args.offline_copy and args.confirm):
         parser.error('A stopped offline copy and a matching preview token are required.')
     if not action and (args.offline_copy or args.confirm is not None):
         parser.error('Choose an explicit operation for the confirmation.')
     try:
         if action == 'compact':
             result = _compact(args.data, args.compact_into, args.confirm)
+        elif action == 'partition':
+            result = _partition(args.data, args.partition_into, args.confirm)
+        elif action == 'restore-partition':
+            result = _restore_partition(args.data, args.restore_partition_into)
         elif action:
             result = _move(args.data, action, args.confirm)
         else:
