@@ -137,11 +137,21 @@ def export_templates(root, *, live=False):
         return templates, mapping
 
 
-def _preview(conn, root, identity, model, template, code):
+def _choice(identity, model, row):
+    terms, code, login, owner, account, cap = row
+    return store.canonical_sha256(dict(
+        kind='workspace-choice/1', identity=identity, plan=model.source_sha256, code=code,
+        entry=login['entry'], login=login['account_id'], revision=login['revision'],
+        owner=owner, terms=terms, automatic=account['automatic'], held=bool(cap and cap['hold'])))
+
+
+def _preview(conn, root, identity, model, template, code, choice=None):
     entries = _rows(conn)
     selected = next((row for row in entries if row[1] == code), None)
     if not selected or selected[0]['source'] != template['source']:
         refuse('account_binding_mismatch')
+    if choice is not None and _choice(identity, model, selected) != choice:
+        refuse('source_changed')
     current, _, login, owner, account, cap = selected
     source = template['source']
     changes = {name: {'from': current[name], 'to': template[name]} for name in current
@@ -162,14 +172,15 @@ def _preview(conn, root, identity, model, template, code):
         conflict('existing_periodic_limit')
     alias = template['id']
     if provider_ledger._exists(conn, 'workspace_login_link'):
-        conflict = conn.execute('SELECT alias,login,owner FROM workspace_login_link '
-                                'WHERE plan=? AND (alias=? OR login=?)',
-                                (model.normalized_sha256, alias, login['account_id'])).fetchall()
-        if conflict and [tuple(row) for row in conflict] != [(alias, login['account_id'], owner)]:
+        links = conn.execute('SELECT alias,login,owner FROM workspace_login_link '
+                             'WHERE plan=? AND (alias=? OR login=?)',
+                             (model.normalized_sha256, alias, login['account_id'])).fetchall()
+        if links and [tuple(row) for row in links] != [(alias, login['account_id'], owner)]:
             conflict('account_already_bound')
-        if conflict and current == {k: v for k, v in template.items() if k != 'id'}:
+        if links and current == {k: v for k, v in template.items() if k != 'id'}:
             return dict(status='noop', applied=False, template=alias, login_code=code), selected
-    affected = sorted(r[2]['account_id'] for r in entries if r[0]['source'] == source)
+    affected = sorted((r[2]['account_id'], r[2]['entry'], r[2]['revision']) for r in entries
+                      if r[0]['source'] == source)
     binding = store.canonical_sha256(dict(
         kind='workspace-login/1', root=str(root), identity=identity, plan=model.source_sha256, owner=owner,
         login=login, alias=alias, target=template, current=current, affected=affected,
@@ -177,29 +188,84 @@ def _preview(conn, root, identity, model, template, code):
         charges=[cap['used_bytes'], cap['period_start'], cap['spent_until']] if cap else None))
     return dict(status='preview', applied=False, bind_id=binding, template=alias, login_code=code,
                 source=source, revision=login['revision'], interval_applies_to=len(affected),
-                automatic=False, changes=changes), selected
+                automatic=False, changes=changes, current=current, proposed=template), selected
 
 
-def bind(root, model, alias, code, confirm=None):
+def _require_plan(root, model):
+    store.require_runtime_receipt(root, model)
+    receipt = store._read_receipt(root)
+    templates = model.normalized_doc.get(SECTION)
+    if not templates or not receipt or receipt.get(SECTION) != templates:
+        refuse('account_plan_mismatch')
+    return templates
+
+
+def _desktop_lock(stack, root, app):
+    """Only the live owning desktop may bind without taking a second instance lock."""
+    desk = app.personal
+    if (desk.path != root / personal.PRIVATE_DB or app.instance_lock.closed
+            or not os.path.samestat(os.fstat(app.instance_lock.fileno()), (root / 'gui-instance.lock').lstat())):
+        refuse('account_plan_mismatch')
+    if not desk.lock.acquire(blocking=False):
+        refuse('busy')
+    stack.callback(desk.lock.release)
+    if desk.closed or desk.running or desk.sync.busy or desk.sync.preview is not None:
+        refuse('busy')
+    if desk.listener is not None:
+        refuse('disconnect_first')
+
+
+def desktop_options(app, model):
+    """List only chooser metadata. Never resolve an access, label or vault secret for the UI."""
+    root = upgrade.resolve_source_dir(app.data)
+    with ExitStack() as stack:
+        _desktop_lock(stack, root, app)
+        templates = _require_plan(root, model)
+        sources = {row['source'] for row in templates}
+        with _index(root, live=True) as (conn, identity):
+            entries = _rows(conn)
+            selected = []
+            if provider_ledger._exists(conn, 'workspace_login_link'):
+                selected = conn.execute('SELECT alias, login, owner FROM workspace_login_link '
+                                        'WHERE plan=? LIMIT ?', (model.normalized_sha256, MAX_ACCOUNTS + 1)).fetchall()
+            bindings = {alias: (login, owner) for alias, login, owner in selected}
+            if (not bindings.keys() <= {row['id'] for row in templates}
+                    or len(bindings) != len(selected)
+                    or len({login for _, login, _ in selected}) != len(selected)):
+                refuse('invalid_personal_store')
+            aliases = {pair: name for name, pair in bindings.items()}
+            choices = []
+            for entry in entries:
+                terms, code, login, owner, account, _ = entry
+                if terms['source'] in sources:
+                    choices.append(dict(source=terms['source'], login_code=code, revision=login['revision'],
+                                        automatic=bool(account['automatic']), choice=_choice(identity, model, entry),
+                                        bound=aliases.get((login['account_id'], owner))))
+            return dict(templates=templates, choices=choices, bound=sorted(bindings))
+
+
+def bind(root, model, alias, code, confirm=None, *, desktop=None, choice=None):
     root = upgrade.resolve_source_dir(root)
-    if not ALIAS.fullmatch(alias) or not CODE.fullmatch(code):
+    if (not isinstance(alias, str) or not ALIAS.fullmatch(alias) or not isinstance(code, str)
+            or not CODE.fullmatch(code)):
         refuse('invalid_account_binding')
     templates = model.normalized_doc.get(SECTION, [])
     template = next((row for row in templates if row['id'] == alias), None)
     if template is None:
         refuse('unknown_account_alias')
     with ExitStack() as stack:
-        # A stopped desktop is essential. Binding never opens a vault or starts a timer.
-        if not os.path.lexists(root / 'gui-instance.lock'):
-            refuse('missing_desktop_lock')
-        for name in upgrade._LOCK_FILES:
-            upgrade._try_lock_existing(root / name, stack)
-        store.require_runtime_receipt(root, model)
-        receipt = store._read_receipt(root)
-        if not receipt or receipt.get(SECTION) != templates:
-            refuse('account_plan_mismatch')
-        with _index(root, write=confirm is not None) as (conn, identity):
-            report, row = _preview(conn, root, identity, model, template, code)
+        if desktop is None:
+            if not os.path.lexists(root / 'gui-instance.lock'):
+                refuse('missing_desktop_lock')
+            for name in upgrade._LOCK_FILES:
+                upgrade._try_lock_existing(root / name, stack)
+        else:
+            if not isinstance(choice, str) or not re.fullmatch('[a-f0-9]{64}', choice):
+                refuse('invalid_account_binding')
+            _desktop_lock(stack, root, desktop)
+        _require_plan(root, model)
+        with _index(root, write=confirm is not None, live=desktop is not None) as (conn, identity):
+            report, row = _preview(conn, root, identity, model, template, code, choice)
             if confirm is None or report['status'] == 'noop':
                 return report
             if not isinstance(confirm, str) or not confirm.isascii() or not hmac.compare_digest(report['bind_id'], confirm):
@@ -209,11 +275,11 @@ def bind(root, model, alias, code, confirm=None):
 
             def update():
                 # provider_budget runs this callback under its BEGIN IMMEDIATE.
-                new, latest = _preview(conn, root, identity, model, template, code)
+                new, latest = _preview(conn, root, identity, model, template, code, choice)
                 info = (root / personal.PRIVATE_DB).lstat()
                 if new != report or identity != (info.st_dev, info.st_ino) or not stat.S_ISREG(info.st_mode):
                     refuse('source_changed')
-                store.require_runtime_receipt(root, model)
+                _require_plan(root, model)
                 account = latest[4]
                 key = personal._provider_name(login['label']).casefold()
                 if provider_ledger.identity(conn, 'system', login['entry'], login['revision'], key) != login['account_id']:
@@ -224,16 +290,25 @@ def bind(root, model, alias, code, confirm=None):
                     limited = provider_sync._rate_deadline(account, now) is not None
                     provider_sync._save_schedule(conn, source, minutes, due if limited else None)
                     if not limited:
-                        conn.execute("UPDATE provider_account SET next_sync=?, "
-                                     "failure=CASE WHEN failure='provider_rate' THEN '' ELSE failure END "
-                                     "WHERE source=? AND automatic=0", (due, source))
-                conn.execute('UPDATE personal SET limit_mb=? WHERE id=? AND revision=?',
-                             (template['limit_mb'], login['entry'], login['revision']))
+                        changed = conn.execute("UPDATE provider_account SET next_sync=?, "
+                                               "failure=CASE WHEN failure='provider_rate' THEN '' ELSE failure END "
+                                               "WHERE source=? AND automatic=0", (due, source))
+                        if changed.rowcount != 1:
+                            refuse('source_changed')
+                changed = conn.execute('UPDATE personal SET limit_mb=? WHERE id=? AND revision=?',
+                                       (template['limit_mb'], login['entry'], login['revision']))
+                if changed.rowcount != 1:
+                    refuse('source_changed')
                 conn.execute('''CREATE TABLE IF NOT EXISTS workspace_login_link(
                     plan TEXT NOT NULL, alias TEXT NOT NULL, login TEXT NOT NULL, owner TEXT NOT NULL,
                     PRIMARY KEY(plan,alias), UNIQUE(plan,login))''')
-                conn.execute('INSERT OR IGNORE INTO workspace_login_link VALUES(?,?,?,?)',
+                conn.execute('INSERT INTO workspace_login_link VALUES(?,?,?,?) '
+                             'ON CONFLICT(plan,alias) DO NOTHING',
                              (model.normalized_sha256, alias, login['account_id'], owner))
+                link = conn.execute('SELECT login,owner FROM workspace_login_link WHERE plan=? AND alias=?',
+                                    (model.normalized_sha256, alias)).fetchone()
+                if not link or tuple(link) != (login['account_id'], owner):
+                    refuse('account_already_bound')
 
             if template['limit_bytes'] != current['limit_bytes']:
                 provider_budget._edit(conn, provider_ledger.limit_key(login['account_id']), template, update_login=update)
