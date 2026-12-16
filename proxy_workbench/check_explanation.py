@@ -57,7 +57,7 @@ _PROXY_SCHEMES = frozenset({'http', 'https', 'socks4', 'socks5', 'socks5h'})
 _TARGET_SCHEMES = frozenset({'http', 'https'})
 # Engine values that are not in the diagnostics catalogue but are written today.
 _ENGINE_VALUES = frozenset({
-    'ReadError', 'WriteError', 'CloseError', 'DecodingError', 'E_PROBE_CONNECT', 'E_CONFIRMATION_FAILED',
+    'ReadError', 'WriteError', 'CloseError', 'DecodingError', 'REFERENCE_UNVERIFIED', 'E_PROBE_CONNECT', 'E_CONFIRMATION_FAILED',
     'E_CONFIRMATION_REQUIRED', 'E_STATE_LATENCY', 'E_TARGET_LATENCY_EXCEEDED',
     'LOCAL_NETWORK_UNAVAILABLE', 'NetworkError', 'TransportError', 'ConnectionError',
 })
@@ -259,6 +259,10 @@ def _classify(sample, target_scheme, known):
         if sample.get('budget_limited') is True:
             return 'budget', 'transfer', 'local', 'undetermined', 'E_LIMIT_BUDGET'
         return 'size_rule', 'checks', origin, 'negative', 'BODY_TOO_LARGE'
+    if code == 'REFERENCE_UNVERIFIED':
+        # The client could not establish a comparable body. Even a recorded
+        # HTTP 200 does not establish a complete transfer or a difference.
+        return 'other', None, 'unknown', 'undetermined', None
     if (code in _ASSERTION_CODES or error in _ASSERTION_CODES or recorded in ('assertion', 'assert')
             or outcome in ('assertion', 'hash_mismatch')):
         return 'format', 'checks', origin, 'negative', code if code in diagnostics.CODES else 'CONTENT_MISMATCH'
@@ -428,6 +432,8 @@ def _attempt(sample, index, target_scheme, known, timings, proxy_scheme):
     code = _safe_code(sample.get('error_code'), known) or _safe_code(sample.get('error'), known)
     if kind == 'incomplete' and _decode_failed(sample):
         code = 'DecodingError'
+    elif kind == 'incomplete' and sample.get('error') == 'ReadError' and code == 'UNKNOWN_FAILURE':
+        code = 'ReadError'
     if kind == 'target_unavailable' and help_code:
         code = help_code
     recognized = all(sample.get(key) in (None, '') or _safe_code(sample[key], known) is not None
@@ -444,6 +450,8 @@ def _attempt(sample, index, target_scheme, known, timings, proxy_scheme):
         'total_ms': timings.get('total_ms'), 'bytes': _count(sample.get('bytes')),
     }
     integrity = _integrity(sample)
+    if code == 'REFERENCE_UNVERIFIED' and integrity is None:
+        integrity = 'unverified'
     if integrity is not None:
         entry['integrity'] = integrity
     if _has_conflicting_markers(sample, entry, proxy_scheme):
@@ -452,8 +460,14 @@ def _attempt(sample, index, target_scheme, known, timings, proxy_scheme):
             entry['integrity'] = 'unverified'
         entry['stages'] = _stages('other', None, None, None, {})
     else:
+        if code == 'REFERENCE_UNVERIFIED' and entry['status'] is not None and kind == 'other':
+            failed_at = 'transfer'
         entry['stages'] = _stages(kind, failed_at, target_scheme, code, timings,
                                   proxy_scheme=proxy_scheme, proxy_status=entry['proxy_status'])
+        if code == 'REFERENCE_UNVERIFIED' and kind == 'other':
+            # Receipt of a status proves neither body completion nor a failed read.
+            for stage in entry['stages'][-2:]:
+                stage.update(status='unknown', elapsed_ms=None, duration_ms=None)
     return entry
 
 
@@ -750,6 +764,36 @@ def _all_attempts(report, source, known):
     return _row_attempts(report, known)
 
 
+def _deciding_failures(report, attempts, failed):
+    # A target that met its threshold can still contain negative retries.
+    # Require the saved target verdict and a matching set of observations.
+    targets = report.get('probe_targets') or []
+    totals, successes = {}, {}
+    for item in attempts:
+        target = item['target']
+        totals[target] = totals.get(target, 0) + 1
+        if item['verdict'] == 'positive':
+            successes[target] = successes.get(target, 0) + 1
+    passed = {i for i, t in enumerate(targets)
+              if t.get('ok') is True and i in successes
+              and _count(t.get('attempts')) == totals[i]
+              and _count(t.get('successes', successes[i])) == successes[i]}
+    return [item for item in failed if item['target'] not in passed]
+
+
+def _special_reason(item, lang):
+    if item['code'] == 'REFERENCE_UNVERIFIED' and item['kind'] == 'other':
+        return _t('Сверку с эталоном завершить не удалось. Отличие тела ответа не подтверждено.',
+                  'Reference verification could not finish. A difference in the response body was not established.', lang)
+    if item['kind'] == 'incomplete' and item['code'] == 'DecodingError':
+        return _t('Получен HTTP-статус. Клиенту не удалось декодировать тело ответа.',
+                  'An HTTP status arrived. The client could not decode the response body.', lang)
+    if item['kind'] == 'incomplete' and item['code'] == 'ReadError':
+        return _t('Получен HTTP-статус. При чтении тела ответа произошла ошибка.',
+                  'An HTTP status arrived. Reading the response body failed.', lang)
+    return None
+
+
 def explain(report, *, lang=None, attempt=None, include_evidence=False):
     """Explain one saved check. ``attempt`` (1-based) narrows the walkthrough."""
     if not isinstance(report, Mapping):
@@ -784,9 +828,10 @@ def explain(report, *, lang=None, attempt=None, include_evidence=False):
         kind, owner, verdict, help_code = 'latency', 'proxy_or_site', 'negative', None
     elif not attempts:
         kind, owner, verdict, help_code = _no_attempts(report, known)
-    elif failed:
-        negative = [item for item in failed if item['verdict'] == 'negative']
-        decisive = (negative or failed)[-1]
+    elif failed and (eligible := _deciding_failures(report, attempts, failed) if source == 'result_row' else failed):
+        matching = [item for item in eligible if row_code and item['code'] == row_code]
+        negative = [item for item in eligible if item['verdict'] == 'negative']
+        decisive = (matching or negative or eligible)[-1]
         kind, owner, verdict, help_code = (decisive['kind'], decisive['owner'], decisive['verdict'],
                                            decisive['help_code'])
     else:
@@ -799,9 +844,11 @@ def explain(report, *, lang=None, attempt=None, include_evidence=False):
     elif working and not attempts:
         reason = _t('Отмечен положительный итог. Данных об HTTP-попытках нет.',
                     'The report records a positive verdict without HTTP attempt data.', lang)
-    if kind == 'incomplete' and decisive and decisive['code'] == 'DecodingError':
-        reason = _t('Получен HTTP-статус. Клиенту не удалось декодировать тело ответа.',
-                    'An HTTP status arrived. The client could not decode the response body.', lang)
+    if decisive:
+        reason = _special_reason(decisive, lang) or reason
+    elif kind == 'no_failure' and failed:
+        reason = _t('Сохранённые ошибки относятся к целям, прошедшим проверку. Причина общего отказа неизвестна.',
+                    'The saved failures belong to targets that passed. The overall failure remains unexplained.', lang)
     if kind == 'tls' and decisive:
         if _accepted_connect(decisive['proxy_status']):
             reason = _t('Прокси принял CONNECT. Затем произошла ошибка TLS. HTTP-ответ сайта не записан.',
@@ -1004,9 +1051,9 @@ def _pair(number, before, after):
              'before_index': before['index'] if before else None,
              'after_index': after['index'] if after else None}
     for key in ('target_scheme', 'result', 'kind', 'verdict', 'owner', 'code', 'status', 'proxy_status',
-                'total_ms'):
-        entry[f'{key}_before'] = before[key] if before else None
-        entry[f'{key}_after'] = after[key] if after else None
+                'total_ms', 'integrity'):
+        entry[f'{key}_before'] = before.get(key) if before else None
+        entry[f'{key}_after'] = after.get(key) if after else None
     entry['total_delta_ms'] = _delta(entry['total_ms_before'], entry['total_ms_after'])
     if before is None or after is None:
         entry['comparable'], entry['mismatch'] = False, 'attempt_missing'
@@ -1029,8 +1076,9 @@ def _pair(number, before, after):
             first = name
         stages.append(stage)
     entry['stages'], entry['first_changed_stage'] = stages, first
-    entry['changed'] = (first is not None or entry['result_before'] != entry['result_after']
-                        or entry['kind_before'] != entry['kind_after'] or entry['code_before'] != entry['code_after'])
+    entry['changed'] = first is not None or any(
+        entry[f'{key}_before'] != entry[f'{key}_after']
+        for key in ('result', 'kind', 'code', 'status', 'proxy_status', 'target_scheme', 'integrity'))
     return entry
 
 
@@ -1040,9 +1088,10 @@ def _incomplete(before, after, lang):
     for slot, attempts in ((0, before), (1, after)):
         for item in attempts:
             if item['result'] == 'failed' and item['verdict'] == 'undetermined':
-                counts.setdefault(item['kind'], [0, 0])[slot] += 1
-    return [{'kind': kind, 'before': pair[0], 'after': pair[1], 'reason': _text(kind, None, 'undetermined', lang)[0]}
-            for kind, pair in counts.items()]
+                counts.setdefault((item['kind'], _special_reason(item, lang)), [0, 0])[slot] += 1
+    return [{'kind': kind, 'before': pair[0], 'after': pair[1],
+             'reason': reason or _text(kind, None, 'undetermined', lang)[0]}
+            for (kind, reason), pair in counts.items()]
 
 
 def compare(before, after, *, lang=None, attempt=None, include_evidence=False):
@@ -1060,7 +1109,13 @@ def compare(before, after, *, lang=None, attempt=None, include_evidence=False):
         summary['incomplete'] = body['verdict'] == 'undetermined'
         summary['targets'] = _targets_count(report, source)
         sides.append(summary)
-        full.append(_all_attempts(report, source, known))
+        entries = _all_attempts(report, source, known)
+        if source == 'result_row':
+            for raw, item in zip(report.get('samples', []), entries):
+                if 'reference_status' in raw:
+                    item['integrity'] = ('unverified' if _has_conflicting_markers(raw, item, body['proxy_scheme'])
+                                         else raw['reference_status'])
+        full.append(entries)
     mismatches = [{'where': key, 'pair': None, 'before': sides[0][key], 'after': sides[1][key]}
                   for key in ('source_format', 'proxy_scheme', 'mode', 'targets') if sides[0][key] != sides[1][key]]
     old, new = _keyed(full[0]), _keyed(full[1])
@@ -1188,6 +1243,9 @@ def render_comparison(comparison, lang=None):
         if scheme != '—':
             head += f' ({scheme})'
         head += ' · ' + _change(item['result_before'], item['result_after'], results, lang)
+        for key, label in (('status', 'HTTP'), ('proxy_status', 'CONNECT')):
+            if item[key + '_before'] != item[key + '_after']:
+                head += f" · {label} " + _change(item[key + '_before'], item[key + '_after'], {}, lang)
         codes = _change(item['code_before'], item['code_after'], {}, lang)
         if codes != '—':
             head += f' [{codes}]'
@@ -1198,6 +1256,9 @@ def render_comparison(comparison, lang=None):
         if not item['comparable']:
             head += _t(' · несопоставима', ' · not comparable', lang)
         lines.append(head)
+        if item.get('integrity_before') != item.get('integrity_after'):
+            labels = {**_INTEGRITY_NAMES, 'changed': ('Ответ отличается от эталона.', 'Response differs from reference.')}
+            lines.append('  ' + _change(item['integrity_before'], item['integrity_after'], labels, lang))
         for number, stage in enumerate(item['stages'], 1):
             text = (f'  {number}. {_t(*_STAGE_NAMES[stage["stage"]], lang)}: '
                     f'{_change(stage["before"], stage["after"], _STATE_NAMES, lang)}')

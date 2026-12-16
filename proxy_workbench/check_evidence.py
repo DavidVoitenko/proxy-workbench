@@ -933,6 +933,8 @@ _REFERENCE_REASONS = {
                          'The length or SHA-256 differed. The report does not distinguish which.'),
     'conflict': ('Метки попытки противоречат друг другу или повреждены. Результат сверки неизвестен.',
                  'The attempt markers conflict or are invalid. The comparison result is unknown.'),
+    'read_failed': ('Ошибка чтения помешала сверке. Отличие тела ответа не установлено.',
+                    'A read error prevented verification. No body difference was established.'),
     'decode_failed': ('Не удалось декодировать тело ответа. Сравнить его с эталоном не удалось.',
                       'The body could not be decoded for comparison with the reference.'),
     'no_usable_response': ('Сверка пропущена. Нет пригодного для сравнения ответа сервиса.',
@@ -957,6 +959,8 @@ def _reference_evidence(raw, entry, conflict, lang):
     elif result == 'unverified':
         if entry['kind'] == 'incomplete' and ce._decode_failed(raw):
             basis = 'decode_failed'
+        elif entry['kind'] == 'incomplete' and entry['code'] == 'ReadError':
+            basis = 'read_failed'
         elif entry['kind'] == 'budget' and raw.get('budget_limited') is True:
             basis = 'budget'
         elif entry['kind'] in ('target_unavailable', 'rate_limit', 'proxy_auth', 'proxy_rejected',
@@ -1289,6 +1293,10 @@ def _pair_trace(number, pair_info, before_item, after_item):
         'before_index': pair_info['before_index'],
         'after_index': pair_info['after_index'],
         'comparable': pair_info['comparable'],
+        'integrity_before': before_item['integrity'] if before_item else None,
+        'integrity_after': after_item['integrity'] if after_item else None,
+        'integrity_basis_before': before_item.get('integrity_basis') if before_item else None,
+        'integrity_basis_after': after_item.get('integrity_basis') if after_item else None,
         'response_origin_before': before_item['response_origin'] if before_item else None,
         'response_origin_after': after_item['response_origin'] if after_item else None,
         'failure_layer_before': before_item['failure_layer'] if before_item else None,
