@@ -18,19 +18,10 @@ REVOKE_CHECK_TIMEOUT = 1.5
 
 
 def _grant_snapshot(data, pinned, *, clock=None):
-    """Verify the pinned active grant in read-only mode without reading verifiers."""
+    """Verify the pin and policy together without exposing the verifier to the listener."""
     device, key = pinned
     grants = vpn_grants.GrantStore(data, clock=clock or time.time, read_only=True)
-    with grants._transaction(write=False) as conn:
-        now, rolled = grants._tick(conn, write=False)
-        row = conn.execute("SELECT selection, expires_at FROM grants WHERE id=? AND state='active' AND expires_at>?",
-                           (device, now)).fetchone()
-        if rolled or row is None or vpn_grants._keys(row['selection']) != [key]:
-            raise VpnError('denied')
-        expires_at = float(row['expires_at'])
-        if not math.isfinite(expires_at):
-            raise VpnError('denied')
-    policy = grants.destination_policy(device)
+    expires_at, policy = grants.listener_snapshot(device, key)
     if policy is not None and type(policy) is not route_policy.Policy:
         raise VpnError('denied')
     return expires_at, policy.document() if policy is not None else None
