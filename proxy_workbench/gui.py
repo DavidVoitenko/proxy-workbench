@@ -1079,6 +1079,39 @@ class _CountryPages(_PageReader):
                 and isinstance(visible, frozenset) and self.minimum <= len(visible) <= MAX_INDEXED_RESULTS
                 and self.lock.acquire(blocking=False))
 
+    def scan(self, profile, projection, country_miss):
+        """Recognize repeated measurements in one scan, never across snapshots."""
+        select = 'SELECT CAST(payload AS BLOB), proxy, rowid, CASE '
+        tail = f'{projection} END FROM results WHERE profile=?'
+        rows = self.conn.execute(select + tail + ' ORDER BY rowid', (profile,))
+        # Probe a bounded prefix. An import may contain many identical records
+        # except for the address. Reuse only a proven miss, never an admission.
+        previous = None
+        for position, row in enumerate(rows):
+            yield row
+            if position >= 15:
+                break
+            raw, proxy, rowid, code = row
+            if not raw or len(raw) > 4096 or not country_miss(raw, proxy, code):
+                continue
+            prefix = b'{"proxy": ' + json.dumps(proxy).encode()
+            if not raw.startswith(prefix):
+                continue
+            suffix = raw[len(prefix):]
+            if suffix == previous:
+                # Quoting the live address preserves JSON structure even for
+                # escaped characters. Read the proven suffix once by ID so
+                # no payload goes into a query parameter or SQL trace. The
+                # matched prefix is ASCII and SQLite offsets start at one.
+                repeated = """WHEN typeof(proxy)='text' AND payload COLLATE BINARY =
+                              ('{"proxy": ' || json_quote(proxy) ||
+                               (SELECT substr(payload, ?) FROM results WHERE rowid=?)) THEN 1 """
+                rows = self.conn.execute(select + repeated + tail + ' AND rowid>? ORDER BY rowid',
+                                         (len(prefix) + 1, rowid, profile, rowid))
+                break
+            previous = suffix
+        yield from rows
+
     def lookup(self, plan, countries):
         # The profile read has already pinned this transaction's snapshot.
         version = self.conn.execute('PRAGMA data_version').fetchone()[0]
@@ -4287,6 +4320,8 @@ class App:
             included_codes = frozenset(code.encode('utf-8') for code in criterion.include)
 
         def country_miss(raw, proxy, projected):
+            if projected == 1:  # Exact repeat of a miss from this scan.
+                return bool(proxy.strip())
             # SQLite takes the first duplicate key, Python the last. Leave
             # ambiguous keys and invalid UTF-8 to the full decoder.
             if (projected and len(projected) == 2 and projected.isalpha()
@@ -4319,10 +4354,8 @@ class App:
                 # of a definitive miss. Reuse the normal indexed query for the
                 # remaining IDs in this snapshot. Fall back for broad filters.
                 candidates = []
-                scan = ('SELECT CAST(payload AS BLOB), proxy, rowid, '
-                        f'CASE WHEN json_valid(payload) AND {identity} THEN {country} END '
-                        'FROM results WHERE profile=? ORDER BY rowid')
-                for raw, proxy, rowid, projected in conn.execute(scan, (plan['profile'],)):
+                projection = f'WHEN json_valid(payload) AND {identity} THEN {country}'
+                for raw, proxy, rowid, projected in index.scan(plan['profile'], projection, country_miss):
                     if proxy not in visible:
                         continue
                     if country_miss(raw, proxy, projected):
@@ -4431,9 +4464,10 @@ class App:
         # only resolvers whose corresponding rules cannot run. A failed
         # proof or an active callback keeps the ordinary per-row decisions.
         proof_policy = None
-        # If the country prefix filled up, every accepted row still goes
-        # through matches_filters before we prove the remaining policy.
-        if (batch_fresh and (directory is not None or resume_after is not None)
+        # Both sparse and broad selections apply matches_filters before
+        # testing the remaining policy on this read's live records.
+        indexed_country = saved_ids is not None or resume_after is not None
+        if (batch_fresh and (directory is not None or indexed_country)
                 and remaining.deny_match is None and remaining.protocol in (None, 'all')
                 and not remaining.exclude_hosting and not remaining.countries):
             proof_policy = dataclasses.replace(remaining, country_criterion=None, protocol_of=None,
@@ -4441,8 +4475,11 @@ class App:
 
         def fresh_block(block):
             rows = [row for row, _ in block]
-            if admission.current_publication(rows, scope, access, proof_policy, now,
-                                             published_at=status.get('generated_at'), generation=plan['generation']):
+            # A failed job stage overrides healthy transport figures.
+            if ((not indexed_country or all(row.get('check_passed', True) is True for row in rows))
+                    and admission.current_publication(rows, scope, access, proof_policy, now,
+                                                      published_at=status.get('generated_at'),
+                                                      generation=plan['generation'])):
                 counts[FRESHNESS_FRESH] += len(rows)
                 counts['all'] += len(rows)
                 for row, eligible in block:
@@ -4457,7 +4494,7 @@ class App:
 
         # Only a declared endpoint code is independent of the address.
         # Cache its normalized spelling for this scan, never the record.
-        endpoint_hits = {} if resume_after is not None and not criterion.exclude else None
+        endpoint_hits = {} if indexed_country and not criterion.exclude else None
         block = []
         for raw, short, eligible, proxy, rowid, projected in conn.execute(sql, params):
             if not eligible and counts is None:
