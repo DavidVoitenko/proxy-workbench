@@ -21,6 +21,39 @@ The matching row is marked. Positions may change when you remove a rule.
 Network names, addresses, hashes, local labels and profile IDs stay out of the
 browser. The panel cannot start a tunnel, change routes or resume deliveries.
 
+### Pause a personal gateway when the network changes
+
+1. In **Sources → My proxies**, start a [private gateway](listener-usage.md)
+   with a device grant and a finite measured traffic limit. Find its local
+   port number. A regular port or an unlimited grant is ineligible.
+2. In **Sources → Trusted networks**, start the appropriate watcher below.
+   Check the current connection and matching rule. Use a rule without a
+   pinned profile because the gateway has no schedule profile.
+3. Under **Personal gateway**, verify the port and rule numbers and confirm
+   **Pause this port when I leave**. This consent lasts up to one hour.
+   The first interruption keeps the port paused for the rest of the session
+   unless you also complete step 4 before the interruption.
+4. Optionally confirm **Allow automatic return** separately while still on
+   that connection. **Refresh** shows the remaining time and pause status.
+   **Withdraw consent and pause** interrupts the port and cancels automatic
+   return. To settle traffic and end the session, choose **Stop private
+   gateway** in **My proxies**.
+
+A change of connection, a sign-in page, a failed reading, a reading over
+30 seconds old or stopping observation interrupts existing connections
+and rejects new traffic. This takes effect on detection. The watcher reads
+live connections every ten seconds or a local file every two seconds.
+The gateway also checks observation age at admission and during its regular
+device checks. The loopback socket remains reserved during a network pause.
+
+With automatic return enabled, only a fresh match for the original
+connection can clear the network pause. On Mac and Windows you may need
+to confirm connectivity again. The gateway rechecks the grant and keeps
+the same port, traffic counters, filters and deadlines. A phone pause or
+stop remains in effect. Forgetting the rule, withdrawing consent or the
+hour ending permanently pauses admission for this session. Closing the
+gateway ends the restriction. No consent transfers to a replacement port.
+
 ### Limit an existing personal schedule to one network
 
 1. In **Sources → My proxies → Schedules**, check the position, interval
