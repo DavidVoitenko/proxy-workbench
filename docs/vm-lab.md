@@ -574,3 +574,45 @@ signals a sampled process or interface change and exit 2 rejects incomplete
 or inconsistent evidence. This is a Linux test of the exported rules.
 It does not cover an Android client, a separate physical device, public
 DNS, external routing, or the host's network policy.
+
+## Reloading two device policies on one guest core
+
+Use the [device policy experiment](#separate-guest-device-destination-policy-experiment)
+inputs in a fresh diskless guest. Select only `--policy-reload`. Keep the
+ramdisk private and never execute its scripts on the host.
+
+```sh
+set -eu
+umask 077
+guest=$(PYTHONPATH="$PWD" python3 packaging/vm_lab/prepare.py --boot "$lab/boot" \
+    --archive "$archive" --parent "$lab" --policy-reload)
+"$lab/IsolatedLinux" --kernel "$guest/Image" --initramfs "$guest/tests.cpio.gz" \
+    --timeout 180 > "$guest/serial" 2> "$guest/launcher.log"
+python3 packaging/vm_lab/verify_console.py --policy-reload --nonce "$(cat "$guest/nonce")" "$guest/serial"
+```
+
+Preparation calls `render_clash` twice with the same owner-approved synthetic
+exit and explicit permission to include its credentials. The two profiles
+must match in every field except their destination rules. The guest checks
+the selected exit through the controller before and after the switch.
+
+1. With the first profile active, the permitted name receives marker A.
+   A request to reload the second profile without authorization must return
+   HTTP 401. The first policy must still produce its explicit rejection,
+   default rejection and successful delivery of marker B.
+2. An authorized `PUT /configs` loads the second file and must return HTTP
+   204. The guest authenticates the controller again and obtains three new
+   DNS observations before issuing separate TCP requests through TUN.
+3. The second profile must reject the formerly permitted name by its exact
+   domain rule and reject the unlisted child name by its default rule.
+   The formerly blocked name must now reach the same authenticated SOCKS5h
+   responder and receive marker C. Both denials leave the waiting one-shot
+   responder available for that delivery.
+
+Require normal shutdown and `policy_reload_verified: true`. The receipt
+requires four fresh rejection decisions with zero application responses,
+three distinct successful markers, zero observed upstream DNS queries and
+no direct deliveries. A changed PID or interface index at a checkpoint
+fails the continuity check. This measures **new connections after reload**
+in a single Linux guest. It does not test existing flows during the switch,
+simultaneous policies on separate devices or a physical Android client.

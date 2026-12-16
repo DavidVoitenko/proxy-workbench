@@ -687,20 +687,37 @@ _SESSION_END = (
 )
 
 _SOCKS_START = (*_SESSION_BASELINE, (b'upstream_watch', b'ready'), *_SESSION_CONTROLLER)
-_POLICY_CHECK = (
-    *_BOOT, (b'experiment', b'tun_device_policy'), *_SOCKS_START,
+_POLICY_START = (
+    *_SOCKS_START,
     *_pair(b'start'), *_pair(b'aliases'), (b'policy_aliases', b'3'),
     *_pair(b'before_start'), *_pair(b'a'), (b'marker_before', b'matched'),
     (b'atyp_before', b'domain'), (b'if_after_before', None), (b'pid_after_before', None),
     (b'controller_before', b'verified'),
+)
+_POLICY_FIRST = (
     *_pair(b'explicit_start'), *_pair(b'explicit_end'),
     (b'policy_explicit', b'rejected'), (b'payload_explicit', b'0'),
     *_pair(b'default_start'), *_pair(b'default_end'),
     (b'policy_default', b'rejected'), (b'payload_default', b'0'),
     *_pair(b'provider'), *_pair(b'b'), (b'marker_restore', b'matched'),
     (b'atyp_restore', b'domain'), (b'if_after_restore', None), (b'pid_after_restore', None),
-    (b'controller_restore', b'verified'), (b'upstream_queries', b'0'), (b'direct_deliveries', b'0'),
-    *_SESSION_END,
+    (b'controller_restore', b'verified'),
+)
+_POLICY_END = ((b'upstream_queries', b'0'), (b'direct_deliveries', b'0'), *_SESSION_END)
+_POLICY_CHECK = (
+    *_BOOT, (b'experiment', b'tun_device_policy'), *_POLICY_START, *_POLICY_FIRST, *_POLICY_END,
+)
+_POLICY_RELOAD = (
+    *_BOOT, (b'experiment', b'tun_device_policy_reload'), *_POLICY_START,
+    (b'unauthorized_reload', b'rejected'), *_POLICY_FIRST,
+    (b'authorized_reload', b'applied'), (b'if_after_switched', None), (b'pid_after_switched', None),
+    (b'controller_switched', b'verified'), *_pair(b'renew_start'), *_pair(b'renew_end'),
+    (b'renewed_aliases', b'3'),
+    *_pair(b'former_start'), *_pair(b'former_end'), (b'policy_former', b'rejected'), (b'payload_former', b'0'),
+    *_pair(b'unlisted_start'), *_pair(b'unlisted_end'), (b'policy_unlisted', b'rejected'), (b'payload_unlisted', b'0'),
+    *_pair(b'reverse_start'), *_pair(b'c'), (b'marker_reversed', b'matched'), (b'atyp_reversed', b'domain'),
+    (b'if_after_reversed', None), (b'pid_after_reversed', None), (b'controller_reversed', b'verified'),
+    (b'selected_exit', b'unchanged'), *_POLICY_END,
 )
 _SOCKS_CHECK = (
     *_BOOT, (b'experiment', b'tun_socks5h'), *_SOCKS_START,
@@ -726,8 +743,12 @@ def _policy_check_error(code):
     return dict(_error(code), policy_check_verified=False)
 
 
-def _verify_socks_check(samples, stage_bytes, fds, *, policy=False):
-    error = _policy_check_error if policy else _socks_check_error
+def _policy_reload_error(code):
+    return dict(_error(code), policy_reload_verified=False)
+
+
+def _verify_socks_check(samples, stage_bytes, fds, *, policy=False, reload=False):
+    error = _policy_reload_error if reload else _policy_check_error if policy else _socks_check_error
     if fds['baseline_fds'] != fds['fds_after']:
         return error('fd_count_changed')
     # DNS windows cover all questions, answers and UDP/IP framing. Each
@@ -735,12 +756,19 @@ def _verify_socks_check(samples, stage_bytes, fds, *, policy=False):
     dns = (b'start', b'aliases', 256, 208) if policy else (b'start', b'alias', 56 + 28, 40 + 28)
     denials = ((b'explicit_start', b'explicit_end', 40, 40),
                (b'default_start', b'default_end', 40, 40)) if policy else ()
-    for start, end, rx_min, tx_min in (dns, *denials, (b'before_start', b'a', 58 + 40, 68 + 40),
-                                       (b'provider', b'b', 58 + 40, 68 + 40)):
+    windows = (dns, *denials, (b'before_start', b'a', 58 + 40, 68 + 40),
+               (b'provider', b'b', 58 + 40, 68 + 40))
+    if reload:
+        windows += ((b'renew_start', b'renew_end', 256, 208), (b'former_start', b'former_end', 40, 40),
+                    (b'unlisted_start', b'unlisted_end', 40, 40), (b'reverse_start', b'c', 58 + 40, 66 + 40))
+    for start, end, rx_min, tx_min in windows:
         for direction, minimum in ((b'rx', rx_min), (b'tx', tx_min)):
             if stage_bytes[direction, end] - stage_bytes[direction, start] < minimum:
                 return error('tun_below_exchange')
     stages = (b'before', b'restore') if policy else (b'before', b'deny', b'restore')
+    if reload:
+        stages += (b'switched', b'reversed')
+    final = b'c' if reload else b'b'
     tun = all(samples[b'if_start'] == samples[b'if_after_' + stage] for stage in stages)
     process = all(samples[b'pid_start'] == samples[b'pid_after_' + stage] for stage in stages)
     if not (tun and process):
@@ -748,17 +776,23 @@ def _verify_socks_check(samples, stage_bytes, fds, *, policy=False):
     result = dict(experiment_complete=True, scope='disposable_offline_guest_lab_not_host_vpn',
                   tun_continuous=True, process_continuous=True, guest_controller_verified=True,
                   markers_delivered=2, upstream_queries=0, synthetic_alias=True,
-                  rejected_payload_bytes=0, restored=True, core_exit='clean',
+                  rejected_payload_bytes=0, core_exit='clean',
                   tun_removed=True, no_leftover_processes=True, no_leftover_listeners=True,
                   routes_restored=True, dns_restored=True, fd_count_stable=True, cleanup_confirmed=True,
-                  guest_tun_rx_bytes=stage_bytes[b'rx', b'b'] - stage_bytes[b'rx', b'start'],
-                  guest_tun_tx_bytes=stage_bytes[b'tx', b'b'] - stage_bytes[b'tx', b'start'])
-    if policy:
-        result.update(code='policy_check_verified', policy_check_verified=True, domain_connects=2,
+                  guest_tun_rx_bytes=stage_bytes[b'rx', final] - stage_bytes[b'rx', b'start'],
+                  guest_tun_tx_bytes=stage_bytes[b'tx', final] - stage_bytes[b'tx', b'start'])
+    if reload:
+        result.update(code='policy_reload_verified', policy_reload_verified=True, device_profile='clash',
+                      profiles=2, domain_connects=3, markers_delivered=3, unauthorized_reload_rejected=True,
+                      new_connections_only=True,
+                      selected_exit_unchanged=True, former_allow_rejected=True, former_block_allowed=True,
+                      default_rejections=2, explicit_rejections=2, direct_deliveries=0)
+    elif policy:
+        result.update(code='policy_check_verified', policy_check_verified=True, domain_connects=2, restored=True,
                       device_profile='clash', exact_domain_allowed=True, explicit_domain_rejected=True,
                       unlisted_subdomain_rejected=True, direct_deliveries=0)
     else:
-        result.update(code='socks_check_verified', socks_check_verified=True, domain_connects=3,
+        result.update(code='socks_check_verified', socks_check_verified=True, domain_connects=3, restored=True,
                       refusal='host_unreachable')
     return result
 
@@ -1598,7 +1632,8 @@ def _verify_link_check(samples, stage_bytes, exits, drops, *, supervised=False):
 def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_legacy=False,
                    firewall_tcp_legacy=False, tun_legacy=False, recovery=False, udp_check=False,
                    transfer_check=False, lifecycle_check=False, auth_check=False, dns_check=False, pool_check=False,
-                   https_check=False, socks_check=False, link_check=False, link_supervisor=False, policy_check=False):
+                   https_check=False, socks_check=False, link_check=False, link_supervisor=False, policy_check=False,
+                   policy_reload=False):
     """Return redacted conclusions and, only on success, guest interface deltas."""
     def fail(code, *, phase=None, reason=None):
         if recovery:
@@ -1617,6 +1652,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _supervisor_error(code)
         if link_check:
             return _link_error(code)
+        if policy_reload:
+            return _policy_reload_error(code)
         if policy_check:
             return _policy_check_error(code)
         if socks_check:
@@ -1652,9 +1689,11 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _supervisor_error('invalid_nonce')
         if policy_check is True:
             return _policy_check_error('invalid_nonce')
+        if policy_reload is True:
+            return _policy_reload_error('invalid_nonce')
         return _error('invalid_nonce')
     modes = (
-        firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, link_check, link_supervisor, policy_check,
+        firewall, firewall_ipv4_legacy, firewall_tcp_legacy, tun_legacy, link_check, link_supervisor, policy_check, policy_reload,
         recovery, udp_check, transfer_check, lifecycle_check, auth_check, dns_check, pool_check, https_check, socks_check,
     )
     if (any(type(value) is not bool for value in modes) or sum(modes) > 1
@@ -1683,6 +1722,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
             return _supervisor_error('invalid_capture')
         if policy_check is True:
             return _policy_check_error('invalid_capture')
+        if policy_reload is True:
+            return _policy_reload_error('invalid_capture')
         return _error('invalid_capture')
     expected_nonce = nonce.encode('ascii')
     fields = _FIELDS
@@ -1718,6 +1759,8 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         fields = _SOCKS_CHECK
     elif policy_check:
         fields = _POLICY_CHECK
+    elif policy_reload:
+        fields = _POLICY_RELOAD
     drops = {}
     index = 0
     samples = {}
@@ -1890,8 +1933,9 @@ def verify_console(raw: bytes, nonce: str, *, firewall=False, firewall_ipv4_lega
         return fail('incomplete')
     if link_check or link_supervisor:
         return _verify_link_check(samples, stage_bytes, exit_metrics, drops, supervised=link_supervisor)
-    if socks_check or policy_check:
-        return _verify_socks_check(samples, stage_bytes, auth_fds, policy=policy_check)
+    if socks_check or policy_check or policy_reload:
+        return _verify_socks_check(samples, stage_bytes, auth_fds, policy=policy_check or policy_reload,
+                                   reload=policy_reload)
     if https_check:
         return _verify_https_check(samples, stage_bytes, auth_fds)
     if pool_check:
@@ -2143,7 +2187,7 @@ def _parser():
     for flag in (
         '--firewall', '--firewall-ipv4-legacy', '--firewall-tcp-legacy',
         '--tun-legacy', '--recovery', '--link-check', '--link-supervisor', '--udp-check', '--transfer-check', '--lifecycle-check',
-        '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check', '--policy-check',
+        '--auth-check', '--dns-check', '--pool-check', '--https-check', '--socks-check', '--policy-check', '--policy-reload',
     ):
         modes.add_argument(flag, action='store_true')
     parser.add_argument('--nonce', required=True)
@@ -2169,9 +2213,10 @@ def main(argv=None):
     https_check = bool(argv) and argv[0] == '--https-check'
     socks_check = bool(argv) and argv[0] == '--socks-check'
     policy_check = bool(argv) and argv[0] == '--policy-check'
+    policy_reload = bool(argv) and argv[0] == '--policy-reload'
     if (firewall or legacy or tcp_legacy or tun_legacy or recovery or link_check or link_supervisor or udp_check
             or transfer_check or lifecycle_check or auth_check or dns_check or pool_check or https_check or socks_check
-            or policy_check):
+            or policy_check or policy_reload):
         argv = argv[1:]
     err = ((lambda code: _recovery_error(code, phase='capture')) if recovery
            else _udp_check_error if udp_check
@@ -2185,6 +2230,7 @@ def main(argv=None):
            else _link_error if link_check
            else _supervisor_error if link_supervisor
            else _policy_check_error if policy_check
+           else _policy_reload_error if policy_reload
            else _error)
     if len(argv) != 3 or argv[0] != '--nonce':
         report = err('invalid_arguments')
@@ -2203,7 +2249,7 @@ def main(argv=None):
                                     lifecycle_check=lifecycle_check, auth_check=auth_check,
                                     dns_check=dns_check, pool_check=pool_check, https_check=https_check,
                                     socks_check=socks_check, link_check=link_check, link_supervisor=link_supervisor,
-                                    policy_check=policy_check)
+                                    policy_check=policy_check, policy_reload=policy_reload)
     print(json.dumps(report, sort_keys=True))
     if not report['experiment_complete']:
         return 2
@@ -2211,6 +2257,7 @@ def main(argv=None):
         'stable', 'firewall_verified', 'recovery_verified', 'link_check_verified', 'link_supervisor_verified', 'udp_check_verified',
         'transfer_check_verified', 'lifecycle_check_verified', 'auth_check_verified',
         'dns_check_verified', 'pool_check_verified', 'https_check_verified', 'socks_check_verified', 'policy_check_verified',
+        'policy_reload_verified',
     ) else 1
 
 

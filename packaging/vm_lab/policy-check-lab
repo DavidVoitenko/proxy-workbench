@@ -37,9 +37,8 @@ policy_refuse() {
     note "payload_$3" 0
 }
 
-policy_run() {
+policy_addresses() {
     ip -4 route get 192.0.2.53 2>/dev/null | grep -Eq ' dev pwbtest0( |$)' || fail dns_route
-    sample_bytes start
     policy_alias alias
     alias_ip=$current_ip
     policy_alias explicit
@@ -48,11 +47,39 @@ policy_run() {
     child_ip=$current_ip
     [ "$alias_ip" != "$denied_ip" ] && [ "$child_ip" != "$denied_ip" ] &&
         [ "$alias_ip" != "$child_ip" ] || fail repeated_alias
+}
+
+policy_run() {
+    sample_bytes start
+    policy_addresses
     sample_bytes aliases
     note policy_aliases 3
     socks_domain_stage A before_start a before
+    if [ "$policy_reload" = 1 ]; then
+        replacement='{"path":"/run/pwb/reverse.json"}'
+        api PUT /configs 401 "$replacement" || fail unauthorized_reload
+        note unauthorized_reload rejected
+    fi
     socks_domain_stage B provider b restore
     policy_selected
+    if [ "$policy_reload" = 1 ]; then
+        api PUT /configs 204 "$replacement" || fail policy_reload
+        note authorized_reload applied
+        sample switched
+        controller_check switched
+        policy_selected
+        sample_bytes renew_start
+        policy_addresses
+        sample_bytes renew_end
+        note renewed_aliases 3
+        former_ip=$alias_ip
+        alias_ip=$denied_ip
+        socks_target=down.dns.pwb.invalid
+        connect_file=socks-connect-reverse
+        socks_domain_stage C reverse_start c reversed
+        policy_selected
+        note selected_exit unchanged
+    fi
     : >watch-stop
     wait "$watch_pid" || fail upstream_query
     note upstream_queries 0
