@@ -141,10 +141,10 @@ def stamped(value, *, seq, observed_at):
     return document
 
 
-def current_network(*, seq):
+def current_network(*, seq, with_path=False):
     """Explicit local operation. The caller must not store or expose the raw event."""
     from .trusted_networks_linux import snapshot
-    return snapshot(seq)
+    return snapshot(seq, with_path=with_path)
 
 
 def current_mac_wifi(*, seq):

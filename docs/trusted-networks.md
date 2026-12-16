@@ -204,6 +204,15 @@ probing the gateway. A missing, stale or ambiguous entry cannot establish
 trust. Both default families must agree on the gateway MAC when present.
 The computer's own adapter MAC is never used as a network identity.
 
+For a personal gateway or schedule on Linux Ethernet, the session also
+remembers a fingerprint of the interface name and default gateway addresses.
+If the gateway address changes but its MAC stays the same, the saved rule
+may still show **Trusted** while the port or schedule pauses. Check its
+own status. A return requires the original interface and gateway addresses,
+a fresh neighbour entry and a matching rule. The port also needs the separate
+automatic return consent. The fingerprint stays in memory. An ordinary
+reconnection can match even when NetworkManager assigns a new activation ID.
+
 Cached connectivity must be consistent. A reported captive portal pauses
 delivery recovery; limited or unknown connectivity leaves a hold. Disabled
 NetworkManager connectivity checking cannot establish full connectivity.

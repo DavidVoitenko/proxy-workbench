@@ -190,7 +190,8 @@ class DesktopLimitTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, PROXY_WORKBENCH_VPN_PREVIEW='1', PROXY_WORKBENCH_NETWORK_WATCH=''))
         self.enterContext(patch.object(panel, 'sys', SimpleNamespace(platform='linux')))
         link = {}
-        self.enterContext(patch.object(tn, 'current_network', side_effect=lambda seq: snapshot(seq, time.time(), **link)))
+        self.enterContext(patch.object(tn, 'current_network',
+                                       side_effect=lambda seq, with_path: (snapshot(seq, time.time(), **link), None)))
         server = web.ServerFixture(home)
         self.addCleanup(server.close)
         desk = server.app.personal
