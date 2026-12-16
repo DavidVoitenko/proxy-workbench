@@ -306,9 +306,12 @@ def _skip_checks(progress, reason, count=1):
 class _PrivateCheckRun(engine._CheckRun):
     """Keep admission decisions local to this one private check."""
 
-    def __init__(self, rate, config, stop):
+    def __init__(self, rate, config, stop, items):
         super().__init__(rate, config)
         self._stop = stop
+        # Only repeated endpoints need the extra task for concurrent waiters.
+        uses = Counter(item['proxy'] for item in items)
+        self.pending_dns = {proxy: None for proxy, count in uses.items() if count > 1}
 
     def check(self):
         # A DNS lookup or a pacing wait can finish before the desk's
@@ -893,7 +896,7 @@ class PersonalDesk:
     async def _check(self, items, config, rules):
         from . import personal_check
         queue = self._check_queue
-        limiter = _PrivateCheckRun(queue.rate, config, self.stop)
+        limiter = _PrivateCheckRun(queue.rate, config, self.stop, items)
         countries = quality = run = None
         if config.get('exit_lookup'):
             from .exit_country import ExitCountries

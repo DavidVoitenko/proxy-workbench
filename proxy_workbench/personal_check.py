@@ -50,6 +50,30 @@ async def resolve_address(endpoint):
     return addresses[0]
 
 
+async def _check_address(endpoint, limiter):
+    """Share only a live lookup in this run. getaddrinfo supplies no TTL."""
+    pending = getattr(limiter, 'pending_dns', None)
+    if not pending or not endpoint.is_hostname or endpoint.canonical not in pending:
+        return await resolve_address(endpoint)
+    key = endpoint.canonical
+    lookup = pending[key]
+    if lookup is None or lookup.task.done():
+        lookup = SimpleNamespace(task=asyncio.create_task(resolve_address(endpoint)), waiters=0)
+        pending[key] = lookup
+    lookup.waiters += 1
+    try:
+        # Each access has its own deadline. One timeout cannot cancel the
+        # query while another access is still waiting for its answer.
+        return await asyncio.shield(lookup.task)
+    finally:
+        lookup.waiters -= 1
+        if not lookup.waiters:
+            if pending[key] is lookup:
+                pending[key] = None
+            if not lookup.task.done():
+                lookup.task.cancel()
+
+
 class _PinnedBackend:
     """Keep the original hostname for HTTPS certificate verification."""
 
@@ -212,7 +236,7 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
         return 'blocked', None, None, 'local_denied', 0, None
     try:
         async with asyncio.timeout(config['connect_timeout']):
-            address = await resolve_address(endpoint)
+            address = await _check_address(endpoint, limiter)
         numeric = f'[{address}]' if ':' in address else address
         if rules.match(f'{endpoint.scheme}://{numeric}:{endpoint.port}'):
             return 'blocked', None, None, 'local_denied', 0, None
