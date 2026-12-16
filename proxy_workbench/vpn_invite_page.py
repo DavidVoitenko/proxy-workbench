@@ -1,0 +1,281 @@
+"""Static assets for the HTTPS recipient page. No template accepts a ticket or URL."""
+from __future__ import annotations
+
+
+def page() -> bytes:
+    return _PAGE.encode('utf-8')
+
+
+def script() -> bytes:
+    return _SCRIPT.encode('utf-8')
+
+
+def stylesheet() -> bytes:
+    return _STYLE.encode('utf-8')
+
+
+_PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Proxy Workbench</title>
+<script src="/invite.js"></script>
+<link rel="stylesheet" href="/invite.css">
+</head>
+<body>
+<main>
+<header>
+  <strong>Proxy Workbench</strong>
+  <select id="language" aria-label="Language / Язык" autocomplete="off">
+    <option value="en">English</option><option value="ru">Русский</option>
+  </select>
+</header>
+<h1 data-text="title">Set up a subscription</h1>
+<p data-text="intro"></p>
+<noscript>Enable JavaScript to activate the invitation. Для активации нужен JavaScript.</noscript>
+<section id="setup">
+  <div class="choices">
+    <label><span data-text="phone"></span>
+      <select id="platform" autocomplete="off"><option value="android">Android</option><option value="ios">iOS</option></select>
+    </label>
+    <label><span data-text="client"></span>
+      <select id="client" autocomplete="off">
+        <option value="auto" data-text="auto"></option>
+        <option value="sing-box">sing-box</option><option value="clash">Clash</option>
+        <option value="manual" data-text="manual"></option>
+      </select>
+    </label>
+  </div>
+  <p id="guide"></p>
+  <button id="claim" type="button" class="primary" data-text="activate" disabled></button>
+</section>
+<p id="status" role="status" aria-live="polite"></p>
+<section id="actions" hidden>
+  <p id="format"></p>
+  <p id="steps"></p>
+  <div class="actions">
+    <button id="open" class="primary" type="button" data-text="open" hidden></button>
+    <button id="copy" type="button" data-text="copy"></button>
+    <button id="check" type="button" data-text="check"></button>
+  </div>
+  <p class="note" data-text="scope"></p>
+  <p class="note" data-text="lifetime"></p>
+  <button id="clear" type="button" data-text="clear"></button>
+</section>
+</main>
+</body>
+</html>
+"""
+
+
+_SCRIPT = r"""(() => {
+  'use strict';
+  let ticket = location.hash.slice(1);
+  const valid = location.protocol === 'https:' && location.pathname === '/invite' &&
+    !location.search && /^inv_[A-Za-z0-9_-]{43}$/.test(ticket);
+  history.replaceState(null, '', '/invite');
+  if (!valid) ticket = '';
+
+  const messages = {
+    en: {
+      title: 'Set up a subscription',
+      intro: 'Activate this one-time invitation only if you trust the sender. Keep the subscription URL private.',
+      phone: 'Phone', client: 'Client', auto: 'Match the profile', manual: 'Other client',
+      android: 'On Android, use a compatible client from its official publisher.',
+      ios: 'On iPhone or iPad, use a compatible client from the App Store.',
+      activate: 'Activate invitation', activating: 'Activating…',
+      invalid: 'Open the full invitation link sent by the owner.',
+      failed: 'Activation failed. Ask the owner for a new invitation.',
+      ready: 'Subscription ready.', format: 'Profile format', links: 'Proxy links', base64: 'Base64 links',
+      install: 'Open the profile in the app and confirm the import. You can also copy the URL and add it as a remote profile.',
+      paste: 'Copy the URL. In a client that supports this format, add a subscription by URL and confirm the import.',
+      mismatch: 'The selected client does not match the profile. Choose a matching client or import the URL manually.',
+      open: 'Open in app', copy: 'Copy subscription URL', check: 'Check subscription',
+      copied: 'URL copied. Paste it only in your chosen client.',
+      copyFailed: 'The browser blocked copying. Allow clipboard access and try again.',
+      openFailed: 'Could not open the app. Copy the URL to import it manually.',
+      checking: 'Checking…', available: 'The subscription profile is available.',
+      unavailable: 'Subscription unavailable. Check your connection or contact the owner.',
+      scope: 'This check requests the subscription once. It does not test the VPN connection.',
+      lifetime: 'This page forgets the URL after one minute. Copies in the clipboard or app remain.',
+      clear: 'Forget URL now', cleared: 'The URL was cleared from this page. Contact the owner if you need another link.'
+    },
+    ru: {
+      title: 'Настройка подписки',
+      intro: 'Активируйте одноразовое приглашение, только если доверяете отправителю. Никому не передавайте ссылку на подписку.',
+      phone: 'Телефон', client: 'Приложение', auto: 'По формату профиля', manual: 'Другое приложение',
+      android: 'На Android установите совместимое приложение из официального источника разработчика.',
+      ios: 'На iPhone или iPad установите совместимое приложение из App Store.',
+      activate: 'Активировать приглашение', activating: 'Активация…',
+      invalid: 'Откройте полную ссылку на приглашение от владельца.',
+      failed: 'Не удалось активировать приглашение. Попросите владельца прислать новое.',
+      ready: 'Подписка готова.', format: 'Формат профиля', links: 'Ссылки на прокси', base64: 'Ссылки в Base64',
+      install: 'Откройте профиль в приложении и подтвердите импорт. Можно также скопировать ссылку и добавить удалённый профиль вручную.',
+      paste: 'Скопируйте ссылку. В приложении с поддержкой этого формата добавьте подписку по ссылке и подтвердите импорт.',
+      mismatch: 'Выбранное приложение не соответствует формату профиля. Выберите подходящее или импортируйте ссылку вручную.',
+      open: 'Открыть в приложении', copy: 'Скопировать ссылку', check: 'Проверить подписку',
+      copied: 'Ссылка скопирована. Вставьте её только в выбранное приложение.',
+      copyFailed: 'Браузер заблокировал копирование. Разрешите доступ к буферу обмена и повторите попытку.',
+      openFailed: 'Не удалось открыть приложение. Скопируйте ссылку для ручного импорта.',
+      checking: 'Проверка…', available: 'Профиль подписки доступен.',
+      unavailable: 'Подписка недоступна. Проверьте соединение или обратитесь к владельцу.',
+      scope: 'Проверка один раз запрашивает подписку. Она не проверяет подключение к VPN.',
+      lifetime: 'Через минуту страница забудет ссылку. Копии в буфере обмена и приложении останутся.',
+      clear: 'Забыть ссылку сейчас', cleared: 'Ссылка удалена со страницы. Если нужна новая, обратитесь к владельцу.'
+    }
+  };
+  const id = name => document.getElementById(name);
+  const imports = new Map([
+    ['sing-box', 'sing-box://import-remote-profile?url='],
+    ['clash', 'clash://install-config?url=']
+  ]);
+  let url = '', kind = '', deadline = 0, timer;
+  let status = valid ? '' : 'invalid';
+  const controller = new AbortController();
+  const options = {mode:'same-origin', credentials:'omit', cache:'no-store', redirect:'error',
+                   signal:controller.signal};
+  function show(key) {
+    status = key;
+    id('status').textContent = key ? messages[id('language').value][key] : '';
+  }
+  function canOpen() {
+    return imports.has(kind) && (id('client').value === 'auto' || id('client').value === kind);
+  }
+  function update() {
+    const lang = id('language').value;
+    const text = messages[lang];
+    document.documentElement.lang = lang;
+    document.title = text.title + ' · Proxy Workbench';
+    for (const element of document.querySelectorAll('[data-text]')) element.textContent = text[element.dataset.text];
+    id('guide').textContent = text[id('platform').value];
+    if (url) {
+      const format = kind === 'sing-box' ? 'sing-box' : kind === 'clash' ? 'Clash' : text[kind];
+      id('format').textContent = text.format + ' · ' + format;
+      const manual = ['auto', 'manual'].includes(id('client').value);
+      id('steps').textContent = canOpen() ? text.install : manual ? text.paste : text.mismatch;
+      id('open').hidden = !canOpen();
+    }
+    show(status);
+  }
+  function clear() {
+    ticket = url = kind = '';
+    clearTimeout(timer);
+    controller.abort();
+    id('actions').hidden = id('setup').hidden = true;
+    show('cleared');
+  }
+  function active() {
+    if (url && Date.now() >= deadline) clear();
+    return Boolean(url);
+  }
+  function accept(result) {
+    if (!result || typeof result.url !== 'string' ||
+        !['sing-box', 'clash', 'links', 'base64'].includes(result.kind)) return false;
+    const parsed = new URL(result.url);
+    const path = parsed.pathname;
+    if (parsed.protocol !== 'https:' || parsed.origin !== location.origin ||
+        !/^\/sub\/pwg_[A-Za-z0-9_-]{43}$/.test(path)) return false;
+    // Compare the original spelling too. URL parsing can silently remove
+    // credentials, dot segments, empty query delimiters and whitespace.
+    return result.url === location.origin + path ||
+      (!location.port && result.url === 'https://' + location.hostname + ':443' + path);
+  }
+  async function activate() {
+    if (!ticket) return;
+    id('claim').disabled = true;
+    const body = JSON.stringify({ticket});
+    ticket = '';
+    show('activating');
+    try {
+      const reply = await fetch('/claim', {...options, method:'POST', headers:{'Content-Type':'application/json'},
+                                           referrerPolicy:'same-origin', body});
+      if (reply.status !== 200 || reply.redirected) throw new Error();
+      const result = await reply.json();
+      if (controller.signal.aborted) return;
+      if (!accept(result)) throw new Error();
+      url = result.url;
+      kind = result.kind;
+      deadline = Date.now() + 60000;
+      timer = setTimeout(clear, 60000);
+      id('claim').hidden = true;
+      id('actions').hidden = false;
+      status = 'ready';
+      update();
+    } catch {
+      if (!controller.signal.aborted) show('failed');
+    }
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    id('language').value = navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en';
+    id('platform').value = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : 'android';
+    for (const name of ['language', 'platform', 'client']) id(name).addEventListener('change', update);
+    update();
+    id('claim').disabled = !ticket;
+    id('claim').addEventListener('click', activate, {once:true});
+    id('clear').addEventListener('click', clear);
+    window.addEventListener('pagehide', clear, {once:true});
+    document.addEventListener('visibilitychange', active);
+    id('copy').addEventListener('click', async () => {
+      if (!active()) return;
+      try {
+        await navigator.clipboard.writeText(url);
+        if (active()) show('copied');
+      } catch {
+        if (active()) show('copyFailed');
+      }
+    });
+    id('open').addEventListener('click', () => {
+      if (!active() || !canOpen()) return;
+      try { location.assign(imports.get(kind) + encodeURIComponent(url)); }
+      catch { show('openFailed'); }
+    });
+    id('check').addEventListener('click', async () => {
+      if (!active() || id('check').disabled) return;
+      id('check').disabled = true;
+      show('checking');
+      try {
+        const response = await fetch(url, {...options, method:'GET', referrerPolicy:'no-referrer'});
+        if (response.body) await response.body.cancel();
+        if (active()) show(response.status === 200 && !response.redirected ? 'available' : 'unavailable');
+      } catch {
+        if (active()) show('unavailable');
+      } finally {
+        id('check').disabled = false;
+      }
+    });
+  });
+})();
+"""
+
+
+_STYLE = """
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+  margin: 0; padding: 1rem; color: #0f172a; background: #f8fafc;
+  font: 1rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+}
+main { margin: 3vh auto; max-width: 34rem; background: white; border: 1px solid #e2e8f0;
+       border-radius: 16px; padding: clamp(1rem, 4vw, 2rem); overflow-wrap: anywhere }
+header, .choices, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem }
+header { justify-content: space-between }
+header strong { color: #047857 }
+h1 { font-size: 1.65rem; line-height: 1.2; margin-bottom: .75rem }
+p { margin: .75rem 0 }
+label { flex: 1 1 12rem; min-width: 0 }
+label span { display: block; font-weight: 600; margin-bottom: .25rem }
+button, select { font: inherit; color: inherit; padding: .65rem .85rem; background: white;
+                 border: 1px solid #94a3b8; border-radius: 8px; min-height: 46px; max-width: 100% }
+label select, #claim, .actions button { width: 100% }
+button { cursor: pointer; font-weight: 600 }
+button.primary { color: white; background: #047857; border-color: #047857 }
+button:disabled { opacity: .58; cursor: default }
+:focus-visible { outline: 3px solid #059669; outline-offset: 3px }
+.note { color: #475569; font-size: .94rem }
+#status { font-weight: 600 }
+#status:empty { display: none }
+"""
