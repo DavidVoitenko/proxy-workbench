@@ -1,12 +1,14 @@
-"""Foreground ownership of a non-lingering macOS SystemConfiguration VPN connection."""
+"""Hold a non-lingering SystemConfiguration connection in the CLI or Desktop."""
 from __future__ import annotations
 
-from contextlib import contextmanager, ExitStack, suppress
+from contextlib import contextmanager, ExitStack, nullcontext, suppress
 import ctypes as c
+import hashlib
 import os
 import socket
 import stat
 import sys
+import threading
 import time
 
 from .host_vpn_linux import profile_uuid
@@ -41,12 +43,15 @@ class _System:
         bind(cf, 'CFStringGetCString', _BOOL, _REF, c.c_char_p, c.c_long, c.c_uint32)
         bind(cf, 'CFArrayGetCount', c.c_long, _REF)
         bind(cf, 'CFArrayGetValueAtIndex', _REF, _REF, c.c_long)
+        bind(cf, 'CFDataGetLength', c.c_long, _REF)
+        bind(cf, 'CFDataGetBytePtr', _REF, _REF)
         bind(cf, 'CFDictionaryGetValue', _REF, _REF, _REF)
         bind(cf, 'CFNumberGetValue', _BOOL, _REF, c.c_long, _REF)
         bind(cf, 'CFRunLoopGetCurrent', _REF)
         bind(cf, 'CFRunLoopRunInMode', c.c_int, _REF, c.c_double, _BOOL)
         self.mode = _REF.in_dll(cf, 'kCFRunLoopDefaultMode').value
         bind(sc, 'SCPreferencesCreate', _REF, _REF, _REF, _REF)
+        bind(sc, 'SCPreferencesGetSignature', _REF, _REF)
         bind(sc, 'SCNetworkSetCopyCurrent', _REF, _REF)
         bind(sc, 'SCNetworkSetCopyServices', _REF, _REF)
         bind(sc, 'SCNetworkServiceGetEnabled', _BOOL, _REF)
@@ -93,11 +98,16 @@ class _System:
             return bool(lower and self.text(self.SCNetworkInterfaceGetInterfaceType(lower)) == 'L2TP')
         return kind in ('VPN', 'IPSec')
 
-    def services(self, stack, watch, selected):
+    def services(self, stack, watch, selected, *, desktop=False):
         name = self.symbol(stack, b'Proxy Workbench')
         prefs = self.retain_created(stack, self.SCPreferencesCreate(None, name, None))
         current = self.retain_created(stack, self.SCNetworkSetCopyCurrent(prefs))
         services = self.retain_created(stack, self.SCNetworkSetCopyServices(current))
+        if desktop:
+            signature = self.SCPreferencesGetSignature(prefs)
+            length = self.CFDataGetLength(signature) if signature else 0
+            data = self.CFDataGetBytePtr(signature) if 0 < length <= 4096 else None
+            self.revision = hashlib.sha256(c.string_at(data, length)).digest() if data else None
         result = {}
         for index in range(self.CFArrayGetCount(services)):
             service = self.CFArrayGetValueAtIndex(services, index)
@@ -170,16 +180,19 @@ class _Watch:
         self.system.CFRunLoopRunInMode(self.system.mode, 0.005, False)
         return self.system.state(self.connection)
 
-    def start(self, timeout):
+    def start(self, timeout, *, guard=nullcontext, cancelled=None):
         if self.poll() != 'inactive':
             raise VpnError('already_active')
         previous = self.system.started(self.connection)
         self.connecting = self.connected = self.lost = False
         before = int(time.monotonic()), int(time.time())
-        if not self.system.SCNetworkConnectionStart(self.connection, None, False):
-            raise VpnError('mac_activation')
+        with guard():
+            if not self.system.SCNetworkConnectionStart(self.connection, None, False):
+                raise VpnError('mac_activation')
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
+            if cancelled is not None and cancelled.is_set():
+                raise VpnError('mac_interrupted')
             state = self.poll()
             if state == 'activating':
                 self.connecting = True
@@ -205,13 +218,21 @@ class _Watch:
                 or self.system.started(self.connection) != self.stamp):
             raise VpnError('mac_identity')
 
-    def stop(self, timeout):
+    def request_stop(self):
         self.require_same()
         # False releases only this client's interest. Never escalate to a forced stop.
         if not self.system.SCNetworkConnectionStop(self.connection, False):
             raise VpnError('mac_shared')
+
+    def stop(self, timeout):
+        self.request_stop()
+        self.wait_stopped(timeout)
+
+    def wait_stopped(self, timeout, cancelled=None):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
+            if cancelled is not None and cancelled.is_set():
+                raise VpnError('mac_shared')
             state = self.poll()
             if state == 'inactive':
                 return
@@ -234,7 +255,7 @@ def _private(path):
 
 
 @contextmanager
-def _listener():
+def _owner_lock():
     import fcntl
 
     path = _channel()
@@ -252,6 +273,12 @@ def _listener():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise VpnError('busy') from None
+        yield endpoint
+
+
+@contextmanager
+def _listener():
+    with _owner_lock() as endpoint:
         with suppress(FileNotFoundError):
             info = os.lstat(endpoint)
             if not stat.S_ISSOCK(info.st_mode) or info.st_uid != os.geteuid():
@@ -357,29 +384,179 @@ def _contact(system, uuid, connection, timeout=None):
     return True
 
 
-def _inspect(system, services, uuid):
+def _inspect(system, services, uuid, *, owner=_contact):
     rows = []
     active = 0
     for key, connection in sorted(services.items()):
         state = system.state(connection)
         active += int(state in ('activating', 'activated', 'deactivating'))
         if uuid is None or key == uuid:
-            owned = state == 'activated' and _contact(system, key, connection)
+            owned = state == 'activated' and owner(system, key, connection)
             rows.append(dict(uuid=key, type='vpn', state=state, managed_by_workbench=owned))
     return dict(profiles=rows, active_profiles=active, other_tunnels=None, ownership='ok')
 
 
-def execute(operation, uuid, timeout, ready, *, confirmed=False):
+def _system():
     if sys.platform != 'darwin':
         raise VpnError('unsupported_platform')
     if os.getuid() != os.geteuid() or os.geteuid() == 0 or os.getgid() != os.getegid():
         raise VpnError('ordinary_user_required')
-    if operation in ('connect', 'disconnect') and confirmed is not True:
-        raise VpnError('confirmation_required')
     try:
-        system = _System()
+        return _System()
     except (OSError, AttributeError, ValueError):
         raise VpnError('mac_unavailable') from None
+
+
+def _can_start(system, services, uuid):
+    if not services.get(uuid):
+        raise VpnError('mac_profile')
+    if system.state(services[uuid]) != 'inactive':
+        raise VpnError('already_active')
+    if any(system.state(other) != 'inactive' for key, other in services.items() if key != uuid):
+        raise VpnError('tunnel_conflict')
+
+
+def desktop_snapshot(holder, operation='list', uuid=None):
+    """Take a fresh snapshot without contacting or adopting a CLI holder."""
+    if holder and operation != 'connect':
+        holder.refresh()
+    system = _system()
+    with ExitStack() as stack:
+        services = system.services(stack, None, None, desktop=True)
+        if operation == 'list':
+            def owner(api, key, connection):
+                return holder is not None and holder.matches(api, key, connection)
+
+            result = _inspect(system, services, None, owner=owner)
+            if holder and holder.stamp and not any(row['managed_by_workbench'] for row in result['profiles']):
+                result['ownership'] = 'stale'
+            return result
+        if not system.revision:
+            raise VpnError('mac_unavailable')
+        if operation == 'connect':
+            _can_start(system, services, uuid)
+        elif (operation != 'disconnect' or holder is None
+              or not holder.matches(system, uuid, services.get(uuid))):
+            raise VpnError('not_owned')
+        return system.revision
+
+
+class DesktopSession:
+    """All callbacks, connection changes and CF releases stay on the holder thread."""
+
+    def __init__(self, uuid, revision, generation):
+        self.uuid = uuid
+        self.revision = revision
+        self.generation = generation
+        self.stamp = self.error = self.stop_guard = None
+        self.checkpoint = None
+        self.ready = threading.Event()
+        self.cancel = threading.Event()
+        self.ended = threading.Event()
+        self.command = threading.Event()
+        self.response = threading.Event()
+        self.rejected = None
+        self.stopped = False
+
+    def matches(self, system, key, connection):
+        return bool(key == self.uuid and connection and self.stamp and not self.cancel.is_set()
+                    and not self.ended.is_set() and system.state(connection) == 'activated'
+                    and system.started(connection) == self.stamp)
+
+    def refresh(self):
+        # A fresh service query alone cannot establish continuity after sleep.
+        # First drain callbacks on the thread holding the original connection.
+        if self.ended.is_set():
+            return
+        checkpoint = threading.Event()
+        self.checkpoint = checkpoint
+        if not self.ended.is_set() and not checkpoint.wait(2) and not self.ended.is_set():
+            raise VpnError('busy')
+
+    def start(self, guard):
+        self.thread = threading.Thread(target=self._run, args=(guard,), name='mac-vpn-holder', daemon=True)
+        try:
+            self.thread.start()
+        except RuntimeError:
+            self.ended.set()
+            raise VpnError('mac_unavailable') from None
+
+    def wait_ready(self):
+        if not self.ready.wait(35):
+            self.cancel.set()
+            raise VpnError('outcome_unknown')
+        if not self.stamp or self.ended.is_set() or self.cancel.is_set():
+            raise VpnError(self.error or 'mac_identity')
+
+    def disconnect(self, guard):
+        if self.ended.is_set() or self.cancel.is_set():
+            raise VpnError('not_owned')
+        if self.command.is_set():
+            raise VpnError('busy')
+        self.response.clear()
+        self.rejected = None
+        self.stop_guard = guard
+        self.command.set()
+        if not self.response.wait(35):
+            raise VpnError('outcome_unknown')
+        if not self.stopped:
+            raise VpnError(self.rejected or self.error or 'mac_shared')
+
+    def _run(self, guard):
+        try:
+            with _owner_lock(), ExitStack() as stack:
+                system = _system()
+                watch = _Watch(system)
+                services = system.services(stack, watch, self.uuid, desktop=True)
+                if not self.revision or system.revision != self.revision:
+                    raise VpnError('stale_review')
+                _can_start(system, services, self.uuid)
+                watch.attach(stack, services[self.uuid])
+                watch.start(30, guard=guard, cancelled=self.cancel)
+                self.stamp = watch.stamp
+                self.ready.set()
+                while not self.cancel.is_set():
+                    checkpoint = self.checkpoint
+                    watch.require_same()
+                    if checkpoint is not None:
+                        checkpoint.set()
+                    if self.command.wait(0.25):
+                        approved = False
+                        try:
+                            with self.stop_guard():
+                                approved = True
+                                watch.request_stop()
+                        except VpnError as exc:
+                            if approved:
+                                raise
+                            # A stale review cannot even release the original reference.
+                            self.rejected = exc.code
+                            self.command.clear()
+                            self.response.set()
+                            continue
+                        watch.wait_stopped(30, self.cancel)
+                        self.stopped = True
+                        break
+                # On Desktop shutdown drop only our non-lingering reference.
+                # A session replacement never triggers a service-level Stop.
+        except VpnError as exc:
+            self.error = exc.code
+        except OSError:
+            self.error = 'mac_storage'
+        except Exception:
+            self.error = 'mac_unavailable'
+        finally:
+            self.ended.set()
+            self.ready.set()
+            self.response.set()
+            if self.checkpoint is not None:
+                self.checkpoint.set()
+
+
+def execute(operation, uuid, timeout, ready, *, confirmed=False):
+    if operation in ('connect', 'disconnect') and confirmed is not True:
+        raise VpnError('confirmation_required')
+    system = _system()
     try:
         with ExitStack() as stack:
             watch = None
@@ -400,10 +577,7 @@ def execute(operation, uuid, timeout, ready, *, confirmed=False):
                 return dict(uuid=uuid, type='vpn', state='deactivated', managed_by_workbench=False)
             if operation != 'connect':
                 raise VpnError('mac_profile')
-            if system.state(connection) != 'inactive':
-                raise VpnError('already_active')
-            if any(system.state(other) != 'inactive' for key, other in services.items() if key != uuid):
-                raise VpnError('tunnel_conflict')
+            _can_start(system, services, uuid)
             watch.attach(stack, connection)
             watch.start(timeout)
             ready(dict(uuid=uuid, type='vpn', state='activated', managed_by_workbench=True))
