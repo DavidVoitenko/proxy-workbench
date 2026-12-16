@@ -52,8 +52,11 @@ The first address matches the built-in `accounts` category. The example policy h
 
 The [public gateway and group ports](route-policy.md#sensitive-sites-on-shared-pools)
 also apply the built-in name restrictions before opening an upstream connection.
-No group override can send those names through the public pool. A personal
-gateway remains subject to its own destination and device restrictions.
+Group rules cannot override these restrictions.
+A visible HTTP or CONNECT `Host` can identify a protected name even when
+the target is numeric. If a client supplies only an IP, the public gateway
+can check only the address. It cannot infer a service from a shared IP.
+A personal gateway remains subject to its own destination and device restrictions.
 Local extensions of a VPN policy apply to that policy only.
 
 ### Extend the list locally
