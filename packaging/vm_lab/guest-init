@@ -18,7 +18,7 @@ stop() {
         transfer_teardown
     elif [ "$lifecycle_check_lab" = 1 ]; then
         lifecycle_teardown
-    elif [ "$socks_check_lab" = 1 ] || [ "$pool_check_lab" = 1 ] || [ "$https_check_lab" = 1 ]; then
+    elif [ "$process_check_lab" = 1 ] || [ "$socks_check_lab" = 1 ] || [ "$pool_check_lab" = 1 ] || [ "$https_check_lab" = 1 ]; then
         auth_teardown
     elif [ "$auth_check_lab" = 1 ]; then
         auth_teardown
@@ -77,6 +77,10 @@ elif [ -f ./lifecycle-lab ]; then
     . ./lifecycle-lab || fail lifecycle_script
     lifecycle_check_lab=1
     lifecycle_prepare
+elif [ -f ./process-check-lab ]; then
+    . ./process-support && . ./process-check-lab || fail process_script
+    process_check_lab=1
+    process_prepare
 elif [ -f ./socks-check-lab ]; then
     . ./socks-support && . ./socks-check-lab || fail socks_script
     socks_check_lab=1
@@ -127,7 +131,7 @@ if [ "$lifecycle_check_lab" != 1 ]; then
         cp provider-udp-disabled.json approved.json || fail install
     elif [ "$transfer_check_lab" = 1 ]; then
         cp provider-transfer.json approved.json || fail install
-    elif [ "$policy_check_lab" = 1 ]; then
+    elif [ "$policy_check_lab" = 1 ] || [ "$process_check_lab" = 1 ]; then
         [ ! -e approved.json ] || fail unexpected_provider
     elif [ "$socks_check_lab" = 1 ]; then
         cp provider-socks.json approved.json || fail install
@@ -548,6 +552,10 @@ if [ "$udp_check_lab" = 1 ]; then
 fi
 if [ "$transfer_check_lab" = 1 ]; then
     transfer_run
+    stop
+fi
+if [ "$process_check_lab" = 1 ]; then
+    process_run
     stop
 fi
 if [ "$country_check_lab" = 1 ]; then
