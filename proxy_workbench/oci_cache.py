@@ -898,9 +898,13 @@ class _Reader(BaseHTTPRequestHandler):
         self._reply(405 if code == 501 else 400, 'UNSUPPORTED')
 
     def do_GET(self):
-        port = self.server.server_port
-        if (self.client_address[0] != HOST
-                or self.headers.get_all('Host') not in ([f'{HOST}:{port}'], [f'localhost:{port}'])
+        host, port = self.server.server_address
+        allowed_hosts = [[f'{host}:{port}']]
+        if not self.server.mutual_tls:
+            if self.client_address[0] != HOST:
+                return self._reply(403)
+            allowed_hosts.append([f'localhost:{port}'])
+        if (self.headers.get_all('Host') not in allowed_hosts
                 or any(k in self.headers for k in ('Origin', 'Authorization', 'Proxy-Authorization',
                                                    'Cookie', 'Transfer-Encoding'))
                 or self.headers.get_all('Content-Length') not in (None, ['0'])
@@ -950,9 +954,16 @@ class _Reader(BaseHTTPRequestHandler):
 
 
 def server(cache, allow, port=0, *, tags=None, upstream=None, gateway_port=None,
-           max_requests=None, max_bytes=None, timeout=None):
+           max_requests=None, max_bytes=None, timeout=None, private_bind=None,
+           tls_cert=None, tls_key=None, client_ca=None, clients=None):
     if type(port) is not int or port != 0 and not 1024 <= port <= 65535:
         raise VpnError('invalid_port')
+    fleet = (private_bind, tls_cert, tls_key, client_ca, clients)
+    if any(value is not None for value in fleet):
+        if any(value is None for value in fleet):
+            raise VpnError('fleet_tls_required')
+        if any(value is not None for value in (tags, upstream, gateway_port, max_requests, max_bytes, timeout)):
+            raise VpnError('fleet_offline_digests_only')
     aliases = _tag_routes(allow, tags or ())
     if upstream is None:
         if any(value is not None for value in (gateway_port, max_requests, max_bytes, timeout)):
@@ -966,7 +977,13 @@ def server(cache, allow, port=0, *, tags=None, upstream=None, gateway_port=None,
                                256 << 20 if max_bytes is None else max_bytes,
                                120 if timeout is None else timeout)
         selected = {}
-    service = BoundedLocalHTTPServer((HOST, port), _Reader)
+    if private_bind is None:
+        service = BoundedLocalHTTPServer((HOST, port), _Reader)
+    else:
+        from .oci_fleet import FleetServer
+        service = FleetServer((private_bind, port), _Reader, files._local(cache),
+                              tls_cert, tls_key, client_ca, clients)
+    service.mutual_tls = private_bind is not None
     service.routes = selected
     service.tag_routes = aliases
     service.through = through
@@ -989,7 +1006,7 @@ def _parser() -> argparse.ArgumentParser:
     }
     for action in ('add', 'export', 'pack', 'unpack', 'compact', 'pull', 'verify', 'serve'):
         sub = actions.add_parser(action, allow_abbrev=False, description=transfer_help.get(action))
-        single = _Once if action in ('export', 'pack', 'unpack', 'compact', 'pull') else 'store'
+        single = _Once if action in ('export', 'pack', 'unpack', 'compact', 'pull', 'serve') else 'store'
         sub.add_argument('--cache', type=Path, required=True, action=single,
                          help='new local cache directory' if action == 'unpack' else 'local cache directory')
         if action in ('add', 'export', 'pull'):
@@ -1020,7 +1037,15 @@ def _parser() -> argparse.ArgumentParser:
             sub.add_argument('--max-bytes', type=int, action=_Once, help='total response body budget (default 268435456)')
             sub.add_argument('--timeout', type=int, action=_Once, help='total pull deadline in seconds (1..900, default 120)')
         if action == 'serve':
-            sub.add_argument('--port', type=int, default=0)
+            sub.add_argument('--port', type=int, action=_Once, help='0 (automatic, default) or 1024..65535')
+            fleet = sub.add_argument_group('Private read-only HTTPS (all five options required, no tags or upstream)')
+            fleet.add_argument('--private-bind', action=_Once, metavar='IP',
+                               help='one RFC 1918 IPv4 address or 127.0.0.1 for local TLS')
+            fleet.add_argument('--tls-cert', action=_Once, type=Path, help='PEM server chain with matching IP SAN')
+            fleet.add_argument('--tls-key', action=_Once, type=Path, help='owner-only PEM server key file')
+            fleet.add_argument('--client-ca', action=_Once, type=Path, help='dedicated runner CA root PEM')
+            fleet.add_argument('--client', dest='clients', action='append', metavar='IP=sha256:HEX',
+                               help='exact source IPv4 and SHA-256 of runner leaf DER, repeatable')
             sub.add_argument('--tag', action='append', metavar='NAME:TAG=sha256:HEX',
                              help='local manifest alias for an exact --allow root, repeatable')
             sub.add_argument('--upstream', action='append', metavar='NAME@sha256:HEX=HTTPS_ORIGIN',
@@ -1055,10 +1080,15 @@ def main(argv=None):
             unique = {path: size for path, size, _ in selected.values()}
             result = dict(ok=True, objects=len(unique), bytes=sum(unique.values()))
         else:
-            with server(args.cache, args.allow, args.port, tags=args.tag,
+            with server(args.cache, args.allow, 0 if args.port is None else args.port, tags=args.tag,
+                        private_bind=args.private_bind, tls_cert=args.tls_cert, tls_key=args.tls_key,
+                        client_ca=args.client_ca, clients=args.clients,
                         upstream=args.upstream, gateway_port=args.gateway_port,
                         max_requests=args.max_requests, max_bytes=args.max_bytes, timeout=args.timeout) as service:
-                ready = dict(ok=True, url=f'http://{HOST}:{service.server_port}/v2/')
+                scheme = 'https' if service.mutual_tls else 'http'
+                ready = dict(ok=True, url=f'{scheme}://{service.server_address[0]}:{service.server_port}/v2/')
+                if service.mutual_tls:
+                    ready.update(mutual_tls=True, clients=len(args.clients))
                 if service.tag_routes:
                     ready['bound_tags'] = len(service.tag_routes)
                 if service.through is not None:
