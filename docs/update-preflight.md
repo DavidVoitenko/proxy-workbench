@@ -8,7 +8,7 @@ Use a private local directory with no concurrent writers. The download checker, 
 
 ## Signed catalog notifications
 
-The source checkout adds **How it works → Version notifications → Signed desktop catalog**. This option is separate from [GitHub notifications](version-notice.md). Both are off by default. Local checks make no network requests and never download, open as an application, mount or install a package.
+The source checkout adds **How it works → Version notifications → Signed desktop catalog**. This option is separate from [GitHub notifications](version-notice.md). Both are off by default. Catalog checks and **Verify local package** stay offline. Downloads and the separate macOS signature check each require confirmation. Desktop never mounts, launches or installs the package.
 
 1. Get the publisher's Ed25519 **public** key through an independently authenticated channel. In your private Workbench data folder, save its 64 hexadecimal digits as plain ASCII in `update-publisher.pub`. A final newline is optional. Keep this file under your control, outside the package directory. Never use a private key or a key supplied with the download.
 2. Create `updates/` in that data folder. Place the signed `updates.json` there. Use local regular files and keep the original filenames. To see the notification you only need the catalog and key.
@@ -18,11 +18,27 @@ The source checkout adds **How it works → Version notifications → Signed des
    - **Verify local package** works offline. Put the original installer in `updates/` yourself or select this option to recheck a file already there. This action does not check GitHub provenance.
 
    For both actions Desktop reopens the key and catalog and requires the same signed release. It checks the declared schema against this build's schema, then checks the package size, SHA-256 and container header. If the check fails, leave the file closed. Correct the problem and choose **Check catalog** again.
-5. Before installing, [verify the platform signature](signing.md), stop all database writers including Desktop and [run the CLI preview](#select-this-computers-package-from-a-catalog) with `--catalog DATA/updates/updates.json --release-dir DATA/updates --data DATA`, replacing `DATA` with the actual directory and supplying the trusted public key. [Create a recovery point](#create-an-encrypted-recovery-point). Desktop never checks the live database or creates a backup. The preview only describes the bytes checked at the displayed time.
+5. For a DMG, choose [**Verify macOS signature**](#verify-a-macos-disk-image) after either action. On Windows, [verify the platform signature](signing.md) separately. Stop if any check fails.
+6. Before a separate manual installation, stop all database writers including Desktop and [run the CLI preview](#select-this-computers-package-from-a-catalog) with `--catalog DATA/updates/updates.json --release-dir DATA/updates --data DATA`, replacing `DATA` with the actual directory and supplying the trusted public key. [Create a recovery point](#create-an-encrypted-recovery-point) and [verify it](#check-the-saved-point-and-rehearse-a-restore). Desktop never checks the live database or creates a backup. The preview only describes the bytes checked at the displayed time.
 
 A catalog notification never starts a download. If a download fails, correct the problem and choose **Download and verify** again. For `gh_missing`, install GitHub CLI or use the offline action. For `unpublished_release`, `uploader`, `attestation` or `mismatch`, stop and verify the release with the publisher. Closing Desktop stops a pending download from being published. An abrupt exit may leave a temporary `.download-*.part` directory. Never run files from that directory.
 
 While the app runs, each automatic attempt consumes the next 24 hours, including failures. Manual checks are available at any time. The data folder's `desktop-updates.json` holds the local preference, last attempt time and, on success, the signed catalog. On restart the app authenticates a recent cached catalog again before showing a daily notification. Package verification is never restored from disk. Clear the checkbox to stop scheduled checks, discard pending results and clear the cached catalog. The publisher key, source catalog and package stay in place.
+
+### Verify a macOS disk image
+
+Use the official **Proxy Workbench.app** signed with Developer ID. The tool `xcrun stapler` from Apple must be available. Review the exact version, size, filename and SHA-256 before confirming **Verify macOS signature**. macOS may contact Apple. Cancelling leaves the file in place without starting the Apple checks.
+
+Desktop reads the key, catalog and DMG again. It uses `codesign` to validate the running application against the Apple Developer ID Application certificate requirements, its team ID, bundle identifier, name and version. The DMG must satisfy the same certificate and team requirements. Its signed identifier must equal the official filename including the release version, CPU architecture and `.dmg` extension. Desktop validates the stapled notarization ticket and requires Gatekeeper to accept the disk image as **Notarized Developer ID**. The result applies only to the DMG at the time checked. It does not inspect the application inside the unmounted image.
+
+| Result | Meaning |
+| --- | --- |
+| `macos_signed_app_required` | Desktop could not verify the running Mac app. A Python checkout or ad hoc build cannot identify the publisher. |
+| `macos_signature_failed` | The DMG failed signature, publisher or signed identifier verification. Leave it closed. |
+| `macos_ticket_failed`, `macos_policy_failed`, `macos_tool_unavailable` | Check that Apple's tools are available. If validation still fails, leave the image closed and contact the publisher. |
+| `macos_installer_required` | The disk image passed verification. Desktop cannot install it. |
+
+The current DMG contains an application and a link to Applications. Opening the image would only mount it. An in-app handoff to macOS Installer would require a signed and notarized `.pkg` release with catalog and provenance support, a separate confirmation, stopped writers and a verified recovery point. Desktop cannot accept a renamed DMG or a locally supplied `.pkg`.
 
 ## Preview a local candidate
 
