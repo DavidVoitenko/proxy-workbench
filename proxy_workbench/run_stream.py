@@ -145,6 +145,18 @@ class RunStream:
         if not self.sealed and (existing or self.remaining_items != 0):
             protocol = self.options['protocol']
             start = batches.last_row
+            if (self.cursor is None and not existing
+                    and self.remaining_items is None and protocol == 'all' and self.options['want']):
+                # The first full queue is consumed as a job, never a list of
+                # Python items. Keep the durable handoff ahead of the probe.
+                batches.last_row = self.conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
+                if start == batches.last_row:
+                    return []
+                try:
+                    return self.job if self.store.seed_run_queue(self.job.id) else []
+                except sqlite3.Error as exc:
+                    self.failed = exc
+                    raise
             if start is None or self.remaining_items is not None:
                 from .proxytool import collection_queue
                 batches.last_row = self.conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
