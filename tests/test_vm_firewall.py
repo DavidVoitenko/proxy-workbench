@@ -23,7 +23,7 @@ LEGACY = (
     b'drops_start 0', b'drops_first 2', b'drops_second 4',
     b'guard_removed 1', b'local_after received', b'cleanup 1', b'done 1',
 )
-CRASH = (
+TCP_LEGACY = (
     *RECORDS[:4], b'experiment firewall_dual', b'local_ip_before received',
     b'local_ip6_before received', b'guard armed',
     *RECORDS[4:RECORDS.index(b'provider_before 1') + 1],
@@ -32,9 +32,22 @@ CRASH = (
     b'drops_ip_first 2', b'drops_ip6_first 1', b'drops_ip_second 4', b'drops_ip6_second 3',
     b'guard_removed 1', b'local_ip_after received', b'local_ip6_after received', b'cleanup 1', b'done 1',
 )
+CRASH = (
+    *RECORDS[:4], b'experiment firewall_tcp_udp',
+    b'local_ip_before received', b'local_udp_ip_before received',
+    b'local_ip6_before received', b'local_udp_ip6_before received', b'guard armed',
+    *RECORDS[4:RECORDS.index(b'provider_before 1') + 1],
+    b'core_exit killed', b'fallback_ip loopback', b'fallback_ip6 loopback',
+    b'drops_ip_start 0', b'drops_ip6_start 0', b'drops_udp_ip_start 0', b'drops_udp_ip6_start 0',
+    b'drops_ip_first 2', b'drops_ip6_first 1', b'drops_udp_ip_first 1', b'drops_udp_ip6_first 1',
+    b'drops_ip_second 4', b'drops_ip6_second 3', b'drops_udp_ip_second 2', b'drops_udp_ip6_second 2',
+    b'guard_removed 1', b'local_ip_after received', b'local_udp_ip_after received',
+    b'local_ip6_after received', b'local_udp_ip6_after received', b'cleanup 1', b'done 1',
+)
 OLD_RECEIPT = dict(code='firewall_verified', experiment_complete=True, guest_firewall_verified=True,
                    blocked_probes=2, local_deliveries=2, cleanup_confirmed=True)
-EXPECTED = dict(OLD_RECEIPT, families=['ipv4', 'ipv6'], blocked_probes=4, local_deliveries=4)
+TCP_RECEIPT = dict(OLD_RECEIPT, families=['ipv4', 'ipv6'], blocked_probes=4, local_deliveries=4)
+EXPECTED = dict(TCP_RECEIPT, transports=['tcp', 'udp'], blocked_probes=8, local_deliveries=8)
 
 
 class FirewallTests(unittest.TestCase):
@@ -78,7 +91,7 @@ class FirewallTests(unittest.TestCase):
                 self.refused(capture(CRASH).replace(row, name + b' PRIVATE'))
         for source, changed in ((b'rx_a 400', b'rx_a 100'), (b'tx_a 600', b'tx_a 100')):
             self.refused(capture(CRASH).replace(source, changed))
-        for family in (b'ip', b'ip6'):
+        for family in (b'ip', b'ip6', b'udp_ip', b'udp_ip6'):
             for stage, replacement in ((b'start', b'2'), (b'first', b'0'), (b'second', b'1'), (b'second', b'0')):
                 name = b'drops_' + family + b'_' + stage
                 modified = tuple(name + b' ' + replacement if row.startswith(name + b' ') else row for row in CRASH)
@@ -92,6 +105,25 @@ class FirewallTests(unittest.TestCase):
             self.assertFalse(console.verify_console(raw, NONCE, firewall_ipv4_legacy=True)['experiment_complete'])
         self.assertFalse(console.verify_console(capture(LEGACY), NONCE, firewall=True,
                                                 firewall_ipv4_legacy=True)['experiment_complete'])
+
+    def test_tcp_legacy_never_verifies_udp(self):
+        self.refused(capture(TCP_LEGACY))
+        self.assertEqual(console.verify_console(capture(TCP_LEGACY), NONCE, firewall_tcp_legacy=True), TCP_RECEIPT)
+        for raw in (capture(), capture(CRASH), capture(LEGACY), capture(TCP_LEGACY) + capture(CRASH),
+                    capture(TCP_LEGACY).replace(b'drops_ip6_second 3', b'drops_ip6_second 1')):
+            self.assertFalse(console.verify_console(raw, NONCE, firewall_tcp_legacy=True)['experiment_complete'])
+        self.assertFalse(console.verify_console(capture(CRASH), NONCE, firewall=True,
+                                                firewall_tcp_legacy=True)['experiment_complete'])
+        self.assertFalse(console.verify_console(capture(TCP_LEGACY), NONCE, firewall_tcp_legacy=True,
+                                                firewall_ipv4_legacy=True)['experiment_complete'])
+
+    def test_one_datagram_per_attempt_and_family(self):
+        for prefix in (b'drops_udp_ip_', b'drops_udp_ip6_'):
+            for stage, expected in ((b'start', 0), (b'first', 1), (b'second', 2)):
+                for bad in (expected + 1, expected + 5, max(0, expected - 1)):
+                    if bad != expected:
+                        key = prefix + stage + b' '
+                        self.refused(capture(CRASH).replace(key + str(expected).encode(), key + str(bad).encode()))
 
     def test_zero_baselines_and_tcp_retransmissions_are_independent(self):
         # A retry can increase a family's counter more than once for one probe.
@@ -111,8 +143,9 @@ class FirewallTests(unittest.TestCase):
 
     def test_cli_separates_crash_and_normal_reports(self):
         path = self.root / 'PRIVATE.bin'
-        new, old = ['--firewall'], ['--firewall-ipv4-legacy']
-        for records, mode, status in ((CRASH, new, 0), (CRASH, old, 2), (CRASH, [], 2),
+        new, old, tcp = ['--firewall'], ['--firewall-ipv4-legacy'], ['--firewall-tcp-legacy']
+        for records, mode, status in ((CRASH, new, 0), (CRASH, old, 2), (CRASH, [], 2), (CRASH, tcp, 2),
+                                      (TCP_LEGACY, tcp, 0), (TCP_LEGACY, new, 2), (TCP_LEGACY, new + tcp, 2),
                                       (LEGACY, old, 0), (LEGACY, new, 2), (LEGACY, new + old, 2)):
             path.write_bytes(capture(records))
             result = subprocess.run([sys.executable, '-B', str(SCRIPT), *mode, '--nonce', NONCE, path],
@@ -120,7 +153,8 @@ class FirewallTests(unittest.TestCase):
             self.assertEqual(result.returncode, status)
             self.assertFalse(result.stderr)
             if status == 0:
-                self.assertEqual(json.loads(result.stdout), EXPECTED if mode == new else OLD_RECEIPT)
+                expected = EXPECTED if mode == new else TCP_RECEIPT if mode == tcp else OLD_RECEIPT
+                self.assertEqual(json.loads(result.stdout), expected)
             for marker in ('PRIVATE', NONCE, '43702', '192.0.2.1', '2001:db8', '107'):
                 self.assertNotIn(marker.encode(), result.stdout)
 
@@ -155,61 +189,117 @@ class FirewallTests(unittest.TestCase):
                 prepare.firewall_files(self.root)
 
     @unittest.skipUnless(os.name == 'posix', 'requires a POSIX shell')
+    def test_guest_send_checks_permission_error_and_success_separately(self):
+        source = SCRIPT.with_name('firewall-lab').read_text(encoding='ascii')
+        body = source[source.index('fw_send() {'):source.index('fw_positive() {')]
+        body = body.replace('./udp-marker', 'mock_sender')
+        self.assertNotIn('./udp-marker', body)
+        harness = body + """
+fail() { exit 1; }
+nc() { exit 1; }
+timeout() { exit 1; }
+mock_sender() { cat >>sent; return "$result"; }
+result=$2
+fw_send "$1" udp
+"""
+        for marker in ('udp_ip_before', 'udp_ip6_after', 'blocked_ip_udp_first', 'blocked_ip6_udp_second'):
+            for result in ('0', '42', '64', '65', '66', '127'):
+                (self.root / 'sent').write_bytes(b'')
+                proc = subprocess.run(['/bin/sh', '-c', harness, 'mock', marker, result], cwd=self.root,
+                                      capture_output=True, timeout=3, stdin=subprocess.DEVNULL,
+                                      env={'PATH': '/bin:/usr/bin'})
+                expected = '42' if marker.startswith('blocked_') else '0'
+                self.assertEqual(proc.returncode == 0, expected == result)
+                self.assertEqual((self.root / 'sent').read_text(), marker)
+                self.assertEqual(proc.stdout + proc.stderr, b'')
+
+    def test_marker_build_requires_pinned_musl_and_never_invokes_output(self):
+        calls = []
+
+        def fake_build(args, *, cwd, **options):
+            calls.append(args[0])
+            self.assertTrue(options['check'])
+            self.assertEqual((cwd / 'libc.musl-aarch64.so.1').read_bytes(), b'synthetic')
+            if args[0] == '/opt/homebrew/bin/ld.lld':
+                self.assertIn('--dynamic-linker=/run/pwb/ld-musl-aarch64.so.1', args)
+                (cwd / 'udp-marker').write_bytes(b'guest-only')
+            else:
+                self.assertIn('--target=aarch64-linux-musl', args)
+
+        pin = {'lib/libc.musl-aarch64.so.1': hashlib.sha256(b'synthetic').hexdigest()}
+        with patch.object(prepare, 'FIREWALL_PINS', pin), patch.object(prepare.subprocess, 'run', fake_build):
+            with self.assertRaises(ValueError):
+                prepare.udp_marker(b'changed')
+            self.assertEqual(calls, [])
+            self.assertEqual(prepare.udp_marker(b'synthetic'), b'guest-only')
+        self.assertEqual(calls, ['/usr/bin/clang', '/opt/homebrew/bin/ld.lld'])
+
+    @unittest.skipUnless(os.name == 'posix', 'requires a POSIX shell')
     def test_counter_parser_rejects_missing_ambiguous_and_non_drop_results(self):
         # Only the parser runs against text. No guest or firewall commands.
         source = SCRIPT.with_name('firewall-lab').read_text(encoding='ascii')
         parser = source[source.index('fw_count() {'):source.index('fw_prepare() {')]
         self.assertNotIn('ip addr ', parser)
         shell = 'fw_nft() { cat; }\n' + parser + '\nfw_count "$1"\n'
-        rule = b'ip daddr 192.0.2.1 oifname != "pwbtest0" counter packets 12 bytes 720 drop\n'
+        rule = (b'ip daddr 192.0.2.1 oifname != "pwbtest0" tcp dport 80 counter packets 12 bytes 720 drop\n'
+                b'ip daddr 192.0.2.1 oifname != "pwbtest0" udp dport 443 counter packets 2 bytes 90 drop\n')
         ipv6 = rule.replace(b'ip daddr 192.0.2.1', b'ip6 daddr 2001:db8::1')
         for family, raw, accepted in (
                 ('ip', rule, True), ('ip6', ipv6, True), ('ip', ipv6, False), ('ip6', rule, False),
                 ('ip', b'', False), ('ip', rule + rule, False), ('ip6', ipv6 + rule, False),
+                ('ip', rule.splitlines()[0], False), ('ip6', ipv6.splitlines()[1], False),
+                ('ip', rule.replace(b'443', b'53'), False), ('ip6', ipv6.replace(b'udp', b'tcp'), False),
                 ('ip6', ipv6.replace(b'::1', b'::2'), False), ('ip', rule.replace(b'12', b'-1'), False),
                 ('ip6', ipv6.replace(b'drop', b'accept'), False)):
             result = subprocess.run(['/bin/sh', '-c', shell, 'parser', family], cwd=self.root, timeout=3,
                                     input=raw, capture_output=True, env={'PATH': '/bin:/usr/bin'})
             self.assertEqual(result.returncode == 0, accepted)
             if accepted:
-                self.assertEqual(result.stdout, b'12\n')
+                self.assertEqual(result.stdout, b'12 2\n')
 
     @unittest.skipUnless(os.name == 'posix', 'requires a POSIX shell')
     def test_guest_requires_a_drop_only_in_the_probed_family_and_no_marker(self):
         source = SCRIPT.with_name('firewall-lab').read_text(encoding='ascii')
         body = source[source.index('fw_blocked() {'):source.index('fw_crash() {')]
-        body = body.replace('kill -0 "$receiver"', 'true')
+        body = body.replace('kill -0 "$receiver"', 'true').replace('kill -0 "$datagram"', 'true')
         for forbidden in ('kill ', 'nc ', 'ip addr', 'fw_nft', '/proc/'):
             self.assertNotIn(forbidden, body)
         shell = body + """
-hits4=3
-hits6=8
-target4=$2
-target6=$3
-marker=$4
+hits4="3 0"
+hits6="8 1"
+target4=$3
+target6=$4
+marker=$5
 sent=no
 fw_target() { :; }
 fw_route() { :; }
 fw_listening() { :; }
 fw_send() { sent=yes; }
-fw_count() {
-    if [ "$1" = ip ]; then
-        if [ "$sent" = yes ]; then echo "$target4"; else echo "$hits4"; fi
+fw_snapshot() {
+    if [ "$sent" = yes ]; then
+        counts4=$target4
+        counts6=$target6
     else
-        if [ "$sent" = yes ]; then echo "$target6"; else echo "$hits6"; fi
+        counts4=$hits4
+        counts6=$hits6
     fi
 }
 note() { echo "$1 $2"; }
 fail() { exit 1; }
-printf '%s' "$marker" >"fw_receipt_$1"
-fw_blocked "$1" first
+printf '%s' "$marker" >"fw_$6_$1"
+fw_blocked "$1" "$2" first
 """
-        for family, v4, v6, marker, accepted in (
-                ('ip', '4', '8', '', True), ('ip6', '3', '9', '', True),
-                ('ip6', '4', '8', '', False), ('ip', '3', '9', '', False),
-                ('ip', '4', '9', '', False), ('ip6', '4', '9', '', False),
-                ('ip', '4', '8', 'x', False), ('ip6', '3', '9', 'x', False)):
-            result = subprocess.run(['/bin/sh', '-c', shell, 'mock', family, v4, v6, marker], cwd=self.root,
+        for family, proto, v4, v6, marker, accepted in (
+                ('ip', 'tcp', '4 0', '8 1', '', True), ('ip6', 'tcp', '3 0', '9 1', '', True),
+                ('ip', 'udp', '3 1', '8 1', '', True), ('ip6', 'udp', '3 0', '8 2', '', True),
+                ('ip6', 'tcp', '4 0', '8 1', '', False), ('ip', 'tcp', '4 0', '9 1', '', False),
+                ('ip6', 'udp', '3 1', '8 1', '', False), ('ip', 'udp', '3 1', '8 2', '', False),
+                ('ip', 'udp', '4 1', '8 1', '', False), ('ip6', 'tcp', '3 0', '9 2', '', False),
+                ('ip', 'udp', '3 2', '8 1', '', False), ('ip6', 'udp', '3 0', '8 1', '', False),
+                ('ip', 'tcp', '4 0', '8 1', 'x', False), ('ip6', 'udp', '3 0', '8 2', 'x', False)):
+            file_tag = 'udp' if proto == 'udp' else 'receipt'
+            result = subprocess.run(['/bin/sh', '-c', shell, 'mock', family, proto, v4, v6, marker, file_tag],
+                                    cwd=self.root,
                                     capture_output=True, timeout=3, stdin=subprocess.DEVNULL,
                                     env={'PATH': '/bin:/usr/bin'})
             self.assertEqual(result.returncode == 0, accepted)

@@ -10,6 +10,7 @@ from pathlib import Path
 import secrets
 import stat
 import struct
+import subprocess
 import tempfile
 
 if __package__:
@@ -96,6 +97,24 @@ def firewall_files(root):
     return files
 
 
+def udp_marker(musl):
+    """Cross-build only. Neither the guest loader nor the probe runs here."""
+    with tempfile.TemporaryDirectory(prefix='guest-udp-') as name:
+        directory = Path(name)
+        libc = 'libc.musl-aarch64.so.1'
+        (directory / libc).write_bytes(verified(musl, FIREWALL_PINS['lib/' + libc]))
+        for args in (
+            ['/usr/bin/clang', '--target=aarch64-linux-musl', '-Os', '-ffreestanding', '-nostdinc',
+             '-fno-stack-protector', '-fPIE', '-c', str(HERE / 'udp-marker.c'), '-o', 'udp.o'],
+            ['/opt/homebrew/bin/ld.lld', '-pie', '--entry=_start',
+             '--dynamic-linker=/run/pwb/ld-musl-aarch64.so.1', '-rpath', '/run/pwb',
+             '-o', 'udp-marker', 'udp.o', libc],
+        ):
+            subprocess.run(args, cwd=directory, check=True, timeout=30, stdin=subprocess.DEVNULL,
+                           env={'PATH': '/usr/bin:/bin', 'TMPDIR': name})
+        return (directory / 'udp-marker').read_bytes()
+
+
 def prepare(boot, archive, parent, *, firewall=None):
     kernel, base, modules = [local(boot / n, PINS[n]) for n in ('vmlinuz-virt', 'initramfs-virt', 'modloop-virt')]
     start, size = struct.unpack_from('<II', kernel, 8)
@@ -115,7 +134,8 @@ def prepare(boot, archive, parent, *, firewall=None):
     programs = ['init', 'run/pwb/core']
     if firewall is not None:
         payload.update(firewall_files(firewall))
-        programs.extend(('run/pwb/ld-musl-aarch64.so.1', 'run/pwb/nft'))
+        payload['udp-marker'] = udp_marker(payload['libc.musl-aarch64.so.1'])
+        programs.extend(('run/pwb/ld-musl-aarch64.so.1', 'run/pwb/nft', 'run/pwb/udp-marker'))
     files = {'run/pwb/' + name: raw for name, raw in payload.items()}
     files['init'] = (HERE / 'guest-init').read_bytes()
     blob = build(base, files, executable=programs)
