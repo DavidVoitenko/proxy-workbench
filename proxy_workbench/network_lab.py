@@ -93,6 +93,12 @@ class Settings:
         """Spread losses evenly across 100 zero-based units, without rounding the period."""
         return (index + 1) * self.loss_percent // 100 > index * self.loss_percent // 100
 
+    def udp_settings(self):
+        """One exchange at a time, so either bandwidth cap can limit the echo."""
+        rate = min(filter(None, (self.rate_kib_s, self.shared_rate_kib_s)), default=0)
+        return dict(delay_ms=self.delay_ms, jitter_ms=self.jitter_ms,
+                    rate_kib_s=rate, loss_percent=self.loss_percent)
+
     def outcome(self, index, payload_bytes=None):
         """Planned fate of the admitted connection with this zero-based index."""
         if index < self.fail_first_connections:
@@ -778,10 +784,7 @@ def _compare_check(args):
     if settings.disconnect_after_bytes > SELF_CHECK_BYTES:
         tcp['untested'] = ['disconnect_after_bytes']
 
-    # Only one marker is in flight. Either cap can limit its transfer.
-    rate = min(filter(None, (settings.rate_kib_s, settings.shared_rate_kib_s)), default=0)
-    common = dict(delay_ms=settings.delay_ms, jitter_ms=settings.jitter_ms,
-                  rate_kib_s=rate, loss_percent=settings.loss_percent)
+    common = settings.udp_settings()
     if any(common.values()):
         udp = _udp_check(Settings(1, **common), count)
     else:

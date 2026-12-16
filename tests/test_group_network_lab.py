@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 from proxy_workbench import group_network_lab as gnl, group_ports, maintenance, network_lab as lab
 from tests.gateway_support import export_row
@@ -96,6 +97,109 @@ class GroupNetworkLabTests(unittest.TestCase):
                 return state
             time.sleep(0.02)
         self.fail('Group network lab did not stop in time')
+
+    def test_udp_echo_package_cli_one_client_exact_loss_and_release(self):
+        visits = []
+        upstream = self._start_upstream(b'unused', visits=visits)
+        self._publish([export_row(upstream, country='DE')])
+        group = self._save_group(country='DE', limit_bytes=8192)
+        self.manager.close()
+        child = subprocess.Popen(
+            [sys.executable, '-B', '-m', 'proxy_workbench', 'group-network-lab', 'run',
+             '--group', group['name'], '--data', str(self.home), '--group-port', str(group['port']),
+             '--udp-echo', '--profile', 'poor-wifi', '--datagrams', '22', '--udp-seconds', '20', '--json'],
+            cwd=Path(__file__).resolve().parents[1], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            opening = child.stdout.readline()
+            started = json.loads(opening)
+            self.assertEqual(started['transport_scope'], 'udp_loopback_echo')
+            self.assertFalse(started['ip_packet_loss_emulated'])
+            session = started['session']
+            self.assertEqual(session['group_id'], group['id'])
+            self.assertEqual(session['settings'], dict(delay_ms=60, jitter_ms=80, rate_kib_s=512, loss_percent=5))
+            endpoint = session['host'], session['listen_port']
+            self.assertEqual(endpoint[0], '127.0.0.1')
+            self.assertNotEqual(endpoint[1], group['port'])
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client, \
+                    socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other:
+                client.bind((gnl.HOST, 0))
+                other.bind((gnl.HOST, 0))
+                client.settimeout(1)
+                other.settimeout(.1)
+                client.sendto(b'x' * 1201, endpoint)
+                for sequence in range(1, 21):
+                    payload = b'private-marker' + bytes([sequence])
+                    before = time.monotonic()
+                    client.sendto(payload, endpoint)
+                    if sequence == 20:
+                        with self.assertRaises(TimeoutError):
+                            client.recvfrom(2048)
+                    else:
+                        self.assertEqual(client.recvfrom(2048), (payload, endpoint))
+                        self.assertGreaterEqual(time.monotonic() - before, .10)
+                    if sequence == 1:
+                        other.sendto(b'other', endpoint)
+                        with self.assertRaises(TimeoutError):
+                            other.recvfrom(2048)
+            out, err = child.communicate(timeout=5)
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.communicate(timeout=5)
+        self.assertEqual((child.returncode, err, visits), (0, b'', []))
+        summary = json.loads(out)['summary']
+        self.assertEqual(summary['stop_reason'], 'datagram_limit')
+        counts = summary['counters']
+        self.assertEqual((counts['received'], counts['rejected'], counts['intentional_losses'],
+                          counts['delivered'], counts['unfinished']), (22, 2, 1, 19, 0))
+        self.assertEqual((counts['request_bytes'], counts['reply_bytes']), (20 * len(payload), 19 * len(payload)))
+        for marker in (b'private-marker', upstream.encode(), str(self.home).encode(), b'tcp_recovery'):
+            self.assertNotIn(marker, opening + out)
+        with maintenance.exclusive_lock(self.home / 'gui-instance.lock'), \
+                socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp, socket.socket() as tcp:
+            udp.bind(endpoint)
+            tcp.bind((gnl.HOST, group['port']))
+            reopened = group_ports.GroupPorts(self.home)
+            self.addCleanup(reopened.close)
+            self.assertEqual(reopened.status()['groups'][0]['budget']['used_bytes'], 0)
+
+    def test_udp_echo_group_stop_and_deadline_cancel_pending_reply(self):
+        self._publish([export_row(self._start_upstream(b'unused'), country='DE')])
+        group = self._save_group(country='DE')
+        self.lab.close()
+        self.lab = gnl.GroupNetworkLab(self.manager, udp_echo=gnl.UdpEchoLimits(2, 1))
+        self.addCleanup(self.lab.close)
+        for reason in ('group_stopped', 'time_limit', 'config_changed'):
+            session = self.lab.start(group['id'], start_group=True, overrides={'delay_ms': 5000})['session']
+            endpoint = gnl.HOST, session['listen_port']
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
+                client.sendto(b'pending', endpoint)
+                deadline = time.monotonic() + 0.8
+                while not self.lab.status()['session']['counters']['request_bytes']:
+                    self.assertLess(time.monotonic(), deadline)
+                    time.sleep(.01)
+                if reason == 'group_stopped':
+                    self.manager.action({'action': 'stop', 'id': group['id']})
+                elif reason == 'config_changed':
+                    self.manager.path.write_text('{corrupt', encoding='utf-8')
+                summary = self._wait_for_lab_stop()['last_summary']
+                self.assertEqual(summary['stop_reason'], reason)
+                counts = summary['counters']
+                self.assertEqual((counts['intentional_losses'], counts['delivered'], counts['unfinished']), (0, 0, 1))
+                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
+                    udp.bind(endpoint)
+
+    def test_udp_echo_reject_invalid_flags_before_group_start(self):
+        with patch.object(gnl, 'open_stopped_group_lab', side_effect=AssertionError('unexpected group')):
+            for options in (['--datagrams', '2'], ['--udp-seconds', '5'], ['--udp-echo', '--datagrams', '0'],
+                            ['--udp-echo', '--datagrams', '101'], ['--udp-echo', '--udp-seconds', '0'],
+                            ['--udp-echo', '--udp-seconds', '121'], ['--udp-echo', '--profile', 'stream-stalls'],
+                            ['--udp-echo', '--outage-cycle', '5:2'], ['--udp-echo', '--listen-host', '0.0.0.0'],
+                            ['--udp-echo', '--gateway-port', '1111'], ['--udp-echo', '--loss-percent', '101']):
+                with self.subTest(options=options), contextlib.redirect_stderr(io.StringIO()), \
+                        self.assertRaises(SystemExit) as exc:
+                    gnl.main(['run', '--group', 'DE', *options])
+                self.assertEqual(exc.exception.code, 2)
 
     def test_two_synthetic_clients_rotate_and_share_aggregate_bandwidth(self):
         visits_a, visits_b = [], []
