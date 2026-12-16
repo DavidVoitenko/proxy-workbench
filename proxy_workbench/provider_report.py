@@ -18,6 +18,8 @@ Contract (schema ``provider-report/1``)
                  the ``profile_id`` from history or ``compare_many``)
   ``sample``     integer N, 1..500: the newest N observations per provider
                  and profile within the last seven days
+  ``matched``    optional boolean: equal conclusive sample sizes within
+                 the common time range of all providers for each profile
   ``rates``      optional object ``{provider: USD per decimal GB}``; a number or
                  a decimal string, 0..100000, rounded half-up to 6 decimals
 
@@ -57,6 +59,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Mapping
+from contextlib import ExitStack
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 import heapq
 import ipaddress
@@ -75,6 +78,7 @@ MAX_RATE = Decimal(100000)
 RATE_STEP = Decimal('0.000001')
 COST_STEP = Decimal('0.0000000001')
 NETWORK_FAILURES = frozenset({'timeout', 'dns_error', 'network_down'})
+_CONCLUSIVE = history.PROXY_FAILURES | history.SITE_FAILURES | {'passed'}
 _PROFILE = re.compile('[a-f0-9]{24}')
 _RATE_TEXT = re.compile(r'[0-9]{1,6}(?:\.[0-9]{1,12})?')
 _ADDRESS_LIKE = re.compile(r'[0-9a-fA-F:.]*[:.][0-9a-fA-F:.]*')
@@ -141,7 +145,8 @@ def _rate(value):
 def parse_request(request):
     """Validate and normalise a request. Returns (providers, profiles, sample, rates)."""
     if not isinstance(request, Mapping) or not {'providers', 'profiles', 'sample'} <= set(request) \
-            or not set(request) <= {'providers', 'profiles', 'sample', 'rates'}:
+            or not set(request) <= {'providers', 'profiles', 'sample', 'rates', 'matched'} \
+            or type(request.get('matched', False)) is not bool:
         raise ReportError('invalid_request')
     providers, profiles = request['providers'], request['profiles']
     if not isinstance(providers, list) or not MIN_PROVIDERS <= len(providers) <= MAX_PROVIDERS:
@@ -347,6 +352,80 @@ def reliability(rows, totals, row_shares, total_shares, providers, profiles):
                 rows=assessed, totals=pooled, comparisons=comparisons)
 
 
+def _observations(connections, providers, profiles, now):
+    """Keep the original tie-breakers without retaining every account's history."""
+    since = now - history.WEEK
+    wanted_providers, wanted_profiles = set(providers), set(profiles)
+    for store, conn in enumerate(connections):
+        selected = history._rows(conn, now, providers=providers)
+        for key, _, provider, _, _, _, trimmed_at, events in selected:
+            if provider not in wanted_providers:
+                continue
+            for position, event in enumerate(events):
+                if event.task in wanted_profiles and since <= event.at <= now:
+                    yield provider, (event.at, (store, key), -position, event, trimmed_at is not None)
+
+
+def _windows(observations, providers, profiles, origins):
+    """Intersect complete retained spans before taking any newest-N sample."""
+    bounds = {}
+    conclusive, excluded = Counter(), Counter()
+    for provider, (_, _, _, event, _) in observations:
+        key = event.task, provider
+        if origins.setdefault(event.task, event.origin) != event.origin:
+            origins[event.task] = None
+        if event.status not in _CONCLUSIVE:
+            excluded[key] += 1
+            continue
+        conclusive[key] += 1
+        first, last = bounds.get(key, (event.at, event.at))
+        bounds[key] = min(first, event.at), max(last, event.at)
+
+    windows = {}
+    for profile in profiles:
+        keys = [(profile, provider) for provider in providers]
+        start = end = reason = None
+        if profile in origins and origins[profile] is None:
+            reason = 'profile_conflict'
+        elif any(key not in bounds for key in keys):
+            reason = 'no_checks'
+        else:
+            start = max(bounds[key][0] for key in keys)
+            end = min(bounds[key][1] for key in keys)
+            if start > end:
+                reason, start, end = 'periods_disjoint', None, None
+        windows[profile] = dict(since=start, until=end, reason=reason,
+                                conclusive=[conclusive[key] for key in keys],
+                                excluded_unknown=[excluded[key] for key in keys], available=[0] * len(keys))
+    return windows
+
+
+def _sample(stores, providers, profiles, sample, now, matched):
+    found, origins, windows = {}, {}, {}
+    if matched:
+        windows = _windows(_observations(stores, providers, profiles, now), providers, profiles, origins)
+        if all(window['reason'] for window in windows.values()):
+            return found, origins, windows
+    for provider, item in _observations(stores, providers, profiles, now):
+        event = item[3]
+        if windows:
+            window = windows[event.task]
+            if (window['reason'] or event.status not in _CONCLUSIVE
+                    or not window['since'] <= event.at <= window['until']):
+                continue
+            window['available'][providers.index(provider)] += 1
+        else:
+            origins.setdefault(event.task, event.origin)
+        # Bound resident history by the report dimensions, even if an
+        # operator has thousands of accounts for the same provider.
+        bucket = found.setdefault((event.task, provider), [])
+        if len(bucket) < sample:
+            heapq.heappush(bucket, item)
+        elif item > bucket[0]:
+            heapq.heapreplace(bucket, item)
+    return found, origins, windows
+
+
 def build(connections, request, now=None):
     """One table of the newest N saved observations per provider and profile."""
     providers, profiles, sample, rates = parse_request(request)
@@ -354,35 +433,37 @@ def build(connections, request, now=None):
     if not history._number(now):
         raise ReportError('invalid_time')
     since = now - history.WEEK
-    wanted_providers, wanted_profiles = set(providers), set(profiles)
     if isinstance(connections, Mapping):
         connections = connections.values()
-    found = {}
-    origins = {}
-    for store, conn in enumerate(dict.fromkeys(connections)):
-        selected = history._rows(conn, now, providers=providers)
-        for key, _, provider, _, _, _, trimmed_at, events in selected:
-            if provider not in wanted_providers:
-                continue
-            for position, event in enumerate(events):
-                if event.task not in wanted_profiles or event.at < since:
-                    continue
-                origins.setdefault(event.task, event.origin)
-                # Bound resident history by the report dimensions, even if an
-                # operator has thousands of accounts for the same provider.
-                bucket = found.setdefault((event.task, provider), [])
-                item = (event.at, (store, key), -position, event, trimmed_at is not None)
-                if len(bucket) < sample:
-                    heapq.heappush(bucket, item)
-                elif item > bucket[0]:
-                    heapq.heapreplace(bucket, item)
+    stores = tuple(dict.fromkeys(connections))
+    matched = request.get('matched', False)
+    with ExitStack() as snapshots:
+        if matched:
+            # Both passes must see the same history in each open store.
+            # Never close a read or write transaction owned by the caller.
+            for conn in stores:
+                if not conn.in_transaction:
+                    conn.execute('BEGIN')
+                    snapshots.callback(conn.execute, 'ROLLBACK')
+        found, origins, windows = _sample(stores, providers, profiles, sample, now, matched)
     rows, row_shares, pooled = [], [], {provider: [] for provider in providers}
+    profile_rows = []
     for profile in profiles:
+        info = dict(profile_id=profile, site=_site(origins[profile]) if origins.get(profile) else None)
+        profile_rows.append(info)
+        actual = sample
+        if windows:
+            window = windows[profile]
+            actual = min(sample, *window['available'])
+            if not window['reason'] and actual < sample:
+                window['reason'] = 'insufficient_sample' if actual else 'empty_overlap'
+            info['matching'] = dict(window, actual=actual,
+                                    state='full' if actual == sample else 'short' if actual else 'unavailable')
         for provider in providers:
             events = found.get((profile, provider), [])
             # Newest first; equal timestamps resolve by store and access, not by read order.
             picked = [(event, access, truncated)
-                      for _, access, _, event, truncated in sorted(events, reverse=True)]
+                      for _, access, _, event, truncated in sorted(events, reverse=True)[:actual]]
             pooled[provider].extend(picked)
             rows.append(dict(profile_id=profile, provider=provider, **_cell(picked, sample, rates.get(provider))))
             row_shares.append(_largest_share(picked))
@@ -395,7 +476,6 @@ def build(connections, request, now=None):
     short = sum(row['insufficient'] for row in rows)
     return dict(schema=SCHEMA, generated_at=now, window=dict(days=history.WEEK // history.DAY, since=since, until=now),
                 sample=sample, providers=providers, comparable=not short, insufficient_cells=short,
-                profiles=[dict(profile_id=profile, site=_site(origins[profile]) if profile in origins else None)
-                          for profile in profiles],
+                profiles=profile_rows,
                 rows=rows, totals=totals,
                 reliability=reliability(rows, totals, row_shares, total_shares, providers, profiles))

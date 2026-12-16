@@ -10,7 +10,9 @@ one profile using its whole history, use [Load history](provider-comparison.md).
    A profile can appear even if only one provider has checked it.
 2. Enter the number of latest checks to include for each provider and profile
    pair (1–500, default 100). Optionally enter each provider’s price in USD
-   per decimal GB. Leave unknown rates blank. Zero means free traffic.
+   per decimal GB. Leave unknown rates blank. Zero means free traffic. To
+   give each provider the same number of conclusive checks per profile,
+   enable [matched samples](#matched-samples).
 3. Choose **Build report**. For multiple profiles, the first table pools the
    samples by provider. A separate table for each profile shows actual and
    requested counts. Check **Missing checks** before comparing rates. An
@@ -38,6 +40,7 @@ mapping that `personal_history.compare_many` receives) and a JSON object:
 | `providers` | yes | 2–5 distinct provider labels exactly as saved in **My proxies**, 1–80 characters |
 | `profiles` | yes | 1–10 distinct profile IDs, 24 lowercase hex characters |
 | `sample` | yes | Integer N from 1 to 500 |
+| `matched` | no | Boolean. Set to `true` for equal sample sizes within each profile’s shared time range. Defaults to `false`. |
 | `rates` | no | `{provider: USD per decimal GB}`: a number or decimal string from 0 to 100000 |
 
 Unknown fields are rejected. Provider labels that contain a URL, `@`, a
@@ -55,7 +58,7 @@ Example:
 
 ## Sample
 
-For each provider and profile, the report takes the newest N observations from
+By default, for each provider and profile the report takes the newest N observations from
 the last seven days. The same rolling window applies to history and
 `compare_many`. Future readings are ignored. All current access revisions with
 that provider label count, across every open store, including logins with
@@ -73,6 +76,63 @@ A cell with fewer than N observations has `insufficient: true` and a
 N. Each login keeps at most 128 observations, so a single login cannot supply
 more than 128. `truncated: true` means at least one contributing login has
 discarded older observations within the window.
+
+## Matched samples
+
+Set `"matched": true` on the same request to compare saved checks within a
+common period. Omitting the option or passing `false` preserves the usual
+report format and sampling rules.
+
+For each profile separately, the report finds every selected provider’s
+first and last conclusive check in the seven-day history. Their shared
+period starts at the latest first check and ends at the earliest last
+check. Both endpoints count. The report then takes the newest checks
+inside that interval, up to N or the smallest available count across
+providers, whichever is lower. The two passes use one read snapshot per
+open store. No checks are repeated.
+
+For example, if the requested sample is 100 and three providers have 70,
+120 and 90 conclusive checks within the common period, the report takes
+70 for each. Each row has a shortfall of 30. A different profile may have
+a different period and sample size. If any provider lacks a check in the
+common period, that profile contributes zero rows of evidence for everyone.
+The report keeps the empty cells visible and never fills them with checks
+from another period or profile.
+
+Conclusive checks use the same denominator as `success_rate`. They include
+successes, confirmed access failures and site failures. Inconclusive
+results such as device network failures and rate limits cannot extend the
+interval or supply a sample. The report recomputes latency, response bytes,
+costs, pooled totals and reliability from the selected checks alone. These
+traffic estimates exclude skipped observations. They cannot establish a
+provider’s bill, throughput or the number of distinct exit IPs.
+
+Each `profiles[]` entry in this mode adds a `matching` object.
+
+| Field | Meaning |
+| --- | --- |
+| `since`, `until` | Inclusive Unix seconds of the shared period, or null when no period can be established |
+| `actual` | Number selected for **each** provider for this profile |
+| `conclusive`, `excluded_unknown` | Per-provider counts of conclusive and inconclusive checks over the full seven days |
+| `available` | Per-provider counts inside the common period before applying the sample cap |
+| `state` | `full` for N, `short` for a smaller positive sample, `unavailable` for zero |
+| `reason` | Null for a full sample. Otherwise one of the codes below |
+
+The three arrays follow the request’s `providers` order.
+
+| Reason | Meaning |
+| --- | --- |
+| `insufficient_sample` | Some provider has fewer than N usable checks in the shared period. |
+| `no_checks` | At least one provider lacks conclusive checks for this profile. |
+| `periods_disjoint` | The providers’ conclusive histories have no common time range. |
+| `empty_overlap` | The histories span a common period, but at least one provider has a gap throughout it. |
+| `profile_conflict` | One profile ID has conflicting saved site origins. Its site is withheld. |
+
+Matching aligns counts and the eligible time range. Individual requests
+may still have run at different times. `comparable` indicates whether all
+cells reached N. Check `reliability.comparisons` for cautions and for
+disjoint times among the actual selected samples. Empty comparisons never
+identify a higher provider.
 
 ## Cells
 
