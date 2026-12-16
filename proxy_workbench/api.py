@@ -265,6 +265,9 @@ _MAX_COUNTRY_UNION_ROWS = 131_072
 # Two double columns for just the last combined selection, up to 2 MiB.
 _MAX_MEASUREMENT_ROWS = 131_072
 
+# One double column of checked_at timestamps for the last selected order, up to 1 MiB.
+_MAX_CHECKED_AT_ROWS = 131_072
+
 
 class _ExportView:
     """One generation between two freshness transitions. Borrow rows for reads only."""
@@ -285,6 +288,7 @@ class _ExportView:
         # retained row order at most once per window, never once per page.
         self._latencies = {}
         self._measurements = None
+        self._checked_at = None
 
     def retain_indexes(self, previous, removed):
         """Dropping rows cannot change the relative order of the survivors."""
@@ -433,6 +437,44 @@ class _ExportView:
             self._measurements = key, columns
         return columns
 
+    def checked_times(self, rows, sort, protocol, countries):
+        """Measurement timestamps of one selected order, with min and max, or ``None``.
+
+        Keep only the most recent order, never request clocks, age cutoffs,
+        caller permissions, or filtered results.  Every fresh row carries a
+        finite ``checked_at``; any malformed value disables the column so the
+        general per-row path keeps its exact behaviour.
+        """
+        if not rows or len(rows) > _MAX_CHECKED_AT_ROWS:
+            return None
+        key = (sort if sort in _SORT_KEYS else None, protocol, countries)
+        with self._lock:
+            cached = self._checked_at
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        timestamps = array('d', [0.0]) * len(rows)
+        oldest = math.inf
+        newest = -math.inf
+        try:
+            for i, row in enumerate(rows):
+                checked = row.get('checked_at')
+                if isinstance(checked, bool) or not isinstance(checked, (int, float)):
+                    return None
+                stamp = float(checked)
+                if not math.isfinite(stamp):
+                    return None
+                timestamps[i] = stamp
+                if stamp < oldest:
+                    oldest = stamp
+                if stamp > newest:
+                    newest = stamp
+        except (TypeError, ValueError, OverflowError):
+            return None
+        entry = timestamps, oldest, newest
+        with self._lock:
+            self._checked_at = key, entry
+        return entry
+
     def country_union(self, sort, protocol, countries):
         """One shared order for a cursor walk, local to this exact freshness window."""
         # parse_countries already sorted and deduplicated the two-letter codes.
@@ -556,6 +598,30 @@ class _LatencyBound(Sequence):
         if not 0 <= position < size:
             raise IndexError(index)
         return self._rows[position] if self._ordered else next(islice(iter(self), position, None))
+
+
+def _age_cutoff(clock, max_age):
+    """Smallest float ``checked_at`` with ``clock - checked_at <= max_age``, or ``None``."""
+    try:
+        now = float(clock)
+        age = float(max_age)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not (math.isfinite(now) and math.isfinite(age)):
+        return None
+    cutoff = now - age
+    if not math.isfinite(cutoff):
+        return None
+    if now - cutoff > age:
+        cutoff = math.nextafter(cutoff, math.inf)
+    else:
+        previous = math.nextafter(cutoff, -math.inf)
+        if now - previous <= age:
+            cutoff = previous
+    if not (math.isfinite(cutoff) and now - cutoff <= age
+            and now - math.nextafter(cutoff, -math.inf) > age):
+        return None
+    return cutoff
 
 
 def _copy_result(row, now):
@@ -1301,7 +1367,7 @@ class WorkbenchService(apiv1.Service):
             if indexed:
                 query = dict(query, protocol=None)
             if rows and in_scope:
-                bounded = self._latency_bound(view, rows, query, indexed, countries)
+                bounded = self._latency_bound(view, rows, query, indexed, countries, clock=clock)
                 if bounded is not None:
                     return bounded, status, now
             countries = ()
@@ -1330,15 +1396,16 @@ class WorkbenchService(apiv1.Service):
         return self._guard_objects(rows, call, 'collection_id', 'collections'), status, now
 
     @staticmethod
-    def _latency_bound(view, rows, query, protocol, countries):
-        """Apply numeric bounds to a fresh, fully authorized order."""
+    def _latency_bound(view, rows, query, protocol, countries, clock=None):
+        """Apply numeric and age bounds to a fresh, fully authorized order."""
         bound = query.get('max_latency_ms')
         minimum = query.get('min_mbps')
-        if ((bound is None and not minimum) or query.get('protocol') not in (None, '', 'all')
+        max_age = query.get('max_age_seconds')
+        if ((bound is None and not minimum and max_age is None)
+                or query.get('protocol') not in (None, '', 'all')
                 or query.get('collection_id') or query.get('profile_id')
                 or query.get('profile_revision') is not None
-                or query.get('anonymity') not in (None, '', 'any')
-                or query.get('max_age_seconds') is not None):
+                or query.get('anonymity') not in (None, '', 'any')):
             return None
         if bound is not None:
             bound = float(bound)
@@ -1346,35 +1413,87 @@ class WorkbenchService(apiv1.Service):
                 return None
         sort = query.get('sort')
         exclude_hosting = _flag(query, 'exclude_hosting')
+        if not minimum and exclude_hosting:
+            return None
         if minimum:
             ceiling = -float(minimum)
             if not math.isfinite(ceiling) or view.status.get('reader_state') != 'ok':
                 return None
+        elif bound is not None and len(countries) > 1 and (
+                max_age is None or view.status.get('reader_state') != 'ok'):
+            return None
+        checked = None
+        cutoff = None
+        if max_age is not None:
+            if clock is None:
+                return None
+            cutoff = _age_cutoff(clock, max_age)
+            if cutoff is None:
+                return None
+            if (minimum or (bound is not None and len(countries) > 1)) and len(rows) > _MAX_MEASUREMENT_ROWS:
+                return None
+            timestamps = view.checked_times(rows, sort, protocol, countries)
+            if timestamps is None:
+                return None
+            column, oldest, newest = timestamps
+            if cutoff > newest:
+                return ()
+            if cutoff > oldest:
+                checked = column
+            elif bound is None and not minimum:
+                return rows
+        if minimum:
             columns = view.measurement_columns(rows, sort, protocol, countries,
                                                exclude_hosting=exclude_hosting)
             if columns is None:
                 return None
             latency, bandwidth = columns
             ordered = sort == 'bandwidth' and not exclude_hosting
-            if bound is None and ordered:
-                return _LatencyBound(rows, bandwidth, ceiling, ordered=True)
-            passing = map(ceiling.__ge__, bandwidth)
-            if bound is not None:
-                if sort == 'speed':
-                    passing = islice(passing, bisect_right(latency, bound))
-                elif ordered:
-                    passing = islice(map(bound.__ge__, latency), bisect_right(bandwidth, ceiling))
-                else:
+            if checked is None:
+                if bound is None and ordered:
+                    return _LatencyBound(rows, bandwidth, ceiling, ordered=True)
+                passing = map(ceiling.__ge__, bandwidth)
+                if bound is not None:
+                    if sort == 'speed':
+                        passing = islice(passing, bisect_right(latency, bound))
+                    elif ordered:
+                        passing = islice(map(bound.__ge__, latency), bisect_right(bandwidth, ceiling))
+                    else:
+                        passing = map(and_, passing, map(bound.__ge__, latency))
+                return list(compress(rows, passing))
+            if ordered:
+                stop = bisect_right(bandwidth, ceiling)
+                passing = map(cutoff.__le__, islice(checked, stop))
+                if bound is not None:
+                    passing = map(and_, passing, map(bound.__ge__, islice(latency, stop)))
+            elif bound is not None and sort == 'speed':
+                stop = bisect_right(latency, bound)
+                passing = map(and_, map(cutoff.__le__, islice(checked, stop)),
+                              map(ceiling.__ge__, islice(bandwidth, stop)))
+            else:
+                passing = map(and_, map(cutoff.__le__, checked), map(ceiling.__ge__, bandwidth))
+                if bound is not None:
                     passing = map(and_, passing, map(bound.__ge__, latency))
             return list(compress(rows, passing))
-        # Never key permanent latency columns by arbitrary country unions.
-        if exclude_hosting or len(countries) > 1:
-            return None
-        country = countries[0] if countries else None
-        column = view.latencies(rows, sort, protocol, country)
-        if column is None:
-            return None
-        return _LatencyBound(rows, column, bound, ordered=sort == 'speed')
+        if bound is not None:
+            if len(countries) > 1:
+                columns = view.measurement_columns(rows, sort, protocol, countries, exclude_hosting=False)
+                if columns is None:
+                    return None
+                column = columns[0]
+            else:
+                country = countries[0] if countries else None
+                column = view.latencies(rows, sort, protocol, country)
+                if column is None:
+                    return None
+            if checked is None:
+                return _LatencyBound(rows, column, bound, ordered=sort == 'speed')
+            if sort == 'speed':
+                passing = map(cutoff.__le__, islice(checked, bisect_right(column, bound)))
+            else:
+                passing = map(and_, map(cutoff.__le__, checked), map(bound.__ge__, column))
+            return list(compress(rows, passing))
+        return list(compress(rows, map(cutoff.__le__, checked)))
 
     def _op_results_list(self, call):
         rows, status, now = self._selected_rows(call)
