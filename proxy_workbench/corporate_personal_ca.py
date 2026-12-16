@@ -1,11 +1,12 @@
 """One owner-approved CA for manual personal GETs to one exact HTTPS origin.
 
-Only this local CLI can issue or revoke approval. No profile, request payload
-or environment variable is accepted as a source of approval.
+The CLI and owner-only Desktop panel manage the same private approval.
+No check profile or environment variable can grant trust.
 """
 from __future__ import annotations
 
 import argparse
+import base64
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
@@ -17,11 +18,12 @@ import re
 import secrets
 import ssl
 import stat
+import tempfile
 
 import httpx
 
 from . import corporate_bundle, route_policy
-from .file_vault import _sync_directory
+from .file_vault import _durable_file, _sync_directory
 from .maintenance import exclusive_lock
 
 
@@ -29,6 +31,10 @@ _FILE = 'personal-ca-approval.json'
 _SCHEMA = 'personal-ca/1'
 _HEX = re.compile('[a-f0-9]{64}')
 _KEYS = {'schema', 'origin_sha256', 'pem', 'pem_sha256', 'ca_sha256', 'revision'}
+_IMPORT = 'personal-ca/2'
+_IMPORT_KEYS = (_KEYS - {'pem'}) | {'origin', 'certificate_pem'}
+_MAX_IMPORT = 16384
+_BLOCK = re.compile(rb'-----BEGIN CERTIFICATE-----\r?\n([A-Za-z0-9+/\r\n=]+)\r?\n-----END CERTIFICATE-----(?:\r?\n)?')
 
 
 class ApprovalError(ValueError):
@@ -85,6 +91,13 @@ def _pem_path(value):
         raise ApprovalError('local_pem_required') from None
 
 
+def _check_tls(context):
+    context.hostname_checks_common_name = False
+    if (context.verify_mode != ssl.CERT_REQUIRED or not context.check_hostname
+            or context.minimum_version < ssl.TLSVersion.TLSv1_2):
+        raise ApprovalError('invalid_target_tls')
+
+
 def _material(path, pin=None):
     ca = _ca()
     try:
@@ -93,10 +106,7 @@ def _material(path, pin=None):
             context = None
         else:
             report, context, _ = ca._confirmed(path, pin, bundle=True)
-            context.hostname_checks_common_name = False
-            if (context.verify_mode != ssl.CERT_REQUIRED or not context.check_hostname
-                    or context.minimum_version < ssl.TLSVersion.TLSv1_2):
-                raise ApprovalError('invalid_target_tls')
+            _check_tls(context)
     except ca.CorporateCAError as exc:
         raise ApprovalError(exc.code) from None
     # The existing validator requires a full CA path. With exactly one
@@ -108,21 +118,71 @@ def _material(path, pin=None):
                 not_before=cert['not_before'], not_after=cert['not_after']), context
 
 
+def _import_material(pem, pin=None):
+    """Validate an exact public file snapshot without staging untrusted input on disk."""
+    ca = _ca()
+    if type(pem) is not str or len(pem) > _MAX_IMPORT or not pem.isascii():
+        raise ApprovalError('certificates_only')
+    raw = pem.encode('ascii')
+    block = _BLOCK.fullmatch(raw)
+    if not block:
+        raise ApprovalError('certificates_only')
+    digest = hashlib.sha256(raw).hexdigest()
+    if pin is not None and not hmac.compare_digest(digest, pin):
+        raise ApprovalError('pem_pin_mismatch')
+    try:
+        encoded = block[1].replace(b'\r', b'').replace(b'\n', b'')
+        cert, = ca._certificates(raw)
+        if base64.b64encode(cert.public_bytes(ca.serialization.Encoding.DER)) != encoded:
+            raise ApprovalError('certificates_only')
+        facts, = ca._validate([cert])
+        public = cert.public_bytes(ca.serialization.Encoding.PEM).decode('ascii')
+    except ca.CorporateCAError as exc:
+        raise ApprovalError(exc.code) from None
+    except ApprovalError:
+        raise
+    except (ValueError, TypeError, OverflowError, ca.InvalidSignature, ca.UnsupportedAlgorithm,
+            ca.x509.DuplicateExtension, ca.x509.UnsupportedGeneralNameType):
+        raise ApprovalError('invalid_certificate') from None
+    context = None
+    if pin is not None:
+        try:
+            context = ca.tls.default_context()
+            context.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
+            context.load_verify_locations(cadata=public)
+        except (OSError, ValueError):
+            raise ApprovalError('ca_load_failed') from None
+        _check_tls(context)
+    return dict(pem_sha256=digest, ca_sha256=facts['sha256'],
+                not_before=facts['not_before'], not_after=facts['not_after']), context
+
+
+def _origin(value):
+    url = _url(value, origin=True)
+    return 'https://' + url.netloc.decode('ascii'), _scope(url)
+
+
 def _load(path):
     try:
         info = path.lstat()
     except FileNotFoundError:
         return None
-    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 16384
+    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 32768
             or os.name == 'posix' and (info.st_uid != os.geteuid() or info.st_mode & 0o077)):
         raise ApprovalError('unsafe_storage')
     try:
         raw = _ca()._read(path)
         doc = json.loads(raw.decode('ascii'), object_pairs_hook=route_policy.unique_fields)
-        if (type(doc) is not dict or set(doc) != _KEYS or doc['schema'] != _SCHEMA
-                or type(doc['pem']) is not str
-                or any(type(doc[key]) is not str or not _HEX.fullmatch(doc[key])
-                       for key in ('origin_sha256', 'pem_sha256', 'ca_sha256', 'revision'))
+        if type(doc) is not dict or any(type(v) is not str for v in doc.values()):
+            raise ValueError
+        if doc.get('schema') == _IMPORT:
+            if (set(doc) != _IMPORT_KEYS or len(doc['certificate_pem']) > _MAX_IMPORT
+                    or _origin(doc['origin']) != (doc['origin'], doc['origin_sha256'])):
+                raise ValueError
+        elif doc.get('schema') != _SCHEMA or set(doc) != _KEYS or len(raw) > 16384:
+            raise ValueError
+        if (any(not _HEX.fullmatch(doc[key])
+                for key in ('origin_sha256', 'pem_sha256', 'ca_sha256', 'revision'))
                 or not os.path.samestat(info, path.lstat())):
             raise ValueError
         return doc
@@ -131,10 +191,45 @@ def _load(path):
 
 
 def _validated(record):
-    facts, context = _material(_pem_path(record['pem']), record['pem_sha256'])
+    if record['schema'] == _IMPORT:
+        facts, context = _import_material(record['certificate_pem'], record['pem_sha256'])
+    else:
+        facts, context = _material(_pem_path(record['pem']), record['pem_sha256'])
     if not hmac.compare_digest(record['ca_sha256'], facts['ca_sha256']):
         raise ApprovalError('ca_changed')
     return facts, context
+
+
+def _writer(path):
+    lock = path.with_name('personal-ca.lock')
+    if lock.is_symlink() or lock.exists() and not lock.is_file():
+        raise ApprovalError('unsafe_storage')
+    return exclusive_lock(lock)
+
+
+def _save_import(path, previous, record):
+    """Called under the same writer lock as CLI enable and revoke."""
+    raw = (json.dumps(record, sort_keys=True, separators=(',', ':')) + '\n').encode('ascii')
+    if len(raw) > 32768:
+        raise ApprovalError('invalid_approval')
+    _validated(record)
+    if previous is None:
+        corporate_bundle.publish_private_file(path, raw)
+    else:
+        stream = tempfile.NamedTemporaryFile(dir=path.parent, prefix='.pwb-ca-', delete=False)
+        stage = Path(stream.name)
+        try:
+            with stream:
+                stream.write(raw)
+                stream.flush()
+                _durable_file(stream.fileno())
+            if _load(path) != previous:
+                raise ApprovalError('approval_changed')
+            os.replace(stage, path)
+        except BaseException:
+            stage.unlink(missing_ok=True)
+            raise
+    _sync_directory(path.parent)
 
 
 @dataclass(frozen=True, repr=False)
@@ -149,7 +244,7 @@ class Binding:
 
     @property
     def identity(self):
-        parts = [_SCHEMA, self.record['origin_sha256'], self.record['pem_sha256'],
+        parts = [self.record['schema'], self.record['origin_sha256'], self.record['pem_sha256'],
                  self.record['ca_sha256'], self.record['revision']]
         return hashlib.sha256(json.dumps(parts, separators=(',', ':')).encode('ascii')).hexdigest()
 
@@ -158,6 +253,9 @@ class Binding:
                 or httpx.URL(url) != self.url or _scope(self.url) != self.record['origin_sha256']
                 or _location(self.path.parent) != self.path or _load(self.path) != self.record):
             raise ApprovalError('approval_changed')
+        if self.record['schema'] == _IMPORT:
+            # The comparison above includes every byte of the approved public PEM.
+            return
         try:
             # Reread only the approved public PEM. The context was built from
             # those exact bytes. OpenSSL checks the chain at handshake time.
@@ -243,10 +341,7 @@ def _run(args):
             return dict(ok=True, code='disabled')
         facts, _ = _validated(record)
         return dict(ok=True, code='enabled', origin_sha256=record['origin_sha256'], **facts)
-    lock = path.with_name('personal-ca.lock')
-    if lock.is_symlink() or lock.exists() and not lock.is_file():
-        raise ApprovalError('unsafe_storage')
-    with exclusive_lock(lock):
+    with _writer(path):
         if args.operation == 'revoke':
             # Revocation must also work if the selected PEM has gone away.
             if _load(path) is None:

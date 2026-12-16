@@ -6,11 +6,48 @@ service name, including a replacement leaf certificate. Obtain the public
 root and its SHA-256 through independent trusted channels. Keep private
 keys and credentials out of the PEM file and command line.
 
-The CLI manages one approval per Workbench data directory. It does not
-contact the service, run a proxy check or modify operating-system trust.
-Only a manual check in **My proxies** can use this extra trust.
+Desktop and the CLI share one approval per Workbench data directory.
+Managing trust does not contact the service, run a proxy check or change
+operating-system trust. Only a manual check in **My proxies** can use
+this extra trust.
 
-## Review and enable
+## Desktop
+
+1. In **Sources → Corporate CA for one service**, choose **Review trust**.
+   The panel shows the current approval, both SHA-256 values and the
+   validity interval in UTC. For CLI approvals, compare the site digest
+   with `origin_sha256` from the preview command below. The CLI keeps
+   only a digest of the origin.
+2. Enter the HTTPS origin, for example `https://service.example:8443`.
+   Select a local file containing exactly one public, self-signed CA in
+   PEM format, at most 16 KiB. Omit comments, extra blocks and private
+   keys. Choose **Preview certificate**. The browser checks the file
+   format before sending the public certificate to the local app.
+   Preview does not save an approval.
+3. Confirm the site and whole-file SHA-256 with the administrator over
+   an independent trusted channel. Re-enter the exact canonical origin
+   shown, including any nonstandard port. Enter the 64 hexadecimal digits
+   of the approved **PEM file** digest. The DER fingerprint is separate.
+   Confirm your authority and choose **Approve for this site**. If an
+   approval already exists, compare both records and explicitly confirm
+   **Replace existing approval**. This changes the single approval in
+   one operation, including when you change sites.
+4. Choose **Go to My proxies** and start a manual check as described
+   below. To remove the extra trust, choose **Revoke approval** and
+   confirm the displayed site or site digest and file digest.
+
+Each preview is usable once for two minutes. A new preview replaces the
+previous one. Cancellation, restart or a change to the current approval
+requires a new review. After a timeout, refresh before trying again.
+Refresh also shows changes made through the CLI.
+
+Desktop stores a **copy** of the public certificate and the canonical
+HTTPS origin in the private approval record. The selected filename and
+path stay in the browser. Editing or deleting the selected file later has
+no effect on that copy. To rotate or withdraw it, replace or revoke the
+approval. The CLI can show the status of an imported copy or revoke it.
+
+## CLI review and enable
 
 Use an existing Workbench data directory under your control and an
 absolute local PEM path. Substitute your own approved origin. Specify a
@@ -42,8 +79,8 @@ python -m proxy_workbench personal-ca status --data ./workbench-data
 The PEM must contain exactly one currently valid self-signed signing CA.
 The loader rejects private keys, leaf certificates, incomplete chains,
 extra certificates, symbolic links and explicit network paths. It requires
-the optional X.509 dependency. The approval file is created exclusively.
-Revoke the existing approval before choosing another root or origin.
+the optional X.509 dependency. CLI enable creates the approval file
+exclusively. Revoke the existing approval before using CLI enable again.
 
 ## Check personal accesses
 
@@ -81,10 +118,12 @@ system or normal Python trust store, removing this local approval does
 not remove that independently established trust.
 
 The private `personal-ca-approval.json` in the data directory records the
-PEM path, the two fingerprints, the origin digest and an approval revision.
+two fingerprints, the origin digest and an approval revision. CLI approval
+stores the PEM path instead of importing the certificate.
 Protect the data directory and PEM from untrusted writers. These checks do
 not protect against someone who can replace the owner's approval record.
-Changing the PEM bytes, even just the formatting, invalidates the approval.
+Changing the approved CLI file or the stored Desktop copy, even just the
+formatting, invalidates the corresponding approval.
 The application will not silently accept the new file or retry a matching
 request under a different trust policy. Review and approve it anew.
 
