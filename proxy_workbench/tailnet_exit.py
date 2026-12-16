@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import suppress
+from contextlib import nullcontext, suppress
 import hashlib
 import json
 import os
@@ -172,22 +172,26 @@ def _read(client, operation):
     if record and record['phase'] != 'review' and not managed:
         storage = 'pending' if record['phase'] == 'pending' else 'stale'
     selected = snapshot.nodes.get(snapshot.selected)
-    return dict(state=('conflict' if snapshot.conflict else 'none' if not snapshot.selected else 'external' if not selected
+    result = dict(state=('conflict' if snapshot.conflict else 'none' if not snapshot.selected else 'external' if not selected
                        else 'online' if snapshot.active else 'unconfirmed'),
                 node=_public(selected) if selected else None, managed_by_workbench=managed,
                 local_online=snapshot.local_online, ownership=storage)
+    if operation == 'panel':
+        result['nodes'] = [_public(snapshot.nodes[k]) for k in sorted(snapshot.nodes)]
+    return result
 
 
 def _now():
     return time.clock_gettime_ns(time.CLOCK_BOOTTIME)
 
 
-def _change(client, directory, snapshot, node, binding, *, clear):
+def _change(client, directory, snapshot, node, binding, *, clear, guard=None):
     # Never promote a request to ownership when the write or its readback
     # is uncertain. In particular a failed clear must not claim a later exit.
-    _save(directory, 'pending', binding)
     target = '' if clear else node.id
-    client.change(snapshot.selected, target)
+    with guard if guard is not None else nullcontext():
+        _save(directory, 'pending', binding)
+        client.change(snapshot.selected, target)
     try:
         after = client.snapshot()
         if (after.conflict or after.selected != target or node.id not in after.nodes
@@ -205,6 +209,25 @@ def _change(client, directory, snapshot, node, binding, *, clear):
     return dict(state='online', node=_public(after.nodes[node.id]), managed_by_workbench=True)
 
 
+def _target(client, directory, key, *, clear):
+    record = _load(directory)
+    snapshot = client.snapshot()
+    _invalidate(directory, client, snapshot, record)
+    if snapshot.conflict:
+        raise VpnError('selection_conflict')
+    if clear:
+        if snapshot.selected != key or not _owned(client, snapshot, record):
+            raise VpnError('not_owned')
+    elif snapshot.selected:
+        raise VpnError('selection_conflict')
+    node = snapshot.nodes.get(key)
+    if node is None:
+        raise VpnError('not_eligible')
+    if not clear and (not node.online or not snapshot.local_online):
+        raise VpnError('offline')
+    return record, snapshot, node, _binding(client, snapshot, node)
+
+
 def _execute(args):
     op = args.operation
     key = node_id(args.node) if op in ('preview', 'apply', 'clear') else None
@@ -216,23 +239,9 @@ def _execute(args):
     if op in ('list', 'status'):
         return _read(client, op)
     with _runtime(create=True) as directory:
-        record = _load(directory)
-        snapshot = client.snapshot()
-        _invalidate(directory, client, snapshot, record)
-        if snapshot.conflict:
-            raise VpnError('selection_conflict')
+        record, snapshot, node, binding = _target(client, directory, key, clear=op == 'clear')
         if op == 'clear':
-            if snapshot.selected != key or not _owned(client, snapshot, record):
-                raise VpnError('not_owned')
-            return _change(client, directory, snapshot, snapshot.nodes[key], record['binding'], clear=True)
-        if snapshot.selected:
-            raise VpnError('selection_conflict')
-        node = snapshot.nodes.get(key)
-        if node is None:
-            raise VpnError('not_eligible')
-        if not node.online or not snapshot.local_online:
-            raise VpnError('offline')
-        binding = _binding(client, snapshot, node)
+            return _change(client, directory, snapshot, node, binding, clear=True)
         if op == 'preview':
             review = secrets.token_hex(12)
             _save(directory, 'review', binding, review=review, expires=_now() + _REVIEW_SECONDS * 10**9)

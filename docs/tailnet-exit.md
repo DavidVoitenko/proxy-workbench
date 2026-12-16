@@ -2,7 +2,18 @@
 
 `proxy-workbench tailnet-exit` changes the exit selection of **this Linux computer**. It requires a running, signed-in system Tailscale daemon at `/run/tailscale/tailscaled.sock` and an ordinary login already allowed to select an exit. Workbench refuses elevated execution. It does not install Tailscale, sign in, approve nodes, change other devices or modify access policies.
 
-## Select your home device
+## Linux Desktop
+
+Start the local Desktop with `PROXY_WORKBENCH_HOST_VPN=1`. The owner interface must listen on loopback and LAN sharing must be off. Open **Gateway → Home exit via Tailscale** and choose **Refresh status and devices**. The panel reads local status on demand. Opening the page never selects an exit.
+
+1. Select your online home device and choose **Review selection**. Match the complete stable ID with the device you control. A name alone cannot establish that it is your home computer.
+2. Choose **Use this exit** within two minutes to change Internet routing on this Linux computer. DNS and traffic from other programs can change. Closing Desktop leaves the selection in place.
+3. Refresh to see the current selection and who manages it. The displayed time is the last reading. If online use is unconfirmed, check Tailscale before relying on the route.
+4. For a selection managed by Workbench, choose **Review removal**, verify the ID and choose **Stop using this exit**. Traffic can immediately return to your normal network. If you changed the selection elsewhere, manage it directly in Tailscale.
+
+Desktop keeps a single short-lived confirmation in memory for either action. Refreshing replaces the review. The CLI and Desktop share the same private ownership record for the Linux login. A selection made with one can be cleared with the other while the record remains valid.
+
+## Select your home device from the CLI
 
 1. Run `proxy-workbench tailnet-exit list` and `proxy-workbench tailnet-exit status`. Match the full stable node ID to the home device you control. A host name is only a hint. Workbench cannot determine the physical location of a device.
 2. Run `proxy-workbench tailnet-exit preview --node NODE_ID` with that ID. Review the ID and host name. Preview writes a local confirmation record and leaves Tailscale unchanged.
