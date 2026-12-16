@@ -146,7 +146,7 @@ class PoolSupervisor:
                 if self._stop.is_set() or not approval:
                     raise PoolStopRequired('pool_stop_required')
                 exits = pool.resolve()
-            if self._stop.is_set() or self._controller.provider_ids() != tuple(sorted(e.id for e in exits)):
+            if self._stop.is_set() or self._controller.verify_provider(exits) is not True:
                 raise PoolStopRequired('pool_stop_required')
             with pool._desk.lock:
                 if self._stop.is_set() or pool._approved is not approval or pool.resolve() != exits:
