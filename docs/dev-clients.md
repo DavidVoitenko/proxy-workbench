@@ -1,10 +1,89 @@
 # Developer tools through a local gateway
 
-`proxy_workbench.dev_clients` routes trusted developer tools through your own
-passwordless gateway on `127.0.0.1` **for one terminal or one command**.
-The optional project profile stores separate settings. Existing `~/.gitconfig`, `.npmrc`, `pip.conf`, `~/.curlrc`, shell
+`proxy-workbench dev-clients` can save settings for several tools in one
+project profile or prepare a single command or terminal. Existing
+`~/.gitconfig`, `.npmrc`, `pip.conf`, `~/.curlrc`, shell
 profiles and system proxy settings stay as they are. To route an arbitrary
 program, use [launch_local](launch-local.md) instead.
+
+## One project profile for selected tools
+
+On POSIX, pick an existing trusted project and a **new directory outside
+it** with an existing parent. Use real paths without symlinks or `..`.
+Keep the profile separate from Docker and Gradle homes. Run as your
+ordinary user. The host tools use your passwordless HTTP gateway at
+`127.0.0.1` on the chosen port.
+
+```sh
+project="$HOME/src/example"
+profile="$HOME/example-dev-tools"
+proxy-workbench dev-clients setup plan --project "$project" --directory "$profile" --port 8899 --tool git --tool pip --tool npm --tool gradle --tool apt
+proxy-workbench dev-clients setup apply --project "$project" --directory "$profile" --port 8899 --tool git --tool pip --tool npm --tool gradle --tool apt --confirm
+proxy-workbench dev-clients setup status --project "$project" --directory "$profile" --json
+```
+
+Repeat `--tool` for exactly the tools you want. To include Docker in
+the same profile, add these arguments to **both** plan and apply, using
+the [approved internal Compose service](#separate-docker-cli-profile-on-posix)
+in your project root. With these three Compose options, `--tool all`
+selects all six tools in `setup`.
+
+```sh
+--tool docker --base-compose "$project/compose.json" --service egress --network isolated
+```
+
+The Compose service must already provide the intended gateway on that
+port within its network. A container's loopback belongs to the container.
+Workbench does not create a bridge to your host listener, contact the
+Docker daemon or configure image pulls.
+
+`plan` previews the file list and command prefixes without writing.
+`apply --confirm` validates the selection again and creates only the
+selected files and `workbench-setup.json`. Both commands and `status` run
+offline without starting any tool. An existing profile is never overwritten.
+`status` reports `absent` or `verified` and returns a nonzero exit code on
+a conflict. It also checks the Compose declaration when Docker is selected.
+Every action accepts `--json`.
+
+**Use the saved settings** by running `setup status` without `--json` and
+copying the relevant prefix from its output. In the project root append
+your usual arguments and run the command yourself. Plain invocations keep
+their prior settings. Review project scripts and use trusted HTTPS endpoints.
+Environment variables or more specific client settings can affect routing.
+
+| Tool | Saved file | How the prefix selects the profile |
+| --- | --- | --- |
+| Git | `gitconfig` | Adds a command-scoped `include.path` |
+| pip | `pip.conf` | Sets `PIP_CONFIG_FILE` for `python -m pip` |
+| npm | `npmrc` | Uses `--userconfig` |
+| Gradle | `gradle.properties` | Passes the verified proxy values as JVM properties so caches stay outside the profile |
+| apt | `apt.conf` | Uses `apt-get -c … download` for a package name |
+| Docker | `config.json` | Uses `docker --config` for new containers and builds on the approved network |
+
+**Optional client check.** From the project root, explicitly request a
+fixed Git, pip or npm operation on a verified copy of the selected file.
+Without a URL the client reads its configuration. To make a network
+request, add `--url` for your own Git remote, npm registry or HTTPS pip
+index. The pip lookup also requires `--package NAME`. These use the same
+fixed operations as `profile-run` below. No build, install or Docker
+operation runs. For Gradle, apt and Docker, `status` verifies the saved
+configuration only. It cannot confirm traffic through the gateway.
+
+```sh
+(cd "$project" && proxy-workbench dev-clients setup check --project "$project" --directory "$profile" --tool git --confirm)
+```
+
+**Restore the whole selection** with one command, even with the gateway
+offline. The profile must match both directory identities, the original
+paths, file list, contents, permissions and owner. Any missing, edited,
+linked or extra file blocks removal of the entire set. Inspect conflicts
+manually, keeping any new data. The Compose file is external and stays
+untouched, so changes to it alone do not prevent removal. Existing builds,
+containers and downloads are unaffected.
+
+```sh
+proxy-workbench dev-clients setup restore --project "$project" --directory "$profile" --confirm
+```
 
 ## Export from the desktop
 
@@ -304,7 +383,8 @@ Actual Gradle and apt routing remains unverified.
   tokens that your tools send.
 - Programs started from the configured terminal inherit the variables.
   Tools that ignore these variables are not covered.
-- Docker, Gradle and apt are separate from `--tool all`.
+- The terminal `plan` and `check` commands use `--tool all` for curl, Git,
+  pip and npm. The project `setup` commands use the six-tool list above.
 
 ## Offline routing test
 

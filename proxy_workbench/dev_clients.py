@@ -25,6 +25,7 @@ Integration interface (no other module needs to change):
         Preview a single project command. Only the user runs the resulting text.
     profile-create, profile-run, profile-rollback -- persistent project settings.
     project-create, project-check, project-rollback -- Gradle and apt profiles.
+    setup plan/apply/status/check/restore -- one selected set of project tools.
     main(argv) -- CLI: ``plan``, ``restore``, ``project`` and ``check`` subcommands.
 
 Rules: loopback only, passwordless gateway only (a nonempty
@@ -46,7 +47,7 @@ import subprocess
 import sys
 import tempfile
 
-from . import clients
+from . import clients, dev_profile
 from .i18n import tr, utf8_output
 from .launch_local import CREDENTIAL, KEEP
 
@@ -65,6 +66,7 @@ REDACT = (
                 r'(?:(?:bearer|basic|token)\s+)?\S+'), r'\1***'),
 )
 USAGE = ('python -m proxy_workbench.dev_clients plan --port N --tool TOOL [--tool TOOL] [--shell posix|powershell] [--json]\n'
+         'proxy-workbench dev-clients setup {plan,apply,status,check,restore} --help\n'
          'python -m proxy_workbench.dev_clients restore --tool TOOL [--shell posix|powershell]\n'
          'python -m proxy_workbench.dev_clients check --port N --tool TOOL [--url http(s)://host/path] [--json]\n'
          'python -m proxy_workbench.dev_clients project --tool gradle|apt --project DIR --target NAME (--port N | --directory DIR) [--json]\n'
@@ -444,7 +446,6 @@ def _profile_run(tool, port, files, url, package):
 
 
 def _profile(options):
-    from . import dev_profile
     group, _, action = options['command'].partition('-')
     kind = 'project' if group == 'project' else 'developer'
     if action != 'rollback':
@@ -494,10 +495,174 @@ class _Parser(argparse.ArgumentParser):
         raise DevClientError('usage', USAGE)
 
 
+def _setup_parser(commands):
+    parser = commands.add_parser('setup', allow_abbrev=False,
+                                 help='Manage one private POSIX project profile for selected tools.')
+    actions = parser.add_subparsers(dest='action', required=True)
+    for action, description in (
+            ('plan', 'Preview the selected files and invocation prefixes offline.'),
+            ('apply', 'Write a new private profile outside the project.'),
+            ('status', 'Check the full profile and its Compose binding offline.'),
+            ('check', 'From the project root, check a saved client setting or probe a URL.'),
+            ('restore', 'Remove the complete profile only if all its files are unchanged.')):
+        sub = actions.add_parser(action, help=description, description=description, allow_abbrev=False)
+        sub.add_argument('--project', required=True)
+        sub.add_argument('--directory', required=True, help='Separate profile directory')
+        sub.add_argument('--json', action='store_true')
+        if action in ('apply', 'check', 'restore'):
+            sub.add_argument('--confirm', required=True, action='store_true')
+        if action in ('plan', 'apply'):
+            sub.add_argument('--port', required=True)
+            sub.add_argument('--tool', action='append', required=True, choices=(*dev_profile.SETUP_FILES, 'all'),
+                             help='Repeat to select tools. Docker and all require the three Compose options.')
+            sub.add_argument('--base-compose', help='JSON-compatible Compose file at the project root')
+            sub.add_argument('--service', help='Approved proxy service')
+            sub.add_argument('--network', help='Internal Compose bridge')
+        if action == 'check':
+            sub.add_argument('--tool', required=True, choices=('git', 'pip', 'npm'))
+            sub.add_argument('--url', help='Optional remote, registry or HTTPS package index')
+            sub.add_argument('--package', help='Package for a pip index lookup')
+
+
+def _setup_selection(options, port):
+    from . import dev_docker
+    requested = options['tool']
+    tools = [name for name in dev_profile.SETUP_FILES if 'all' in requested or name in requested]
+    compose = (options['base_compose'], options['service'], options['network'])
+    docker = None
+    if 'docker' in tools:
+        if not all(compose):
+            raise DevClientError('usage', tr(
+                'Для Docker укажите --base-compose, --service и --network.',
+                'Docker requires --base-compose, --service and --network.'))
+        docker = dev_docker.review_binding(options['project'], *compose, port)
+    elif any(value is not None for value in compose):
+        raise DevClientError('usage', tr('Параметры Compose требуют выбора Docker.',
+                                         'Compose options require selecting Docker.'))
+    return dict(tools=tools, docker=docker)
+
+
+def _setup_prefixes(directory, tools, port):
+    root = Path(directory).absolute()
+    # Keep Gradle caches away from the verified profile. Project previews
+    # likewise project the saved proxy values into JVM system properties.
+    commands = {
+        'git': ['git', '-c', f'include.path={root / "gitconfig"}'],
+        'pip': ['env', f'PIP_CONFIG_FILE={root / "pip.conf"}', 'python', '-m', 'pip'],
+        'npm': ['npm', '--userconfig', str(root / 'npmrc')],
+        'gradle': ['gradle', '--no-daemon', f'-Dhttp.proxyHost={HOST}', f'-Dhttp.proxyPort={port}',
+                   f'-Dhttps.proxyHost={HOST}', f'-Dhttps.proxyPort={port}'],
+        'apt': ['apt-get', '-c', str(root / 'apt.conf'), 'download'],
+        'docker': ['docker', '--config', str(root)],
+    }
+    return {tool: shlex.join(commands[tool]) for tool in tools}
+
+
+def _setup(options):
+    from . import dev_docker
+    action, project, directory = options['action'], options['project'], options['directory']
+    if action != 'restore':
+        _passwordless()
+    creating = action in ('plan', 'apply')
+    port = _port(options['port']) if creating else None
+    try:
+        selection = _setup_selection(options, port) if creating else None
+        operation = {'apply': 'create', 'status': 'check', 'restore': 'rollback'}.get(action, action)
+        port, files = dev_profile.manage(operation, directory, project, kind='setup', binding=selection,
+                                         confirm=options.get('confirm', False), port=port)
+        if port is None:
+            if action == 'status':
+                return dict(action=action, state='absent', executed=False)
+            raise ValueError
+        if action == 'restore':
+            return dict(action=action, state='removed', executed=False)
+        if not creating:
+            selection = json.loads(files[dev_profile.SETUP_MARKER])['selection']
+            binding = selection['docker']
+            if binding:
+                source = Path(project) / binding['compose']
+                try:
+                    reviewed = dev_docker.review_binding(project, source, binding['service'], binding['network'], port)
+                    if reviewed != binding:
+                        raise ValueError
+                except (OSError, ValueError, RecursionError):
+                    raise DevClientError('compose', tr(
+                        'Файл Compose изменился или недоступен. Проверьте проект перед использованием Docker.',
+                        'Compose has changed or is unavailable. Review the project before using Docker.')) from None
+        tools = selection['tools']
+        if action == 'check':
+            tool = options['tool']
+            if tool not in tools or Path(project).absolute() != Path.cwd():
+                raise DevClientError('profile', tr(
+                    'Запустите проверку из корня проекта и выберите сохранённый инструмент.',
+                    'Run the check at the project root and select a configured tool.'))
+            name = dev_profile.SETUP_FILES[tool]
+            return _profile_run(tool, port, {name: files[name]}, options['url'], options['package'])
+        result = dict(action=action, state={'plan': 'planned', 'apply': 'created', 'status': 'verified'}[action],
+                      port=port, tools=tools, files=[dev_profile.SETUP_FILES[t] for t in tools] +
+                      [dev_profile.SETUP_MARKER], prefixes=_setup_prefixes(directory, tools, port),
+                      executed=False, connectivity_verified=False)
+        if any(tool != 'docker' for tool in tools):
+            result['proxy'] = f'http://{HOST}:{port}'
+        if selection['docker']:
+            result['docker'] = dict(effective=json.loads(files['config.json'])['proxies']['default'],
+                                    network=selection['docker']['network'], daemon_pull_configured=False)
+        return result
+    except DevClientError:
+        raise
+    except clients.GatewayError as exc:
+        raise DevClientError(exc.code, str(exc)) from None
+    except subprocess.TimeoutExpired:
+        raise DevClientError('timeout', tr('Превышено время.', 'Timed out.')) from None
+    except FileExistsError:
+        raise DevClientError('exists', tr('Выберите новую папку профиля.', 'Choose a new profile directory.')) from None
+    except dev_profile.ProfileConflict as exc:
+        detail = tr('Профиль изменён. Удаление заблокировано.', 'Profile changed. Removal blocked.')
+        if exc.names:
+            detail += ' ' + tr('Проверьте ', 'Inspect ') + ', '.join(exc.names) + '.'
+        if exc.extra:
+            detail += ' ' + tr('В папке есть лишние файлы.', 'The directory contains extra files.')
+        raise DevClientError('conflict', detail) from None
+    except (OSError, ValueError, RecursionError):
+        raise DevClientError('profile', tr(
+            'Проверьте проект, отдельную папку профиля, права, целостность файлов и параметры Compose. Нужна POSIX.',
+            'Check project, separate profile directory, permissions, file integrity and Compose settings. POSIX required.')) from None
+
+
+def _setup_cli(options):
+    try:
+        result = _setup(options)
+    except DevClientError as exc:
+        if not options['json']:
+            raise
+        print(json.dumps(dict(action=options['action'], state='error', code=exc.code, error=str(exc)),
+                         ensure_ascii=False))
+        return 2 if exc.code in ('usage', 'invalid_port', 'invalid_url') else 1
+    if options['json']:
+        print(json.dumps(result, ensure_ascii=False))
+    elif options['action'] == 'check':
+        print('OK', result['tool'], result['action'], result['proxy'])
+    else:
+        print(result['state'], *result.get('files', []))
+        if 'proxy' in result:
+            print(result['proxy'])
+        if 'docker' in result:
+            print('Docker', result['docker']['effective']['httpProxy'], result['docker']['network'])
+            print(tr('Только новые контейнеры и сборки. Настройки демона остаются прежними.',
+                     'New containers and builds only. Daemon settings stay unchanged.'))
+        if 'prefixes' in result:
+            print(tr('Префиксы команд для корня проекта. Подключение не проверялось.',
+                     'Command prefixes for the project root. Connectivity has not been checked.'))
+            for prefix in result['prefixes'].values():
+                print(prefix)
+    return 0
+
+
 def _parser():
     parser = _Parser(prog='proxy-workbench dev-clients', allow_abbrev=False,
-                     description='Use a passwordless local gateway for one command or shell.')
+                     description='Use a passwordless local gateway for a project, command or shell.')
     commands = parser.add_subparsers(dest='command', required=True)
+    _setup_parser(commands)
     for command in ('plan', 'restore', 'check'):
         sub = commands.add_parser(command, allow_abbrev=False)
         sub.add_argument('--tool', action='append', required=True, choices=(*TOOLS, 'all'))
@@ -572,6 +737,8 @@ def main(argv=None):
         except SystemExit as exc:
             return exc.code
         command = options['command']
+        if command == 'setup':
+            return _setup_cli(options)
         if command.startswith('docker-'):
             result = _docker(options)
             print(json.dumps(result, indent=None if options['json'] else 2))
