@@ -750,14 +750,12 @@ def _attempt_domain(entry):
         return 'transport', 'local_network'
     if kind in ('tls', 'protocol', 'timeout', 'incomplete'):
         return 'transport', 'transport_unknown'
-    if kind in ('rate_limit', 'target_unavailable', 'blocked', 'size_rule', 'format', 'http_status') and (
-            entry['status'] is None and entry['proxy_status'] is None):
-        return 'undetermined', 'unknown'
-    if kind == 'rate_limit':
-        if entry['proxy_status'] == 429:
-            return 'transport', 'proxy_transport'
-        return 'service', ('service_verified_tls' if scheme == 'https' else 'service_or_proxy_unverified')
-    if kind in ('target_unavailable', 'blocked', 'size_rule', 'format', 'http_status'):
+    if kind == 'rate_limit' and entry['proxy_status'] == 429:
+        return 'transport', 'proxy_transport'
+    if kind in ('rate_limit', 'target_unavailable', 'blocked', 'size_rule', 'format', 'http_status'):
+        # An accepted CONNECT is not the service's HTTP status.
+        if entry['status'] is None:
+            return 'undetermined', 'unknown'
         return 'service', ('service_verified_tls' if scheme == 'https' else 'service_or_proxy_unverified')
     if kind == 'latency':
         return 'service', 'service_or_proxy_unverified'
@@ -1136,8 +1134,8 @@ def _trace_attempts(report, source, entries, warnings, lang):
             for stage_entry in entry['stages']
         ]
         per_stage_measured = any(s['timing_source'] == 'stage_measured' for s in stages)
-        has_any_timing = any(s['timing_source'] in ('stage_measured', 'attempt_total_only') for s in stages)
-        if has_any_timing:
+        # A total can be present without a known stage to assign it to.
+        if entry['total_ms'] is not None or per_stage_measured:
             any_timing = True
         if per_stage_measured:
             any_per_stage = True

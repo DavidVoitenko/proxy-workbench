@@ -609,9 +609,20 @@ def _attempt(sample, index, target_scheme, known, timings, proxy_scheme):
                          verdict='undetermined', help_code=None)
         if code == 'REFERENCE_UNVERIFIED' and entry['status'] is not None and kind == 'other':
             failed_at = 'transfer'
+        wire = entry.get('wire', {})
+        # The engine uses "target" as a fallback even for failures before
+        # any HTTP request. A partial CONNECT or SOCKS exchange establishes
+        # TCP, but cannot prove tunnel success or locate a read deadline.
+        if (failed_at == 'response' and entry['status'] is None and 'sent_method' not in entry
+                and (kind == 'other' or (wire and kind in ('timeout', 'target_unavailable', 'rate_limit')))):
+            failed_at = None
+            if kind == 'timeout':
+                entry.update(owner='unknown', help_code=None)
         entry['stages'] = _stages(kind, failed_at, target_scheme, code, timings,
                                   proxy_scheme=proxy_scheme, proxy_status=entry['proxy_status'])
-        wire = entry.get('wire', {})
+        if wire and failed_at is None and kind != 'passed':
+            for stage in entry['stages'][:2]:
+                stage['status'] = 'passed'
         if 'status' in wire or 'reply' in wire:
             handshake = next(s for s in entry['stages'] if s['stage'] == 'handshake')
             if handshake['status'] == 'unknown':
@@ -910,6 +921,9 @@ def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0, help_code=
     if kind == 'rate_limit' and owner == 'proxy':
         reason = _t('Прокси ответил HTTP 429 на CONNECT. Ограничение сработало до открытия туннеля.',
                     'The proxy returned HTTP 429 to CONNECT. Rate limiting occurred before the tunnel opened.', lang)
+    if kind == 'rate_limit' and owner == 'unknown':
+        reason = _t('Записано ограничение частоты запросов. Отдельный статус ответа сервиса не записан.',
+                    'A rate limit was reported. No separate service status was recorded.', lang)
     if kind == 'dns' and help_code == 'DNS_TIMEOUT':
         reason = _t('Время ожидания ответа DNS истекло. Подключение к прокси не проверено.',
                     'DNS resolution timed out. The proxy connection was not tested.', lang)
@@ -918,6 +932,9 @@ def _text(kind, owner, verdict, lang, *, passed=0, failed=0, total=0, help_code=
         if kind == 'proxy_rejected':
             reason = _t(f'Прокси ответил HTTP {status} на запрос CONNECT. Клиент не получил ответа сайта.',
                         f'The proxy replied HTTP {status} to CONNECT. The client received no site response.', lang)
+        elif kind == 'target_unavailable' and owner == 'unknown':
+            reason = _t(f'Код ошибки указывает на HTTP {status}. Отдельный статус ответа сервиса не записан.',
+                        f'The error code indicates HTTP {status}. No separate service status was recorded.', lang)
         elif kind == 'target_unavailable':
             reason = _t(f'Получен ответ HTTP {status}. По одной попытке нельзя определить причину сбоя.',
                         f'The request returned HTTP {status}. One attempt cannot establish the cause.', lang)
