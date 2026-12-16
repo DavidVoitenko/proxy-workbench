@@ -143,6 +143,9 @@ def main(argv=None):
     if argv == ['--system-proxy-watch']:
         from .system_proxy_watch import main as watch_main
         return watch_main()
+    if argv[:1] == ['verify-release']:
+        from . import release_provenance
+        return release_provenance.main(argv[1:])
     if argv[:1] == ['corporate-setup']:
         from . import corporate_setup
         return corporate_setup.main(argv[1:])

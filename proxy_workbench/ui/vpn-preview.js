@@ -1483,7 +1483,8 @@
           message.textContent = '';
         }
       } catch (error) {
-        message.textContent = title(error?.code === 'preview_expired' ? 'interrupted' :
+        message.textContent = error?.code === 'https_exit_required' ? uiLabel('deviceRefresh.httpsOnly') :
+          title(error?.code === 'preview_expired' ? 'interrupted' :
           action === 'app-export' ? 'appError' :
           ['invalid_share_settings', 'share_unavailable'].includes(error?.code) ? 'inviteInvalidConfig' :
           error?.code === 'country_unverified' ? 'countryMismatch' :

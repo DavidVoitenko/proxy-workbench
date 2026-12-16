@@ -1172,6 +1172,7 @@ class PersonalDesk:
                     receipt = personal_recovery.Receipt(
                         item['id'], item['revision'], item['storage'], time.time(), status, observation, latency,
                         country, dict(traffic_bytes=transferred, family=family, exit_quality=labels,
+                                      lesson=getattr(measurement, 'lesson', None) if queue.remaining is not None else None,
                                       country_evidence=getattr(measurement, 'country_evidence', None),
                                       reference_status=comparison,
                                       reference_encoding=getattr(measurement, 'reference_encoding', None),
@@ -1474,6 +1475,9 @@ class PersonalDesk:
     def _dispatch(self, action, body, *, launch_limits=None, public_conn=None, asn_lookup=None, manual=False):
         if self.closed:
             raise PersonalError('unavailable')
+        if action == 'attempt-report':
+            from . import attempt_report
+            return attempt_report.private_action(self, body)
         if action == 'check-progress':
             if body:
                 raise PersonalError('invalid_request')

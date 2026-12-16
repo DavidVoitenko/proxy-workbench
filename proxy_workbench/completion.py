@@ -38,6 +38,7 @@ def _names(stream):
 # before it can read stdin, open a file or run an action. "=" marks a value.
 _LIST_INPUT = '--format= --plain= --except-file= --except-name='
 _TOOLS = {
+    'verify-release': '--all= --commit= --json',
     'wireguard-profile': '--conf= --stdin --register-nm --export-nm= --nm-user= --confirm=',
     'vpn': '--data= --archive= --repair= --download --mirror= --status --inventory --rollback',
     'vpn-leaks': '--before= --after= --policy= --timezone',

@@ -1153,6 +1153,7 @@
           ? Math.round(item.latency_ms) + (' ' + uiLabel('personal.ms')) : '—';
         const verdict = node('td', '', node('span', 'badge ' + badge, uiLabel(statuses[state])));
         const observed = site || latestObservation(item);
+        window.pwbPrivateAttempt?.(verdict, item, observed);
         if (observed?.reference_status === 'changed') {
           verdict.append(node('span', 'badge warn', uiLabel('integrityNow.changed')));
         }

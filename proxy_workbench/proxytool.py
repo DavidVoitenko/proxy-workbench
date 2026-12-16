@@ -4625,6 +4625,9 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                               connect_timeout=min(timeout, config.get('connect_timeout', timeout)))
         headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE), target['headers'])
         async with _http_io(proxy, config, rate, cap, client_factory or proxy_client) as (client, usage):
+            if isinstance(proxy, str):
+                from . import wire_report
+                wire_report.watch(client, proxy, target, result)
             async with client.stream(target['method'], target['url'], headers=headers) as response:
                 result['status'] = response.status_code
                 if response.status_code not in target['statuses']:
@@ -5225,7 +5228,14 @@ async def judge_proxy(proxy, config, rate, own_ips):
     the exit address the judge itself labelled.  Both now travel into the row.
     """
     from . import pipeline as chain
+    from . import wire_report
     usage = {}
+    response = None
+
+    def observed(*args, **kwargs):
+        return dict(anonymity.result(*args, **kwargs),
+                    observation=wire_report.judge_fields(response, usage, own_ips))
+
     headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE))
     try:
         async with _http_io(proxy, config, rate, anonymity.MAX_JUDGE_BYTES, proxy_client) as (client, usage):
@@ -5236,16 +5246,16 @@ async def judge_proxy(proxy, config, rate, own_ips):
     except (chain.BudgetExhausted, MeasurementDeferred):
         raise
     except ValueError as exc:
-        return anonymity.result('unknown', error=str(exc), started=usage.get('started'))
+        return observed('unknown', error=str(exc), started=usage.get('started'))
     except Exception as exc:
         # An anonymity check that failed is unknown, never a pass: the level the
         # user asked for is not granted on a failed request.
-        return anonymity.result('unknown', error=diagnostics.classification(exc)[1], started=usage.get('started'))
+        return observed('unknown', error=diagnostics.classification(exc)[1], started=usage.get('started'))
     # ``judge_verified`` says the direct bootstrap really did show one of our
     # addresses.  Without that baseline an echo that leaks nothing proves
     # nothing, and the level stays ``unknown`` rather than ``elite``.
     detail = anonymity.classify_detail(body, own_ips, judge_verified=bool(own_ips))
-    return anonymity.result(detail['level'], detail['signals'], started=usage.get('started'),
+    return observed(detail['level'], detail['signals'], started=usage.get('started'),
                             exit_address=detail.get('exit_ip') or anonymity.exit_ip(body),
                             code=detail.get('code'))
 
