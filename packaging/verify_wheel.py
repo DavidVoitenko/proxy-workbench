@@ -23,7 +23,8 @@ def verify(path):
                        'dev_profile', 'dev_docker', 'history_snapshots', 'portable_verify', 'offline_kit',
                        'device_policy_review', 'vpn_devices', 'vpn_grants', 'vpn_subscription',
                        'vpn_country_plan', 'vpn_country_routes', 'country_route_review', 'vpn_pool_update',
-                       'vpn_controller', 'vpn_personal', 'portable_wheels',
+                       'vpn_controller', 'vpn_personal', 'portable_wheels', 'vpn_app_routes',
+                       'vpn_invites', 'vpn_invite_page', 'vpn_share_tls', 'vpn_share', 'device_attention', 'run_eta',
                        'dns_lab', 'export_events', 'check_explanation'):
             if not resource(f'proxy_workbench/{module}.py'):
                 raise ValueError(f'{module}.py is empty')
@@ -50,7 +51,7 @@ def verify(path):
                          'compare.js', 'selection.js', 'quality-changes.js', 'check-plan.js', 'thresholds.js',
                          'share-report.js', 'alerts.js', 'bootstrap.js', 'source-compare.js', 'personal.js',
                          'providers.js', 'gateway-traffic.js', 'gateway-connections.js', 'local-failures.js', 'gateway-lan.js', 'client-examples.js', 'issue-report.js',
-                         'group-ports.js', 'profile-gallery.js', 'provider-comparison.js', 'encrypted-views.js', 'provider-trial.js', 'region-report.js', 'redirect-review.js', 'eco.js', 'vpn-preview.js',
+                         'group-ports.js', 'profile-gallery.js', 'provider-comparison.js', 'encrypted-views.js', 'provider-trial.js', 'region-report.js', 'redirect-review.js', 'eco.js', 'vpn-preview.js', 'device-invite.js',
                          'version-notice.js', 'quick-start.js', 'glossary.js'):
             if not resource(f'proxy_workbench/ui/{filename}'):
                 raise ValueError(f'ui/{filename} is empty')
