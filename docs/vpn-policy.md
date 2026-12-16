@@ -51,7 +51,7 @@ Add the following optional top-level field to the example policy. Use domains re
 }
 ```
 
-Include any nonempty subset of these categories. Each must contain a nonempty array. Use up to 1,024 distinct qualified domains in total. The policy rejects unknown categories, duplicate names after normalization, wildcards, URLs and IP addresses. A name protects itself and every subdomain. For example, `login.mail.example.test` matches `mail.example.test`, while `notmail.example.test` does not. Unicode list entries must round-trip through Python's IDNA codec. Use the corresponding ASCII IDNA form for base rules, targets and DNS evidence. Case and a single final dot are insignificant.
+Include any nonempty subset of these categories. Each must contain a nonempty array. Use up to 1,024 distinct qualified domains in total. The policy rejects unknown categories, duplicate names after normalization, wildcards, URLs and IP addresses. A name protects itself and every subdomain. For example, `login.mail.example.test` matches `mail.example.test`, while `notmail.example.test` does not. With the list enabled, both the entries and every label of a target name must round-trip through Python's IDNA codec. This includes prefixes allowed by a wildcard. Use the corresponding ASCII IDNA form for base rules, targets and DNS evidence. Case and a single final dot are insignificant.
 
 ```sh
 python -m proxy_workbench vpn-policy validate ci.json
@@ -122,6 +122,25 @@ Only `decision.action == "allow"` permits this TCP destination on the selected e
 Use the 24-character lowercase hexadecimal ID from `personal_history.profile_id` for the checked target and its response requirements. Compare it with the independently selected current profile. For a profile-bound check, obtain the resolution at or after the check and attach the same `ExitCheck` object. A different check, missing profile or changed profile invalidates that binding. `decision.expires_at` is the earliest expiry across both pieces of evidence. Discard the decision at that instant or on any earlier change of scope. Existing profile-free decisions remain available for local analysis. They cannot produce a lab configuration.
 
 Pin the connection to one of the returned `decision.addresses`. Preserve the original HTTP authority and TLS verification name. Reject conflicting authorities, repeat admission for every new destination and redirect, and refuse a transport that would resolve the name again. A caller that cannot verify answer completeness, current ownership, caller identity or destination binding must stop. Use only `decision.public()` in events. The decision carries private addresses in memory.
+
+## Check a planned destination during configuration preflight
+
+A trusted application can include a name and its pinned addresses in the [readiness report](vpn-readiness.md). Keep the original target and approved address tuple independently of the DNS answer being checked. Pass the current policy and the exact selected exit. The example uses the application inputs above.
+
+```python
+from proxy_workbench.vpn_readiness import DestinationReview, assess
+
+review = DestinationReview(
+    policy=policy, app=authenticated_application, target=target,
+    revision=current_revision, profile_id=current_profile_id, check=check,
+    resolution=resolution, pinned_addresses=previously_approved_addresses,
+)
+report = assess(data_dir, exits=(current_exit,), destination=review)
+```
+
+With a review supplied, `assess` requires one exit and reruns `Policy.decide` against the current clock. Supply the complete tuple of distinct canonical addresses retained from the earlier approval. Even a change to another public address returns `destination_pins_changed`. A failure sets `can_check_config` to `false`. A passing `checks.destination` entry contains only a state and code. It permits no connection, export or tunnel. Recheck at the connection boundary.
+
+The CLI and browser cannot submit a review. Without one, the report covers the usual installation and selection checks and makes no statement about a destination. The application must protect the original pins and target. This comparison cannot authenticate a DNS answer or detect a coordinated replacement of all trusted inputs.
 
 ## Offline mihomo fixture
 
