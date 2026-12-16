@@ -1,7 +1,8 @@
-"""Offline digest-only OCI image cache for a dedicated local CI runner."""
+"""Digest-only OCI cache. Only an explicit pull may contact one approved registry."""
 from __future__ import annotations
 
 import argparse
+import asyncio
 import hashlib
 from http.server import BaseHTTPRequestHandler
 import io
@@ -11,6 +12,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+import time
 
 from . import backup_guard, corporate_bundle, vpn_distribution as files
 from .local_network import BoundedLocalHTTPServer
@@ -167,7 +169,6 @@ def add(cache, layout, name, digest):
             raise VpnError('conflicting_descriptor')
         desc = dict(digest=digest, size=size, mediaType=media)
     folder = _cache(cache, True)
-    ref = _ref(folder, name, digest)
     with tempfile.TemporaryDirectory(dir=folder, prefix='.import-') as tmp:
         stage = Path(tmp)
 
@@ -192,30 +193,210 @@ def add(cache, layout, name, digest):
                 os.fsync(output.fileno())
             return path.read_bytes() if media not in LAYERS else None
 
-        nodes = _graph(desc, read)
-        added = 0
-        # The allow record is published last. A failed transfer cannot make
-        # an incomplete graph available under a new repository name.
-        with corporate_bundle._directory(folder) as fd:
-            for key, (size, _) in nodes.items():
-                target = folder / key[7:]
-                source = stage / key[7:]
-                if source.exists():
-                    try:
-                        corporate_bundle._publish(fd, source if fd is None else source.relative_to(folder),
-                                                  target if fd is None else target.name)
-                        added += size
-                    except FileExistsError:
-                        pass
-                _checked(target, key, size, None)
-        record = json.dumps(desc, sort_keys=True).encode()
-        try:
-            corporate_bundle.publish_private_file(ref, record, expected_parent=folder.lstat())
-        except FileExistsError:
-            if _small(ref, private=True) != record:
-                raise VpnError('wrong_reference') from None
+        return _publish_graph(folder, stage, name, desc, _graph(desc, read))
+
+
+def _publish_graph(folder, stage, name, desc, nodes, *, deadline=None):
+    # Publish the allow record last, after rechecking every final object.
+    # Races may reuse an identical object, never replace an existing one.
+    ref = _ref(folder, name, desc['digest'])
+    added = 0
+    with corporate_bundle._directory(folder) as fd:
+        for key, (size, _) in nodes.items():
+            if deadline is not None and time.monotonic() >= deadline:
+                raise VpnError('pull_timeout')
+            target = folder / key[7:]
+            source = stage / key[7:]
+            if source.exists():
+                try:
+                    corporate_bundle._publish(fd, source if fd is None else source.relative_to(folder),
+                                              target if fd is None else target.name)
+                    added += size
+                except FileExistsError:
+                    pass
+            _checked(target, key, size, None)
+    if deadline is not None and time.monotonic() >= deadline:
+        raise VpnError('pull_timeout')
+    record = json.dumps(desc, sort_keys=True).encode()
+    try:
+        corporate_bundle.publish_private_file(ref, record, expected_parent=folder.lstat())
+    except FileExistsError:
+        if _small(ref, private=True) != record:
+            raise VpnError('wrong_reference') from None
     total = sum(size for size, _ in nodes.values())
     return dict(ok=True, objects=len(nodes), bytes=total, added_bytes=added, reused_bytes=total-added)
+
+
+async def _private_gateway(proxy):
+    """Only this numeric loopback URL is ever contacted without a proxy."""
+    import httpx
+
+    headers = {'Accept': 'text/plain', 'Accept-Encoding': 'identity'}
+    async with httpx.AsyncClient(trust_env=False, timeout=3, follow_redirects=False) as local:
+        async with local.stream('GET', proxy + '/metrics', headers=headers) as response:
+            if (response.status_code != 200 or 'content-encoding' in response.headers
+                    or response.headers.get('content-type', '').partition(';')[0] != 'text/plain'):
+                raise VpnError('private_gateway_required')
+            raw = bytearray()
+            async for block in response.aiter_raw():
+                if len(raw) + len(block) > 65536:
+                    raise VpnError('private_gateway_required')
+                raw.extend(block)
+    prefix = b'proxy_workbench_gateway_pool_addresses{'
+    samples = [line for line in bytes(raw).splitlines() if line.startswith(prefix)]
+    # A normal rotating gateway or a numbered group must never qualify.
+    for state in (b'matching', b'available'):
+        expected = prefix + b'group="private",state="' + state + b'"} 1'
+        if samples.count(expected) != 1:
+            raise VpnError('private_gateway_required')
+    if any(not line.startswith(prefix + b'group="private",') for line in samples):
+        raise VpnError('private_gateway_required')
+
+
+class _Pull:
+    """Single-origin, serial transfers with one shared deadline and body budget."""
+
+    def __init__(self, registry, name, port, max_requests, max_bytes, timeout):
+        from . import browser_check
+
+        match = re.fullmatch(r'https://([a-z0-9.-]{1,253})', registry)
+        try:
+            if not match or browser_check.normalize_domain(match[1]) != match[1]:
+                raise VpnError('invalid_registry')
+        except browser_check.BrowserCheckError:
+            raise VpnError('invalid_registry') from None
+        if (type(port) is not int or not 1024 <= port <= 65535
+                or type(max_requests) is not int or not 1 <= max_requests <= 1024
+                or type(max_bytes) is not int or not 1 <= max_bytes <= MAX_TOTAL
+                or type(timeout) is not int or not 1 <= timeout <= 900):
+            raise VpnError('invalid_pull_limits')
+        self.prefix = registry + '/v2/' + name + '/'
+        self.proxy = f'http://{HOST}:{port}'
+        self.deadline = time.monotonic() + timeout
+        self.max_requests, self.max_bytes = max_requests, max_bytes
+        self.requests = self.received = 0
+
+    def remaining(self):
+        seconds = self.deadline - time.monotonic()
+        if seconds <= 0:
+            raise VpnError('pull_timeout')
+        return seconds
+
+    async def download(self, path, digest, size=None, media=None):
+        import httpx
+
+        if self.requests >= self.max_requests:
+            raise VpnError('request_limit')
+        available = self.max_bytes - self.received
+        if (size if size is not None else 1) > available:
+            raise VpnError('byte_limit')
+        is_document = media is None or media in DOCUMENTS
+        target = self.prefix + ('manifests/' if is_document else 'blobs/') + digest
+        accept = ', '.join(DOCUMENTS) if is_document else 'application/octet-stream'
+        # A fresh transport per object prevents cookie reuse. There is no
+        # credential provider, redirect handler, mirror selection or retry.
+        try:
+            async with asyncio.timeout(self.remaining()):
+                await _private_gateway(self.proxy)
+                transport = httpx.AsyncHTTPTransport(proxy=httpx.Proxy(self.proxy), trust_env=False,
+                                                     verify=True, retries=0)
+                async with httpx.AsyncClient(transport=transport, trust_env=False, follow_redirects=False,
+                                             timeout=min(30, self.remaining())) as client:
+                    request = client.build_request('GET', target, headers={
+                        'Accept': accept, 'Accept-Encoding': 'identity',
+                    })
+                    if str(request.url) != target:
+                        raise VpnError('invalid_registry_target')
+                    self.requests += 1
+                    response = await client.send(request, stream=True, auth=None, follow_redirects=False)
+                    try:
+                        return await self._receive(response, path, digest, size, media, is_document)
+                    finally:
+                        await response.aclose()
+        except (TimeoutError, httpx.TimeoutException):
+            raise VpnError('pull_timeout') from None
+        except (OSError, httpx.HTTPError, httpx.InvalidURL):
+            raise VpnError('pull_unavailable') from None
+
+    async def _receive(self, response, path, digest, size, media, is_document):
+        status = response.status_code
+        if status in (429, 503):
+            raise VpnError('registry_paused')
+        if 300 <= status < 400:
+            raise VpnError('redirect_refused')
+        if status != 200:
+            raise VpnError('registry_refused')
+        headers = response.headers
+        if (headers.get('content-encoding', 'identity').lower() != 'identity'
+                or 'content-range' in headers or 'transfer-encoding' in headers
+                or headers.get('docker-content-digest', digest) != digest):
+            raise VpnError('invalid_registry_response')
+        length = headers.get('content-length', '')
+        if not re.fullmatch('[0-9]{1,12}', length):
+            raise VpnError('invalid_length')
+        length = int(length)
+        if size is not None and length != size:
+            raise VpnError('size_mismatch')
+        if length > self.max_bytes - self.received:
+            raise VpnError('byte_limit')
+        if is_document:
+            kind = headers.get('content-type', '').partition(';')[0].strip().lower()
+            if kind not in DOCUMENTS or (media is not None and media != kind) or not 0 < length <= MAX_JSON:
+                raise VpnError('unsupported_manifest')
+            media = kind
+        hasher = hashlib.sha256()
+        written = 0
+        with path.open('xb') as output:
+            os.chmod(path, 0o600)
+            async for block in response.aiter_raw():
+                self.remaining()
+                if len(block) > length - written:
+                    raise VpnError('size_mismatch')
+                self.received += len(block)
+                hasher.update(block)
+                if output.write(block) != len(block):
+                    raise VpnError('cache_write_failed')
+                written += len(block)
+            if written != length or hasher.hexdigest() != digest[7:]:
+                raise VpnError('digest_mismatch')
+            output.flush()
+            os.fsync(output.fileno())
+        return dict(digest=digest, size=length, mediaType=media)
+
+
+def pull(cache, registry, name, digest, gateway_port, *, max_requests=32, max_bytes=256 << 20, timeout=120):
+    """Materialize exactly one approved graph. The serving path never calls this."""
+    _validate(name, digest)
+    job = _Pull(registry, name, gateway_port, max_requests, max_bytes, timeout)
+    folder = _cache(cache, True)
+    with tempfile.TemporaryDirectory(dir=folder, prefix='.pull-') as tmp, asyncio.Runner() as runner:
+        stage = Path(tmp)
+        root = folder / digest[7:]
+        if os.path.lexists(root):
+            raw = _small(root, private=True)
+            if hashlib.sha256(raw).hexdigest() != digest[7:]:
+                raise VpnError('digest_mismatch')
+            doc = _json(raw)
+            kind = doc.get('mediaType', INDEX if 'manifests' in doc else MANIFEST)
+            desc = dict(digest=digest, size=len(raw), mediaType=kind)
+        else:
+            desc = runner.run(job.download(stage / digest[7:], digest))
+
+        def read(key, size, media):
+            job.remaining()
+            cached = folder / key[7:]
+            path = stage / key[7:]
+            if os.path.lexists(cached):
+                buf = None if media in LAYERS else io.BytesIO()
+                _checked(cached, key, size, buf)
+                return buf.getvalue() if buf is not None else None
+            if key != digest:
+                runner.run(job.download(path, key, size, media))
+            return path.read_bytes() if media not in LAYERS else None
+
+        nodes = _graph(desc, read)
+        result = _publish_graph(folder, stage, name, desc, nodes, deadline=job.deadline)
+        return dict(result, registry_requests=job.requests, downloaded_bytes=job.received)
 
 
 def routes(cache, allow):
@@ -305,15 +486,23 @@ def server(cache, allow, port=0):
 def _parser() -> argparse.ArgumentParser:
     parser = files._Parser(prog='proxy-workbench oci-cache', description=__doc__, allow_abbrev=False)
     actions = parser.add_subparsers(dest='command', required=True)
-    for action in ('add', 'verify', 'serve'):
+    for action in ('add', 'pull', 'verify', 'serve'):
         sub = actions.add_parser(action, allow_abbrev=False)
         sub.add_argument('--cache', type=Path, required=True)
-        if action == 'add':
-            sub.add_argument('--layout', type=Path, required=True)
+        if action in ('add', 'pull'):
             sub.add_argument('--name', required=True)
             sub.add_argument('--digest', required=True)
         else:
             sub.add_argument('--allow', action='append', required=True, metavar='NAME@sha256:HEX')
+        if action == 'add':
+            sub.add_argument('--layout', type=Path, required=True)
+        if action == 'pull':
+            sub.add_argument('--allow-registry', required=True, metavar='HTTPS_ORIGIN',
+                             help='authorize this single HTTPS registry for the selected image')
+            sub.add_argument('--gateway-port', type=int, required=True, help='active private Workbench loopback port')
+            sub.add_argument('--max-requests', type=int, default=32, help='registry GET limit (1..1024)')
+            sub.add_argument('--max-bytes', type=int, default=256 << 20, help='total response body budget')
+            sub.add_argument('--timeout', type=int, default=120, help='total pull deadline in seconds (1..900)')
         if action == 'serve':
             sub.add_argument('--port', type=int, default=0)
     return parser
@@ -324,6 +513,9 @@ def main(argv=None):
     try:
         if args.command == 'add':
             result = add(args.cache, args.layout, args.name, args.digest)
+        elif args.command == 'pull':
+            result = pull(args.cache, args.allow_registry, args.name, args.digest, args.gateway_port,
+                          max_requests=args.max_requests, max_bytes=args.max_bytes, timeout=args.timeout)
         elif args.command == 'verify':
             selected = routes(args.cache, args.allow)
             unique = {path: size for path, size, _ in selected.values()}

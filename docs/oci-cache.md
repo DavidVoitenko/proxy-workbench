@@ -1,11 +1,12 @@
-# Local OCI cache for an isolated CI runner
+# Digest-pinned OCI cache for a dedicated CI runner
 
 Use this cache for a small, reviewed set of images on one dedicated runner.
 It imports a local [OCI image layout](https://github.com/opencontainers/image-spec/blob/v1.1.1/image-layout.md)
 and serves a digest-only subset of the
 [OCI Distribution pull API](https://github.com/opencontainers/distribution-spec/blob/v1.1.1/spec.md#pull).
-No Docker daemon, credentials, registry address or upstream connection is
-needed. The cache never runs images, extracts layers or fetches missing data.
+Local import, verification and serving work offline. Only the explicit
+`pull` command can contact an approved registry. The cache never runs
+images, extracts layers or changes Docker or network settings.
 
 ## Admit an image
 
@@ -37,6 +38,62 @@ A failed publication can leave unreferenced blobs. They are never exposed
 merely because their digest is known. Keep the cache owner-only on POSIX.
 Do not modify its files in place. If verification fails, rebuild into a
 new folder from a trusted local layout.
+
+## Fill missing objects through one private gateway
+
+Use this only for an image and a registry you are authorized to access.
+Independently obtain the root manifest or index digest. Start your existing
+private Workbench listener and use its current loopback port. Choose the
+exact lowercase HTTPS origin on the standard port, with no trailing slash,
+path, query, credentials or wildcard. Set `NAME` to the repository path
+without a registry prefix, tag or digest. For example, with `NAME=ci/build/base`
+and the approved origin, digest and private port supplied separately, run
+
+```sh
+proxy-workbench oci-cache pull --cache ./ci-cache \
+  --allow-registry "$REGISTRY" --name "$NAME" --digest "$DIGEST" \
+  --gateway-port "$PRIVATE_PORT" --max-requests 32 --max-bytes 268435456 --timeout 120
+proxy-workbench oci-cache verify --cache ./ci-cache --allow "$NAME@$DIGEST"
+```
+
+The origin and repository apply to this invocation only. A complete local
+graph requires no network requests. A missing root is requested by digest.
+Each missing child is requested using its parent descriptor under the same
+repository. An index includes **all** its supported descendants. Pin the
+platform-specific manifest instead if you need only one platform.
+
+Before each registry GET, the client requests the listener's local
+`/metrics` and requires a private pool with one matching and available
+address. A rotating public pool or an empty listener does not qualify.
+Keep that private port under your control throughout the pull. The
+metrics are a readiness signal, not cryptographic proof of the listener's
+identity. The private gateway handles the upstream route and destination
+resolution. The client never connects directly to the registry.
+
+Registry GETs use HTTPS with certificate verification and a fresh client
+for each object. Proxy settings from the environment, credentials, cookies,
+redirects, authentication challenges and alternate URLs are not used.
+The registry must support anonymous, nonredirecting reads with a single
+Content-Length and an identity-encoded body. A registry that redirects
+layers to storage or requires even an anonymous bearer token is unsupported.
+An HTTP 429 or 503 ends the pull with `registry_paused`. Respect the
+provider's waiting period. The command performs no automatic retries.
+
+The example shows the defaults. The allowed limits are 1–1,024 registry
+GETs, 1 byte–8 GiB of registry response bodies and a 1–900 second deadline
+shared across the pull. Each local readiness response is capped at 64 KiB.
+The byte limit excludes HTTP and TLS overhead, control traffic and the
+gateway's own accounting. Set a separate gateway budget when required.
+The deadline covers network waits and is checked between local operations.
+An in-progress filesystem operation can take longer.
+
+The receipt adds `registry_requests` and `downloaded_bytes` to the normal
+cache counts. Cached objects are rehashed. A damaged local object fails
+the operation rather than being overwritten. New objects are staged
+privately, checked against their digests and sizes and published by
+content address. The name and root digest become available together
+only after the full graph passes. A running server never acquires new
+allowlist entries or fetches cache misses.
 
 ## Serve a fixed allowlist
 
