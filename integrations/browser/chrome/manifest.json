@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Proxy Workbench Local Port",
+  "short_name": "Workbench Port",
+  "version": "3.1.0",
+  "description": "Explicit one-button toggle for a configured local 127.0.0.1 Proxy Workbench group port.",
+  "permissions": [
+    "proxy",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Proxy Workbench Local Port"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; connect-src 'none'; img-src 'none';"
+  }
+}

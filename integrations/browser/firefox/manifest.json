@@ -1,0 +1,31 @@
+{
+  "manifest_version": 2,
+  "name": "Proxy Workbench Local Port",
+  "short_name": "Workbench Port",
+  "version": "3.1.0",
+  "description": "Explicit one-button toggle for a configured local 127.0.0.1 Proxy Workbench group port.",
+  "permissions": [
+    "proxy",
+    "storage"
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "local-port@proxy-workbench.local",
+      "strict_min_version": "109.0"
+    }
+  },
+  "background": {
+    "scripts": [
+      "contract.js",
+      "controller.js",
+      "adapter.js",
+      "background.js"
+    ],
+    "persistent": true
+  },
+  "browser_action": {
+    "default_popup": "popup.html",
+    "default_title": "Proxy Workbench Local Port"
+  },
+  "content_security_policy": "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; connect-src 'none'; img-src 'none'"
+}

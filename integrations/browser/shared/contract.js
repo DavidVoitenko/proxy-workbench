@@ -1,0 +1,456 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module && module.exports) {
+    module.exports = api;
+  }
+  if (root) {
+    root.PWBContract = api;
+  }
+})(typeof globalThis !== "undefined" ? globalThis : self, function () {
+  "use strict";
+
+  const SCHEMA_VERSION = "proxy-workbench-browser-groups/1";
+  const LOOPBACK_HOST = "127.0.0.1";
+  const MAX_GROUPS = 200;
+  const MAX_FILE_BYTES = 262144;
+  const ALLOWED_SCHEMES = Object.freeze(["http", "socks5"]);
+  const TOP_KEYS = Object.freeze(["schema", "exported_at", "groups"]);
+  const GROUP_KEYS = Object.freeze([
+    "id",
+    "name",
+    "country",
+    "host",
+    "port",
+    "scheme",
+    "exit_ip",
+  ]);
+  const EXIT_IP_KEYS = Object.freeze([
+    "address",
+    "confirmed",
+    "source",
+    "measured_at",
+  ]);
+  const FORBIDDEN_KEYS = new Set([
+    "password",
+    "passwd",
+    "pwd",
+    "token",
+    "secret",
+    "auth",
+    "authorization",
+    "cookie",
+    "cookies",
+    "key",
+    "api_key",
+    "apikey",
+    "username",
+    "user",
+    "credentials",
+    "credential",
+    "upstream",
+    "remote",
+    "pac_url",
+  ]);
+
+  const GROUP_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
+  const COUNTRY_RE = /^[A-Z]{2}$/;
+  const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
+  const CREDENTIAL_TEXT_RE =
+    /(:\/\/|@|\bBearer\s+[A-Za-z0-9_+./=-]+|\bBasic\s+[A-Za-z0-9+/]{8,}={0,2}|\bpw[gk]_[A-Za-z0-9_-]{8,}|\b(?:password|passwd|token|secret|api_key)\s*[:=])/i;
+
+  function isPlainObject(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      return false;
+    }
+    if (Object.prototype.toString.call(value) !== "[object Object]") {
+      return false;
+    }
+    const proto = Object.getPrototypeOf(value);
+    return proto === null || Object.getPrototypeOf(proto) === null;
+  }
+
+  function hasOnlyKeys(obj, allowed) {
+    const allowedSet = new Set(allowed);
+    for (const k of Object.keys(obj)) {
+      if (!allowedSet.has(k)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasForbiddenKey(value, depth) {
+    const level = typeof depth === "number" ? depth : 0;
+    if (level > 16 || value === null || typeof value !== "object") {
+      return false;
+    }
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i += 1) {
+        if (hasForbiddenKey(value[i], level + 1)) {
+          return true;
+        }
+      }
+      return false;
+    }
+    for (const k of Object.keys(value)) {
+      if (FORBIDDEN_KEYS.has(String(k).toLowerCase())) {
+        return true;
+      }
+      if (hasForbiddenKey(value[k], level + 1)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function containsCredentialLikeText(value) {
+    if (typeof value !== "string") {
+      return false;
+    }
+    return CONTROL_CHAR_RE.test(value) || CREDENTIAL_TEXT_RE.test(value);
+  }
+
+  function isValidIpv4(value) {
+    if (typeof value !== "string" || value.length < 7 || value.length > 15) {
+      return false;
+    }
+    const parts = value.split(".");
+    if (parts.length !== 4) {
+      return false;
+    }
+    for (let i = 0; i < 4; i += 1) {
+      const part = parts[i];
+      if (!/^(?:0|[1-9]\d{0,2})$/.test(part)) {
+        return false;
+      }
+      const n = Number(part);
+      if (n < 0 || n > 255) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function isValidIpv6(value) {
+    if (typeof value !== "string" || value.length < 2 || value.length > 45) {
+      return false;
+    }
+    if (value.includes("%") || /[^0-9a-fA-F:.]/.test(value)) {
+      return false;
+    }
+    const doubleColonParts = value.split("::");
+    if (doubleColonParts.length > 2) {
+      return false;
+    }
+    const hasCompression = doubleColonParts.length === 2;
+    const leftRaw = doubleColonParts[0];
+    const rightRaw = hasCompression ? doubleColonParts[1] : "";
+    const leftParts = leftRaw === "" ? [] : leftRaw.split(":");
+    const rightParts = rightRaw === "" ? [] : rightRaw.split(":");
+
+    if (!hasCompression && leftParts.length < 2) {
+      return false;
+    }
+
+    function countAndValidate(parts, allowIpv4Tail) {
+      let groups = 0;
+      for (let i = 0; i < parts.length; i += 1) {
+        const part = parts[i];
+        if (part === "") {
+          return -1;
+        }
+        if (part.includes(".")) {
+          if (!allowIpv4Tail || i !== parts.length - 1 || !isValidIpv4(part)) {
+            return -1;
+          }
+          groups += 2;
+        } else {
+          if (!/^[0-9a-fA-F]{1,4}$/.test(part)) {
+            return -1;
+          }
+          groups += 1;
+        }
+      }
+      return groups;
+    }
+
+    const leftCount = countAndValidate(leftParts, !hasCompression);
+    const rightCount = countAndValidate(rightParts, hasCompression);
+    if (leftCount < 0 || rightCount < 0) {
+      return false;
+    }
+    const total = leftCount + rightCount;
+    return hasCompression ? total < 8 : total === 8;
+  }
+
+  function isValidIpLiteral(value) {
+    return isValidIpv4(value) || isValidIpv6(value);
+  }
+
+  function utf8ByteLength(text) {
+    if (typeof TextEncoder !== "undefined") {
+      return new TextEncoder().encode(text).length;
+    }
+    if (typeof Buffer !== "undefined") {
+      return Buffer.byteLength(text, "utf8");
+    }
+    return text.length * 3;
+  }
+
+  function validTimestamp(value) {
+    if (typeof value !== "string" ||
+        !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?(?:Z|\+00:00)$/.test(value)) {
+      return false;
+    }
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 19) === value.slice(0, 19);
+  }
+
+  function normalizeExitIp(raw) {
+    if (raw === undefined || raw === null) {
+      return { ok: true, value: null };
+    }
+    if (!isPlainObject(raw)) {
+      return { ok: false, error: "invalid_exit_ip" };
+    }
+    if (!hasOnlyKeys(raw, EXIT_IP_KEYS)) {
+      return { ok: false, error: "unknown_field" };
+    }
+    if (typeof raw.confirmed !== "boolean") {
+      return { ok: false, error: "invalid_exit_ip" };
+    }
+    if (raw.source !== "local_measurement" && raw.source !== "none") {
+      return { ok: false, error: "invalid_exit_ip" };
+    }
+    if (raw.confirmed && raw.source !== "local_measurement") {
+      return { ok: false, error: "invalid_exit_ip" };
+    }
+    if (raw.address !== null && typeof raw.address !== "string") {
+      return { ok: false, error: "invalid_exit_ip" };
+    }
+    let address = null;
+    if (raw.address !== null) {
+      const trimmed = raw.address.trim();
+      if (!isValidIpLiteral(trimmed)) {
+        return { ok: false, error: "invalid_exit_ip" };
+      }
+      address = trimmed;
+    }
+    if (raw.confirmed && address === null) {
+      return { ok: false, error: "invalid_exit_ip" };
+    }
+    let measuredAt = null;
+    if (raw.measured_at !== undefined && raw.measured_at !== null) {
+      if (!validTimestamp(raw.measured_at)) {
+        return { ok: false, error: "invalid_exit_ip" };
+      }
+      measuredAt = raw.measured_at.trim();
+    }
+    return {
+      ok: true,
+      value: {
+        address: address,
+        confirmed: raw.confirmed,
+        source: raw.source,
+        measured_at: measuredAt,
+      },
+    };
+  }
+
+  function validateGroup(raw) {
+    if (!isPlainObject(raw)) {
+      return { ok: false, error: "invalid_group" };
+    }
+    if (hasForbiddenKey(raw)) {
+      return { ok: false, error: "forbidden_secret" };
+    }
+    if (!hasOnlyKeys(raw, GROUP_KEYS)) {
+      return { ok: false, error: "unknown_field" };
+    }
+    if (typeof raw.id !== "string" || !GROUP_ID_RE.test(raw.id)) {
+      return { ok: false, error: "invalid_group" };
+    }
+    if (
+      typeof raw.name !== "string" ||
+      raw.name.trim() !== raw.name ||
+      raw.name.length < 1 ||
+      raw.name.length > 80 ||
+      containsCredentialLikeText(raw.name) ||
+      /\S:\S/.test(raw.name)
+    ) {
+      return { ok: false, error: "invalid_group" };
+    }
+    if (
+      typeof raw.country !== "string" ||
+      (raw.country !== "" && !COUNTRY_RE.test(raw.country))
+    ) {
+      return { ok: false, error: "invalid_country" };
+    }
+    if (raw.host !== LOOPBACK_HOST) {
+      return { ok: false, error: "non_loopback_host" };
+    }
+    if (
+      typeof raw.port !== "number" ||
+      !Number.isInteger(raw.port) ||
+      raw.port < 1 ||
+      raw.port > 65535
+    ) {
+      return { ok: false, error: "invalid_port" };
+    }
+    const scheme = raw.scheme === undefined ? "http" : raw.scheme;
+    if (!ALLOWED_SCHEMES.includes(scheme)) {
+      return { ok: false, error: "invalid_scheme" };
+    }
+    const exitIp = normalizeExitIp(raw.exit_ip);
+    if (!exitIp.ok) {
+      return exitIp;
+    }
+    return {
+      ok: true,
+      value: {
+        id: raw.id,
+        name: raw.name,
+        country: raw.country,
+        host: LOOPBACK_HOST,
+        port: raw.port,
+        scheme: scheme,
+        exit_ip: exitIp.value,
+      },
+    };
+  }
+
+  function parseGroupsImport(rawText) {
+    if (typeof rawText !== "string" || rawText.trim() === "") {
+      return { ok: false, error: "empty_file" };
+    }
+    if (utf8ByteLength(rawText) > MAX_FILE_BYTES) {
+      return { ok: false, error: "file_too_large" };
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch (_err) {
+      return { ok: false, error: "invalid_json" };
+    }
+    if (!isPlainObject(parsed)) {
+      return { ok: false, error: "invalid_schema" };
+    }
+    if (hasForbiddenKey(parsed)) {
+      return { ok: false, error: "forbidden_secret" };
+    }
+    if (!hasOnlyKeys(parsed, TOP_KEYS)) {
+      return { ok: false, error: "unknown_field" };
+    }
+    if (parsed.schema !== SCHEMA_VERSION) {
+      return { ok: false, error: "invalid_schema" };
+    }
+    let exportedAt = null;
+    if (parsed.exported_at !== undefined && parsed.exported_at !== null) {
+      if (!validTimestamp(parsed.exported_at)) {
+        return { ok: false, error: "invalid_schema" };
+      }
+      exportedAt = parsed.exported_at.trim();
+    }
+    if (!Array.isArray(parsed.groups)) {
+      return { ok: false, error: "invalid_schema" };
+    }
+    if (parsed.groups.length === 0) {
+      return { ok: false, error: "no_groups" };
+    }
+    if (parsed.groups.length > MAX_GROUPS) {
+      return { ok: false, error: "too_many_groups" };
+    }
+
+    const groups = [];
+    const seenIds = new Set();
+    const seenPorts = new Set();
+    for (let i = 0; i < parsed.groups.length; i += 1) {
+      const check = validateGroup(parsed.groups[i]);
+      if (!check.ok) {
+        return check;
+      }
+      if (seenIds.has(check.value.id)) {
+        return { ok: false, error: "duplicate_id" };
+      }
+      if (seenPorts.has(check.value.port)) {
+        return { ok: false, error: "duplicate_port" };
+      }
+      seenIds.add(check.value.id);
+      seenPorts.add(check.value.port);
+      groups.push(check.value);
+    }
+
+    return {
+      ok: true,
+      exportedAt: exportedAt,
+      groups: groups,
+    };
+  }
+
+  function formatExitIp(group) {
+    if (
+      group &&
+      group.exit_ip &&
+      group.exit_ip.confirmed === true &&
+      group.exit_ip.source === "local_measurement" &&
+      typeof group.exit_ip.address === "string" &&
+      isValidIpLiteral(group.exit_ip.address)
+    ) {
+      return {
+        known: true,
+        address: group.exit_ip.address,
+        measuredAt: group.exit_ip.measured_at || null,
+      };
+    }
+    return {
+      known: false,
+      address: null,
+      measuredAt: null,
+    };
+  }
+
+  function listCountries(groups) {
+    const codes = new Set();
+    let hasEmpty = false;
+    for (let i = 0; i < groups.length; i += 1) {
+      const code = groups[i].country;
+      if (code === "") {
+        hasEmpty = true;
+      } else if (COUNTRY_RE.test(code)) {
+        codes.add(code);
+      }
+    }
+    const sorted = Array.from(codes).sort();
+    if (hasEmpty) {
+      sorted.push("");
+    }
+    return sorted;
+  }
+
+  function filterGroupsByCountry(groups, country) {
+    if (country === undefined || country === null || country === "ALL") {
+      return groups.slice();
+    }
+    return groups.filter(function (g) {
+      return g.country === country;
+    });
+  }
+
+  return Object.freeze({
+    SCHEMA_VERSION: SCHEMA_VERSION,
+    LOOPBACK_HOST: LOOPBACK_HOST,
+    MAX_GROUPS: MAX_GROUPS,
+    MAX_FILE_BYTES: MAX_FILE_BYTES,
+    ALLOWED_SCHEMES: ALLOWED_SCHEMES,
+    isValidIpv4: isValidIpv4,
+    isValidIpv6: isValidIpv6,
+    isValidIpLiteral: isValidIpLiteral,
+    containsCredentialLikeText: containsCredentialLikeText,
+    hasForbiddenKey: hasForbiddenKey,
+    validateGroup: validateGroup,
+    parseGroupsImport: parseGroupsImport,
+    formatExitIp: formatExitIp,
+    listCountries: listCountries,
+    filterGroupsByCountry: filterGroupsByCountry,
+  });
+});
