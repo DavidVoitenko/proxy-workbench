@@ -2164,6 +2164,11 @@ def load_snapshot(directory: Any, generation: str | None = None, *, verify: bool
                           now=moment, client_checks=dict(status.compat.get('client_checks') or {}))
 
 
+def _open_manifest_member(path, flags):
+    # A FIFO must not block open before we can check the actual descriptor.
+    return os.open(path, flags | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_NOFOLLOW', 0))
+
+
 def _verify_manifest(directory: Path, generation: str, manifest: Mapping[str, Any], ranked: bytes) -> None:
     # Only ranked.json is needed by the decoder. Reuse one bounded buffer
     # across the remaining files, including large CSV and client exports.
@@ -2177,9 +2182,26 @@ def _verify_manifest(directory: Path, generation: str, manifest: Mapping[str, An
                 digest = hashlib.sha256(ranked)
             else:
                 digest = hashlib.sha256()
-                with (directory / name).open('rb', buffering=0) as stream:
-                    while size := stream.readinto(buffer):
+                if not name or '\0' in name or Path(name).name != name:
+                    raise OSError('invalid manifest filename')
+                with open(directory / name, 'rb', buffering=0, opener=_open_manifest_member) as stream:
+                    info = os.fstat(stream.fileno())
+                    if not stat.S_ISREG(info.st_mode):
+                        raise OSError('not a regular snapshot file')
+                    # Bound even a growing file by its initial length. Older
+                    # manifests can omit the byte count.
+                    remaining = info.st_size
+                    if 'bytes' in entry and (type(entry['bytes']) is not int or entry['bytes'] != remaining):
+                        raise OSError('incorrect snapshot file length')
+                    while remaining:
+                        size = stream.readinto(buffer)
+                        if size is None or not 0 < size <= remaining:
+                            raise OSError('incomplete or growing snapshot file')
                         digest.update(buffer[:size])
+                        remaining -= size
+                    # A non-blocking read returning None is not EOF.
+                    if stream.readinto(buffer) != 0:
+                        raise OSError('expected end of snapshot file')
         except OSError as exc:
             raise ExportError('E_STATE_SNAPSHOT_MANIFEST', name=name, generation=generation) from exc
         if digest.hexdigest() != described:

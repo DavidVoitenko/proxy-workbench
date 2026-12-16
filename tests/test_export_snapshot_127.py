@@ -1,5 +1,8 @@
 """Checked snapshot reads for wide records and multi-block companion files."""
+import hashlib
+import os
 from pathlib import Path
+import stat
 import sys
 import tempfile
 import unittest
@@ -9,6 +12,39 @@ from proxy_workbench import core, exportsvc as es
 
 
 class SnapshotReads(unittest.TestCase):
+    def test_incomplete_or_nonregular_companion_is_not_an_empty_export(self):
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        path = home / 'proxies.txt'
+        path.write_bytes(b'')
+        entry = dict(sha256=hashlib.sha256(b'').hexdigest())
+
+        def verify(**extra):
+            es._verify_manifest(home, 'fixture', {path.name: dict(entry, **extra)}, b'')
+
+        verify()  # Legacy entry with no byte count.
+        with self.assertRaises(es.ExportError) as caught:
+            verify(bytes=1)
+        self.assertEqual(caught.exception.code, 'E_STATE_SNAPSHOT_MANIFEST')
+        with patch.object(es, 'open', create=True) as opened:
+            stream = opened.return_value.__enter__.return_value
+            with path.open('rb') as real:
+                stream.fileno.return_value = real.fileno()
+                for failure in (None, OSError('interrupted')):
+                    stream.readinto.side_effect = [failure]
+                    with self.subTest(failure=failure), self.assertRaises(es.ExportError) as caught:
+                        verify(bytes=0)
+                    self.assertEqual(caught.exception.code, 'E_STATE_SNAPSHOT_MANIFEST')
+                path.write_bytes(b'x')
+                stream.readinto.side_effect = [0]  # Truncated between fstat and read.
+                with self.assertRaises(es.ExportError):
+                    verify(bytes=1)
+            stream.readinto.reset_mock()
+            with patch.object(os, 'fstat') as info:
+                info.return_value.st_mode = stat.S_IFIFO
+                with self.assertRaises(es.ExportError):
+                    verify(bytes=0)
+            stream.readinto.assert_not_called()
+
     def test_long_integer_guard_covers_unaligned_runs_in_hidden_samples(self):
         # Exercise the guard independently of the interpreter's configured
         # limit. A possible overflow must request complete Python decoding.
