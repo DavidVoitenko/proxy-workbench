@@ -62,6 +62,25 @@ The named volume `workbench-data` still mounts at `/app/data`. This is the image
 3. Run `docker compose -f compose.yml -f compose.volume.yml build`, then `docker compose -f compose.yml -f compose.volume.yml run --rm --no-deps preflight`. Use these same two file options on subsequent commands. If permissions fail, have the storage administrator restore the backup into a **new** volume with files readable and writable by UID/GID 10001. Change the override to that copy and repeat preflight. Leave the original volume untouched. For a bind mount, use the same approach with a separate restored directory.
 4. Start the new services, check `docker compose ps -a`, confirm the expected pools and settings, then check them again after `docker compose restart`. To roll back a schema change, use the old image with the pre-upgrade backup. Do not run `down -v` or prune volumes containing installation data.
 
+## Offline restart check
+
+From a source checkout with the Python dependencies installed on macOS or Linux, run
+
+```sh
+python -m unittest -v tests.test_docker_acceptance150
+```
+
+The test uses temporary storage, synthetic credentials and a local export. It
+runs preflight, starts the API and gateway in separate Python processes, checks
+authenticated and anonymous responses on loopback, then stops and starts both
+processes again. It checks the saved pools and settings after each stop. The
+Compose test renders the deployment and workspace profiles with an empty
+environment file. It skips if Compose is unavailable in the isolated home.
+
+This check runs without a Docker daemon or public checker. To verify the
+actual image, volume permissions and host port forwarding, repeat the first
+start and restart checks on each target Docker host.
+
 ## Platform checks
 
 CI builds and loads Linux AMD64 and ARM64 images on separate native runners. Release jobs smoke-test each architecture with networking disabled. Only after both jobs succeed does the index job verify both platforms and assign the version and `latest` tags. This requires an available GitHub ARM64 runner. Existing registry tags may predate that workflow. Inspect a published tag with `docker buildx imagetools inspect ghcr.io/davidvoitenko/proxy-workbench:VERSION` before using it. ARM64 requires a 64-bit OS, including on Raspberry Pi. There is no 32-bit ARM build.
@@ -75,10 +94,17 @@ read-only. Select the local [declaration](workspace-plan.md) with
 creates empty pools, disabled schedules and stopped groups in a separate
 named volume. Building the image may require internet access.
 
+For a new workspace, the commands below use the separate project name
+`workbench-plan`. Both files define a service called `api`. Using the same
+project name can replace the main API when starting the workspace API. Keep
+the same `-p` value on every workspace command. For an existing installation,
+retain its original project name to reuse its volume. If both APIs run at once,
+set a different `PW_API_PORT` in the workspace shell, for example `8766`.
+
 ~~~sh
-docker compose -f compose.workspace.yml build workspace
-docker compose -f compose.workspace.yml run --rm workspace
-docker compose -f compose.workspace.yml run --rm workspace apply --data /app/data/workspace /app/plan.json --confirm PLAN_ID --approve-policy POLICY_ID
+docker compose -p workbench-plan -f compose.workspace.yml build workspace
+docker compose -p workbench-plan -f compose.workspace.yml run --rm workspace
+docker compose -p workbench-plan -f compose.workspace.yml run --rm workspace apply --data /app/data/workspace /app/plan.json --confirm PLAN_ID --approve-policy POLICY_ID
 ~~~
 
 For a [block YAML declaration](workspace-plan.md), use the separate
@@ -90,9 +116,9 @@ The JSON and YAML services share the same named volume, so choose one
 format for each new workspace.
 
 ~~~sh
-docker compose -f compose.workspace.yml --profile yaml config --quiet
-docker compose -f compose.workspace.yml run --rm workspace-yaml
-docker compose -f compose.workspace.yml run --rm workspace-yaml apply --yaml --data /app/data/workspace /app/plan.yaml --confirm PLAN_ID --approve-policy POLICY_ID
+docker compose -p workbench-plan -f compose.workspace.yml --profile yaml config --quiet
+docker compose -p workbench-plan -f compose.workspace.yml run --rm workspace-yaml
+docker compose -p workbench-plan -f compose.workspace.yml run --rm workspace-yaml apply --yaml --data /app/data/workspace /app/plan.yaml --confirm PLAN_ID --approve-policy POLICY_ID
 ~~~
 
 Review the plan first. Replace both IDs with the values from the same
@@ -103,6 +129,9 @@ repeat preview from matching the initial receipt.
 
 The optional API service uses the same volume. Set a private
 `PROXY_WORKBENCH_API_TOKEN` in your environment, then explicitly start
-it with `docker compose -f compose.workspace.yml --profile api up -d --build api`.
+it with `docker compose -p workbench-plan -f compose.workspace.yml --profile api up -d --build api`.
 The port is published on host loopback only. No gateway starts. The API
 can execute authorized jobs. Keep its credentials out of the declaration.
+For YAML with a declared [runtime variable](workspace-plan.md), use the
+`api-yaml` profile and service instead of `api`, with the same project name
+and plan file used during setup.
