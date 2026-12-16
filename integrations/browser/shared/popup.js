@@ -626,7 +626,13 @@
         setFeedback(formatError("file_too_large"), true);
         return;
       }
-      const rawText = await file.text();
+      let rawText;
+      try {
+        rawText = new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer());
+      } catch (_err) {
+        setFeedback("Не удалось прочитать файл групп. Выберите доступный JSON в кодировке UTF-8.", true);
+        return;
+      }
       await handleImportText(rawText);
     });
 
