@@ -46,10 +46,45 @@ def _label(policy, snapshot):
     raise VpnError('label_unavailable')
 
 
+class _PlanLimit:
+    """One session-only restriction on one previously confirmed schedule."""
+
+    def __init__(self, panel, identity):
+        self.panel = panel
+        self.identity = identity
+        self.tracker, self.label = identity[:2]
+        self.wall, self.mono = self.tracker._now()
+        self.expired = False
+
+    def remaining(self):
+        wall, mono = self.tracker._now()
+        left = 3600 - max(wall - self.wall, mono - self.mono)
+        if wall < self.wall or mono < self.mono or left <= 0:
+            self.expired = True
+        return 0 if self.expired else left
+
+    def allowed(self):
+        # Schedule already owns its own lock. Never take the panel lock
+        # here: the watcher may be waiting for Preview to close a delivery.
+        panel = self.panel
+        try:
+            with panel.guard._lock, self.tracker._lock:
+                if panel.guard._tracker is not self.tracker or not self.remaining():
+                    return False
+                panel._policy(self.tracker)
+                state = self.tracker.status()
+                return panel._plan_identity(self.tracker, state) == self.identity
+        except (OSError, ValueError, RuntimeError):
+            return False
+
+
 class _Panel:
     def __init__(self, app):
         self.preview = app.vpn_preview
         self.guard = self.preview.delivery
+        self.schedule = getattr(getattr(app, 'personal', None), 'schedule', None)
+        self.observation = self.review_deadline = None
+        self.restricted = False
         self.source = Path(app.data) / 'network-snapshot.json'
         self.path = Path(app.data) / 'trusted-networks.json'
         self.lock = threading.Lock()
@@ -158,6 +193,10 @@ class _Panel:
                 if self.observer in _WIFI:
                     self.wifi_path, self.wifi_evidence = path, evidence
                     tracker.limit_observation(result.seq, evidence[1] if evidence else None)
+            with self.guard._lock:
+                self.observation = (tracker, result.seq, self.observed_revision,
+                                    self._association(tracker, snapshot), path)
+            self._wake_schedule()
             return snapshot
         elif live or result.reason != 'stale_event':
             raise VpnError('snapshot_unavailable')
@@ -168,6 +207,7 @@ class _Panel:
         if self.failed or self.seen is None or self.stop.is_set():
             return
         self.failed = True
+        self._wake_schedule()
         with self.guard._lock:
             tracker = self.guard._tracker
             if tracker is None or self.guard._sleeping or self.guard._stopping:
@@ -231,11 +271,96 @@ class _Panel:
             return None
         return snapshot
 
-    def _view(self, payload, live_snapshot=None):
+    def _wake_schedule(self):
+        if self.restricted:
+            self.schedule.wake.set()
+
+    @staticmethod
+    def _association(tracker, snapshot):
+        name, anchors = tracker.policy._keys(snapshot)
+        return snapshot.medium, name, frozenset(anchors)
+
+    def _plan_identity(self, tracker, state):
+        """Require the entire association reviewed by the owner, including its route on Wi-Fi."""
+        if (not self.watching or self.stop.is_set() or self.preview.closed or self.failed or self.problem
+                or state['state'] != 'trusted' or tracker.mode != 'operator' or not self.observation
+                or self.guard._sleeping or self.guard._stopping or self.guard._failed
+                or self.guard._network_online is False or tracker._last_observed is None
+                or not -tn.MAX_FUTURE_SKEW <= tracker._now()[0] - tracker._last_observed <= tn.MAX_EVENT_AGE):
+            return None
+        observed, seq, revision, association, path = self.observation
+        if observed is not tracker or seq != tracker._last_seq or revision != self.guard._revision:
+            return None
+        if self.observer == 'file':
+            # After a changed or lost file even a verbatim replay needs a
+            # new accepted sequence before the schedule can run again.
+            try:
+                snapshot = tn.parse_event(_private(self.source))
+                same = (snapshot.type == 'snapshot' and snapshot.seq == seq
+                        and snapshot.observed_at == tracker._last_observed and snapshot.captive == 'no'
+                        and snapshot.online is True and self._association(tracker, snapshot) == association)
+            except (OSError, ValueError, RuntimeError):
+                same = False
+            if not same:
+                self.observation = None
+                return None
+        return tracker, state['label'], association, path
+
+    def _plan_rows(self, tracker, state, rules):
+        rows, stamp = [], []
+        if not self.schedule or self.schedule.closed or not self.schedule.plans:
+            return rows, (), None
+        try:
+            identity = self._plan_identity(tracker, state)
+        except (OSError, ValueError, RuntimeError):
+            identity = None
+        indices = {row['label']: i for i, row in enumerate(rules)}
+        for index, plan in enumerate(self.schedule.plans.values()):
+            if plan['state'] != 'active':
+                continue
+            limit = plan.get('network_limit')
+            remaining = limit.remaining() if limit else None
+            matched = bool(identity and (not limit or limit.identity == identity))
+            eligible = matched and rules[indices[state['label']]]['profile'] in (None, plan['profile_id'])
+            rows.append(dict(index=index, interval_min=plan['interval_min'], count=len(plan['ids']),
+                             rule=indices.get(limit.label) if limit and limit.identity else None,
+                             remaining=remaining, allowed=bool(remaining and eligible), can_limit=eligible))
+            stamp.append((index, plan['id'], limit, bool(remaining), eligible))
+        return rows, tuple(stamp), identity
+
+    def _limit_plan(self, payload):
+        from .personal import PersonalError
+        schedule = self.schedule
+        if not schedule:
+            raise VpnError('unavailable')
+        # Revalidate the original selection before accepting consent. Avoid
+        # holding delivery locks across a desk operation. Recheck the review
+        # afterwards in case the connection changed while verifying.
+        with schedule.lock, schedule.desk.lock:
+            view = self._view({'action': 'status'})
+            index = payload['index']
+            if (view['revision'] != payload['revision']
+                    or not any(p['index'] == index and p['can_limit'] for p in view['plans'])):
+                raise VpnError('stale_review')
+            plan = list(schedule.plans.values())[index]
+            try:
+                listing = schedule.desk.handle('list', {})
+            except PersonalError:
+                raise VpnError('unavailable') from None
+            profile = next((p for p in listing.get('profiles', ())
+                            if p['storage'] == plan['storage'] and p['id'] == plan['profile_id']), None)
+            reason = schedule._verify(plan, listing, profile)
+            if reason:
+                schedule._pause(plan, reason)
+                raise VpnError('stale_review')
+            self._view(payload, approved={profile['id']})
+
+    def _view(self, payload, live_snapshot=None, *, approved=()):
         # Keep DeliveryGuard -> NetworkTracker lock order. Never call Preview.close
         # or observe_network while either lock is held.
         tracker = self._tracker()
-        with self.guard._lock:
+        # Match the schedule's order before taking delivery/tracker locks.
+        with (self.schedule.lock if self.schedule else nullcontext()), self.guard._lock:
             if self.guard._tracker is not tracker or self.stop.is_set():
                 raise VpnError('busy')
             with (tracker._lock if tracker is not None else nullcontext()):
@@ -268,10 +393,26 @@ class _Panel:
                     candidate = self._candidate(tracker, state) if ready else None
                     can_trust = candidate is not None
                     medium = candidate.medium if candidate else None
+                plans, plan_stamp, identity = self._plan_rows(tracker, state, rules)
                 stamp = (policy.dumps() if policy else None, tracker, self.observer, binding, self.wifi_path,
-                         self.guard._revision, state['state'], state['reason'], can_trust)
-                if self.review != stamp:
+                         self.guard._revision, state['state'], state['reason'], can_trust, plan_stamp, identity)
+                now = tracker._now()[1] if identity else None
+                if self.review != stamp or identity and now >= self.review_deadline:
                     self.review, self.revision = stamp, secrets.token_hex(16)
+                    self.review_deadline = now + tn.MAX_EVENT_AGE if identity else None
+                if payload['action'] == 'limit-plan':
+                    index = payload['index']
+                    if (payload['revision'] != self.revision or not identity
+                            or not any(row['index'] == index and row['can_limit'] for row in plans)):
+                        raise VpnError('stale_review')
+                    plan = list(self.schedule.plans.values())[index]
+                    if not tracker.may_enable(plan['profile_id'], approved=approved):
+                        raise VpnError('stale_review')
+                    plan['network_limit'] = _PlanLimit(self, identity)
+                    self.restricted = True
+                    self.review = None
+                    self._wake_schedule()
+                    return None
                 if payload['action'] in ('trust', 'forget'):
                     if payload['revision'] != self.revision or not policy:
                         raise VpnError('stale_review')
@@ -300,15 +441,23 @@ class _Panel:
                         tracker.policy = updated
                         if payload['action'] == 'trust':
                             tracker._classify(candidate, tracker._now()[1])
-                        elif state['label'] == removed:
-                            tracker._hold('no_snapshot', tracker._now()[1])
+                        else:
+                            if state['label'] == removed:
+                                tracker._hold('no_snapshot', tracker._now()[1])
+                            if self.schedule:
+                                for plan in self.schedule.plans.values():
+                                    limit = plan.get('network_limit')
+                                    if limit and limit.label == removed:
+                                        limit.expired = True
+                                        limit.identity = None
+                                self._wake_schedule()
                     return None
                 return dict(
                     watching=self.watching, failed=self.failed, revision=self.revision,
                     live_available=sys.platform in _LIVE, live_platform=_LIVE.get(sys.platform),
                     observer=self.observer, live_problem=self.problem, can_confirm_network=can_confirm,
                     state=state['state'], reason=state['reason'], interruption=self.guard._reason,
-                    can_trust=can_trust, medium=medium,
+                    can_trust=can_trust, medium=medium, plans=plans,
                     rules=[dict(medium=row['medium'], vpn=row['vpn'], pinned=row['profile'] is not None,
                                 current=row['label'] == state['label']) for row in rules])
 
@@ -328,6 +477,7 @@ class _Panel:
                 if self.observer not in _LIVE.values():
                     raise VpnError('unavailable')
                 self.watching = False
+                self._wake_schedule()
                 self.review = None
             elif action in ('mac-connectivity', 'windows-connectivity'):
                 previous = self._view({'action': 'status'})
@@ -338,9 +488,11 @@ class _Panel:
                 live_snapshot = self._live(False, statement=payload['state'])
                 if live_snapshot is None or self.wifi_evidence is None:
                     raise VpnError('stale_review')
-            elif action == 'trust' and self.observer in _LIVE.values():
+            elif action in ('trust', 'limit-plan') and self.observer in _LIVE.values():
                 previous = self._view({'action': 'status'})
-                if not previous['can_trust'] or previous['revision'] != payload['revision']:
+                eligible = (previous['can_trust'] if action == 'trust' else
+                            any(p['index'] == payload['index'] and p['can_limit'] for p in previous['plans']))
+                if not eligible or previous['revision'] != payload['revision']:
                     raise VpnError('stale_review')
                 # Read outside the guard and tracker locks. A changed identity
                 # rotates the review before any policy write can take place.
@@ -355,6 +507,9 @@ class _Panel:
                 except (OSError, ValueError, RuntimeError):
                     self._missing()
                     raise
+            if action == 'limit-plan':
+                self._limit_plan(payload)
+                return self._view({'action': 'status'})
             result = self._view(payload, live_snapshot)
             return result if result is not None else self._view({'action': 'status'})
 
@@ -388,6 +543,7 @@ def action(app, payload):
               'observe-live': {'confirm'}, 'watch-live': {'confirm'}, 'stop-live': {'confirm'},
               'mac-connectivity': {'state', 'confirm', 'revision'},
               'windows-connectivity': {'state', 'confirm', 'revision'},
+              'limit-plan': {'confirm', 'revision', 'index'},
               'forget': {'confirm', 'revision', 'index'}}
     if type(payload) is not dict or type(payload.get('action')) is not str:
         raise VpnError('invalid_request')
