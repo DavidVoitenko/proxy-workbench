@@ -268,7 +268,10 @@ def _new_folder(path, sources):
 
 
 def create(kit, *, mobile_kit, offline_kit, apk_sha256, mobile_manifest_sha256, profile=None,
-           profile_format=None, confirm_profile=False, passphrase_stdin=False, print_guide=False):
+           profile_format=None, confirm_profile=False, passphrase_stdin=False, print_guide=False,
+           pdf_guide=False):
+    if pdf_guide:
+        print_guide = True
     if profile is not None:
         if confirm_profile is not True or profile_format not in vpn_devices.FILENAMES:
             raise VpnError('profile_consent_required')
@@ -281,7 +284,15 @@ def create(kit, *, mobile_kit, offline_kit, apk_sha256, mobile_manifest_sha256, 
         summary, snapshots = _components(client, cores, apk_sha256, mobile_manifest_sha256)
         sealed = None if profile is None else _seal(profile, profile_format, _encoded(summary), passphrase_stdin)
         guide, raw, sheet = _documents(summary, sealed, print_guide=print_guide)
-    with offline._staged_folder(target, parent, 'destination_exists') as (stage, transaction):
+    # The PDF is a print artifact, separate from the byte-exact kit inventory.
+    # Publish both in a single rename. A failed render never leaves a half-kit.
+    pdf = family_print.render_pdf(summary['apk_sha256'], _hash(raw)) if pdf_guide else None
+    with offline._staged_folder(target, parent, 'destination_exists') as (root, transaction):
+        stage = root
+        if pdf is not None:
+            stage = root / 'kit'
+            transaction.mkdir(stage)
+            offline._write_new(root / 'PRINT.pdf', pdf, transaction)
         _copy_component(client, stage / MOBILE, snapshots[0], transaction)
         _copy_component(cores, stage / CORES, snapshots[1], transaction)
         offline._write_new(stage / GUIDE, guide, transaction)
@@ -291,6 +302,11 @@ def create(kit, *, mobile_kit, offline_kit, apk_sha256, mobile_manifest_sha256, 
             offline._write_new(stage / family_print.FILENAME, sheet, transaction)
         offline._write_new(stage / MANIFEST, raw, transaction)
         receipt = _inspect(stage, apk_sha256, _hash(raw))[0]
+        if pdf is not None:
+            if delivery._read_bounded(root / 'PRINT.pdf', 4 << 20, 'print_guide_mismatch') != pdf:
+                raise VpnError('print_guide_mismatch')
+            receipt.update(kit_subdirectory='kit', pdf_requires_print=False, pdf_guide='PRINT.pdf',
+                           pdf_sha256=_hash(pdf))
         if snapshots != (_inventory(client), _inventory(cores)):
             raise VpnError('changed_file')
         return receipt
@@ -342,7 +358,10 @@ def _parser() -> argparse.ArgumentParser:
             sub.add_argument('--profile-format', choices=tuple(vpn_devices.FILENAMES))
             sub.add_argument('--confirm-profile', action='store_true',
                              help='consent to sharing this entire profile, including any credentials')
-            sub.add_argument('--print-guide', action='store_true',
+            printing = sub.add_mutually_exclusive_group()
+            printing.add_argument('--pdf-guide', action='store_true',
+                                  help='create one transfer folder with kit/ and a ready PRINT.pdf using local Chromium')
+            printing.add_argument('--print-guide', action='store_true',
                              help='include offline PRINT.html with import QR for a sealed profile, print to PDF manually')
         elif action == 'receive':
             trust = sub.add_mutually_exclusive_group(required=True)

@@ -104,3 +104,38 @@ def fill(page, manifest_digest):
     if page.count(PLACEHOLDER.encode('ascii')) != 1:
         raise VpnError('invalid_print_template')
     return page.replace(PLACEHOLDER.encode('ascii'), ticket.encode('ascii'))
+
+
+def render_pdf(apk_digest, manifest_digest):
+    """Render a trusted, regenerated document. Never open HTML from the transferred folder."""
+    page_bytes = fill(template(apk_digest), manifest_digest)
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        raise VpnError('pdf_renderer_unavailable') from None
+    try:
+        with sync_playwright() as driver:
+            browser = driver.chromium.launch(
+                headless=True, timeout=15000, chromium_sandbox=True,
+                args=['--disable-background-networking', '--disable-sync', '--disable-component-update',
+                      '--no-first-run', '--host-resolver-rules=MAP * ~NOTFOUND'])
+            try:
+                context = browser.new_context(offline=True, accept_downloads=False, service_workers='block')
+                context.route('**/*', lambda route: route.abort())
+                page = context.new_page()
+                page.set_default_timeout(5000)
+                page.emulate_media(media='print')
+                page.set_content(page_bytes.decode('utf-8'), wait_until='load')
+                if (page.locator('#qr svg').count() != 1
+                        or page.locator('#ticket').text_content() != PREFIX + manifest_digest):
+                    raise VpnError('qr_unavailable')
+                pdf = page.pdf(format='A4', prefer_css_page_size=True, print_background=True)
+            finally:
+                browser.close()
+    except VpnError:
+        raise
+    except Exception:
+        raise VpnError('pdf_renderer_unavailable') from None
+    if not pdf.startswith(b'%PDF-') or len(pdf) > 4 * 1024 * 1024 or not pdf.rstrip().endswith(b'%%EOF'):
+        raise VpnError('print_guide_mismatch')
+    return pdf

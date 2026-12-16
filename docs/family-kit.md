@@ -73,6 +73,35 @@ separate trusted channel. This is the family manifest digest. Keep it
 distinct from `mobile_manifest_sha256`. Communicate the passphrase privately
 and separately from the transfer medium.
 
+### Create the entire folder including a PDF
+
+If the sender already has Playwright and its Chromium browser available,
+use `--pdf-guide` instead of `--print-guide`. The two options are mutually
+exclusive. The recipient needs no browser automation software. Prepare
+the profile, component folders and independent hashes as above.
+
+```sh
+proxy-workbench family-kit create --kit ./handover/transfer \
+  --mobile-kit ./android-kit --offline-kit ./my-kit \
+  --apk-sha256 "$APK_HASH" --mobile-manifest-sha256 "$MOBILE_HASH" \
+  --profile ./private/personal-device.json --profile-format sing-box \
+  --confirm-profile --pdf-guide
+```
+
+The sender gets a new directory containing **kit/** and **PRINT.pdf**.
+Use `--kit ./handover/transfer/kit` for `verify` and `receive`. The print
+sheet is outside the verified subfolder. It carries the family manifest
+digest and the APK hash, never the passphrase, profile bytes or account
+details. Share the expected `pdf_sha256` separately and compare it before
+opening the PDF. A page supplied with the files cannot establish their
+authenticity. The QR carries a receipt for `receive --scan`.
+
+The isolated browser renders the built-in page in memory with offline
+networking. Workbench never feeds an HTML file from the source folder
+to the browser. A missing renderer, unavailable browser sandbox or QR
+error prevents publication of the folder. For manual printing, start
+again with `--print-guide` as described below.
+
 ### Print or save the PDF
 
 `--print-guide` requires a confirmed profile. The receipt includes
