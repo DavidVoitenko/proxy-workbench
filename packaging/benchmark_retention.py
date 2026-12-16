@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import closing, redirect_stderr, redirect_stdout
+from dataclasses import replace
 import hashlib
 import io
 import json
@@ -20,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from proxy_workbench import (
     db,
     history_partition,
+    history_snapshots,
     jobs,
     orphan_compact,
     orphan_evidence,
@@ -803,6 +805,26 @@ def _retention_bounds(probes, weekly, checkpoints, keep, budget):
                 lossless=all(not any(p['deleted'].values()) for p in probes), weekly=probes)
 
 
+def _rotate_synthetic_originals(root, points, keep, week):
+    """Only invoked with this run's generated folders inside TemporaryDirectory."""
+    redundant = history_snapshots.review(points, keep_latest=keep, scratch_parent=root)
+    removed = 0
+    for original in redundant:
+        if (original.name != db.DB_FILENAME or original.parent.parent != root
+                or original.parent.is_symlink() or not original.parent.name.startswith('work-w')
+                or original.is_symlink() or original.stat().st_nlink != 1):
+            raise RuntimeError('Unexpected path in disposable retention benchmark')
+        removed += original.stat().st_size
+        original.unlink()
+    for i, point in enumerate(points):
+        if point.original_dir / db.DB_FILENAME in redundant:
+            points[i] = replace(point, retired=True)
+    return dict(week=week, verified_points=len(points), retired_now=len(redundant),
+                retired_bytes=removed, kept_originals=sum(not p.retired for p in points),
+                original_files_bytes=sum(f.stat().st_size for p in points for f in p.original_dir.iterdir()),
+                partition_bytes=sum(f.stat().st_size for p in points for f in p.partition_dir.iterdir()))
+
+
 def _run_scenario(
     name: str,
     *,
@@ -824,6 +846,7 @@ def _run_scenario(
     retention_keep: int | None = None,
     retention_budget_bytes: int | None = None,
     protect_history: bool = False,
+    keep_originals: int | None = None,
 ) -> dict:
     """Execute one 52+ week controlled-clock experiment using only the real orphans CLI."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -896,6 +919,7 @@ def _run_scenario(
         missed_scan_blocker_observed = False
         partition_dirs: list[Path] = []
         gzip_archives = []
+        recovery_points, rotation = [], []
         probes = []
         retained_reasons_history: list[dict] = []
 
@@ -1032,6 +1056,10 @@ def _run_scenario(
                     next_work_dir = root / f'work-w{week:02d}'
                     shutil.copytree(work_dir, next_work_dir, ignore=shutil.ignore_patterns(db.DB_FILENAME))
                     shutil.copy2(part_dir / db.DB_FILENAME, next_work_dir / db.DB_FILENAME)
+                    if keep_originals is not None:
+                        recovery_points.append(history_snapshots.RecoveryPoint(
+                            work_dir, packed, source_digest=pre_digest))
+                        rotation.append(_rotate_synthetic_originals(root, recovery_points, keep_originals, week))
                     work_dir = next_work_dir
                     rep = _run_orphans_cli(work_dir, now_w, '--dry-run', *partition_flags, leak_markers=leak_markers)
 
@@ -1171,6 +1199,19 @@ def _run_scenario(
             )
         if compress_cold:
             comparison_metrics['gzip_comparison'] = _gzip_comparison(gzip_archives, weekly, leak_markers)
+            if keep_originals is not None:
+                saved = 0
+                for point, full in zip(rotation, comparison_metrics['gzip_comparison']['checkpoints'], strict=True):
+                    saved += point['retired_bytes']
+                    actual = (point['original_files_bytes'] + point['partition_bytes']
+                              + full['working_bytes'] + sidecar_bytes)
+                    if actual + saved != full['gzip_total_bytes']:
+                        raise RuntimeError('Measured retained files do not match the recovery plan')
+                    point.update(total_bytes=actual, saved_bytes=saved)
+                comparison_metrics['snapshot_rotation'] = dict(
+                    keep_originals=keep_originals, checkpoints=rotation,
+                    year_end_restores=len(recovery_points),
+                )
             if probes:
                 comparison_metrics['retention_probe'] = _retention_bounds(
                     probes, weekly, comparison_metrics['gzip_comparison']['checkpoints'],
@@ -1264,6 +1305,7 @@ def benchmark(
     retention_keep: int | None = None,
     retention_budget_bytes: int | None = None,
     protect_history: bool = False,
+    keep_originals: int | None = None,
 ) -> dict:
     """Run the repeatable 52+ week retention benchmark and return measured conclusions."""
     config = dict(
@@ -1277,6 +1319,10 @@ def benchmark(
         partition_every_weeks=partition_every_weeks,
         seed_epoch=seed_epoch,
     )
+    if keep_originals is not None:
+        if type(keep_originals) is not int or keep_originals < 1 or not compress_cold or retention_keep is not None:
+            raise ValueError('--keep-originals needs a positive count and --compress-cold without retention trials')
+        config['keep_originals'] = keep_originals
     if type(protect_history) is not bool or (protect_history and retention_keep is None):
         raise ValueError('--protect-history requires --retention-keep and --retention-budget-bytes')
     if retention_keep is not None or retention_budget_bytes is not None:
@@ -1425,6 +1471,8 @@ def main(argv: list[str] | None = None) -> int:
                         help='Fail if retained files exceed this budget during the isolated retention probe.')
     parser.add_argument('--protect-history', action='store_true',
                         help='Limit trial cleanup to verified standalone observations on archived public entries.')
+    parser.add_argument('--keep-originals', type=int,
+                        help='Keep this many recent synthetic source databases after full archive restoration checks.')
     args = parser.parse_args(argv)
     try:
         result = benchmark(**vars(args))
