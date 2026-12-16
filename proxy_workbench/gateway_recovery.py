@@ -4,10 +4,29 @@ from contextlib import nullcontext
 import errno
 import json
 import threading
+import time
 
 
 CHECK_INTERVAL = 2
 COALESCE_SECONDS = 5
+LAN_GAP_SECONDS = 8
+
+
+def lan_current(runner):
+    """Block new admissions on resume, before the next health tick can run."""
+    now = time.time()
+    return (not getattr(runner, '_owner_stopping', False)
+            and 0 <= now - getattr(runner, '_lan_tick', now) < LAN_GAP_SECONDS)
+
+
+def review_current(preview, now=None):
+    """Reject expired reviews even when monotonic time paused during sleep."""
+    now = time.monotonic() if now is None else now
+    wall_age = time.time() - preview.created
+    elapsed = 60 - (preview.deadline - now)
+    return (0 <= elapsed < 60 and 0 <= wall_age < 60 and abs(wall_age - elapsed) < 2
+            and preview.epoch == getattr(preview.runner, '_lan_epoch', 0)
+            and 0 <= time.time() - getattr(preview.runner, '_lan_tick', preview.created) < LAN_GAP_SECONDS)
 
 
 def recover_current(app, expected, callback):
@@ -51,8 +70,25 @@ class Heartbeat:
         self.reply = threading.Event()
         self.reply.set()
         self.misses = 0
+        self.last_tick = time.time()
 
     def check(self, runner):
+        # A standalone GUI may receive no OS wake notification. A long
+        # interruption of the watcher invalidates even an unchanged IP.
+        now = time.time()
+        gap = not 0 <= now - self.last_tick < LAN_GAP_SECONDS
+        self.last_tick = now
+        review = getattr(runner, '_lan_review', None)
+        if review and time.monotonic() < review[0]:
+            try:
+                gap = gap or review[1] != review[2]()
+            except (OSError, ValueError):
+                gap = True
+        if gap:
+            runner._lan_epoch = getattr(runner, '_lan_epoch', 0) + 1
+            if getattr(runner, 'lan', False):
+                return 'failure'
+        runner._lan_tick = now
         if not runner.thread.is_alive():
             return 'failure'
         if not self.reply.is_set():
@@ -75,6 +111,8 @@ class Heartbeat:
 def close_runner(runner):
     """The normal close posts to the worker. A dead worker cannot process it."""
     thread = getattr(runner, 'thread', None)
+    if thread is not None and getattr(runner, 'lan', False):
+        runner.gateway.lan_active = lambda: False
     if thread is None or thread.is_alive() or getattr(runner, '_closed', False):
         runner.close()
         if getattr(runner, '_closed', True) is not False:
