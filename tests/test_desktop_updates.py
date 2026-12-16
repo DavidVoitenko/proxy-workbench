@@ -1,5 +1,6 @@
 """One loopback-only update flow with ephemeral publisher keys and inert containers."""
 from contextlib import closing
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,8 +12,10 @@ from unittest.mock import patch
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from proxy_workbench import db, desktop, desktop_updates as local, update_preflight as check, version_notice
+from proxy_workbench import release_provenance as origin, vpn_distribution as https
 from tests.offline_guard import offline_network
 from tests.test_sign_update import VERSION, dmg, pe, signer
+from tests.test_vpn_distribution import CDN, Response
 from tests.web_support import ServerFixture
 
 
@@ -35,7 +38,7 @@ class SignedUpdates(unittest.TestCase):
         self.other = self.folder / f'proxy-workbench-{VERSION}-windows-x64-setup.exe'
         self.package.write_bytes(dmg())
         self.other.write_bytes(pe())
-        self.enterContext(patch.object(check, '_target', return_value=self.package.name))
+        self.target = self.enterContext(patch.object(check, '_target', return_value=self.package.name))
         self.issue()
         self.now = 1800000000
 
@@ -186,6 +189,185 @@ class SignedUpdates(unittest.TestCase):
         self.assertFalse(service.status()['catalog']['available'])
         self.assertIsNone(self.service().catalog._worker)
 
+    def fake_release(self):
+        tag = 'v' + VERSION
+        self.commit = 'f' * 40
+        self.assets = {name: b'other' for name in origin.asset_names(tag)}
+        self.assets[self.package.name] = self.package.read_bytes()
+        self.package.unlink()
+
+        def sha(data):
+            return hashlib.sha256(data).hexdigest()
+
+        self.assets[origin.INDEX] = origin.checksum_bytes({k: sha(v) for k, v in self.assets.items()})
+        self.release = dict(tag_name=tag, draft=False, prerelease=False, published_at='2026-01-01T00:00:00Z',
+                            assets=[dict(name=k, state='uploaded', digest='sha256:' + sha(v),
+                                         uploader=dict(login='github-actions[bot]')) for k, v in self.assets.items()])
+        self.attested = []
+
+        def github(*args, **kwargs):
+            if args[0] == 'api':
+                if args[-1] == f'repos/{origin.REPOSITORY}/releases/tags/{tag}':
+                    return json.dumps(self.release).encode()
+                self.assertEqual(args[-1], f'repos/{origin.REPOSITORY}/git/ref/tags/{tag}')
+                return json.dumps(dict(ref='refs/tags/' + tag, object=dict(type='commit', sha=self.commit))).encode()
+            self.assertEqual(args[:2], ('attestation', 'verify'))
+            self.assertEqual(args[3:], ('--repo', origin.REPOSITORY, '--signer-workflow', origin.WORKFLOW,
+                                        '--source-digest', self.commit))
+            self.attested.append(Path(args[2]).name)
+            return b''
+
+        def request(host, resource, deadline):
+            if host == 'release-assets.githubusercontent.com':
+                self.assertEqual('https://' + host + resource, CDN)
+                return Response(self.assets[self.package.name])
+            self.assertEqual(host, 'github.com')
+            prefix = f'/{origin.REPOSITORY}/releases/download/{tag}/'
+            if resource == prefix + origin.INDEX:
+                return Response(self.assets[origin.INDEX])
+            self.assertEqual(resource, prefix + self.package.name)
+            return Response(status=302, Location=CDN)
+
+        self.gh = self.enterContext(patch.object(origin, 'gh', side_effect=github))
+        self.https = self.enterContext(patch.object(https, '_response', side_effect=request))
+
+    @staticmethod
+    def confirmation(result):
+        fields = ('version', 'artifact', 'size', 'key_id', 'sha256')
+        return dict(action='catalog-download', confirm=True, **{key: result[key] for key in fields})
+
+    def test_api_download_requires_exact_confirmation_and_never_blocks_or_replaces(self):
+        self.fake_release()
+        server = self.enterContext(closing(ServerFixture(self.home)))
+        service = server.app.version_notice
+        service.catalog._clock = lambda: self.now
+        path = '/api/version-notice'
+
+        def post(payload):
+            return server.client.post(path, json=payload)
+
+        self.assertEqual(post(dict(action='catalog-check')).status_code, 200)
+        request = self.confirmation(self.result(service))
+        for bad in (dict(url=CDN), dict(confirm=1), dict(confirm=False), dict(size=1), dict(size=float(len(dmg()))),
+                    dict(version='0.1.0'), dict(artifact=self.other.name), dict(sha256='a'*64), dict(key_id='a'*64)):
+            self.assertEqual(post(dict(request, **bad)).status_code, 400)
+        self.gh.assert_not_called()
+        self.https.assert_not_called()
+        entered, finish = threading.Event(), threading.Event()
+        real = self.https.side_effect
+
+        def slow(*args):
+            entered.set()
+            finish.wait(3)
+            return real(*args)
+
+        self.https.side_effect = slow
+        try:
+            self.assertTrue(post(request).json()['catalog']['downloading'])
+            self.assertTrue(entered.wait(2))
+            self.assertTrue(server.client.get(path).json()['catalog']['checking'])
+            self.assertEqual(post(request).status_code, 400)
+            self.assertFalse(self.package.exists())
+        finally:
+            finish.set()
+        result = self.result(service)
+        self.assertEqual(result['code'], 'downloaded')
+        self.assertTrue(result['package_verified'])
+        self.assertEqual(self.attested, [origin.INDEX, self.package.name])
+        self.assertEqual(self.package.read_bytes(), dmg())
+        self.assertNotIn('PRIVATE', json.dumps(result))
+        self.assertNotIn(str(self.home), json.dumps(result))
+        self.package.write_bytes(b'owner')
+        self.gh.reset_mock()
+        self.assertEqual(post(request).status_code, 200)
+        self.assertEqual(self.result(service)['code'], 'output_exists')
+        self.gh.assert_not_called()
+        self.assertEqual(self.package.read_bytes(), b'owner')
+        self.assertCountEqual(self.folder.iterdir(), [self.path, self.package, self.other])
+
+    def test_matching_windows_installer_and_linked_destination(self):
+        self.target.return_value = self.other.name
+        self.package = self.other
+        self.fake_release()
+        service = self.service()
+        service.action(dict(action='catalog-check'))
+        request = self.confirmation(self.result(service))
+        try:
+            self.package.symlink_to(self.home / 'missing')
+        except OSError:
+            pass  # Some Windows installations do not allow symlink creation.
+        else:
+            service.action(request)
+            self.assertEqual(self.result(service)['code'], 'output_exists')
+            self.gh.assert_not_called()
+            self.assertTrue(self.package.is_symlink())
+            self.package.unlink()
+        service.action(request)
+        self.assertEqual(self.result(service)['code'], 'downloaded')
+        self.assertEqual(self.package.read_bytes(), pe())
+
+    def test_refuse_unpublished_unattested_corrupt_or_interrupted_download(self):
+        self.fake_release()
+        service = self.service()
+        service.action(dict(action='catalog-check'))
+        request = self.confirmation(self.result(service))
+
+        def refused(code):
+            service.action(request)
+            result = self.result(service)
+            self.assertEqual(result['code'], code)
+            self.assertFalse(result['package_verified'])
+            self.assertCountEqual(self.folder.iterdir(), [self.path, self.other])
+
+        for changes in (dict(draft=True), dict(prerelease=True), dict(published_at=None)):
+            with patch.dict(self.release, changes):
+                refused('incomplete' if changes.get('draft') else 'unpublished_release')
+        with patch.dict(self.release['assets'][0], uploader=dict(login='other')):
+            refused('uploader')
+        self.https.assert_not_called()
+        for bad in (dmg()[:-1], dmg() + b'x', b'x' + dmg()[1:]):
+            with patch.dict(self.assets, {self.package.name: bad}):
+                refused('artifact_mismatch')
+        with patch.dict(self.assets, {origin.INDEX: b'x' * len(self.assets[origin.INDEX])}):
+            refused('mismatch')
+        with patch.object(origin, 'verify_files', side_effect=origin.VerificationError('attestation')):
+            refused('attestation')
+        for location in ('https://test.invalid/', CDN.replace('https:', 'http:'), CDN.replace('42', '..')):
+            self.https.side_effect = [Response(status=302, Location=location)]
+            refused('download_refused')
+        self.https.side_effect = [Response(status=302, Location=CDN), Response(status=302, Location=CDN)]
+        refused('download_refused')
+        self.https.side_effect = [Response(self.assets[origin.INDEX]), TimeoutError()]
+        refused('download_failed')
+
+    def test_no_publication_after_key_change_cancellation_or_competing_writer(self):
+        self.fake_release()
+        service = self.service()
+        service.action(dict(action='catalog-check'))
+        request = self.confirmation(self.result(service))
+        verified = origin.verify_files
+
+        def transfer(change):
+            def race(*args):
+                verified(*args)
+                change()
+
+            with patch.object(origin, 'verify_files', side_effect=race):
+                service.action(request)
+                with service.catalog._condition:
+                    self.assertTrue(service.catalog._condition.wait_for(
+                        lambda: not service.catalog.status()['checking'], timeout=3))
+            return service.catalog.status()['code']
+
+        self.assertEqual(transfer(lambda: self.package.write_bytes(b'other')), 'output_exists')
+        self.assertEqual(self.package.read_bytes(), b'other')
+        self.package.unlink()
+        self.assertEqual(transfer(lambda: service.action(dict(action='catalog-configure', enabled=False))), 'unchecked')
+        service.action(dict(action='catalog-check'))
+        self.result(service)
+        self.assertEqual(transfer(lambda: self.anchor.write_text('00' * 32)), 'changed_during_check')
+        self.assertCountEqual(self.folder.iterdir(), [self.path, self.other])
+
     @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
     def test_help_panel_in_isolated_chrome(self):
         from playwright.sync_api import expect, sync_playwright
@@ -209,6 +391,18 @@ class SignedUpdates(unittest.TestCase):
         expect(notice).to_contain_text(VERSION)
         notice.click()
         expect(settings).to_contain_text(self.package.name)
+        self.fake_release()
+        download = settings.get_by_role('button', name='Download and verify')
+        page.once('dialog', lambda dialog: dialog.dismiss())
+        download.click()
+        self.gh.assert_not_called()
+        prompts = []
+        page.once('dialog', lambda dialog: (prompts.append(dialog.message), dialog.accept()))
+        download.click()
+        expect(settings).to_contain_text('Installer saved in updates/', timeout=10000)
+        self.assertIn(VERSION, prompts[0])
+        self.assertIn(str(len(dmg())), prompts[0])
+        self.assertEqual(self.package.read_bytes(), dmg())
         preview = settings.get_by_role('button', name='Verify local package')
         preview.click()
         expect(settings).to_contain_text('Package size, SHA-256 and header matched')

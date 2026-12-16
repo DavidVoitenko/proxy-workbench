@@ -1,11 +1,12 @@
-"""Opt-in local desktop catalog. GitHub never supplies a key, catalog or package."""
+"""Opt-in local desktop catalog with a separate, explicit installer download."""
 from __future__ import annotations
 
+import os
 import re
 import threading
 import time
 
-from . import db, desktop, update_preflight as check, version_notice
+from . import db, desktop, desktop_updates_download, update_preflight as check, version_notice
 from .branding import PRODUCT_VERSION
 
 STATE_NAME = 'desktop-updates.json'
@@ -40,8 +41,8 @@ def _read_key(path):
     raise check.Refusal('trusted_public_key_required')
 
 
-def _inspect(data, current, *, cached=None, expected=None):
-    """Authenticate all pointers before deriving a filename. Only preview reads a package."""
+def _inspect(data, current, *, cached=None, expected=None, download=None):
+    """Authenticate all pointers before deriving a filename. Only explicit actions access package bytes."""
     key_path = data / PUBLIC_KEY
     key_stamp, key = _read_key(key_path)
     folder = data / DIRECTORY
@@ -56,6 +57,13 @@ def _inspect(data, current, *, cached=None, expected=None):
     result = dict(version=candidate.version, artifact=name, sha256=candidate.sha256,
                   size=candidate.size, key_id=candidate.key_id, publisher_verified=True,
                   available=newer, code='available' if newer else 'current')
+
+    def recheck():
+        if cached is None:
+            check._require_release_dir(folder)
+            check._require_unchanged(path, stamp)
+        check._require_unchanged(key_path, key_stamp)
+
     if expected is not None:
         if not newer or expected != catalog:
             raise check.Refusal('changed_during_check')
@@ -63,13 +71,17 @@ def _inspect(data, current, *, cached=None, expected=None):
         # user's data was verified. The stopped-data CLI still gates that step.
         check._check_schema(candidate, db.SCHEMA_VERSION)
         package = folder / name
-        original = check._verify_package(package, candidate)
-        check._require_unchanged(package, original)
-        result.update(package_verified=True, code='package_verified')
-    if cached is None:
-        check._require_release_dir(folder)
-        check._require_unchanged(path, stamp)
-    check._require_unchanged(key_path, key_stamp)
+        if download:
+            try:
+                download(package, candidate, recheck)
+                result.update(package_verified=True, code='downloaded')
+            except check.Refusal as exc:
+                result.update(download_failed=True, code=str(exc))
+        else:
+            original = check._verify_package(package, candidate)
+            check._require_unchanged(package, original)
+            result.update(package_verified=True, code='package_verified')
+    recheck()
     return result, catalog
 
 
@@ -79,6 +91,7 @@ class _Catalog(version_notice.VersionNotice):
     def __init__(self, data, *, clock, current_version):
         super().__init__(data, clock=clock, current_version=current_version, state_name=STATE_NAME, load_state=_load)
         self._result = {}
+        self._downloading = False
 
     def _loop(self):
         # Restore a recent notification without polling the source again. A cached
@@ -98,7 +111,7 @@ class _Catalog(version_notice.VersionNotice):
             checked = self._state['checked_at']
             state = dict(enabled=self._state['enabled'], checking=self._checking, checked_at=checked,
                          available=False, version='', publisher_verified=False, package_verified=False,
-                         code='checking' if self._checking else 'unchecked')
+                         code='checking' if self._checking else 'unchecked', downloading=self._downloading)
             if not self._checking and checked is not None:
                 if self._remaining():
                     state.update(self._result or {'code': 'check_required'})
@@ -106,10 +119,24 @@ class _Catalog(version_notice.VersionNotice):
                     state.update(code='expired')
             return state
 
-    def _fetch(self, generation, *, cached=None, expected=None):
+    def _fetch(self, generation, *, cached=None, expected=None, downloading=False):
+        def active():
+            with self._condition:
+                if self._closed or generation != self._generation:
+                    raise check.Refusal('download_cancelled')
+
+        def publish(source, destination):
+            with self._condition:
+                active()
+                os.link(source, destination)
+
+        def download(package, candidate, recheck):
+            desktop_updates_download.download(package, candidate, recheck, active, publish)
+
         catalog = None
         try:
-            result, catalog = _inspect(self._path.parent, self._current, cached=cached, expected=expected)
+            result, catalog = _inspect(self._path.parent, self._current, cached=cached, expected=expected,
+                                       download=download if downloading else None)
         except check.Refusal as exc:
             result = dict(code=str(exc))
         except (ValueError, RecursionError, desktop.UpdateError):
@@ -117,7 +144,7 @@ class _Catalog(version_notice.VersionNotice):
         except OSError:
             result = dict(code='file_unavailable')
         with self._condition:
-            self._checking = False
+            self._checking = self._downloading = False
             self._condition.notify_all()
             if self._closed or generation != self._generation:
                 return
@@ -150,15 +177,25 @@ class _Catalog(version_notice.VersionNotice):
                 self._schedule()
                 return
             expected = None
-            if (set(payload) == {'action', 'version', 'sha256'} and payload['action'] == 'catalog-preview'
-                    and self.status()['available'] and payload['version'] == self._result['version']
-                    and payload['sha256'] == self._result['sha256']):
+            downloading = payload.get('action') == 'catalog-download'
+            if downloading or payload.get('action') == 'catalog-preview':
+                fields = {'version', 'sha256'}
+                if downloading:
+                    fields.update(('artifact', 'size', 'key_id'))
+                    if payload.get('confirm') is not True or type(payload.get('size')) is not int:
+                        raise ValueError('confirmation required')
+                keys = fields | ({'action', 'confirm'} if downloading else {'action'})
+                if (set(payload) != keys or not self.status()['available']
+                        or any(payload[key] != self._result[key] for key in fields)):
+                    raise ValueError('invalid catalog selection')
                 expected = self._state['catalog']
             elif payload != {'action': 'catalog-check'}:
                 raise ValueError('invalid catalog action')
             if not self._checking:
                 self._checking = True
-                threading.Thread(target=self._fetch, args=(self._generation,), kwargs={'expected': expected},
+                self._downloading = downloading
+                threading.Thread(target=self._fetch, args=(self._generation,),
+                                 kwargs={'expected': expected, 'downloading': downloading},
                                  name='desktop-catalog', daemon=True).start()
 
 
@@ -182,7 +219,7 @@ class DesktopUpdates(version_notice.VersionNotice):
 
     def action(self, payload):
         if isinstance(payload, dict) and payload.get('action') in (
-                'catalog-configure', 'catalog-check', 'catalog-preview'):
+                'catalog-configure', 'catalog-check', 'catalog-preview', 'catalog-download'):
             self.catalog.action(payload)
             return self.status()
         return super().action(payload)
