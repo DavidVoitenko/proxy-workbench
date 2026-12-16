@@ -92,6 +92,8 @@ To export existing measurements again without a new check, use the same director
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
 
+**Source checkout.** [Export a workspace from a stopped Compose volume](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/workspace-plan.md#export-from-the-compose-volume). Stop the API normally and keep the volume. A forced stop can leave pending SQLite changes. For a complete set of 3.1.0 downloads, use the [offline checksum list](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/signing.md#release-310).
+
 <a id="faq"></a>
 
 ## Frequently asked questions

@@ -6,6 +6,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Fix export after stopping the Compose workspace API, preserve the order of containers when applying Kyverno policies and refuse portable startup when SQLite sidecars cannot be written.
+- Include translations and UI resources in the self-contained Linux AppImage. Check that the required Linux build tools are present before packaging.
+- Clear expired connection evidence and late extension IP replies. Account for protected destination names even when a group receives a numeric request target.
+- Compare a complete local download folder with the published 3.1.0 digest snapshot. The list supplies no build attestation.
+
 - Read fresh matches using `quick-find --cached-only` or `GET /v1/collections/{id}/matches`. Both respect failed verdicts even when earlier transport measurements were successful.
 - Allow a signed-in device to choose an approved subscription country, validate exported profiles with pinned clients and compare both saved reference files during scheduled checks.
 - Add an optional MCP batch monitor, a verified client IP from the owner's HTTPS response, a signed data catalog, offline OpenWrt packaging and reversible CI destination rules.

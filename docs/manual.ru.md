@@ -92,6 +92,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
 
+**Рабочая ветка.** Для [экспорта из тома Compose](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/workspace-plan.md#экспорт-из-тома-compose) штатно остановите API и сохраните том. Принудительное завершение может оставить незаписанные изменения SQLite. Скачанные файлы 3.1.0 можно [сверить по списку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/download-warnings.md#локальная-сверка-sha-256).
+
 <a id="faq"></a>
 
 ## Частые вопросы

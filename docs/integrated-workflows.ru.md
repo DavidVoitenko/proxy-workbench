@@ -6,6 +6,10 @@
 
 ## Новые команды и действия
 
+- [Сверка файлов 3.1.0](download-warnings.md#локальная-сверка-sha-256) работает без запуска установщиков. Полную папку можно сверить командой `python3 packaging/check_download.py --all ./downloads docs/checksums-v3.1.0.txt`.
+- Для [экспорта рабочего пространства](workspace-plan.md#экспорт-из-тома-compose) сначала штатно остановите API. В Compose при остановке используется SIGINT, чтобы приложение успело закрыть SQLite. Сохраните том.
+- [Правила Kyverno](workload-proxy.md) теперь используют JSON Patch по индексу контейнера. Пересоберите правила первой версии перед строгой проверкой. [Импорт DNS-фильтра](domain-blocklist.md#import-and-refresh-a-local-file-in-adguard-home) позволяет обновить правила из проверенного локального файла.
+
 - [Быстрая выдача](quick-find.md#получить-только-готовые-результаты) доступна через `quick-find --cached-only` и [GET /v1/collections/{id}/matches](api.md#read-saved-private-matches). Новое задание не создаётся. Через [MCP](mcp-status.md#optional-progress-for-selected-jobs) можно дождаться изменения сразу в нескольких заданиях.
 - [Проверка двух эталонов в личном профиле](integrity.md#check-a-saved-pair-with-a-personal-profile) действует и при ручном запуске, и по расписанию. Для [получения IP от своего сервиса](owner-fetch.md#optional-exit-ip-reported-by-your-service) нужно явное согласие обеих сторон.
 - Для [выбора страны с телефона](phone-control.md#choose-a-country) выдайте отдельное разрешение. [Проверка файла клиентом](device-bundle.md#check-with-installed-clients) требует подтверждённую локальную версию клиента и изоляцию сети.

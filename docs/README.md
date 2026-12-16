@@ -52,6 +52,9 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Verify downloads from 3.1.0](signing.md#release-310), [test a private collection](quick-start.md#repeat-the-offline-browser-checks) or [run the installed n8n workflows](n8n.md#run-the-examples-in-the-native-engine).
+- [Export from a stopped Compose volume](workspace-plan.md#export-from-the-compose-volume), [refresh an AdGuard Home file](domain-blocklist.md#import-and-refresh-a-local-file-in-adguard-home) or [run the portable Linux build](portable.md).
+
 - [Read cached private matches](api.md#read-saved-private-matches), [check a saved text and JavaScript pair](integrity.md#check-a-saved-pair-with-a-personal-profile) or [watch selected jobs through MCP](mcp-status.md#optional-progress-for-selected-jobs).
 - [Let a phone choose its country](phone-control.md#choose-a-country), [check local client versions](device-bundle.md#check-with-installed-clients), [identify the active Windows Wi-Fi connection](trusted-networks.md#current-wi-fi-on-windows) or [manage a temporary WireGuard service](wireguard-profile.md).
 - [Read an exit IP from your service](owner-fetch.md#optional-exit-ip-reported-by-your-service), [narrow a stopped group policy](allowlist-from-usage.md#narrow-a-stopped-ci-group-from-a-local-log), [verify a data release](asset-catalog.md) or [build for OpenWrt](openwrt.md).
