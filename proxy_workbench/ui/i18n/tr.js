@@ -4706,7 +4706,7 @@
     'workspace.connectionReview.before': "Önce · before.json",
     'workspace.connectionReview.after': "Sonra · after.json",
     'workspace.connectionReview.policy': "Beklenen adresler · policy.json",
-    'workspace.connectionReview.privacy': "Sunucunuz bir GET isteği alır ve çıkış IP'sini görür. Yerel uygulama sekmenin saat dilimini ve seçilen dosyaları okur. Dil ve WebRTC adayları bu sekmede kalır. STUN veya TURN sunucusu kullanılmaz.",
+    'workspace.connectionReview.privacy': "Seçilen bağlantı noktası üzerinden sunucunuz bir GET isteği alır ve çıkış IP'sini görür. Yerel uygulama sekmenin saat dilimini ve seçilen dosyaları okur. Dil ve WebRTC adayları bu sekmede kalır. STUN veya TURN sunucusu kullanılmaz.",
     'workspace.connectionReview.consent': "Bu sunucuyu ben yönetiyorum ve bu bağlantı noktası üzerinden bir isteğe, ayrıca bu sekmenin ve seçilen dosyaların bir kez denetlenmesine izin veriyorum.",
     'workspace.connectionReview.run': "Bir kez çalıştır",
     'workspace.connectionReview.busy': "Seçilen bağlantı noktası ve bu sekme denetleniyor…",

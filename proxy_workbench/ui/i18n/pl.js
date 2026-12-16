@@ -4706,7 +4706,7 @@
     'workspace.connectionReview.before': "Przed · before.json",
     'workspace.connectionReview.after': "Po · after.json",
     'workspace.connectionReview.policy': "Oczekiwane adresy · policy.json",
-    'workspace.connectionReview.privacy': "Twój serwer otrzymuje jedno żądanie GET i widzi adres IP wyjścia. Aplikacja lokalna odczytuje strefę czasową karty i wybrane pliki. Język i kandydaci WebRTC pozostają w tej karcie. Nie są używane serwery STUN ani TURN.",
+    'workspace.connectionReview.privacy': "Przez wybrany port serwer otrzymuje jedno żądanie GET i widzi adres IP wyjściowy. Aplikacja lokalna odczytuje strefę czasową karty i wybrane pliki. Język i kandydaci WebRTC pozostają w tej karcie. Nie są używane serwery STUN ani TURN.",
     'workspace.connectionReview.consent': "Kontroluję ten serwer i zezwalam na jedno żądanie przez ten port oraz jedno sprawdzenie tej karty i wybranych plików.",
     'workspace.connectionReview.run': "Uruchom raz",
     'workspace.connectionReview.busy': "Sprawdzanie wybranego portu i tej karty…",

@@ -4706,7 +4706,7 @@
     'workspace.connectionReview.before': "前 · before.json",
     'workspace.connectionReview.after': "後 · after.json",
     'workspace.connectionReview.policy': "想定アドレス · policy.json",
-    'workspace.connectionReview.privacy': "サーバーはGETを1回受信し、出口IPを確認します。ローカルアプリはこのタブのタイムゾーンと選択したファイルを読み取ります。言語とWebRTC候補はこのタブ内にとどまります。STUNサーバーやTURNサーバーは使用しません。",
+    'workspace.connectionReview.privacy': "選択したポート経由で、サーバーはGETリクエストを1件受け取り、出口IPを確認できます。ローカルアプリはこのタブのタイムゾーンと選択したファイルを読み取ります。言語とWebRTC候補はこのタブ内にとどまります。STUNサーバーやTURNサーバーは使用しません。",
     'workspace.connectionReview.consent': "私はこのサーバーを管理しており、このポート経由のリクエストを1回、このタブと選択ファイルの確認を1回許可します。",
     'workspace.connectionReview.run': "1回実行",
     'workspace.connectionReview.busy': "選択したポートとこのタブを確認中…",

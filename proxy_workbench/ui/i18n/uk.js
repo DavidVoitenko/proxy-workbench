@@ -4706,7 +4706,7 @@
     'workspace.connectionReview.before': "До · before.json",
     'workspace.connectionReview.after': "Після · after.json",
     'workspace.connectionReview.policy': "Очікувані адреси · policy.json",
-    'workspace.connectionReview.privacy': "Ваш сервер отримує один GET і бачить IP виходу. Локальна програма зчитує часовий пояс вкладки та вибрані файли. Мова й кандидати WebRTC залишаються в цій вкладці. Сервери STUN або TURN не використовуються.",
+    'workspace.connectionReview.privacy': "Через вибраний порт ваш сервер отримує один GET-запит і бачить IP-адресу виходу. Локальна програма зчитує часовий пояс вкладки та вибрані файли. Мова й кандидати WebRTC залишаються в цій вкладці. Сервери STUN або TURN не використовуються.",
     'workspace.connectionReview.consent': "Я керую цим сервером і дозволяю один запит через цей порт та одну перевірку цієї вкладки й вибраних файлів.",
     'workspace.connectionReview.run': "Виконати один раз",
     'workspace.connectionReview.busy': "Перевіряємо вибраний порт і цю вкладку…",

@@ -4706,7 +4706,7 @@
     'workspace.connectionReview.before': "之前 · before.json",
     'workspace.connectionReview.after': "之后 · after.json",
     'workspace.connectionReview.policy': "预期地址 · policy.json",
-    'workspace.connectionReview.privacy': "你的服务器会收到一个 GET 请求并看到出口 IP。本地应用会读取此标签页的时区和所选文件。语言和 WebRTC 候选地址保留在此标签页中。不使用 STUN 或 TURN 服务器。",
+    'workspace.connectionReview.privacy': "通过所选端口，您的服务器会收到一个 GET 请求，并看到出口 IP。本地应用会读取此标签页的时区和所选文件。语言和 WebRTC 候选地址保留在此标签页中。不使用 STUN 或 TURN 服务器。",
     'workspace.connectionReview.consent': "我控制此服务器，并授权通过此端口发出一个请求，以及检查此标签页和所选文件一次。",
     'workspace.connectionReview.run': "运行一次",
     'workspace.connectionReview.busy': "正在检查所选端口和此标签页…",

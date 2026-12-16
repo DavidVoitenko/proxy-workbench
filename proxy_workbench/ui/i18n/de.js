@@ -4706,7 +4706,7 @@
     'workspace.connectionReview.before': "Vorher · before.json",
     'workspace.connectionReview.after': "Nachher · after.json",
     'workspace.connectionReview.policy': "Erwartete Adressen · policy.json",
-    'workspace.connectionReview.privacy': "Ihr Server erhält einen GET und sieht die Exit-IP. Die lokale App liest die Zeitzone des Tabs und alle ausgewählten Dateien. Sprache und WebRTC-Kandidaten bleiben in diesem Tab. STUN- oder TURN-Server werden nicht verwendet.",
+    'workspace.connectionReview.privacy': "Über den ausgewählten Port erhält Ihr Server eine GET-Anfrage und sieht die Exit-IP. Die lokale App liest die Zeitzone des Tabs und alle ausgewählten Dateien. Sprache und WebRTC-Kandidaten bleiben in diesem Tab. STUN- oder TURN-Server werden nicht verwendet.",
     'workspace.connectionReview.consent': "Ich kontrolliere diesen Server und autorisiere eine Anfrage über diesen Port sowie eine Prüfung dieses Tabs und der ausgewählten Dateien.",
     'workspace.connectionReview.run': "Einmal ausführen",
     'workspace.connectionReview.busy': "Der ausgewählte Port und dieser Tab werden geprüft…",

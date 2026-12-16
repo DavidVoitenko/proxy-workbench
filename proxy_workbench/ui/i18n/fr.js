@@ -4706,7 +4706,7 @@
     'workspace.connectionReview.before': "Avant · before.json",
     'workspace.connectionReview.after': "Après · after.json",
     'workspace.connectionReview.policy': "Adresses attendues · policy.json",
-    'workspace.connectionReview.privacy': "Votre serveur reçoit un GET et voit l’adresse IP de sortie. L’application locale lit le fuseau horaire de l’onglet et les fichiers sélectionnés. La langue et les candidats WebRTC restent dans cet onglet. Aucun serveur STUN ni TURN n’est utilisé.",
+    'workspace.connectionReview.privacy': "Par le port sélectionné, votre serveur reçoit une requête GET et voit l’adresse IP de sortie. L’application locale lit le fuseau horaire de l’onglet et les fichiers sélectionnés. La langue et les candidats WebRTC restent dans cet onglet. Aucun serveur STUN ni TURN n’est utilisé.",
     'workspace.connectionReview.consent': "Je contrôle ce serveur et j’autorise une requête via ce port ainsi qu’une vérification de cet onglet et des fichiers sélectionnés.",
     'workspace.connectionReview.run': "Exécuter une fois",
     'workspace.connectionReview.busy': "Vérification du port sélectionné et de cet onglet…",

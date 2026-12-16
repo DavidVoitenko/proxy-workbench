@@ -4706,7 +4706,7 @@
     'workspace.connectionReview.before': "Antes · before.json",
     'workspace.connectionReview.after': "Depois · after.json",
     'workspace.connectionReview.policy': "Endereços esperados · policy.json",
-    'workspace.connectionReview.privacy': "O seu servidor recebe um GET e vê o IP de saída. A aplicação local lê o fuso horário do separador e os ficheiros selecionados. O idioma e os candidatos WebRTC permanecem neste separador. Não são usados servidores STUN ou TURN.",
+    'workspace.connectionReview.privacy': "Através da porta selecionada, o seu servidor recebe uma solicitação GET e vê o IP de saída. A aplicação local lê o fuso horário do separador e os ficheiros selecionados. O idioma e os candidatos WebRTC permanecem neste separador. Não são usados servidores STUN ou TURN.",
     'workspace.connectionReview.consent': "Controlo este servidor e autorizo um pedido através desta porta e uma verificação deste separador e dos ficheiros selecionados.",
     'workspace.connectionReview.run': "Executar uma vez",
     'workspace.connectionReview.busy': "A verificar a porta selecionada e este separador…",
