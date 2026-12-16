@@ -168,6 +168,29 @@ the saved default on the same origin, URL, access and synthetic JavaScript
 response. It checks every GET count and reports the median worker duration
 in milliseconds. The HTTPX mock makes no network requests.
 
+## Use saved defaults with test, scan and run
+
+The same `reference-store` rules apply to plain GET targets in `test`,
+`scan` and `run` when you use the same `--data` folder. For example, after
+saving the two references above, run a check of your own supplied addresses.
+
+~~~sh
+proxy-workbench test --data ./data --input ./my-proxies.txt \
+  --url https://owned.example/assets/current.js --json
+~~~
+
+Workbench loads the relevant origin once per profile and binds the matching
+fingerprints before computing its identity. Replacing a reference changes
+the next profile identity. The bytes are checked during the original GET.
+A confirmed mismatch fails the target. An unavailable or incomplete
+response cannot establish a changed file. This differs from personal
+checks, where the comparison is recorded separately from the service result.
+
+Explicit body rules, custom headers, HEAD, targets excluding HTTP 200,
+a query string and an explicit `--check-bundle` retain their own behavior.
+The command makes no additional request to an unrelated server. On a
+URL with no built-in or saved reference there is no integrity verdict.
+
 ## Build and inspect offline rules
 
 `python -m proxy_workbench.integrity` turns local reference files into a standard check rule or multi-file bundle config and explains saved results. It makes no network requests, opens no database and never prints response bodies, file names or proxy addresses — only sizes, offsets, SHA256 digests and counters. JSON inputs are parsed with `json`; nothing is evaluated or executed.

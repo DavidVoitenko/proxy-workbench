@@ -236,6 +236,12 @@ def main(argv=None):
     if argv[:1] == ['source-sample']:
         from . import source_sample
         return source_sample.main(argv[1:])
+    if argv[:1] == ['oci-cache']:
+        from . import oci_cache
+        return oci_cache.main(argv[1:])
+    if argv[:1] == ['reference-store']:
+        from . import reference_store
+        return reference_store.main(argv[1:])
     if argv[:1] == ['region-presets']:
         from . import region_presets
         return region_presets.main(argv[1:])

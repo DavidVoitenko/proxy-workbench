@@ -3697,6 +3697,10 @@ def target_config(args, denylist=None):
             validated[key] = True
     if validated.get('confirm_passed') and not probe_plan(validated)[0].checks_transfer:
         raise ValueError('confirm_passed requires HTTP transfer checks')
+    if (getattr(args, 'command', None) in ('test', 'scan', 'run') and getattr(args, 'data', None)
+            and getattr(args, 'check_bundle', None) is None):
+        from . import reference_store
+        reference_store.bind_defaults(args.data, validated)
     return validated
 
 
@@ -3765,6 +3769,7 @@ class _CheckRun(Rate):
         self._pending_status = {}
         self._unavailable = set()
         self.profiles = {}
+        self.references = {}
         self._latencies = {key: [] for key in self._targets} if config.get('adaptive_timeout') else {}
         self.max_latency = None
         self.plan = None
@@ -3774,6 +3779,9 @@ class _CheckRun(Rate):
         self.optional_services = ()
         self.optional_failures = 0
         try:
+            if 'reference_defaults' in config:
+                from . import reference_store
+                self.references = reference_store.indexed(config)
             for key in ('adaptive_timeout', 'confirm_passed'):
                 if type(config.get(key, False)) is not bool:
                     raise ValueError('invalid HTTP option')
@@ -4591,10 +4599,12 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
         else:
             profile = _response_profile(target, config['max_bytes'])
         cap = min(config['max_bytes'], profile.max_body_bytes) if profile else config['max_bytes']
-        if (profile is None and content_reference is None and body_observer is None
-                and '/.well-known/proxy-workbench/v1/' in target['url']):
-            from . import personal_reference
-            standard = personal_reference.builtin(target)
+        if profile is None and content_reference is None and body_observer is None:
+            if isinstance(rate, _CheckRun) and rate.references:
+                standard = rate.references.get(id(target))
+            if standard is not None or '/.well-known/proxy-workbench/v1/' in target['url']:
+                from . import personal_reference
+                standard = standard or personal_reference.builtin(target)
         if adaptive:
             timeout = rate.timeout_for(target, config['timeout'])
             result['timeout_s'] = timeout

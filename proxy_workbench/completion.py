@@ -147,6 +147,9 @@ def _grammar(names):
     flags(history_archive._parser(), 'history-archive')
     flags(router_profile._parser(), 'router-profile')
     flags(region_presets._parser(), 'region-presets')
+    from . import oci_cache, reference_store
+    flags(oci_cache._parser(), 'oci-cache')
+    flags(reference_store._parser(), 'reference-store')
     from . import omega_profile, telegram_profile, provider_allowlist, source_sample
     flags(omega_profile._parser(), 'omega-profile')
     flags(telegram_profile._parser(), 'telegram-profile')

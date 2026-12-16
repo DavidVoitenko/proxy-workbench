@@ -90,18 +90,57 @@ def _load(path):
         raise ReferenceError('invalid_store') from None
 
 
-def lookup(data, url):
-    """Return one immutable-by-value reference, or None for an unrelated URL."""
+def _lookup(data, url, snapshots):
     try:
         origin_id, path = _split(url)
         key = _path_key(path)
     except ValueError:
         return None
-    try:
-        _, refs = _load(_location(data, origin_id))
-        return refs.get(key)
-    except OSError:
-        raise ReferenceError('unavailable') from None
+    if origin_id not in snapshots:
+        try:
+            _, snapshots[origin_id] = _load(_location(data, origin_id))
+        except OSError:
+            raise ReferenceError('unavailable') from None
+    return snapshots[origin_id].get(key)
+
+
+def lookup(data, url):
+    """Return one immutable-by-value reference, or None for an unrelated URL."""
+    return _lookup(data, url, {})
+
+
+def bind_defaults(data, config):
+    """Pin one revision per origin, before the CLI computes a durable profile identity."""
+    snapshots = {}
+    refs = []
+    for target in config['targets']:
+        eligible = (target['method'] == 'GET' and 200 in target['statuses'] and not target['headers']
+                    and target['contains'] is None and target['sha256'] is None
+                    and proxytool._RESPONSE_CHECKS.isdisjoint(target))
+        refs.append(_lookup(data, target['url'], snapshots) if eligible else None)
+    if any(refs):
+        config['reference_defaults'] = refs
+
+
+def indexed(config):
+    """Validate persisted rules once. Map target identities to the exact approved fingerprint."""
+    refs = config['reference_defaults']
+    targets = config['targets']
+    if type(refs) is not list or len(refs) != len(targets):
+        raise ReferenceError('invalid_profile')
+    result = {}
+    for target, ref in zip(targets, refs):
+        if ref is None:
+            continue
+        if (type(ref) is not dict or set(ref) != {'bytes', 'sha256'} or type(ref['bytes']) is not int
+                or not 1 <= ref['bytes'] <= _MAX_BYTES or type(ref['sha256']) is not str
+                or not _DIGEST.fullmatch(ref['sha256']) or target.get('method') != 'GET'
+                or target.get('contains') is not None or target.get('sha256') is not None
+                or target.get('headers') or 200 not in target.get('statuses', ())
+                or not proxytool._RESPONSE_CHECKS.isdisjoint(target)):
+            raise ReferenceError('invalid_profile')
+        result[id(target)] = ref.copy()
+    return result
 
 
 def _save(path, revision, refs):

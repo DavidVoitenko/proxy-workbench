@@ -42,7 +42,7 @@ class WatchTests(unittest.TestCase):
         self.after()
 
     def watch(self, checks, *args, draft=True):
-        cmd = ['--snapshot', str(self.path), '--watch', '--checks', str(checks), *args]
+        cmd = ['--snapshot', str(self.path), '--watch-ip', '--checks', str(checks), *args]
         if draft:
             cmd.extend(['--draft', str(self.draft)])
         out, err = io.StringIO(), Terminal()

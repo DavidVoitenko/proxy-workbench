@@ -399,7 +399,7 @@ def _parser():
                         help='private owner-approved JSON snapshot')
     parser.add_argument('--apply', action='count', default=0,
                         help='ask for explicit confirmation after the read-only preview')
-    parser.add_argument('--watch', action='store_true', help='poll read-only with a webshare-watch/1 snapshot')
+    parser.add_argument('--watch-ip', action='store_true', help='poll read-only with a webshare-watch/1 snapshot')
     parser.add_argument('--interval', type=int, metavar='SECONDS', help='watch interval, 60–86400 (default 300)')
     parser.add_argument('--checks', type=int, metavar='N', help='stop after N watch polls (default until Ctrl+C)')
     parser.add_argument('--draft', metavar='NEW_FILE', help='keep an unapproved private draft during this watch')
@@ -412,7 +412,7 @@ def main(argv=None):
         args = _parser().parse_args(argv)
         _require(len(args.snapshot) == 1 and args.apply <= 1, 'invalid_arguments')
         args.snapshot = args.snapshot[0]
-        if args.watch:
+        if args.watch_ip:
             args.interval = 300 if args.interval is None else args.interval
             _require(not args.apply and 60 <= args.interval <= 86400
                      and (args.checks is None or args.checks > 0) and args.draft != '', 'invalid_arguments')

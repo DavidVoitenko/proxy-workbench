@@ -47,7 +47,7 @@ reserved example address must be replaced with your real authorized IPv4.
 ```
 
 ```sh
-python -m proxy_workbench provider-allowlist --watch --snapshot watch.json --interval 300 --draft next.json
+python -m proxy_workbench provider-allowlist --watch-ip --snapshot watch.json --interval 300 --draft next.json
 ```
 
 The command prompts once for the API key and holds it only in process
@@ -75,7 +75,7 @@ draft. A return, loss of a reliable observation or plan mismatch invalidates
 the candidate. Treat any draft left after interruption as stale.
 
 **No automatic transfer.** The draft has a separate schema and blank
-approvals. `--watch` and `--apply` cannot be combined. Stop the watch, verify
+approvals. `--watch-ip` and `--apply` cannot be combined. Stop the watch, verify
 the proposed address, ownership and price independently, then prepare a
 separate owner snapshot as described below. A finite watch exits with
 code 0 for a valid final reading and 2 for an unavailable reading or error.
