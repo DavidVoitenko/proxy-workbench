@@ -146,4 +146,108 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
   window.addEventListener('pagehide', leave);
   reset();
+
+  // User defaults always use the personal gateway, independently of single-command exports.
+  const saved = node('details', 'card advanced-accordion', 'user');
+  panel.after(saved);
+  const translate = key => uiLabel('devSave.' + key);
+  let version = 0;
+  function userTools() {
+    const current = ++version;
+    const summary = node('summary'), description = node('p', 'hint');
+    summary.textContent = translate('title');
+    description.textContent = translate('note');
+    const choices = node('div', 'button-row');
+    const fields = new Map();
+    for (const name of ['git', 'pip', 'npm', 'gradle', 'apt']) {
+      const field = node('input', '', 'user-' + name);
+      field.type = 'checkbox';
+      field.autocomplete = 'off';
+      fields.set(name, field);
+      const wrapper = node('label', 'check-label');
+      wrapper.append(field, tools[name][0]);
+      choices.append(wrapper);
+    }
+    const actions = node('div', 'button-row'), decisions = node('div', 'button-row');
+    const output = node('pre', '', 'user-preview'), message = node('p', 'hint', 'user-status');
+    message.setAttribute('role', 'status');
+    const help = node('p', 'hint');
+    help.textContent = translate('limits');
+    const buttons = new Map();
+    for (const key of ['plan', 'status', 'apply', 'check', 'restore']) {
+      const control = button('user-' + key);
+      control.textContent = translate(key);
+      control.addEventListener('click', () => perform(key));
+      buttons.set(key, control);
+      (key === 'plan' || key === 'status' ? actions : decisions).append(control);
+    }
+    saved.replaceChildren(summary, description, choices, actions, help, output, message, decisions);
+    let active = false, profile;
+    const selected = () => [...fields].filter(([, field]) => field.checked).map(([name]) => name);
+    function sync() {
+      const planned = profile?.state === 'planned';
+      const applied = ['verified', 'applied', 'checked', 'failed'].includes(profile?.state);
+      for (const field of fields.values()) field.disabled = active;
+      for (const control of buttons.values()) control.disabled = active;
+      buttons.get('plan').disabled = active || selected().length === 0;
+      buttons.get('apply').hidden = !planned;
+      buttons.get('restore').hidden = buttons.get('check').hidden = !applied;
+      output.hidden = !output.textContent;
+      decisions.hidden = !planned && !applied;
+    }
+    choices.addEventListener('change', () => {
+      profile = undefined;
+      output.textContent = message.textContent = '';
+      sync();
+    });
+    async function perform(key) {
+      if (active || !visible() || !saved.open || buttons.get(key).disabled || buttons.get(key).hidden) return;
+      const payload = {action: 'user-' + key};
+      if (key === 'plan') payload.tools = selected();
+      else if (key !== 'status') {
+        if (!profile?.revision) return;
+        Object.assign(payload, {confirm: true, revision: profile.revision});
+      }
+      active = true;
+      message.textContent = t('common.busy');
+      sync();
+      try {
+        const reply = await api('/api/developer-export', payload, {timeoutMs: 65000});
+        if (current !== version || !visible()) return;
+        if (!['planned', 'absent', 'verified', 'applied', 'restored', 'checked', 'failed'].includes(reply?.state)) {
+          throw new Error();
+        }
+        const lines = [];
+        if (!['absent', 'restored'].includes(reply.state)) {
+          for (const item of reply.preview) {
+            if (!fields.has(item.tool)) throw new Error();
+            const check = reply.checks?.find(row => row.tool === item.tool);
+            lines.push(tools[item.tool][0] + ' · ' + item.file + ' · ' +
+              translate(item.existing ? 'update' : 'create'), item.settings.trim());
+            if (item.activation) lines.push(translate('once'), item.activation);
+            if (check) lines.push(translate(check.result));
+            lines.push('');
+          }
+        }
+        output.textContent = lines.join('\n');
+        profile = reply;
+        message.textContent = translate(reply.state);
+      } catch (error) {
+        if (current !== version) return;
+        profile = undefined;
+        output.textContent = '';
+        message.textContent = error?.code === 'gateway_unavailable' ? label('unavailable')
+          : translate(error?.code === 'revision_changed' ? 'conflict' : 'error');
+      } finally {
+        active = false;
+        sync();
+      }
+    }
+    sync();
+  }
+  document.addEventListener('pwb:language', userTools);
+  document.addEventListener('pwb:tab', userTools);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) userTools(); });
+  window.addEventListener('pagehide', userTools);
+  userTools();
 })();
