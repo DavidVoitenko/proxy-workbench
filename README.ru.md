@@ -64,6 +64,7 @@ pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && 
 
 ### В разработке после 3.1.0
 
+- [Импортируйте личный JSON](docs/personal.ru.md), [получите страницу своего сайта через группу](docs/owner-fetch.md) или [проверьте, какие архивные замеры можно удалить](docs/retention-year.md).
 - [Подпишите HTTPS-запросы своего клиента](docs/web-bot-auth.md), [сохраните разбор проверки для печати](docs/check-explanation.md) или [проверьте переносную папку приложения](docs/portable.md).
 
 - [Скачайте контрольные файлы текста и JavaScript для своего сайта](docs/integrity.md) или [сравните выходы провайдеров и сохраните обезличенный HTML-отчёт](docs/provider-trial-ui.md).

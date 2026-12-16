@@ -2,6 +2,26 @@
 
 Open **Sources → Add my proxies**. Paste the list or select a UTF-8 TXT, LIST, CSV or TSV file. The preview checks the text locally. It does not resolve domains, fetch links or connect to a proxy. All examples below use fictional records.
 
+## Private JSON without a provider account
+
+Paste an array or select a UTF-8 JSON file. The same array can be wrapped in
+an object with the single key `proxies`.
+
+~~~json
+[
+  {"protocol":"socks5h","host":"relay.example","port":1080,"username":"demo","password":"example%40pass"},
+  {"protocol":"http","host":"other.example","port":"3128"}
+]
+~~~
+
+Each object requires `host`, `port` and `protocol` (HTTP, HTTPS, SOCKS5 or
+SOCKS5h). Supply both username and password or omit both. Use the literal
+password. For example, `%40` remains three characters. Unrecognized fields,
+repeated JSON keys, invalid endpoints or conflicting passwords for the same
+endpoint and login invalidate the whole preview. Identical records count
+once. Two different logins on one endpoint stay separate. This import
+creates no synchronized provider account. Keep the original file private.
+
 ## Import a provider JSON file
 
 Choose the saved JSON file under **Add my proxies**. The app recognizes two formats.

@@ -4,6 +4,15 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Search recovery, private lists and signed requests
+
+- Skip already queued members before sorting on resume. Reduce repeated work in job parsing, result filtering and response redaction.
+- Stop new private checks on target overload or cancellation during lookup. Distinguish a refused CONNECT from an unavailable service. Report integrity outcomes for control files in the terminal.
+- Import private JSON arrays and wrapped lists. Show provider retry deadlines, measured exit quality and warnings when an export drops the SOCKS5h scheme.
+- Add a [signed local fetch route](docs/owner-fetch.md) for one configured HTTPS page and one active group. Include signed Scrapy and Playwright helpers.
+- Add protected retention for archived observations, country thresholds over MCP, matched DNS comparison rounds, delivery queue diagnostics and printable check comparisons.
+- Check authenticated SOCKS5h in the isolated Linux guest. Verify wheel resources and portable source archives and support the relocated data path.
+
 ### Signed clients, verified exits and recovery
 
 - Add opt-in Ed25519 Web Bot Auth for bodyless HTTPS GET and HEAD in Requests, HTTPX and a dedicated CLI. Check signatures against a pinned public directory with a per-process replay window.
