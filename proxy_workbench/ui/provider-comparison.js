@@ -5,7 +5,8 @@
 
   const label = key => uiLabel('comparison.' + key);
   const hint = text => node('p', 'hint', text);
-  const count = value => Number.isSafeInteger(value) && value >= 0 ? fmt(value) : '—';
+  const isCount = value => Number.isSafeInteger(value) && value >= 0;
+  const count = value => isCount(value) ? fmt(value) : '—';
   function node(tag, className, ...children) {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -149,49 +150,171 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
     return node('div', '', hint(label('choose')), node('div', 'matrix-wrap', choices), status, tariffs, result);
   }
 
+  function networkTable(title, columns, rows) {
+    const header = node('tr', '', ...columns.map(text => node('th', '', text)));
+    const table = node('table', 'imp-table', node('thead', '', header), rows);
+    table.setAttribute('aria-label', title);
+    const region = node('div', 'table-wrap', table);
+    region.tabIndex = 0;
+    region.setAttribute('role', 'region');
+    region.setAttribute('aria-label', title);
+    return region;
+  }
+
+  // Only the existing local inventory labels can name a row. Do not copy
+  // text from per-check evidence or an unrecognised overlap partner.
+  function networkLabel(value, limit) {
+    if (typeof value !== 'string' || value.length > 2 * limit || [...value].length > limit ||
+        /[@:/\\?#%=<>\p{C}\p{Zl}\p{Zp}]|\d+(?:\.\d+){3}|\bsec_[0-9a-f]{32}\b|[\p{L}\d_]\.[a-z]{2,}/iu.test(value))
+      return '';
+    return value.trim();
+  }
+
+  function networkOutcomes(title, rows) {
+    const body = node('tbody');
+    const columns = [title, uiLabel('suggestion.uniqueAddresses'), label('networkObservations'),
+      label('passed'), label('networkFailed'), label('networkExcluded'), label('rate')];
+    const percent = new Intl.NumberFormat(lang, {style:'percent', maximumFractionDigits:2});
+    for (const [name, row] of rows) {
+      const {unique_addresses:addresses, passed, checks, failed, excluded_neutral:excluded} = row;
+      if (![passed, checks, failed, excluded, checks + excluded].every(isCount) || passed + failed !== checks ||
+          row.success_rate !== (checks ? passed / checks : null) ||
+          row.error_rate !== (checks ? failed / checks : null)) throw new Error();
+      const heading = node('th', '', name);
+      heading.setAttribute('scope', 'row');
+      body.append(node('tr', '', heading, node('td', '', count(addresses)), node('td', '', count(checks + excluded)),
+        node('td', '', count(passed) + ' / ' + count(checks)), node('td', '', count(failed)),
+        node('td', '', count(excluded)), node('td', '', checks ? percent.format(passed / checks) : '—')));
+    }
+    return networkTable(label('networkOutcomes') + ' · ' + title, columns, body);
+  }
+
+  function networkPairs(pairs, providers) {
+    const select = node('select'), result = node('div');
+    const diff = new Intl.NumberFormat(lang, {maximumFractionDigits:2, signDisplay:'exceptZero'});
+    pairs.forEach(({left, right}, i) => {
+      if (!providers.has(left) || !providers.has(right) || left === right) throw new Error();
+      select.append(new Option(left + ' ↔ ' + right, String(i)));
+    });
+    function render() {
+      result.replaceChildren();
+      const pair = pairs[select.selectedIndex];
+      if (!pair) return;
+      try {
+        const {left, right, on_shared_networks:nets, on_shared_asns:asns} = pair;
+        if (pair.partial) result.append(hint(label('partial')));
+        for (const [title, scope, a, b] of [
+          [uiLabel('personal.total'), pair, providers.get(left), providers.get(right)],
+          [label('shared') + ' · ' + count(pair.shared_networks), nets, nets.left, nets.right],
+          [label('networkSharedAsns') + ' · ' + count(pair.shared_asns), asns, asns.left, asns.right]
+        ]) {
+          const valid = scope.comparable === true && a.checks > 0 && b.checks > 0 &&
+            scope.success_rate_diff === a.success_rate - b.success_rate;
+          const difference = valid ? diff.format(100 * scope.success_rate_diff) : '—';
+          result.append(networkOutcomes(title, [[left, a], [right, b]]),
+            hint(label('networkDifference') + ' · ' + difference));
+        }
+      } catch {
+        result.textContent = label('failed');
+      }
+    }
+    select.addEventListener('change', render);
+    render();
+    return node('details', '', node('summary', '', label('networkPair')),
+      node('label', '', node('span', '', label('networkPair')), select), result);
+  }
+
+  function outcomeReport(data, providers) {
+    if (data.schema !== 'network-outcomes/1' || !Array.isArray(data.providers) ||
+        !Array.isArray(data.asns) || !Array.isArray(data.provider_comparisons)) throw new Error();
+    const section = node('section', '', node('h3', '', label('networkOutcomes')), hint(label('networkOutcomeHint')));
+    const overall = data.overall;
+    const split = [overall.all_passed_networks, overall.mixed_networks, overall.all_failed_networks];
+    if (!split.every(isCount) || split.reduce((a, b) => a + b) !== overall.measured_networks) throw new Error();
+    section.append(hint(label('networkSubnets') + ' · ' + split.map(count).join(' / ')));
+    const families = [[uiLabel('personal.total'), overall], ['IPv4 /24', data.families.ipv4_24],
+      ['IPv6 /64', data.families.ipv6_64]];
+    if (data.unknown_family.items) families.push([label('unspecified'), data.unknown_family]);
+    section.append(networkOutcomes(label('networkFamily'), families));
+    const named = new Map(), rows = [];
+    for (const row of data.providers) {
+      if (row.provider !== '') {
+        if (!providers.has(row.provider) || named.has(row.provider)) throw new Error();
+        named.set(row.provider, row);
+      }
+      rows.push([row.provider || '—', row]);
+    }
+    if (rows.length) section.append(networkOutcomes(uiLabel('personal.provider'), rows));
+    const asns = data.asns.map(row => {
+      if (!isCount(row.asn) || !row.asn || row.asn >= 2 ** 32) throw new Error();
+      return ['AS' + row.asn, row];
+    });
+    asns.push([label('networkMissingAsn'), data.missing_asn]);
+    section.append(networkOutcomes('ASN', asns));
+    if (data.provider_comparisons.length) section.append(networkPairs(data.provider_comparisons, named));
+    const e = data.excluded;
+    const gaps = [['networkStale', e.stale_items + e.stale_history], ['networkRevision', e.revision_mismatch],
+      ['networkDuplicates', e.duplicate_histories], ['networkInvalid', e.invalid_history + e.conflicting_histories]];
+    const notes = gaps.filter(([, n]) => isCount(n) && n > 0).map(([key, n]) => label(key) + ' × ' + count(n));
+    if (notes.length) section.append(hint(label('networkGaps') + ' · ' + notes.join(' · ')));
+    if (data.truncated || data.asns_truncated || data.provider_comparisons_truncated || overall.history_truncated)
+      section.append(hint(label('partial')));
+    return section;
+  }
+
   let panel;
   async function networks() {
     const area = node('div');
     panel = area;
     area.setAttribute('role', 'status');
     area.textContent = uiLabel('provider.loading');
+    const refresh = button(uiLabel('traffic.refresh'), networks);
+    refresh.disabled = true;
     root.replaceChildren(node('div', 'card-title', node('h2', '', label('networks')),
-      button(uiLabel('personal.close'), reset)), area);
+      node('div', 'button-row', refresh, button(uiLabel('personal.close'), reset))), area);
     try {
-      const data = await api('/api/personal/networks', {});
+      const data = await api('/api/personal/networks', {outcomes:true});
       if (panel !== area) return;
       const rows = node('tbody');
-      const header = node('tr', '', ...[uiLabel('personal.provider'), 'IPv4 /24', 'IPv6 /64', 'ASN', label('networkType'),
-        label('shared'), uiLabel('personal.weekScore') + ' · ' + label('rate')].map(text => node('th', '', text)));
+      const providers = new Set();
+      const columns = [uiLabel('personal.provider'), 'IPv4 /24', 'IPv6 /64', 'ASN', label('networkMissingAsn'), label('networkType'),
+        label('shared'), uiLabel('personal.weekScore') + ' · ' + label('rate')];
       const percent = new Intl.NumberFormat(lang, {style:'percent', maximumFractionDigits:1});
       for (const p of data.providers) {
+        const provider = networkLabel(p.provider, 80);
+        if (provider) providers.add(provider);
         const organizations = node('details', '', node('summary', '', data.asn_available ? count(p.asns) : '—'));
         for (const a of p.organizations) {
-          organizations.append(hint('AS' + a.asn + ' · ' + (a.org || '—') + ' · ' + count(a.networks)));
+          if (isCount(a.asn) && a.asn > 0 && a.asn < 2 ** 32)
+            organizations.append(hint('AS' + a.asn + ' · ' + (networkLabel(a.org, 200) || '—') + ' · ' + count(a.networks)));
         }
-        const share = p.measured_7d && Number.isFinite(p.success_rate_7d)
+        const share = isCount(p.measured_7d) && p.measured_7d && isCount(p.successful_7d) &&
+          p.successful_7d <= p.measured_7d && p.success_rate_7d === p.successful_7d / p.measured_7d
           ? percent.format(p.success_rate_7d) + ' (' + count(p.successful_7d) + '/' + count(p.measured_7d) + ')' : '—';
         const types = ['mobile', 'hosting', 'residential', 'isp', 'unknown'].filter(key => p.network_types?.[key] > 0)
           .map(key => label(key === 'unknown' ? 'unspecified' : key) + ' × ' + count(p.network_types[key]));
-        rows.append(node('tr', '', node('th', '', p.provider || '—'), node('td', '', count(p.ipv4_24)),
-          node('td', '', count(p.ipv6_64)), node('td', '', organizations),
+        rows.append(node('tr', '', node('th', '', provider || '—'), node('td', '', count(p.ipv4_24)),
+          node('td', '', count(p.ipv6_64)), node('td', '', organizations), node('td', '', count(p.unknown_asn)),
           node('td', '', types.join(' · ') || '—'),
-          node('td', '', p.provider ? count(p.shared_networks) : '—'), node('td', '', share)));
+          node('td', '', provider ? count(p.shared_networks) : '—'), node('td', '', share)));
       }
-      area.replaceChildren(hint(label('networkHint')), node('div', 'table-wrap',
-        node('table', 'imp-table', node('thead', '', header), rows)));
-      if (data.incomplete) area.append(hint(label('networkPartial')));
+      area.replaceChildren(hint(label('networkHint')), networkTable(label('networks'), columns, rows));
+      if (data.incomplete || data.outcomes?.incomplete) area.append(hint(label('networkPartial')));
       if (data.network_facts?.state !== 'ready') area.append(hint(label('noFacts')));
       if (data.overlaps.length) {
         const pairs = node('details', '', node('summary', '', label('shared') + ' · ' + count(data.overlap_count)));
         for (const p of data.overlaps) {
+          if (!providers.has(p.left) || !providers.has(p.right) || p.left === p.right) continue;
           pairs.append(hint(p.left + ' ↔ ' + p.right + ' · IPv4 /24 × ' + count(p.ipv4_24) +
             ' · IPv6 /64 × ' + count(p.ipv6_64) + ' · ASN × ' + count(p.shared_asns)));
         }
         area.append(pairs);
       }
+      if (data.outcomes !== undefined) area.append(outcomeReport(data.outcomes, providers));
     } catch {
       if (panel === area) area.textContent = label('failed');
+    } finally {
+      if (panel === area) refresh.disabled = false;
     }
   }
 
