@@ -45,6 +45,8 @@ Connect in whole-profile mode. Check the URL shown in the popup and click **Пр
 
 Reopen the popup after browser restart or a control change. The extension checks browser ownership and the actual endpoint. It never silently reapplies stored settings. If the browser retained the setting, use **Выключить** to release it. If the browser dropped it, reconnect explicitly. Policy and other extensions can prevent changes.
 
+If the saved group is missing or the port has changed, **Выключить** can still release this extension’s own setting. Automatic expiry and group imports leave mismatched settings alone. In Firefox you can import a group list while disconnected before granting private-window access. Connecting and transferring settings still require permission.
+
 A stopped port can cause a page load failure. If the browser emits a proxy error, reopen the popup to see **Ошибка порта**. No automatic port selection takes place. Firefox may report a connection failure only on the page itself. Switch off before stopping Workbench.
 
 ## End a session automatically
@@ -61,6 +63,8 @@ saved, the extension refuses to start the timed session. Reopening the
 popup, restarting the browser, sleeping and reimporting the same group do
 not reset the deadline. The background script uses the original wall-clock
 deadline and never reconnects automatically.
+If the saved duration indicates a timed session but its deadline is
+missing, the extension treats that session as expired.
 
 Browser alarms can be delayed. A sleeping or closed browser cannot run
 the release operation until it wakes. On startup, an alarm or opening the
@@ -181,7 +185,7 @@ The default `exit_ip: null` is displayed as **Неизвестно**. When an im
 
 ## Verification coverage
 
-Earlier coverage used synthetic loopback endpoints for the Chromium popup and HTTP routing, and mock browser APIs for Firefox settings, permissions and popup messaging. Timed sessions, the revised manifests, site assignments, settings transfer, undo, live Firefox routing and a live SOCKS5 connection have not been verified.
+Run `python -m unittest tests.test_browser_extension` with Node.js available. Offline tests load both unpacked builds with mock browser APIs. They cover control changes, timed release, site assignments, settings transfer and undo. The optional IP check uses a synthetic response. Earlier Chromium checks used loopback endpoints for HTTP routing. Live browser alarms, site routing, IP measurement, Firefox routing and SOCKS5 connections remain unverified.
 
 ## Кратко по-русски
 
@@ -196,7 +200,9 @@ Earlier coverage used synthetic loopback endpoints for the Chromium popup and HT
 свою настройку после пробуждения. Другие настройки браузера и расширений
 оно не заменяет. При ошибке проверьте, кто сейчас управляет прокси.
 
-В Firefox для изменения прокси профиля требуется разрешение работы в приватных окнах. Изменение действует и там. Без разрешения кнопка включения заблокирована. В Firefox проверены только имитации браузерного API.
+В Firefox список групп можно импортировать до выдачи разрешения, если подключение выключено. Для включения и переноса настроек требуется разрешение работы в приватных окнах. Изменения прокси действуют и там. В Firefox проверены только имитации браузерного API.
+
+Если сохранённая группа пропала или порт изменился, кнопка **Выключить** по-прежнему снимает собственную настройку расширения. Таймер и импорт групп оставляют несовпадающую настройку без изменений. Если у сеанса с таймером пропала запись о времени окончания, расширение считает срок истёкшим.
 
 Перед сменой группы, остановкой Workbench или удалением расширения нажмите **Выключить**. **Очистить** удаляет список групп. После перезапуска откройте панель и проверьте состояние. Если выключение не удалось, отключите или удалите расширение через `chrome://extensions` или `about:addons`, затем проверьте маршрут и настройки браузера.
 

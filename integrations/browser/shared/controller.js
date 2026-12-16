@@ -133,7 +133,7 @@
           base.enabled = true;
           base.activeGroupId = active.id;
           base.selectedGroupId = active.id;
-          if (raw.session !== undefined) {
+          if (raw.session !== undefined || base.durationMinutes > 0) {
             const start = raw.session?.startedAt;
             const end = raw.session?.expiresAt;
             // A damaged timed record must not become an unlimited session.
@@ -236,16 +236,22 @@
       return adapter.matchesProxy(group, contract.siteScript(stored)).catch(() => false);
     }
 
-    async function release(stored, group) {
-      if (!await matches(stored, group)) return "proxy_state_mismatch";
-      const result = await adapter.disableProxy(group, contract.siteScript(stored));
+    async function releaseOwned(group, script) {
+      const result = await adapter.disableProxy(group, script);
       if (!result.ok) return result.error || "proxy_clear_failed";
       return await adapter.getControlState() === "controlled_by_self" ? "proxy_clear_failed" : null;
     }
 
+    async function release(stored, group) {
+      if (!await matches(stored, group)) return "proxy_state_mismatch";
+      return releaseOwned(group, contract.siteScript(stored));
+    }
+
     async function disableLocked(stored, control) {
       if (control === "controlled_by_self") {
-        const error = await release(stored, findGroup(stored.groups, stored.activeGroupId));
+        // Explicit Off must also work after loss of local storage. Both
+        // adapters recheck ownership immediately before clearing.
+        const error = await releaseOwned();
         if (error) return failure(error);
       } else if (control !== "controllable") {
         return failure(control);
@@ -497,7 +503,10 @@
           })) return failure("assigned_group_changed");
           const next = findGroup(parsed.groups, stored.activeGroupId);
           const owned = control === "controlled_by_self";
-          if (!owned && control !== "controllable") return failure(control);
+          // Firefox can save a local group list before private-window
+          // access is granted. Never discard an existing connection binding.
+          const offlineImport = control === "private_access_required" && !stored.enabled;
+          if (!owned && control !== "controllable" && !offlineImport) return failure(control);
           const keep = owned && stored.enabled && previous && next && previous.port === next.port &&
             previous.scheme === next.scheme && await matches(stored, previous);
           if (owned && !keep) {
