@@ -23,6 +23,11 @@ def _eta(units, rate):
 def estimate(job, execution, collection, counts, *, current):
     """Report the last measured active segment totals. Paused wall time never enters the rate."""
     filters = job.scope.filters
+    state = job.state
+    if job.cli_owned and execution.get('state') in ('running', 'paused', 'succeeded', 'partial'):
+        # The persisted job state describes the first batch. A later batch
+        # can still be active or paused after that first job succeeded.
+        state = execution['state']
     target = _count(filters.get('want')) or None
     unit = filters.get('count_what', 'endpoint')
     if unit not in ('endpoint', 'ip', 'exit'):
@@ -36,6 +41,8 @@ def estimate(job, execution, collection, counts, *, current):
     complete = collection.get('queue_ready') is True or (
         filters.get('check_as_collected') is True and total is not None
         and _count(collection.get('sources_done')) == total)
+    if job.cli_owned:
+        complete = execution.get('collection_done') is True
     # Legacy jobs can lack the split. A run that explicitly disabled reuse
     # has no cached verdicts, including in checkpoints from earlier versions.
     new = _count(counts.get('new_checks'))
@@ -49,11 +56,11 @@ def estimate(job, execution, collection, counts, *, current):
         rate = None
 
     reason = None
-    if job.cli_owned:
+    if job.cli_owned and not execution:
         reason = 'cli_batch_journal'
-    elif job.state == 'paused':
+    elif state == 'paused':
         reason = 'paused'
-    elif job.state != 'running':
+    elif state != 'running':
         reason = 'not_running'
     elif not complete:
         reason = 'collecting'
@@ -84,7 +91,7 @@ def estimate(job, execution, collection, counts, *, current):
             # Yield is the observed number of requested units per verdict.
             goal_eta, goal_reason = _eta(remaining, rate * (found / checked))
 
-    return dict(state=job.state, checked=checked, pending=pending, requested=target, count_what=unit,
+    return dict(state=state, checked=checked, pending=pending, requested=target, count_what=unit,
                 found=found, remaining=remaining, active_s=active, checks_per_s=rate,
                 new_checks=new, reused_checks=reused,
                 new_share=new / checked if checked and new is not None else None,
