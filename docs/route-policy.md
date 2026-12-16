@@ -129,20 +129,43 @@ python -m proxy_workbench.route_policy from-pac \
 
 Read `rows` in input order. Each row gives the physical `input_line`, matching PAC return line (`pac_rule_line`), group rule number, action and reason. The first two URLs match rules 1 and 2. The parent domain on line 3 has no PAC route and gets `default_block`. A `personal_only` refusal takes priority over an allow. The list checks examples against both interpreters. The entire PAC determines the policy, including branches outside the examples.
 
-Set `POLICY_SHA256` to the reviewed preview's `policy_sha256`. Repeat the command with the two save options. Inspect the new JSON before importing it. Stop your approved group, quit the GUI and verify its ID with `list`. Import replaces the group's existing policy and leaves the listener stopped.
+### Compare, back up and restore a group
+
+Stop the approved group, quit the GUI and verify its ID with `list`. Replace `DATA` with the absolute local profile path and `ID` with the group ID. Adding both options to the preview compares the proposed rules with the saved group policy. The comparison leaves the group unchanged.
+
+```sh
+python -m proxy_workbench.route_policy list --data DATA
+python -m proxy_workbench.route_policy from-pac \
+  --pac /local/sites.pac --confirm-sha256 "$PAC_SHA256" \
+  --approved-proxy http://proxy.example:8080 --urls-file /local/services.txt \
+  --data DATA --group ID
+```
+
+Check `message` and `summary` for newly allowed, newly blocked and unchanged decisions **on the supplied URLs only**. Repeated URLs count separately. For a group without rules, the example above newly blocks line 3. Check each row's `previous` decision and `change` alongside the proposed action. Both decisions include the shared pool's sensitive-site restrictions. A different rule with the same action counts as unchanged. Inspect the complete JSON for changes outside the sample, including the loss of any earlier IP permissions.
+
+Set `POLICY_SHA256` to the reviewed preview's `policy_sha256` and `REVISION` to its `current_revision`. Save and inspect the new JSON before running the import. Keep both files private because they contain destinations.
 
 ```sh
 python -m proxy_workbench.route_policy from-pac \
   --pac /local/sites.pac --confirm-sha256 "$PAC_SHA256" \
   --approved-proxy http://proxy.example:8080 --urls-file /local/services.txt \
   --save-destinations /local/rules.json --confirm-policy-sha256 "$POLICY_SHA256"
-python -m proxy_workbench.route_policy list --data DATA
 python -m proxy_workbench.route_policy import /local/rules.json \
-  --confirm-policy-sha256 "$POLICY_SHA256" --data DATA --group ID
+  --data DATA --group ID --confirm-policy-sha256 "$POLICY_SHA256" \
+  --expect-revision "$REVISION" --backup /local/before-pac.json
 python -m proxy_workbench.route_policy dry-run apps.example --data DATA --group ID
 ```
 
-The save command refuses an existing output. A changed PAC gives `pac_pin_mismatch`. The policy pin checks the exact JSON bytes at save and import, including whitespace. On `policy_pin_mismatch`, review the source and preview again. Keep the JSON private, since it contains the destination names.
+The save and backup steps each require a new file. A changed PAC gives `pac_pin_mismatch`. The policy pin checks the exact JSON bytes at save and import, including whitespace. On `policy_pin_mismatch`, review the source and preview again. Using `--backup` requires both the policy pin and `--expect-revision`. Import verifies the previous rules under the GUI lock and creates the backup before replacing them. Omitting both backup and revision skips these protections.
+
+Keep the import result's `backup_sha256` separately as `BACKUP_SHA256`. To undo the change, stop the group, close the GUI and use the same profile and ID.
+
+```sh
+python -m proxy_workbench.route_policy restore /local/before-pac.json \
+  --data DATA --group ID --confirm-backup-sha256 "$BACKUP_SHA256"
+```
+
+Restore checks the exact backup bytes and the installed policy revision. A revision identifies the profile path, group ID and normalized ordered rules. Reinstalling identical rules yields the same revision. If the current rules differ, `policy_revision_mismatch` prevents replacement. Review the current rules before proceeding. On `backup_pin_mismatch`, locate the original backup. A prior `null` policy restores unrestricted destinations subject to the sensitive-site check. An empty rule list restores a block on all destinations. Neither command starts the group or replaces pool settings.
 
 ### Supported conditions
 

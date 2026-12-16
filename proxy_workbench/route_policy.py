@@ -196,18 +196,78 @@ def verify_policy_pin(raw, expected):
 
 
 def _read_file(path, confirm_policy_sha256=None):
-    if path.is_symlink() or not path.is_file():
-        raise ValueError('invalid_file')
-    with path.open('rb') as stream:
-        raw = stream.read(MAX_BYTES + 1)
-    if len(raw) > MAX_BYTES:
-        raise ValueError('invalid_policy')
     if confirm_policy_sha256 is not None:
+        from .corporate_pac import _read_local_bytes
+        raw = _read_local_bytes(path, 'policy', limit=MAX_BYTES)
         verify_policy_pin(raw, confirm_policy_sha256)
+    else:
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('invalid_file')
+        with path.open('rb') as stream:
+            raw = stream.read(MAX_BYTES + 1)
+        if len(raw) > MAX_BYTES:
+            raise ValueError('invalid_policy')
     try:
         return Policy(raw.decode('utf-8'))
     except UnicodeError:
         raise ValueError('invalid_policy') from None
+
+
+def _local_data(data):
+    from .corporate_bundle import local_path
+    if not data or not data.is_absolute():
+        raise ValueError('local_data_required')
+    try:
+        return local_path(data / 'gui-instance.lock').parent
+    except ValueError:
+        raise ValueError('local_data_required') from None
+
+
+def policy_revision(manager, group, policy):
+    """Bind canonical destination rules to one profile and group, independent of counters."""
+    raw = json.dumps([str(manager.data), group, policy], sort_keys=True, separators=(',', ':'))
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def _backup(manager, args, policy):
+    from .corporate_bundle import publish_private_file
+    previous = manager.action(dict(action='policy-get', id=args.group))['policy']
+    if policy_revision(manager, args.group, previous) != args.expect_revision:
+        raise ValueError('policy_revision_mismatch')
+    installed = policy_revision(manager, args.group, policy)
+    record = dict(schema=1, previous=previous, installed_revision=installed)
+    raw = (json.dumps(record, sort_keys=True) + '\n').encode()
+    try:
+        publish_private_file(args.backup, raw)
+    except FileExistsError:
+        raise ValueError('backup_exists') from None
+    except (ValueError, OSError, NotImplementedError):
+        raise ValueError('backup_failed') from None
+    return dict(backup_sha256=hashlib.sha256(raw).hexdigest(), installed_revision=installed)
+
+
+def _restore(manager, args):
+    from .corporate_pac import _read_local_bytes
+    raw = _read_local_bytes(args.file, 'backup', limit=MAX_BYTES)
+    if hashlib.sha256(raw).hexdigest() != args.confirm_backup_sha256.lower():
+        raise ValueError('backup_pin_mismatch')
+    try:
+        record = json.loads(raw.decode(), object_pairs_hook=unique_fields)
+        if (not isinstance(record, dict) or set(record) != {'schema', 'previous', 'installed_revision'}
+                or type(record['schema']) is not int or record['schema'] != 1
+                or not isinstance(record['installed_revision'], str)):
+            raise ValueError
+        previous = record['previous']
+        if previous is not None:
+            if not isinstance(previous, dict):
+                raise ValueError
+            previous = Policy(previous).document()
+    except (ValueError, RecursionError):
+        raise ValueError('invalid_backup') from None
+    current = manager.action(dict(action='policy-get', id=args.group))['policy']
+    if policy_revision(manager, args.group, current) != record['installed_revision']:
+        raise ValueError('policy_revision_mismatch')
+    return previous
 
 
 def _run(args):
@@ -220,7 +280,15 @@ def _run(args):
         if args.group or args.data:
             raise ValueError('choose_file_or_group')
         return dry_run(_read_file(args.file), args.target, public_gateway=True)
-    if args.command == 'import' and args.confirm_policy_sha256 is not None:
+    guarded = args.command == 'import' and (args.backup is not None or args.expect_revision is not None)
+    if guarded:
+        if args.backup is None or not args.expect_revision or args.confirm_policy_sha256 is None:
+            raise ValueError('backup_requires_revision_and_policy_pin')
+        if not args.backup.is_absolute() or not args.file.is_absolute():
+            raise ValueError('local_file_required')
+    if guarded or args.command == 'restore':
+        args.data = _local_data(args.data)
+    elif args.command == 'import' and args.confirm_policy_sha256 is not None:
         from .corporate_bundle import local_path
         try:
             args.file = local_path(args.file)
@@ -232,7 +300,7 @@ def _run(args):
     from .group_ports import GroupPorts
     from .maintenance import exclusive_lock
 
-    if args.command in ('import', 'clear'):
+    if args.command in ('import', 'clear', 'restore'):
         # The GUI owns its manager, including listener state, for its entire
         # lifetime. Never let a second manager edit a live profile behind it.
         lock = args.data / 'gui-instance.lock'
@@ -240,16 +308,22 @@ def _run(args):
             raise ValueError('invalid_file')
         policy = (_read_file(args.file, args.confirm_policy_sha256).document()
                   if args.command == 'import' else None)
+        details = {}
         try:
             with exclusive_lock(lock):
                 manager = GroupPorts(args.data)
+                if guarded:
+                    details = _backup(manager, args, policy)
+                elif args.command == 'restore':
+                    policy = _restore(manager, args)
+                    details = dict(restored=True)
                 payload = dict(action='policy-clear', id=args.group)
                 if policy is not None:
                     payload.update(action='policy-set', policy=policy)
                 manager.action(payload)
         except RuntimeError:
             raise ValueError('gui_or_manager_busy') from None
-        return dict(saved=True, rule_count=None if policy is None else len(policy['rules']))
+        return dict(saved=True, rule_count=None if policy is None else len(policy['rules']), **details)
 
     manager = GroupPorts(args.data)
     if args.command == 'list':
@@ -278,22 +352,31 @@ def _parser():
 
     parser = _RouteParser(description=__doc__, prog='proxy-workbench route-policy')
     commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('list', 'validate', 'dry-run', 'import', 'export', 'clear'):
-        command = commands.add_parser(name)
+    for name in ('list', 'validate', 'dry-run', 'import', 'export', 'clear', 'restore'):
+        command = commands.add_parser(name, allow_abbrev=name != 'restore')
         if name != 'validate':
             command.add_argument('--data', type=Path, action=_SingleValue, required=name != 'dry-run')
         if name not in ('list', 'validate'):
             command.add_argument('--group', action=_SingleValue, required=name != 'dry-run', help='Group ID from list')
-        if name in ('validate', 'import', 'export'):
+        if name in ('validate', 'import', 'export', 'restore'):
             command.add_argument('file', type=Path)
         if name == 'import':
             command.add_argument('--confirm-policy-sha256', action=_SingleValue,
                                  help='Require the exact JSON bytes reviewed before import')
+            command.add_argument('--expect-revision', action=_SingleValue,
+                                 help='Use current_revision from the PAC comparison. Requires --backup.')
+            command.add_argument('--backup', type=Path, action=_SingleValue,
+                                 help='Save prior rules to a new local file before replacing them')
+        if name == 'restore':
+            command.add_argument('--confirm-backup-sha256', action=_SingleValue, required=True,
+                                 help='Use backup_sha256 from the import result')
         if name == 'dry-run':
             command.add_argument('target', help='Host, IP address or HTTP(S) URL without credentials or query')
             command.add_argument('--file', type=Path, help='Test a JSON policy before importing it')
     command = commands.add_parser('from-pac', allow_abbrev=False,
                                   help='Preview destination rules only. The group still chooses its upstream.')
+    command.add_argument('--data', type=Path, action=_SingleValue, help='Local profile for group comparison')
+    command.add_argument('--group', action=_SingleValue, help='Compare with this group ID in --data')
     command.add_argument('--pac', required=True, action=_SingleValue, help='Absolute local PAC path')
     command.add_argument('--confirm-sha256', required=True, action=_SingleValue, help='Approved PAC SHA-256')
     command.add_argument('--approved-proxy', required=True, action=_SingleValue,

@@ -258,7 +258,7 @@ def _normalize_approved_proxies(approved_proxies: object) -> frozenset[str] | No
     return frozenset(_parse_proxy_uri(item)[0] for item in approved_proxies)
 
 
-def _read_local_bytes(path: object, kind: str) -> bytes:
+def _read_local_bytes(path: object, kind: str, *, limit: int = MAX_PAC_BYTES) -> bytes:
     if not isinstance(path, (str, Path)):
         raise CorporatePACError(f'local_{kind}_required')
     text = str(path)
@@ -277,13 +277,13 @@ def _read_local_bytes(path: object, kind: str) -> bytes:
             raise CorporatePACError(f'local_{kind}_required')
         if before.st_size == 0:
             raise CorporatePACError(f'{kind}_empty')
-        if before.st_size > MAX_PAC_BYTES:
+        if before.st_size > limit:
             raise CorporatePACError(f'{kind}_too_large')
         flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
         with os.fdopen(os.open(resolved, flags), 'rb') as stream:
             if not os.path.samestat(before, os.fstat(stream.fileno())):
                 raise CorporatePACError(f'{kind}_changed')
-            raw = stream.read(MAX_PAC_BYTES + 1)
+            raw = stream.read(limit + 1)
             after = os.fstat(stream.fileno())
             if (len(raw) != before.st_size or after.st_size != before.st_size
                     or before.st_mtime_ns != after.st_mtime_ns or before.st_ctime_ns != after.st_ctime_ns
