@@ -40,6 +40,10 @@ Placeholders and CLI examples use `example.org`. Substitute your own target befo
 
 ## What stays on the device
 
+The offline reference test uses `fixture.invalid` only as a label inside an in-memory HTTP transport. Neither DNS nor a remote service receives a request. The private history export can reveal patterns of activity through counts, month and observation order even though it omits addresses, URLs and credentials. Keep the directory private.
+
+Encrypted view import sends the selected file and passphrase to the authenticated local desktop process. The preview shows names and proposed changes. Close it to clear both inputs. A selected domain blocklist stays local. A running private gateway uses its approved snapshot until stopped. The CA bundle is written only on explicit request. Review the certificate fingerprint before using it with a client.
+
 Private schedules run only after confirmation and use the selected accounts and profile until removed or the application exits. Scheduled requests disclose the same data to the selected proxy and site as manual checks. A regional QA check contacts your explicit HTTPS echo. A saved HAR report is processed offline. The original HAR can contain credentials and response bodies.
 
 Active group ports on `127.0.0.1` accept requests from other programs on this device. Stop them after use. The optional MCP process exposes aggregate counters to its client. The export-events command only delivers a summary with `--send` to an explicitly configured loopback webhook. The client or webhook can forward information elsewhere. Review its settings before enabling it.
