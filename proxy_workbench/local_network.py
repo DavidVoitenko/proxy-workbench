@@ -1,6 +1,7 @@
 """Read the local routing choice without hostname DNS or network traffic."""
 import ipaddress
 import socket
+import threading
 from http.server import ThreadingHTTPServer
 from socketserver import TCPServer
 
@@ -19,6 +20,34 @@ class LocalHTTPServer(ThreadingHTTPServer):
         # knows its numeric address and must not wait on a network resolver.
         TCPServer.server_bind(self)
         self.server_name, self.server_port = self.server_address[:2]
+
+
+class BoundedLocalHTTPServer(LocalHTTPServer):
+    """Cap accepted clients, including connections stalled before the first request."""
+
+    def __init__(self, *args, **kwargs):
+        self._capacity = threading.BoundedSemaphore(16)
+        super().__init__(*args, **kwargs)
+
+    def process_request(self, request, client_address):
+        if not self._capacity.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._capacity.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._capacity.release()
+
+    def handle_error(self, request, client_address):
+        # Never print request errors, client addresses, or tracebacks to stderr.
+        pass
 
 
 def route_addresses():

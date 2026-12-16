@@ -24,6 +24,10 @@ submit jobs. The key must cover the selected collection.
 | Pause, resume, cancel or retry | `jobs.control` |
 | Stream individual results | `jobs.read`, `read.results` and `read.results.detail` |
 
+For an older application that reads a private HTTP collection through
+`/get`, `/all` or `/random`, see [the separate proxy-pool listener](proxy-pool.md).
+The compatibility listener has its own port. The normal control API is unchanged.
+
 ## Choose a job
 
 | POST route | What the worker does | Options |
