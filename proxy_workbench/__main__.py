@@ -416,6 +416,9 @@ def main(argv=None):
     if argv[:1] == ['mcp-status']:
         from . import mcp_status
         return mcp_status.main(argv[1:])
+    if argv[:1] == ['har-export']:
+        from . import har_report_export
+        return har_report_export.main(argv[1:])
     if argv[:1] == ['har-compare']:
         from . import har_report_compare
         return har_report_compare.main(argv[1:])

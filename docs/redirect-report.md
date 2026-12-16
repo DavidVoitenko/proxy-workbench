@@ -93,6 +93,52 @@ The report contains status codes, categories, counters, your region labels and i
 - Redirects served from the browser cache appear only if the browser wrote them to the HAR file.
 - If the same URL is requested again, each redirect is linked to the first unused later request, so a reloaded page forms a second chain.
 
+## Export saved runs to HAR
+
+Use `har-export` to open a saved [regional check](region-report.md) of your own
+site in a local HAR viewer. It reads a linked `region-report/1` JSON file
+(up to 256 KiB) with redirect tracing enabled. The command works offline.
+The summaries produced by `redirect-report` lack the original trace and
+cannot be used here.
+
+```sh
+proxy-workbench har-export --input site.json --output site.har
+```
+
+For a before/after comparison, export **both runs together**. Use distinct
+reports in time order from the same traced series with the same page binding,
+viewport, slow threshold and countries. Use new file names for both outputs.
+
+```sh
+proxy-workbench har-export --input run-000001.json --output first.har \
+  --after run-000002.json --after-output second.har
+proxy-workbench har-compare --domain trace.invalid --before first.har \
+  --after second.har --output changes.json
+```
+
+- The HAR 1.2 files contain one main-document history per country. Identical
+  observations within a country collapse to one. The entries follow the saved
+  redirect order and include the final HTTP response when observed. A blocked
+  redirect can lack a destination. A stopped chain has no invented final request.
+- In the viewer, `https://trace.invalid/c1/start` identifies the first country’s
+  initial request. `r2-1` means the first visit to destination 2. Destination
+  numbers match across the pair. They distinguish approved pages in owned chains.
+  Ordinary traces omit queries, so query-only changes can go undetected. A random
+  export identifier lets `har-compare` reject separately numbered files.
+- The files omit original addresses, country names, labels, run and page IDs,
+  IPs, headers, cookies and bodies. Keep the files private because response codes
+  and route patterns remain visible.
+- Request methods, HTTP versions, sizes and per-request timing are unknown.
+  Viewers may show `UNKNOWN`, empty fields, size −1, the Unix epoch or zero
+  durations. These are placeholders. `har-compare` reads `_timingsUnavailable`
+  and reports missing times, so **exit 1 is expected even for unchanged routes**.
+  Check `totals` and `changes` in the comparison.
+
+Export exits 0 on success and 2 on error. Output uses new files with mode
+`0600` on POSIX. Missing traces, stale or unverified observations, conflicting
+routes, redacted paths and countries with no recorded HTTP responses prevent
+export. Use the original regional report to investigate these gaps.
+
 ## Before and after a network change
 
 With Workbench installed, use `proxy-workbench har-compare` for two files
