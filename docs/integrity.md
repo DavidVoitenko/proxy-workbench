@@ -534,16 +534,32 @@ The length counters are absent when no difference could be confirmed. A header a
 
 ## Filter saved checks
 
-In **Results**, select **Matches reference** or **Differs from reference**.
-The first filter requires at least one confirmed digest match and no
-unresolved or conflicting comparisons. The second includes a confirmed
-SHA-256 mismatch or a verified change in the exact response length.
-An equal length alone leaves the content unverified. An address with
-no reference check has no badge. A difference may originate at the
-service itself. It cannot identify who changed the response.
+For a plain GET of the [exact saved URL](#use-saved-defaults-with-test-scan-and-run)
+or a hosted test file, Workbench compares the bytes automatically during
+the request. In **Results**, read the badge in the **Cleanliness** column.
+If you hid this column, turn it on under **Columns**.
 
-The local results API accepts `quick=reference_matched` and
-`quick=reference_changed`. A returned row can have `reference_state`
+- **Only honest proxies** opens **Fresh** and requires a confirmed digest
+  match with no unresolved or conflicting comparisons. Switching to another
+  tab keeps the comparison filter as **Matches reference**. A match only
+  covers the measured file and does not establish that all traffic is safe.
+- **Differs from reference** shows **Content modified** for a confirmed
+  SHA-256 mismatch or a verified change in the exact response length.
+  A site update or a CDN can also change the bytes.
+- **Reference check incomplete** shows inconclusive comparisons, including
+  an unavailable response or a matching length without a digest. A check
+  without any reference has no badge and matches none of these filters.
+
+**All** still respects the published selection. A failed comparison may
+keep an address out of that selection. For a recent job on the public
+collection, choose **Differs from reference** or **Reference check incomplete**
+and follow **Local check failures**. Select the job by time and check the
+row number within that job. The dialog shows the comparison beside the
+failure reason. Open an attempt for details. The dialog does not reveal
+addresses or add rejected rows to the publication.
+
+The local results API accepts `quick=reference_matched`,
+`quick=reference_changed` and `quick=reference_unverified`. A returned row can have `reference_state`
 set to `matched`, `changed` or `unverified`. The table derives this
 field from saved evidence. Supplying a display label alone has no effect.
 These filters also work with saved views and bulk actions. The fresh

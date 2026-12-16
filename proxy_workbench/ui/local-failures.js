@@ -5,9 +5,11 @@
   if (!launch || !dialog) return;
   const path = '/api/results/local-failures';
   const text = key => uiLabel('failures.' + key);
-  const filters = ['blocked', 'proxy_auth', 'rate_limit', 'transport_error', 'http_5xx',
+  const comparisons = ['reference_changed', 'reference_unverified'];
+  const filters = [...comparisons, 'blocked', 'proxy_auth', 'rate_limit', 'transport_error', 'http_5xx',
     'hash_mismatch', 'other', 'unavailable'];
-  const reason = key => key === 'unavailable' ? text(key) :
+  const reason = key => comparisons.includes(key) ? quickFilterLabel(key) :
+    key === 'unavailable' ? text(key) :
     key === 'other' ? t('targetHealth.other') : t('filter.' + key);
   const stamp = at => new Date(at * 1000).toLocaleString(lang);
   const limit = 25;
@@ -133,7 +135,7 @@
     return node('section', '', node('div', 'button-row', node('label', '', local('engine'), backend), modelField),
       note, ask, output);
   }
-  async function show() {
+  async function show(initial = '') {
     const id = ++revision;
     const title = node('h2', '', text('title'));
     title.id = 'local-failures-title';
@@ -144,7 +146,7 @@
     status.textContent = uiLabel('provider.loading');
     jobs.disabled = true;
     dialog.replaceChildren(node('div', 'dialog-heading', title, close), node('p', 'hint', text('hint')),
-      node('div', 'button-row', node('label', '', text('job'), jobs), button(t('common.refresh'), show)),
+      node('div', 'button-row', node('label', '', text('job'), jobs), button(t('common.refresh'), () => show(initial))),
       controls, status, results, pager);
     if (!dialog.open) dialog.showModal();
     try {
@@ -205,6 +207,7 @@
     for (const key of ['', ...filters]) {
       const b = button(key ? reason(key) : text('all'), () => load(key));
       b.dataset.reason = key;
+      b.hidden = comparisons.includes(key);
       controls.append(b);
       choices.set(key, b);
     }
@@ -222,17 +225,34 @@
         const data = await api(path, {job_id, quick, offset, limit, include_attempts:true}, {timeoutMs:60000});
         if (!dialog.open || ticket !== revision) return;
         if (data.job_id !== job_id || data.quick !== quick || data.offset !== offset) throw new Error();
-        for (const key of filters) choices.get(key).textContent = reason(key) + ' · ' + fmt(data.counts[key]);
+        for (const key of filters) {
+          const choice = choices.get(key);
+          choice.hidden = comparisons.includes(key) && key !== quick && !data.counts[key];
+          choice.textContent = reason(key) + ' · ' + fmt(data.counts[key] || 0);
+        }
         const end = offset + data.rows.length;
         const range = data.total ? fmt(offset + 1) + '–' + fmt(end) + ' / ' + fmt(data.total)
           : uiLabel('traffic.noEntriesYet');
         status.textContent = (data.rate_limited ? text('limited') + ' ' : '') + range;
         if (!data.rows.length) return;
+        if (data.rows.some(row => row.reference_state)) {
+          results.append(node('p', 'hint', uiLabel('verify.info')));
+        }
         const line = (tag, cells) => node('tr', '', ...cells.map(value => node(tag, '', value)));
         const headers = [text('item'), uiLabel('traffic.localTime'), uiLabel('traffic.attempts'), t('targetHealth.reasons'), explainLabel('pick')];
+        function reasons(row) {
+          const summary = node('div', '', row.reasons.map(reason).join(' · '));
+          const label = referenceLabel(row.reference_state);
+          if (label) {
+            const style = row.reference_state === 'changed' ? 'badge warn' : 'badge subtle';
+            const badge = node('span', 'reference-state ' + style, label);
+            summary.prepend(badge, node('br', ''));
+          }
+          return summary;
+        }
         results.append(node('table', 'imp-table', node('thead', '', line('th', headers)),
           node('tbody', '', ...data.rows.map(r => line('td', [fmt(r.item), r.checked_at ? stamp(r.checked_at) : '—',
-            fmt(r.attempts), r.reasons.map(reason).join(' · '), picker(r, ticket, job_id)])))));
+            fmt(r.attempts), reasons(r), picker(r, ticket, job_id)])))));
         if (data.total > limit) {
           const prev = button(uiLabel('traffic.previous'), () => load(quick, offset - limit));
           const next = button(uiLabel('traffic.next'), () => load(quick, end));
@@ -247,8 +267,8 @@
         }
       }
     }
-    jobs.addEventListener('change', () => load());
-    await load();
+    jobs.addEventListener('change', () => load(initial));
+    await load(initial);
   }
   function reset() {
     ++revision;
@@ -258,7 +278,10 @@
     launch.hidden = false;
   }
   dialog.addEventListener('close', () => { if (!dialog.open) reset(); });
-  launch.addEventListener('click', show);
+  launch.addEventListener('click', () => show());
+  launch.addEventListener('pwb:reference-issues', event => {
+    if (comparisons.includes(event.detail)) show(event.detail);
+  });
   document.addEventListener('pwb:language', reset);
   document.addEventListener('pwb:tab', () => { if (currentTab !== 'results') reset(); });
   window.addEventListener('pagehide', reset);
