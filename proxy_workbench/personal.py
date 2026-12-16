@@ -357,6 +357,7 @@ class PersonalDesk:
     def __init__(self, data, *, system_vault_factory=_system_vault):
         from .provider_sync import Sync
         from .personal_schedule import Schedule
+        from .provider_trial import Trial
         self.path = Path(data) / PRIVATE_DB
         self._factory = system_vault_factory
         self._system = None
@@ -375,6 +376,7 @@ class PersonalDesk:
         self.closed = False
         self.sync = Sync(self)
         self.schedule = Schedule(self)
+        self.trial = Trial(self)
 
     def _vault(self, storage):
         if storage == 'file':
@@ -833,6 +835,8 @@ class PersonalDesk:
                     self._save_file()
                 except PersonalError:
                     self.progress['error'] = 'vault_locked'
+                finally:
+                    self.trial.on_finished()
 
     async def _check(self, items, config, rules):
         from . import personal_check
@@ -896,6 +900,7 @@ class PersonalDesk:
                         dbconn.execute('UPDATE personal SET checked_at=?,latency_ms=?,status=?,country=? '
                                        'WHERE id=? AND revision=?',
                                        (stamp, latency, status, country, item['id'], item['revision']))
+                    self.trial.on_recorded(item['id'], stamp)
                     self.progress['checked'] += 1
                     self.outcomes[status] += 1
 
@@ -1033,6 +1038,7 @@ class PersonalDesk:
         self._db.pop('file').close()
         self._refresh_listener_limit()
         self._forget()
+        self.trial.on_vault_lock()
         self.sync._forget()
         self.sync._schedule()
 
@@ -1102,6 +1108,8 @@ class PersonalDesk:
         if action == 'provider-limits':
             with self.lock:
                 return self._limits(body)
+        if action == 'provider-trial':
+            return self.trial.action(body)
         if action.startswith('provider-') and action not in ('provider-report', 'provider-usage', 'provider-budget'):
             return self.sync.handle(action, body)
         with self.lock:
@@ -1162,6 +1170,7 @@ class PersonalDesk:
             return {}
         if action == 'stop':
             self.stop.set()
+            self.trial.on_stop()
             return {}
         if action == 'disconnect':
             try:
@@ -1210,6 +1219,7 @@ class PersonalDesk:
             self._provider_limits = {}
             self.sync.close()
             self._forget()
+            self.trial.close()
             self.stop.set()
             worker = self.worker
             with suppress(PersonalError, OSError, RuntimeError, sqlite3.Error):
