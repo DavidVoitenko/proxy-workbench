@@ -3166,6 +3166,10 @@ const messages = {
     'workspace.vpn.rollback': "Rollback is available with vpn --rollback.",
     'workspace.vpn.storageProblem': "Review the local installation and its permissions before proceeding.",
     'workspace.vpn.checkFormats': "Check export formats",
+    'workspace.vpn.socks5hLost': "This format changes SOCKS5h to SOCKS5. Choose links or Base64 to keep the scheme.",
+    'workspace.vpn.socks5hKept': "The SOCKS5h scheme is preserved.",
+    'workspace.vpn.transportUnknown': "This format check does not test DNS, TLS or HTTP CONNECT.",
+    'workspace.vpn.proxyHostnames': "Proxies with a hostname",
     'workspace.vpn.formatNote': "These counts describe profile compatibility. They cannot confirm that a device can connect.",
     'workspace.vpn.supported': "Compatible entries",
     'workspace.vpn.skipped': "Skipped entries",
@@ -6529,6 +6533,10 @@ const messages = {
     'workspace.vpn.rollback': "Доступен откат командой vpn --rollback.",
     'workspace.vpn.storageProblem': "Проверьте локальную установку и права доступа к ней.",
     'workspace.vpn.checkFormats': "Проверить форматы экспорта",
+    'workspace.vpn.socks5hLost': "Формат заменяет SOCKS5h на SOCKS5. Чтобы сохранить схему, выберите список ссылок или Base64.",
+    'workspace.vpn.socks5hKept': "Схема SOCKS5h сохранена.",
+    'workspace.vpn.transportUnknown': "Проверка формата не проверяет DNS, TLS или HTTP CONNECT.",
+    'workspace.vpn.proxyHostnames': "Прокси с именем хоста",
     'workspace.vpn.formatNote': "Счётчики показывают совместимость форматов профиля. Они не подтверждают, что устройство сможет подключиться.",
     'workspace.vpn.supported': "Совместимые записи",
     'workspace.vpn.skipped': "Пропущенные записи",
@@ -7498,6 +7506,9 @@ async function requestApi(path, body, opts) {
     const error = new Error(line + message);
     error.status = response.status;
     if (code) error.code = code;
+    if (code === 'provider_rate' && Number.isFinite(value?.retry_at) && value.retry_at > 0 && value.retry_at <= 253402300799) {
+      error.retryAt = value.retry_at;
+    }
     if (error.code === 'invalid_plan') {
       const fields = ['targets','attempts','timeout','connect_timeout','max_bytes','min_success','fail_fast',
         'min_anonymity','anonymity','request_profile','url','method','statuses','headers','contains','sha256','name'];

@@ -1112,6 +1112,8 @@ class App:
             raise OSError('GUI already running') from None
         self.token = secrets.token_urlsafe(32)
         self.personal = personal.PersonalDesk(self.data)
+        from .owner_fetch import OwnerFetch
+        self.owner_fetch = OwnerFetch.configured()
         self.vpn_preview = None
         if os.environ.get('PROXY_WORKBENCH_VPN_PREVIEW') == '1':
             from .vpn_preview import Preview
@@ -8864,8 +8866,16 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             return obj
 
+        if path == '/api/fetch' and (self.path != path or 'Transfer-Encoding' in self.headers
+                or len(self.headers.get_all('Content-Length', [])) != 1
+                or self.headers.get_content_type() != 'application/json'):
+            self.close_connection = True
+            return self.respond(400, dict(code='invalid_request'))
         try:
             length = int(self.headers.get('Content-Length', '0'))
+            if path == '/api/fetch' and length > 16384:
+                self.close_connection = True
+                return self.respond(413, dict(code='invalid_request'))
             if length > (1024 if path in ('/api/gateway/connections', '/api/results/local-failures', '/api/results/local-explanation') else MAX_BODY):
                 self.close_connection = True
                 return self.respond(413, dict(error='Слишком большой запрос.'))
@@ -8874,7 +8884,7 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length), object_pairs_hook=unique_object)
         except (ValueError, RecursionError, OverflowError):
             self.close_connection = True
-            if path in ('/api/source-proposal', '/api/redirect-review') or path in _ENCRYPTED_VIEWS:
+            if path in ('/api/fetch', '/api/source-proposal', '/api/redirect-review') or path in _ENCRYPTED_VIEWS:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             if path == '/api/check-plan':
                 return self.respond(400, _invalid_plan())
@@ -8885,6 +8895,20 @@ class Handler(BaseHTTPRequestHandler):
             if path in _SELECTION_ROUTES:
                 return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
+        if path == '/api/fetch':
+            from .owner_fetch import OwnerFetchError
+            if self.app.owner_fetch is None:
+                return self.respond(404, dict(code='disabled'))
+            try:
+                reply = self.app.owner_fetch.submit(payload, self.app.groups)
+            except OwnerFetchError as exc:
+                status = {'invalid_request':400, 'scope_refused':403, 'busy':409,
+                          'group_changed':409, 'group_unavailable':409, 'service_pause':429,
+                          'timeout':504, 'signer_unavailable':503}.get(exc.code, 502)
+                return self.respond(status, dict(code=exc.code))
+            except Exception:
+                return self.respond(502, dict(code='fetch_failed'))
+            return self.respond(200, reply)
         if path in ('/api/browser-groups', '/api/group-network-lab'):
             from . import browser_groups, group_network_lab, group_ports
             if self.path != path or type(payload) is not dict:
@@ -9081,8 +9105,11 @@ class Handler(BaseHTTPRequestHandler):
                         from .vpn_wake import interrupt
                         interrupt(self.app, 'vault-lock')
             except personal.PersonalError as exc:
-                return self.respond(409 if exc.code in ('busy', 'preview_expired', 'stale_trial') else 400,
-                                    dict(error='Cannot complete this operation.', code=exc.code))
+                reply = dict(error='Cannot complete this operation.', code=exc.code)
+                retry = getattr(exc, 'retry_at', None)
+                if exc.code == 'provider_rate' and type(retry) in (int, float) and 0 < retry <= 253402300799:
+                    reply['retry_at'] = retry
+                return self.respond(409 if exc.code in ('busy', 'preview_expired', 'stale_trial') else 400, reply)
             except Exception:
                 # Vault, transport and parser exceptions may contain credentials.
                 return self.respond(409, dict(error='Private list unavailable.', code='unavailable'))
@@ -9138,7 +9165,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, dict(session=self._browser_pass(secrets.token_hex(16))))
         try:
             path = urlsplit(self.path).path
-            if (path.startswith('/api/personal/') or path in ('/api/issue-report', '/api/source-proposal', '/api/redirect-review',
+            if (path.startswith('/api/personal/') or path in ('/api/fetch', '/api/issue-report', '/api/source-proposal', '/api/redirect-review',
                     '/api/browser-groups', '/api/group-network-lab',
                     '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports',
                     '/api/gateway/connections', '/api/results/local-failures', '/api/results/local-explanation', '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES

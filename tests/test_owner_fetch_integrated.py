@@ -1,0 +1,65 @@
+"""Authenticated desktop POST through a live group, CONNECT and a synthetic TLS origin."""
+from contextlib import closing
+import base64
+import os
+import ssl
+import unittest
+from unittest.mock import patch
+
+from proxy_workbench import group_ports, version_notice, web_bot_auth, web_bot_keys
+from tests import test_web_bot_https as wire
+from tests.gateway_support import write_export
+from tests.test_group_ports import free_port
+from tests.web_support import ServerFixture
+
+
+@unittest.skipUnless(os.name == 'posix' and hasattr(os, 'O_NOFOLLOW'), 'POSIX key storage')
+class LiveGroupFetch(unittest.TestCase):
+    def setUp(self):
+        wire.WebBotHTTPS.setUp(self)
+        self.enterContext(patch.object(version_notice.VersionNotice, 'start'))
+        data = self.home / 'desktop'
+        write_export(data, ['http://127.0.0.1:%s' % self.server.server_port], country='DE')
+        with closing(group_ports.GroupPorts(data)) as manager:
+            group, = manager.action(dict(action='save', name='Fetch', country='DE', port=free_port()))['groups']
+        key = self.home.resolve() / 'owner.pem'
+        self.directory = web_bot_keys.directory(web_bot_keys.generate(key))
+        self.target = wire.ORIGIN + '/ready'
+        self.body = dict(group=group['id'], url=self.target, country='DE', retries=0)
+        self.enterContext(patch.dict(os.environ, PROXY_WORKBENCH_FETCH_URL=self.target,
+                                    PROXY_WORKBENCH_FETCH_KEY=str(key), PROXY_WORKBENCH_FETCH_AGENT=wire.AGENT,
+                                    PROXY_WORKBENCH_FETCH_GROUP=group['id']))
+        self.desktop = self.enterContext(closing(ServerFixture(data)))
+        self.desktop.app.groups().action(dict(action='start', id=group['id']))
+        self.enterContext(patch.object(ssl, 'create_default_context', return_value=ssl.create_default_context(cafile=self.ca)))
+
+    def post(self, **changes):
+        return self.desktop.client.post('/api/fetch', json={**self.body, **changes})
+
+    def test_signed_get_and_service_pause(self):
+        self.server.answers = [(200, b'{"ok":true}'), (429, b'private')]
+        self.assertEqual(self.post(country='US').json()['code'], 'group_unavailable')
+        self.assertFalse(self.server.tunnels)
+        reply = self.post()
+        self.assertEqual(reply.status_code, 200, reply.text)
+        self.assertEqual(base64.b64decode(reply.json()['body_base64']), b'{"ok":true}')
+        self.assertEqual(self.post().json(), dict(status=429, headers={}, body_base64='', bytes=0))
+        paused = self.post()
+        self.assertEqual(paused.status_code, 429)
+        self.assertEqual(paused.json()['code'], 'service_pause')
+        self.assertFalse(self.server.status_requests)
+        self.assertEqual((len(self.server.tunnels), len(self.server.requests)), (2, 2))
+        verifier = web_bot_auth.Verifier(self.directory, agent=wire.AGENT, origin=wire.ORIGIN)
+        for path, fields in self.server.tunnels:
+            self.assertEqual(path, 'echo.example.test:443')
+            self.assertTrue(wire.SIGNATURE_HEADERS.isdisjoint(k.lower() for k in fields))
+            self.assertNotIn('proxy-authorization', {k.lower() for k in fields})
+        for path, fields in self.server.requests:
+            self.assertEqual(path, '/ready')
+            self.assertNotIn(wire.PROXY_AUTH, repr(fields))
+            self.assertEqual(verifier.verify('GET', self.target, list(fields.items())), self.directory['keys'][0]['kid'])
+
+    def test_stopped_group_does_not_fall_back(self):
+        self.desktop.app.groups().action(dict(action='stop', id=self.body['group']))
+        self.assertEqual(self.post().json()['code'], 'group_unavailable')
+        self.assertFalse(self.server.tunnels)
