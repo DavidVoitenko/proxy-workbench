@@ -1,12 +1,14 @@
-"""ProxyBroker-style queues over one explicit Workbench Fresh JSON file. Offline only."""
+"""ProxyBroker-style queues for local exports and a running personal Workbench listener."""
 from __future__ import annotations
 
 import argparse
 import asyncio
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 import json
 import os
 import re
+import socket
 import sys
 import time
 from typing import NamedTuple
@@ -20,6 +22,7 @@ from .vpn_conflicts import read_export
 _FIELDS = {'proxy', 'country', 'checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'}
 _TYPES = ('HTTP', 'HTTPS', 'SOCKS5', 'SOCKS5H')
 _COUNTRY = re.compile('[A-Z]{2}')
+_LOOPBACK = '127.0.0.1'
 
 
 class BrokerError(ValueError):
@@ -134,17 +137,149 @@ def _matches(file, types, countries, limit):
                 break
 
 
+class PersonalLease:
+    """A temporary view of a live personal port. The owner retains the listener."""
+
+    def __init__(self, port, seconds):
+        self._port = port
+        self._loop = asyncio.get_running_loop()
+        self._deadline = self._loop.time() + seconds
+        self._binding = None
+        self._closed = asyncio.Event()
+        self._writers = set()
+        self._reason = None
+
+    def _finish(self, reason):
+        if self._closed.is_set():
+            return
+        self._reason = reason
+        self._binding = None
+        self._closed.set()
+        for writer in self._writers:
+            try:
+                writer.transport.abort()
+            except (OSError, RuntimeError):
+                pass
+        self._writers.clear()
+
+    def close(self):
+        """Stop this handoff only. Run on the producer's asyncio loop."""
+        self._finish('stopped')
+
+    async def wait_closed(self):
+        await self._closed.wait()
+        return self._reason
+
+    @property
+    def active(self):
+        if self._closed.is_set() or self._binding is None:
+            return False
+        if self._loop.time() >= self._deadline:
+            self._finish('expired')
+            return False
+        try:
+            # Cheap identity check at each address read, between full probes.
+            self._binding._live()
+        except Exception:
+            self._finish('gateway_changed')
+            return False
+        return True
+
+    def _require_active(self):
+        if not self.active:
+            raise BrokerError(self._reason or 'gateway_unavailable')
+
+    @property
+    def host(self):
+        self._require_active()
+        return _LOOPBACK
+
+    @property
+    def port(self):
+        self._require_active()
+        return self._port
+
+    @property
+    def scheme(self):
+        return 'http'
+
+    def __str__(self):
+        return f'http://{self.host}:{self.port}'
+
+    async def _attach(self, app):
+        # Snapshot before yielding. A replacement on the same numeric port
+        # during initial admission must not become the selected listener.
+        from .system_proxy_gateway import _Selection
+        desk = getattr(app, 'personal', None)
+        if not isinstance(desk, personal.PersonalDesk):
+            raise BrokerError('gateway_unavailable')
+        runner = desk.listener
+        if runner is None or runner.port != self._port:
+            raise BrokerError('gateway_unavailable')
+        try:
+            binding = await asyncio.to_thread(_Selection, app, True)
+        except Exception:
+            raise BrokerError('gateway_unavailable') from None
+        if self._closed.is_set():
+            return
+        if binding._owner is not desk or binding._runner is not runner or binding.port != self._port:
+            raise BrokerError('gateway_changed')
+        self._binding = binding
+        await self._refresh()
+
+    async def _refresh(self):
+        # Reuse the owner's local loop heartbeat, access revision, freshness,
+        # grant, denylist and budget checks. No outbound health request.
+        self._require_active()
+        try:
+            await asyncio.to_thread(self._binding.probe, self._port)
+        except Exception:
+            self._finish('gateway_unavailable')
+        self._require_active()
+
+    @asynccontextmanager
+    async def connection(self):
+        """Open only the pinned loopback socket. Release no bytes before revalidation."""
+        if asyncio.get_running_loop() is not self._loop:
+            raise BrokerError('wrong_loop')
+        writer = None
+        try:
+            try:
+                async with asyncio.timeout_at(min(self._deadline, self._loop.time() + 3)):
+                    await self._refresh()
+                    reader, writer = await asyncio.open_connection(_LOOPBACK, self._port, family=socket.AF_INET)
+                    self._writers.add(writer)
+                    if writer.get_extra_info('peername') != (_LOOPBACK, self._port):
+                        raise OSError
+                    # The port could have been reused while connect was pending.
+                    await self._refresh()
+            except (OSError, RuntimeError):
+                self._finish('gateway_unavailable')
+                raise BrokerError(self._reason) from None
+            yield reader, writer
+        finally:
+            if writer is not None:
+                self._writers.discard(writer)
+                writer.close()
+
+
 class Broker:
     """One local producer. Consume the supplied asyncio.Queue through its None marker."""
 
-    def __init__(self, queue, *, file):
+    def __init__(self, queue, *, file=None, app=None):
         if not isinstance(queue, asyncio.Queue):
             raise BrokerError('invalid_queue')
+        if (app is None) == (file is None):
+            raise BrokerError('invalid_source')
         self.queue = queue
         self.file = file
+        self._app = app
+        self._lease = None
 
     async def find(self, types=None, countries=None, limit=0):
         """Read a fresh snapshot for each call. There are no background workers."""
+        if self._app is not None:
+            raise BrokerError('file_required')
         try:
             rows = await asyncio.to_thread(lambda: list(_matches(self.file, types, countries, limit)))
             for row in rows:
@@ -163,6 +298,65 @@ class Broker:
 
     # Legacy grab callers get the same verified subset, never unchecked rows.
     grab = find
+
+    def stop(self):
+        """End serve on this loop without stopping the owner's gateway."""
+        if self._lease is not None:
+            self._lease.close()
+
+    async def serve(self, *, port, host=_LOOPBACK, seconds=300):
+        """Publish one bounded personal lease, monitor its owner, then signal None."""
+        if self._lease is not None or not self.queue.empty() or type(self.queue) is not asyncio.Queue:
+            raise BrokerError('queue_busy')
+        lease = None
+        published = False
+        try:
+            if self._app is None:
+                raise BrokerError('app_required')
+            if type(host) is not str or host != _LOOPBACK or type(port) is not int or not 1 <= port <= 65535:
+                raise BrokerError('invalid_listener')
+            if type(seconds) is not int or not 1 <= seconds <= 900:
+                raise BrokerError('invalid_lifetime')
+            lease = self._lease = PersonalLease(port, seconds)
+            try:
+                async with asyncio.timeout_at(lease._deadline):
+                    await lease._attach(self._app)
+                    if lease.active:
+                        if not self.queue.empty():
+                            raise BrokerError('queue_busy')
+                        self.queue.put_nowait(lease)
+                        published = True
+                    next_probe = lease._loop.time() + 2
+                    while lease.active:
+                        try:
+                            await asyncio.wait_for(lease.wait_closed(), timeout=.25)
+                        except TimeoutError:
+                            if lease._loop.time() >= next_probe:
+                                await lease._refresh()
+                                next_probe = lease._loop.time() + 2
+            except TimeoutError:
+                lease._finish('expired')
+            except BrokerError as exc:
+                lease._finish(str(exc))
+            except asyncio.CancelledError:
+                lease._finish('cancelled')
+                raise
+            if lease._reason not in ('expired', 'stopped'):
+                raise BrokerError(lease._reason or 'gateway_unavailable')
+            return lease._reason
+        finally:
+            if lease is not None:
+                lease.close()
+                self._lease = None
+            # A dedicated one-slot queue must also terminate when the consumer
+            # never started. Withdraw our unclaimed, now-invalid lease first.
+            if published and not self.queue.empty():
+                item = self.queue.get_nowait()
+                self.queue.task_done()
+                if item is not lease:
+                    self.queue.put_nowait(item)
+            if self.queue.empty():
+                self.queue.put_nowait(None)
 
 
 class _Parser(argparse.ArgumentParser):
