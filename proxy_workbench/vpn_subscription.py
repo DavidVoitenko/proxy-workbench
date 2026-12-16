@@ -103,7 +103,9 @@ def _policy_digest(document):
 
 
 def render_profile(exits, kind, credentials, confirm, document):
-    options = {} if document is None else {'destination_policy': document}
+    # Give the renderer an independent copy. Its output is compared with
+    # the original approved rules even if a renderer mutates its argument.
+    options = {} if document is None else {'destination_policy': route_policy.Policy(document).document()}
     content = _RENDER[kind](exits, include_credentials=credentials, confirm=confirm, **options).to_bytes()
     if document is not None and not device_policy_review.verify(content, kind, document):
         raise VpnError('invalid_policy')
