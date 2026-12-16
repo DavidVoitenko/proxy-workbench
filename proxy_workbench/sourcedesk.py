@@ -39,6 +39,7 @@ import math
 import re
 import sqlite3
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from email.utils import parsedate_to_datetime
 from itertools import islice
@@ -1163,20 +1164,22 @@ def plan_refresh(state, result, *, policy=None, now=None, foreign=()):
     reason = REASON_CODES[result.outcome]
     active = tuple(dict.fromkeys(state.active))
     diagnostics = list(feed_diagnostics(state, now=at, policy=policy, quota=result.quota))
-    next_attempt_at = None
+    # An import or late transport validation can arrive during an active
+    # server wait. Updating the collection does not cancel that wait.
+    pending = state.retry_after
+    if type(pending) not in (int, float) or not at < pending <= 253402300799:
+        pending = None
+    next_attempt_at = max(pending, state.next_attempt_at or 0) if pending is not None else None
     expires_at = state.expires_at
 
     if result.outcome in FAILURE_OUTCOMES:
         failures = state.consecutive_failures + 1
         backoff = at + _backoff_seconds(failures)
         # A shorter or absent header must not cancel an active provider hold.
-        pending = state.retry_after
-        if type(pending) not in (int, float) or pending <= at:
-            pending = None
         deadlines = (result.retry_after, result.quota.retry_after if result.quota else None, pending)
         server_retry = max((t for t in deadlines if type(t) in (int, float) and 0 <= t <= 253402300799),
                            default=None)
-        next_attempt_at = max(backoff, server_retry) if server_retry is not None else backoff
+        next_attempt_at = max(backoff, server_retry or 0, state.next_attempt_at or 0)
         quarantine = at + _backoff_seconds(failures) if failures >= QUARANTINE_AFTER_FAILURES else None
         return RefreshPlan(
             source_id=state.source_id, collection_id=state.collection_id, mode=mode,
@@ -1197,11 +1200,11 @@ def plan_refresh(state, result, *, policy=None, now=None, foreign=()):
             source_id=state.source_id, collection_id=state.collection_id, mode=mode,
             outcome=result.outcome, reason_code=reason, at=at, applied=False, applied_removals=False,
             promote_last_good=False, serve_from_last_good=bool(state.last_good or active),
-            expires_at=state.expires_at, next_attempt_at=state.next_attempt_at,
+            expires_at=state.expires_at, next_attempt_at=next_attempt_at,
             diagnostics=tuple(diagnostics),
             next_state=replace(state, last_attempt_at=at, last_validated_at=at,
-                               consecutive_failures=0, next_attempt_at=None, quarantine_until=None,
-                               retry_after=None, last_outcome=result.outcome, last_error=None,
+                               consecutive_failures=0, next_attempt_at=next_attempt_at, quarantine_until=None,
+                               retry_after=pending, last_outcome=result.outcome, last_error=None,
                                etag=result.etag or state.etag,
                                last_modified=result.last_modified or state.last_modified),
         )
@@ -1236,12 +1239,12 @@ def plan_refresh(state, result, *, policy=None, now=None, foreign=()):
         applied_removals=bool(removed), promote_last_good=promote,
         serve_from_last_good=not promote and bool(state.last_good),
         added=added, removed=removed, kept=kept, retained_shared=retained_shared,
-        expires_at=expires_at, next_attempt_at=None, diagnostics=tuple(diagnostics),
+        expires_at=expires_at, next_attempt_at=next_attempt_at, diagnostics=tuple(diagnostics),
         next_state=replace(state, active=new_active, last_good=last_good, last_good_at=last_good_at,
                            last_attempt_at=at,
                            last_success_at=at if promote else state.last_success_at,
-                           last_validated_at=at, expires_at=expires_at, next_attempt_at=None,
-                           quarantine_until=None, retry_after=None, consecutive_failures=0,
+                           last_validated_at=at, expires_at=expires_at, next_attempt_at=next_attempt_at,
+                           quarantine_until=None, retry_after=pending, consecutive_failures=0,
                            etag=result.etag or state.etag,
                            last_modified=result.last_modified or state.last_modified,
                            body_sha256=result.body_sha256 or state.body_sha256,
@@ -1496,6 +1499,20 @@ def _loads(value, name):
     return tuple(parsed)
 
 
+@contextmanager
+def _feed_write(conn):
+    """Atomic in autocommit mode and inside a caller-owned transaction."""
+    conn.execute('SAVEPOINT source_update')
+    try:
+        yield
+        conn.execute('RELEASE source_update')
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute('ROLLBACK TO source_update')
+            conn.execute('RELEASE source_update')
+        raise
+
+
 class SourceDesk:
     """Persistence for feed bindings and source-scoped collection membership.
 
@@ -1622,7 +1639,7 @@ class SourceDesk:
         """Record this source's contribution; another source's rows are left alone."""
         rows = [(collection_id, endpoint_id, source_id, origin or self.origin, now, now)
                 for endpoint_id in dict.fromkeys(endpoints)]
-        with self._conn:
+        with _feed_write(self._conn):
             self._conn.executemany(
                 'INSERT INTO membership_source (collection_id, endpoint_id, source_id, origin, added_at, '
                 'last_seen_at) VALUES (?,?,?,?,?,?) ON CONFLICT(collection_id, endpoint_id, source_id) '
@@ -1643,7 +1660,7 @@ class SourceDesk:
             raise SourceDeskError('E_VALIDATION_FIELD', 'Ожидался RefreshPlan.')
         at = float(now if now is not None else plan.at)
         try:
-            with self._conn:
+            with _feed_write(self._conn):
                 for endpoint_id in plan.removed:
                     self._conn.execute(
                         'DELETE FROM membership_source WHERE collection_id=? AND source_id=? AND endpoint_id=?',
@@ -1657,6 +1674,14 @@ class SourceDesk:
                         (at, plan.collection_id, plan.source_id, *plan.kept))
                 membership = self.membership(plan.source_id, plan.collection_id)
                 state = replace(plan.next_state, active=membership)
+                # A retried plan may predate a longer refusal already saved
+                # by another update. Read the current deadline in this write.
+                row = self._conn.execute(
+                    'SELECT retry_after, next_attempt_at FROM source_feed WHERE source_id=? AND collection_id=?',
+                    (state.source_id, state.collection_id)).fetchone()
+                if row and row[0] is not None and row[0] > at:
+                    state = replace(state, retry_after=max(row[0], state.retry_after or 0),
+                                    next_attempt_at=max(row[0], row[1] or 0, state.next_attempt_at or 0))
                 self._write_state(state)
         except sqlite3.Error as exc:
             raise SourceDeskError('E_DATA_MIGRATION_FAILED', f'Не удалось применить план источника: {exc}') from None
@@ -1710,8 +1735,7 @@ class SourceDesk:
         stored = base_state or self.get(source_id, collection_id)
         state = replace(stored or FeedState(source_id, collection_id, mode=mode), mode=mode,
                         active=self.membership(source_id, collection_id))
-        membership = self.membership(source_id, collection_id)
-        foreign = self.foreign_membership(source_id, collection_id, membership)
+        foreign = self.foreign_membership(source_id, collection_id, state.active)
         plan = plan_refresh(state, feed, policy=FeedPolicy(mode=mode), now=now, foreign=foreign)
         self.apply_plan(plan, now=now)
         return plan
