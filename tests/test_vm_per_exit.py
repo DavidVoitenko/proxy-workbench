@@ -10,7 +10,9 @@ import unittest
 from unittest.mock import patch
 
 from tests.offline_guard import offline_network
-from tests.test_vm_console import NONCE, PREFIX, RECORDS as LEGACY_RECORDS, SCRIPT, capture, console
+from tests.test_vm_console import (
+    NONCE, PREFIX, RECORDS as LEGACY_RECORDS, SCRIPT, SHELL_FIXTURE_TIMEOUT, capture, console,
+)
 from tests.test_vm_firewall import CRASH, EXPECTED as FIREWALL_EXPECTED
 
 
@@ -309,12 +311,12 @@ class GuestPerExitStreamTests(unittest.TestCase):
     def run_sh(self, script, *, stdin_data=b''):
         return subprocess.run(
             ['/bin/sh', '-c', script], cwd=self.home, input=stdin_data,
-            capture_output=True, timeout=5, env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'},
+            capture_output=True, timeout=SHELL_FIXTURE_TIMEOUT, env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'},
         )
 
     def test_guest_init_shell_syntax_and_firewall_isolation(self):
         proc = subprocess.run(['/bin/sh', '-n', str(SCRIPT.with_name('guest-init'))],
-                              capture_output=True, stdin=subprocess.DEVNULL, timeout=5)
+                              capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT)
         self.assertEqual(proc.returncode, 0)
         self.assertEqual(proc.stdout + proc.stderr, b'')
         fw_idx = self.source.index('if [ "$firewall_lab" = 1 ]; then')

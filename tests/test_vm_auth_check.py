@@ -13,7 +13,9 @@ import unittest
 from unittest.mock import patch
 
 from tests.offline_guard import offline_network
-from tests.test_vm_console import NONCE, PREFIX, RECORDS as LEGACY_RECORDS, SCRIPT, capture, console
+from tests.test_vm_console import (
+    NONCE, PREFIX, RECORDS as LEGACY_RECORDS, SCRIPT, SHELL_FIXTURE_TIMEOUT, capture, console,
+)
 from tests.test_vm_firewall import CRASH, LEGACY as FIREWALL_LEGACY, TCP_LEGACY
 from tests.test_vm_lifecycle import LIFECYCLE_CHECK
 from tests.test_vm_per_exit import PER_EXIT_RECORDS
@@ -717,7 +719,7 @@ class AuthCheckGuestScriptTests(unittest.TestCase):
         cmd = self._socks_fragment() + f'\nauth_socks_exchange {stage} {meter_name}\n'
         proc = subprocess.run(
             ['/bin/sh', '-c', cmd],
-            cwd=self.root, input=wire, capture_output=True, timeout=5,
+            cwd=self.root, input=wire, capture_output=True, timeout=SHELL_FIXTURE_TIMEOUT,
             env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'},
         )
         self.assertEqual(proc.returncode, expected_rc)
@@ -728,7 +730,7 @@ class AuthCheckGuestScriptTests(unittest.TestCase):
         for name in ('guest-init', 'auth-check-lab'):
             proc = subprocess.run(
                 ['/bin/sh', '-n', str(SCRIPT.with_name(name))],
-                capture_output=True, stdin=subprocess.DEVNULL, timeout=5,
+                capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT,
             )
             self.assertEqual(proc.returncode, 0, name)
             self.assertEqual(proc.stdout + proc.stderr, b'', name)
@@ -837,7 +839,7 @@ class AuthCheckGuestScriptTests(unittest.TestCase):
             (self.root / 'tcp6').write_text(tcp6)
             proc = subprocess.run(
                 ['/bin/sh', '-c', fn_target + '\nauth_no_direct_target\n'],
-                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3,
+                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT,
             )
             self.assertEqual(proc.returncode == 0, ok)
 
@@ -852,7 +854,7 @@ class AuthCheckGuestScriptTests(unittest.TestCase):
             (self.root / 'udp6').write_text(udp6)
             proc = subprocess.run(
                 ['/bin/sh', '-c', fn_none + '\nauth_no_listeners\n'],
-                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3,
+                cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT,
             )
             self.assertEqual(proc.returncode == 0, ok)
 
@@ -863,7 +865,7 @@ class AuthCheckGuestScriptTests(unittest.TestCase):
             (p / 'status').write_text(status)
         self.assertEqual(
             subprocess.run(['/bin/sh', '-c', fn_procs + '\nauth_no_leftover_procs\n'],
-                           cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3).returncode,
+                           cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT).returncode,
             0,
         )
         p99 = proc_dir / '99'
@@ -871,7 +873,7 @@ class AuthCheckGuestScriptTests(unittest.TestCase):
         (p99 / 'status').write_text('Name:\tcore\nPPid:\t1\n')
         self.assertNotEqual(
             subprocess.run(['/bin/sh', '-c', fn_procs + '\nauth_no_leftover_procs\n'],
-                           cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3).returncode,
+                           cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT).returncode,
             0,
         )
 
@@ -881,14 +883,14 @@ class AuthCheckGuestScriptTests(unittest.TestCase):
             (fd_dir / name).symlink_to(target)
         ok_fd = subprocess.run(
             ['/bin/sh', '-c', fn_fds + '\nauth_check_fds && echo "$auth_fd_count"\n'],
-            cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3,
+            cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT,
         )
         self.assertEqual(ok_fd.returncode, 0)
         self.assertEqual(ok_fd.stdout, b'3\n')
         (fd_dir / '3').symlink_to('/run/pwb/auth-fifo-deny')
         self.assertNotEqual(
             subprocess.run(['/bin/sh', '-c', fn_fds + '\nauth_check_fds\n'],
-                           cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3).returncode,
+                           cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT).returncode,
             0,
         )
 
@@ -896,8 +898,8 @@ class AuthCheckGuestScriptTests(unittest.TestCase):
         etc.mkdir()
         (etc / 'resolv.conf').write_text('nameserver 192.0.2.53\n')
         subprocess.run(['/bin/sh', '-c', fn_dns + '\nauth_snapshot_dns dns1\n'],
-                       cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3, check=True)
+                       cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT, check=True)
         (etc / 'resolv.conf').write_text('nameserver 198.51.100.1\n')
         subprocess.run(['/bin/sh', '-c', fn_dns + '\nauth_snapshot_dns dns2\n'],
-                       cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=3, check=True)
+                       cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL, timeout=SHELL_FIXTURE_TIMEOUT, check=True)
         self.assertNotEqual((self.root / 'dns1').read_bytes(), (self.root / 'dns2').read_bytes())

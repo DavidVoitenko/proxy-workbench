@@ -13,7 +13,9 @@ import unittest
 from unittest.mock import patch
 
 from tests.offline_guard import offline_network
-from tests.test_vm_console import NONCE, PREFIX, RECORDS as LEGACY_RECORDS, SCRIPT, capture, console
+from tests.test_vm_console import (
+    NONCE, PREFIX, RECORDS as LEGACY_RECORDS, SCRIPT, SHELL_FIXTURE_TIMEOUT, capture, console,
+)
 from tests.test_vm_firewall import CRASH, LEGACY as FIREWALL_LEGACY, TCP_LEGACY
 from tests.test_vm_per_exit import PER_EXIT_RECORDS
 from tests.test_vm_recovery import RECOVERY
@@ -815,7 +817,7 @@ class TransferCheckGuestScriptTests(unittest.TestCase):
             proc = subprocess.run(
                 ['/bin/sh', '-c', fn_target + '\ntransfer_no_direct_target\n'],
                 cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL,
-                timeout=3, env={'PATH': '/usr/bin:/bin'},
+                timeout=SHELL_FIXTURE_TIMEOUT, env={'PATH': '/usr/bin:/bin'},
             )
             self.assertEqual(proc.returncode == 0, accepted)
             self.assertEqual(proc.stdout + proc.stderr, b'')
@@ -835,7 +837,7 @@ class TransferCheckGuestScriptTests(unittest.TestCase):
             proc = subprocess.run(
                 ['/bin/sh', '-c', fn_none + '\ntransfer_no_listeners\n'],
                 cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL,
-                timeout=3, env={'PATH': '/usr/bin:/bin'},
+                timeout=SHELL_FIXTURE_TIMEOUT, env={'PATH': '/usr/bin:/bin'},
             )
             self.assertEqual(proc.returncode == 0, accepted)
             self.assertEqual(proc.stdout + proc.stderr, b'')
@@ -878,7 +880,7 @@ class TransferCheckGuestScriptTests(unittest.TestCase):
             ok = subprocess.run(
                 ['/bin/sh', '-c', f'{meters}\n{fn} meter\n'],
                 cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL,
-                timeout=3, env={'PATH': '/usr/bin:/bin'},
+                timeout=SHELL_FIXTURE_TIMEOUT, env={'PATH': '/usr/bin:/bin'},
             )
             self.assertEqual(ok.returncode, 0)
             for bad in bad_list:
@@ -886,6 +888,6 @@ class TransferCheckGuestScriptTests(unittest.TestCase):
                 fail_proc = subprocess.run(
                     ['/bin/sh', '-c', f'{meters}\n{fn} meter\n'],
                     cwd=self.root, capture_output=True, stdin=subprocess.DEVNULL,
-                    timeout=3, env={'PATH': '/usr/bin:/bin'},
+                    timeout=SHELL_FIXTURE_TIMEOUT, env={'PATH': '/usr/bin:/bin'},
                 )
                 self.assertNotEqual(fail_proc.returncode, 0)
