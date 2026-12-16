@@ -5,6 +5,8 @@ on:
     branches:
       - main
   pull_request:
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
 
 permissions:
@@ -404,3 +406,45 @@ jobs:
       - name: Validate gallery catalog
         if: github.event_name != 'pull_request'
         run: python -I -B packaging/check_gallery.py examples/gallery
+
+  windows-artifact:
+    name: Windows desktop
+    uses: ./.github/workflows/windows.yml
+
+  # Keep the check name stable across matrix changes. A skipped gate can
+  # satisfy branch rules, so run even when a prerequisite did not pass.
+  pr-ready:
+    name: PR ready
+    needs:
+      - local-mock-unit-tests
+      - accessibility
+      - package
+      - docker-image
+      - macos-artifact
+      - gallery-review
+      - windows-artifact
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 2
+    steps:
+      - name: Require every CI result
+        env:
+          CHECKS: ${{ toJSON(needs) }}
+        shell: python
+        run: |
+          import json, os
+
+          checks = json.loads(os.environ["CHECKS"])
+          required = {"local-mock-unit-tests", "accessibility", "package", "docker-image",
+                      "macos-artifact", "gallery-review", "windows-artifact"}
+          if checks.keys() != required:
+              raise SystemExit(f"Unexpected or missing CI jobs: {checks.keys() ^ required}")
+          for name, check in checks.items():
+              print(f"{name}: {check.get('result')}")
+          if any(check.get("result") != "success" for check in checks.values()):
+              raise SystemExit("Some required CI jobs did not succeed")
+
+      - name: Reject a cancelled workflow
+        if: ${{ cancelled() }}
+        run: exit 1

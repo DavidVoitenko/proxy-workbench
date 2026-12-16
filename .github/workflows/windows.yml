@@ -17,10 +17,10 @@ name: Windows desktop artifact
 #             unsigned and the manifest says so.  There is no menu bar on
 #             Windows, and none is claimed.
 on:
+  # CI calls this once for PRs, merge groups and pushes to main.
+  workflow_call:
   push:
-    branches: [main]
     tags: ['v*']
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -100,6 +100,22 @@ jobs:
           if (-not $manifest.verified.launched) { throw "the GUI executable was not verified" }
           if ($manifest.subsystems.'proxy-workbench-gui.exe' -ne 'windows-gui') { throw "the GUI build is not windowed" }
           if ($manifest.subsystems.'proxy-workbench-cli.exe' -ne 'windows-console') { throw "the CLI build has no console" }
+
+      # --installer can succeed with a skipped build when Inno Setup is missing.
+      # Require the exact setup file among the entries verify_release.py checks.
+      - name: Require the Windows installer
+        shell: python
+        run: |
+          import json
+          from pathlib import Path
+
+          path, = Path("dist").glob("proxy-workbench-*-windows-x64.manifest.json")
+          manifest = json.loads(path.read_text(encoding="utf-8"))
+          setup = f"proxy-workbench-{manifest['version']}-windows-x64-setup.exe"
+          if manifest["installer"]["built"] is not True:
+              raise SystemExit(f"Installer skipped: {manifest['installer'].get('note')}")
+          if setup not in {entry["name"] for entry in manifest["artifacts"]}:
+              raise SystemExit(f"Installer missing from manifest: {setup}")
 
       - name: Verify the manifest against the files on disk
         run: python packaging/verify_release.py (Get-ChildItem dist/proxy-workbench-*.manifest.json).FullName
