@@ -155,29 +155,49 @@ class DeliveryGuard:
     def run(self, body, dispatch):
         """Called under Preview.lock. Keep revocation available even during a hold."""
         action = body.get('action')
-        if action not in ('status', 'restore-status', 'restore-issue',
+        if action not in ('status', 'wake-status', 'restore-status', 'restore-issue',
                           'issue', 'invite', 'reach-issue', 'renew', 'label', 'export', 'country-export', 'app-export', 'router-export',
                           'udp-template', 'udp-import', 'udp-probe', 'udp-export',
                           'check', 'readiness', 'formats'):
             return dispatch(body)
+        reading = action in ('status', 'wake-status', 'restore-status')
+        if action == 'wake-status' and set(body) != {'action'}:
+            raise VpnError('invalid_request')
         with self._lock:
             if self._stopping or self._failed:
                 raise VpnError('busy')
             revision = self._revision
-            if action not in ('status', 'restore-status'):
+            if action == 'restore-status' and 'delivery_revision' in body:
+                # A late review from before the transition must not replace a
+                # newer window's confirmation. Older clients omit this field.
+                body = dict(body)
+                if body.pop('delivery_revision') != revision:
+                    raise VpnError('preview_expired')
+            if not reading:
                 body = dict(body)
                 if self._sleeping or body.pop('delivery_revision', None) != revision:
                     raise VpnError('preview_expired')
                 if body.get('confirm') is not True:
                     raise VpnError('confirmation_required')
 
-        result = dispatch(body)
+        # Poll only the local delivery guard. Preparing a restore review here
+        # would replace the single-use confirmation in every other window.
+        result = {} if action == 'wake-status' else dispatch(body)
+        if action == 'wake-status' or (action == 'status' and result.get('restore', {}).get('has_pending')):
+            from .vpn_restore import RestoreJournal
+            try:
+                result['network_blockers'], _ = RestoreJournal._network_blockers(self)
+            except VpnError as error:
+                # A failed advisory clock should not hide device revocation.
+                if error.code != 'clock_unavailable':
+                    raise
+                result['network_blockers'] = [error.code]
         with self._lock:
             # Never attach a fresh revision to stale status, or return an
             # export/link produced while the event was waiting to close it.
             if self._revision != revision:
                 raise VpnError('preview_expired')
-            if action in ('status', 'restore-status'):
+            if reading:
                 result['delivery'] = dict(reason=self._reason, revision=revision, sleeping=self._sleeping,
                                           network_online=self._network_online, network_state=self._network_state)
             return result

@@ -470,6 +470,14 @@
   }
 
   let generation = 0;
+  let wakeTimer, wakeSoon;
+  function stopWake() {
+    clearTimeout(wakeTimer);
+    wakeSoon = null;
+  }
+  window.addEventListener('online', () => wakeSoon?.());
+  window.addEventListener('offline', () => wakeSoon?.());
+  document.addEventListener('visibilitychange', () => wakeSoon?.());
   let udpExpiryTimer;
   let routerExpiryTimer;
   let activeLink, disposeInvite;
@@ -483,6 +491,7 @@
     activeLink = null;
   }
   function reset() {
+    stopWake();
     clearLink();
     clearTimeout(udpExpiryTimer);
     clearTimeout(routerExpiryTimer);
@@ -490,6 +499,7 @@
     root.replaceChildren(button(title('open'), load));
   }
   async function load() {
+    stopWake();
     clearLink();
     clearTimeout(udpExpiryTimer);
     clearTimeout(routerExpiryTimer);
@@ -503,13 +513,22 @@
     let status;
     try {
       status = await post({action:'status'});
-    } catch {
+    } catch (error) {
+      if (current !== generation) return;
+      // A host transition may still be closing listeners during a refresh.
+      if (error?.code === 'busy' || error?.code === 'preview_expired') {
+        wakeSoon = () => {
+          clearTimeout(wakeTimer);
+          if (!document.hidden) wakeTimer = setTimeout(load, 2500);
+        };
+        wakeSoon();
+      }
       message.textContent = title('failed');
       return;
     }
     if (current !== generation) return;
     message.textContent = '';
-    if (status.delivery?.reason) {
+    if (status.delivery?.reason && (status.delivery.sleeping || !status.restore?.has_pending)) {
       details.append(hint(title(status.delivery.sleeping ? 'sleeping' : 'interrupted')));
     }
     function confirmed(body) {
@@ -682,18 +701,28 @@
       }
     }
 
+    let lastRestore;
     function drawRestore(summary) {
+      lastRestore = summary;
       restores.replaceChildren();
       if (!summary?.has_pending) return;
       const panel = node('div'), output = node('div');
       panel.id = 'vpn-restore';
-      const review = button(title('restoreReview'), () => run({action:'restore-status'}));
+      const review = button(title('restoreReview'), () =>
+        run({action:'restore-status', delivery_revision:status.delivery.revision}));
+      const network = hint('');
+      network.setAttribute('role', 'status');
+      if (!status.delivery?.sleeping) {
+        network.textContent = status.network_blockers?.length
+          ? restoreHint(status.network_blockers[0]) : title('restoreNetworkReady');
+      }
       panel.append(node('h3', '', title('restoreTitle') + ' · ' + summary.pending_count),
-        hint(title('restoreScope')), review, output);
+        hint(title('restoreScope')), network, review, output);
       restores.append(panel);
 
       async function run(body) {
         if (current !== generation || !panel.isConnected || details.inert || restores.inert || removing) return;
+        if (checking) changed = true;
         details.inert = true;
         output.replaceChildren();
         clearLink();
@@ -701,6 +730,10 @@
         try {
           const snapshot = body.action === 'restore-status' ? await post({action:'status'}) : null;
           if (current !== generation) return;
+          if (snapshot && snapshot.delivery?.revision !== status.delivery?.revision) {
+            load();
+            return;
+          }
           const result = await post(body);
           if (body.action === 'restore-issue') {
             await publish(result, body);
@@ -716,6 +749,13 @@
           } else if (!result.delivery?.revision || result.delivery.revision !== snapshot.delivery?.revision) {
             output.append(hint(title('restoreExpired')));
           } else {
+            const fresh = await post({action:'wake-status'});
+            if (current !== generation) return;
+            if (fresh.delivery.revision !== result.delivery.revision ||
+                fresh.network_blockers.join() !== status.network_blockers?.join()) {
+              load();
+              return;
+            }
             for (const entry of result.entries) output.append(setup(entry, result, snapshot));
           }
         } catch (error) {
@@ -743,7 +783,9 @@
           if (candidate) available.push(candidate);
           else missing.push({...key, reason:'selection_changed'});
         }
-        for (const reason of blockers) row.append(hint(reason));
+        for (const reason of blockers) {
+          if (reason !== network.textContent) row.append(hint(reason));
+        }
         if (missing.length) {
           row.append(hint(title('restorePartial')));
           for (const item of missing) row.append(hint(item.id.slice(-10) + ' · ' + restoreHint(item.reason)));
@@ -805,6 +847,44 @@
       }
     }
 
+    // Observe the visible panel only. A browser event is a hint to read the
+    // desktop state, never evidence of connectivity or consent to issue.
+    let checking = false, changed = false;
+    function scheduleWake(delay) {
+      if (current !== generation) return;
+      clearTimeout(wakeTimer);
+      if (!document.hidden) wakeTimer = setTimeout(checkWake, delay);
+    }
+    wakeSoon = () => {
+      if (checking) changed = true;
+      else scheduleWake(250);
+    };
+    async function checkWake() {
+      const idle = () => current === generation && !document.hidden &&
+        !details.inert && !restores.inert && !removing;
+      try {
+        if (!idle()) return;
+        checking = true;
+        const next = await post({action:'wake-status'});
+        if (!idle() || changed || !next.delivery || !Array.isArray(next.network_blockers)) return;
+        if (next.delivery.revision !== status.delivery.revision) {
+          load();
+        } else if (lastRestore?.has_pending &&
+                   next.network_blockers.join() !== status.network_blockers?.join()) {
+          // A baseline observation or expiry can change a blocker without
+          // rotating the revision. Leave unrelated devices and links alone.
+          status.network_blockers = next.network_blockers;
+          drawRestore(lastRestore);
+        }
+      } catch {
+        // A busy or unreachable host is not a transition. Retry only this read.
+      } finally {
+        checking = false;
+        scheduleWake(changed ? 250 : 2500);
+        changed = false;
+      }
+    }
+    if (status.delivery) scheduleWake(2500);
     drawDevices(status.devices);
     drawRestore(status.restore);
     details.append(restores, timeZonePanel(current));

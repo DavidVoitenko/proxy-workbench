@@ -6,8 +6,20 @@ Locking the file vault from the interface also ends them, including links
 made from in-memory entries. The listener closes. A client cannot reuse its
 old link after wake or unlock.
 
-To resume, wait for wake, unlock the vault if needed, and refresh the VPN
-panel. Choose **Review interrupted subscriptions**. Check any missing or
+To resume, wait for wake, unlock the vault if needed and open **Sources →
+VPN setup**. Leave the panel visible. It checks Desktop's local network
+state every 2.5 seconds and checks sooner when the browser reports a change
+or the tab becomes visible again. After network recovery or Wi-Fi sign-in,
+the panel tells you when the network no longer blocks review. A new
+interruption clears the old link and selection. You can also use **Refresh**.
+
+If a [trusted networks](trusted-networks.md) observer is attached, it needs
+a fresh observation after wake. On Mac and Windows, confirm internet access
+in **Trusted networks** after completing Wi-Fi sign-in. A browser online
+event alone cannot clear a login requirement. The panel sends no external
+probe and cannot establish whether a proxy works.
+
+Choose **Review interrupted subscriptions**. Check any missing or
 unavailable entries, select only those you trust, confirm and choose
 **Create replacement link**. A replacement keeps the original format
 and cannot increase the previously approved duration or add credentials
@@ -56,6 +68,15 @@ The authenticated `status` action at `/api/personal/vpn-preview` includes
 records the last interruption (`sleep`, `wake`, `network` or `vault-lock`).
 The reason and revision are null before the first event.
 
+The **`wake-status`** action accepts only the action name. It returns
+`delivery` and `network_blockers`. The latter also appears in `status` when
+there are interrupted subscriptions. Check `delivery.sleeping` separately.
+An empty list means no network blocker was reported. Entries, vaults and
+grants still require review. The visible panel coalesces repeated browser
+signals and checks one response at a time. Hidden or closed panels stop
+polling. These reads never request a review or replace a confirmation
+from another window.
+
 After an event, send the revision shown with the reviewed selection as
 `delivery_revision` on `issue`, `renew`, `export`, `check` and `readiness`.
 Each action still needs `confirm: true` and its normal checks. An obsolete
@@ -81,6 +102,10 @@ Use the recovery actions on `/api/personal/vpn-preview`:
    quarantine, denylist, rotation), grant-store limits/clock state, and
    format compatibility. Each resumable entry receives a fresh single-use
    `restore_revision` token and lists any `missing` entries or `blockers`.
+   A new review replaces the previous confirmation for each reviewed entry.
+   The Desktop panel includes its `delivery_revision` on this action so a
+   delayed request from before an interruption cannot replace a newer review.
+   This field is optional for older clients.
    Only entries in this review's `resumable_selection` can be confirmed.
    If a missing entry has since become available, request a new review
    before adding it. Expanding the selection consumes the confirmation
