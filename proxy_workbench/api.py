@@ -1820,11 +1820,17 @@ class WorkbenchService(apiv1.Service):
         minimum = query.get('min_mbps')
         max_age = query.get('max_age_seconds')
         if ((bound is None and not minimum and max_age is None)
-                or query.get('protocol') not in (None, '', 'all')
-                or query.get('collection_id') or query.get('profile_id')
+                or query.get('protocol') not in (None, '', 'all')):
+            return None
+        if (query.get('collection_id') or query.get('profile_id')
                 or query.get('profile_revision') is not None
                 or query.get('anonymity') not in (None, '', 'any')):
-            return None
+            # An affirmative verdict on every fresh row also covers the
+            # selected countries and protocol. Never index a filtered subset
+            # under the key of the full order.
+            if (max_age is None or view.status.get('reader_state') != 'ok'
+                    or view.uniform_scope_match(query) is not True):
+                return None
         if bound is not None:
             bound = float(bound)
             if not math.isfinite(bound):
