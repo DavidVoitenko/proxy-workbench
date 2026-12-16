@@ -43,6 +43,12 @@ Put standalone utilities first, before their options. For example, type `proxy-w
 
 | Type | Completion |
 | --- | --- |
+| `dev-clients set` | `setup` |
+| `dev-clients setup pl` | `plan` |
+| `dev-clients setup plan --tool do` | `docker` |
+| `dev-clients setup apply --rev` | `--revision` |
+| `quick-find --res` | `--resume` |
+| `provider-cost --text --out` | `--output` |
 | `launch-local --port 8080 --cho` | `--choose-browser` |
 | `launch-local --port 8080 --browser ch` | `chrome`, `chromium` |
 | `launch-local --port 8080 --browser e` | `edge` |
@@ -55,6 +61,8 @@ Put standalone utilities first, before their options. For example, type `proxy-w
 | `research-report --bef` | `--before` |
 | `home-metrics --format pr` | `prometheus` |
 | `vpn-conflicts routes.txt --format mac` | `macos-netstat` |
+
+Complete nested commands one word at a time. After `dev-clients setup`, press **Space**, then **Tab** to see `apply`, `check`, `plan`, `restore` and `status`. Each action has its own options. For example, `--revision` is available for `apply` only. Enter revision IDs and file paths yourself.
 
 Both `--browser chrome` and `--browser=chrome` work with `launch-local`. The browser choices come from the CLI and do not indicate which browsers are installed. For `exit-sample`, completion leaves the echo URL and owner hostname blank. Omit `--confirm-owner` for an offline preview.
 

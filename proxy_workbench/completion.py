@@ -100,25 +100,31 @@ def _grammar(names):
 
     cli = proxytool.parser(defaults=False)
     verbs = next(action.choices for action in cli._actions if action.dest == 'command')
-    values = set()
+    operands = {}
+    switches = set()
     table = {'root': [*verbs, 'sources'], 'cli': [*verbs, 'sources']}
 
     def flags(parser, path=''):
         result = []
         for action in parser._actions:
             if action.nargs != 0:
-                values.update(action.option_strings)
+                operands.setdefault(path, set()).update(action.option_strings)
+            else:
+                switches.update(action.option_strings)
             if action.help == argparse.SUPPRESS:
                 continue
             if isinstance(action, argparse._SubParsersAction):
                 for sub, child in action.choices.items():
+                    # A slash separates levels and cannot be part of a word.
+                    if not re.fullmatch(r'[\w-]+', sub):
+                        raise ValueError
                     flags(child, path + '/' + sub)
             for flag in action.option_strings:
                 result.append(flag)
                 if action.choices:
                     scope = path + '/' if path else ''
                     table['value/' + scope + flag] = [v for v in action.choices if v]
-        table['flags/' + path if path else 'flags'] = result
+        table.setdefault('flags/' + path if path else 'flags', []).extend(result)
 
     flags(cli)
     flags(doctor.parser(), 'doctor')
@@ -169,8 +175,7 @@ def _grammar(names):
     flags(allowlist_from_usage._parser(), 'allowlist-from-usage')
     from . import quick_find, pipx_update
     flags(quick_find._parser(), 'quick-find')
-    table['flags/quick-find'].append('--resume')
-    values.add('--resume')
+    flags(quick_find._parser(resume=True), 'quick-find')
     flags(pipx_update._parser(), 'pipx-update')
     from . import oci_cache, reference_store
     flags(oci_cache._parser(), 'oci-cache')
@@ -202,15 +207,18 @@ def _grammar(names):
     flags(workspace_transfer._parser(), 'workspace-transfer')
     for path, spec in _TOOLS.items():
         options = spec.split()
-        values.update(word[:-1] for word in options if word.endswith('='))
+        operands[path] = {word[:-1] for word in options if word.endswith('=')}
+        switches.update(word for word in options if not word.endswith('='))
         table['flags/' + path] = ['-h', '--help', *(word.rstrip('=') for word in options)]
     for key in list(table):
         if key.startswith('flags/'):
-            verb, _, sub = key.removeprefix('flags/').partition('/')
-            table['root'].append(verb)
-            if sub:
-                table.setdefault('flags/' + verb, ['-h', '--help'])
-                table.setdefault('after/' + verb, []).append(sub)
+            # Each completion is a single word, even for nested subparsers.
+            path = key.removeprefix('flags/')
+            while '/' in path:
+                path, sub = path.rsplit('/', 1)
+                table.setdefault('flags/' + path, ['-h', '--help'])
+                table.setdefault('after/' + path, []).append(sub)
+            table['root'].append(path)
     table['value/group-plan/export/--group'] = names.get('groups', ())
     table['value/group-plan/export/--tag'] = names.get('tags', ())
     table['value/home-metrics/--format'] = home_metrics.OUTPUT_FILES.keys()
@@ -254,30 +262,14 @@ def _grammar(names):
     for sub in set(proxytool.POOL_SUBCOMMANDS) - {'list', 'create', 'watch'}:
         table['arg/pool/' + sub] = names.get('pools', ())
 
-    # --status takes a number for integrity rules and bundles. In other tools it
-    # switches on status output and the next token is still an option.
-    values.discard('--status')
-    table['operand/integrity/rule'] = ('--status',)
-    table['operand/integrity/bundle'] = ('--status',)
-    # 'orphans --archive' is a switch, while 'vpn --archive' takes a file.
-    # A transfer pack takes a confirmation switch. Plans and archive
-    # operations require an explicit confirmation identifier instead.
-    values.discard('--confirm')
-    for verb in ('workspace-plan/bind-account', 'wireguard-profile', 'mobile-kit/install', 'workspace-plan/apply', 'workspace-plan/export', 'allowlist-from-usage', 'device-bundle',
-                 'group-plan/apply', 'team-access/issue', 'browser-groups/export',
-                 'orphans', 'history-archive', 'vpn-grants/revoke-batch', 'vpn-grants/shorten', 'vpn-grants/hours'):
-        table['operand/' + verb] = ('--confirm',)
-    # A local router export confirms ownership with a switch. Live checks
-    # require the operator to give the precise domain as its operand.
-    values.discard('--confirm-owner')
-    for verb in ('browser-check', 'corporate-setup', 'corporate-chain/live', 'exit-sample', 'region-run', 'web-bot-auth/check'):
-        table['operand/' + verb] = ('--confirm-owner',)
-    values.discard('--archive')
-    table['operand/vpn'] = ('--archive',)
-    # vpn-conflicts --local is a switch, settings-transfer expects a path.
-    values.discard('--local')
-    table['operand/settings-transfer'] = ('--local',)
-    table['operand/settings-transfer/merge-views'] = ('--local',)
+    # Some flags take an operand only in certain parsers. For example,
+    # --text consumes a value in the shared CLI but is a provider-cost switch.
+    # An empty path denotes the shared CLI, including options before the verb.
+    values = set().union(*operands.values()) - switches
+    for path, options in operands.items():
+        scoped = options & switches
+        if scoped:
+            table['operand/' + path] = scoped
     # Never interpolate help text, defaults, paths or arbitrary choice syntax.
     if any(not re.fullmatch(r'[\w/-]+', key) for key in table):
         raise ValueError
@@ -287,6 +279,8 @@ def _grammar(names):
     return sorted(values), {key: sorted(set(words)) for key, words in sorted(table.items())}
 
 
+# In all four shells, verb tracks the full parser path. Sub and tail
+# track positional arguments (e.g. pool status NAME) after that path.
 # Both shells expose a token array. Never reparse COMP_LINE or BUFFER.
 _POSIX = r"""_proxy_workbench_complete() {
     local cur word verb='' sub='' tail='' scope='' expect='' key='' head='' item
@@ -299,13 +293,19 @@ _POSIX = r"""_proxy_workbench_complete() {
             [[ $word == '=' ]] || expect=''
             continue
         fi
-        case "$verb/$sub/$word" in @OPERANDS@) expect=$word; continue ;; esac
+        case "$scope/$word" in @OPERANDS@) expect=$word; continue ;; esac
         case "$word" in
             --) return 0 ;;
             @VALUES@) expect=$word ;;
             -*) ;;
-            *) if [[ -z $verb ]]; then verb=$word
-               elif [[ -z $sub ]]; then sub=$word
+            *) if [[ -z $verb ]]; then
+                   verb=$word
+                   case "$verb" in @TOOLS@) scope=$verb ;; esac
+               elif [[ -z $sub ]]; then
+                   case "$verb/$word" in
+                       @NESTED@) verb="$verb/$word"; scope=$verb ;;
+                       *) sub=$word ;;
+                   esac
                else tail=1; fi ;;
         esac
     done
@@ -315,8 +315,6 @@ _POSIX = r"""_proxy_workbench_complete() {
         @BREAKS@
         cur=${cur#*=}
     fi
-    case "$verb" in @TOOLS@) scope=$verb ;; esac
-    case "$verb/$sub" in @NESTED@) scope="$verb/$sub" ;; esac
     if [[ -n $expect && -n $scope ]]; then key="value/$scope/$expect"
     elif [[ $expect == --name ]]; then key="name/$verb"
     elif [[ -n $expect ]]; then key="value/$expect"
@@ -361,7 +359,7 @@ _FISH = r"""function __proxy_workbench_complete
             set expect ''
             continue
         end
-        switch "$verb/$sub/$word"
+        switch "$scope/$word"
             case @OPERANDS@
                 set expect "$word"
                 continue
@@ -376,8 +374,16 @@ _FISH = r"""function __proxy_workbench_complete
             case '*'
                 if test -z "$verb"
                     set verb "$word"
+                    if contains -- "$verb" @TOOLS@
+                        set scope "$verb"
+                    end
                 else if test -z "$sub"
-                    set sub "$word"
+                    if contains -- "$verb/$word" @NESTED@
+                        set verb "$verb/$word"
+                        set scope "$verb"
+                    else
+                        set sub "$word"
+                    end
                 else
                     set tail 1
                 end
@@ -387,12 +393,6 @@ _FISH = r"""function __proxy_workbench_complete
         set -l parts (string split -m 1 '=' -- "$cur")
         set expect "$parts[1]"
         set head "$expect="
-    end
-    if contains -- "$verb" @TOOLS@
-        set scope "$verb"
-    end
-    if contains -- "$verb/$sub" @NESTED@
-        set scope "$verb/$sub"
     end
     if test -n "$expect"; and test -n "$scope"
         set key "value/$scope/$expect"
@@ -441,18 +441,19 @@ _POWERSHELL = r"""Register-ArgumentCompleter -Native -CommandName proxy-workbenc
         $word = $node.Extent.Text
         if ($expect) { $expect = ''; continue }
         if ($word -eq '--') { return }
-        $operandKey = if ($sub) { "operand/$verb/$sub" } else { "operand/$verb" }
-        if ($values -ccontains $word -or $table[$operandKey] -ccontains $word) { $expect = $word; continue }
+        if ($values -ccontains $word -or $table["operand/$scope"] -ccontains $word) { $expect = $word; continue }
         if ($word.StartsWith('-')) { continue }
-        if (!$verb) { $verb = $word } elseif (!$sub) { $sub = $word } else { $tail = '1' }
+        if (!$verb) { $verb = $word }
+        elseif (!$sub -and $table.ContainsKey("flags/$verb/$word")) { $verb = "$verb/$word" }
+        elseif (!$sub) { $sub = $word }
+        else { $tail = '1' }
+        if ($table.ContainsKey("flags/$verb")) { $scope = $verb }
     }
     if (!$expect -and $wordToComplete -cmatch '^(--[a-z0-9-]+)=(.*)$') {
         $expect = $Matches[1]
         $head = "$expect="
         $wordToComplete = $Matches[2]
     }
-    if ($table.ContainsKey("flags/$verb/$sub")) { $scope = "$verb/$sub" }
-    elseif ($table.ContainsKey("flags/$verb")) { $scope = $verb }
     if ($expect -and $scope) { $key = "value/$scope/$expect" }
     elseif ($expect -eq '--name') { $key = "name/$verb" }
     elseif ($expect) { $key = "value/$expect" }
@@ -513,7 +514,7 @@ def render(shell, names=None):
     else:
         raise ValueError
     paths = [key.removeprefix('flags/') for key in table if key.startswith('flags/')]
-    operands = [key.removeprefix('operand/') + ('//' if key.count('/') == 1 else '/') + word
+    operands = [key.removeprefix('operand/') + '/' + word
                 for key, words in table.items() if key.startswith('operand/') for word in words]
     replacements = {'TOOLS': [path for path in paths if '/' not in path],
                     'NESTED': [path for path in paths if '/' in path],
