@@ -1,4 +1,4 @@
-"""Audit one personal WireGuard client .conf or export a disconnected NetworkManager keyfile.
+"""Review one personal WireGuard configuration, export a keyfile or register a disconnected profile.
 
 The original audit interface remains read-only:
 
@@ -574,16 +574,23 @@ def _parser() -> argparse.ArgumentParser:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--conf', help='local WireGuard client .conf with one [Interface] and one [Peer]')
     source.add_argument('--stdin', action='store_true', help='read the .conf from standard input')
-    parser.add_argument('--export-nm', metavar='NEW.nmconnection', help='preview an offline NetworkManager keyfile')
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument('--register-nm', action='store_true', help='preview disconnected Linux registration in memory')
+    action.add_argument('--export-nm', metavar='NEW.nmconnection', help='preview an offline NetworkManager keyfile')
     parser.add_argument('--nm-user', metavar='LOGIN', help='only this Linux login may use the imported profile')
-    parser.add_argument('--confirm', metavar='EXPORT_PREVIEW', help='write the approved private file once')
+    parser.add_argument('--confirm', metavar='REVIEW', help='approve the reviewed export or in-memory registration once')
     return parser
 
 
 def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
-    if any(value is not None for value in (args.export_nm, args.nm_user, args.confirm)):
+    if args.register_nm:
+        if not args.conf or args.nm_user is not None:
+            parser.error('registration requires --conf and the current Linux login')
+        from . import wireguard_register
+        result = wireguard_register.register(args.conf, args.confirm)
+    elif any(value is not None for value in (args.export_nm, args.nm_user, args.confirm)):
         if not args.conf or not args.export_nm or not args.nm_user:
             parser.error('export requires --conf, --export-nm and --nm-user')
         from . import wireguard_nm

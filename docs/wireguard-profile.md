@@ -52,6 +52,55 @@ python -m proxy_workbench.wireguard_profile --stdin < /local/wg-home.conf
 | `mtu_below_ipv6_minimum` | При использовании IPv6 MTU меньше 1280. |
 | `file_accessible_by_others` | Файл с закрытым ключом доступен группе или другим пользователям. Владелец может выполнить `chmod 600`. |
 
+## Временный профиль NetworkManager в Linux
+
+Воспользуйтесь `--register-nm`, если хотите зарегистрировать собственный
+профиль для текущего пользователя без промежуточного .nmconnection.
+Понадобятся Linux, локальный NetworkManager, системная шина D-Bus и
+доступные этому Python модули PyGObject, Gio, GLib и NM 1.0 с поддержкой
+`keyfile_read`. Нужны права обычной учётной записи на добавление своего
+профиля. Команда не запрашивает пароль администратора. Если модули
+отсутствуют, доступен прежний экспорт в закрытый файл.
+
+1. Выберите свой локальный файл .conf с правами 0400 или 0600. Просмотрите
+   выданную сводку, особенно маршруты по умолчанию и настройки DNS.
+
+   ~~~sh
+   proxy-workbench wireguard-profile --conf ./private/client.conf --register-nm
+   ~~~
+
+2. Если сводка соответствует выбранному конфигу, передайте значение
+   `register_preview` через `--confirm`. Код действует пять минут и
+   привязан к пользователю, UUID, исходному файлу и содержимому профиля.
+
+   ~~~sh
+   proxy-workbench wireguard-profile --conf ./private/client.conf \
+     --register-nm --confirm "$REGISTER_PREVIEW"
+   ~~~
+
+3. При ответе `profile_registered` проверьте UUID через
+   `proxy-workbench host-vpn status --uuid "$PROFILE_UUID"`.
+   Регистрация передаёт ключи локальному NetworkManager. Workbench
+   не запрашивает активацию и не добавляет автозапуск. При необходимости
+   [подключите профиль отдельным действием](host-vpn.md#linux-networkmanager).
+   После отключения профиль может оставаться в памяти NetworkManager.
+   Для удаления используйте системные настройки, сверив UUID.
+
+Создание профиля опирается на [AddConnection2](https://networkmanager.dev/docs/api/latest/gdbus-org.freedesktop.NetworkManager.Settings.html)
+с параметрами in-memory и block-autoconnect. Профиль ограничен текущей
+учётной записью. Поддержку чтения полей определяет установленная версия
+[libnm](https://networkmanager.dev/docs/libnm/latest/libnm-nm-keyfile.html).
+Приложение не записывает ключи в журнал или отдельный файл. При применении
+в каталоге сеанса остаётся пустая отметка использованного подтверждения.
+
+Если получен ответ `registration_unconfirmed`, состояние неизвестно.
+Посмотрите список профилей в NetworkManager по возвращённому UUID перед
+повторной попыткой. Автоматического повтора или удаления профиля нет.
+При `nm_dns_not_preserved` или `nm_profile_mismatch` разбор конфигурации
+не сохранил нужные значения. Не отключайте ограничения ради импорта.
+Функция не создаёт выход шлюза Workbench из ключей WireGuard и не
+подтверждает прохождение трафика через VPN.
+
 ## Закрытый файл для Linux NetworkManager
 
 Режим `--export-nm` готовит локальный файл с отключённым автоподключением. Workbench не вызывает NetworkManager, не регистрирует соединение и не меняет интерфейсы, DNS или маршруты компьютера. Регистрация и подключение остаются отдельными действиями владельца.

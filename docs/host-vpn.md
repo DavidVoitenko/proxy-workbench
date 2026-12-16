@@ -29,6 +29,9 @@ The macOS `--timeout` option bounds the wait for activation or disconnection, no
 
 ## Linux NetworkManager
 
+For an owner-provided WireGuard configuration, [register an in-memory profile](wireguard-profile.md#временный-профиль-networkmanager-в-linux)
+before selecting its UUID. The registration and activation confirmations are separate.
+
 Use `host-vpn` from your normal Linux login. Choose a saved VPN or WireGuard profile you control in NetworkManager. The profile must already have a working plugin, suitable base network and any credentials it needs. Workbench requires the system versions of `nmcli` and `busctl` with JSON support, the NetworkManager system service and permission to use the profile. It refuses root and elevated IDs.
 
 ### Use the Linux Desktop panel
