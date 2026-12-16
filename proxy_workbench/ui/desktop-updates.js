@@ -17,7 +17,8 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
   const status = node('p', '', 'hint');
   status.setAttribute('role', 'status');
   let message = '';
-  if (data.checking) message = uiLabel('notice.checking');
+  if (data.downloading) message = label('downloading');
+  else if (data.checking) message = uiLabel('notice.checking');
   else if (data.publisher_verified && data.version) {
     message = label(data.available ? 'available' : 'current', {version: data.version});
     if (data.available) {
@@ -26,6 +27,19 @@ globalThis.pwbDesktopUpdates = ({data, settings, header, button, node, busy, upd
         showTab('help');
         settings.scrollIntoView({block: 'center'});
       }));
+      if (!data.package_verified) {
+        const download = button(label('download'), () => {
+          const {version, size, artifact, sha256, key_id} = data;
+          if (!window.confirm(label('confirmDownload', {version, size}) + '\n' + artifact + '\nSHA-256 ' + sha256)) return;
+          update({action: 'catalog-download', confirm: true, version, size, artifact, sha256, key_id});
+        });
+        download.disabled = busy;
+        row.append(download);
+      }
+      if (data.code === 'downloaded') message += ' · ' + label('downloaded');
+      if (data.download_failed) {
+        message += ' · ' + (data.code === 'output_exists' ? label('exists') : label('downloadFailed') + ' · ' + data.code);
+      }
       const preview = button(label('verify'), () => update({
         action: 'catalog-preview', version: data.version, sha256: data.sha256
       }));
