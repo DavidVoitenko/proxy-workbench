@@ -200,6 +200,17 @@ def _read_event(root, pointer, name):
 def _deliver(db, root, pointer, event, endpoint, key, generation, once):
     """Return True on success, False on failure, None if no longer authorized."""
     proof = exportsvc._publication_window(pointer).get(generation)
+    # Commit a restart point before the receiver can apply the first request.
+    # A crash while recording its response must not look like first opt-in
+    # when newer publications have arrived. Recheck the pointer after commit.
+    with db:
+        started = db.execute('''INSERT INTO delivery VALUES(?,?,?,1,NULL,NULL)
+            ON CONFLICT(event_id) DO UPDATE SET attempted_at=excluded.attempted_at,
+                attempt=1, http_status=NULL
+            WHERE delivery.delivered_at IS NULL AND delivery.published_at=excluded.published_at''',
+                             (key, event['published_at'], int(time.time())))
+        if not started.rowcount:
+            raise ValueError  # The journal changed since the watcher checked it.
     for attempt in range(1, 4):
         latest = _pointer(root)
         if latest != pointer:
@@ -225,11 +236,12 @@ def _deliver(db, root, pointer, event, endpoint, key, generation, once):
         retry_at = None
         with db:
             # A success receipt is never replaced, even by a concurrent stale row.
-            db.execute('''INSERT INTO delivery VALUES(?,?,?,?,?,?) ON CONFLICT(event_id) DO UPDATE SET
-                published_at=excluded.published_at, attempted_at=excluded.attempted_at, attempt=excluded.attempt,
-                http_status=excluded.http_status, delivered_at=excluded.delivered_at
-                WHERE delivery.delivered_at IS NULL''',
-                       (key, event['published_at'], now, attempt, status, now if success else None))
+            receipt = db.execute('''UPDATE delivery SET attempted_at=?, attempt=?, http_status=?, delivered_at=?
+                WHERE event_id=? AND published_at=? AND delivered_at IS NULL''',
+                                 (now, attempt, status, now if success else None, key, event['published_at']))
+            if not receipt.rowcount:
+                # Do not let a stale response replace a newer confirmation or backoff.
+                raise ValueError
             if success:
                 db.execute('INSERT OR REPLACE INTO confirmed VALUES(1,?,?,?,?)',
                            (key, now, status, json.dumps(event, sort_keys=True)))
