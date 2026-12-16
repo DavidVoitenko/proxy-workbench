@@ -1,4 +1,101 @@
-# Compare private VPN test results offline
+# Record and compare private VPN observations
+
+## Capture before and after with your own HTTPS observer
+
+`vpn-observe` is an optional live collector. It requires your own HTTPS
+origin, control of the DNS zone below that hostname, and explicit consent
+for each phase. It does not configure or start a VPN. The existing
+`vpn-leaks` comparison stays offline.
+
+### Prepare the measurement service
+
+On a server you control, use a dedicated HTTPS origin with a valid certificate.
+Make its A and AAAA records point directly at your own IPv4 and IPv6 listeners.
+Both listeners must receive the actual client connection. A CDN, forwarding
+proxy or intermediate TLS terminator would measure its own path instead.
+
+The package provides a request handler for a Python HTTPS server. It does
+not bind a port or change a certificate. Pass the returned class to your
+own TLS server, using the same origin spelling as on the measuring device.
+
+```python
+from proxy_workbench.vpn_observe import observer_handler
+
+# Supply your own authoritative log reader, or omit dns_sources for IP only.
+handler_class = observer_handler(origin, dns_sources=lookup_complete_query_sources)
+```
+
+The handler requires a direct TLS socket. It reads the peer IP from the
+connection, ignores forwarding headers and suppresses request logging.
+Restrict the service to your approved test and maintain your own retention
+and access policy for DNS logs. Each run discloses client and resolver
+addresses to the measurement infrastructure.
+
+The callback receives one absolute name, `pwb-<32 lowercase hex digits>.<host>.`.
+Return a list of the external source IPs your authoritative DNS service
+actually observed for that exact new name. Return `None` if records are
+missing, incomplete or delayed. Never initiate a DNS query in this callback.
+Configure your authority to handle these unique names and correlate the
+observations promptly. The client asks the system resolver for A records
+once per phase and never connects to any addresses in that answer.
+
+An equivalent owner-operated service can accept a single JSON POST per
+available address family at `/.well-known/proxy-workbench/observation-v1`.
+The request has exactly `family` (`ipv4` or `ipv6`) and `challenge` (the
+32 hex digits). Respond with HTTP 200, `application/json`, no compression,
+and those same two fields plus `address` (the peer literal) and `dns`
+(the complete source list or JSON null). The client limits a response to
+8192 bytes and follows no redirects. Both requests share the phase's
+challenge. No device ID, run ID, expected addresses or configuration
+revision are sent.
+
+### Record an authorized pair
+
+1. Prepare the version 1 `policy.json` described below in a private local
+   directory. Use a fresh run ID, the actual revision, current Unix times
+   and your independently approved public addresses. The collector refuses
+   documentation addresses. Use mode `0600` on POSIX. Choose a new run
+   directory under a parent you own. Windows requires Python 3.13 or newer.
+2. Set `OWN_ORIGIN` to the exact HTTPS origin you control. Use a lowercase
+   DNS hostname and optionally a port. Omit the trailing slash. Paths,
+   credentials, query strings, IP literals and private destinations are
+   refused. Keep this value the same for both phases.
+3. Before connecting, run the first command. Confirm it recorded a baseline.
+   Connect using your existing VPN controls. Wait for the connection to
+   settle and for the next whole second, then run the second command
+   within the same policy window.
+
+```sh
+proxy-workbench vpn-observe before --origin "$OWN_ORIGIN" --confirm-owned --policy policy.json --directory ./trial
+proxy-workbench vpn-observe after --origin "$OWN_ORIGIN" --confirm-owned --directory ./trial
+```
+
+Each phase resolves the approved hostname once and selects at most one
+validated public destination per family. Connections use the numeric address
+with the original TLS name and normal certificate verification. The collector
+does not use HTTP proxy environment variables, scan additional addresses,
+send cookies, or contact a fallback service. A proxy-only application setup
+may therefore produce different results from a system tunnel.
+
+The first command saves the original policy, `before.json` and a private
+`observer.json` receipt binding their bytes to the origin. Exit 0 means the
+baseline was saved. The second command refuses a changed origin, policy or
+baseline, writes `after.json` without overwriting existing evidence and
+returns the standard comparison report. Keep these files private. They
+contain addresses. A receipt detects accidental changes but cannot prove
+authenticity against a person able to replace the entire directory.
+
+An absent address family, timeout or failed request leaves that channel
+`unknown`. A missing AAAA record does not establish that IPv6 was blocked.
+This CLI has no independent WebRTC measurement. It always leaves that channel
+unknown. Expect `incomplete` (exit 2) unless an observed leak signal takes
+precedence (exit 1). If neither family returned a valid observation, the
+command returns `not_recorded` and saves no snapshot. For a fresh measurement,
+choose another directory and run ID. To review an existing pair offline, use
+
+```sh
+proxy-workbench vpn-leaks --before ./trial/before.json --after ./trial/after.json --policy ./trial/policy.json
+```
 
 ## Compare this browser tab with an expected time zone
 
