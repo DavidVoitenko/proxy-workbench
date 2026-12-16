@@ -147,6 +147,11 @@ def _grammar(names):
     flags(history_archive._parser(), 'history-archive')
     flags(router_profile._parser(), 'router-profile')
     flags(region_presets._parser(), 'region-presets')
+    from . import omega_profile, telegram_profile, provider_allowlist, source_sample
+    flags(omega_profile._parser(), 'omega-profile')
+    flags(telegram_profile._parser(), 'telegram-profile')
+    flags(provider_allowlist._parser(), 'provider-allowlist')
+    flags(source_sample._parser(), 'source-sample')
     from . import change_monitor, mobile_kit, proxybroker, proxy_pool
     flags(change_monitor._parser(), 'change-monitor')
     flags(mobile_kit._parser(), 'mobile-kit')

@@ -9,6 +9,21 @@ Open **Sources → Add your own list address → Suggest a source**. You can com
 5. Enter the public list link manually in the editor. Even a URL path can contain a private token, so the app always leaves this line blank. Check the link and remove any private details.
 6. Select **Copy report**, then **Open blank GitHub issue**. Paste the reviewed text into GitHub and decide whether to submit it. The app neither posts an issue nor puts the draft into a GitHub URL.
 
+## Include a local sample
+
+Run [source-sample](source-assessment.md#sample-up-to-50-entries-for-a-source-proposal)
+for the same list and format. If you request an optional check of your own
+members, wait until the worker finishes, then generate a fresh report without
+`--queue-check`. Choose **Add a source-sample JSON report** in the open draft.
+The browser reads at most 8 KiB locally and inserts only the sample counts.
+It rejects invalid totals, pre-check receipts and a different source format.
+You can edit or remove the inserted text before copying. Close the draft
+and reopen it to choose another file.
+
+The saved report contains no URL or digest of the addresses. Only you can
+confirm that it belongs to the proposed list. The separate live preview
+checks the list format and availability without contacting any proxy.
+
 The duplicate lookup compares the scheme, normalized host, effective port and path against primary, fallback and legacy catalog addresses. It does not follow redirects, resolve hostnames or compare files. Different addresses can still serve the same list. The network preview separately applies the collector's destination checks, including resolution of hostnames.
 
 The automatic draft omits sample proxies, local settings, logs, error text and system details. The clipboard receives your edits exactly as written. Closing the editor clears the draft. It does not clear the system clipboard or remove a link from the address field.

@@ -224,6 +224,18 @@ def main(argv=None):
     if argv[:1] == ['proxy-pool']:
         from . import proxy_pool
         return proxy_pool.main(argv[1:])
+    if argv[:1] == ['omega-profile']:
+        from . import omega_profile
+        return omega_profile.main(argv[1:])
+    if argv[:1] == ['telegram-profile']:
+        from . import telegram_profile
+        return telegram_profile.main(argv[1:])
+    if argv[:1] == ['provider-allowlist']:
+        from . import provider_allowlist
+        return provider_allowlist.main(argv[1:])
+    if argv[:1] == ['source-sample']:
+        from . import source_sample
+        return source_sample.main(argv[1:])
     if argv[:1] == ['region-presets']:
         from . import region_presets
         return region_presets.main(argv[1:])

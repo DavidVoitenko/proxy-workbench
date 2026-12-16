@@ -4,6 +4,16 @@
   if (!root) return;
   const proposal = document.getElementById('source-proposal');
   let proposing = false;
+  let proposalKind = '', sampleRead = 0;
+  const sampleBox = element('label');
+  sampleBox.hidden = true;
+  const sampleTitle = element('span'), sampleNote = element('span', 'hint');
+  const sampleFile = element('input');
+  sampleFile.type = 'file';
+  sampleFile.id = 'source-sample-report';
+  sampleFile.accept = '.json,application/json';
+  sampleBox.append(sampleTitle, sampleFile, sampleNote);
+
 
   function element(tag, classes) {
     const node = document.createElement(tag);
@@ -36,7 +46,7 @@
   status.setAttribute('role', 'status');
   header.append(heading, close);
   actions.append(copy, github);
-  dialog.append(header, note, label, edit, status, actions);
+  dialog.append(header, note, sampleBox, label, edit, status, actions);
   root.append(opener, dialog);
 
   const words = () => Object.fromEntries(
@@ -51,6 +61,9 @@
     label.textContent = text.editor;
     copy.textContent = text.copy;
     github.textContent = text.github;
+    sampleBox.hidden = !proposing;
+    sampleTitle.textContent = uiLabel('suggestion.sampleFile');
+    sampleNote.textContent = uiLabel('suggestion.sampleNote');
   }
 
   let sequence = 0;
@@ -102,7 +115,43 @@
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
     ++sequence;
+    ++sampleRead;
+    sampleFile.value = proposalKind = '';
     edit.value = status.textContent = '';
+  });
+
+  // Keep the local file in the browser. The reviewed draft can contain its counts.
+  // Project only bounded integer counts, never strings from the uploaded file.
+  function sampleSummary(data, kind) {
+    const fields = ['requested', 'sampled', 'unique', 'known', 'new', 'passed', 'failed',
+      'expired', 'no_result', 'inconclusive', 'unchecked', 'unknown'];
+    if (data?.schema_version !== 1 || data.mode !== 'saved_sample' || data.source_format !== kind ||
+        data.method !== 'sha256-bottom-k-v1' || Object.hasOwn(data, 'queued_members') ||
+        !fields.every(k => Number.isSafeInteger(data[k]) && data[k] >= 0 && data[k] <= 30000)) throw new Error();
+    const {sampled, unique, passed, failed, expired, no_result:missing, inconclusive:uncertain} = data;
+    if (!sampled || data.requested > 50 || sampled !== Math.min(unique, data.requested) ||
+        data.known + data.new !== sampled || data.new > missing || data.unchecked !== missing + uncertain ||
+        data.unknown !== expired + data.unchecked || passed + failed + data.unknown !== sampled) throw new Error();
+    return uiLabel('suggestion.sampleSummary', {sampled, unique, passed, failed, expired, missing, uncertain});
+  }
+
+  sampleFile.addEventListener('change', async () => {
+    const file = sampleFile.files?.[0];
+    if (!file || !proposing || !dialog.open || sampleFile.disabled) return;
+    const generation = sequence, request = ++sampleRead, kind = proposalKind;
+    sampleFile.value = '';
+    const current = () => generation === sequence && request === sampleRead && proposing && dialog.open;
+    try {
+      if (!file.size || file.size > 8192) throw new Error();
+      const summary = sampleSummary(JSON.parse(await file.text()), kind);
+      if (!current()) return;
+      edit.value += '\n\n' + summary;
+      sampleFile.disabled = true;
+      copy.disabled = false;
+      status.textContent = uiLabel('suggestion.sampleAdded');
+    } catch {
+      if (current()) status.textContent = uiLabel('suggestion.sampleInvalid');
+    }
   });
 
   function proposalTitle() {
@@ -141,6 +190,8 @@
     lines.push('', uiLabel('suggestion.theseCountsDescribeListEntriesTheProxies'));
     ++sequence;
     proposing = true;
+    proposalKind = kind;
+    sampleFile.disabled = false;
     proposal.append(dialog);
     translate();
     edit.value = lines.join('\n');
