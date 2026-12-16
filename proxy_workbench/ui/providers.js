@@ -49,6 +49,35 @@
     return box;
   }
   const post = (name, args) => api('/api/personal/provider-' + name, args, {timeoutMs:120000});
+  function pageProgress(progress, mode, onReset) {
+    const box = el('div');
+    if (progress.state === 'cancelling') {
+      box.append(hint(uiLabel('providerResume.stopping')));
+      return box;
+    }
+    const paused = progress.state === 'paused';
+    const state = ['checking','paused'].includes(progress.state) ? progress.state : 'downloading';
+    const parts = [uiLabel('providerResume.' + state, {page:progress.page})];
+    if (progress.expected != null) {
+      parts.push(uiLabel('providerResume.counts', {
+        pages:progress.pages, records:progress.records, total:progress.expected
+      }));
+    }
+    box.append(hint(parts.join(' · ')));
+    if (paused) box.append(hint(uiLabel('providerResume.recheck')));
+    const stop = button(uiLabel(paused ? 'providerResume.reset' : 'providerResume.stop'), async () => {
+      if (!confirm(uiLabel('providerResume.confirm'))) return;
+      stop.disabled = true;
+      try {
+        await post('reset-pages', {storage:mode, source:'webshare', progress_id:progress.progress_id, confirm:true});
+        onReset(true);
+      } catch {
+        onReset(false);
+      }
+    });
+    box.append(stop);
+    return box;
+  }
   let turn = 0, pending, storage = 'session', selected = 'webshare';
   function discard() {
     if (pending) post('discard', pending).catch(() => {});
@@ -119,7 +148,9 @@
       const phase = active ? uiLabel('provider.active') :
         batch?.state === 'cancelled' ? uiLabel('traffic.stopped') : '';
       progress.textContent = batch ? [phase, uiLabel('provider.batchProgress', batch)].filter(Boolean).join(' · ') : '';
-      if (active) timer = setTimeout(() => load(), 1000);
+      if (active || data.items.some(item => item.sync_progress && item.sync_progress.state !== 'paused')) {
+        timer = setTimeout(() => load(), 1000);
+      }
       const summary = [uiLabel('traffic.localTime') + ' ' + date(data.as_of),
         uiLabel('group.available') + ' ' + data.available_now, uiLabel('provider.overdue') + ' ' + data.overdue,
         uiLabel('attempt.kind.rate_limit') + ' ' + data.paused];
@@ -179,8 +210,12 @@
           timing.append(' ', settings);
         }
         row.insertCell().textContent = item.connected ? date(item.last_sync) : '—';
-        row.insertCell().textContent = item.error === 'provider_rate' ? uiLabel('attempt.kind.rate_limit') :
+        const reason = row.insertCell();
+        reason.textContent = item.error === 'provider_rate' ? uiLabel('attempt.kind.rate_limit') :
           item.error ? errorText(item.error, item.source) : '—';
+        if (item.source === 'webshare' && item.sync_progress) {
+          reason.append(pageProgress(item.sync_progress, item.storage, () => load()));
+        }
       }
       retry.hidden = data.busy || !retryNames.length || retryNames.length !== retryOffer.account_ids.length;
       wrap.append(table);
@@ -948,6 +983,38 @@
     const current = ++turn, source = selected;
     discard();
     const area = el('div'), status = hint(''), select = el('select');
+    const progressArea = el('div');
+    let progressTurn = 0, lastProgress = '';
+    progressArea.setAttribute('aria-live', 'polite');
+    function showProgress(progress) {
+      const signature = JSON.stringify(progress || null);
+      if (signature === lastProgress) return;
+      lastProgress = signature;
+      progressArea.replaceChildren();
+      if (source !== 'webshare' || !progress) return;
+      progressArea.append(pageProgress(progress, storage, ok => {
+        if (current !== turn) return;
+        progressTurn++;
+        showProgress(null);
+        status.textContent = uiLabel(ok ? 'providerResume.discarded' : 'provider.theListChangedOrThePreview');
+        readProgress(progressTurn);
+      }));
+    }
+    async function readProgress(id) {
+      if (current !== turn || id !== progressTurn || source !== 'webshare') return;
+      try {
+        const data = await post('calendar', {});
+        if (current !== turn || id !== progressTurn) return;
+        const progress = data.items.find(item => item.connected && item.source === source &&
+          item.storage === storage)?.sync_progress;
+        showProgress(progress);
+        if (data.busy && progress && progress.state !== 'paused') {
+          setTimeout(() => readProgress(id), 750);
+        }
+      } catch {
+        // A missing progress sample must not retry the provider request.
+      }
+    }
     select.append(new Option(uiLabel('provider.thisSession'), 'session'),
                   new Option(uiLabel('personal.encryptedFile'), 'file'),
                   new Option(uiLabel('provider.systemPasswordStore'), 'system'));
@@ -961,7 +1028,7 @@
     bar.append(label(uiLabel('personal.provider'), picker), label(uiLabel('provider.storage'), select),
                button(uiLabel('personal.close'), reset));
     status.setAttribute('role', 'status');
-    root.replaceChildren(bar, status, area);
+    root.replaceChildren(bar, status, progressArea, area);
     select.addEventListener('change', () => { storage = select.value; open(); });
     const guard = uiLabel('provider.syncReplacesOrRemovesProviderManaged');
     function counts(plan) {
@@ -972,6 +1039,11 @@
     async function run(action, fields, done) {
       if (current !== turn || area.inert) return;
       const mode = storage;
+      const id = ++progressTurn;
+      if (action === 'refresh' && source === 'webshare') {
+        showProgress(null);
+        setTimeout(() => readProgress(id), 250);
+      }
       picker.disabled = select.disabled = area.inert = true;
       status.textContent = uiLabel('provider.loading');
       try {
@@ -980,10 +1052,15 @@
           if (data.ticket) post('discard', {ticket:data.ticket, storage:mode, source}).catch(() => {});
           return;
         }
-        status.textContent = '';
+        progressTurn++;
+        showProgress(null);
+        status.textContent = data.cancelled ? uiLabel('providerResume.discarded') : '';
         done(data);
       } catch (e) {
-        if (current === turn) status.textContent = errorText(e?.code, source, e?.retryAt);
+        if (current === turn) {
+          status.textContent = errorText(e?.code, source, e?.retryAt);
+          if (action === 'refresh') readProgress(++progressTurn);
+        }
       } finally { picker.disabled = select.disabled = area.inert = false; }
     }
     function changed(data) {
@@ -994,6 +1071,11 @@
     }
     function render(data) {
       area.replaceChildren();
+      showProgress(data.sync_progress);
+      if (data.sync_progress && data.sync_progress.state !== 'paused') {
+        const id = ++progressTurn;
+        setTimeout(() => readProgress(id), 750);
+      }
       if (storage === 'file' && !data.file_unlocked) {
         area.append(hint(uiLabel('provider.unlockTheEncryptedFileFirst')));
         return;
@@ -1037,7 +1119,7 @@
       if (data.connected) {
         area.append(hint((uiLabel('provider.managedEntries') + ' ') + data.count +
           (' ' + uiLabel('provider.lastSuccessfulSync') + ' ') + new Date(data.last_sync * 1000).toLocaleString(lang)));
-        if (data.error) status.textContent = errorText(data.error, source, data.rate_limited_until);
+        if (data.error && !data.cancelled) status.textContent = errorText(data.error, source, data.rate_limited_until);
         auto.addEventListener('change', () => {
           const enabled = auto.checked;
           auto.checked = !enabled;

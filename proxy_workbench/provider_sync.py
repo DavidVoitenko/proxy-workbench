@@ -353,12 +353,15 @@ class Sync:
         self.busy = False
         self._batch = None
         self._selection_nonce = secrets.token_bytes(32)
+        self._pages = {}
         # A preview has no saved account. Match retries in this desk only,
         # without retaining the submitted API key or a reusable fingerprint.
         self._pause_secret = secrets.token_bytes(32)
         self._pauses = {}
 
     def _forget(self):
+        if 'file' not in self.desk._db:
+            self._discard_pages('file')
         if self.expiry:
             self.expiry.cancel()
         self.expiry = self.preview = None
@@ -371,6 +374,8 @@ class Sync:
     def close(self):
         if self._batch:
             self._batch.cancel.set()
+        for storage in tuple(self._pages):
+            self._discard_pages(storage)
         self._forget()
         self._pauses.clear()
         if self.timer:
@@ -429,6 +434,56 @@ class Sync:
                 if not self.desk.closed and not self.timer:
                     self._schedule()
 
+    def _discard_pages(self, storage):
+        pages = self._pages.pop(storage, None)
+        if pages is not None:
+            pages.cancel.set()
+
+    def _begin_pages(self, storage, store, account, payload, key_proof):
+        # Scope the cursor to this credential revision, vault session and
+        # managed access set. Unrelated accounts may finish the same batch.
+        binding = hmac.new(self._pause_secret, digestmod='sha256')
+        binding.update(key_proof)
+        binding.update(repr((storage, id(store.conn), id(store.vault), getattr(store.vault, 'unlock_id', None),
+                             account['ref'], account['last_sync'], getattr(payload, 'revision', None))).encode())
+        for record in store.conn.execute("""SELECT l.row_key,l.access_id,p.revision,a.access_revision,
+                a.endpoint_id,a.secret_ref FROM provider_link l JOIN personal p ON p.id=l.access_id
+                JOIN accesses a ON a.id=l.access_id WHERE instr(l.row_key, ':')=0 ORDER BY l.row_key"""):
+            binding.update(repr(tuple(record)).encode())
+        proof = binding.digest()
+        pages = self._pages.get(storage)
+        if pages is None or not hmac.compare_digest(pages.binding, proof):
+            self._discard_pages(storage)
+            pages = providers.WebsharePages(proof, _account_id(storage, SOURCE, account['ref']))
+            self._pages[storage] = pages
+        else:
+            pages.begin()
+        return pages
+
+    def _page_status(self, storage, source, ref):
+        pages = self._pages.get(storage)
+        if source == SOURCE and pages and pages.account_id == _account_id(storage, source, ref):
+            return pages.public()
+        return None
+
+    def _reset_pages(self, storage, source, body):
+        if (source != SOURCE or set(body) != {'source', 'storage', 'progress_id', 'confirm'}
+                or body['confirm'] is not True or type(body['progress_id']) is not str):
+            raise personal.PersonalError('invalid_request')
+        with self.desk.lock:
+            pages = self._pages.get(storage)
+            if (self.desk.closed or pages is None or pages.cancel.is_set()
+                    or body['progress_id'] != pages.progress_id):
+                raise personal.PersonalError('preview_expired')
+            if pages.public()['state'] == 'paused':
+                self._discard_pages(storage)
+            else:
+                # Keep the stop visible until the in-flight response closes.
+                pages.cancel.set()
+            if self._batch:
+                self._batch.failures.pop((storage, source), None)
+            return dict(reset=True)
+
     def _status(self, storage, source=SOURCE):
         conn = self.desk._db.get(storage)
         account = _account(conn, source)
@@ -443,6 +498,9 @@ class Sync:
                           next_sync=_scheduled_at(account) if account['automatic'] else None,
                           error=account['failure'] if account['failure'] in _FETCH_CODES else '',
                           count=len(_links(conn, source)))
+            progress = self._page_status(storage, source, account['ref'])
+            if progress:
+                status['sync_progress'] = progress
             if status['error'] == 'provider_rate':
                 until = _rate_deadline(account, time.time())
                 if until is None:
@@ -489,6 +547,9 @@ class Sync:
                                   last_sync=_timestamp(last), next_sync=scheduled, manual_at=manual,
                                   available_now=manual == now, overdue=scheduled is not None and scheduled < now,
                                   rate_limited_until=until, error=error))
+                progress = self._page_status(storage, source, ref)
+                if progress:
+                    items[-1]['sync_progress'] = progress
         # Never publish a key identifier, even for an unsaved preview. A
         # rejected retry does not add a row or move the original deadline.
         for (source, _), (until, storage) in self._pauses.items():
@@ -696,6 +757,7 @@ class Sync:
             self.busy = True
         pause_key = pause_until = None
         contacted = False
+        pages = None
         try:
             with self.desk.lock:
                 if self.desk.closed:
@@ -725,15 +787,22 @@ class Sync:
                               or not eligible(account, storage, time.time())):
                     return
                 stamp = _stamp(conn)
+                adapter = providers.ADAPTERS[source]
+                if source == SOURCE and account and adapter is providers.webshare:
+                    pages = self._begin_pages(storage, store, account, payload, pause_key[1])
             # Do not keep the GUI lock while waiting for an external service.
-            adapter = providers.ADAPTERS[source]
             options = {'transport': self.transport}
             if adapter in (providers.webshare, provider_lists.proxycheap, provider_lists.proxyseller):
-                options['cancelled'] = lambda: self.desk.closed or (batch is not None and batch.cancel.is_set())
+                options['cancelled'] = lambda: (self.desk.closed or (batch is not None and batch.cancel.is_set())
+                                                or (pages is not None and pages.cancel.is_set()))
+            if pages:
+                options['resume'] = pages
             contacted = True
             rows = adapter(key, **options)
             with self.desk.lock:
-                if batch and batch.cancel.is_set():
+                if pages and self._pages.get(storage) is pages:
+                    del self._pages[storage]
+                if (batch and batch.cancel.is_set()) or (pages and pages.cancel.is_set()):
                     raise personal.PersonalError('unavailable')
                 if self.desk.closed or _stamp(conn) != stamp:
                     raise personal.PersonalError('preview_expired')
@@ -770,7 +839,11 @@ class Sync:
         except Exception as exc:
             code = _failure(exc)
             with self.desk.lock:
-                if batch and batch.cancel.is_set() and code != 'provider_rate':
+                cancelled = (batch and batch.cancel.is_set()) or (pages and pages.cancel.is_set())
+                if pages and self._pages.get(storage) is pages:
+                    if cancelled or code not in ('provider_unavailable', 'provider_rate') or not pages.pause():
+                        del self._pages[storage]
+                if cancelled and code != 'provider_rate':
                     # Do not let the timer immediately repeat a request that
                     # was already sent. Untouched accounts keep their dates.
                     if contacted and not self.desk.closed:
@@ -778,7 +851,9 @@ class Sync:
                             failure=CASE WHEN failure='provider_rate' THEN '' ELSE failure END
                             WHERE ref=? AND next_sync=? AND automatic=1""",
                             (time.time() + period, account['ref'], account['next_sync']))
-                    return
+                    if batch or self.desk.closed:
+                        return
+                    return dict(self._status(storage, source), busy=False, cancelled=True)
                 if not self.desk.closed:
                     # An existing pause is absolute. A blocked attempt must
                     # never restart the hour or erase a longer server delay.
@@ -807,7 +882,7 @@ class Sync:
                                 anchor = failed_at if isinstance(exc, provider_lists.ProviderRate) else None
                                 conn.execute("""UPDATE provider_schedule SET rate_floor=?+interval_minutes*60
                                     WHERE source=?""", (anchor, source))
-                        if (batch and contacted and saved.rowcount and code in _RETRY_CODES
+                        if (batch and not cancelled and contacted and saved.rowcount and code in _RETRY_CODES
                                 and account['failure'] != 'provider_reduced'):
                             key_id = _account_id(storage, source, account['ref'])
                             if key_id:
@@ -871,6 +946,8 @@ class Sync:
         storage = body.get('storage')
         if storage not in STORES:
             raise personal.PersonalError('select_storage')
+        if action == 'provider-reset-pages':
+            return self._reset_pages(storage, source, body)
         if action == 'provider-preview':
             # A replacement preview invalidates the first approval even if
             # the new key is malformed or its request never succeeds.
@@ -950,6 +1027,8 @@ class Sync:
                     conn.executemany('DELETE FROM provider_link WHERE access_id=?',
                                      ((access,) for access in _links(conn, source).values()))
                     conn.execute('DELETE FROM provider_account WHERE source=?', (source,))
+                if source == SOURCE:
+                    self._discard_pages(storage)
                 if self.desk._vault(storage):
                     _cleanup(self.desk._store(storage))
             elif action == 'provider-configure':

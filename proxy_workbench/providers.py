@@ -3,9 +3,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import hashlib
+import hmac
 import ipaddress
+from itertools import chain
 import json
 import re
+import secrets
+import threading
 import time
 
 import httpx
@@ -59,7 +63,61 @@ def _record(record):
     return key, Account(key, entry, country)
 
 
-def webshare(token, *, transport=None, cancelled=None):
+class WebsharePages:
+    """Only keyed proofs and counts survive an interrupted download."""
+
+    def __init__(self, binding, account_id):
+        self.binding = binding
+        self.account_id = account_id
+        self._secret = secrets.token_bytes(32)
+        self._lock = threading.Lock()
+        self._pages = {}
+        self.expected = None
+        self.page = 1
+        self.cancel = threading.Event()
+        self.begin()
+
+    def begin(self):
+        with self._lock:
+            self.progress_id = secrets.token_hex(16)
+            self.state = 'downloading'
+            self.retryable = True
+
+    def prefix(self):
+        return sum(self._pages[i][0] for i in range(1, self.page))
+
+    def requesting(self, page):
+        with self._lock:
+            self.page = page
+            self.state = 'checking' if page in self._pages else 'downloading'
+
+    def accept(self, page, result, records):
+        # A continuation URL is neither an address to follow nor a version
+        # token. Compare all actual rows, in order, and the continuation bit.
+        payload = json.dumps([result['count'], records, result['next'] is not None],
+                             separators=(',', ':'), allow_nan=False).encode()
+        signature = hmac.digest(self._secret, payload, 'sha256')
+        with self._lock:
+            if page in self._pages and not hmac.compare_digest(self._pages[page][1], signature):
+                raise _invalid()
+            self.expected = result['count']
+            self._pages[page] = (len(result['results']), signature)
+
+    def pause(self):
+        with self._lock:
+            if not self.retryable or not self._pages or self.cancel.is_set():
+                return False
+            self.state = 'paused'
+            return True
+
+    def public(self):
+        with self._lock:
+            return dict(progress_id=self.progress_id, state='cancelling' if self.cancel.is_set() else self.state,
+                        page=self.page, pages=len(self._pages), records=sum(x[0] for x in self._pages.values()),
+                        expected=self.expected)
+
+
+def webshare(token, *, transport=None, cancelled=None, resume=None):
     """Load one complete direct-mode list or fail without a partial result."""
     if not isinstance(token, str) or not re.fullmatch(r'[!-~]{1,1024}', token):
         raise personal.PersonalError('provider_key')
@@ -67,11 +125,23 @@ def webshare(token, *, transport=None, cancelled=None):
     headers = {'Authorization': 'Token ' + token, 'Accept-Encoding': 'identity', 'Accept': 'application/json'}
     deadline = time.monotonic() + 30
     accounts, seen, distinct = [], set(), set()
-    expected = None
+    expected = resume.expected if resume else None
+    first = resume.page if resume else 1
+    prefix = resume.prefix() if resume else 0
+    tail = None
     remaining = 4 * 1024 * 1024
     try:
         with httpx.Client(transport=transport, follow_redirects=False, trust_env=False, timeout=6) as client:
-            for page in range(1, 41):
+            # Start with the failed page. Only after reaching the final page
+            # re-read the prefix, so another interruption advances the cursor
+            # without repeatedly fetching the same successful pages.
+            for page in chain(range(first, 41), range(1, first)):
+                if tail is not None and page >= first:
+                    continue
+                if page < first and tail is None:
+                    raise personal.PersonalError('provider_limit')
+                if resume:
+                    resume.requesting(page)
                 if cancelled and cancelled():
                     raise personal.PersonalError('unavailable')
                 if time.monotonic() >= deadline:
@@ -82,6 +152,8 @@ def webshare(token, *, transport=None, cancelled=None):
                         raise personal.PersonalError('provider_key')
                     provider_lists.check_rate_limit(reply)
                     if reply.status_code != 200:
+                        if resume:
+                            resume.retryable = reply.status_code in (408, 500, 502, 503, 504)
                         raise personal.PersonalError('provider_unavailable')
                     if reply.headers.get('content-encoding', 'identity').lower() != 'identity':
                         raise _invalid()
@@ -115,8 +187,14 @@ def webshare(token, *, transport=None, cancelled=None):
                 if (result['count'] != expected or len(result['results']) > 100
                         or len(seen) + len(result['results']) > expected):
                     raise _invalid()
+                records = []
                 for record in result['results']:
                     key, item = _record(record)
+                    if resume:
+                        # Ignore provider housekeeping fields such as the
+                        # last health probe time. Include every imported field.
+                        records.append((key, item.entry.endpoint.canonical, item.entry.username,
+                                        item.entry.password, item.country) if item else (key, None))
                     if key in seen or (item and item.entry.key in distinct):
                         raise _invalid()
                     seen.add(key)
@@ -128,17 +206,24 @@ def webshare(token, *, transport=None, cancelled=None):
                         distinct.add(item.entry.key)
                         accounts.append(item)
                 if result['next'] is None:
+                    if page < first or prefix + len(seen) != expected:
+                        raise _invalid()
+                    tail = len(accounts)
+                elif (not result['results'] or not isinstance(result['next'], str) or not result['next'].strip()
+                      or (page >= first and prefix + len(seen) >= expected)):
+                    raise _invalid()
+                if resume:
+                    resume.accept(page, result, records)
+                if tail is not None and (first == 1 or page == first - 1):
                     if expected != len(seen):
                         raise _invalid()
                     if not accounts:
                         raise personal.PersonalError('provider_empty')
-                    return accounts
-                # Do not dereference "next". It is only a continuation flag.
-                if (not result['results'] or not isinstance(result['next'], str) or not result['next'].strip()
-                        or len(seen) >= expected):
-                    raise _invalid()
+                    # Preserve provider order even if the transfer resumed
+                    # partway through the final consistency pass.
+                    return accounts[tail:] + accounts[:tail]
             raise personal.PersonalError('provider_limit')
-    except httpx.HTTPError:
+    except (httpx.HTTPError, httpx.StreamError, OSError):
         raise personal.PersonalError('provider_unavailable') from None
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
         raise _invalid() from None
