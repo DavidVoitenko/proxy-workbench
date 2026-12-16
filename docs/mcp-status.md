@@ -42,7 +42,7 @@ The [Python SDK](https://github.com/modelcontextprotocol/python-sdk) handles the
 
 Keep keys out of command arguments, configuration files and prompts. Only set credentials for the endpoints you intend to use. The normal application API key is not inherited as a job key. Anyone controlling this client can query the configured counters. The server does not distinguish individual client users. Review what the client itself sends or logs.
 
-The defaults are 30 upstream requests per rolling minute and 8,000,000 bytes of response bodies per process. Adjust them with `--per-minute` and `--max-bytes`. Each body needs a known length of at most 256 KiB. Redirects are refused. A missing job key returns `job_key_required`, denied credentials return `access_denied`, and unavailable services return a short error code.
+The defaults are 30 upstream requests per rolling minute and 8,000,000 bytes of response bodies per process. Adjust them with `--per-minute` and `--max-bytes`. Each JSON body needs a known length of at most 256 KiB. Redirects are refused. A missing job key returns `job_key_required`, denied credentials return `access_denied`, and unavailable services return a short error code.
 
 `job_list` reads `GET /v1/jobs?compact=true` in at most 4 pages of 250 rows, oldest first. Each page counts against the request and byte limits above. Up to `limit` (1 to 50) of the newest matching rows are returned, newest first, as `items` of `{"id", "state"}`. `state` keeps only one of `created`, `queued`, `running`, `paused`, `succeeded`, `partial`, `failed`, `cancelled` or `timed_out`. `total` is the number of visible jobs reported by the API, `scanned` the number read, and `states` the counts per state among them. When `complete` is `false`, newer jobs were not read, so `items` and `states` describe only the oldest 1000 jobs. Kinds, collections, profiles, filters, times and stream names are dropped. A malformed row, an unknown state, a duplicate ID or an unexpected cursor rejects the whole answer with `invalid_response`. Invalid arguments return `invalid_state` or `invalid_limit` without a request.
 
@@ -108,6 +108,33 @@ item failures or retry times. A missing reason or HTTP status stays
 absent. An unknown code or inconsistent reason and status returns
 `invalid_response`. A `service_limit` error means the local API refused
 the monitor's request, independently of any target status.
+
+## Optional check timeline
+
+Start `python -m proxy_workbench.mcp_status --job-events` to enable
+`job_events(job_id, cursor=None, limit=25)` for that process. Use a
+collection-scoped `jobs.read` key. Each call reads one finite page from
+`GET /v1/jobs/{id}/events`. The limit counts events before grouping
+and accepts 1 through 50. This tool shares the other monitors' request
+and byte quotas. The event stream ends when the connection closes.
+Its body must stay below 256 KiB and below the remaining byte allowance.
+The read deadline is three seconds.
+
+The first page verifies the check's creation event. `count` is the
+number of events on this page. Each entry in `stages` has the current
+job `state`, the first event time `at` in whole Unix seconds and
+`counts` for activity in that stage. Each transition starts a new
+stage. A page may start midway through an existing stage. Counts cover
+observation records, verdicts by outcome, checkpoint saves, progress
+updates and membership changes. Several events can describe one item.
+Use `job_summary` for total finished and unfinished items.
+
+Pass `next_cursor` back as `cursor` for the same job and process.
+An empty page keeps the cursor for the next poll. Restart from the
+beginning if a cursor expires or the process restarts. Every page
+requires fresh API authorization. Unexpected event types, gaps, invalid
+transitions or malformed frames reject the whole page. The client
+receives no item identities, event payloads, notes or upstream cursors.
 
 ## Optional queue monitor
 
