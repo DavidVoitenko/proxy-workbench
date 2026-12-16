@@ -2,7 +2,7 @@
 
 **Releases do not automatically include a signed update pointer or catalog.** Maintainers can prepare either from local stable release files or [prepare a catalog for review in CI](#prepare-a-catalog-for-review-in-ci). The existing release manifests, GitHub attestations and SHA-256 files serve different purposes. A downloaded installer and a checksum alone cannot pass this preview. For ordinary release checks see [Verify a download](signing.md) and [Download warnings](download-warnings.md).
 
-The command is for testing the update contract with an independently authenticated publisher key. It never downloads, launches, mounts, extracts, installs or replaces a package. The default preview is read-only. You can explicitly [create, check and restore a recovery point](#recovery-plan). The command never changes the original settings, migrates the original SQLite file or requests administrator privileges.
+The command is for testing the update contract with an independently authenticated publisher key. It never downloads, launches, mounts, extracts, installs or replaces a package. The default preview is read-only. You can explicitly [create, check and restore a recovery point](#recovery-plan) or [rehearse opening its database](#rehearse-database-opening). The command never changes the original settings, migrates the original SQLite file or requests administrator privileges.
 
 Use a private local directory with no concurrent writers. The download checker, signer and preview require nonempty regular files and reject symbolic links as file inputs. They compare the opened file with the selected path before and after reading. The signer and preview read the digest and container header through the same file descriptor. These checks do not lock the directory or authenticate the source of a download.
 
@@ -145,7 +145,7 @@ proxy-workbench update-preflight \
   --create-recovery /private-backups/before.pwr
 ```
 
-Enter a unique recovery passphrase of 12 to 1,024 characters twice at the hidden prompt. For automation, `--passphrase-stdin` reads one line from a non-interactive pipe in all three modes. Never put the passphrase in command arguments. Keep it separately. A lost passphrase cannot be recovered.
+Enter a unique recovery passphrase of 12 to 1,024 characters twice at the hidden prompt. For automation, `--passphrase-stdin` reads one line from a non-interactive pipe in all four recovery modes. Never put the passphrase in command arguments. Keep it separately. A lost passphrase cannot be recovered.
 
 On `recovery_created`, save the printed `recovery_sha256` separately. Check the `files` list. The tool rebuilds the required `proxies.sqlite3` in memory and checks tables, rows, row IDs, sequence counters and integrity against the original. It includes `gui-settings.json`, `gui-views.json` and `denylist.txt` if present. Recognized plaintext credentials stop the operation. Other files, keychains, personal vaults, private indexes, logs and programs are excluded. Back up those separately as needed. A reference to a credential still requires the original vault.
 
@@ -177,5 +177,30 @@ On `recovery_restored`, inspect the files and use the previous program with the 
 | `database_required`, `database_not_verified`, `invalid_settings`, `credentials_detected` | Check the original database and settings. Move plaintext secrets to the vault before creating a point. |
 | `output_exists`, `target_exists`, `reserved_output`, `unsafe_path`, `hardlink_refused` | Choose fresh local paths outside the source, without links. |
 | `previous_version_required`, `pin_mismatch`, `wrong_passphrase_or_damaged`, `recovery_changed`, `invalid_recovery` | Stop. Confirm the previous program, passphrase and separately recorded digest. Preserve both copies. |
+
+### Rehearse database opening
+
+To check the updated program before it touches live data, use the independently obtained CLI of the **exact target version** named in the signed pointer on the same platform and architecture. Use a point you created yourself, its separately saved digest and the same trusted public key. No installer, live data path or restored directory is needed.
+
+```sh
+proxy-workbench update-preflight --rehearse-recovery /private-backups/before.pwr \
+  --publisher-key "${PUBLIC_KEY_HEX:?trusted public key required}" \
+  --confirm-sha256 "${RECOVERY_SHA256:?saved digest required}"
+```
+
+The command verifies the point, restores it into a private directory on the local temporary volume and runs this program's normal database opener, including its pre-migration backup when needed. It closes the writer, reopens the copy read-only and checks the schema, primary keys, integrity and foreign keys. It compares all original user table values and saved settings with the archive. During migration the migration journal may change and new columns may appear. No saved tasks run and no vaults are opened.
+
+Allow at least three database sizes plus the settings and 1 MiB free on the temporary volume. The temporary files contain plaintext and are removed on normal exit, including handled failures. Use protected local temporary storage. A crash or forced termination may leave a private `.pwb-rehearsal-*` directory behind.
+
+Look for `recovery_rehearsed`, `ready: true` and **`tested_build: "target"`**. The report shows the incoming and target schema numbers, `database_status` (`current` or `migrated`), and the number of tables, rows and settings files checked. You can also run the command with the previous program if it writes the same target schema. In that case `tested_build: "previous"` confirms only that program's opener. Run the target CLI separately to test the update. The rehearsal leaves no restored directory and does not check the installer, GUI, vault references or network access. Keep the point and previous program for recovery.
+
+| Result | Next step |
+| --- | --- |
+| `incompatible_rehearsal_version`, `incompatible_rehearsal_schema` | Check the CLI version and the signed target schema. Use the exact matching build. |
+| `unsupported_rehearsal_schema` | The rehearsal supports additive migrations and ordinary Workbench tables. It refuses older rebuilds that merge rows and active or unsupported schema objects, including triggers, views, virtual tables and expression indexes. Preserve the point unchanged. |
+| `insufficient_rehearsal_space` | Free space on the local temporary volume and repeat the check. |
+| `rehearsal_open_failed`, `incomplete_rehearsal_schema`, `rehearsal_data_changed`, `database_not_verified` | Keep the original data and previous version together. Investigate the failed open, schema or preservation check before switching programs. |
+
+### Legacy file transfer
 
 The legacy isolated-file transfer helper cannot replace the running interpreter, executable files or installer packages. It preserves a previous copy and pending receipt, blocks replacement of an unresolved copy, and checks the saved file, backup contents and compatible schema before rollback. It is not called by this command.
