@@ -7,7 +7,7 @@ use std::os::unix::net::UnixStream;
 use std::sync::mpsc::{sync_channel, SyncSender};
 use std::thread::{spawn, JoinHandle};
 use vpn_helper::{
-    confirm_pair, Command, Denied, Revision, Role, Runtime, Session, KERNEL_PEER_CHECK,
+    confirm_pair, Command, Denied, End, Revision, Role, Runtime, Session, KERNEL_PEER_CHECK,
 };
 
 const FIXTURE: &[u8] = b"synthetic-profile/1\ncredential-revision=7\n";
@@ -58,11 +58,11 @@ impl Runtime for Worker {
     }
 }
 
-fn main() -> Result<(), Denied> {
-    // Both endpoints are made here solely to exercise the protocol as this user.
-    let (a, _b) = UnixStream::pair().map_err(|_| Denied)?;
-    let uid = KERNEL_PEER_CHECK(&a).ok_or(Denied)?;
-    let pin = Revision::parse(PIN)?;
+fn main() -> Result<(), &'static str> {
+    // The owner retains this endpoint across every single-use confirmation.
+    let (control, _owner) = UnixStream::pair().map_err(|_| "pair unavailable")?;
+    let uid = KERNEL_PEER_CHECK(&control).ok_or("identity unavailable")?;
+    let pin = Revision::parse(PIN).map_err(|_| "invalid pin")?;
     let mut session = Session::new(
         uid,
         Role::Operator,
@@ -70,22 +70,31 @@ fn main() -> Result<(), Denied> {
         || Ok(FIXTURE.to_vec()),
         Worker::default(),
     );
-    for command in [
-        Command::Start(pin),
-        Command::Status,
-        Command::ApplyProfile(pin),
-        Command::Stop,
-    ] {
-        let (owner, client) = UnixStream::pair().map_err(|_| Denied)?;
-        let attempt = session.issue_to(command, owner)?;
-        let submitted = confirm_pair(client, uid, command)?;
-        let receipt = attempt.receive()?;
-        if receipt.id != submitted {
-            return Err(Denied);
+    // No command or transport error may skip the explicit cleanup result.
+    let outcome = (|| -> Result<(), Denied> {
+        session.watch_owner(control)?;
+        for command in [
+            Command::Start(pin),
+            Command::Status,
+            Command::ApplyProfile(pin),
+            Command::Stop,
+        ] {
+            let (owner, client) = UnixStream::pair().map_err(|_| Denied)?;
+            let attempt = session.issue_to(command, owner)?;
+            let submitted = confirm_pair(client, uid, command)?;
+            let receipt = attempt.receive()?;
+            if receipt.id != submitted {
+                return Err(Denied);
+            }
+            println!("{} {:?}", receipt.id, receipt.state);
         }
-        println!("{} {:?}", receipt.id, receipt.state);
+        Ok(())
+    })();
+    match session.finish() {
+        Err(_) => return Err("cleanup failed"),
+        Ok(End::OwnerLost) => return Err("owner disconnected"),
+        Ok(End::Closed) => outcome.map_err(|_| "denied")?,
     }
-    session.close()?;
     println!("{:?}", session.state());
     Ok(())
 }

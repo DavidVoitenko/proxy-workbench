@@ -2,8 +2,12 @@
 //! Bind the kernel-checked pair to one reviewed profile and one runtime.
 #![forbid(unsafe_code)]
 
-use crate::{sha256, Command, Denied, Gate, IssuedPair, Revision, Role};
+use crate::{pair, sha256, Authorized, Command, Denied, Gate, IssuedPair, Revision, Role};
+use std::io::{ErrorKind, Read};
 use std::os::unix::net::UnixStream;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::thread::{self, JoinHandle};
+use std::time::Duration;
 
 /// Trusted local implementation, initially stopped. Consume exactly the supplied
 /// bytes. Stop must tolerate a partial start or apply and support cleanup retries.
@@ -28,31 +32,101 @@ pub struct Receipt {
     pub state: State,
 }
 
-/// Owner of the only gate that may operate this runtime. Neither a caller's
-/// Authorized value nor a client-supplied profile is an input to execution.
+/// A clean terminal result, distinct from a successfully executed Stop command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum End {
+    Closed,
+    OwnerLost,
+}
+
+/// The trusted controller must not report a finished session on this error.
+#[derive(Debug, PartialEq, Eq)]
+pub struct CleanupFailed;
+
+/// The gate and profile loader stay on the controller thread. Only the runtime
+/// must be shareable with the optional owner monitor.
 pub struct Session<R: Runtime, F> {
     gate: Gate,
-    runtime: R,
     load: F,
+    local: Arc<Mutex<Local<R>>>,
+    monitor: Option<JoinHandle<()>>,
+}
+
+struct Local<R> {
+    runtime: R,
     state: State,
+    owner: Option<UnixStream>,
+    end: End,
+}
+
+fn lock<R>(local: &Mutex<Local<R>>) -> MutexGuard<'_, Local<R>> {
+    // A runtime panic must never make cleanup unreachable or authorize reuse.
+    local.lock().unwrap_or_else(|poison| poison.into_inner())
+}
+
+impl<R: Runtime> Local<R> {
+    fn stop(&mut self, next: State) -> Result<(), Denied> {
+        if matches!(self.state, State::Running | State::StopRequired) {
+            self.state = State::StopRequired;
+            self.runtime.stop()?;
+        }
+        self.state = next;
+        Ok(())
+    }
+
+    // Only the owner holds the other end. This is a silent lifetime signal,
+    // never a stream of commands. EOF, data and read errors are all terminal.
+    fn check_owner(&mut self) -> Result<(), Denied> {
+        if !matches!(self.state, State::Stopped | State::Running) {
+            return Err(Denied);
+        }
+        if let Some(stream) = &mut self.owner {
+            if !matches!(stream.read(&mut [0]), Err(e) if e.kind() == ErrorKind::WouldBlock) {
+                self.end = End::OwnerLost;
+                self.owner = None;
+                self.stop(State::Closed)?;
+                return Err(Denied);
+            }
+        }
+        Ok(())
+    }
+
+    fn execute(&mut self, op: Authorized, snapshot: Option<Vec<u8>>) -> Result<Receipt, Denied> {
+        self.check_owner()?;
+        match op.command() {
+            Command::Status => {}
+            Command::Stop => self.stop(State::Stopped)?,
+            Command::Start(_) | Command::ApplyProfile(_) => {
+                let Some(bytes) = snapshot else {
+                    self.stop(State::Closed)?;
+                    return Err(Denied);
+                };
+                self.state = State::StopRequired;
+                let result = if matches!(op.command(), Command::Start(_)) {
+                    self.runtime.start(&bytes)
+                } else {
+                    self.runtime.apply_profile(&bytes)
+                };
+                if result.is_err() {
+                    self.stop(State::Closed)?;
+                    return Err(Denied);
+                }
+                self.state = State::Running;
+                self.check_owner()?;
+            }
+        }
+        Ok(Receipt {
+            id: op.id(),
+            state: self.state,
+        })
+    }
 }
 
 /// Exactly one attempt. Dropping it cancels even a queued confirmation.
 #[must_use = "receive or cancel this attempt"]
 pub struct Attempt<'a> {
     pair: IssuedPair<'a>,
-    runtime: &'a mut dyn Runtime,
-    load: &'a mut dyn FnMut() -> Result<Vec<u8>, Denied>,
-    state: &'a mut State,
-}
-
-fn stop(runtime: &mut dyn Runtime, state: &mut State, next: State) -> Result<(), Denied> {
-    if matches!(*state, State::Running | State::StopRequired) {
-        *state = State::StopRequired;
-        runtime.stop()?;
-    }
-    *state = next;
-    Ok(())
+    execute: Box<dyn FnOnce(Authorized) -> Result<Receipt, Denied> + 'a>,
 }
 
 impl<R: Runtime, F: FnMut() -> Result<Vec<u8>, Denied>> Session<R, F> {
@@ -61,9 +135,50 @@ impl<R: Runtime, F: FnMut() -> Result<Vec<u8>, Denied>> Session<R, F> {
     pub fn new(uid: u32, role: Role, approved: Revision, load: F, runtime: R) -> Self {
         Self {
             gate: Gate::new(uid, role, Some(approved)),
-            runtime,
             load,
-            state: State::Stopped,
+            local: Arc::new(Mutex::new(Local {
+                runtime,
+                state: State::Stopped,
+                owner: None,
+                end: End::Closed,
+            })),
+            monitor: None,
+        }
+    }
+
+    /// Bind one exclusive inherited lifetime pair before the first approval.
+    /// If setup fails, this session cannot fall back to unmonitored operation.
+    pub fn watch_owner(&mut self, owner: UnixStream) -> Result<(), Denied>
+    where
+        R: Send + 'static,
+    {
+        if self.monitor.is_some() || self.gate.last_id != 0 || self.state() != State::Stopped {
+            return Err(Denied);
+        }
+        let mut local = lock(&self.local);
+        local.state = State::Closed;
+        pair::check_pair(&owner, self.gate.uid)?;
+        owner.set_nonblocking(true).map_err(|_| Denied)?;
+        local.owner = Some(owner);
+        local.state = State::Stopped;
+        local.check_owner()?;
+        let shared = Arc::clone(&self.local);
+        let handle = thread::Builder::new().spawn(move || loop {
+            if lock(&shared).check_owner().is_err() {
+                break;
+            }
+            thread::park_timeout(Duration::from_millis(25));
+        });
+        match handle {
+            Ok(worker) => {
+                self.monitor = Some(worker);
+                Ok(())
+            }
+            Err(_) => {
+                local.state = State::Closed;
+                local.owner = None;
+                Err(Denied)
+            }
         }
     }
 
@@ -73,33 +188,86 @@ impl<R: Runtime, F: FnMut() -> Result<Vec<u8>, Denied>> Session<R, F> {
         command: Command,
         stream: UnixStream,
     ) -> Result<Attempt<'_>, Denied> {
-        match (self.state, command) {
-            (State::Stopped, Command::Start(_) | Command::Status)
-            | (State::Running, Command::ApplyProfile(_) | Command::Stop | Command::Status) => {}
-            _ => return Err(Denied),
+        {
+            let mut local = lock(&self.local);
+            local.check_owner()?;
+            match (local.state, command) {
+                (State::Stopped, Command::Start(_) | Command::Status)
+                | (State::Running, Command::ApplyProfile(_) | Command::Stop | Command::Status) => {}
+                _ => return Err(Denied),
+            }
         }
+        let pair = self.gate.issue_to(command, stream)?;
+        let local = &self.local;
+        let load = &mut self.load;
         Ok(Attempt {
-            pair: self.gate.issue_to(command, stream)?,
-            state: &mut self.state,
-            runtime: &mut self.runtime,
-            load: &mut self.load,
+            pair,
+            execute: Box::new(move |op| {
+                // Never hold the runtime lock across confirmation or a profile read.
+                lock(local).check_owner()?;
+                let snapshot = match op.command() {
+                    Command::Start(pin) | Command::ApplyProfile(pin) => load()
+                        .ok()
+                        .filter(|bytes| !bytes.is_empty() && sha256::matches(bytes, pin)),
+                    _ => None,
+                };
+                let mut local = lock(local);
+                local.execute(op, snapshot)
+            }),
         })
     }
 
-    /// Local lifecycle inspection by the trusted owner. Remote status requires a pair.
     pub fn state(&self) -> State {
-        self.state
+        lock(&self.local).state
     }
 
-    /// Terminal. A failed stop permits cleanup retries only, never another command.
+    /// Stop, release the lifetime descriptor, and join the monitor. Surface a
+    /// failed asynchronous cleanup before accepting an explicit cleanup retry.
+    pub fn finish(&mut self) -> Result<End, CleanupFailed> {
+        let result = {
+            let mut local = lock(&self.local);
+            let _ = local.check_owner();
+            local.owner = None;
+            if self.monitor.is_some()
+                && local.end == End::OwnerLost
+                && local.state == State::StopRequired
+            {
+                Err(CleanupFailed)
+            } else {
+                local
+                    .stop(State::Closed)
+                    .map_err(|_| CleanupFailed)
+                    .map(|_| local.end)
+            }
+        };
+        self.join_monitor()?;
+        result
+    }
+
+    /// Compatibility form for callers requiring a uniform refusal.
     pub fn close(&mut self) -> Result<(), Denied> {
-        stop(&mut self.runtime, &mut self.state, State::Closed)
+        self.finish().map(|_| ()).map_err(|_| Denied)
+    }
+}
+
+impl<R: Runtime, F> Session<R, F> {
+    fn join_monitor(&mut self) -> Result<(), CleanupFailed> {
+        if let Some(worker) = self.monitor.take() {
+            worker.thread().unpark();
+            worker.join().map_err(|_| CleanupFailed)?;
+        }
+        Ok(())
     }
 }
 
 impl<R: Runtime, F> Drop for Session<R, F> {
     fn drop(&mut self) {
-        let _ = stop(&mut self.runtime, &mut self.state, State::Closed);
+        {
+            let mut local = lock(&self.local);
+            local.owner = None;
+            let _ = local.stop(State::Closed);
+        }
+        let _ = self.join_monitor();
     }
 }
 
@@ -108,37 +276,7 @@ impl Attempt<'_> {
         self.pair.cancel();
     }
 
-    /// Consume the pair and execute once. A failed transition yields no success
-    /// receipt. Even a failed start might have partially changed the runtime.
     pub fn receive(self) -> Result<Receipt, Denied> {
-        let authorized = self.pair.receive()?;
-        match authorized.command() {
-            Command::Status => {}
-            Command::Stop => stop(self.runtime, self.state, State::Stopped)?,
-            Command::Start(pin) | Command::ApplyProfile(pin) => {
-                let snapshot = (self.load)()
-                    .ok()
-                    .filter(|bytes| !bytes.is_empty() && sha256::matches(bytes, pin));
-                let Some(bytes) = snapshot else {
-                    stop(self.runtime, self.state, State::Closed)?;
-                    return Err(Denied);
-                };
-                *self.state = State::StopRequired;
-                let result = if matches!(authorized.command(), Command::Start(_)) {
-                    self.runtime.start(&bytes)
-                } else {
-                    self.runtime.apply_profile(&bytes)
-                };
-                if result.is_err() {
-                    stop(self.runtime, self.state, State::Closed)?;
-                    return Err(Denied);
-                }
-                *self.state = State::Running;
-            }
-        }
-        Ok(Receipt {
-            id: authorized.id(),
-            state: *self.state,
-        })
+        (self.execute)(self.pair.receive()?)
     }
 }
