@@ -1302,7 +1302,16 @@ def load_plan(
     yaml: bool = False,
 ) -> WorkspacePlanModel:
     """Strictly read, screen, validate, and normalize a workspace plan file."""
-    raw = _read_raw(path)
+    return load_plan_bytes(_read_raw(path), source_catalog_doc=source_catalog_doc,
+                           svc_catalog=svc_catalog, yaml=yaml)
+
+
+def load_plan_bytes(raw: bytes, *, source_catalog_doc=None, svc_catalog=None, yaml=False) -> WorkspacePlanModel:
+    """Use the same strict loader for local files and bounded desktop uploads."""
+    if type(raw) is not bytes or not raw or len(raw) > MAX_BYTES:
+        raise WorkspacePlanError('invalid_file')
+    if raw.startswith(_BINARY_PREFIXES) or raw[257:262] == b'ustar':
+        raise WorkspacePlanError('invalid_file')
     doc, comments = _loads_raw_with_comments(raw, hook=route_policy.unique_fields, yaml=yaml)
     model, errors, _warnings = _evaluate_document(
         doc,
@@ -1593,6 +1602,7 @@ def apply(
     approve_policy: str | None = None,
     to: Any = None,
     yaml: bool = False,
+    expected_parent: tuple[int, int] | None = None,
 ) -> dict[str, Any]:
     """Atomically apply a reviewed workspace plan into a brand-new data directory."""
     if to is not None:
@@ -1634,8 +1644,9 @@ def apply(
         }
 
     target = workspace_plan_store.resolve_target_dir(data)
+    options = {} if expected_parent is None else {'expected_parent': expected_parent}
     published = workspace_plan_store.stage_and_publish(
-        target, model, source_catalog_doc=catalog, service_catalog_obj=svc_catalog
+        target, model, source_catalog_doc=catalog, service_catalog_obj=svc_catalog, **options
     )
     return {
         'applied': True,

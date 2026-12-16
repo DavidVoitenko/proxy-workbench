@@ -1,4 +1,4 @@
-"""Export an explicitly selected stopped workspace without opening any writer on it."""
+"""Export portable settings from a stopped workspace or the desktop owner's live snapshot."""
 from __future__ import annotations
 
 from contextlib import closing
@@ -8,6 +8,7 @@ import hmac
 import json
 import os
 import sqlite3
+import stat
 
 from . import db, group_plan, group_ports, pools, profile_gallery, profiles, route_policy, scheduler
 from . import servicecatalog, source_catalog, workspace_plan as plan, workspace_plan_store as store
@@ -87,8 +88,18 @@ def _profiles(conn, catalog, aliases):
     return result, refs
 
 
-def _database(root, catalog, aliases, summary):
-    with closing(store._connect_immutable_ro(root / db.DB_FILENAME)) as conn:
+def _database(root, catalog, aliases, summary, *, live=False):
+    path = root / db.DB_FILENAME
+    # Immutable readers can miss committed WAL records in a running desktop.
+    reader = (sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=1, isolation_level=None)
+              if live else store._connect_immutable_ro(path))
+    with closing(reader) as conn:
+        if live:
+            conn.row_factory = sqlite3.Row
+            conn.execute('PRAGMA trusted_schema=OFF')
+            conn.execute('PRAGMA query_only=ON')
+            conn.create_function('endpoint_id', 1, db.endpoint_id, deterministic=True)
+            conn.execute('BEGIN')
         conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, upgrade._MAX_JSON_BYTES)
         if db.read_header(conn) != (db.SCHEMA_VERSION, db.APPLICATION_ID):
             raise Refusal('unsupported_database', section='database')
@@ -153,7 +164,7 @@ def _yaml_lines(value, indent=''):
             yield indent + key + ' ' + scalar
 
 
-def _declaration(root, stamps, yaml):
+def _declaration(root, stamps, yaml, *, live=False):
     if db.DB_FILENAME not in stamps:
         raise Refusal('missing_database', section='database')
     aliases = {}
@@ -167,7 +178,7 @@ def _declaration(root, stamps, yaml):
             aliases[ref['profile_id']] = logical
     catalog, services = source_catalog.load_bundled(), servicecatalog.load_catalog()
     summary = dict(schedules_disabled=0, notification_settings_removed=0)
-    profile_rows, pool_rows, schedule_rows = _database(root, services, aliases, summary)
+    profile_rows, pool_rows, schedule_rows = _database(root, services, aliases, summary, live=live)
     doc = dict(schema=plan.SCHEMA, sources=_sources(root, stamps, catalog), profiles=profile_rows,
                pools=pool_rows, schedules=schedule_rows, groups=_groups(root, stamps))
     # Screen the exact bytes that check/plan/apply will read, including keys
@@ -189,6 +200,39 @@ def _declaration(root, stamps, yaml):
                    groups_with_rules=sum('route_policy' in g for g in model.groups),
                    sources=len(model.sources['selected_ids']), disabled_sources=len(model.sources['disabled_ids']),
                    warnings=[w['code'] for w in warnings])
+    return raw, summary
+
+
+def _desktop_stamps(root):
+    # Only the managed inputs can enter a declaration. Do not enumerate private stores.
+    stamps = {}
+    for name in (*store.MANAGED_FILES_BASE, store.GROUP_PORTS_FILENAME,
+                 *store._DB_SIDECARS, db.DB_FILENAME + '-journal'):
+        try:
+            info = (root / name).lstat()
+        except FileNotFoundError:
+            continue
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or upgrade._is_reparse_point(info)
+                or os.name != 'nt' and (info.st_uid != os.geteuid() or info.st_mode & 0o022)):
+            raise Refusal('unsafe_path')
+        # WAL and shared memory are managed by SQLite. Ignore changes to
+        # runtime counters, but pin the database file identity across the read.
+        if name == db.DB_FILENAME:
+            stamps[name] = (info.st_dev, info.st_ino)
+        elif name not in store._DB_SIDECARS and name != db.DB_FILENAME + '-journal':
+            stamps[name] = upgrade._stat_stamp(info)
+    return stamps
+
+
+def desktop_declaration(data, *, yaml=False):
+    """Return a screened declaration in memory. The desktop never accepts an input path."""
+    root = upgrade.resolve_source_dir(data)
+    before = root.lstat()
+    stamps = _desktop_stamps(root)
+    raw, summary = _declaration(root, stamps, yaml, live=True)
+    plan.load_plan_bytes(raw, yaml=yaml)
+    if not os.path.samestat(before, root.lstat()) or stamps != _desktop_stamps(root):
+        raise Refusal('source_changed')
     return raw, summary
 
 
