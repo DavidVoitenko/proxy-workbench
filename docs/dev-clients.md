@@ -592,3 +592,25 @@ listener and 1.0 directly again after restore. Closing the listener before
 restore must cause an error without a request to the direct server.
 The test also checks the original startup file bytes and permissions.
 It retrieves no packages and makes no HTTPS or external requests.
+
+## Isolated Gradle user profile test
+
+Run this optional test from the checkout as an unprivileged POSIX user.
+Use a clean standalone Gradle 8.14.3 distribution and JDK 21. Replace the
+two paths with absolute installation directories containing `bin/gradle`
+and `bin/java`. Only the test adds them to the client search path.
+
+```sh
+PWB_GRADLE_LAB=1 GRADLE_HOME=/path/to/gradle-8.14.3 JAVA_HOME=/path/to/jdk \
+  python -m unittest -v tests.test_gradle_live152
+```
+
+The test runs `dev-clients setup` with `--scope user` in a temporary home.
+The normal `check` reports the Gradle version and isolates the JVM home
+and temporary directory. A separate local task runs with
+`--offline --no-daemon` before apply, after apply and after restore.
+It reads the HTTP and HTTPS proxy hosts and ports from the JVM. Both must
+change to `127.0.0.1:8899`, then return to the original HTTP proxy and
+unset HTTPS properties. The test also checks the restored file bytes and
+permissions. It uses no repositories or external plugins and sends no
+proxy requests.

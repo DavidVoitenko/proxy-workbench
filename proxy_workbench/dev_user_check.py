@@ -34,7 +34,9 @@ def _check(item, port, work):
         args = ['apt-config', 'dump']
     elif tool == 'gradle':
         path = Path(work) / 'gradle.properties'
-        env.update(GRADLE_USER_HOME=work)
+        # Java may derive user.home from the account database even with HOME set.
+        # The launcher starts in work. Keep untrusted path text out of JVM options.
+        env.update(GRADLE_USER_HOME=work, JAVA_OPTS='-Duser.home=. -Djava.io.tmpdir=.')
         args = ['gradle', '--offline', '--no-daemon', '--version']
     elif tool == 'docker':
         path = Path(work) / 'config.json'
