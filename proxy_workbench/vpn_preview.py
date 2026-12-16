@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import base64
+from contextlib import suppress
 import threading
+import time
 
 from . import personal, vpn_devices, vpn_distribution
 from .vpn_core import Mihomo
 from .vpn_exits import VpnError
 from .vpn_personal import PersonalPool
+from .vpn_restore import DEFAULT_CONFIRMATION_TTL, DEFAULT_RECORD_TTL, RestoreJournal
 from .vpn_subscription import Subscriptions
 from .vpn_wake import DeliveryGuard
 
@@ -97,15 +100,30 @@ def _local_routes():
 
 
 class Preview:
-    def __init__(self, desk):
+    def __init__(self, desk, *, clock=None, owner_id=None, uid_getter=None,
+                 record_ttl=DEFAULT_RECORD_TTL, confirmation_ttl=DEFAULT_CONFIRMATION_TTL, tracker=None):
         self.desk = desk
+        self._clock = clock
         self.lock = threading.Lock()
         self.delivery = DeliveryGuard()
+        if tracker is not None:
+            self.delivery.attach_tracker(tracker)
+        self.restore = RestoreJournal(desk, clock=clock, owner_id=owner_id, uid_getter=uid_getter,
+                                      record_ttl=record_ttl, confirmation_ttl=confirmation_ttl)
         self.subscriptions = self._new_server()
         self.closed = False
 
+    def _now(self):
+        return time.time() if self._clock is None else self._clock()
+
     def _new_server(self):
-        return Subscriptions(self.desk, permits_delivery=self.delivery.permits_delivery)
+        return Subscriptions(self.desk, clock=self._now, permits_delivery=self.delivery.permits_delivery)
+
+    def attach_network_tracker(self, tracker):
+        self.delivery.attach_tracker(tracker)
+
+    def observe_network(self, event):
+        return self.delivery.observe_network(event)
 
     def _devices(self, status=None):
         """Only decorate the authenticated owner's view, never exported profiles."""
@@ -124,9 +142,15 @@ class Preview:
         with self.lock:
             if self.closed:
                 return
+            if not permanent:
+                served_ids = [item.grant_id for item in self.subscriptions._served.values()]
+                reason = self.delivery.state()['reason'] or 'network'
+                self.restore.capture_interrupted(reason=reason, served_grant_ids=served_ids)
             self.subscriptions.close()
             self.closed = permanent
-            if not permanent:
+            if permanent:
+                self.restore.clear_all()
+            else:
                 self.subscriptions = self._new_server()
 
     def action(self, body):
@@ -177,11 +201,46 @@ class Preview:
                 entry['help'] = {language: vpn_conflicts.guidance(entry['code'], language)
                                  for language in vpn_conflicts.LANGUAGES}
             return dict(version=1, can_enable_tunnel=False, checks=checks)
-        pool = PersonalPool(self.desk)
+        pool = PersonalPool(self.desk, clock=self._now)
         data = self.desk.path.parent
         if body == {'action':'status'}:
             return dict(running=False, tunnel=False, core=vpn_distribution.status(data),
-                        candidates=pool.candidates(), devices=self._devices())
+                        candidates=pool.candidates(), devices=self._devices(),
+                        restore=self.restore.summary())
+        if action == 'restore-status':
+            if not set(body) <= {'action', 'entry_id'}:
+                raise VpnError('invalid_request')
+            entry_id = body.get('entry_id')
+            if entry_id is not None and type(entry_id) is not str:
+                raise VpnError('unknown_restore')
+            return self.restore.report(delivery_guard=self.delivery, entry_id=entry_id)
+        if action == 'restore-discard':
+            if not set(body) <= {'action', 'confirm', 'entry_id'}:
+                raise VpnError('invalid_request')
+            return self.restore.discard(entry_id=body.get('entry_id'), confirm=body.get('confirm'))
+        if action == 'restore-issue':
+            revision = self.delivery.state()['revision']
+            record, selection, fmt, minutes, include_creds, confirm_creds = self.restore.prepare_issue(
+                body=body, delivery_guard=self.delivery, delivery_revision=revision)
+            if not self.delivery.matches_revision(revision):
+                raise VpnError('preview_expired')
+            issued = self.subscriptions.issue(
+                selection, kind=fmt, ttl=minutes * 60, confirm=True,
+                include_credentials=include_creds, confirm_credentials=confirm_creds)
+            if not self.delivery.matches_revision(revision):
+                with suppress(VpnError):
+                    self.subscriptions.revoke(issued['grant']['id'])
+                raise VpnError('preview_expired')
+            if record.device_name:
+                from .vpn_grants import GrantStore
+                with suppress(VpnError):
+                    GrantStore(data, clock=self._now).set_label(issued['grant']['id'], record.device_name, confirm=True)
+            self.restore.complete_issue(
+                record.entry_id, grant=issued['grant'], selection=selection,
+                fmt=fmt, minutes=minutes, include_credentials=include_creds)
+            return dict(grant=issued['grant'], url=issued['url'], restored_from=record.entry_id,
+                        reused_token=False, can_enable_tunnel=False, tunnel=False,
+                        routes_changed=False, auto_activated=False)
         if action == 'label':
             from .vpn_grants import GrantStore
             if set(body) != {'action', 'id', 'name', 'confirm'}:
@@ -189,7 +248,8 @@ class Preview:
             served = self.subscriptions.status()['served']
             if not any(item['grant']['id'] == body['id'] for item in served):
                 raise VpnError('unknown_grant')
-            GrantStore(data).set_label(body['id'], body['name'], confirm=body['confirm'])
+            GrantStore(data, clock=self._now).set_label(body['id'], body['name'], confirm=body['confirm'])
+            self.restore.track_label(body['id'], body['name'].strip(' '))
             return self._devices()
         if action == 'renew':
             if set(body) != {'action', 'id', 'minutes', 'confirm'}:
@@ -198,17 +258,23 @@ class Preview:
                 raise VpnError('invalid_lifetime')
             if self.desk.running or self.desk.sync.busy:
                 raise VpnError('busy')
-            return self._devices(self.subscriptions.renew(body['id'], ttl=body['minutes'] * 60, confirm=body['confirm']))
+            devices = self._devices(self.subscriptions.renew(body['id'], ttl=body['minutes'] * 60, confirm=body['confirm']))
+            renewed = next((item['grant'] for item in devices['served'] if item['grant']['id'] == body['id']), None)
+            if renewed is not None:
+                self.restore.track_renewed(body['id'], minutes=body['minutes'], expires_at=renewed['expires_at'])
+            return devices
         if action in ('revoke','revoke-all'):
             if body.get('confirm') is not True:
                 raise VpnError('confirmation_required')
             if action == 'revoke' and set(body) == {'action','id','confirm'}:
                 self.subscriptions.revoke(body['id'])
+                self.restore.forget_active(body['id'])
                 if not self.subscriptions.status()['served']:
                     self.subscriptions.close()
                     self.subscriptions = self._new_server()
             elif action == 'revoke-all' and set(body) == {'action','confirm'}:
                 self.subscriptions.close()
+                self.restore.forget_active()
                 self.subscriptions = self._new_server()
             else:
                 raise VpnError('invalid_request')
@@ -230,9 +296,15 @@ class Preview:
         if action == 'issue':
             if type(body['minutes']) is not int or not 1 <= body['minutes'] <= 1440:
                 raise VpnError('invalid_lifetime')
-            return self.subscriptions.issue(
+            revision = self.delivery.state()['revision']
+            issued = self.subscriptions.issue(
                 body['selection'], kind=body['format'], ttl=body['minutes'] * 60, confirm=body['confirm'],
                 include_credentials=body['include_credentials'], confirm_credentials=body['confirm_credentials'])
+            if self.delivery.matches_revision(revision):
+                self.restore.track_issued(
+                    grant=issued['grant'], selection=body['selection'], fmt=body['format'],
+                    minutes=body['minutes'], include_credentials=body['include_credentials'])
+            return issued
         try:
             if action == 'check':
                 # The browser can neither choose the binary nor supply a pin.
