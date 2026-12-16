@@ -46,7 +46,20 @@ The optional tray uses two packages.
 
 On Linux the session also needs a display (`DISPLAY` or `WAYLAND_DISPLAY`) and a `pystray` backend that supports menus: AppIndicator or GTK. The plain X11 backend has no menu, so the tray refuses to start with it.
 
-If something is missing, the application keeps running without an icon. `--status` and the journal (`platform_tray.unavailable`) say what is missing. The tray never claims to be running when it is not.
+On native Wayland, install the distribution's GTK 3 and AppIndicator
+bindings (on Debian, `python3-gi`, `gir1.2-gtk-3.0` and
+`gir1.2-ayatanaappindicator3-0.1`). Enable a panel with a StatusNotifier
+tray, such as Waybar with the `tray` module. The GTK fallback uses XEmbed
+and requires an X11 display, even if the session also sets `DISPLAY` for
+XWayland.
+
+Without a usable backend, the application keeps running. Check `--status`
+and the journal (`platform_tray.unavailable`) for details. On Wayland,
+Desktop waits for the StatusNotifier watcher to acknowledge the indicator.
+If no watcher responds within 15 seconds, `--status` reports a missing
+acknowledgement. Desktop can reconnect when the panel starts or restarts.
+Registration confirms the connection to the watcher. The panel controls
+whether the icon is visible, including any rules for hiding icons.
 
 ## The icon
 
@@ -108,7 +121,8 @@ and GTK 3 introspection data in the Python environment used by Desktop.
 On Debian these are `python3-gi` and `gir1.2-gtk-3.0`. A virtual environment
 needs access to those bindings. The panel must support XEmbed. When the
 AppIndicator bindings are missing, Desktop tries GTK automatically.
-An explicit `PYSTRAY_BACKEND` still takes precedence.
+An explicit `PYSTRAY_BACKEND` still takes precedence. On native Wayland
+the GTK fallback is rejected with a diagnostic.
 
 Run this check as an ordinary user in a disposable, headless Linux guest
 with only loopback, the tray extra, GTK 3, Xvfb, trayer, dex, xdotool and
@@ -125,3 +139,25 @@ the icon, opens the menu, starts and pauses the loopback listener, removes
 the login entry and quits. A browser command records the URL from a left
 click and the test loads the interface over HTTP. It does not launch a full
 browser or exercise a display manager, Wayland or an AppIndicator panel.
+
+### Wayland graphical acceptance
+
+In a disposable, headless Linux guest with only loopback, use an ordinary
+user, a writable `/dev/shm`, the tray extra, the Wayland bindings above,
+Sway, Waybar and grim. From the checkout root, leave both display variables
+and `PYSTRAY_BACKEND` unset and run
+
+```sh
+dbus-run-session -- python3 packaging/verify_tray_wayland.py
+```
+
+The check uses Sway's headless output with XWayland disabled. It starts
+Desktop with `--platform-tray --background` before the panel, verifies the
+missing watcher diagnostic and then checks the active item in Waybar's
+StatusNotifier registry. It samples the panel pixels independently with
+grim. It uses DBusMenu to start and pause the loopback gateway, checks the
+listener and the icon change, restarts Waybar and selects **Quit**. It
+requires a clean exit, removal from the registry and restoration of the
+empty panel. This exercises the exported menu actions without simulating
+pointer input or a graphical login. Other panels may present the icon and
+menu differently.
