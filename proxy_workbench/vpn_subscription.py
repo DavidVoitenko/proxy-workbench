@@ -231,7 +231,9 @@ class Subscriptions:
             self._closed = True
             server, self._server = self._server, None
             thread, self._thread = self._thread, None
-            self._pool.revoke()
+            # Every approval has its own finally. Revoking the pool here
+            # would wait for the desk lock held by a pending vault prompt,
+            # delaying both listener shutdown and persistent revocation.
             for item in served:
                 try:
                     self._store.revoke(item.grant_id)
