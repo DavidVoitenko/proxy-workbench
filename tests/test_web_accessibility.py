@@ -198,6 +198,10 @@ class KeyboardBrowserTests(unittest.TestCase):
                 page.locator(f'[data-tab="{tab}"]').press('Enter')
                 self.assertEqual(page.locator(f'#page-{tab} h1:focus').count(), 1)
             if tab == 'results':
+                table = page.locator('#page-results .table-focus-card > .table-wrap')
+                for axis in ('overflowY', 'overflowX'):
+                    self.assertIn(table.evaluate('(el, axis) => getComputedStyle(el)[axis]', axis),
+                                  ('auto', 'scroll'))
                 hint = page.locator('[data-glossary="pac"]')
                 hint.press('Enter')
                 self.assertIn('PAC', page.locator('#term-description').inner_text())

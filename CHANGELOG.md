@@ -6,6 +6,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Provider trials, regional reports and recovery
 
+- Report waiting, running and paused jobs separately and keep paused jobs in the queue limit. Reject queue requests if the existing database cannot be read.
+- Restore scrolling for wide and tall result tables on desktop.
 - Preview the request and byte limits before comparing two to five private providers on the same saved HTTPS profile. Stop a running trial by ID and keep its final counts.
 - Inspect seven days of confirmed successes and failures by subnet and ASN. Review saved regional HAR files in Results and download a report without raw URLs or headers.
 - Return the remaining service cooldown on an early API retry. Keep the original job and let callers reuse their idempotency key after the wait.
