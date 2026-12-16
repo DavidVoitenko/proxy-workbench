@@ -22,10 +22,15 @@
         <strong id="endpoint-value" class="mono">Не выбран</strong>
       </div>
       <div class="row">
-        <span class="label">Последний IP выхода</span>
+        <span class="label">IP из файла</span>
         <strong id="exit-ip-value" class="mono">Неизвестно</strong>
       </div>
       <p id="exit-ip-note" class="hint">Нет локального подтверждённого измерения</p>
+      <section id="echo-panel" hidden>
+        <p id="echo-notice" class="hint"></p>
+        <button id="echo-check" class="secondary-btn" type="button" disabled>Проверить IP сейчас</button>
+        <p id="echo-result" role="status" class="mono"></p>
+      </section>
       <div id="session-row" class="row" hidden>
         <span class="label">До отключения</span>
         <strong class="mono" id="session-remaining" role="timer"></strong>
@@ -112,7 +117,7 @@
     </details>
 
     <footer class="footer">
-      Только 127.0.0.1 · без внешних проверок IP
+      Прокси группы · 127.0.0.1
     </footer>
   </main>
 
