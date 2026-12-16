@@ -30,6 +30,8 @@ proxy-workbench
 
 **Рабочая ветка.** Для [значка в Wayland](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#wayland-graphical-acceptance) нужны AppIndicator и панель с поддержкой StatusNotifier. Если панель не подтвердит регистрацию за 15 секунд, статус укажет на недоступность трея. После перезапуска панели значок восстанавливается автоматически.
 
+**Рабочая ветка.** Для компьютера без интернета подготовьте [локальный индекс Python](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/python-package.md#install-by-name-without-internet-access). Для установки по имени выберите каталог с зависимостями для вашей ОС, архитектуры и версии Python.
+
 <a id="check"></a>
 
 ## Первая проверка
@@ -56,6 +58,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 **Рабочая ветка.** В [результатах](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#filter-saved-checks) фильтр «Только честные» показывает свежие совпадения с эталоном. Чтобы увидеть отклонённую строку, выберите расхождения или незавершённые сравнения и откройте «Ошибки локальных проверок». Расхождение возможно и при обновлении файла на самом сайте.
 
 **Рабочая ветка.** Если проверка своего источника прервалась, [продолжите прежнюю выборку](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/source-proposal.md#continue-or-reuse-a-saved-sample). При повторном импорте [сверьте файл с записями Scrapoxy](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#сверка-и-повторный-перенос) и добавьте только новые. Для [мониторинга Webshare](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#resume-after-a-restart) после перезапуска укажите прежний файл `--watch-state`.
+
+**Рабочая ветка.** В «Мои прокси → Проверки и профили» можно [сделать пару эталонов основной](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#default-pair-for-new-personal-checks). Для новых проверок того же сервиса появятся оба адреса. Отключите пару для одной проверки или сбросьте выбор в профиле. Действующие расписания не меняются.
 
 <a id="gateway"></a>
 
@@ -96,6 +100,8 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 **Рабочая ветка.** Для проверки остатка без запуска сервера используйте `proxy-workbench mcp-status --budget-status FILE` с абсолютным путём к файлу.
 
+**Рабочая ветка.** Для фиксированного задания MCP добавьте `--run-robots` к `--allow-run` и [сохраните локальные правила](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#require-the-owners-local-robotstxt-rules) своего сервиса. При возобновлении программа перечитает их. Действия стороннего браузера остаются вне этого режима.
+
 <a id="export"></a>
 
 ## Выгрузить результаты
@@ -135,6 +141,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 **Рабочая ветка.** Для повторной проверки [локального DoT или DoH](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#reuse-a-dot-or-doh-selection-in-dns-lab) используйте `dns-lab run-profile` с сохранённым выбором, исходным профилем и тем же сертификатом CA. Настройки DNS компьютера не меняются.
 
 **Рабочая ветка.** Перед обновлением остановите работу с базой. [Зашифрованную копию](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#create-an-encrypted-recovery-point) можно проверить и восстановить в новую папку. Для диагностики доступны [сравнение TCP и UDP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/network-lab.md#compare-tcp-and-udp-with-one-group-profile), [анализ HAR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/redirect-report.md#before-and-after-a-network-change) и [проверка PAC](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md).
+
+**Рабочая ветка.** На Mac, если модель Apple ещё не готова, можно [явно выбрать запущенную локальную модель Ollama](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/local-explanation.md#in-the-desktop-app). Для сравнения нескольких сбоев используйте [историю наблюдений](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#review-incidents-and-recovery). Перед обновлением [проверьте открытие базы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#rehearse-database-opening) на временной копии.
 
 <a id="help"></a>
 

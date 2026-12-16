@@ -52,6 +52,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Set a default pair of references](integrity.md#default-pair-for-new-personal-checks), [review repeated incidents](target-health.md#review-incidents-and-recovery) or [use local Ollama on macOS](local-explanation.md#in-the-desktop-app).
+- [Enforce local robots.txt rules for a fixed MCP job](mcp-status.md#require-the-owners-local-robotstxt-rules) or [test a UDP client on loopback](network-lab.md#test-a-local-udp-client).
+- [Install by name offline](python-package.md#install-by-name-without-internet-access), [rehearse a database upgrade](update-preflight.md#rehearse-database-opening), [compact an OCI cache](oci-cache.md#compact-a-ci-cache) or [prepare a tap or bucket](package-managers.md#stage-a-local-homebrew-tap-or-scoop-bucket-offline).
+
 - [Continue a saved sample](source-proposal.md#continue-or-reuse-a-saved-sample), [resume a provider watch](provider-allowlist.md#resume-after-a-restart), [reimport your list](migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list) or [page through a saved queue](proxybroker.md#resume-a-saved-queue).
 - [Rehearse a database restore](update-preflight.md#create-an-encrypted-recovery-point), [collect export events locally](export-events.md#collect-summaries-on-disk) or [move a verified image](oci-cache.md#transfer-one-image-to-an-offline-runner).
 - [Compare TCP and UDP](network-lab.md#compare-tcp-and-udp-with-one-group-profile), [review PAC changes](corporate-pac.md) or [compare HAR files](redirect-report.md#before-and-after-a-network-change).

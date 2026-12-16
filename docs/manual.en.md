@@ -30,6 +30,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** The [Wayland tray](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/platform-tray.md#wayland-graphical-acceptance) requires AppIndicator and a panel with StatusNotifier support. If the panel does not confirm registration within 15 seconds, the tray is reported as unavailable. The icon recovers automatically when the panel restarts.
 
+**Source checkout.** For a computer without internet access, [prepare a local Python index](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/python-package.md#install-by-name-without-internet-access). Use wheels for that computer’s OS, architecture and Python version to install by name.
+
 <a id="check"></a>
 
 ## First check
@@ -56,6 +58,8 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 **Source checkout.** In [Results](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#filter-saved-checks), **Only honest proxies** shows fresh matches against the reference. To see rejected rows, filter for changed or incomplete comparisons and open the local check failures. The site itself may have updated the file.
 
 **Source checkout.** If a check stops, [resume the saved sample](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/source-proposal.md#continue-or-reuse-a-saved-sample) for your source. On reimport, [compare your Scrapoxy records](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/migration-from-scrapoxy.md#compare-and-reimport-a-fresh-list) and add just the new ones. To [resume a Webshare watch](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/provider-allowlist.md#resume-after-a-restart), use the same `--watch-state` file.
+
+**Source checkout.** In **My proxies → Checks and profiles**, [set a default pair of references](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#default-pair-for-new-personal-checks). Both URLs appear for new checks of the same service. Clear the checkbox for one check or reset the default on the profile. Existing schedules stay unchanged.
 
 <a id="gateway"></a>
 
@@ -96,6 +100,8 @@ To read fresh results without starting another check, use [the saved matches end
 
 **Source checkout.** To check the remaining allowance without starting the server, run `proxy-workbench mcp-status --budget-status FILE` with an absolute path.
 
+**Source checkout.** For a fixed MCP job, add `--run-robots` to `--allow-run` and [save local rules](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/mcp-status.md#require-the-owners-local-robotstxt-rules) for your service. Workbench reads them again on resume. This setting does not control an external browser.
+
 <a id="export"></a>
 
 ## Export results
@@ -135,6 +141,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 **Source checkout.** To repeat a [local DoT or DoH check](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/dns-lab.md#reuse-a-dot-or-doh-selection-in-dns-lab), run `dns-lab run-profile` with the saved selection, original profile and same CA certificate. This leaves the computer’s DNS settings unchanged.
 
 **Source checkout.** Before an update, stop all database writers. You can [verify an encrypted recovery point](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#create-an-encrypted-recovery-point) and restore it to a new folder. For diagnostics, [compare TCP and UDP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/network-lab.md#compare-tcp-and-udp-with-one-group-profile), [compare HAR files](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/redirect-report.md#before-and-after-a-network-change) or [review PAC rules](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md).
+
+**Source checkout.** On a Mac without a ready Apple model, you can [select a running local Ollama model](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/local-explanation.md#in-the-desktop-app). To compare repeated failures, [review incident history](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#review-incidents-and-recovery). Before updating, [rehearse opening the database](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#rehearse-database-opening) on a temporary copy.
 
 <a id="help"></a>
 

@@ -67,6 +67,9 @@ class WheelResources(unittest.TestCase):
                        'personal_pair', 'private_find_plan', 'trusted_networks_windows', 'wireguard_service', 'device_bundle_check',
                        'phone_control_page', 'mcp_status',
                        'dns_lab', 'dns_lab_profile', 'integrity_pair', 'update_preflight',
+                       'update_preflight_recovery', 'update_preflight_rehearsal', 'personal_pair_default',
+                       'mcp_budget', 'mcp_robots', 'redirect_report', 'har_report_compare', 'allowlist_from_usage_run',
+                       'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
                        'corporate_pac_status', 'dev_user_check', 'dev_user_profile', 'oci_cache',
                        'region_presets', 'history_partition', 'grants_panel', 'export_events', 'web_bot_auth', 'signed_playwright', 'signed_scrapy'):
             with self.subTest(module=module), self.assertRaisesRegex(ValueError, module + r'\.py is absent'):

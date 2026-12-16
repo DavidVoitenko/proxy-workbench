@@ -248,6 +248,14 @@ the last active profile.
  "no_sources":true,"budget":{"max_items":25},"max_seconds":60}
 ```
 
+To require [the owner’s local robots.txt rules](mcp-status.md#require-the-owners-local-robotstxt-rules),
+include `"require_robots": true` in this request, with `no_sources: true` and an
+explicit stored profile ID and revision. The private search path is excluded.
+A missing, invalid, stale or disallowing policy returns HTTP 412 with reason
+`robots_refused`. The worker checks the profile digest and current policy
+again at dispatch and on resume. This option does not monitor a running
+job or control external applications.
+
 The acceptance response and job details both report `no_sources: true`.
 The worker freezes membership on its first handoff to the check queue.
 A resume keeps that queue even if new members have since been added.
