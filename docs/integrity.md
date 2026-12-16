@@ -1,5 +1,42 @@
 # Check the integrity of your site
 
+## Read a result in My proxies
+
+Enter the exact HTTP or HTTPS URL of your static text or JavaScript file.
+If the path already has a saved default or is one of the two published
+test files below, an ordinary check compares the response automatically.
+For another file, choose **Compare with a local file** beside the URL
+before clicking **Check all now** or **Check selected**. You can save the
+fingerprint under **Checks and profiles** for future use.
+
+The check uses the single GET you requested. It never guesses a second
+path, contacts an external reference service or runs JavaScript. A URL
+without a reference has no integrity verdict.
+
+Read the comparison separately from the service result.
+
+| What you see | What was measured |
+| --- | --- |
+| Matches reference | The complete decoded bytes match the expected size and SHA-256. |
+| Content modified | The decoded size changed, or the sizes match and the SHA-256 differs. Check the trusted copy, server version and CDN before attributing a difference to the proxy. |
+| Comparison unavailable | The check could not establish the complete contents. This can happen on a refusal, an interrupted transfer or an unsupported encoding. The skipped comparison adds no proxy failure. |
+| HTTPS via CONNECT confirmed | An HTTPS target responded through an HTTP or HTTPS proxy. A plain HTTP check, rejected CONNECT, TLS failure before the response or SOCKS connection cannot establish this. |
+
+The row shows gzip or deflate when reported by the server. A complete
+compressed response can match after decoding. For a changed file the
+details show expected and decoded byte counts, or a difference at equal
+size. The body and raw headers are discarded. Older saved results can
+lack these details. If the service requests a pause, the skipped count
+increases and deferred rows retain their previous timestamps and results.
+
+In the profile filter, **Only honest proxies** requires a successful
+last recorded check and a matching reference on that same observation
+within seven days. The two other general choices show modified or
+unverified files. A newer unrelated check supersedes an earlier match.
+Choose an individual profile to inspect its own last result. Export
+reapplies the selected condition in the desktop process. A match for one
+file cannot establish the integrity of other traffic.
+
 ## Get ready-to-host text and JavaScript files
 
 Open **Sources → My proxies → Checks and profiles**. Enter a URL on a

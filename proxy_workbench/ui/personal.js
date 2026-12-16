@@ -305,8 +305,25 @@
   function evidence(site) {
     const labels = [];
     if (Object.hasOwn(comparisons, site.reference_status)) labels.push(uiLabel(comparisons[site.reference_status]));
+    if (site.reference_encoding === 'gzip' || site.reference_encoding === 'deflate') {
+      labels.push(site.reference_encoding);
+    } else if (site.reference_encoding === 'unsupported') {
+      labels.push(uiLabel('integrityNow.unsupported'));
+    }
+    if (site.reference_status === 'changed' && Number.isInteger(site.reference_expected_bytes) &&
+        Number.isInteger(site.reference_received_bytes)) {
+      labels.push(site.reference_expected_bytes === site.reference_received_bytes ?
+        uiLabel('integrityNow.sameSize') : uiLabel('integrityNow.size', {
+          expected:site.reference_expected_bytes, received:site.reference_received_bytes,
+        }));
+    }
     if (site.https_connect === true) labels.push(uiLabel('personal.httpsConnect'));
     return labels.join(' · ');
+  }
+  function latestObservation(item) {
+    const site = item.history?.sites?.[0];
+    if (site && site.checked_at === item.checked_at && site.reference_status === item.history.reference_status &&
+        site.https_connect === item.history.https_connect) return site;
   }
   function scoreCell(h, profile) {
     const score = node('details');
@@ -387,6 +404,9 @@
     }
     const savedNotice = hint('');
     savedNotice.setAttribute('role', 'status');
+    const automatic = hint('');
+    const chooseReference = button(uiLabel('integrityNow.choose'), () => file.click());
+    const integrityControls = node('div', 'button-row', automatic, chooseReference);
     const inspectSaved = button(uiLabel('personal.referenceDefaultRefresh'), () => savedAction('status'));
     const saveDefault = button(uiLabel('personal.referenceDefaultSave'), () => savedAction('save'));
     const removeDefault = button(uiLabel('personal.referenceDefaultRemove'), () => savedAction('remove'));
@@ -412,6 +432,15 @@
       saveDefault.disabled = blocked || !savedState || !reference?.data || !!referenceIssue();
       removeDefault.disabled = blocked || !savedState?.configured;
       savedNotice.hidden = !savedNotice.textContent;
+      const fixture = /^https?:\/\/[^/?#@]+\/\.well-known\/proxy-workbench\/v1\/check\.(txt|js)$/.test(target.value);
+      const ordinary = !echo.checked && (!expected.value || Number(expected.value) === 200);
+      const eligible = ordinary && !contains.value.trim();
+      const configured = fixture || savedState?.configured;
+      automatic.textContent = reference ? '' : configured ? uiLabel(eligible ?
+        'integrityNow.active' : 'integrityNow.inactive') : uiLabel('integrityNow.help');
+      chooseReference.hidden = !ordinary || !!reference;
+      chooseReference.disabled = target.disabled;
+      integrityControls.hidden = !target.value || !!reference || (!ordinary && !configured);
     }
     async function savedAction(action) {
       syncSaved();
@@ -458,6 +487,7 @@
       else syncChecks();
     });
     expected.addEventListener('input', () => syncChecks());
+    contains.addEventListener('input', () => syncChecks());
     echo.addEventListener('change', () => syncChecks());
     file.addEventListener('change', async () => {
       const chosen = file.files[0];
@@ -711,7 +741,12 @@
       if (comparison) compared.add(profile);
       const siteFor = item => item.history?.sites?.find(site => site.profile_id === profile);
       function matches(item) {
-        if (!profile) return true;
+        if (!profile) {
+          if (!comparison) return true;
+          const site = latestObservation(item);
+          return site?.reference_status === comparison &&
+            (comparison !== 'matched' || (site.status === 'passed' && item.status === 'passed'));
+        }
         const site = siteFor(item);
         return !!site && (comparison === 'changed' || site.status === 'passed') &&
           (!comparison || site.reference_status === comparison);
@@ -854,9 +889,14 @@
           filters.append(toggle);
         }
       }
-      if (tasks.size) {
+      if (tasks.size || comparison) {
         const bySite = node('select');
         bySite.append(new Option(uiLabel('personal.allSites'), ''));
+        if (compared.size) {
+          bySite.append(new Option(uiLabel('integrityNow.honest'), ':matched'),
+            new Option(uiLabel('integrityNow.changed'), ':changed'),
+            new Option(uiLabel('integrityNow.skipped'), ':unverified'));
+        }
         for (const [id, origin] of tasks) {
           const title = origin + ' · ' + id.slice(0,8);
           const passed = title + ' · ' + uiLabel(statuses.passed);
@@ -876,6 +916,7 @@
         filters.append(label(uiLabel(compared.size ? 'personal.referenceProfile' : 'personal.specificSite'), bySite));
       }
       area.append(filters);
+      if (compared.size) area.append(hint(uiLabel('integrityNow.scope')));
       // Keep the existing actions next to the summary, even when gateway
       // options, history and provider controls occupy multiple screens.
       const management = node('div', 'maint-block');
@@ -892,7 +933,10 @@
       }
       if (progress?.total || progress?.skipped || progress?.reference_skipped) {
         area.append(counter(uiLabel('personal.lastCheck'), progress.checked + ' / ' + progress.total));
+        if (progress.reference_matched) area.append(counter(uiLabel('personal.referenceMatched'), progress.reference_matched));
+        if (progress.reference_changed) area.append(counter(uiLabel('personal.referenceChanged'), progress.reference_changed));
         if (progress.reference_skipped) area.append(counter(uiLabel('personal.referenceSkipped'), progress.reference_skipped));
+        if (progress.reference_skipped && progress.error === 'target_unavailable') area.append(hint(uiLabel('integrityNow.deferred')));
         if (progress.skipped) area.append(counter(uiLabel('personal.skipCount'), progress.skipped));
         if (progress.gateway_wait_skipped) area.append(counter(uiLabel('personal.skippedQuota'), progress.gateway_wait_skipped));
         if (progress.expired_skipped) area.append(counter(uiLabel('personal.skippedExpiry'), progress.expired_skipped));
@@ -1108,8 +1152,10 @@
         const delay = result.checked_at === item.checked_at && Number.isFinite(item.latency_ms)
           ? Math.round(item.latency_ms) + (' ' + uiLabel('personal.ms')) : '—';
         const verdict = node('td', '', node('span', 'badge ' + badge, uiLabel(statuses[state])));
-        const observed = site || item.history?.sites?.find(s => s.checked_at === item.checked_at &&
-          s.reference_status === item.history.reference_status && s.https_connect === item.history.https_connect);
+        const observed = site || latestObservation(item);
+        if (observed?.reference_status === 'changed') {
+          verdict.append(node('span', 'badge warn', uiLabel('integrityNow.changed')));
+        }
         const facts = observed && evidence(observed);
         if (facts) verdict.append(hint(observed.profile_id.slice(0,8) + ' · ' + facts));
         const expiry = node('td', '', item.expires || '—');
@@ -1648,7 +1694,11 @@
             if (onlyStable) body.stable_only = true;
             if (family) body.exit_family = family;
             if (profile) body.profile_id = profile;
-            if (comparison) body.reference_status = comparison;
+            if (comparison && profile) body.reference_status = comparison;
+            if (comparison && !profile) {
+              body.latest_reference_status = comparison;
+              body.expected_accesses = body.ids.map(id => [byId.get(id).storage, byId.get(id).revision]);
+            }
             if (format.value === 'template') {
               if (!example(pattern.value)) { refresh(); return; }
               if (!credentials.hidden && !secrets) { include.focus(); return; }
@@ -1707,6 +1757,7 @@
         savedQueues.inert = true;
         controls.box.inert = true;
         referenceRow.inert = true;
+        chooseReference.disabled = true;
         filters.inert = true;
         for (const control of [all, ...boxes, target, echo, expected, contains, interval, hardLimit, checkAll,
           checkChosen, change, rotate, download, remove, saver, domains, review, applyList, useCache, origins, metered, grant, connect]) control.disabled = true;
@@ -1718,7 +1769,7 @@
         label(uiLabel('personal.grantLink'), metered), grantBox, connect);
       management.append(node('strong', '', uiLabel('ownDesk.manage')), count,
         node('div', 'button-row', change, rotate, download, remove), bulkHint, edit,
-        hint(warning()), label(uiLabel('personal.siteToCheck'), target), referenceRow, savedNotice,
+        hint(warning()), label(uiLabel('personal.siteToCheck'), target), referenceRow, savedNotice, integrityControls,
         label(uiLabel('keepCheck.enable'), keep), hint(uiLabel('keepCheck.help')),
         node('div', 'button-row', checkAll, checkChosen));
       area.append(node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)), backToActions,

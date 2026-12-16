@@ -24,6 +24,19 @@ def with_saved_reference(data, body):
     return body if reference is None else dict(body, reference=reference)
 
 
+def content_reference(config):
+    """Use the same comparison for dispatch, skipped attempts and history."""
+    if config.get('exit_lookup'):
+        return None
+    target = config['targets'][0]
+    if 'reference' in target:
+        return target['reference']
+    if '/.well-known/proxy-workbench/v1/' in target['url']:
+        from . import personal_reference
+        return personal_reference.builtin(target)
+    return None
+
+
 def bind_manual_ca(data, task, config):
     """Pin only an owner-approved manual check. Never load a CA from the request body."""
     from . import corporate_personal_ca, personal_history
@@ -267,6 +280,7 @@ def _network_down(limiter):
 class _Measurement(tuple):
     """Preserve the six public result fields and attach optional measured evidence."""
     reference_status = None
+    reference_encoding = None
     https_connect = None
     country_evidence = None
 
@@ -324,6 +338,17 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
     async def watch(request):
         request.extensions.setdefault('trace', trace)
 
+    reference = content_reference(config)
+    encoding = None
+
+    async def observe_encoding(response):
+        # Record only a fixed category. The existing bounded reader still
+        # owns the stream, decoding, framing checks and final comparison.
+        nonlocal encoding
+        if response.status_code == 200:
+            coding = response.headers.get('content-encoding', 'identity').strip(' \t').lower()
+            encoding = coding if coding in ('identity', 'gzip', 'deflate') else 'unsupported'
+
     try:
         with store.resolve(access.id, access_revision=access.access_revision) as resolved:
             def client(proxy, settings):
@@ -332,15 +357,11 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
                 auth = resolved.auth if access.mode != vaults.MODE_NONE else None
                 instance = private_client(endpoint, address, auth, settings)
                 instance.event_hooks['request'].append(watch)
+                if reference is not None:
+                    instance.event_hooks['response'].append(observe_encoding)
                 return instance
 
-            extra = {}
-            if 'reference' in target:
-                extra['content_reference'] = target['reference']
-            elif not observe_exit and '/.well-known/proxy-workbench/v1/' in target['url']:
-                from . import personal_reference
-                if reference := personal_reference.builtin(target):
-                    extra['content_reference'] = reference
+            extra = {'content_reference': reference} if reference is not None else {}
             sample = await engine.request_once(endpoint.canonical, target, config,
                                                limiter, client_factory=client,
                                                body_observer=observe if observe_exit else None, **extra)
@@ -373,6 +394,7 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
     measurement = _Measurement((status, sample.get('ms'), country, observation, sample.get('bytes') or 0, family))
     measurement.country_evidence = evidence
     measurement.reference_status = sample.get('reference_status')
+    measurement.reference_encoding = encoding
     # Only an actual HTTPS response through an HTTP proxy proves CONNECT.
     # A rejected proxy handshake does not have a target status.
     if (endpoint.scheme in ('http', 'https') and target['url'].lower().startswith('https://')

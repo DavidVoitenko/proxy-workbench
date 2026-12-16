@@ -45,6 +45,14 @@ _EVIDENCE = """CREATE TABLE IF NOT EXISTS personal_evidence(
     id TEXT PRIMARY KEY REFERENCES personal_history(id) ON DELETE CASCADE,
     revision INTEGER NOT NULL, facts TEXT NOT NULL)"""
 _REFERENCE_STATES = ('matched', 'changed', 'unverified')
+# Older readers reject additional fields in personal_evidence. Keep the
+# presentation details independent of the authoritative comparison.
+_ENCODINGS = ('identity', 'gzip', 'deflate', 'unsupported')
+_CONTENT = """CREATE TABLE IF NOT EXISTS personal_content(
+    id TEXT NOT NULL REFERENCES personal_history(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL, task TEXT NOT NULL, checked_at REAL NOT NULL,
+    comparison TEXT NOT NULL, encoding TEXT NOT NULL, expected INTEGER NOT NULL,
+    PRIMARY KEY(id, task)) WITHOUT ROWID"""
 
 
 def _profile(target):
@@ -210,7 +218,7 @@ def _save_facts(conn, access_id, revision, facts, events):
 
 def record(conn, access_id, revision, target, status, latency_ms, checked_at, *, country=None,
            traffic_bytes=0, family=None, reference_status=None, https_connect=None, country_evidence=None,
-           exit_quality=None):
+           exit_quality=None, reference_encoding=None):
     """Append once under the desk lock. The caller owns the transaction."""
     if type(revision) is not int or revision < 1 or not _number(checked_at):
         return False
@@ -230,12 +238,14 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
                           (access_id, revision)).fetchone()
     if not access:
         return False
-    reference = tunnel = None
+    reference = tunnel = expected = None
     if isinstance(target, dict) and 'reference' in target:
+        expected = target['reference']['bytes']
         reference = reference_status if reference_status in _REFERENCE_STATES else 'unverified'
     elif isinstance(target, dict) and reference_status in _REFERENCE_STATES:
         from . import personal_reference
-        if personal_reference.builtin(target):
+        if builtin := personal_reference.builtin(target):
+            expected = builtin['bytes']
             reference = reference_status
     if (https_connect is True and origin.startswith('https://') and access[-1].startswith(('http://', 'https://'))
             and (isinstance(target, str) or target.get('method', 'GET') == 'GET')):
@@ -313,6 +323,18 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
                            (first, prior_ok, streak, trimmed, serialized, access_id, revision))
     if written.rowcount == 1 and (facts or extra or not saved):
         _save_facts(conn, access_id, revision, facts, events[-len(packed):])
+    if written.rowcount == 1:
+        if expected and reference_encoding in _ENCODINGS and (trimmed is None or checked_at > trimmed):
+            conn.execute(_CONTENT)
+            conn.execute("""INSERT INTO personal_content VALUES(?,?,?,?,?,?,?)
+                ON CONFLICT(id,task) DO UPDATE SET revision=excluded.revision, checked_at=excluded.checked_at,
+                    comparison=excluded.comparison, encoding=excluded.encoding, expected=excluded.expected
+                WHERE personal_content.revision!=excluded.revision OR personal_content.checked_at<=excluded.checked_at""",
+                         (access_id, revision, task, checked_at, reference, reference_encoding, expected))
+        if (trimmed is not None or (revision > 1 and not saved)) and conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_content'").fetchone():
+            conn.execute("DELETE FROM personal_content WHERE id=? AND (revision!=? OR checked_at<=?)",
+                         (access_id, revision, trimmed))
     return written.rowcount == 1
 
 
@@ -445,6 +467,7 @@ def summary(conn, now=None, *, access_ids=None):
     """One current revision per private access, with no endpoint or credential data."""
     now = time.time() if now is None else now
     result = {}
+    observations = {}
     for key, rev, _, first, last_ok, streak, trimmed_at, events, facts in _rows(conn, now, access_ids=access_ids, include_facts=True):
         day, week = _Totals(), _Totals()
         recent, sites = [], {}
@@ -469,6 +492,10 @@ def summary(conn, now=None, *, access_ids=None):
                     reference = tunnel = None
                 site.update(status=event.status, checked_at=event.at, exit_family=event.family,
                             reference_status=reference, https_connect=tunnel)
+                if reference in ('matched', 'changed'):
+                    site['reference_received_bytes'] = event.traffic
+                else:
+                    site.pop('reference_received_bytes', None)
                 if event.status == 'passed':
                     site['last_ok'] = event.at
         recent = recent[-10:]
@@ -480,6 +507,9 @@ def summary(conn, now=None, *, access_ids=None):
         week_data = week.public()
         details = [dict(site, **totals.public()) for totals, site in sites.values()]
         details.sort(key=lambda site: site['checked_at'], reverse=True)
+        for site in details:
+            if site['reference_status']:
+                observations[key, rev, site['profile_id'], site['checked_at'], site['reference_status']] = site
         reference = tunnel = evidence = None
         if (details and (len(events) < 2 or events[-2].at != events[-1].at)
                 and details[0]['checked_at'] == events[-1].at):
@@ -504,6 +534,20 @@ def summary(conn, now=None, *, access_ids=None):
             quality = exit_quality(events[-1], facts)
             if quality:
                 result[key]['exit_quality'] = quality._asdict()
+    if observations and conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_content'").fetchone():
+        # One bounded read for a selection. Never promote old, conflicting
+        # or trimmed observations into a new comparison.
+        sql = "SELECT id,revision,task,checked_at,comparison,encoding,expected FROM personal_content WHERE checked_at>=?"
+        params = (now - WEEK,)
+        if access_ids is not None:
+            sql += ' AND id IN (' + ','.join('?' for _ in result) + ')'
+            params += tuple(result)
+        for key, rev, task, at, comparison, encoding, expected in conn.execute(sql, params):
+            site = observations.get((key, rev, task, at, comparison))
+            if site and encoding in _ENCODINGS and type(expected) is int and 1 <= expected <= 131072:
+                site['reference_encoding'] = encoding
+                site['reference_expected_bytes'] = expected
     return result
 
 
