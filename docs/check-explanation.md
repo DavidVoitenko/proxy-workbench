@@ -67,7 +67,23 @@ When a report includes a separate `proxy_status` of 2xx for an HTTP or HTTPS pro
 | Byte, request or time budget of the run | undetermined | local settings |
 | Excluded by the reputation screen before any request | undetermined | local settings |
 
-Only an answer inside a verified TLS tunnel is attributed to the site. Over plain HTTP, the proxy can produce the same answer itself. A failed TCP connection is attributed to the proxy, as in the diagnostics funnel. The report holds no control check of this device's network, and the text says so. When several attempts failed, the last negative attempt decides. Without one, the last failed attempt decides. The text marks it with "decided the result". Titles and actions come from the `doctor --explain` catalogue.
+Only an answer inside a verified TLS tunnel is attributed to the site. Over plain HTTP, the proxy can produce the same answer itself. A failed TCP connection is attributed to the proxy, as in the diagnostics funnel. The report holds no control check of this device's network, and the text says so. Failures on a target that passed its threshold are excluded from the decision when the saved counts agree with the attempts. Among the remaining failures, the last one matching the row code takes precedence, followed by the last negative and then the last failed attempt. The text marks it with "decided the result". Titles and actions come from the `doctor --explain` catalogue.
+
+### Example with two targets
+
+Suppose an HTTP response differs from the reference, then the same target
+passes on retry and meets its saved threshold. An HTTPS target returns 200
+but decoding its body fails. The first attempt still records the difference.
+Its source remains uncertain over HTTP. The HTTPS status establishes that
+a response arrived, while the decoding error leaves the second body
+unverified. The first target’s earlier mismatch cannot explain why the
+second target failed. Select each attempt with `--attempt N --evidence`.
+
+In a comparison, a change in HTTP status, CONNECT status, target scheme
+or recorded integrity counts as a changed pair even if all seven stage
+states stayed the same. The integrity values describe each response
+against its own reference. They do not prove that the two references
+were identical or that a particular party modified the body.
 
 ## Privacy
 
