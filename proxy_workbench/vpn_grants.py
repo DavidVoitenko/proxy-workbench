@@ -762,28 +762,34 @@ class _Parser(argparse.ArgumentParser):
 
 
 def main(argv=None):
-    """Owner maintenance without the app: status, activity, journal, revoke, revoke-all."""
+    """Owner maintenance and read-only delivery attention reports."""
     parser = _Parser(description='Device grant maintenance', allow_abbrev=False)
     parser.add_argument('--data', required=True, type=Path)
     commands = parser.add_subparsers(dest='command', required=True, parser_class=_Parser)
     commands.add_parser('status')
     commands.add_parser('activity')
+    attention = commands.add_parser('attention', allow_abbrev=False, help='review active device profile deliveries')
+    attention.add_argument('--days', type=int, default=3, help='whole days without delivery (1 to 90, default 3)')
     commands.add_parser('journal')
     commands.add_parser('revoke').add_argument('grant_id')
     commands.add_parser('revoke-all')
     args = parser.parse_args(argv)
     try:
-        store = GrantStore(args.data)
-        if args.command == 'status':
-            result = dict(ok=True, **store.status())
-        elif args.command == 'activity':
-            result = dict(ok=True, **store.activity())
-        elif args.command == 'journal':
-            result = dict(ok=True, journal=store.journal(JOURNAL_MAX))
-        elif args.command == 'revoke':
-            result = dict(ok=True, grant=store.revoke(args.grant_id))
+        if args.command == 'attention':
+            from . import device_attention
+            result = device_attention.report(args.data, days=args.days)
         else:
-            result = dict(ok=True, revoked=store.revoke_all())
+            store = GrantStore(args.data)
+            if args.command == 'status':
+                result = dict(ok=True, **store.status())
+            elif args.command == 'activity':
+                result = dict(ok=True, **store.activity())
+            elif args.command == 'journal':
+                result = dict(ok=True, journal=store.journal(JOURNAL_MAX))
+            elif args.command == 'revoke':
+                result = dict(ok=True, grant=store.revoke(args.grant_id))
+            else:
+                result = dict(ok=True, revoked=store.revoke_all())
     except VpnError as exc:
         result = dict(ok=False, code=exc.code)
     print(json.dumps(result, sort_keys=True))

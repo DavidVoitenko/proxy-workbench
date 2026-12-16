@@ -181,11 +181,52 @@ object describes the journal: `since` (time of the oldest entry), `entries`,
 seconds of the store's effective clock. Grants removed after the 30-day
 retention no longer appear in the report.
 
+## Devices that may need attention
+
+~~~sh
+proxy-workbench vpn-grants --data DATA attention --days 3
+~~~
+
+`--days` accepts a whole number from 1 to 90 and defaults to 3.
+The command opens an existing grant store read-only. It never creates
+a missing store, updates the clock or writes a journal event.
+
+The report counts completed profile writes recorded by `record_delivery`.
+A successful authorization or a denied request cannot reset the age.
+A completed HTTP write does not prove that the receiving client applied
+the profile. Each active grant counts once. Revoked, stale and expired
+grants are omitted. A replacement grant starts its own history even if
+the owner reuses the device name. Renewing a grant keeps its history.
+
+| `category` | `days_without_download` | `needs_attention` |
+| --- | --- | --- |
+| `ok` | Whole days since the last recorded delivery | False |
+| `inactive` | Whole days since delivery, at least the threshold | True |
+| `never` | Whole days since issue, with complete history and no delivery | True once the threshold is reached |
+| `unknown` | Null because a delivery time cannot be established | False |
+
+A day means 86,400 seconds. When the journal no longer covers issuance,
+`history_complete` is false. A retained delivery still supplies an exact
+latest time. Without it, an incomplete journal gives `unknown`.
+
+In Python, call `device_attention.report(data, days=3)` and join
+`devices` to the local view by `grant_id`. The report contains only
+opaque grant IDs, categories, ages, flags and aggregate metadata.
+`active` gives the number of active grants, `counts` groups them by
+category and `attention` counts those at or beyond the threshold with
+known history. `at` is the store's effective time in Unix seconds.
+The report omits names, paths, tokens, access details and addresses.
+
+The CLI returns code 0 on success. A missing store, unavailable clock,
+clock rollback or invalid threshold returns code 1 and a fixed JSON
+error. Invalid command syntax returns code 2.
+
 ## Maintenance commands
 
 ```
 python -m proxy_workbench.vpn_grants --data DATA status
 python -m proxy_workbench.vpn_grants --data DATA activity
+python -m proxy_workbench.vpn_grants --data DATA attention --days 3
 python -m proxy_workbench.vpn_grants --data DATA journal
 python -m proxy_workbench.vpn_grants --data DATA revoke grt_…
 python -m proxy_workbench.vpn_grants --data DATA revoke-all
