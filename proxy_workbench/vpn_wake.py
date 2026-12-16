@@ -4,7 +4,37 @@ from __future__ import annotations
 import secrets
 import threading
 
+from .trusted_networks import NetworkTracker
 from .vpn_exits import VpnError
+
+
+_NETWORK_ONLINE = frozenset({'satisfied', 'online', 'connected'})
+_NETWORK_OFFLINE = frozenset({'unsatisfied', 'offline', 'none', 'disconnected', 'lost'})
+_NETWORK_REQUIRES = frozenset({'requires_connection', 'requiresconnection', 'requires connection'})
+
+
+def _normalize_network_state(network_state=None, online=None):
+    """Normalize host-supplied network state without retaining arbitrary strings."""
+    if online is not None and type(online) is not bool:
+        raise ValueError('invalid network online flag')
+    normalized_state = None
+    implied_online = None
+    if network_state is not None:
+        if type(network_state) is not str:
+            raise ValueError('invalid network state')
+        cleaned = network_state.strip().lower()
+        if cleaned in ('', 'unknown'):
+            normalized_state = None
+        elif cleaned in _NETWORK_ONLINE:
+            normalized_state, implied_online = 'satisfied', True
+        elif cleaned in _NETWORK_OFFLINE:
+            normalized_state = 'unsatisfied' if cleaned == 'unsatisfied' else 'offline'
+            implied_online = False
+        elif cleaned in _NETWORK_REQUIRES:
+            normalized_state, implied_online = 'requires_connection', False
+        else:
+            normalized_state = 'unknown'
+    return normalized_state, (implied_online if online is None else online)
 
 
 class DeliveryGuard:
@@ -16,6 +46,49 @@ class DeliveryGuard:
         self._sleeping = False
         self._stopping = 0
         self._failed = False
+        self._network_online = None
+        self._network_state = None
+        self._tracker = None
+
+    def attach_tracker(self, tracker):
+        """Attach an optional local NetworkTracker for advisory wake/network checks."""
+        if tracker is not None and not isinstance(tracker, NetworkTracker):
+            raise TypeError('tracker must be a NetworkTracker or None')
+        with self._lock:
+            self._tracker = tracker
+
+    def set_network_state(self, *, online=None, network_state=None):
+        """Update normalized host connectivity state without rotating delivery revision."""
+        state, effective_online = _normalize_network_state(network_state, online)
+        with self._lock:
+            if network_state is not None:
+                self._network_state = state
+            if effective_online is not None:
+                self._network_online = effective_online
+
+    def observe_network(self, event):
+        """Forward an explicit network snapshot to the attached NetworkTracker."""
+        with self._lock:
+            tracker = self._tracker
+        if tracker is None:
+            raise VpnError('unavailable')
+        return tracker.observe(event)
+
+    def state(self) -> dict:
+        with self._lock:
+            return dict(reason=self._reason, revision=self._revision, sleeping=self._sleeping,
+                        network_online=self._network_online, network_state=self._network_state)
+
+    def matches_revision(self, revision) -> bool:
+        with self._lock:
+            return (self._revision == revision
+                    and not (self._stopping or self._sleeping or self._failed))
+
+    def network_status(self) -> dict:
+        with self._lock:
+            online, state, tracker = self._network_online, self._network_state, self._tracker
+        advisory = tracker.status() if tracker is not None else None
+        return dict(online=online, state=state, advisory=advisory)
 
     def permits_delivery(self) -> bool:
         """Check from a listener holding its own lock, before and after rendering.
@@ -26,9 +99,10 @@ class DeliveryGuard:
         with self._lock:
             return not (self._stopping or self._sleeping or self._failed)
 
-    def interrupt(self, reason, close):
+    def interrupt(self, reason, close, *, online=None, network_state=None):
         if reason not in ('sleep', 'wake', 'network', 'vault-lock'):
             raise ValueError('invalid delivery event')
+        norm_state, norm_online = _normalize_network_state(network_state, online)
         # Invalidate even a request already inside Preview.action. Do not wait
         # for Preview.lock while holding this lock: action takes them in reverse.
         with self._lock:
@@ -36,7 +110,17 @@ class DeliveryGuard:
             self._reason = reason
             if reason in ('sleep', 'wake'):
                 self._sleeping = reason == 'sleep'
+            if network_state is not None:
+                self._network_state = norm_state
+            if norm_online is not None:
+                self._network_online = norm_online
             self._stopping += 1
+            tracker = self._tracker
+        if tracker is not None:
+            if reason == 'sleep':
+                tracker.note_sleep()
+            elif reason == 'wake':
+                tracker.note_wake()
         stopped = False
         try:
             close(permanent=False)
@@ -49,13 +133,14 @@ class DeliveryGuard:
     def run(self, body, dispatch):
         """Called under Preview.lock. Keep revocation available even during a hold."""
         action = body.get('action')
-        if action not in ('status', 'issue', 'renew', 'label', 'export', 'check', 'readiness', 'formats'):
+        if action not in ('status', 'restore-status', 'restore-issue',
+                          'issue', 'renew', 'label', 'export', 'check', 'readiness', 'formats'):
             return dispatch(body)
         with self._lock:
             if self._stopping or self._failed:
                 raise VpnError('busy')
             revision = self._revision
-            if action != 'status':
+            if action not in ('status', 'restore-status'):
                 body = dict(body)
                 if self._sleeping or body.pop('delivery_revision', None) != revision:
                     raise VpnError('preview_expired')
@@ -68,13 +153,17 @@ class DeliveryGuard:
             # export/link produced while the event was waiting to close it.
             if self._revision != revision:
                 raise VpnError('preview_expired')
-            if action == 'status':
-                result['delivery'] = dict(reason=self._reason, revision=revision, sleeping=self._sleeping)
+            if action in ('status', 'restore-status'):
+                result['delivery'] = dict(reason=self._reason, revision=revision, sleeping=self._sleeping,
+                                          network_online=self._network_online, network_state=self._network_state)
             return result
 
 
-def interrupt(app, reason):
+def interrupt(app, reason, *, online=None, network_state=None):
     """Call outside the personal desk and preview locks. Preview is opt-in."""
     preview = getattr(app, 'vpn_preview', None)
     if preview is not None:
-        preview.delivery.interrupt(reason, preview.close)
+        if online is None and network_state is None:
+            preview.delivery.interrupt(reason, preview.close)
+        else:
+            preview.delivery.interrupt(reason, preview.close, online=online, network_state=network_state)

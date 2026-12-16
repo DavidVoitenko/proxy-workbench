@@ -49,3 +49,38 @@ Each action still needs `confirm: true` and its normal checks. An obsolete
 or missing revision, or an attempt during sleep, returns `preview_expired`.
 Refresh the panel and ask for confirmation again. Never retry a previous
 decision with a new revision. Revocation needs no revision.
+
+## Recovering an interrupted setup after wake
+
+When sleep, wake, a network change or a vault lock closes an active local
+subscription, the preview keeps only an in-memory, secret-free description of
+the interrupted setup (`entry_id`, truncated grant label, device name,
+selected `(id, revision, storage)` keys, format, duration, credential flag,
+interruption reason, expiry and non-secret owner/access proofs). It never
+stores or returns passwords, proxy URLs, old tokens, old subscription links,
+or network identifiers.
+
+Use the recovery actions on `/api/personal/vpn-preview`:
+
+1. **`restore-status`** (read-only): re-checks sleep state, host network
+   connectivity and any attached `NetworkTracker`, vault lock state, owner
+   identity, personal access eligibility (existence, revision, check age,
+   quarantine, denylist, rotation), grant-store limits/clock state, and
+   format compatibility. Each resumable entry receives a fresh single-use
+   `restore_revision` token and lists any `missing` entries or `blockers`.
+2. **`restore-issue`**: requires `entry_id`, `delivery_revision`, the
+   single-use `restore_revision`, an explicitly confirmed `selection` subset,
+   `format`, `minutes`, `confirm: true`, and `confirm_credentials: true`
+   whenever `include_credentials` is `true`. Issues a **brand-new** local
+   loopback subscription (`reused_token: false`) and never revives the old
+   token or URL. `can_enable_tunnel`, `tunnel`, `routes_changed` and
+   `auto_activated` remain `false`.
+3. **`restore-discard`**: requires `confirm: true` (and optional `entry_id`)
+   to clear saved recovery descriptions, including while asleep.
+
+Recovery is refused on sleep, network loss (`network_offline`,
+`captive_portal`, `network_unsettled`), locked vault (`vault_locked`),
+owner or vault swap (`owner_changed`), expired record (`record_expired`),
+clock rollback (`clock_rollback`), changed accesses (`selection_changed`),
+stale or reused confirmation (`confirmation_stale`), or a new lifecycle event
+arriving mid-publication (`preview_expired`).
