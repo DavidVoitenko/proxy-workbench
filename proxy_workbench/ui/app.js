@@ -2498,6 +2498,39 @@ const messages = {
     'workspace.blocklist.scope': 'Applies to domain names in HTTP, CONNECT and SOCKS5. IP addresses do not match. The rules stay fixed until you restart the gateway.',
     'workspace.blocklist.blocked': 'Requests blocked by the domain list',
     'workspace.blocklist.active': 'Domain blocklist is active',
+    'workspace.mergeViews.title': 'Import from encrypted file',
+    'workspace.mergeViews.hint': 'Choose a .pwsettings file containing saved views. Existing views and settings stay unchanged.',
+    'workspace.mergeViews.file': 'Encrypted views file',
+    'workspace.mergeViews.password': 'Passphrase (12–1024 characters)',
+    'workspace.mergeViews.preview': 'Preview selection',
+    'workspace.mergeViews.apply': 'Import selected views',
+    'workspace.mergeViews.all': 'Select all views',
+    'workspace.mergeViews.skip': 'Already saved',
+    'workspace.mergeViews.add': 'Will be added',
+    'workspace.mergeViews.rename': 'Will be added as “{name}”',
+    'workspace.mergeViews.summary': 'To add: {added}. Already saved: {skipped}.',
+    'workspace.mergeViews.choose': 'Select at least one view.',
+    'workspace.mergeViews.changed': 'Selection changed. Preview it again before importing.',
+    'workspace.mergeViews.invalidFile': 'Choose a non-empty .pwsettings file of up to 8 MiB plus 56 bytes.',
+    'workspace.mergeViews.invalid': 'Could not open the saved views. Check the file and passphrase.',
+    'workspace.mergeViews.failed': 'Could not confirm the import. Refresh saved views and preview the file again.',
+    'workspace.mergeViews.success': 'Added: {added}. Skipped: {skipped}.',
+    'workspace.comparison.matched': 'Equal samples from a shared period',
+    'workspace.comparison.matchedHelp': 'For each profile, use only conclusive checks from the last 7 days within the period all providers share. Each provider contributes the same number of checks, up to N.',
+    'workspace.comparison.matchedBelow': 'Profiles below N',
+    'workspace.comparison.matchedSize': 'Checks per provider',
+    'workspace.comparison.matchedPeriod': 'Shared period (UTC)',
+    'workspace.comparison.matchedShort': 'Too few checks in the shared period to reach N.',
+    'workspace.comparison.matchedUnavailable': 'No comparable data.',
+    'workspace.comparison.matchedNoChecks': 'At least one provider has no conclusive checks.',
+    'workspace.comparison.matchedDisjoint': 'The providers’ check periods do not overlap.',
+    'workspace.comparison.matchedEmptyOverlap': 'At least one provider has no conclusive checks within the shared period.',
+    'workspace.comparison.matchedConflict': 'The saved checks refer to conflicting sites for this profile.',
+    'workspace.comparison.matchedAvailable': 'Conclusive checks in the shared period',
+    'workspace.comparison.matchedConclusive': 'Conclusive checks in 7 days',
+    'workspace.comparison.matchedExcluded': 'Inconclusive checks excluded in 7 days',
+    'workspace.comparison.sampleMode': 'Sample selection',
+    'workspace.comparison.latest': 'Latest checks per provider',
     'workspace.traffic.refresh': "Refresh",
     'workspace.traffic.gatewayTraffic': "Gateway traffic",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Could not load gateway statistics.",
@@ -5503,6 +5536,39 @@ const messages = {
     'workspace.blocklist.scope': 'Правила действуют для доменных имён в HTTP, CONNECT и SOCKS5. На IP-адреса они не распространяются. Набор правил фиксируется до перезапуска шлюза.',
     'workspace.blocklist.blocked': 'Запросов отклонено по списку доменов',
     'workspace.blocklist.active': 'Включена блокировка доменов',
+    'workspace.mergeViews.title': 'Импорт из зашифрованного файла',
+    'workspace.mergeViews.hint': 'Выберите файл .pwsettings с представлениями. Текущие представления и настройки останутся без изменений.',
+    'workspace.mergeViews.file': 'Файл с зашифрованными представлениями',
+    'workspace.mergeViews.password': 'Пароль (12–1024 символа)',
+    'workspace.mergeViews.preview': 'Предпросмотр выбранных',
+    'workspace.mergeViews.apply': 'Импортировать выбранные представления',
+    'workspace.mergeViews.all': 'Выбрать все представления',
+    'workspace.mergeViews.skip': 'Уже сохранено',
+    'workspace.mergeViews.add': 'Будет добавлено',
+    'workspace.mergeViews.rename': 'Будет добавлено под именем «{name}»',
+    'workspace.mergeViews.summary': 'К добавлению: {added}. Уже сохранено: {skipped}.',
+    'workspace.mergeViews.choose': 'Выберите хотя бы одно представление.',
+    'workspace.mergeViews.changed': 'Выбор изменился. Перед импортом повторите предпросмотр.',
+    'workspace.mergeViews.invalidFile': 'Выберите непустой файл .pwsettings размером до 8 МиБ + 56 байт.',
+    'workspace.mergeViews.invalid': 'Не удалось открыть представления. Проверьте файл и пароль.',
+    'workspace.mergeViews.failed': 'Не удалось подтвердить импорт. Обновите список представлений и повторите предпросмотр.',
+    'workspace.mergeViews.success': 'Добавлено: {added}. Пропущено: {skipped}.',
+    'workspace.comparison.matched': 'Равные выборки за общий период',
+    'workspace.comparison.matchedHelp': 'Для каждого профиля берём только проверки с вердиктом за последние 7 дней в общем для всех провайдеров периоде. От каждого провайдера берём одинаковое число проверок, не больше N.',
+    'workspace.comparison.matchedBelow': 'Профилей с выборкой меньше N',
+    'workspace.comparison.matchedSize': 'Проверок на провайдера',
+    'workspace.comparison.matchedPeriod': 'Общий период (UTC)',
+    'workspace.comparison.matchedShort': 'За общий период не набралось N проверок.',
+    'workspace.comparison.matchedUnavailable': 'Нет сопоставимых данных.',
+    'workspace.comparison.matchedNoChecks': 'Хотя бы у одного провайдера нет проверок с вердиктом.',
+    'workspace.comparison.matchedDisjoint': 'Периоды проверок провайдеров не пересекаются.',
+    'workspace.comparison.matchedEmptyOverlap': 'У одного или нескольких провайдеров нет проверок с вердиктом в общем периоде.',
+    'workspace.comparison.matchedConflict': 'В сохранённых проверках этого профиля указаны разные сайты.',
+    'workspace.comparison.matchedAvailable': 'Проверок с вердиктом за общий период',
+    'workspace.comparison.matchedConclusive': 'Проверок с вердиктом за 7 дней',
+    'workspace.comparison.matchedExcluded': 'Исключено проверок без вердикта за 7 дней',
+    'workspace.comparison.sampleMode': 'Отбор проверок',
+    'workspace.comparison.latest': 'Последние проверки провайдера',
     'workspace.traffic.refresh': "Обновить",
     'workspace.traffic.gatewayTraffic': "Трафик шлюза",
     'workspace.traffic.couldNotLoadGatewayStatistics': "Не удалось получить статистику шлюза.",
@@ -14880,6 +14946,7 @@ function setupViewManager() {
     browse();
     range.textContent = t('activity.loading');
     $('view-compare').disabled = search.disabled = $('view-refresh').disabled = true;
+    if ($('view-merge')) $('view-merge').disabled = true;
     try {
       const data = await api('/api/views/manage');
       if (!dialog.open || request !== seq) return;
@@ -14900,6 +14967,7 @@ function setupViewManager() {
     } finally {
       if (request === seq) {
         search.disabled = $('view-refresh').disabled = false;
+        if ($('view-merge')) $('view-merge').disabled = false;
         if (dialog.open && !current) search.focus();
       }
     }
@@ -15043,6 +15111,7 @@ function setupViewManager() {
     search.value = input.value = list.innerHTML = $('view-preview').innerHTML = '';
     $('view-name').textContent = message.textContent = '';
     search.disabled = $('view-refresh').disabled = false;
+    if ($('view-merge')) $('view-merge').disabled = false;
   });
 }
 

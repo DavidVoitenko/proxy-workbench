@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import re
 import copy
 import asyncio
@@ -1065,6 +1066,8 @@ class App:
         self.group_ports = None
         self.version_notice = version_notice.VersionNotice(self.data)
         self.settings_import_key = secrets.token_bytes(32)
+        # One memory-hard transfer at a time. Never hold the view lock during scrypt.
+        self._view_transfer = threading.Lock()
         self._annotation_key = secrets.token_bytes(32)
         self._import_recovery_key = secrets.token_bytes(32)
         self._view_key = secrets.token_bytes(32)
@@ -8180,7 +8183,7 @@ UI_ASSETS = {
        for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
                     'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'issue-report', 'version-notice', 'glossary',
-                    'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview')},
+                    'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'encrypted-views')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
     '/demo.html': (DEMO_DIR / 'demo.html', 'text/html'),
@@ -8189,6 +8192,7 @@ UI_ASSETS = {
 }
 
 
+_ENCRYPTED_VIEWS = {'/api/views/encrypted-preview': False, '/api/views/encrypted-import': True}
 _MARK_ROUTES = {'/api/results/marks-preview': False, '/api/results/marks-apply': True}
 _SELECTION_ROUTES = {'/api/collections/from-selection-preview': False, '/api/collections/from-selection': True}
 _INVALID_SELECTION = 'Проверьте название коллекции, выбранные измерения и число адресов.'
@@ -8632,6 +8636,41 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(400, dict(error=_INVALID_TARGET_QUERY))
         return self.respond(200, result)
 
+    def _encrypted_views(self, path, payload):
+        from . import settings_transfer as transfer
+        apply = _ENCRYPTED_VIEWS[path]
+        fields = {'encrypted', 'password', 'selected'}
+        if apply:
+            fields.update(('preview_token', 'confirm'))
+        invalid = dict(code='invalid_transfer', error='Invalid encrypted transfer.')
+        if (self.path != path or type(payload) is not dict or set(payload) != fields
+                or type(payload.get('encrypted')) is not str or type(payload.get('password')) is not str
+                or not 12 <= len(payload['password']) <= 1024
+                or apply and (payload['confirm'] is not True or type(payload['preview_token']) is not str)):
+            return self.respond(400, invalid)
+        encoded = payload['encrypted']
+        if not 0 < len(encoded) <= 4 * ((transfer.MAX_JSON + transfer.OVERHEAD + 2) // 3):
+            return self.respond(400, invalid)
+        if not self.app._view_transfer.acquire(blocking=False):
+            return self.respond(409, dict(code='transfer_busy', error='Transfer in progress.'))
+        try:
+            raw = base64.b64decode(encoded, validate=True)
+            if base64.b64encode(raw).decode('ascii') != encoded:
+                raise ValueError
+            result = transfer.merge_views(self.app, raw, payload['password'], selected=payload['selected'],
+                                          preview_token=payload.get('preview_token'), confirm=apply)
+        except ViewsImportChanged:
+            code, result = 409, dict(code='stale_preview', error='Review the selection again.')
+        except (transfer.TransferError, ValueError, UnicodeError, TypeError, RecursionError, OverflowError):
+            code, result = 400, invalid
+        except (OSError, RuntimeError):
+            code, result = 500, dict(code='transfer_failed', error='Could not import saved views.')
+        else:
+            code = 200
+        finally:
+            self.app._view_transfer.release()
+        return self.respond(code, result)
+
     def _strict_post(self, path):
         # A duplicate field must never silently change the requested scope or edit.
         def unique_object(pairs):
@@ -8650,7 +8689,7 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length), object_pairs_hook=unique_object)
         except (ValueError, RecursionError, OverflowError):
             self.close_connection = True
-            if path == '/api/source-proposal':
+            if path == '/api/source-proposal' or path in _ENCRYPTED_VIEWS:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             if path == '/api/check-plan':
                 return self.respond(400, _invalid_plan())
@@ -8661,6 +8700,8 @@ class Handler(BaseHTTPRequestHandler):
             if path in _SELECTION_ROUTES:
                 return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
+        if path in _ENCRYPTED_VIEWS:
+            return self._encrypted_views(path, payload)
         if path == '/api/results/local-failures':
             from . import local_failures
             if self.path != path or type(payload) is not dict:
@@ -8829,7 +8870,7 @@ class Handler(BaseHTTPRequestHandler):
             if (path.startswith('/api/personal/') or path in ('/api/issue-report', '/api/source-proposal',
                     '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports',
                     '/api/gateway/connections', '/api/results/local-failures', '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES
-                    or path in _SELECTION_ROUTES):
+                    or path in _SELECTION_ROUTES or path in _ENCRYPTED_VIEWS):
                 return self._strict_post(path)
             length = int(self.headers.get('Content-Length', '0'))
             if not 0 < length <= MAX_BODY:

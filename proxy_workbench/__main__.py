@@ -221,6 +221,9 @@ def main(argv=None):
     if argv[:1] == ['corporate-check']:
         from . import corporate_check
         return corporate_check.main(argv[1:])
+    if argv[:1] == ['settings-transfer']:
+        from . import settings_transfer
+        return settings_transfer.main(argv[1:])
     if argv[:1] == ['corporate-ca']:
         from . import corporate_ca
         return corporate_ca.main(argv[1:])
