@@ -96,6 +96,57 @@ These documentation addresses describe a synthetic test with IPv6 blocking and o
 
 The example returns `no_leak_observed` with `address_kind` set to `documentation_only`. This checks the example data and says nothing about a real device. Adding `"192.0.2.53"` to `after.dns` yields `leak_signal` with `outside_count: 1` for DNS. Removing `after.webrtc` from the original example yields `incomplete`.
 
+## Optional tab time zone check
+
+After the user explicitly requests this check and consents, compare the
+current tab's reading with an independently chosen IANA time zone.
+Multiple zones can be valid in one country. Choose the expected zone for
+the test location. This comparison does not locate the user or query a
+service. It changes no browser or operating system settings.
+
+The standalone command reads one UTF-8 JSON object from standard input.
+
+```sh
+python -m proxy_workbench vpn-leaks --timezone < tab.json
+```
+
+For example, this synthetic reading represents July 1, 2025 at 00:00 UTC.
+
+```json
+{
+  "consent": true,
+  "expected": "Europe/Berlin",
+  "observed": "Europe/Berlin",
+  "captured_at": 1751328000,
+  "offset_minutes": 120
+}
+```
+
+Use the time zone reported by `Intl.DateTimeFormat().resolvedOptions().timeZone`.
+For a single `Date` instance, supply its time in whole Unix seconds and
+the **negative** of `getTimezoneOffset()`, meaning minutes east of UTC.
+The CLI only compares supplied evidence. It does not read a tab itself.
+
+The Python function `vpn_leaks.evaluate_timezone(payload)` accepts the
+decoded object. Only literal `true` grants consent. The two comparisons are
+`zone_matches` (IANA aliases are accepted) and `offset_matches` (the
+expected zone's offset at the captured instant, including daylight saving
+time). Different zones can share the same offset. A discrepancy alone
+cannot establish a VPN leak. The output contains no names, timestamps or
+offset values.
+
+| Exit | Standalone verdict | Meaning |
+| --- | --- | --- |
+| 0 | `match` | Both checks passed. |
+| 1 | `mismatch` | The zone, offset or both differed. |
+| 2 | `incomplete` | Consent, evidence or bundled time zone data was missing. |
+| 3 | `invalid_input` | The input was malformed or a zone was unknown. |
+
+In the single version 1 document, the same object is optional under
+`timezone`. The report returns its result separately under `timezone`.
+The four network checks still determine the overall verdict and exit
+code. The three-file mode remains unchanged.
+
 ## Version 1 contract
 
 `before` is the direct baseline. `after` records the same tests with the configuration active. Each channel contains an array of all distinct external source addresses seen during that phase. In `expected`, an array lists the acceptable addresses for that channel. Every observed address must be allowed. The test can exercise a subset of the list.
