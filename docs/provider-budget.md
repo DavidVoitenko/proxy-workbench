@@ -49,6 +49,63 @@ A limit of 0 blocks traffic. Use **Disable traffic budget** to remove a cap.
 Review the label, store and value before confirming. Stop a running private
 gateway for that provider before editing. Refresh to see the latest usage.
 
+## Review account readiness and set warnings
+
+Open **Sources → Account readiness and quota alerts** before checking
+personal entries or starting the gateway. Choose a storage location.
+Each provider shows its shared allowance once. Expand a login to see its
+own daily or monthly allowance, cumulative login limit, recorded access
+expiry and the first and last measurements. **Open shared budget** and
+**Open this account** go to the corresponding controls. Opening a report
+or a budget never changes your proxy selection, starts a check or makes a
+payment.
+
+The report uses the private gateway ledger over the last 1–90 rolling
+days. It counts only verified whole sessions. A missing day, unfinished
+session, truncated window or unverified counter prevents a rate estimate.
+Unattributed sessions count toward the shared provider usage and prevent
+an unsupported projection for individual logins. A low remaining balance
+can still be reported directly from a meter without an estimated date.
+The predicted time assumes unchanged demand. Eligibility for a check and
+actual connectivity depend on separate rules. A gateway quota does not
+meter private checks. The cumulative limit reflects the saved setting,
+even if you override its enforcement for one connection.
+
+Warnings are optional and off by default. Choose a remaining percentage
+from 1 to 99, a lead time from 1 to 744 hours and the history length.
+The defaults are 15 percent, 24 hours and 7 days. Save and confirm for
+the selected store. A warning appears when the remaining percentage is at
+or below the threshold or the estimated exhaustion time falls within the
+lead time. Exhausted limits and unconfirmed balances also receive attention.
+Access expiry is shown for context and does not generate another renewal
+notice. These are local warnings in **Sources**, without remote or OS
+notifications. The visible page refreshes counts every minute and on local
+account or provider changes. The counts omit locked encrypted stores.
+
+Choose **Mute until reset** on an individual warning to suppress just that
+meter until the next UTC budget window. For a cumulative limit there is
+no date reset, so the mute applies to the current limit amount. Use
+**Restore warning** to undo it earlier. Muting does not replenish or
+disable a cap. Review the report to see muted meters. Session preferences
+end when Workbench closes. System and encrypted-file preferences and mutes
+are saved in their corresponding private indexes.
+
+### Local warning actions
+
+Use the authenticated **POST** route `/api/provider-ledger`. The original
+ledger requests without an `action` field are unchanged.
+
+| Action | Additional fields | Result |
+| --- | --- | --- |
+| `quota-alerts` | None | Active warning counts by storage, without labels or login IDs |
+| `quota-watch` | `storage` | The current `provider-quota-watch/1` report with settings, groups, accounts and meters |
+| `quota-settings` | `storage`, boolean `enabled`, integers `percent`, `hours`, `days`, `confirm: true` | Saved preferences and refreshed report |
+| `quota-snooze` | `storage`, current meter `window_id`, boolean `snooze`, `confirm: true` | Updated mute and refreshed report |
+
+Use `session`, `system` or an unlocked `file`. Times are Unix seconds.
+The short window identifier ties a mute to the selected store's meter
+and period. A stale window requires refreshing the report.
+
 ## Forecast usage before reset
 
 Select the provider and store, enter **History in days** from 1 to 90
