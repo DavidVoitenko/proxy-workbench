@@ -21,6 +21,13 @@ and discards raw server messages, URLs, paths, request text, keys and exception
 traces. **Clear this list** removes the entries immediately. Closing the page
 clears them as well. Viewing an entry never repeats the original request.
 
+**Copy report** copies the selected entry as JSON. It includes a UTC time,
+a local area name, the known technical code or `UNCLASSIFIED`, the status
+and import row when present, the occurrence count and the two translated
+messages. The browser displays a selectable copy if it cannot write to
+the clipboard. Review the copied text before sharing it. Nothing is sent
+to a developer or service by this action.
+
 ## Terminal commands
 
 The CLI uses the system language for each invocation. Set `PROXY_WORKBENCH_LANG=ru` or `PROXY_WORKBENCH_LANG=en` for a command to choose Russian or English. Changing the interface language does not change this setting.

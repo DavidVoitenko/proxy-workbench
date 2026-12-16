@@ -111,7 +111,7 @@
   function record(path, value, status=0, retryAt=0, line=0) {
     const known = typeof value === 'string' && value.length <= 64 &&
       (Object.hasOwn(aliases, value) || serverCodeText(value) || failureText(value));
-    const code = known ? value : '';
+    const code = known ? value : 'UNCLASSIFIED';
     const area = areaOf(path);
     const kind = classify(code, status);
     const retry = Number.isFinite(retryAt) && retryAt > 0 && retryAt < 253402300800 ? retryAt : 0;
@@ -128,6 +128,47 @@
       entries.length = Math.min(20, entries.length);
     }
     render();
+  }
+  function copyAction(row, reason, next) {
+    // All fields here come from the closed vocabulary in record() or a number.
+    // In particular no request URL, response body or exception can reach the clipboard.
+    const action = element('div', '', 'button-row');
+    const copy = element('button', uiLabel('issue.copy'), 'button light');
+    copy.type = 'button';
+    const feedback = element('span', '', 'hint');
+    feedback.setAttribute('role', 'status');
+    const fallback = element('textarea');
+    fallback.hidden = fallback.readOnly = true;
+    fallback.rows = 7;
+    fallback.spellcheck = false;
+    fallback.setAttribute('aria-label', text('code'));
+    copy.onclick = async () => {
+      if (!entries.includes(row) || Date.now() - row.at >= maxAge || !dialog.open) {
+        render();
+        return;
+      }
+      const payload = JSON.stringify({
+        time: new Date(row.at).toISOString(), area:row.area, code:row.code || 'UNCLASSIFIED',
+        http_status:row.status || null, import_line:row.line || null, occurrences:row.count,
+        reason, next
+      }, null, 2);
+      copy.disabled = true;
+      try {
+        await navigator.clipboard.writeText(payload);
+        feedback.textContent = t('results.copied');
+      } catch {
+        if (!dialog.open || !copy.isConnected) return;
+        feedback.textContent = uiLabel('issue.manual');
+        fallback.value = payload;
+        fallback.hidden = false;
+        fallback.focus();
+        fallback.select();
+      } finally {
+        copy.disabled = false;
+      }
+    };
+    action.append(copy, feedback, fallback);
+    return action;
   }
   function render() {
     trim();
@@ -164,6 +205,7 @@
       const fields = [text(row.area), row.code, row.status ? 'HTTP ' + row.status : '',
         row.count > 1 ? text('count', {count:row.count}) : ''].filter(Boolean);
       body.append(element('strong', text('code')), element('p', fields.join(' · '), 'hint'));
+      body.append(copyAction(row, reason, next));
       details.append(summary, body);
       history.append(details);
       if (focusItem === row) summary.focus({preventScroll:true});
