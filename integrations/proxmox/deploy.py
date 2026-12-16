@@ -17,6 +17,7 @@ HASH = re.compile('[a-f0-9]{64}')
 MAX = 330 << 20
 USER = 'proxy-workbench'
 BASE = '/var/lib/proxy-workbench'
+MANAGED = ('deploy', 'start', 'stop', 'restart', 'status', 'enable', 'disable')
 
 
 def checked(path, expected, limit):
@@ -75,9 +76,10 @@ def pct(*args, foreground=False):
 
 
 def deploy(args):
-    if not re.fullmatch('[1-9][0-9]{2,8}', args.ctid) or not HASH.fullmatch(args.sha256):
+    if not re.fullmatch('[1-9][0-9]{2,8}', args.ctid) or (
+            args.action != 'status' and not HASH.fullmatch(args.sha256)):
         raise ValueError('invalid CT or hash')
-    if args.action == 'install':
+    if args.action in ('install', 'deploy'):
         checked(args.bundle, args.sha256, MAX)
     if not args.apply:
         return dict(status='preview', action=args.action, ctid=args.ctid, sha256=args.sha256)
@@ -91,11 +93,30 @@ def deploy(args):
     # Only the trusted local helper is code. The ZIP is transferred as data.
     helper = Path(__file__).with_name('guest.py').read_text(encoding='utf-8')
     uploaded = '-'
-    if args.action == 'install':
+    if args.action in ('install', 'deploy'):
         uploaded = BASE + '/.incoming-' + secrets.token_hex(16)
         pct('push', ct, str(args.bundle.absolute()), uploaded, '--user', USER, '--perms', '0600')
-    command = ('exec', ct, '--', '/usr/sbin/runuser', '-u', USER, '--',
-               '/usr/bin/python3', '-I', '-B', '-c', helper, args.action, args.sha256, uploaded)
+    guest = ('exec', ct, '--', '/usr/sbin/runuser', '-u', USER, '--',
+             '/usr/bin/python3', '-I', '-B', '-c', helper)
+    if args.action == 'deploy':
+        # Install and validate in the guest without stopping a live version.
+        staged = json.loads(pct(*guest, 'stage', args.sha256, uploaded))
+        if staged != {'staged': args.sha256}:
+            raise ValueError('release not staged')
+    if args.action == 'deploy':
+        # This is the guest's login manager. Never call loginctl on the PVE host.
+        pct('exec', ct, '--', '/usr/bin/loginctl', 'enable-linger', USER)
+    if args.action in MANAGED:
+        result = json.loads(pct(*guest, args.action, args.sha256 or '-', '-'))
+        if (not isinstance(result, dict)
+                or result.get('status') not in ('active', 'inactive', 'failed', 'activating',
+                                                'deactivating', 'absent', 'restored', 'recovery_failed')
+                or any(type(result.get(key)) is not bool for key in ('enabled', 'ready'))
+                or any(value is not None and (not isinstance(value, str) or not HASH.fullmatch(value))
+                       for value in (result.get('current'), result.get('previous')))):
+            raise ValueError('invalid service response')
+        return {key: result[key] for key in ('status', 'current', 'previous', 'enabled', 'ready')}
+    command = (*guest, args.action, args.sha256, uploaded)
     if args.action == 'serve':
         pct(*command, foreground=True)
         return dict(status='stopped')
@@ -116,12 +137,15 @@ def main(argv=None):
         pack.add_argument('--' + name, type=Path, required=True)
     for name in ('app-sha256', 'lock-sha256'):
         pack.add_argument('--' + name, required=True)
-    for action in ('install', 'rollback', 'serve'):
+    for action in ('install', 'rollback', 'serve', *MANAGED):
         command = commands.add_parser(action, allow_abbrev=False)
         command.add_argument('--ctid', required=True)
-        command.add_argument('--sha256', required=True)
-        command.add_argument('--apply', action='store_true', help='allow guest writes, otherwise preview locally')
-        if action == 'install':
+        if action == 'status':
+            command.set_defaults(sha256=None)
+        else:
+            command.add_argument('--sha256', required=True)
+        command.add_argument('--apply', action='store_true', help='contact the guest, otherwise preview locally')
+        if action in ('install', 'deploy'):
             command.add_argument('--bundle', required=True, type=Path)
     args = parser.parse_args(argv)
     try:
@@ -130,7 +154,7 @@ def main(argv=None):
         print(json.dumps({'status': 'refused', 'action': args.action}), file=sys.stderr)
         return 1
     print(json.dumps(result, sort_keys=True))
-    return 0
+    return int(result['status'] in ('restored', 'recovery_failed'))
 
 
 if __name__ == '__main__':
