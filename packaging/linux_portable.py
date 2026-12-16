@@ -105,12 +105,24 @@ def check_entries(folder):
                 raise ValueError(f'unsafe portable profile entry: {entry.path}')
 
 
+def profile_base(root):
+    """Only an AppDir payload may select a profile beside the outer image."""
+    appdir = os.environ.get('APPDIR')
+    image = os.environ.get('APPIMAGE')
+    if appdir and image and root == Path(appdir) / 'usr/share/proxy-workbench':
+        path = Path(image)
+        if not path.is_absolute() or path.is_symlink() or not path.is_file():
+            raise ValueError('invalid outer AppImage path')
+        return path.with_name(path.name + '.profile')
+    return root / 'portable'
+
+
 def portable_environment(root):
     if not (root / 'proxy_workbench' / '__main__.py').is_file():
         raise ValueError(f'missing application in {root}')
     if os.pathsep in str(root):
         raise ValueError('the application path cannot contain the Python path separator')
-    base = private_folder(root / 'portable')
+    base = private_folder(profile_base(root))
     data = private_folder(base / 'data')
     check_entries(data)
     cache = private_folder(data / 'cache')
@@ -133,7 +145,7 @@ def portable_environment(root):
 
 def portable_arguments(argv, root):
     """Allow commands requiring --data to name only this copy's profile."""
-    data = root / 'portable/data'
+    data = profile_base(root) / 'data'
     forwarded = []
     supplied = False
     tokens = iter(argv)

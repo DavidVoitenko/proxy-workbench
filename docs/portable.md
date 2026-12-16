@@ -87,6 +87,44 @@ source and transfer channel. Keep extra files outside the program tree.
 The runtime profile under `portable/` is excluded from integrity checks.
 After first use it can contain private data. Build a fresh folder to share.
 
+## Stage an AppDir or build a Linux AppImage offline
+
+The AppDir is a directory containing an executable `AppRun`, desktop metadata
+and the portable source tree from Git `HEAD`. It can be staged without
+SquashFS tools. Use a private, writable directory for this test.
+
+```sh
+python3 -B packaging/build_linux_appimage.py --appdir "Proxy Workbench.AppDir"
+"./Proxy Workbench.AppDir/AppRun" --print-paths
+```
+
+For a type-2 AppImage, supply trusted local `mksquashfs` and `unsquashfs`
+executables on PATH and a standalone x86_64 or aarch64 type-2 runtime with
+its independently trusted SHA-256. Select a runtime matching the destination
+machine. The commands below use the same local inputs. A bare `--check`
+reports tool discovery and exits 1 when a runtime is absent.
+
+```sh
+python3 -B packaging/build_linux_appimage.py --check \
+    --runtime "$RUNTIME" --runtime-sha256 "$RUNTIME_SHA256"
+python3 -B packaging/build_linux_appimage.py --appimage "Proxy Workbench.AppImage" \
+    --runtime "$RUNTIME" --runtime-sha256 "$RUNTIME_SHA256"
+```
+
+The builder checks the runtime digest and ELF layout. It creates a SquashFS
+payload and uses `unsquashfs` to read back the assembled image in a private
+temporary directory. It compares paths, modes and contents before publishing
+a new file via a hard link. It never mounts or executes the image. No build
+step downloads tools, runtimes or Python packages. A successful build still
+needs a launch test on the target Linux host.
+
+Both formats rely on Python 3.11+ and the project dependencies in the
+destination environment. When launched by the AppImage runtime, the program
+uses `<image-filename>.profile/data/` beside the image, so keep that parent
+directory writable and private. Move the matching profile folder together
+with the image. Running `AppRun` directly from a writable AppDir keeps the
+profile under `usr/share/proxy-workbench/portable/data/` inside the directory.
+
 ## Linux source launcher
 
 Use a trusted copy of the source tree on a private, writable POSIX filesystem.
@@ -235,6 +273,6 @@ The kit records the executables' signature state from the build manifest. It doe
 | Reproducible Linux source ZIP | `--zip` and `--verify-zip` |
 | Verified Linux source folder | `packaging/build_linux_portable.py` |
 | Linux portable source launch | `packaging/linux_portable.py` |
-| Linux AppImage | missing |
+| AppDir and Linux type-2 AppImage builder | `packaging/build_linux_appimage.py` requires local runtime and SquashFS tools for an image. End-to-end AppImage launch remains unverified. |
 | Auto-update that keeps portable mode | not checked against the kit; needs its own task |
 | Signed builds, antivirus false-positive work | separate tasks. The kit only records signing state |
