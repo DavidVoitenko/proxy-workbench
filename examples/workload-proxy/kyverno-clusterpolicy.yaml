@@ -1,0 +1,434 @@
+{
+  "apiVersion": "kyverno.io/v1",
+  "kind": "ClusterPolicy",
+  "metadata": {
+    "name": "proxy-workbench-workload-proxy-workbench-workloads",
+    "labels": {
+      "app.kubernetes.io/managed-by": "proxy-workbench",
+      "proxy-workbench.local/component": "workload-proxy",
+      "proxy-workbench.local/schema": "1"
+    },
+    "annotations": {
+      "pod-policies.kyverno.io/autogen-controllers": "none",
+      "policies.kyverno.io/title": "Optional Proxy Workbench Workload Proxy",
+      "policies.kyverno.io/category": "Proxy Workbench",
+      "policies.kyverno.io/description": "Opt-in HTTP_PROXY/HTTPS_PROXY/NO_PROXY injection for explicitly labeled containers in one labeled namespace without modifying existing env variables."
+    }
+  },
+  "spec": {
+    "admission": true,
+    "background": false,
+    "mutateExistingOnPolicyUpdate": false,
+    "failurePolicy": "Ignore",
+    "rules": [
+      {
+        "name": "inject-http-proxy",
+        "skipBackgroundRequests": true,
+        "match": {
+          "any": [
+            {
+              "resources": {
+                "kinds": [
+                  "Pod"
+                ],
+                "operations": [
+                  "CREATE"
+                ],
+                "namespaces": [
+                  "workbench-workloads"
+                ],
+                "namespaceSelector": {
+                  "matchLabels": {
+                    "proxy-workbench.local/workload-proxy": "enabled"
+                  }
+                },
+                "selector": {
+                  "matchLabels": {
+                    "proxy-workbench.local/workload-proxy": "enabled"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "exclude": {
+          "any": [
+            {
+              "resources": {
+                "namespaces": [
+                  "kube-system",
+                  "kube-public",
+                  "kube-node-lease",
+                  "kyverno"
+                ]
+              }
+            },
+            {
+              "resources": {
+                "annotations": {
+                  "proxy-workbench.local/workload-proxy": "disabled"
+                }
+              }
+            },
+            {
+              "resources": {
+                "annotations": {
+                  "proxy-workbench.local/workload-proxy": "false"
+                }
+              }
+            },
+            {
+              "resources": {
+                "selector": {
+                  "matchLabels": {
+                    "proxy-workbench.local/workload-proxy": "disabled"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "preconditions": {
+          "all": [
+            {
+              "key": "{{ request.object.spec.hostNetwork || `false` }}",
+              "operator": "Equals",
+              "value": false
+            },
+            {
+              "key": "{{ request.object.metadata.annotations.\"proxy-workbench.local/workload-proxy\" || 'enabled' }}",
+              "operator": "Equals",
+              "value": "enabled"
+            }
+          ]
+        },
+        "mutate": {
+          "foreach": [
+            {
+              "list": "request.object.spec.containers",
+              "preconditions": {
+                "all": [
+                  {
+                    "key": "{{ element.name }}",
+                    "operator": "AnyIn",
+                    "value": [
+                      "app",
+                      "worker"
+                    ]
+                  },
+                  {
+                    "key": "{{ contains(split(request.object.metadata.annotations.\"proxy-workbench.local/proxy-containers\" || '', ','), element.name) }}",
+                    "operator": "Equals",
+                    "value": true
+                  },
+                  {
+                    "key": "{{ length(element.envFrom || `[]`) }}",
+                    "operator": "Equals",
+                    "value": 0
+                  },
+                  {
+                    "key": "HTTP_PROXY",
+                    "operator": "AllNotIn",
+                    "value": "{{ element.env[].name || `[]` }}"
+                  },
+                  {
+                    "key": "http_proxy",
+                    "operator": "AllNotIn",
+                    "value": "{{ element.env[].name || `[]` }}"
+                  }
+                ]
+              },
+              "patchStrategicMerge": {
+                "spec": {
+                  "containers": [
+                    {
+                      "name": "{{ element.name }}",
+                      "env": [
+                        {
+                          "name": "HTTP_PROXY",
+                          "value": "http://workbench-gateway.workbench-workloads.svc.cluster.local:8899"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "inject-https-proxy",
+        "skipBackgroundRequests": true,
+        "match": {
+          "any": [
+            {
+              "resources": {
+                "kinds": [
+                  "Pod"
+                ],
+                "operations": [
+                  "CREATE"
+                ],
+                "namespaces": [
+                  "workbench-workloads"
+                ],
+                "namespaceSelector": {
+                  "matchLabels": {
+                    "proxy-workbench.local/workload-proxy": "enabled"
+                  }
+                },
+                "selector": {
+                  "matchLabels": {
+                    "proxy-workbench.local/workload-proxy": "enabled"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "exclude": {
+          "any": [
+            {
+              "resources": {
+                "namespaces": [
+                  "kube-system",
+                  "kube-public",
+                  "kube-node-lease",
+                  "kyverno"
+                ]
+              }
+            },
+            {
+              "resources": {
+                "annotations": {
+                  "proxy-workbench.local/workload-proxy": "disabled"
+                }
+              }
+            },
+            {
+              "resources": {
+                "annotations": {
+                  "proxy-workbench.local/workload-proxy": "false"
+                }
+              }
+            },
+            {
+              "resources": {
+                "selector": {
+                  "matchLabels": {
+                    "proxy-workbench.local/workload-proxy": "disabled"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "preconditions": {
+          "all": [
+            {
+              "key": "{{ request.object.spec.hostNetwork || `false` }}",
+              "operator": "Equals",
+              "value": false
+            },
+            {
+              "key": "{{ request.object.metadata.annotations.\"proxy-workbench.local/workload-proxy\" || 'enabled' }}",
+              "operator": "Equals",
+              "value": "enabled"
+            }
+          ]
+        },
+        "mutate": {
+          "foreach": [
+            {
+              "list": "request.object.spec.containers",
+              "preconditions": {
+                "all": [
+                  {
+                    "key": "{{ element.name }}",
+                    "operator": "AnyIn",
+                    "value": [
+                      "app",
+                      "worker"
+                    ]
+                  },
+                  {
+                    "key": "{{ contains(split(request.object.metadata.annotations.\"proxy-workbench.local/proxy-containers\" || '', ','), element.name) }}",
+                    "operator": "Equals",
+                    "value": true
+                  },
+                  {
+                    "key": "{{ length(element.envFrom || `[]`) }}",
+                    "operator": "Equals",
+                    "value": 0
+                  },
+                  {
+                    "key": "HTTPS_PROXY",
+                    "operator": "AllNotIn",
+                    "value": "{{ element.env[].name || `[]` }}"
+                  },
+                  {
+                    "key": "https_proxy",
+                    "operator": "AllNotIn",
+                    "value": "{{ element.env[].name || `[]` }}"
+                  }
+                ]
+              },
+              "patchStrategicMerge": {
+                "spec": {
+                  "containers": [
+                    {
+                      "name": "{{ element.name }}",
+                      "env": [
+                        {
+                          "name": "HTTPS_PROXY",
+                          "value": "http://workbench-gateway.workbench-workloads.svc.cluster.local:8899"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "inject-no-proxy",
+        "skipBackgroundRequests": true,
+        "match": {
+          "any": [
+            {
+              "resources": {
+                "kinds": [
+                  "Pod"
+                ],
+                "operations": [
+                  "CREATE"
+                ],
+                "namespaces": [
+                  "workbench-workloads"
+                ],
+                "namespaceSelector": {
+                  "matchLabels": {
+                    "proxy-workbench.local/workload-proxy": "enabled"
+                  }
+                },
+                "selector": {
+                  "matchLabels": {
+                    "proxy-workbench.local/workload-proxy": "enabled"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "exclude": {
+          "any": [
+            {
+              "resources": {
+                "namespaces": [
+                  "kube-system",
+                  "kube-public",
+                  "kube-node-lease",
+                  "kyverno"
+                ]
+              }
+            },
+            {
+              "resources": {
+                "annotations": {
+                  "proxy-workbench.local/workload-proxy": "disabled"
+                }
+              }
+            },
+            {
+              "resources": {
+                "annotations": {
+                  "proxy-workbench.local/workload-proxy": "false"
+                }
+              }
+            },
+            {
+              "resources": {
+                "selector": {
+                  "matchLabels": {
+                    "proxy-workbench.local/workload-proxy": "disabled"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "preconditions": {
+          "all": [
+            {
+              "key": "{{ request.object.spec.hostNetwork || `false` }}",
+              "operator": "Equals",
+              "value": false
+            },
+            {
+              "key": "{{ request.object.metadata.annotations.\"proxy-workbench.local/workload-proxy\" || 'enabled' }}",
+              "operator": "Equals",
+              "value": "enabled"
+            }
+          ]
+        },
+        "mutate": {
+          "foreach": [
+            {
+              "list": "request.object.spec.containers",
+              "preconditions": {
+                "all": [
+                  {
+                    "key": "{{ element.name }}",
+                    "operator": "AnyIn",
+                    "value": [
+                      "app",
+                      "worker"
+                    ]
+                  },
+                  {
+                    "key": "{{ contains(split(request.object.metadata.annotations.\"proxy-workbench.local/proxy-containers\" || '', ','), element.name) }}",
+                    "operator": "Equals",
+                    "value": true
+                  },
+                  {
+                    "key": "{{ length(element.envFrom || `[]`) }}",
+                    "operator": "Equals",
+                    "value": 0
+                  },
+                  {
+                    "key": "NO_PROXY",
+                    "operator": "AllNotIn",
+                    "value": "{{ element.env[].name || `[]` }}"
+                  },
+                  {
+                    "key": "no_proxy",
+                    "operator": "AllNotIn",
+                    "value": "{{ element.env[].name || `[]` }}"
+                  }
+                ]
+              },
+              "patchStrategicMerge": {
+                "spec": {
+                  "containers": [
+                    {
+                      "name": "{{ element.name }}",
+                      "env": [
+                        {
+                          "name": "NO_PROXY",
+                          "value": "localhost,127.0.0.1,::1,.svc,.svc.cluster.local,.cluster.local,kubernetes.default.svc,workbench-gateway.workbench-workloads.svc.cluster.local"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
