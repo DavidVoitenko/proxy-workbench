@@ -63,15 +63,26 @@ argument exists for deterministic tests.
 
 ## Apply a preset to the scan form
 
-1. Install the signed package in the data folder used by the desktop app.
-   Open **Signed regional presets** under the scan parameters.
+1. Open **Signed regional presets** under the scan parameters in Desktop.
 2. Enter the two-letter country code and the operator's independently
    obtained Ed25519 public key. Keep the signing key offline.
-3. Choose **Preview preset**. Read the operator's warning and expiry date.
+3. Select the local signed JSON file (up to 256 KiB) and choose **Review
+   signed file**. Desktop passes the file contents to the local app for
+   verification. Compare the displayed SHA-256 fingerprint of the raw
+   32-byte public key with the publisher's independently supplied fingerprint.
+   The key identifies the publisher. Schema 1 has no publisher name.
+   To use an already installed package, leave the file selection empty
+   and choose **Preview preset**. This view displays the public key itself.
+4. Read the operator's warning and expiry date.
    Compare the current and proposed timeout, request rate, worker count,
    response byte limit and request profile. The warning appears in Russian
    for the Russian interface and in English for other interface languages.
-4. Choose **Apply to form** and confirm the country and revision. The app
+5. For a new file, check the list of countries and choose **Install package**.
+   Confirm only if the entire release should replace the previous one.
+   Desktop verifies the signature, validity period and reviewed file digest
+   again before installation. Only countries in the new release remain
+   available. Installation leaves the form unchanged.
+6. Choose **Apply to form** and confirm the country and revision. The app
    reopens the signed release and checks the reviewed values again. If the
    release or any of the five fields changed, preview again.
 
@@ -79,7 +90,8 @@ The change affects only the current form. The target list, country filter,
 connection timeout and system network settings stay unchanged. Save the
 form or start a check separately. **Undo changes** restores the last five
 values while those fields still match the applied preset. Editing another
-field keeps that edit. Undo does not change settings already saved on disk.
+field keeps that edit. Undo does not remove an installed release or change
+settings already saved on disk.
 
 ## Run with a reviewed revision
 

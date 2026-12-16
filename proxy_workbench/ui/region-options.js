@@ -5,6 +5,7 @@
   const inputs = fields.map(key => document.getElementById(key === 'request_profile' ? 'request-profile' : key));
   if (!anchor || inputs.some(input => !input)) return;
   const label = (key, values) => uiLabel('regionOptions.' + key, values);
+  const local = (key, values) => uiLabel('presetLocal.' + key, values);
   const read = () => inputs.map(input => input.value);
   const same = (a, b) => a.every((value, i) => value === b[i]);
 
@@ -36,13 +37,18 @@
   const countryLabel = node('span'), keyLabel = node('span');
   const form = node('div', 'field-grid', node('label', '', countryLabel, country), node('label', '', keyLabel, key));
   const show = control('button', 'show', 'button', 'button light');
+  const file = control('input', 'file', 'file');
+  file.accept = '.json,application/json';
+  const fileLabel = node('span');
+  const install = control('button', 'install', 'button', 'button primary');
+  const clear = control('button', 'clear', 'button', 'button light');
   const apply = control('button', 'apply', 'button', 'button primary');
   const undo = control('button', 'undo', 'button', 'button light');
   const preview = node('div'), message = node('p', 'hint');
   preview.id = 'region-options-preview';
   message.setAttribute('role', 'status');
   panel.append(title, node('div', 'accordion-content', hint, form, preview,
-    node('div', 'button-row', show, apply, undo), message));
+    node('label', '', fileLabel, file), node('div', 'button-row', clear, show, install, apply, undo), message));
   anchor.after(panel);
 
   let review, previous, busy = false, writing = false, sequence = 0, notice = '';
@@ -55,13 +61,20 @@
     hint.textContent = label('hint');
     countryLabel.textContent = label('country');
     keyLabel.textContent = label('key');
-    show.textContent = label('show');
+    fileLabel.textContent = local('file');
+    clear.textContent = local('clear');
+    clear.hidden = !file.files.length;
+    show.textContent = file.files.length ? local('preview') : label('show');
+    install.textContent = local('install');
     apply.textContent = label('apply');
     undo.textContent = label('undo');
-    show.disabled = apply.disabled = undo.disabled = busy;
-    apply.hidden = !review;
+    file.disabled = country.disabled = key.disabled = clear.disabled = install.disabled =
+      show.disabled = apply.disabled = undo.disabled = busy;
+    install.hidden = !review?.encoded;
+    apply.hidden = !review || !!review.encoded;
     undo.hidden = !previous;
-    message.textContent = busy ? uiLabel('personal.working') : notice ? label(notice) : '';
+    message.textContent = busy ? uiLabel('personal.working') :
+      notice.startsWith('presetLocal.') ? uiLabel(notice) : notice ? label(notice) : '';
     preview.replaceChildren();
     if (!review) return;
     const {release, before} = review;
@@ -74,7 +87,11 @@
     });
     const header = node('tr', '', node('th'), node('th', '', label('current')), node('th', '', label('proposed')));
     // Signed messages are still text. Never interpret markup or follow a link.
-    preview.append(node('h3', '', heading), node('p', 'text-muted-warn', release.warning[lang === 'ru' ? 'ru' : 'en']),
+    preview.append(node('h3', '', heading),
+      node('p', 'hint', release.publisher ? local('publisher') : local('publicKey'),
+        ' ', node('code', '', (release.publisher || review.key).match(/.{1,8}/g).join(' '))));
+    if (release.countries) preview.append(node('p', 'hint', local('countries'), ' ', release.countries.join(', ')));
+    preview.append(node('p', 'text-muted-warn', release.warning[lang === 'ru' ? 'ru' : 'en']),
       node('div', 'table-wrap', node('table', '', node('thead', '', header), body)));
   }
 
@@ -105,12 +122,19 @@
     if (!/^[A-Z]{2}$/.test(selected) || !/^[a-fA-F0-9]{64}$/.test(publicKey)) return invalidate('invalid');
     const payload = {action, country:selected, public_key:publicKey};
     const before = read();
-    const approved = action === 'apply' ? review : null;
-    if (action === 'apply') {
+    const installing = action === 'install';
+    const approved = action === 'apply' || installing ? review : null;
+    if (action === 'apply' || installing) {
       if (!approved || !same(before, approved.before) || approved.release.country !== selected ||
-          approved.key !== publicKey) return invalidate('changed');
-      if (!window.confirm(label('confirm', approved.release))) return;
-      payload.revision = approved.release.revision;
+          approved.key !== publicKey || installing !== !!approved.encoded) return invalidate('changed');
+      if (installing) {
+        if (!window.confirm(local('confirm', approved.release))) return;
+        payload.package = approved.encoded;
+        payload.digest = approved.release.digest;
+      } else {
+        if (!window.confirm(label('confirm', approved.release))) return;
+        payload.revision = approved.release.revision;
+      }
       payload.confirm = true;
     }
     const ticket = ++sequence;
@@ -119,6 +143,17 @@
     if (!approved) review = null;
     render();
     try {
+      if (action === 'preview') {
+        const source = file.files[0];
+        if (!source || !source.size || source.size > 262144) return invalidate('presetLocal.size');
+        const bytes = new Uint8Array(await source.arrayBuffer());
+        if (ticket !== sequence) return;
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 8192) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        }
+        payload.package = btoa(binary);
+      }
       const release = await api('/api/region-options', payload);
       if (ticket !== sequence) return;
       if (!same(before, read()) || selected !== country.value.trim().toUpperCase() ||
@@ -132,13 +167,20 @@
         return invalidate('invalid');
       }
       if (!approved) {
-        review = {release, before, key:publicKey};
+        review = {release, before, key:publicKey, encoded:payload.package};
         return;
       }
       const shown = approved.release;
       if (release.revision !== shown.revision || release.expires_at !== shown.expires_at ||
           release.warning.en !== shown.warning.en || release.warning.ru !== shown.warning.ru ||
           fields.some(field => options[field] !== shown.options[field])) return invalidate('changed');
+      if (installing) {
+        if (release.digest !== shown.digest) return invalidate('changed');
+        file.value = '';
+        review = {release, before, key:publicKey};
+        notice = 'presetLocal.installed';
+        return;
+      }
       const applied = fields.map(field => String(options[field]));
       write(applied);
       previous = {before, applied};
@@ -148,7 +190,9 @@
     } catch (error) {
       if (ticket !== sequence) return;
       review = null;
-      notice = error?.code === 'revision_changed' ? 'changed' :
+      notice = error?.code === 'revision_not_newer' ? 'presetLocal.older' :
+        error?.code === 'country_unavailable' ? 'presetLocal.country' :
+        error?.code === 'revision_changed' ? 'changed' :
         ['not_installed', 'country_unavailable', 'expired', 'not_yet_valid'].includes(error?.code) ? 'missing' : 'invalid';
     } finally {
       if (ticket === sequence) {
@@ -157,7 +201,10 @@
       }
     }
   }
-  show.addEventListener('click', () => submit('show'));
+  file.addEventListener('change', () => invalidate());
+  clear.addEventListener('click', () => { file.value = ''; invalidate(); });
+  show.addEventListener('click', () => submit(file.files.length ? 'preview' : 'show'));
+  install.addEventListener('click', () => submit('install'));
   apply.addEventListener('click', () => submit('apply'));
   undo.addEventListener('click', () => {
     if (busy || !previous) return;
@@ -178,6 +225,7 @@
     input.addEventListener('change', edited);
   }
   function closePreview() {
+    file.value = '';
     key.value = '';
     invalidate();
   }
