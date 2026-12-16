@@ -74,7 +74,7 @@ preserved when a check stops early.
 
 ## Review a local file
 
-Run the command from the repository root with an existing diagnostic bundle or an evidence file containing one original profile and measurement.
+Run the command from the repository root with an existing diagnostic bundle or an evidence file containing one original profile and its measurements.
 
 ```sh
 python -m proxy_workbench service-evidence --file ./data/diagnostics/bundle.json
@@ -106,6 +106,66 @@ This example reports `http_503` twice with unknown attribution. Use the actual p
 If an independent control was already saved, include two additional top-level fields together. Set `control` to the JSON object from the existing control diagnostic (`ControlVerdict.to_dict()`) and `control_at` to its original Unix timestamp in seconds. Omit both when the time or origin is uncertain. Only an exact URL match can corroborate a response. The command evaluates freshness against the current clock. An input file cannot set the review time. It cannot prove the authenticity of supplied evidence.
 
 Use one local UTF-8 JSON file up to 2 MiB. The command rejects final symlinks, duplicate keys, nonfinite numbers and invalid record shapes. It accepts up to 25 sampled measurements, 20 services per measurement and 100 planned attempts per service. The extra confirmation round can appear in the saved data. Exit 0 means analysis completed, including an inconclusive finding. Exit 2 reports a fixed argument, file or evidence error on standard error.
+
+## Review incidents and recovery
+
+Use the same `service-evidence --file` command with a version 2 history
+to compare 1–25 measurements from **one unchanged profile**. Keep the
+original `config` once. Each item in `history` contains a version 1
+`row` and, if already available, its own `control` and `control_at`.
+For example, the following file has no independent controls.
+
+```json
+{
+  "version": 2,
+  "config": {"attempts": 2, "targets": [{"url": "https://service.invalid/health"}]},
+  "history": [
+    {"row": {"checked_at": 1765800000, "samples": [
+      {"target": 0, "attempt": 1, "ok": false, "status": 503},
+      {"target": 0, "attempt": 2, "ok": false, "status": 503}
+    ]}},
+    {"row": {"checked_at": 1765800120, "samples": [
+      {"target": 0, "attempt": 1, "ok": true, "status": 200},
+      {"target": 0, "attempt": 2, "ok": true, "status": 200}
+    ]}}
+  ]
+}
+```
+
+The two windows report `unknown` with `control_missing` in `reasons`.
+The original 503 and successful attempts remain visible in `measurements`.
+No incident or recovery is confirmed. Never copy a control from another
+measurement or use the bundle creation time.
+
+**Historical scope.** Version 2 evaluates each pair at the later of
+the two original timestamps. A gap over 60 seconds or a measurement
+already expired at that point makes the control stale. Future timestamps
+are rejected. These findings describe past observations only.
+
+Read `targets` by zero-based target index. Each target has a chronological
+list of `windows`. The one-based `rows` refer to input positions in
+`history` and the matching entries in `measurements`. Each window starts at
+the earliest remaining measurement or contemporaneous control and includes
+the next 60 seconds. A pair that straddles the boundary extends the window
+through its later observation. Overlapping pairs stay together.
+
+| Window finding | Interpretation |
+| --- | --- |
+| `http_502`, `http_503`, `http_504` | All series in the window independently meet the repeated refusal and direct control requirements below for the same status. |
+| `passed` | Complete successful series and a matching successful direct response, with accepted HTTP statuses and consistent saved summaries. |
+| `connection` | Connection failures while the direct check succeeded. The failing component is unknown. |
+| `device_network` | Connection failures coincided with a failed device check. Both device probes must be recorded. The HTTP probe can be absent if the control budget ended there. |
+| `rate_limit` | Corroborated 429. Rate limits remain separate from service incidents. |
+| `unstable` | Mixed attempts or differing confirmed findings in the same window. |
+| `unknown` | Insufficient or conflicting evidence. Check `reasons` for incomplete attempts, missing or stale controls, or discrepancies. |
+
+The first confirmed gateway refusal starts an `incident`. Further confirmed
+gateway refusals count as `repeated` until a later `passed` window records
+`recovery`. Only then can another refusal start a `recurrence`. The
+`incidents` count includes recurrences. The `recoveries` count includes only
+observed recoveries. A gap, a rate limit or a network failure changes
+neither count. This history cannot establish uninterrupted downtime,
+current availability or a global outage.
 
 ## Review a single series in Python
 

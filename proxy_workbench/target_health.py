@@ -309,15 +309,16 @@ def _control_result(control, url, row, control_at, now):
             or any(type(p) is not dict or type(p.get('ok')) is not bool for p in probes)):
         return 'invalid'
     device_checks = diagnostics.CONTROL_CHECKS
-    if len(probes) <= len(device_checks) or any(
+    if len(probes) < len(device_checks) or any(
             p.get('kind') != required.kind or p.get('target') != required.target
             for p, required in zip(probes, device_checks)):
         return 'incomplete'
+    # A device failure applies even when the budget ended before the HTTP check.
+    if not all(p['ok'] for p in probes[:len(device_checks)]):
+        return 'device_network' if control.get('state') == 'device_network' else 'invalid'
     matches = [p for p in probes if p.get('kind') == 'http' and p.get('target') == url]
     if len(matches) != 1:
         return 'incomplete'
-    if not all(p['ok'] for p in probes[:len(device_checks)]):
-        return 'device_network' if control.get('state') == 'device_network' else 'invalid'
     if (any(p.get(key) is not None for p in probes[:len(device_checks)]
             for key in ('code', 'error', 'error_code', 'proxy_status', 'status'))
             or any(p.get('kind') != 'http' for p in probes[len(device_checks):])):
@@ -692,10 +693,29 @@ def _review_row(row, config, now, control, control_at):
             for index in range(size)]
 
 
+def _check_profile(config):
+    if (type(config) is not dict or type(config.get('attempts')) is not int
+            or not 1 <= config['attempts'] <= 100 or not checks_transfer(config)):
+        raise ValueError
+    _check_targets(config.get('targets'))
+
+
+def _check_pair(entry, config):
+    if type(entry) is not dict or set(entry) not in ({'row'}, {'row', 'control', 'control_at'}):
+        raise ValueError
+    if 'control' in entry:
+        if not _timestamp(entry['control_at']) or any('***' in t['url'] for t in config['targets']):
+            raise ValueError
+        _check_control(entry['control'])
+    return entry['row'], entry.get('control'), entry.get('control_at')
+
+
 def service_evidence(document, *, now):
-    """Review an offline diagnostics bundle or a single paired profile and result."""
+    """Review an offline diagnostics bundle, paired result or historical series."""
     if type(document) is not dict or not _timestamp(now):
         raise ValueError
+    if type(document.get('version')) is int and document['version'] == 2:
+        return _review_history(document, now)
     config = control = control_at = None
     if 'schema_version' in document:
         sample = document.get('rows')
@@ -714,21 +734,141 @@ def service_evidence(document, *, now):
             _check_control(document['control'])
         rows, total = sample['items'], sample['total']
     else:
-        config = document.get('config')
-        if (set(document) not in ({'version', 'config', 'row'}, {'version', 'config', 'row', 'control', 'control_at'})
-                or type(document['version']) is not int or document['version'] != 1
-                or type(config) is not dict or type(config.get('attempts')) is not int
-                or not 1 <= config['attempts'] <= 100 or not checks_transfer(config)):
+        if type(document.get('version')) is not int or document['version'] != 1:
             raise ValueError
-        _check_targets(config.get('targets'))
-        if 'control' in document:
-            control, control_at = document['control'], document['control_at']
-            if not _timestamp(control_at) or any('***' in t['url'] for t in config['targets']):
-                raise ValueError
-            _check_control(control)
-        rows, total = [document['row']], 1
+        config = document.get('config')
+        _check_profile(config)
+        entry = {k: v for k, v in document.items() if k not in ('version', 'config')}
+        row, control, control_at = _check_pair(entry, config)
+        rows, total = [row], 1
     measurements = [_review_row(row, config, now, control, control_at) for row in rows]
     return dict(version=1, total=total, sampled=len(rows), measurements=measurements)
+
+
+# Historical conclusions never modify the saved verdicts or the live outage guard.
+def _clean_success(item, accepted):
+    return (type(item.get('status')) is int and item['status'] in accepted
+            and item.get('outcome') in (None, 'passed')
+            and item.get('stage') in (None, 'target') and item.get('error_stage') is None
+            and item.get('budget_limited', False) is False
+            and all(item.get(k) is None for k in
+                    ('proxy_status', 'socks5_rep', 'code', 'error', 'error_code')))
+
+
+def _confirmed_success(row, profile, target, observed):
+    """A transfer flag alone cannot establish recovery after a confirmed refusal."""
+    accepted = set(profile.get('statuses', range(200, 300)))
+    if not all(_clean_success(s, accepted) for s in row['samples'] if s['target'] == target):
+        return False
+    if row.get('probe_targets') is None:
+        return True
+    item = row['probe_targets'][target]
+    successes = item.get('successes', observed)
+    reliability = item.get('reliability', 1)
+    return (item.get('ok') is True and item.get('skipped', False) is False
+            and type(successes) is int and successes == observed
+            and type(reliability) in (int, float) and reliability == 1
+            and item.get('outcomes', {'passed': observed}) == {'passed': observed}
+            and _clean_success(item, accepted))
+
+
+def _history_signal(entry, profile, report):
+    finding, direct = report['finding'], report['control']
+    if not report['complete']:
+        return 'incomplete'
+    if finding == 'mixed':
+        return 'unstable'
+    if direct == 'device_network':
+        return 'device_network' if finding == 'connection' else 'conflict'
+    if direct in ('missing', 'incomplete', 'invalid', 'stale', 'inconclusive'):
+        return 'control_' + direct
+    target = report['target']
+    if direct == 'reachable':
+        control = entry['control']
+        probe = next(p for p in control['probes'] if p['kind'] == 'http' and p['target'] == profile['url'])
+        if (control.get('code') is not None or not all(p['ok'] for p in control['probes'])
+                or not _clean_success(probe, profile.get('statuses', range(200, 300)))):
+            return 'conflict'
+        if finding == 'connection':
+            return 'connection'
+        if finding == 'passed' and _confirmed_success(entry['row'], profile, target, report['observed']):
+            return 'passed'
+    if report['attribution'] == 'target':
+        if any(s.get('socks5_rep') is not None for s in entry['row']['samples'] if s['target'] == target):
+            return 'conflict'
+        return finding
+    if finding in _REFUSALS.values() and report['observed'] < 2:
+        return 'insufficient_attempts'
+    return 'conflict'
+
+
+def _history_windows(intervals, seconds):
+    """Anchor a window at its first observation. Never split a paired control."""
+    windows = []
+    boundary = 0
+    for start, end, index in sorted(intervals):
+        if not windows or start > boundary:
+            boundary = start + seconds
+            windows.append([])
+        # Overlapping control/measurement pairs cannot prove separate events.
+        boundary = max(boundary, end)
+        windows[-1].append(index)
+    return windows
+
+
+def _target_history(target, profile, history, measurements, windows):
+    incidents = recoveries = 0
+    timeline = []
+    for indices in windows:
+        signals = {_history_signal(history[i], profile, measurements[i][target]) for i in indices}
+        known = signals & {'passed', 'connection', 'device_network', 'unstable', *_REFUSALS.values()}
+        if len(known) > 1 or 'unstable' in known:
+            finding = 'unstable'
+        elif signals != known:
+            finding = 'unknown'
+        else:
+            finding = next(iter(known))
+        event = None
+        if finding in ('http_502', 'http_503', 'http_504'):
+            if incidents == recoveries:
+                incidents += 1
+                event = 'incident' if incidents == 1 else 'recurrence'
+            else:
+                event = 'repeated'
+        elif finding == 'passed' and incidents > recoveries:
+            recoveries += 1
+            event = 'recovery'
+        timeline.append(dict(rows=[i + 1 for i in indices], finding=finding, event=event,
+                             reasons=sorted(signals - known)))
+    return dict(target=target, incidents=incidents, recoveries=recoveries, windows=timeline)
+
+
+def _review_history(document, now):
+    from .proxytool import TARGET_OUTAGE_WINDOW_S
+
+    if set(document) != {'version', 'config', 'history'}:
+        raise ValueError
+    config, history = document['config'], document['history']
+    _check_profile(config)
+    if type(history) is not list or not 1 <= len(history) <= diagnostics.DEFAULT_BUNDLE_SAMPLE:
+        raise ValueError
+    measurements, intervals = [], []
+    for index, entry in enumerate(history):
+        row, control, control_at = _check_pair(entry, config)
+        checked = row.get('checked_at') if type(row) is dict else None
+        if not _timestamp(checked) or checked > now or control_at is not None and control_at > now:
+            raise ValueError
+        # Review each pair as of its later observation, never as current evidence.
+        at = control_at if control_at is not None else checked
+        measurements.append(_review_row(row, config, max(at, checked), control, control_at))
+        if abs(at - checked) > TARGET_OUTAGE_WINDOW_S:
+            at = checked  # A stale control cannot bridge unrelated measurements.
+        intervals.append((min(at, checked), max(at, checked), index))
+    windows = _history_windows(intervals, TARGET_OUTAGE_WINDOW_S)
+    targets = [_target_history(i, profile, history, measurements, windows)
+               for i, profile in enumerate(config['targets'])]
+    return dict(version=2, total=len(history), sampled=len(history), measurements=measurements,
+                window_seconds=TARGET_OUTAGE_WINDOW_S, targets=targets)
 
 
 def _number(text):
