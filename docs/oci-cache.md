@@ -40,6 +40,52 @@ merely because their digest is known. Keep the cache owner-only on POSIX.
 Do not modify its files in place. If verification fails, rebuild into a
 new folder from a trusted local layout.
 
+## Compact a CI cache
+
+Choose the admitted roots the next CI job needs and a new directory outside
+the source cache. Its parent must already exist and should be private.
+Keep the source stable during the operation. For example, to check whether
+two approved images fit a 256 MiB budget, run
+
+```sh
+proxy-workbench oci-cache compact --cache ./ci-cache --output ./ci-next \
+  --allow "ci/build/base@$DIGEST" --allow "ci/build/test@$TEST_DIGEST" \
+  --max-bytes 268435456
+```
+
+This preview verifies the selected graphs locally and writes nothing.
+Use one to 64 distinct `--allow` references. An index includes every
+platform it references. Review the JSON receipt before confirming.
+
+- `logical_bytes` sums each selected graph separately. `bytes` counts
+  each distinct object once, as in `verify`. Of those bytes, `shared_bytes`
+  belong to objects used by two or more roots. `saved_bytes` is the
+  difference between `logical_bytes` and `bytes`.
+- `total_bytes` adds `reference_bytes` to `bytes`. The positive
+  `--max-bytes` limit covers this sum of file lengths. Allow extra space
+  for filesystem overhead and the original cache. If the total exceeds
+  the limit, the command returns `byte_limit` with the estimate, exits
+  unsuccessfully and issues no confirmation ID.
+
+Set `PLAN_ID` to the reviewed `plan_id`. Repeat the command with that
+ID and check the new cache before switching the job to it.
+
+```sh
+proxy-workbench oci-cache compact --cache ./ci-cache --output ./ci-next \
+  --allow "ci/build/base@$DIGEST" --allow "ci/build/test@$TEST_DIGEST" \
+  --max-bytes 268435456 --confirm "$PLAN_ID"
+proxy-workbench oci-cache verify --cache ./ci-next \
+  --allow "ci/build/base@$DIGEST" --allow "ci/build/test@$TEST_DIGEST"
+```
+
+Confirmation binds the selected references, source and destination paths
+and byte limit. The command verifies the selection again, copies each
+object once and checks the copies before publishing the directory.
+A damaged selected object or an existing destination stops publication.
+On success `published` is true. Unselected references and unreferenced
+objects stay behind. The original cache remains intact and no running
+listener switches automatically. This operation never contacts a registry.
+
 ## Transfer one image to an offline runner
 
 On the source machine, choose an exact name and root digest already
@@ -308,8 +354,9 @@ The cache does not configure the client's registry or fallback behavior.
 
 ## Reproduce the checks
 
-Run `python -m unittest tests.test_oci_cache158` to exercise transfers
-between two temporary caches with socket creation blocked.
+Run `python -m unittest tests.test_oci_cache158 tests.test_oci_cache159`
+to check transfers and compaction between temporary caches with socket
+creation blocked.
 
 Run `python -m unittest tests.test_oci_cache140 tests.test_oci_tags147 tests.test_oci_cache154`
 for synthetic offline imports and real loopback requests. The Docker case

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from contextlib import contextmanager
 import hashlib
 from http.server import BaseHTTPRequestHandler
 import io
@@ -143,10 +144,14 @@ def _reference(folder, name, digest):
     return desc
 
 
-def _verified(folder, name, digest):
+def _verified(folder, name, digest, *, verified=None):
     desc = _reference(folder, name, digest)
 
     def read(key, size, media):
+        # A compact plan can reuse opaque layers already hashed in this pass.
+        # Always walk JSON again to account for every root's descendants.
+        if media in LAYERS and verified is not None and verified.get(key) == (size, media):
+            return None
         buf = None if media in LAYERS else io.BytesIO()
         _checked(folder / key[7:], key, size, buf)
         return buf.getvalue() if buf is not None else None
@@ -208,31 +213,59 @@ def add(cache, layout, name, digest):
         return _publish_graph(folder, stage, name, desc, _graph(desc, read))
 
 
+def _new_destination(folder, target, exists_code):
+    if os.path.lexists(target):
+        raise VpnError(exists_code)
+    source = folder.lstat()
+    # Also catch alternate spellings of the cache on case-insensitive volumes.
+    if any(os.path.samestat(parent.lstat(), source) for parent in target.parents):
+        raise VpnError('separate_cache_required')
+    return target.parent.lstat()
+
+
+@contextmanager
+def _publication(target, before, prefix, exists_code):
+    """Build a private sibling, then publish the whole directory without replacement."""
+    parent = target.parent
+    with corporate_bundle._directory(parent) as fd, tempfile.TemporaryDirectory(
+            dir=parent, prefix=prefix) as tmp:
+        stage = Path(tmp) / 'content'
+        stage.mkdir(mode=0o700)
+        created = stage.lstat()
+        yield stage
+        if (not os.path.samestat(created, files._local(stage).lstat())
+                or not os.path.samestat(before, files._local(parent).lstat())
+                or fd is not None and not os.path.samestat(before, os.fstat(fd))):
+            raise VpnError('changed_file')
+        try:
+            corporate_bundle._publish(fd, stage if fd is None else stage.relative_to(parent),
+                                      target if fd is None else target.name)
+        except FileExistsError:
+            raise VpnError(exists_code) from None
+
+
+def _copy_object(folder, path, key, size):
+    with path.open('xb') as output:
+        os.chmod(path, 0o600)
+        _checked(folder / key[7:], key, size, output)
+        output.flush()
+        os.fsync(output.fileno())
+
+
 def export(cache, layout, name, digest):
     """Copy one admitted root and its verified descendants to a new OCI layout."""
     cache, layout = _layout_paths(cache, layout)
     folder = _cache(cache)
     desc = _reference(folder, name, digest)
-    if os.path.lexists(layout):
-        raise VpnError('layout_exists')
-    parent = layout.parent
-    before = parent.lstat()
-    if os.path.samestat(before, folder.lstat()):
-        raise VpnError('separate_cache_required')
-    with corporate_bundle._directory(parent) as fd, tempfile.TemporaryDirectory(
-            dir=parent, prefix='.export-') as tmp:
-        stage = Path(tmp) / 'layout'
+    before = _new_destination(folder, layout, 'layout_exists')
+    with _publication(layout, before, '.export-', 'layout_exists') as stage:
         blobs = stage / 'blobs' / 'sha256'
-        for directory in (stage, blobs.parent, blobs):
+        for directory in (blobs.parent, blobs):
             directory.mkdir(mode=0o700)
 
         def read(key, size, media):
             path = blobs / key[7:]
-            with path.open('xb') as output:
-                os.chmod(path, 0o600)
-                _checked(folder / key[7:], key, size, output)
-                output.flush()
-                os.fsync(output.fileno())
+            _copy_object(folder, path, key, size)
             if media not in LAYERS:
                 # Only authenticated JSON can authorize another cache read.
                 buf = io.BytesIO()
@@ -253,16 +286,81 @@ def export(cache, layout, name, digest):
         if (set(os.listdir(stage)) != {'oci-layout', 'index.json', 'blobs'}
                 or set(os.listdir(blobs.parent)) != {'sha256'}
                 or set(os.listdir(blobs)) != {key[7:] for key in nodes}
-                or any(_small(stage / key, private=True) != raw for key, raw in metadata.items())
-                or not os.path.samestat(before, files._local(parent).lstat())
-                or fd is not None and not os.path.samestat(before, os.fstat(fd))):
+                or any(_small(stage / key, private=True) != raw for key, raw in metadata.items())):
             raise VpnError('changed_file')
-        try:
-            corporate_bundle._publish(fd, stage if fd is None else stage.relative_to(parent),
-                                      layout if fd is None else layout.name)
-        except FileExistsError:
-            raise VpnError('layout_exists') from None
     return dict(ok=True, objects=len(nodes), bytes=sum(size for size, _ in nodes.values()))
+
+
+def _record(desc):
+    return json.dumps(desc, sort_keys=True).encode()
+
+
+def compact(cache, output, allow, max_bytes, confirm=None):
+    """Plan a verified subset or materialize exactly the confirmed plan offline."""
+    if type(max_bytes) is not int or max_bytes < 1:
+        raise VpnError('invalid_limit')
+    if not 1 <= len(allow) <= 64:
+        raise VpnError('allow_list_required')
+    if len(set(allow)) != len(allow):
+        raise VpnError('duplicate_reference')
+    folder, output = _layout_paths(cache, output)
+    folder = _cache(folder)
+    before = _new_destination(folder, output, 'cache_exists')
+    objects = {}
+    records = {}
+    shared = set()
+    logical = 0
+    for reference in sorted(allow):
+        name, _, digest = reference.partition('@')
+        nodes = _verified(folder, name, digest, verified=objects)
+        for key, descriptor in nodes.items():
+            logical += descriptor[0]
+            if key in objects:
+                if objects[key] != descriptor:
+                    raise VpnError('conflicting_descriptor')
+                shared.add(key)
+            objects[key] = descriptor
+        size, media = nodes[digest]
+        ref = _ref(folder, name, digest)
+        record = _record(dict(digest=digest, size=size, mediaType=media))
+        if _small(ref, private=True) != record:
+            raise VpnError('wrong_reference')
+        records[ref.name] = record
+
+    unique = sum(size for size, _ in objects.values())
+    reference_bytes = sum(map(len, records.values()))
+    total = unique + reference_bytes
+    result = dict(ok=total <= max_bytes, published=False, roots=len(records), objects=len(objects),
+                  logical_bytes=logical, bytes=unique, shared_bytes=sum(objects[key][0] for key in shared),
+                  saved_bytes=logical - unique, reference_bytes=reference_bytes,
+                  total_bytes=total, max_bytes=max_bytes)
+    if total > max_bytes:
+        return dict(result, code='byte_limit')
+
+    # Verified root digests pin every descendant. Bind both paths and the budget
+    # without including local paths or repository names in the public receipt.
+    plan = ['oci-compact-v1', str(folder), str(output), sorted(allow), result]
+    result['plan_id'] = hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
+    if confirm is None:
+        return result
+    if confirm != result['plan_id']:
+        raise VpnError('plan_mismatch')
+
+    with _publication(output, before, '.compact-', 'cache_exists') as stage:
+        # Copy each digest once, with no intermediate per-image layouts.
+        for key, (size, _) in objects.items():
+            _copy_object(folder, stage / key[7:], key, size)
+        for filename, record in records.items():
+            corporate_bundle.publish_private_file(stage / filename, record)
+        for key, (size, _) in objects.items():
+            _checked(stage / key[7:], key, size, None)
+        for filename, record in records.items():
+            if (_small(folder / filename, private=True) != record
+                    or _small(stage / filename, private=True) != record):
+                raise VpnError('changed_file')
+        if set(os.listdir(stage)) != set(records) | {key[7:] for key in objects}:
+            raise VpnError('changed_file')
+    return dict(result, published=True)
 
 
 def _publish_graph(folder, stage, name, desc, nodes, *, deadline=None):
@@ -286,7 +384,7 @@ def _publish_graph(folder, stage, name, desc, nodes, *, deadline=None):
             _checked(target, key, size, None)
     if deadline is not None and time.monotonic() >= deadline:
         raise VpnError('pull_timeout')
-    record = json.dumps(desc, sort_keys=True).encode()
+    record = _record(desc)
     try:
         corporate_bundle.publish_private_file(ref, record, expected_parent=folder.lstat())
     except FileExistsError:
@@ -740,9 +838,9 @@ class _Once(argparse.Action):
 def _parser() -> argparse.ArgumentParser:
     parser = files._Parser(prog='proxy-workbench oci-cache', description=__doc__, allow_abbrev=False)
     actions = parser.add_subparsers(dest='command', required=True)
-    for action in ('add', 'export', 'pull', 'verify', 'serve'):
+    for action in ('add', 'export', 'compact', 'pull', 'verify', 'serve'):
         sub = actions.add_parser(action, allow_abbrev=False)
-        single = _Once if action == 'export' else 'store'
+        single = _Once if action in ('export', 'compact') else 'store'
         sub.add_argument('--cache', type=Path, required=True, action=single)
         if action in ('add', 'export', 'pull'):
             sub.add_argument('--name', required=True, action=single)
@@ -752,6 +850,12 @@ def _parser() -> argparse.ArgumentParser:
         if action in ('add', 'export'):
             sub.add_argument('--layout', type=Path, required=True, action=single,
                              help='new output directory' if action == 'export' else 'local OCI image layout')
+        if action == 'compact':
+            sub.add_argument('--output', type=Path, required=True, action=_Once, help='new local cache directory')
+            sub.add_argument('--max-bytes', type=int, required=True, action=_Once,
+                             help='positive limit on all new cache files including references')
+            sub.add_argument('--confirm', action=_Once, metavar='PLAN_ID',
+                             help='publish the verified selection, omitted for a read-only preview')
         if action == 'pull':
             sub.add_argument('--allow-registry', required=True, metavar='HTTPS_ORIGIN',
                              help='authorize this single HTTPS registry for the selected image')
@@ -779,6 +883,8 @@ def main(argv=None):
             result = add(args.cache, args.layout, args.name, args.digest)
         elif args.command == 'export':
             result = export(args.cache, args.layout, args.name, args.digest)
+        elif args.command == 'compact':
+            result = compact(args.cache, args.output, args.allow, args.max_bytes, args.confirm)
         elif args.command == 'pull':
             result = pull(args.cache, args.allow_registry, args.name, args.digest, args.gateway_port,
                           max_requests=args.max_requests, max_bytes=args.max_bytes, timeout=args.timeout)
