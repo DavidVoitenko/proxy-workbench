@@ -68,6 +68,9 @@ login, secret, note, URL, site or exit address::
             traffic: {gateway_bytes, check_bytes},
             truncated, rotated}
 
+An item may also have ``exit_quality`` ({network, denylist, at}) from its
+latest in-window check. It never supplies evidence about the entry endpoint.
+
 With ``include_timeline=True``, ``conditions.include_timeline`` is true and
 each item has ``timeline``, a list of {at, status} pairs in observation order.
 
@@ -289,7 +292,24 @@ def _country_evidence(events, facts):
     return None
 
 
-def _item(number, access, conditions):
+def _latest_exit_quality(events, access, cutoff):
+    """No fallback to another profile, an older success or an earlier revision."""
+    if not events:
+        return None
+    latest = events[-1]
+    if (latest.at < cutoff or (len(events) > 1 and events[-2].at == latest.at)
+            or (access['trimmed'] is not None and latest.at <= access['trimmed'])):
+        return None
+    rotated = access['rotated']
+    if access['revision'] > 1 and (rotated is None or not access['added'] <= rotated <= latest.at):
+        return None
+    labels = history.exit_quality(latest, access['facts'])
+    if labels:
+        return dict(network=labels.network, denylist=labels.denylist, at=latest.at)
+    return None
+
+
+def _item(number, access, conditions, cutoff):
     start, end, expected = conditions['checks_from'], conditions['checks_until'], conditions['country']
     first = max(start, access['added'])
     events = sorted((e for e in access['events'] if first <= e.at <= end), key=lambda e: e.at)
@@ -327,6 +347,9 @@ def _item(number, access, conditions):
                 # verdict window starts after the last credential change.
                 _short=access['revision'] > 1 or (
                     access['trimmed'] is not None and access['trimmed'] >= access['added']))
+    quality = _latest_exit_quality(events, access, cutoff)
+    if quality:
+        item['exit_quality'] = quality
     if conditions.get('include_timeline'):
         item['timeline'] = [dict(at=e.at, status=e.status) for e in events]
     return item
@@ -534,7 +557,8 @@ def build(connections, request, now=None, *, public_conn=None, asn_lookup=None, 
             if len(accesses) > MAX_ITEMS:
                 raise PurchaseError('too_many_items')
     accesses.sort(key=lambda pair: pair[0])
-    items = [_item(n, access, conditions) for n, (_, access) in enumerate(accesses, 1)]
+    cutoff = purchase_acceptance.exit_quality_cutoff(conditions, now)
+    items = [_item(n, access, conditions, cutoff) for n, (_, access) in enumerate(accesses, 1)]
     # Strip every internal flag, including the rows after the first short history.
     short = False
     for item in items:

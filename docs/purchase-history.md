@@ -164,6 +164,28 @@ even if another check matched. When the latest lookup is incomplete,
 country acceptance is `missing` unless a recent conflict takes precedence.
 Availability and entry network comparisons remain separate.
 
+## Local labels for the last measured exit
+
+An item can include `exit_quality` from the last check in the selected window.
+The check must have passed over HTTPS, returned an unambiguous public exit
+address and saved the [two local labels](personal-history.md#local-labels-for-the-last-measured-exit).
+The report reads the saved labels without opening the exit databases.
+
+| Field | Meaning |
+| --- | --- |
+| `at` | Check time in Unix seconds, preserving fractions. |
+| `network` | Measured exit network type, one of `mobile`, `hosting`, `residential`, `isp` or `unknown`. |
+| `denylist` | `listed`, `not_listed` or `unknown` in the local exit IP/CIDR list at check time. |
+
+The default freshness limit is 24 hours before report generation. A supplied
+`acceptance_stale_hours` sets the limit for both the summary and these labels.
+The report omits the field if the latest check lacks evidence, shares its
+timestamp with another check, touches the history cutoff or cannot be tied
+to the current credentials. It never substitutes an older successful check.
+
+These labels do not change acceptance or the entry comparisons below.
+A missing match in a particular local file cannot establish reputation.
+
 ## Compare the endpoints you bought
 
 The optional comparisons are independent. If you skip all of them, the existing
