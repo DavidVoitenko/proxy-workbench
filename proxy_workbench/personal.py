@@ -218,6 +218,37 @@ def _meta(body):
     return (*values, limit)
 
 
+def _import_endpoints(store, entries):
+    """Prepare distinct endpoints under the import's writer lock, before staging secrets."""
+    conn = store.conn
+    names = dict.fromkeys(item.endpoint.canonical for item in entries)
+    identities = {name: db.endpoint_id(name) for name in names}
+    if len(set(identities.values())) != len(identities):
+        raise PersonalError('invalid_record')
+    existing = {}
+    pairs = list(identities.items())
+    size = max(1, min(500, conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER) // 2))
+    for offset in range(0, len(pairs), size):
+        batch = pairs[offset:offset + size]
+        marks = ','.join('?' for _ in batch)
+        rows = conn.execute(
+            'SELECT e.id,e.canonical,a.endpoint_id,a.secret_ref FROM endpoints e '
+            'LEFT JOIN accesses a ON a.endpoint_id=e.id '
+            f'WHERE e.id IN ({marks})', [identifier for _, identifier in batch])
+        for identifier, canonical, access_endpoint, ref in rows:
+            if identities.get(canonical) != identifier:
+                raise PersonalError('invalid_record')
+            logins = existing.setdefault(identifier, set())
+            if access_endpoint is not None:
+                logins.add(store.vault.get(ref).username if ref else None)
+        missing = [pair for pair in batch if pair[1] not in existing]
+        if missing:
+            values = ','.join('(?,?)' for _ in missing)
+            conn.execute(f'INSERT INTO endpoints(canonical,id) VALUES {values}',
+                         [value for pair in missing for value in pair])
+    return identities, existing
+
+
 def _records(conn, *, access_ids=None):
     sql = """SELECT p.*, a.mode, a.endpoint_id, a.access_revision, e.canonical AS proxy
              FROM personal p JOIN accesses a ON a.id=p.id
@@ -468,19 +499,12 @@ class PersonalDesk:
         store = vaults.AccessStore(conn, store.vault, commit=False)
         added = skipped = 0
         staged = []
-        existing = {}
         try:
             conn.execute('BEGIN IMMEDIATE')
+            identities, existing = _import_endpoints(store, entries)
             for item in entries:
-                endpoint = db.upsert_endpoint(conn, item.endpoint.canonical)
-                # The input is already unique. Read each existing account only
-                # once, even for hundreds of logins on one provider endpoint.
-                if endpoint not in existing:
-                    existing[endpoint] = {
-                        store.vault.get(a.secret_ref).username if a.secret_ref else None
-                        for a in store.list_for_endpoint(endpoint)
-                    }
-                if item.username in existing[endpoint]:
+                endpoint = identities[item.endpoint.canonical]
+                if item.username in existing.get(endpoint, ()):
                     skipped += 1
                     continue
                 access = store.create(endpoint, item.endpoint.scheme, username=item.username, password=item.password)
