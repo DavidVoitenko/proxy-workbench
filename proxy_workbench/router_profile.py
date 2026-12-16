@@ -1,11 +1,13 @@
-"""Offline, size-bounded OpenClash candidate from a reviewed Workbench Clash export."""
+"""Offline OpenClash profiles and HomeProxy node links from reviewed personal exports."""
 from __future__ import annotations
 
 import argparse
 import json
 import sys
+from urllib.parse import quote
 
-from . import corporate_bundle, device_policy_review, personal, route_policy, vpn_core, vpn_distribution, vpn_sensitive
+from . import corporate_bundle, device_policy_review, personal, route_policy, vpn_core, vpn_devices
+from . import vpn_distribution, vpn_exits, vpn_sensitive
 from .vpn_exits import VpnError
 from .vpn_personal import MAX_SELECTION
 
@@ -24,12 +26,17 @@ class _Parser(argparse.ArgumentParser):
 
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog='proxy-workbench router-profile', allow_abbrev=False,
-                     description='Limit an approved local Workbench Clash export for OpenClash. No network or router access.')
-    parser.add_argument('--input', required=True, metavar='FILE', help='reviewed Workbench Clash JSON/YAML file')
+                     description='Prepare an approved personal export without network or router access.')
+    parser.add_argument('--target', choices=('openclash', 'homeproxy'), default='openclash')
+    parser.add_argument('--input-format', choices=('clash', 'links'), default='clash',
+                        help='Workbench personal export format. Links are only accepted for HomeProxy.')
+    parser.add_argument('--input', required=True, metavar='FILE', help='reviewed Workbench personal export')
     parser.add_argument('--output', required=True, metavar='FILE', help='new private destination, never overwritten')
     parser.add_argument('--max-exits', type=int, default=DEFAULT_EXITS, help='1–30 exits, default 8')
     parser.add_argument('--max-bytes', type=int, default=DEFAULT_BYTES, help='output byte cap, default 65536')
     parser.add_argument('--confirm-owner', action='store_true', help='I reviewed and own all exits in this file')
+    parser.add_argument('--confirm-nodes-only', action='store_true',
+                        help='HomeProxy only: I manage routing, DNS, UDP refusal and LAN/IPv6 policy separately')
     parser.add_argument('--include-credentials', action='store_true', help='keep credentials already in the input')
     parser.add_argument('--confirm-credentials', action='store_true', help='I accept writing plaintext credentials')
     return parser
@@ -111,8 +118,117 @@ def _prepare(content, max_exits, max_bytes, credentials, *, priority=None):
                      credentials=any('username' in row for row in rows))
 
 
+def _homeproxy_entries(content, source_format):
+    """Parse node inputs only. Never flatten a destination or application policy."""
+    try:
+        if source_format == 'links':
+            lines = content.decode('utf-8').replace('\r\n', '\n').removesuffix('\n').split('\n')
+            if not 1 <= len(lines) <= personal.MAX_ROWS:
+                raise ValueError
+            entries = []
+            for line in lines:
+                if line.startswith('socks4://'):
+                    raise VpnError('homeproxy_scheme_unsupported')
+                entry = personal.parse_entry(line)
+                canonical = entry.endpoint.url(entry if entry.username is not None else None)
+                if line != canonical:
+                    raise ValueError
+                entries.append(entry)
+            return entries
+
+        obj = json.loads(content.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+        if (type(obj) is not dict or set(obj) != _FIELDS | {'proxy-groups'}
+                or obj.get('rules') != ['NETWORK,UDP,REJECT', 'MATCH,Personal']):
+            raise VpnError('homeproxy_policy_not_representable')
+        doc = _review(content)
+        entries = []
+        for row in doc['proxies']:
+            scheme = 'https' if row.get('tls') else row['type']
+            host = row['server']
+            authority = f'[{host}]' if ':' in host else host
+            endpoint = personal.parse_entry(f"{scheme}://{authority}:{row['port']}").endpoint
+            entry = personal.Entry(endpoint, row.get('username'), row.get('password'))
+            if scheme == 'socks5':
+                # Clash serializes socks5h and socks5 identically. The original
+                # ID includes the scheme and username. If we cannot reproduce
+                # the plain SOCKS5 identity, never guess its DNS semantics.
+                identity = vpn_exits.Exit(entry, vpn_exits.Source.IMPORT)
+                if row['name'] != 'exit-' + identity.id:
+                    raise VpnError('homeproxy_socks_dns_unproven')
+            entries.append(entry)
+        return entries
+    except VpnError:
+        raise
+    except (ValueError, KeyError, TypeError, RecursionError, personal.PersonalError):
+        raise VpnError('invalid_profile') from None
+
+
+def _homeproxy(entries, max_exits, max_bytes, credentials):
+    """One explicit-port share link per line. Labels carry no source identifiers."""
+    if any(entry.endpoint.scheme == 'socks5h' for entry in entries):
+        raise VpnError('homeproxy_remote_dns_unsupported')
+    if any(entry.endpoint.scheme not in ('http', 'https', 'socks5') for entry in entries):
+        raise VpnError('homeproxy_scheme_unsupported')
+    lines, seen, exposed = [], set(), False
+    size = 0
+    for pos, entry in enumerate(entries, 1):
+        auth = entry if credentials and entry.username is not None else None
+        url = entry.endpoint.url(auth)
+        label = quote(f'PWB {pos:02d}', safe='')
+        line = f'{url}#{label}\n'.encode('ascii')
+        if len(lines) >= max_exits or size + len(line) > max_bytes:
+            break
+        # Do not silently merge two distinct accounts after omitting secrets.
+        identity = entry.endpoint.canonical, auth.username if auth is not None else None
+        if identity in seen:
+            raise VpnError('homeproxy_duplicate_node')
+        seen.add(identity)
+        lines.append(line)
+        size += len(line)
+        exposed |= auth is not None
+    if not lines:
+        raise VpnError('profile_too_large')
+    return b''.join(lines), dict(target='homeproxy', nodes_only=True, rules_exported=False,
+                                 exits=len(lines), source_exits=len(entries), omitted=len(entries) - len(lines),
+                                 bytes=size, credentials=exposed)
+
+
+def _approved_links(pool, approved, max_exits, max_bytes, credentials):
+    from .vpn_personal import _selection
+
+    exits = tuple(pool.resolve())
+    keys = _selection(approved)
+    if len(exits) != len(keys):
+        raise VpnError('approval_expired')
+    # Keep the private desk's original schemes. In particular, never infer
+    # SOCKS DNS behavior from a Clash rendering of the selection.
+    ordered = vpn_devices._approved(exits)
+    selected = ordered
+    if len(ordered) > 1:
+        try:
+            _, first = _homeproxy([item.entry for item in ordered], max_exits, max_bytes, credentials)
+            needs_rank = first['omitted'] > 0
+        except VpnError as exc:
+            if exc.code != 'profile_too_large':
+                raise
+            needs_rank = True
+        if needs_rank:
+            ranking = _selection(pool.rank(approved, limit=len(approved)))
+            if set(ranking) != set(keys):
+                raise VpnError('approval_expired')
+            by_key = dict(zip(keys, exits, strict=True))
+            selected = [by_key[key] for key in ranking]
+    raw, report = _homeproxy([item.entry for item in selected], max_exits, max_bytes, credentials)
+    if tuple(pool.resolve()) != exits:
+        raise VpnError('approval_expired')
+    retained = {item.id for item in selected[:report['exits']]}
+    report['omitted_positions'] = [i for i, item in enumerate(exits) if item.id not in retained]
+    return dict(filename='homeproxy-links.txt', content=raw.decode('ascii'), report=report)
+
+
 def export_selection(pool, approved, *, max_exits, max_bytes, include_credentials,
-                     confirm_credentials, document=None, country_plan=None):
+                     confirm_credentials, document=None, country_plan=None,
+                     target='openclash', confirm_nodes_only=False):
     """Render under the desk lock using this request's existing approval."""
     from .vpn_personal import _selection
     from .vpn_subscription import render_profile
@@ -123,6 +239,14 @@ def export_selection(pool, approved, *, max_exits, max_bytes, include_credential
     if (type(include_credentials) is not bool or type(confirm_credentials) is not bool or
             include_credentials != confirm_credentials):
         raise VpnError('confirmation_required')
+    if target == 'homeproxy':
+        if document is not None or country_plan is not None:
+            raise VpnError('homeproxy_policy_not_representable')
+        if confirm_nodes_only is not True:
+            raise VpnError('nodes_only_confirmation_required')
+        return _approved_links(pool, approved, max_exits, max_bytes, include_credentials)
+    if target != 'openclash' or confirm_nodes_only is not False:
+        raise VpnError('invalid_arguments')
 
     priority = None
     tags = []
@@ -156,6 +280,10 @@ def _export(args):
         raise VpnError('confirmation_required')
     if not (1 <= args.max_exits <= MAX_SELECTION and 1 <= args.max_bytes <= MAX_BYTES):
         raise VpnError('invalid_limit')
+    if args.target == 'openclash' and (args.input_format != 'clash' or args.confirm_nodes_only):
+        raise VpnError('invalid_arguments')
+    if args.target == 'homeproxy' and not args.confirm_nodes_only:
+        raise VpnError('nodes_only_confirmation_required')
     try:
         source = corporate_bundle.local_path(args.input)
         with vpn_distribution._read(source, private=args.include_credentials) as (stream, info):
@@ -166,7 +294,11 @@ def _export(args):
                 raise ValueError
     except (OSError, ValueError):
         raise VpnError('input_unavailable') from None
-    content, report = _prepare(content, args.max_exits, args.max_bytes, args.include_credentials)
+    if args.target == 'homeproxy':
+        entries = _homeproxy_entries(content, args.input_format)
+        content, report = _homeproxy(entries, args.max_exits, args.max_bytes, args.include_credentials)
+    else:
+        content, report = _prepare(content, args.max_exits, args.max_bytes, args.include_credentials)
     try:
         corporate_bundle.publish_private_file(args.output, content)
     except FileExistsError:
