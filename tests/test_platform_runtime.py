@@ -257,17 +257,32 @@ lock.release()
     def test_smoke_timeout_reports_the_child_output_and_stops_it(self):
         import smoke
         script = self.root / 'startup_fixture.py'
+        ready = self.root / 'fixture-ready'
         script.write_text("import sys, time\n"
                           "if '--version' in sys.argv: print('Proxy Workbench fixture')\n"
                           "elif 'collect' not in sys.argv:\n"
                           "    print('fixture waiting before GUI', flush=True)\n"
+                          f"    with open({str(ready)!r}, 'w'): pass\n"
                           "    time.sleep(30)\n", encoding='utf-8')
         wait = smoke.wait_for
         error = io.StringIO()
-        with mock.patch.object(smoke, 'wait_for', side_effect=lambda check, timeout=60: wait(check, .5, .01)), \
+
+        def wait_for_stalled_gui(check, timeout=60):
+            # Python startup under CPU contention is not the GUI timeout.
+            # Start the short timeout only once the fixture flushed its output.
+            try:
+                wait(ready.is_file, min(10, timeout), .01)
+            except TimeoutError:
+                self.fail('The smoke fixture did not start')
+            return wait(check, .5, .01)
+
+        with mock.patch.object(smoke, 'wait_for', side_effect=wait_for_stalled_gui), \
+                mock.patch.object(smoke, 'stop_process', wraps=smoke.stop_process) as stopped, \
                 contextlib.redirect_stderr(error), contextlib.redirect_stdout(io.StringIO()):
             with self.assertRaises(TimeoutError):
                 smoke.main([sys.executable, str(script)])
+        stopped.assert_called_once()
+        self.assertIsNotNone(stopped.call_args.args[0].poll())
         self.assertIn('fixture waiting before GUI', error.getvalue())
         self.assertIn('Desktop journal:', error.getvalue())
 
