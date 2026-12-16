@@ -1,4 +1,4 @@
-"""Offline diagnosis of an HTTPS certificate chain against candidate corporate CA PEMs."""
+"""Offline diagnosis of an HTTPS certificate chain against supplied CA PEMs or Python TLS roots."""
 from __future__ import annotations
 
 import argparse
@@ -251,7 +251,7 @@ def _classify_verification_error(exc, *, leaf, presented, intermediates, now):
         return 'intermediate_not_ca'
     if 'path length constraint violated' in message:
         return 'path_length_exceeded'
-    if 'name constraints' in message:
+    if 'name constraint' in message:
         return 'name_constraints_violation'
     if 'missing required extension' in message:
         return 'missing_required_extension'
@@ -268,6 +268,40 @@ def _best_reason(codes):
     return min(codes, key=lambda code: _REASON_RANK.get(code, len(_REASON_RANK)))
 
 
+def _verify_roots(verification, roots, *, leaf, presented, intermediates, subject, now):
+    # A store containing all candidates could select the first valid path and
+    # hide another valid anchor. Check each separately, even with a known pin.
+    matched_roots = []
+    errors = []
+
+    for root in roots:
+        verifier = (
+            verification.PolicyBuilder()
+            .store(verification.Store([root]))
+            .time(now)
+            .build_server_verifier(subject)
+        )
+        try:
+            verified_chain = verifier.verify(leaf, intermediates)
+        except UnsupportedAlgorithm:
+            raise CorporateCAError('unsupported_verification') from None
+        except verification.VerificationError as exc:
+            code = _classify_verification_error(
+                exc,
+                leaf=leaf,
+                presented=presented,
+                intermediates=intermediates,
+                now=now,
+            )
+            if code == 'unsupported_verification':
+                raise CorporateCAError('unsupported_verification') from None
+            errors.append(code)
+        else:
+            matched_roots.append((root, verified_chain))
+
+    return matched_roots, errors
+
+
 def _verify_candidate(verification, candidate, *, leaf, presented, presented_inters, subject, now):
     if not candidate.compatible:
         return {
@@ -280,33 +314,10 @@ def _verify_candidate(verification, candidate, *, leaf, presented, presented_int
         }
 
     all_inters = _dedup_certs([*presented_inters, *candidate.intermediates])
-    matched_roots = []
-    errors = []
-
-    for root in candidate.roots:
-        verifier = (
-            verification.PolicyBuilder()
-            .store(verification.Store([root]))
-            .time(now)
-            .build_server_verifier(subject)
-        )
-        try:
-            verified_chain = verifier.verify(leaf, all_inters)
-        except UnsupportedAlgorithm:
-            raise CorporateCAError('unsupported_verification') from None
-        except verification.VerificationError as exc:
-            code = _classify_verification_error(
-                exc,
-                leaf=leaf,
-                presented=presented,
-                intermediates=all_inters,
-                now=now,
-            )
-            if code == 'unsupported_verification':
-                raise CorporateCAError('unsupported_verification') from None
-            errors.append(code)
-        else:
-            matched_roots.append((root, verified_chain))
+    matched_roots, errors = _verify_roots(
+        verification, candidate.roots, leaf=leaf, presented=presented,
+        intermediates=all_inters, subject=subject, now=now,
+    )
 
     if len(matched_roots) > 1:
         return {
@@ -358,7 +369,7 @@ def _verify_candidate(verification, candidate, *, leaf, presented, presented_int
 
 
 def diagnose(chain, host, ca_files):
-    """Verify a supplied HTTPS chain PEM strictly offline against candidate corporate CA PEMs."""
+    """Verify a supplied HTTPS chain PEM strictly offline against supplied CA PEMs or Python TLS roots."""
     verification = _load_verifier_api()
     host_kind, host_val = _parse_host(host)
     if isinstance(ca_files, (str, bytes)) or not isinstance(ca_files, Sequence) or not ca_files:
@@ -478,11 +489,24 @@ def _parser() -> argparse.ArgumentParser:
         required=True,
         help='exact target HTTPS hostname (ASCII/Punycode) or IP literal',
     )
-    parser.add_argument(
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument(
         '--ca',
         action='append',
-        required=True,
         help='absolute local path to candidate corporate CA PEM (repeatable)',
+    )
+    source.add_argument(
+        '--system-roots',
+        action='store_true',
+        help='check CA certificates loaded by Python default TLS settings (OS trust policies excluded)',
+    )
+    parser.add_argument(
+        '--confirm-sha256',
+        help='independently confirmed SHA-256 of the matched system root PEM (required for --bundle-dir)',
+    )
+    parser.add_argument(
+        '--bundle-dir',
+        help='create a new local directory for a confirmed matched system root bundle',
     )
     return parser
 
@@ -493,7 +517,18 @@ def main(argv=None):
     if unknown:
         parser.error('unrecognized arguments')
     try:
-        result = diagnose(args.chain, args.host, args.ca)
+        if args.system_roots:
+            from . import corporate_roots
+            result = corporate_roots.diagnose_system_roots(
+                args.chain,
+                args.host,
+                confirm_sha256=args.confirm_sha256,
+                bundle_dir=args.bundle_dir,
+            )
+        else:
+            if args.confirm_sha256 is not None or args.bundle_dir is not None:
+                raise CorporateCAError('system_roots_required')
+            result = diagnose(args.chain, args.host, args.ca)
     except CorporateCAError as exc:
         result = {'ok': False, 'code': exc.code}
     print(json.dumps(result, indent=2))
