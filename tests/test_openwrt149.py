@@ -27,7 +27,7 @@ Package: uci
 # The model writes genuine nested OpenWrt-style tar.gz files. APK is a
 # stand-in consumed exclusively by the fixture's adbdump/extract commands.
 MODEL = r'''
-import io, os, tarfile, zipfile
+import io, os, re, tarfile, zipfile
 from pathlib import Path
 
 case = os.environ.get('CASE')
@@ -37,7 +37,8 @@ assert 'CONFIG_PACKAGE_proxy-workbench-api=m' in Path('.config').read_text()
 assert 'CONFIG_PACKAGE_proxy-workbench=m' in Path('.config').read_text()
 out = Path('bin/packages/fixture/base')
 out.mkdir(parents=True)
-version = (recipe/'version.mk').read_text().strip().split(':=')[1] + '-r2'
+release = re.search(r'^PKG_RELEASE:=(\d+)$', (recipe/'Makefile').read_text(), re.M)[1]
+version = (recipe/'version.mk').read_text().strip().split(':=')[1] + '-r' + release
 apk = 'CONFIG_USE_APK=y' in Path('.config').read_text()
 
 def archive(members):

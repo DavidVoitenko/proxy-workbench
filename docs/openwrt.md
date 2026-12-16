@@ -82,7 +82,20 @@ returned HTTP 200 with `state` set to `ok`. On stop, the process exited
 with code 0 and the port could be rebound. A subsequent start with UCI
 disabled left the port free.
 
-Full boot, upgrades and physical routers remain untested. IPK coverage uses simulated archives. These tests involved
+The [APK upgrade](#upgrade-the-application-apks) from `3.2.0_beta6-r2` to
+`3.2.0_beta6-r3` used the same SDK and root filesystem in disposable ARM64
+guests with loopback only. The package indexes were signed inside the guest.
+Checks covered CLI alone and three initial API states (running, manually
+stopped with UCI enabled, and disabled in UCI). The running API exited
+with code 0. Its port was free until manual start, then the health endpoint
+returned HTTP 200 on the custom port 19439. The checks compared the UCI
+file byte for byte, boot enablement, account IDs, private file ownership
+and modes. A synthetic collection survived in the service database and
+SQLite reported a successful integrity check after restart.
+
+This was a package revision change within one application version. Full
+boot, firmware updates, database migrations and physical routers remain
+untested here. IPK coverage uses simulated archives. These tests involved
 no production signing or publication.
 
 Allow room for Python, native dependencies, databases and exports. Consider
@@ -213,9 +226,64 @@ Manual CLI sessions default to `$HOME/.local/share/proxy-workbench/data`.
 Use `PROXY_WORKBENCH_DATA` or an explicit `--data DIR` for another private
 location. No arguments display help. Desktop and GUI flags are refused.
 
-Before upgrading, stop the service and back up the data and UCI file
-privately with their permissions. Upgrade both packages together. The
-package manager tracks the UCI file and the service data stays outside
-the package payload. Inspect any configuration merge notices, run
-`proxy-workbench --version`, then start and check health again. Back up
-data separately before flashing firmware or resetting the router.
+Before upgrading, finish any jobs and close manual CLI sessions. Stop
+the API and wait for its process to exit before backing up the whole
+`/etc/proxy-workbench` directory and `/etc/config/proxy_workbench` privately
+with their permissions. Back up manual CLI data separately. Do this before
+flashing firmware or resetting the router too.
+
+### Upgrade the application APKs
+
+For OpenWrt 25.12.6 and package revision `3.2.0_beta6-r3`, the API **stays
+stopped after the upgrade**, even when UCI is enabled. Both the UCI setting
+and the boot links keep their previous values. The next boot can start an
+enabled API as usual. A CLI-only installation needs only the CLI upgrade.
+Skip the service and UCI steps and omit `proxy-workbench-api` in that case.
+
+To verify shutdown before backup, copy the trusted
+[stop helper](../packaging/openwrt/stop_for_upgrade.py) to
+`/root/stop_for_upgrade.py` on the router. Run it as root before taking the
+backup. It works with the previous revision too.
+
+```sh
+python3 -IB /root/stop_for_upgrade.py
+```
+
+The helper asks procd to stop the service, waits up to 30 seconds for
+the old process to exit and checks for a restart. If it fails, stop here
+and inspect the service and its logs. Both new APKs also run this check
+before replacing files on upgrade. An apk transaction can change installed
+packages even if the command reports errors.
+
+Use a separate repository list containing just the absolute path to the
+trusted local `packages.adb` index for the two new APKs. The example uses
+`/root/workbench.list`. Leave system repositories unchanged. With all
+dependencies already installed and compatible, this avoids selecting newer
+versions of system packages such as procd.
+
+```sh
+apk --no-network --repositories-file /root/workbench.list add --upgrade proxy-workbench proxy-workbench-api
+apk list --installed proxy-workbench proxy-workbench-api
+proxy-workbench --version
+uci show proxy_workbench
+```
+
+Check the exit status and output at each step. Compare both installed
+package revisions with the build report. The CLI version alone does not
+include the packaging revision. Keep the service stopped on errors or a
+version mismatch. Check for `/etc/config/proxy_workbench.apk-new`, which
+can contain the new defaults alongside your edited file. Review any
+differences before merging changes.
+
+When ready, start the API only if you intend to run it and UCI is enabled.
+Allow a few seconds for startup before checking health.
+
+```sh
+/etc/init.d/proxy-workbench start
+/etc/init.d/proxy-workbench status
+wget -qO- "http://127.0.0.1:$(uci get proxy_workbench.local.port)/v1/health"
+```
+
+For IPK firmware, stop the service before upgrading both packages with
+opkg. Check the configuration, process status and health after the change.
+The APK upgrade hooks and restart checks above are specific to apk.
