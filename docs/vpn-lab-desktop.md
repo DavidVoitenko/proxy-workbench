@@ -1,0 +1,89 @@
+# Control a guest TUN from the desktop
+
+This opt-in experiment boots a disposable ARM64 Linux guest on an Apple
+Silicon Mac. The **Gateway** tab starts an actual guest tunnel, changes its
+profile and requests a clean stop. The guest has no external network device.
+The two approved profiles and their authenticated test endpoints exist only
+in guest memory. **Applications on the Mac continue to use their normal
+connections.** This experiment provides no host VPN or internet access.
+
+## Prepare once from a reviewed checkout
+
+Use the [local VM lab inputs](vm-lab.md#repeat-the-offline-tun-experiment)
+and the [interactive launcher](vm-launcher.md). Install the Python project
+dependencies in a private environment. Use the same checkout for the launcher,
+VM scripts and GUI. The script requires the native compiler and ARM64 linker
+described in the [guest helper guide](vm-lab.md#separate-guest-helper-and-unprivileged-client).
+
+Choose a private local working directory outside the source tree. Have
+`BOOT` point to the unpacked Alpine boot files and `ARCHIVE` to the verified
+Linux ARM64 core archive. From the repository root, run as your normal user.
+
+```sh
+umask 077
+mkdir -m 700 "$LAB"
+sh packaging/vm_lab/build.sh "$LAB/IsolatedLinux"
+codesign --verify --strict "$LAB/IsolatedLinux"
+shasum -a 256 "$LAB/IsolatedLinux"
+```
+
+Record the trusted launcher SHA-256 separately as `LAUNCHER_SHA256`.
+Keep the launcher and its inputs under your exclusive control.
+Verify their provenance before preparing a manifest. A hash created from
+unknown inputs does not establish their origin.
+
+```sh
+python3 packaging/vm_lab/desktop.py --boot "$BOOT" --archive "$ARCHIVE" \
+  --parent "$LAB" --launcher "$LAB/IsolatedLinux" --launcher-sha256 "$LAUNCHER_SHA256"
+```
+
+The command creates a new private guest directory and prints JSON with
+`directory` and `sha256`. Keep the second value independently of the files.
+Do not share the directory. It contains ephemeral test credentials. To enable
+the panel for a single GUI process, set `GUEST_DIR` and `GUEST_SHA256` to
+these values and run
+
+```sh
+PROXY_WORKBENCH_VPN_LAB_DIR="$GUEST_DIR" \
+PROXY_WORKBENCH_VPN_LAB_SHA256="$GUEST_SHA256" \
+  proxy-workbench gui --data "$LAB/desktop-data" --no-api --no-gateway
+```
+
+The environment variables only expose the controls. Opening the page does
+not boot a VM. The app verifies the manifest, kernel pin, file identities,
+permissions and hashes before each launch. Keep other writers out of the
+directory, including processes running as your own user. Virtualization.framework
+reopens paths after verification. File checks cannot prevent replacement by
+another process with the same privileges during that interval.
+
+## Start, change profile and stop
+
+1. Open **Gateway**, select **Start guest TUN** and confirm. The panel
+   shows profile A after both a test delivery and a fresh status reply.
+2. Select **Switch test profile** and confirm. A single change from A
+   to B is supported. Workbench never retries an uncertain change.
+3. Select **Stop guest TUN**. A confirmed restoration requires the guest's
+   final STOPPED record and normal launcher exit. A guest error, a stale
+   status, a missing reply or a forced stop cannot establish restoration.
+4. Closing the browser tab leaves the session running. Reopen the tab
+   to follow the same session. Workbench starts shutdown after 155 seconds
+   to leave time before the launcher's 180-second ceiling. Closing the app
+   requests a stop. A desktop sleep notification invalidates the session.
+
+The owner-only GUI route `POST /api/vpn-lab` accepts `{"action":"status"}`,
+`{"action":"start","confirm":true}`, `{"action":"apply","confirm":true}`
+and `{"action":"stop"}`. No paths, ports, profile data or commands from
+the request enter the guest. The standalone v1 API has no VM controls.
+The browser receives only state, the verified profile letter, a fixed
+diagnostic code and confirmation flags. A status older than seven seconds
+cannot produce a verified indication.
+
+## Verification scope
+
+A headless Chrome session on loopback exercised confirmation, startup,
+page reload, one profile change and shutdown using the real guest. The
+independent [console verifier](vm-lab.md) accepted two delivered markers,
+no direct deliveries and confirmed cleanup. A separate stop before startup
+also completed with no markers. The guest uses a restricted C admission
+helper. The [Rust runtime](vpn-helper.md) remains a separate component.
+No host service, system tunnel, user exit or network preference is installed.

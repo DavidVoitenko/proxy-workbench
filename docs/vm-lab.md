@@ -45,12 +45,12 @@ integer timeout from 1 to 3600 seconds. Use only verified test inputs.
 - The kernel command line is fixed at `console=hvc0 rdinit=/init panic=-1`.
   No additional boot arguments or guest commands are accepted.
 
-The guest gets two virtual CPUs, 1 GiB RAM and an output-only serial port.
+In the default mode the guest gets two virtual CPUs, 1 GiB RAM and an output-only serial port.
 There are no virtual network adapters, disks, host directories, host sockets,
 graphics or input devices. The boot loader reads only the two supplied
 artifacts. Guest console bytes go directly to stdout. Capture them as
 untrusted data in a file. The launcher never interprets these bytes. Its
-own diagnostics go to stderr. There is no guest input channel.
+own diagnostics go to stderr. Only the [interactive desktop mode](vpn-lab-desktop.md) enables the four-command guest input channel.
 
 ## Shutdown and results
 

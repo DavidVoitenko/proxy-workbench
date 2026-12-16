@@ -1137,8 +1137,9 @@ class App:
         self.geo_cache = (None, None)
         self.asn_cache = (None, None)
         self.mutex = threading.RLock()
-        from . import system_proxy_runtime
+        from . import system_proxy_runtime, vpn_lab_runtime
         self.system_proxy = system_proxy_runtime.configured(self)
+        self.vpn_lab = vpn_lab_runtime.configured()
         self.process = None
         self._wait_thread = None
         self._pending_rechecks = gui_rechecks.PendingRechecks()
@@ -8316,6 +8317,8 @@ class App:
         return dict(action=action, autostart=dataclass_as_dict(status))
 
     def close(self):
+        if getattr(self, 'vpn_lab', None) is not None:
+            self.vpn_lab.close()
         if getattr(self, 'system_proxy', None) is not None:
             self.system_proxy.close()
         self.live_state.close()
@@ -8387,7 +8390,7 @@ UI_ASSETS = {
        for name in ('bootstrap', 'source-compare', 'start-guide', 'quick-start', 'check-plan', 'quality-report', 'quality-changes', 'quality', 'compare',
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
                     'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'issue-report', 'version-notice', 'glossary',
-                    'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'system-proxy', 'encrypted-views',
+                    'group-ports', 'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'system-proxy', 'vpn-lab', 'encrypted-views',
                     'provider-trial', 'region-report', 'redirect-review')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
     '/privacy.ru.md': (DEMO_DIR / 'privacy.ru.md', 'text/plain'),
@@ -8569,6 +8572,8 @@ class Handler(BaseHTTPRequestHandler):
                 content = content.replace('__PRODUCT_VERSION__', PRODUCT_VERSION)
                 content = inject_source_compare(content)
                 content = append_source_compare_script(content)
+                if getattr(self.app, 'vpn_lab', None) is not None:
+                    content = content.replace('</head>', '<script src="/vpn-lab.js" defer></script></head>')
                 if getattr(self.app, 'system_proxy', None) is not None:
                     content = content.replace('</head>', '<script src="/system-proxy.js" defer></script></head>')
                 if self.app.vpn_preview is not None:
@@ -8896,7 +8901,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             return obj
 
-        if path in ('/api/fetch', '/api/system-proxy') and (self.path != path or 'Transfer-Encoding' in self.headers
+        if path in ('/api/fetch', '/api/system-proxy', '/api/vpn-lab') and (self.path != path or 'Transfer-Encoding' in self.headers
                 or len(self.headers.get_all('Content-Length', [])) != 1
                 or len(self.headers.get_all('Content-Type', [])) != 1
                 or not re.fullmatch('[0-9]{1,10}', self.headers.get('Content-Length', ''))
@@ -8905,7 +8910,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(400, dict(code='invalid_request'))
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            if path in ('/api/fetch', '/api/system-proxy') and length > 16384:
+            if path in ('/api/fetch', '/api/system-proxy', '/api/vpn-lab') and length > 16384:
                 self.close_connection = True
                 return self.respond(413, dict(code='invalid_request'))
             if length > (1024 if path in ('/api/gateway/connections', '/api/results/local-failures', '/api/results/local-explanation') else MAX_BODY):
@@ -8916,7 +8921,7 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length), object_pairs_hook=unique_object)
         except (ValueError, RecursionError, OverflowError):
             self.close_connection = True
-            if path in ('/api/fetch', '/api/system-proxy', '/api/source-proposal', '/api/redirect-review') or path in _ENCRYPTED_VIEWS:
+            if path in ('/api/fetch', '/api/system-proxy', '/api/vpn-lab', '/api/source-proposal', '/api/redirect-review') or path in _ENCRYPTED_VIEWS:
                 return self.respond(400, dict(error='Invalid request.', code='invalid_request'))
             if path == '/api/check-plan':
                 return self.respond(400, _invalid_plan())
@@ -8927,6 +8932,20 @@ class Handler(BaseHTTPRequestHandler):
             if path in _SELECTION_ROUTES:
                 return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
+        if path == '/api/vpn-lab':
+            from .vpn_lab_runtime import Busy
+            lab = getattr(self.app, 'vpn_lab', None)
+            if lab is None:
+                return self.respond(404, dict(code='disabled'))
+            try:
+                reply = lab.action(payload)
+            except ValueError:
+                return self.respond(400, dict(code='invalid_request'))
+            except Busy:
+                return self.respond(409, dict(code='invalid_transition'))
+            except Exception:
+                return self.respond(503, dict(code='guest_unconfirmed'))
+            return self.respond(200, reply)
         if path == '/api/system-proxy':
             from .system_proxy import ProxyError
             if getattr(self.app, 'system_proxy', None) is None:
@@ -9210,7 +9229,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, dict(session=self._browser_pass(secrets.token_hex(16))))
         try:
             path = urlsplit(self.path).path
-            if (path.startswith('/api/personal/') or path in ('/api/fetch', '/api/system-proxy', '/api/issue-report', '/api/source-proposal', '/api/redirect-review',
+            if (path.startswith('/api/personal/') or path in ('/api/fetch', '/api/system-proxy', '/api/vpn-lab', '/api/issue-report', '/api/source-proposal', '/api/redirect-review',
                     '/api/browser-groups', '/api/group-network-lab',
                     '/api/version-notice', '/api/eco', '/api/profile-gallery', '/api/group-ports',
                     '/api/gateway/connections', '/api/results/local-failures', '/api/results/local-explanation', '/api/quality/changes', '/api/check-plan', '/api/results/target-issues') or path in _MARK_ROUTES

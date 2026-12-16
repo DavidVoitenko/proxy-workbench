@@ -184,6 +184,9 @@ class DeliveryGuard:
 
 def interrupt(app, reason, *, online=None, network_state=None):
     """Call outside the personal desk and preview locks. Preview is opt-in."""
+    guest = getattr(app, 'vpn_lab', None)
+    if guest is not None:
+        guest.stop()
     controller = getattr(app, 'system_proxy', None)
     if controller is not None:
         controller.stop()
