@@ -6,7 +6,10 @@
 
 <img src="docs/assets/screenshots/ru/results-dark.png" alt="Результаты проверки с задержкой и статусом каждого прокси" width="640">
 
-**Установщики 3.1.0 выпущены без подписи издателя.** До запуска [сверьте SHA-256](docs/download-warnings.md) с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл.
+**Установщики 3.1.0 выпущены без подписи издателя.** [Проверьте SHA-256 перед первым запуском](docs/download-warnings.md). Сверьте все 64 символа со значением из доверенного источника для той же версии и файла. **Не открывайте файл**, если суммы нет, она отличается или предупреждение осталось. Совпадение суммы не подтверждает издателя.
+
+Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
+macOS · `shasum -a 256 'FILE'`
 
 [Windows](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-windows-x64-setup.exe) · [macOS Apple Silicon](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-arm64.dmg) · [macOS Intel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-x86_64.dmg) · [Linux и Python](docs/manual.ru.md#install)
 
@@ -23,6 +26,6 @@ proxy-workbench
 
 Выберите свой сайт, запустите проверку, откройте **Результаты → Свежие**. Используйте только разрешённые адреса и доверенные выходы.
 
-[Первый запуск и вопросы](docs/manual.ru.md) · [Все инструкции](docs/README.md) · [Docker](docs/docker.md) · [Что изменилось](CHANGELOG.md) · [MIT](LICENSE)
+[Первый запуск и вопросы](docs/manual.ru.md) · [Все инструкции](docs/README.md) · [Docker](docs/docker.md) · [Что изменилось](CHANGELOG.md) · [Приватность](docs/privacy.ru.md) · [MIT](LICENSE)
 
 [Предварительная версия 3.2.0b2](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b2) устанавливается отдельно. Новые функции из рабочей ветки ещё не выпущены.

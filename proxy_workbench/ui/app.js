@@ -11086,8 +11086,6 @@ function failureDescription(code, action=false) {
 function serverCodeText(code) {
   if (typeof code !== 'string' || code.length > 64) return '';
   if (Object.hasOwn(serverErrorKeys, code)) return t(serverErrorKeys[code]);
-  const known = failureText(code);
-  if (known) return [known, failureText(code, 'action')].filter(Boolean).join(' · ');
   const advice = (reason, tip = reason) => t('targetHealth.' + reason) + ' · ' + t('targetHealth.tip.' + tip);
   if (/^HTTP_[345]\d\d$/.test(code)) {
     if (code === 'HTTP_429') return advice('rate_limit');
@@ -11116,7 +11114,10 @@ function serverCodeText(code) {
     case 'BODY_TOO_LARGE': return advice('response_limit');
     case 'HASH_MISMATCH': case 'CONTENT_MISMATCH': case 'JSON_ASSERT': case 'CONTENT_TYPE':
       return advice('assertion');
-    default: return '';
+    default: {
+      const known = failureText(code);
+      return known ? [known, failureText(code, 'action')].filter(Boolean).join(' · ') : '';
+    }
   }
 }
 
@@ -11477,21 +11478,21 @@ async function requestApi(path, body, opts) {
     const reason = error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'LOCAL_TIMEOUT'
       : error?.code === 'session_required' ? 'session_required'
       : error instanceof TypeError ? 'LOCAL_DISCONNECTED' : 'LOCAL_ERROR';
-    window.pwbErrorHelp?.record(path, reason);
+    globalThis.pwbErrorHelp?.record(path, reason);
     if (reason === 'LOCAL_TIMEOUT') throw new Error(t('error.timeout'));
     if (error instanceof TypeError) throw new Error(t('error.network'));
     if (error?.code === 'session_required') throw Object.assign(new Error(t('error.session')), {code:'session_required'});
     throw new Error(t('error.unexpected'));
   }
   if (opts?.download) {
-    if (!response.ok) window.pwbErrorHelp?.record(path, '', response.status);
+    if (!response.ok) globalThis.pwbErrorHelp?.record(path, '', response.status);
     return response;
   }
   if (wantsEtag && response.status === 304) return UNCHANGED;
   let value = null;
   try { value = await response.json(); } catch {
     if (response.ok && response.status !== 204) {
-      window.pwbErrorHelp?.record(path, 'LOCAL_INVALID_REPLY', response.status);
+      globalThis.pwbErrorHelp?.record(path, 'LOCAL_INVALID_REPLY', response.status);
       throw new Error(uiLabel('helpErrors.invalidReply'));
     }
   }
@@ -11514,11 +11515,11 @@ async function requestApi(path, body, opts) {
       error.target = Number.isInteger(value.target) && value.target >= 0 && value.target < 20 ? value.target : null;
       error.field = fields.includes(value.field) ? value.field : null;
     }
-    window.pwbErrorHelp?.record(path, code, response.status, error.retryAt, line ? value.line : 0);
+    globalThis.pwbErrorHelp?.record(path, code, response.status, error.retryAt, line ? value.line : 0);
     throw error;
   }
   if (value?.ok === false) {
-    window.pwbErrorHelp?.record(path, value.code || value.error?.code || value.error, 0, value.retry_at);
+    globalThis.pwbErrorHelp?.record(path, value.code || value.error?.code || value.error, 0, value.retry_at);
   }
   return wantsEtag ? {value, etag: response.headers.get('ETag') || ''} : value;
 }

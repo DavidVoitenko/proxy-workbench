@@ -214,7 +214,7 @@
     charset.setAttribute('charset', 'utf-8');
     const policy = file.createElement('meta');
     policy.httpEquiv = 'Content-Security-Policy';
-    policy.content = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
+    policy.content = "default-src 'none'; style-src 'sha256-0U2ypAFAg/dPV+IwKxdFgZIHkBTpcJ8t8Pq8C2uYUjI='; base-uri 'none'; form-action 'none'";
     file.head.prepend(charset, policy);
     file.head.append(node('style', '', `
       body{max-width:64rem;margin:auto;padding:1rem;font:1rem/1.45 system-ui,sans-serif;overflow-wrap:anywhere}

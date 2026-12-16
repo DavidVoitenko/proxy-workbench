@@ -510,7 +510,7 @@ def from_saved_attempt(summary: Any) -> tuple[str, str] | None:
         return 'HTTP_429', 'rate_limit'
     if isinstance(proxy_status, int) and proxy_status in (502, 503, 504):
         return f'HTTP_{proxy_status}', 'proxy_rejected'
-    if proxy_status is not None or kind == 'proxy_rejected':
+    if (type(proxy_status) is int and 300 <= proxy_status <= 599) or kind == 'proxy_rejected':
         return 'PROXY_REJECTED', 'proxy_rejected'
     if kind == 'rate_limit':
         return ('HTTP_429' if status == 429 else 'RATE_LIMITED'), 'rate_limit'

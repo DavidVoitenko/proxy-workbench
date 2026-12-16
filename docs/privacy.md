@@ -4,6 +4,15 @@
 
 **Proxy Workbench sends no usage analytics or automatic crash reports to the project.** You do not need a project account. Network checks still contact other people’s servers. Their operators may keep logs.
 
+The optional blocklist command contacts `adguardteam.github.io` only with
+`domain-blocklist preset --download`. This is a direct HTTPS request and the
+list provider can see your network address. The family help page links to
+`sing-box.sagernet.org` for client information. Following that link opens a
+third-party website. `service.example` is a placeholder for your own server,
+never a preconfigured observer. Network observations require explicit consent.
+Browser and desktop requests can each disclose their IP to your observer.
+The recent error list stays in the current tab for up to 15 minutes.
+
 ## Local files and optional features
 
 When you choose a trusted file, the browser sends its SHA-256 and size

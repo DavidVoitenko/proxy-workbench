@@ -437,7 +437,7 @@ class GroupMetricsServer:
                 return
             self._thread = threading.current_thread()
         if (threading.current_thread() is not threading.main_thread()
-                or signal.getsignal(signal.SIGINT) is not signal.default_int_handler):
+                or signal.getsignal(signal.SIGINT) not in (signal.default_int_handler, signal.SIG_IGN)):
             return self._run(poll_interval)
 
         def request_stop(signum, frame):

@@ -77,8 +77,8 @@ def numeric_options(p, args, limits):
 
 
 def busy():
-    return tr('Рабочая папка или коллекция занята. Дождитесь завершения активного задания и повторите команду.',
-              'The data folder or collection is busy. Wait for the active job to finish and retry.')
+    return tr('Рабочая папка или коллекция уже используется другим запуском. Дождитесь завершения активного задания и повторите команду.',
+              'The data folder or collection is already used by another run. Wait for the active job to finish and retry.')
 
 
 def storage():

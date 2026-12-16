@@ -130,7 +130,7 @@ class RecoveryWorkflowTests(unittest.TestCase):
 const assert = require('node:assert/strict');
 const nodes = {};
 const $ = id => nodes[id] ??= {hidden: true, checked: false, textContent: '', innerHTML: '',
-  focus() {}, scrollIntoView() {}, replaceChildren() { this.innerHTML = ''; },
+  addEventListener() {}, focus() {}, scrollIntoView() {}, replaceChildren() { this.innerHTML = ''; },
   querySelectorAll: () => []};
 const document = {hidden: false, addEventListener() {}};
 const fmt = String, t = (id,args={}) => id + JSON.stringify(args), humanWhen = String;

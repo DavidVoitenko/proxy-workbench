@@ -188,7 +188,7 @@
       </div>
       <div class="header-actions">
         <button type="button" class="button light" id="recent-errors" hidden
-                aria-haspopup="dialog" aria-controls="recent-errors-dialog"></button>
+                aria-haspopup="dialog" aria-controls="recent-errors-dialog">Error details</button>
         <span id="alerts-indicator"></span>
         <span id="version-notice" hidden></span>
         <button type="button" class="button light" id="workspace-mode" aria-pressed="false" hidden>Advanced mode</button>
@@ -3748,6 +3748,9 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </div>
     </details>
     <div id="details-body" aria-live="polite"></div>
+  </dialog>
+  <dialog id="recent-errors-dialog" aria-labelledby="recent-errors-title">
+    <h2 id="recent-errors-title" data-i18n="workspace.helpErrors.title">Error details</h2>
   </dialog>
 </body>
 </html>

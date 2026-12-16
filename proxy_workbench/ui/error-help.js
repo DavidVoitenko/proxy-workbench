@@ -11,11 +11,9 @@
     if (cls) node.className = cls;
     return node;
   }
-  const dialog = element('dialog');
-  dialog.id = 'recent-errors-dialog';
-  dialog.setAttribute('aria-labelledby', 'recent-errors-title');
-  const title = element('h2');
-  title.id = 'recent-errors-title';
+  const dialog = document.getElementById('recent-errors-dialog');
+  const title = document.getElementById('recent-errors-title');
+  if (!dialog || !title) return;
   const close = element('button', '', 'button light');
   const clear = element('button', '', 'button light');
   close.type = clear.type = 'button';
@@ -31,7 +29,7 @@
   const note = element('p', '', 'hint');
   const history = element('div');
   dialog.append(top, note, history, clear);
-  document.body.append(dialog);
+
 
   // Convert the request name immediately. Never retain a path, query, payload,
   // server prose, exception, credential, ID or reference to a network response.

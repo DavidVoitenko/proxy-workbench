@@ -24,7 +24,13 @@ class WorkspaceToolsTests(unittest.TestCase):
                                              '/gateway-traffic.js', '/gateway-connections.js', '/local-failures.js', '/gateway-lan.js', '/client-examples.js', '/glossary.js',
                                              '/group-ports.js', '/provider-comparison.js', '/encrypted-views.js', '/provider-trial.js', '/region-report.js', '/redirect-review.js', '/eco.js',
                                              '/quality.js', '/quality-changes.js', '/check-plan.js',
-                                             '/thresholds.js', '/share-report.js', '/selection.js'])
+                                             '/thresholds.js', '/share-report.js', '/selection.js',
+                                             '/error-help.js', '/personal-ca-panel.js', '/tray-settings.js',
+                                             '/blocklist-panel.js', '/connection-review.js', '/developer-export.js',
+                                             '/region-options.js', '/allowlist-from-usage.js', '/attempt-report.js',
+                                             '/collection-find.js', '/desktop-batch.js', '/scrapoxy-import.js',
+                                             '/archive-panel.js', '/workspace-panel.js', '/outage-retry.js',
+                                             '/renewal-panel.js', '/purchase-claim.js'])
         self.assertLess(scripts.index('/selection.js'), scripts.index('/compare.js'))
         for prerequisite in ('/quality-report.js', '/quality-changes.js', '/share-report.js'):
             self.assertLess(scripts.index(prerequisite), scripts.index('/quality.js'))

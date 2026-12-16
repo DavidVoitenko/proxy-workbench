@@ -782,7 +782,7 @@ def _stage_marks_and_provenance(stage_entry, raw, entry, timings, distinct, shar
     has_elapsed = stage_entry['elapsed_ms'] is not None
     has_duration = stage_entry['duration_ms'] is not None
     status_code = ce._status(raw.get('status'))
-    proxy_status = ce._status(raw.get('proxy_status'))
+    proxy_status = entry['proxy_status']
     raw_stage = raw.get('error_stage') if isinstance(raw.get('error_stage'), str) and raw.get('error_stage') else None
     has_code = entry['code'] is not None and bool(raw.get('error') or raw.get('error_code'))
     has_outcome = isinstance(raw.get('outcome'), str) and bool(raw.get('outcome'))
@@ -1425,6 +1425,9 @@ def compare_evidence(before, after, comparison, *, lang=None, attempt=None):
     # Full traces are computed without truncation so pair indices always align.
     before_full = analyze(before, before_exp, lang=lang, _all=True)
     after_full = analyze(after, after_exp, lang=lang, _all=True)
+    ce = _ce()
+    ce._observations(before, dict(before_exp, evidence_report=before_full), lang)
+    ce._observations(after, dict(after_exp, evidence_report=after_full), lang)
 
     before_by_idx = {item['index']: item for item in before_full['stage_trace']['attempts']}
     after_by_idx = {item['index']: item for item in after_full['stage_trace']['attempts']}
