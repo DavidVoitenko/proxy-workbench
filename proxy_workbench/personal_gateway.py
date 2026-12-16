@@ -227,6 +227,7 @@ class _PrivateGateway(gateway.Gateway):
             self.pool.route_policy = grant_guard.destination_policy
         self._grant_enforced = False
         self._grant_watcher = None
+        self._hours_timer = None
         self._grant_check_future = None
         self._grant_check_started = 0.0
         self._grant_server = None
@@ -235,12 +236,24 @@ class _PrivateGateway(gateway.Gateway):
         if self._grant_guard is None:
             return
         self._grant_server = server
-        self._grant_watcher = asyncio.get_running_loop().create_task(self._grant_monitor_loop())
+        loop = asyncio.get_running_loop()
+        remaining = self._grant_guard.time_remaining()
+        if remaining is not None:
+            # A database verification may be pending at the cutoff. The
+            # local monotonic timer can cancel tunnels without waiting for it.
+            self._hours_timer = loop.call_later(remaining, self._revoke_now)
+        self._grant_watcher = loop.create_task(self._grant_monitor_loop())
+
+    def _cancel_hours_timer(self):
+        if self._hours_timer is not None:
+            self._hours_timer.cancel()
+            self._hours_timer = None
 
     def _revoke_now(self):
         guard = self._grant_guard
         if guard is None:
             return
+        self._cancel_hours_timer()
         guard.revoke()
         self.slots.close()
         if self._asset_cache is not None:
@@ -439,6 +452,7 @@ class _PrivateGateway(gateway.Gateway):
 
     async def shutdown(self, grace=None):
         self.shutting_down = True
+        self._cancel_hours_timer()
         watcher, self._grant_watcher = self._grant_watcher, None
         if watcher is not None and not watcher.done():
             watcher.cancel()
