@@ -1,17 +1,17 @@
-"""Optional offline explanation of saved check failures via macOS FoundationModels.
+"""Optional explanation via macOS FoundationModels or an explicitly selected local Ollama.
 
 This module is strictly opt-in, offline and privacy-preserving:
 
-* it never opens network sockets, never reads API keys, never activates Apple
-  Intelligence and never triggers model downloads;
+* the default Apple backend opens no sockets. Only a manual Ollama request uses
+  the fixed loopback endpoint. Neither backend reads API keys or installs models;
 * only a closed failure code, a closed failure category and ``ru``/``en`` leave
   Python — never raw proxy addresses, target URLs, credentials, headers,
   bodies, paths or free-form error text;
 * in source mode it executes only an explicit, user-selected local helper binary
   whose SHA-256 fingerprint matches ``--helper-sha256`` / ``helper_sha256``;
   in a frozen macOS ``.app`` bundle it executes only the bundled helper;
-* when the model is unavailable, disabled, timed out or returns unsafe output,
-  it reports that state honestly and never substitutes a template explanation.
+* Ollama ranks fixed help choices. A separate dictionary fallback is labelled
+  explicitly, never reported as a successful model response.
 """
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ import sys
 from typing import Any
 
 from . import desktop as _desktop, i18n, local_failures
+from . import local_ollama
 
 SCHEMA = 'proxy-workbench/local-explanation'
 HELPER_SCHEMA = 'proxy-workbench/local-explanation-helper'
@@ -39,6 +40,8 @@ VERSION = 1
 BUNDLE_SUBFOLDER = 'local-explanation'
 HELPER_NAME = 'proxy-workbench-local-explanation'
 BACKEND_NAME = 'apple_foundation_models'
+OLLAMA = 'ollama'
+valid_ollama_model = local_ollama.valid_model
 
 DEFAULT_TIMEOUT_S = 15.0
 MIN_TIMEOUT_S = 1.0
@@ -210,6 +213,7 @@ _UNAVAILABLE_REASONS = frozenset({
     'helper_missing',
 })
 _INPUT_REASONS = frozenset({
+    'invalid_model',
     'invalid_request',
     'unknown_code',
     'unknown_category',
@@ -434,6 +438,8 @@ def _pick_message(reason: str, lang: str) -> str:
 
 def _validate_timeout(timeout_s: Any) -> float:
     if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)):
+        raise LocalExplanationError('invalid_request')
+    if not MIN_TIMEOUT_S <= timeout_s <= MAX_TIMEOUT_S:
         raise LocalExplanationError('invalid_request')
     value = float(timeout_s)
     if not math.isfinite(value) or not (MIN_TIMEOUT_S <= value <= MAX_TIMEOUT_S):
@@ -854,9 +860,68 @@ def _base_response(
     }
 
 
+_OLLAMA_MESSAGES = {
+    'invalid_model': ('Укажите полное имя локальной модели с тегом, без адреса сервера.',
+                      'Specify a local model name with its tag and no server address.'),
+    'ollama_available': ('Выбранная модель уже работает локально в Ollama.',
+                         'The selected model is already running locally in Ollama.'),
+    'ollama_ok': ('Ollama выбрала подсказку из локального справочника.',
+                  'Ollama selected guidance from the local reference.'),
+    'ollama_not_running': ('Модель с таким тегом отсутствует среди установленных или работающих моделей.',
+                           'This exact tag was not found among installed and running models.'),
+    'ollama_not_local': ('Локальное происхождение модели не подтверждено. Запрос объяснения отменён.',
+                         'Could not verify local model data. The explanation request was cancelled.'),
+    'ollama_unavailable': ('Локальная служба Ollama недоступна или её ответ несовместим.',
+                           'The local Ollama service is unavailable or returned an incompatible response.'),
+}
+
+
+def _ollama(action, lang, timeout, model, code=None, category=None):
+    choices = local_ollama.options(code, category, lang) if code is not None else {}
+    if not valid_ollama_model(model):
+        choice, reason = None, 'invalid_model'
+    else:
+        choice, reason = local_ollama.select(model, timeout, code=code, category=category, lang=lang)
+    ok = reason in ('ollama_ok', 'ollama_available')
+    state = ('available' if action == 'status' else 'ok') if ok else (
+        'invalid_request' if reason == 'invalid_model' else 'timeout' if reason == 'timeout' else
+        'rejected' if reason in ('invalid_output', 'unsafe_output') else 'unavailable')
+    result = _base_response(action=action, ok=ok, available=ok, status_name=state, reason=reason, lang=lang)
+    result.update(backend=OLLAMA, network_used=reason != 'invalid_model', external_network_used=False,
+                  transport='loopback' if reason != 'invalid_model' else 'none')
+    if reason in _OLLAMA_MESSAGES:
+        result['message'] = _OLLAMA_MESSAGES[reason][0 if lang == 'ru' else 1]
+    if action == 'status':
+        result['supported_languages'] = list(LANGUAGES) if ok else []
+        return result
+    result.update(code=code, category=category, explanation=None)
+    if ok:
+        cleaned, bad = validate_explanation_output(choices[choice], code=code, category=category)
+        if cleaned:
+            result['explanation'] = cleaned
+            return result
+        result.update(ok=False, available=False, status='rejected', reason=bad, message=_pick_message(bad, lang))
+    fallback, _ = validate_explanation_output(choices['recorded_code'], code=code, category=category)
+    if not fallback:
+        fallback = dict(probable_cause='Проверка не завершилась успешно.' if lang == 'ru' else 'The check did not succeed.',
+                        safe_hint='Просмотрите сохранённые этапы попытки.' if lang == 'ru' else 'Review the saved attempt stages.')
+    result['fallback'] = fallback
+    return result
+
+
+def _validate_backend(backend, model, helper, helper_sha256, bundle_path):
+    if backend == BACKEND_NAME and model is None:
+        return
+    if backend == OLLAMA and helper is None and helper_sha256 is None and bundle_path is None:
+        return
+    raise LocalExplanationError('invalid_request')
+
+
 def status(
     *,
     lang: str | None = None,
+    backend: str = BACKEND_NAME,
+    model: str | None = None,
     helper: str | Path | None = None,
     helper_sha256: str | None = None,
     timeout_s: float = DEFAULT_TIMEOUT_S,
@@ -864,10 +929,11 @@ def status(
     is_frozen: bool | None = None,
     bundle_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Read-only availability check for local Apple FoundationModels without activation."""
+    """Read-only availability of the selected backend without activation."""
     try:
         resolved_lang = _lang_or_default(lang)
         timeout_val = _validate_timeout(timeout_s)
+        _validate_backend(backend, model, helper, helper_sha256, bundle_path)
     except LocalExplanationError as exc:
         fallback_lang = lang if isinstance(lang, str) and lang in LANGUAGES else 'en'
         res = _base_response(
@@ -881,6 +947,8 @@ def status(
         res['supported_languages'] = []
         return res
 
+    if backend == OLLAMA:
+        return _ollama('status', resolved_lang, timeout_val, model)
     verified, trust_reason = resolve_helper(
         helper=helper,
         helper_sha256=helper_sha256,
@@ -960,6 +1028,8 @@ def explain(
     *,
     category: str | None = None,
     lang: str | None = None,
+    backend: str = BACKEND_NAME,
+    model: str | None = None,
     helper: str | Path | None = None,
     helper_sha256: str | None = None,
     timeout_s: float = DEFAULT_TIMEOUT_S,
@@ -967,13 +1037,14 @@ def explain(
     is_frozen: bool | None = None,
     bundle_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Explain one closed check failure code locally. Never falls back to templates."""
+    """Explain one closed failure code. A fallback never counts as a model answer."""
     fallback_lang = lang if isinstance(lang, str) and lang in LANGUAGES else (
         i18n.LANG if i18n.LANG in LANGUAGES else 'en'
     )
     try:
         resolved_code, resolved_category, resolved_lang = validate_input(code, category, lang)
         timeout_val = _validate_timeout(timeout_s)
+        _validate_backend(backend, model, helper, helper_sha256, bundle_path)
     except LocalExplanationError as exc:
         res = _base_response(
             action='explain',
@@ -990,6 +1061,8 @@ def explain(
         )
         return res
 
+    if backend == OLLAMA:
+        return _ollama('explain', resolved_lang, timeout_val, model, resolved_code, resolved_category)
     verified, trust_reason = resolve_helper(
         helper=helper,
         helper_sha256=helper_sha256,
@@ -1142,6 +1215,10 @@ def desktop(
         return res
     resolved_lang = _lang_or_default(lang)
 
+    selected = {}
+    if payload.get('backend') == OLLAMA and 'model' in payload:
+        payload = dict(payload)
+        selected = {'backend': payload.pop('backend'), 'model': payload.pop('model')}
     action = payload.get('action', 'status')
     if action == 'status':
         if set(payload) - {'action', 'lang'}:
@@ -1156,6 +1233,7 @@ def desktop(
             res['supported_languages'] = []
             return res
         return status(
+            **selected,
             lang=resolved_lang,
             helper=helper,
             helper_sha256=helper_sha256,
@@ -1183,6 +1261,7 @@ def desktop(
     if by_code and not by_saved and not (keys - {'action', 'code', 'category', 'lang'}):
         return explain(
             payload['code'],
+            **selected,
             category=payload.get('category'),
             lang=resolved_lang,
             helper=helper,
@@ -1230,6 +1309,7 @@ def desktop(
         code, category = mapped
         return explain(
             code,
+            **selected,
             category=category,
             lang=resolved_lang,
             helper=helper,
@@ -1270,12 +1350,17 @@ def render(result: dict[str, Any]) -> str:
     if code and category:
         lines.append(f'{code} ({category})')
     explanation = result.get('explanation')
-    if result.get('ok') and isinstance(explanation, dict):
+    if result.get('backend') == OLLAMA:
+        lines.append(result['message'])
+        if not result.get('ok') and result.get('fallback'):
+            lines.append('Справочник приложения без участия модели' if lang == 'ru' else 'App reference without model assistance')
+            explanation = result['fallback']
+    if isinstance(explanation, dict) and (result.get('ok') or result.get('fallback')):
         cause_label = 'Вероятная причина' if lang == 'ru' else 'Probable cause'
         hint_label = 'Безопасная подсказка' if lang == 'ru' else 'Safe hint'
         lines.append(f'{cause_label}: {explanation["probable_cause"]}')
         lines.append(f'{hint_label}: {explanation["safe_hint"]}')
-    else:
+    elif result.get('backend') != OLLAMA:
         lines.append(result['message'])
     return '\n'.join(lines)
 
@@ -1283,14 +1368,17 @@ def render(result: dict[str, Any]) -> str:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog='proxy-workbench explain-local',
-        description='Optional local explanation of saved check failures via macOS FoundationModels.',
+        description='Optional local explanation of saved failures via Apple FoundationModels or an already running Ollama model.',
         allow_abbrev=False,
     )
     parser.add_argument(
         '--status',
         action='store_true',
-        help='check local Apple FoundationModels availability without enabling or downloading anything',
+        help='check the selected local backend without starting it or downloading anything',
     )
+    parser.add_argument('--backend', choices=(BACKEND_NAME, OLLAMA), default=BACKEND_NAME,
+                        help='default apple_foundation_models, or opt in to Ollama on 127.0.0.1:11434')
+    parser.add_argument('--model', help='exact resident local Ollama name:tag, required with --backend ollama')
     parser.add_argument(
         '--code',
         help='closed failure code from a saved Workbench check',
@@ -1385,6 +1473,8 @@ def main(argv=None) -> int:
 
     if args.status:
         result = status(
+            backend=args.backend,
+            model=args.model,
             lang=args.lang,
             helper=args.helper,
             helper_sha256=args.helper_sha256,
@@ -1400,6 +1490,8 @@ def main(argv=None) -> int:
 
     result = explain(
         args.code,
+        backend=args.backend,
+        model=args.model,
         category=args.category,
         lang=args.lang,
         helper=args.helper,

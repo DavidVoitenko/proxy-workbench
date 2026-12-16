@@ -44,41 +44,86 @@
   }
   function localExplanation(selection, current) {
     const label = key => explainLabel('ai.' + key);
+    const local = key => uiLabel('localReason.' + key);
     const output = node('div', '');
     output.setAttribute('role', 'status');
     const language = lang === 'ru' ? 'ru' : 'en';
+    const backend = node('select', '');
+    backend.append(new Option(local('apple'), 'apple_foundation_models'), new Option(local('ollama'), 'ollama'));
+    const model = node('input', '');
+    model.type = 'text';
+    model.autocomplete = 'off';
+    model.spellcheck = false;
+    model.autocapitalize = 'none';
+    model.placeholder = local('example');
+    model.maxLength = 96;
+    const modelField = node('label', '', local('model'), model);
+    const note = node('p', 'hint');
+    const resetChoice = () => {
+      const ollama = backend.value === 'ollama';
+      modelField.hidden = !ollama;
+      model.disabled = !ollama;
+      note.textContent = (ollama ? local('scope') : label('scope')) +
+        (lang === language ? '' : ' ' + label('language'));
+      output.replaceChildren();
+      ask.textContent = ollama ? local('ask') : label('ask');
+    };
     const ask = button(label('ask'), async () => {
       if (!current() || ask.disabled) return;
+      const engine = backend.value;
+      const ollama = engine === 'ollama';
+      const payload = {...selection, lang:language};
+      if (ollama) {
+        const tag = model.value.trim();
+        if (!/^[a-z0-9][a-z0-9._-]{0,62}:[a-z0-9][a-z0-9._-]{0,31}$/.test(tag) ||
+            /cloud|remote|\.\./.test(tag)) {
+          output.textContent = local('invalid');
+          model.focus();
+          return;
+        }
+        Object.assign(payload, {backend:engine, model:tag});
+      }
+      backend.disabled = model.disabled = true;
       ask.disabled = true;
       output.textContent = label('wait');
       try {
-        const data = await api('/api/results/local-explanation', {...selection, lang:language},
-          {timeoutMs:22000});
+        const data = await api('/api/results/local-explanation', payload, {timeoutMs:22000});
         if (!current()) return;
         if (data.schema !== 'proxy-workbench/local-explanation' || data.version !== 1 ||
-            data.action !== 'explain' || data.lang !== language || data.network_used !== false ||
-            data.backend !== 'apple_foundation_models') throw new Error();
-        if (data.ok === false && data.available === false) {
+            data.action !== 'explain' || data.lang !== language || data.backend !== engine ||
+            (ollama ? data.transport !== 'loopback' || data.external_network_used !== false :
+              data.network_used !== false)) throw new Error();
+        const fallback = ollama && data.ok === false && data.available === false &&
+          data.explanation === null && !!data.fallback;
+        if (!fallback && data.ok === false && data.available === false) {
           output.textContent = typeof data.message === 'string' && data.message || label('unavailable');
           return;
         }
-        const {probable_cause, safe_hint} = data.explanation || {};
-        if (data.ok !== true || data.available !== true ||
+        const {probable_cause, safe_hint} = (fallback ? data.fallback : data.explanation) || {};
+        if ((!fallback && (data.ok !== true || data.available !== true)) ||
             ![probable_cause, safe_hint].every(value => typeof value === 'string' && value.trim() && value.length <= 800))
           throw new Error();
-        output.replaceChildren(node('h4', '', label('cause')), node('p', '', probable_cause),
+        output.replaceChildren(...(fallback ? [node('p', '', data.message), node('strong', '', local('fallback'))] :
+          ollama ? [node('p', 'hint', local('selected'))] : []),
+          node('h4', '', label('cause')), node('p', '', probable_cause),
           node('h4', '', label('hint')), node('p', '', safe_hint), node('p', 'hint', label('warning')));
       } catch (error) {
-        if (current()) output.textContent = label(error?.code === 'explanation_busy' ? 'busy' : 'unavailable');
+        if (current()) output.textContent = error?.code === 'explanation_busy' ? label('busy') :
+          ollama ? local('failed') : label('unavailable');
       } finally {
         if (current()) {
+          backend.disabled = false;
+          model.disabled = !ollama;
           ask.textContent = label('retry');
           ask.disabled = false;
         }
       }
     });
-    const note = label('scope') + (lang === language ? '' : ' ' + label('language'));
-    return node('section', '', node('p', 'hint', note), ask, output);
+    backend.addEventListener('change', resetChoice);
+    model.addEventListener('input', resetChoice);
+    resetChoice();
+    return node('section', '', node('div', 'button-row', node('label', '', local('engine'), backend), modelField),
+      note, ask, output);
   }
   async function show() {
     const id = ++revision;
