@@ -100,9 +100,10 @@ class CompletionTests(unittest.TestCase):
         def stop(parser, *args, **kwargs):
             raise Parsed(parser)
 
-        def compare(path, parser):
-            self.assertEqual(set(table['flags/' + path]), set(parser._option_string_actions), path)
-            for action in parser._actions:
+        def compare(path, *parsers):
+            expected = {flag for parser in parsers for flag in parser._option_string_actions}
+            self.assertEqual(set(table['flags/' + path]), expected, path)
+            for action in (action for parser in parsers for action in parser._actions):
                 if isinstance(action, argparse._SubParsersAction):
                     self.assertEqual(set(table['after/' + path]), set(action.choices), path)
                     for sub, child in action.choices.items():
@@ -129,7 +130,32 @@ class CompletionTests(unittest.TestCase):
                         continue
                     with self.assertRaises(Parsed) as captured:
                         entry.main([verb, '--help'])
-                    compare(verb, captured.exception.args[0])
+                    parsers = [captured.exception.args[0]]
+                    if verb == 'quick-find':
+                        # The dispatcher selects a separate parser for saved plans.
+                        with self.assertRaises(Parsed) as resumed:
+                            entry.main([verb, '--resume', 'example.plan', '--help'])
+                        parsers.append(resumed.exception.args[0])
+                        self.assertIn('--resume', parsers[1]._option_string_actions)
+                        self.assertIn('--plan', parsers[0]._option_string_actions)
+                    compare(verb, *parsers)
+
+    def test_nested_actions_and_option_scopes(self):
+        values, table = completion._grammar({})
+        self.assertIn('setup', table['after/dev-clients'])
+        self.assertEqual(table['after/dev-clients/setup'], ['apply', 'check', 'plan', 'restore', 'status'])
+        self.assertFalse(any('/' in word for words in table.values() for word in words))
+        self.assertIn('--revision', table['flags/dev-clients/setup/apply'])
+        self.assertNotIn('--revision', table['flags/dev-clients/setup/plan'])
+        self.assertNotIn('--text', values)
+        self.assertIn('--text', table['operand/'])
+        self.assertNotIn('--text', table.get('operand/provider-cost', ()))
+
+    def test_subparser_name_cannot_inject_another_level(self):
+        parser = argparse.ArgumentParser()
+        parser.add_subparsers().add_parser('setup/plan')
+        with patch('proxy_workbench.dev_clients._parser', return_value=parser):
+            self.cli('bash', expected=2)
 
     def test_registered_entry_and_module_generate_identical_scripts(self):
         with patch.object(proxytool.paths, 'default_data', side_effect=AssertionError):
@@ -190,6 +216,21 @@ class CompletionTests(unittest.TestCase):
     _proxy_workbench_complete
 """
         commands = r"""
+show dev-clients set
+show dev-clients setup pl
+show dev-clients setup apply --confirm --rev
+show dev-clients setup plan --rev
+show dev-clients setup plan --project apply --tool do
+show dev-clients setup check --scope us
+show dev-clients setup status --sco
+show dev-clients setup restore --rec
+show dev-clients setup -- ap
+show dev-clients setup apply --revision ''
+show provider-cost --text --out
+show source redact --text ''
+show --text pool sources comp
+show quick-find --res
+show quick-find --resume ''
 show vpn-rea
 show vpn --sta
 show vpn --archive local.tar --sta
@@ -246,6 +287,7 @@ show run '['
         source = setup + self.cli(shell, '--names-stdin', stdin=json.dumps(NAMES)) + 'show() {\n' + invoke + '}\n'
         assignment = ['http', 'https'] if shell == 'bash' else ['--protocol=http', '--protocol=https']
         self.assertEqual(self.shell(args, source + commands), [
+            'setup', 'plan', '--revision', 'docker', 'user', '--scope', '--recover', '--output', 'compare', '--resume',
             'vpn-readiness', '--status', '--status', '--offline-copy', 'journal', '--help', '-h', '--exit-id', '--confirm', 'Workgroup', 'LocalTag',
             'crlf', 'gzip', '--limit', 'recover-after-failures', '--strict', '--strict',
             'adblock', 'prometheus', 'macos-netstat', 'ru', '--kit', '--maintainer', 'Fast', 'Slow', '--before',
@@ -262,6 +304,15 @@ show run '['
     @unittest.skipUnless(shutil.which('fish'), 'Fish unavailable')
     def test_fish_completion(self):
         source = self.cli('fish', '--names-stdin', stdin=json.dumps(NAMES)) + """
+complete -C 'proxy-workbench dev-clients set'
+complete -C 'proxy-workbench dev-clients setup pl'
+complete -C 'proxy-workbench dev-clients setup apply --confirm --rev'
+complete -C 'proxy-workbench dev-clients setup plan --project apply --tool do'
+complete -C 'proxy-workbench dev-clients setup check --scope us'
+complete -C 'proxy-workbench dev-clients setup status --sco'
+complete -C 'proxy-workbench dev-clients setup restore --rec'
+complete -C 'proxy-workbench provider-cost --text --out'
+complete -C 'proxy-workbench quick-find --res'
 complete -C 'proxy-workbench doctor --port-d'
 complete -C 'proxy-workbench group-plan apply file --con'
 complete -C 'proxy-workbench home-metrics --format pr'
@@ -269,13 +320,20 @@ complete -C 'proxy-workbench group-plan export --group Wo'
 complete -C 'proxy-workbench group-plan export --tag Loc'
 """
         results = self.shell([shutil.which('fish'), '--no-config'], source)
-        for expected in ('--port-details', '--confirm', 'prometheus', 'Workgroup', 'LocalTag'):
+        for expected in ('setup', 'plan', '--revision', 'docker', 'user', '--scope', '--recover', '--output', '--resume',
+                         '--port-details', '--confirm', 'prometheus', 'Workgroup', 'LocalTag'):
             self.assertIn(expected, results)
 
     @unittest.skipUnless(shutil.which('pwsh'), 'PowerShell unavailable')
     def test_powershell_completion(self):
         source = self.cli('powershell', '--names-stdin', stdin=json.dumps(NAMES)) + """
-foreach ($line in 'proxy-workbench doctor --port-d', 'proxy-workbench group-plan apply file --con',
+foreach ($line in 'proxy-workbench dev-clients set', 'proxy-workbench dev-clients setup pl',
+                 'proxy-workbench dev-clients setup apply --confirm --rev',
+                 'proxy-workbench dev-clients setup plan --project apply --tool do',
+                 'proxy-workbench dev-clients setup check --scope us',
+                 'proxy-workbench dev-clients setup status --sco', 'proxy-workbench dev-clients setup restore --rec',
+                 'proxy-workbench provider-cost --text --out', 'proxy-workbench quick-find --res',
+                 'proxy-workbench doctor --port-d', 'proxy-workbench group-plan apply file --con',
                  'proxy-workbench home-metrics --format pr', 'proxy-workbench group-plan export --group Wo',
                  'proxy-workbench group-plan export --tag Loc') {
     (TabExpansion2 $line $line.Length).CompletionMatches.CompletionText
@@ -288,5 +346,6 @@ foreach ($line in 'proxy-workbench doctor --port-d', 'proxy-workbench group-plan
         # results subject to the same assertions as the other shells.
         results = self.shell([shutil.which('pwsh'), '-NoProfile', '-NonInteractive', '-File', str(script)],
                              '', timeout=40)
-        for expected in ('--port-details', '--confirm', 'prometheus', 'Workgroup', 'LocalTag'):
+        for expected in ('setup', 'plan', '--revision', 'docker', 'user', '--scope', '--recover', '--output', '--resume',
+                         '--port-details', '--confirm', 'prometheus', 'Workgroup', 'LocalTag'):
             self.assertIn(expected, results)
