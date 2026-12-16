@@ -1,0 +1,1070 @@
+"""Repeatable 52+ week retention & growth experiment for Proxy Workbench offline cleanup."""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+from contextlib import closing, redirect_stderr, redirect_stdout
+import hashlib
+import io
+import json
+from pathlib import Path
+import shutil
+import sqlite3
+import sys
+import tempfile
+import time
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from proxy_workbench import (
+    db,
+    history_partition,
+    jobs,
+    orphan_compact,
+    orphan_evidence,
+    orphans,
+    proxytool,
+    source_catalog,
+)
+from tests.offline_guard import offline_network
+
+DAY = orphans.DAY
+WEEK = 7 * DAY
+BASE = db.PUBLIC_COLLECTION_ID
+ARCHIVE = orphan_evidence.ARCHIVE
+SECRET_REF = 'sec_0123456789abcdef0123456789abcdef'
+NOTE_MARKER = 'Protected-Note-Marker'
+
+SYNTHETIC_PROFILE_CONFIG = {
+    'targets': [
+        {
+            'name': 'Service A',
+            'url': 'https://service.invalid/',
+            'method': 'GET',
+            'statuses': [200],
+            'contains': 'Service',
+            'headers': {},
+        },
+        {
+            'name': 'Service B',
+            'url': 'https://second.invalid/',
+            'method': 'GET',
+            'statuses': [200],
+            'contains': None,
+            'headers': {},
+        },
+    ],
+    'request_profile': 'workbench',
+    'attempts': 3,
+    'timeout': 8,
+    'min_success': 2 / 3,
+    'reputation': {'local_enabled': True, 'dnsbl_enabled': False, 'dnsbl_zones': [], 'strict': False},
+    'anonymity': None,
+}
+PROFILE_ID = hashlib.sha256(
+    json.dumps(SYNTHETIC_PROFILE_CONFIG, sort_keys=True, ensure_ascii=False).encode('utf-8')
+).hexdigest()[:20]
+
+FAIL_SAMPLE = {'target': 0, 'attempt': 1, 'ok': False, 'error_code': 'TCP_REFUSED'}
+PASS_SAMPLE = {'target': 0, 'attempt': 1, 'ok': True, 'status': 200, 'elapsed_ms': 42.0}
+PASS_SAMPLES = [
+    {'target': 0, 'attempt': 1, 'ok': True, 'status': 200, 'elapsed_ms': 42.0},
+    {'target': 1, 'attempt': 1, 'ok': True, 'status': 200, 'elapsed_ms': 42.0},
+]
+
+BOTTLENECK_GROUPS = {
+    'measurement': ('observations', 'results'),
+    'job': ('job', 'job_item', 'job_event', 'checkpoint'),
+    'source': ('source_generation', 'source_generation_entry', 'source_observation', 'source_state', 'source_identity', 'source_feed'),
+    'catalog_and_archive_state': (
+        'endpoints', 'membership', 'membership_source', 'accesses',
+        'candidates', 'candidate_seen', 'candidate_meta', 'collections',
+        'pools', 'pool_member', 'candidate_scope_exclusion',
+    ),
+    'other_history': ('audit_log', 'export_artifact', 'import_batch', 'schedule_run'),
+}
+ALL_MEASURED_TABLES = tuple(t for tables in BOTTLENECK_GROUPS.values() for t in tables)
+
+PROTECTED_CLASSES = (
+    'marked_annotation',
+    'manual_own',
+    'private_collection',
+    'coresident_private',
+    'archived_other_collection',
+    'private_access',
+    'pool_member',
+    'scope_exclusion',
+    'import_history',
+    'recent_public',
+)
+
+
+def _proxy_addr(idx: int) -> str:
+    """Deterministic synthetic documentation/benchmark address (11.0.x.y)."""
+    octet3 = (idx // 250) + 1
+    octet4 = (idx % 250) + 1
+    return f'http://11.0.{octet3}.{octet4}:8123'
+
+
+def _build_verdict(
+    proxy: str,
+    endpoint_id: str,
+    stamp: int,
+    *,
+    passed: bool,
+    job_id: str | None = None,
+    pad_bytes: int = 0,
+) -> dict:
+    """Build a measurement JSON dict valid for both orphan_evidence and history_partition."""
+    body = {
+        'proxy': proxy,
+        'endpoint_id': endpoint_id,
+        'collection_id': BASE,
+        'profile_id': PROFILE_ID,
+        'profile_revision': 1,
+        'network_id': 'default',
+        'access_id': db.PUBLIC_ACCESS_ID,
+        'access_revision': 1,
+        'latency_ms': 42.0,
+        'jitter_ms': 4.0,
+        'score': 70.0 if passed else 0.0,
+        'reliability': 1.0 if passed else 0.0,
+        'min_target_reliability': 1.0 if passed else 0.0,
+        'successes': 2 if passed else 0,
+        'requests': 2 if passed else 1,
+        'checked_at': stamp,
+        'valid_until': stamp + 900.0,
+        'check_passed': passed,
+        'history': {'checks': 2, 'passes': 2 if passed else 0, 'last_ok': stamp if passed else None},
+        'samples': list(PASS_SAMPLES) if passed else [dict(FAIL_SAMPLE)],
+    }
+    if job_id is not None:
+        body['job_id'] = job_id
+    if pad_bytes:
+        body['pad'] = 'p' * pad_bytes
+    return body
+
+
+def _run_orphans_cli(data_dir: Path, now_ts: int, *args: str, expected: int = 0, leak_markers: tuple[str, ...] = ()) -> dict | None:
+    """Invoke the real orphans CLI entrypoint with deterministic clock and zero-leak check."""
+    out, err = io.StringIO(), io.StringIO()
+    with patch.object(orphans.time, 'time', return_value=now_ts), redirect_stdout(out), redirect_stderr(err):
+        try:
+            code = orphans.main(['--data', str(data_dir), *args])
+        except SystemExit as exc:
+            code = exc.code
+    combined = out.getvalue() + err.getvalue()
+    if code != expected:
+        raise RuntimeError(f'orphans CLI failed (expected {expected}, got {code}): {combined}')
+    for marker in leak_markers:
+        if marker and marker in combined:
+            raise RuntimeError(f'orphans CLI leaked protected marker: {marker}')
+    return json.loads(out.getvalue()) if code == 0 else None
+
+
+def _read_db_metrics(db_path: Path) -> dict:
+    """Read real SQLite page counters, row counts, and dbstat sizes without mutating the DB."""
+    uri = db_path.as_uri() + '?mode=ro&immutable=1'
+    with closing(sqlite3.connect(uri, uri=True, timeout=0)) as conn:
+        conn.execute('PRAGMA query_only = ON')
+        page_size = int(conn.execute('PRAGMA page_size').fetchone()[0])
+        page_count = int(conn.execute('PRAGMA page_count').fetchone()[0])
+        freelist_pages = int(conn.execute('PRAGMA freelist_count').fetchone()[0])
+        integrity = conn.execute('PRAGMA integrity_check').fetchone()[0]
+        fk_bad = conn.execute('PRAGMA foreign_key_check').fetchone() is not None
+        rows = {
+            t: int(conn.execute(f'SELECT count(*) FROM {t}').fetchone()[0])
+            for t in ALL_MEASURED_TABLES
+        }
+        archived_members = int(
+            conn.execute('SELECT count(*) FROM membership WHERE collection_id=?', (ARCHIVE,)).fetchone()[0]
+        )
+        public_members = int(
+            conn.execute('SELECT count(*) FROM membership WHERE collection_id=?', (BASE,)).fetchone()[0]
+        )
+        dbstat_ok, by_table = orphan_compact._dbstat_by_table(conn)
+        table_bytes = {t: (by_table.get(t, (0, 0))[0] if dbstat_ok else None) for t in ALL_MEASURED_TABLES}
+        group_bytes = {}
+        for grp, tbls in BOTTLENECK_GROUPS.items():
+            group_bytes[grp] = sum(table_bytes[t] for t in tbls) if dbstat_ok else None
+        occupied_pages = max(0, page_count - freelist_pages)
+        return {
+            'database_bytes': db_path.stat().st_size,
+            'page_size': page_size,
+            'page_count': page_count,
+            'occupied_pages': occupied_pages,
+            'freelist_pages': freelist_pages,
+            'allocated_bytes': page_count * page_size,
+            'live_bytes': occupied_pages * page_size,
+            'dbstat_available': dbstat_ok,
+            'integrity_ok': integrity == 'ok' and not fk_bad,
+            'public_members': public_members,
+            'archived_members': archived_members,
+            'table_rows': rows,
+            'table_bytes': table_bytes,
+            'group_bytes': group_bytes,
+        }
+
+
+class _SyntheticWorkload:
+    """Deterministic weekly feeder, scanner, and protected-class fixture."""
+
+    def __init__(self, root: Path, *, seed_epoch: int, churn_per_week: int, active_pool: int,
+                 unreferenced_obs_per_endpoint: int, payload_pad_bytes: int, include_unreferenced: bool):
+        self.root = root
+        self.seed_epoch = seed_epoch
+        self.churn_per_week = churn_per_week
+        self.active_pool = active_pool
+        self.unreferenced_obs_per_endpoint = unreferenced_obs_per_endpoint
+        self.payload_pad_bytes = payload_pad_bytes
+        self.include_unreferenced = include_unreferenced
+
+        self.catalog = source_catalog.load_bundled()
+        self.plan = proxytool.source_plan_of(self.catalog['sources'][0])
+        self.selection = source_catalog.migrate_settings(
+            {'use_sources': True, 'sources': [self.plan.legacy_specs[0]]}, self.catalog
+        )
+        self.next_addr_idx = 1
+        self.obs_seq = 0
+        self.run_seq = 0
+        self.scan_tick = 0
+        self.total_seeded_observations = 0
+
+        self.active_proxies: list[str] = []
+        self.protected: dict[str, dict] = {}
+        self.retiring_cohorts: list[dict] = []  # {week_in, proxies, archived}
+        self.ref_protected_obs: dict[str, str] = {}  # reason -> obs_id
+        self.marked_entries: dict[str, dict] = {}
+
+    def alloc_proxy(self) -> str:
+        proxy = _proxy_addr(self.next_addr_idx)
+        self.next_addr_idx += 1
+        return proxy
+
+    def week_ts(self, week: int) -> int:
+        return self.seed_epoch + week * WEEK
+
+    def init_dir(self, data_dir: Path) -> None:
+        data_dir.mkdir(parents=True, exist_ok=True)
+        (data_dir / 'gui-settings.json').write_text(json.dumps(self.selection), encoding='utf-8')
+        t0 = self.week_ts(0)
+        db_path = data_dir / db.DB_FILENAME
+        db.migrate(db_path, now=t0)
+        with closing(db.connect(db_path)) as conn:
+            conn.execute(
+                'INSERT OR IGNORE INTO profiles(id, config, digest, created_at) VALUES (?,?,?,?)',
+                (PROFILE_ID, json.dumps(SYNTHETIC_PROFILE_CONFIG), PROFILE_ID, t0),
+            )
+            self._seed_active_and_protected(conn, t0)
+            conn.commit()
+        (data_dir / orphans.ANNOTATIONS).write_text(
+            json.dumps({'entries': self.marked_entries}), encoding='utf-8'
+        )
+
+    def _ensure_anon_access(self, conn: sqlite3.Connection, ep_id: str, stamp: int) -> str:
+        """Return the endpoint's real credential-free access_id (creating one if absent)."""
+        with patch.object(proxytool.time, 'time', return_value=stamp):
+            return proxytool.anonymous_access(conn, ep_id, 'http').id
+
+    def _ensure_public_endpoint(self, conn: sqlite3.Connection, proxy: str, stamp: int, *, origin: str = 'public') -> str:
+        ep_id = db.upsert_endpoint(conn, proxy)
+        db.add_member(conn, BASE, ep_id, origin=origin, now=stamp)
+        if origin == 'public':
+            conn.execute(
+                "INSERT OR IGNORE INTO membership_source(collection_id, endpoint_id, source_id, origin, added_at, last_seen_at) "
+                "VALUES (?, ?, ?, 'public', ?, ?)",
+                (BASE, ep_id, self.plan.source_id, stamp, stamp),
+            )
+            conn.execute('INSERT OR IGNORE INTO candidates(proxy, endpoint_id) VALUES (?, ?)', (proxy, ep_id))
+            conn.execute(
+                'INSERT OR IGNORE INTO candidate_seen(proxy, source, endpoint_id) VALUES (?, ?, ?)',
+                (proxy, self.plan.source_id, ep_id),
+            )
+        self._ensure_anon_access(conn, ep_id, stamp)
+        return ep_id
+
+    def _seed_active_and_protected(self, conn: sqlite3.Connection, t0: int) -> None:
+        for _ in range(self.active_pool):
+            p = self.alloc_proxy()
+            self._ensure_public_endpoint(conn, p, t0)
+            self.active_proxies.append(p)
+
+        priv_col = db.create_collection(conn, 'User Private Bench', kind='private', now=t0)
+        other_arch_col = db.create_collection(conn, 'Prior Archive Bench', kind='private', now=t0)
+        db.archive_collection(conn, other_arch_col, now=t0)
+
+        for cls_name in PROTECTED_CLASSES:
+            p = self.alloc_proxy()
+            if cls_name == 'private_collection':
+                ep_id = db.upsert_endpoint(conn, p)
+                db.add_member(conn, priv_col, ep_id, origin='manual', now=t0)
+                self._ensure_anon_access(conn, ep_id, t0)
+            elif cls_name == 'manual_own':
+                ep_id = self._ensure_public_endpoint(conn, p, t0, origin='manual')
+            else:
+                ep_id = self._ensure_public_endpoint(conn, p, t0, origin='public')
+
+            if cls_name == 'marked_annotation':
+                self.marked_entries[p] = {'note': NOTE_MARKER}
+            elif cls_name == 'coresident_private':
+                db.add_member(conn, priv_col, ep_id, origin='manual', now=t0)
+            elif cls_name == 'archived_other_collection':
+                db.add_member(conn, other_arch_col, ep_id, origin='manual', now=t0)
+            elif cls_name == 'private_access':
+                conn.execute(
+                    "INSERT INTO accesses(id, endpoint_id, mode, secret_ref, access_revision, created_at) "
+                    "VALUES ('vault-priv', ?, 'basic', ?, 2, ?)",
+                    (ep_id, SECRET_REF, t0),
+                )
+            elif cls_name == 'pool_member':
+                conn.execute(
+                    "INSERT OR IGNORE INTO pools(id, collection_id, state) VALUES ('pool-1', ?, 'idle')", (BASE,)
+                )
+                conn.execute('INSERT INTO pool_member(pool_id, endpoint_id) VALUES (?, ?)', ('pool-1', ep_id))
+            elif cls_name == 'scope_exclusion':
+                db.add_scope_exclusion(conn, p)
+            elif cls_name == 'import_history':
+                conn.execute(
+                    'INSERT INTO import_batch(id, collection_id, created_at, state, report_json, revision) '
+                    'VALUES (?, ?, ?, ?, ?, ?)',
+                    ('imp-1', BASE, t0, 'applied', json.dumps({'added': [p], 'removed': []}), 1),
+                )
+
+            self.protected[cls_name] = {'proxy': p, 'endpoint_id': ep_id}
+            # Give every protected endpoint aged unreferenced history too when enabled,
+            # proving partition never touches protected endpoints.
+            if self.include_unreferenced:
+                for i in range(2):
+                    self._insert_unreferenced_obs(conn, p, ep_id, t0 + 10 + i * 60)
+
+        self._write_feed_snapshot(conn, t0, [*self.active_proxies, self.protected['recent_public']['proxy']])
+
+    def _insert_unreferenced_obs(self, conn: sqlite3.Connection, proxy: str, ep_id: str, stamp: int) -> str:
+        self.obs_seq += 1
+        obs_id = f'unref-obs-{self.obs_seq:07d}'
+        access_id = self._ensure_anon_access(conn, ep_id, stamp)
+        verdict = _build_verdict(
+            proxy, ep_id, stamp, passed=False, job_id=None, pad_bytes=self.payload_pad_bytes
+        )
+        conn.execute(
+            'INSERT INTO observations('
+            'id, job_id, endpoint_id, access_id, access_revision, '
+            'profile_id, profile_revision, started_at, finished_at, verdict'
+            ') VALUES (?,?,?,?,?,?,?,?,?,?)',
+            (
+                obs_id,
+                None,
+                ep_id,
+                access_id,
+                1,
+                PROFILE_ID,
+                1,
+                stamp,
+                stamp,
+                json.dumps(verdict, ensure_ascii=False),
+            ),
+        )
+        self.total_seeded_observations += 1
+        return obs_id
+
+    def _write_feed_snapshot(self, conn: sqlite3.Connection, stamp: int, values: list[str]) -> None:
+        self.run_seq += 1
+        previous = proxytool._source_state_row(conn, self.plan.source_id) or {}
+        proxytool._write_source_provenance(
+            conn,
+            f'feed-run-{self.run_seq:05d}',
+            self.plan,
+            self.plan.url,
+            started_at=stamp - 2,
+            clock=lambda: stamp,
+            http_state='http_2xx_nonempty',
+            parse_state='complete',
+            outcome='delivered',
+            status=200,
+            attempts=1,
+            pages=1,
+            nbytes=max(64, len(values) * 24),
+            received=len(values),
+            recognized=len(values),
+            accepted=len(values),
+            rejected=0,
+            duplicate=0,
+            blocked=0,
+            new_endpoints=0,
+            partial=False,
+            error=None,
+            body_sha256=None,
+            delivered=True,
+            values=values,
+            previous=previous,
+            final_url=self.plan.url,
+            not_modified=False,
+        )
+
+    def _run_tracked_scan(self, conn: sqlite3.Connection, stamp: int, targets: list[tuple[str, bool]]) -> None:
+        """Execute a tracked JobStore scan producing job, job_item, job_event, observations, and results."""
+        if not targets:
+            return
+        clock_now = stamp
+        store = jobs.JobStore(conn, clock=lambda: clock_now)
+        scope = jobs.Scope(BASE, PROFILE_ID, 1)
+        items = [
+            jobs.QueueItem(db.endpoint_id(proxy), db.endpoint_id(proxy), db.PUBLIC_ACCESS_ID, 1)
+            for proxy, _ in targets
+        ]
+        job = store.submit('check', scope, items)
+        store.start(job.id)
+        for offset, (proxy, passed) in enumerate(targets, start=1):
+            self.scan_tick += 1
+            clock_now = stamp + offset
+            obs_ts = clock_now
+            ep_id = db.endpoint_id(proxy)
+            row = _build_verdict(
+                proxy,
+                ep_id,
+                obs_ts,
+                passed=passed,
+                job_id=job.id,
+                pad_bytes=self.payload_pad_bytes,
+            )
+            verdict_json = json.dumps(row, ensure_ascii=False)
+            with patch.object(proxytool.time, 'time', return_value=obs_ts):
+                obs_id = proxytool.record_observation(
+                    conn,
+                    row,
+                    job_id=job.id,
+                    endpoint_id=ep_id,
+                    access=proxytool.PUBLIC_ACCESS,
+                    profile=PROFILE_ID,
+                    profile_revision=1,
+                    _result_json=verdict_json,
+                )
+            self.total_seeded_observations += 1
+            conn.execute(
+                proxytool.UPSERT_RESULT,
+                (
+                    PROFILE_ID,
+                    proxy,
+                    verdict_json,
+                    ep_id,
+                    db.PUBLIC_ACCESS_ID,
+                    1,
+                    PROFILE_ID,
+                    1,
+                    obs_ts,
+                    obs_ts + 900.0,
+                    None if passed else 'TCP_REFUSED',
+                    None if passed else 'connect',
+                    job.id,
+                    obs_id,
+                ),
+            )
+            if not proxytool.finish_job_item(store, job.id, ep_id, row, obs_id):
+                raise RuntimeError('finish_job_item failed')
+        clock_now = stamp + len(targets) + 2
+        store.finish(job.id)
+
+    def advance_week(
+        self,
+        data_dir: Path,
+        week: int,
+        *,
+        missed_scan: bool,
+        attach_ref_protections: bool = False,
+    ) -> int:
+        """Advance synthetic workload by one week and return the end-of-week observation timestamp."""
+        base_ts = self.week_ts(week)
+        db_path = data_dir / db.DB_FILENAME
+        cohort_proxies: list[str] = []
+        scan_targets: list[tuple[str, bool]] = []
+
+        with closing(db.connect(db_path)) as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            try:
+                # 1. Admit a fresh weekly cohort of public proxies that will retire next week.
+                for i in range(self.churn_per_week):
+                    p = self.alloc_proxy()
+                    ep_id = self._ensure_public_endpoint(conn, p, base_ts)
+                    cohort_proxies.append(p)
+                    if self.include_unreferenced:
+                        created_ids = [
+                            self._insert_unreferenced_obs(conn, p, ep_id, base_ts + 10 + j * 60)
+                            for j in range(self.unreferenced_obs_per_endpoint)
+                        ]
+                        if attach_ref_protections and i == 0 and len(created_ids) >= 3:
+                            # Attach checkpoint, audit_log, and export_artifact refs to aged observations
+                            # on one retiring endpoint to verify reference protection during partitioning.
+                            conn.execute(
+                                'INSERT INTO checkpoint(job_id, name, at, state_json) VALUES (?, ?, ?, ?)',
+                                ('ref-chk-job', 'chk-1', base_ts + 20, json.dumps({'observation_id': created_ids[0]})),
+                            )
+                            conn.execute(
+                                "INSERT INTO audit_log(at, operation, object_kind, object_id) VALUES (?, 'read', 'observation', ?)",
+                                (base_ts + 30, created_ids[1]),
+                            )
+                            conn.execute(
+                                "INSERT INTO export_artifact(id, kind, collection_id, manifest_json) VALUES (?, 'csv', ?, ?)",
+                                ('ref-export-1', BASE, json.dumps({'observation_id': created_ids[2]})),
+                            )
+                            self.ref_protected_obs = {
+                                'referenced_by_checkpoint': created_ids[0],
+                                'referenced_by_audit_log': created_ids[1],
+                                'referenced_by_export_artifact': created_ids[2],
+                            }
+                self.retiring_cohorts.append({'week_in': week, 'proxies': cohort_proxies, 'archived': False})
+
+                # 2. Refresh public source feeds: active pool + current week's cohort + recent_public.
+                #    Previous cohorts and other protected entries dropped from feed on week 1 / w_in+1.
+                feed_values = [*self.active_proxies, *cohort_proxies, self.protected['recent_public']['proxy']]
+                self._write_feed_snapshot(conn, base_ts + 100, feed_values)
+                conn.execute(
+                    'UPDATE membership_source SET last_seen_at = ? WHERE collection_id = ? AND endpoint_id = ?',
+                    (base_ts + 100, BASE, self.protected['recent_public']['endpoint_id']),
+                )
+
+                # 3. Tracked scans (skipped entirely during missed-scan outage window).
+                if not missed_scan:
+                    for p in self.active_proxies:
+                        scan_targets.append((p, True))
+                    scan_targets.append((self.protected['recent_public']['proxy'], True))
+                    # Protected public entries also keep getting checked as failures once dropped from feed.
+                    if week >= 3:
+                        for cls_name in (
+                            'marked_annotation',
+                            'manual_own',
+                            'coresident_private',
+                            'archived_other_collection',
+                            'private_access',
+                            'pool_member',
+                            'scope_exclusion',
+                            'import_history',
+                        ):
+                            scan_targets.append((self.protected[cls_name]['proxy'], False))
+                    # Any retiring cohort >= 3 weeks old and not yet archived receives failure checks.
+                    for cohort in self.retiring_cohorts:
+                        if not cohort['archived'] and week - cohort['week_in'] >= 3:
+                            for p in cohort['proxies']:
+                                scan_targets.append((p, False))
+                    self._run_tracked_scan(conn, base_ts + 200, scan_targets)
+
+                conn.execute('COMMIT')
+            except BaseException:
+                if conn.in_transaction:
+                    conn.execute('ROLLBACK')
+                raise
+        return base_ts + 200 + len(scan_targets) + 5
+
+
+def _rank_bottlenecks(q2_metrics: dict, final_metrics: dict) -> list[dict]:
+    """Quantify Q2 -> final growth across table groups from real row counts and dbstat bytes."""
+    total_live_delta = final_metrics['live_bytes'] - q2_metrics['live_bytes']
+    total_dbstat_delta = 0
+    if q2_metrics['dbstat_available'] and final_metrics['dbstat_available']:
+        total_dbstat_delta = sum(
+            final_metrics['group_bytes'][g] - q2_metrics['group_bytes'][g]
+            for g in BOTTLENECK_GROUPS
+        )
+    denom = total_dbstat_delta if total_dbstat_delta > 0 else total_live_delta
+
+    ranked = []
+    for grp, tbls in BOTTLENECK_GROUPS.items():
+        rows_q2 = sum(q2_metrics['table_rows'][t] for t in tbls)
+        rows_end = sum(final_metrics['table_rows'][t] for t in tbls)
+        rows_delta = rows_end - rows_q2
+        bytes_q2 = q2_metrics['group_bytes'][grp]
+        bytes_end = final_metrics['group_bytes'][grp]
+        bytes_delta = (bytes_end - bytes_q2) if (bytes_q2 is not None and bytes_end is not None) else None
+        share = round((bytes_delta / denom) * 100.0, 2) if (bytes_delta is not None and denom > 0) else None
+        ranked.append({
+            'group': grp,
+            'tables': list(tbls),
+            'rows_q2': rows_q2,
+            'rows_end': rows_end,
+            'rows_delta': rows_delta,
+            'bytes_q2': bytes_q2,
+            'bytes_end': bytes_end,
+            'bytes_delta': bytes_delta,
+            'share_of_dbstat_growth_pct': share,
+        })
+    ranked.sort(key=lambda item: (item['bytes_delta'] or 0, item['rows_delta']), reverse=True)
+    return ranked
+
+
+def _run_scenario(
+    name: str,
+    *,
+    include_unreferenced: bool,
+    weeks: int,
+    churn_per_week: int,
+    active_pool: int,
+    unreferenced_obs_per_endpoint: int,
+    payload_pad_bytes: int,
+    missed_scan_start: int,
+    missed_scan_weeks: int,
+    partition_every_weeks: int,
+    seed_epoch: int,
+) -> dict:
+    """Execute one 52+ week controlled-clock experiment using only the real orphans CLI."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        work_dir = root / 'work-w00'
+        partitions_root = root / 'partitions'
+        partitions_root.mkdir()
+
+        workload = _SyntheticWorkload(
+            root,
+            seed_epoch=seed_epoch,
+            churn_per_week=churn_per_week,
+            active_pool=active_pool,
+            unreferenced_obs_per_endpoint=unreferenced_obs_per_endpoint,
+            payload_pad_bytes=payload_pad_bytes,
+            include_unreferenced=include_unreferenced,
+        )
+        workload.init_dir(work_dir)
+        leak_markers = (
+            NOTE_MARKER,
+            SECRET_REF,
+            workload.plan.url,
+            str(root),
+            *(p['proxy'] for p in workload.protected.values()),
+        )
+
+        # Baseline week 0 report
+        w0_now = workload.week_ts(0) + 200
+        w0_rep = _run_orphans_cli(work_dir, w0_now, '--dry-run', leak_markers=leak_markers)
+        w0_db = _read_db_metrics(work_dir / db.DB_FILENAME)
+        weekly = [{
+            'week': 0,
+            'now': w0_now,
+            'missed_scan': False,
+            **w0_db,
+            'eligible': w0_rep['eligible'],
+            'archived_reported': w0_rep['archived'],
+            'archive_blockers': list(w0_rep['blockers']),
+            'partition_eligible_obs': w0_rep['partition']['eligible_observations'],
+            'partition_blockers': list(w0_rep['partition_blockers']),
+            'compact_blockers': list(w0_rep['compact_blockers']),
+            'cumulative_cold_bytes': 0,
+            'cumulative_manifest_bytes': 0,
+            'cumulative_partition_dirs_bytes': 0,
+            'total_footprint_bytes': w0_db['database_bytes'],
+            'total_restorable_footprint_bytes': w0_db['database_bytes'],
+        }]
+
+        archive_runs = 0
+        total_archived_moved = 0
+        partition_runs = 0
+        partition_moved_total = 0
+        reclaimed_main_bytes_total = 0
+        partition_restores_verified = 0
+        cumulative_cold_bytes = 0
+        cumulative_manifest_bytes = 0
+        cumulative_partition_dirs_bytes = 0
+        total_cold_observations = 0
+        missed_scan_blocker_observed = False
+        partition_dirs: list[Path] = []
+        retained_reasons_history: list[dict] = []
+
+        for week in range(1, weeks + 1):
+            missed = missed_scan_start <= week < missed_scan_start + missed_scan_weeks
+            now_w = workload.advance_week(
+                work_dir,
+                week,
+                missed_scan=missed,
+                attach_ref_protections=(include_unreferenced and week == 2),
+            )
+            inspect_week = (
+                week % partition_every_weeks == 0
+                or week in (13, 26, 39, 52, weeks)
+                or week == missed_scan_start + missed_scan_weeks - 1
+            )
+            rep = None
+            if inspect_week:
+                rep = _run_orphans_cli(work_dir, now_w, '--dry-run', leak_markers=leak_markers)
+                if missed and 'no_verified_scan_in_last_30_days' in rep['blockers']:
+                    missed_scan_blocker_observed = True
+                    # Verify CLI refuses archive during missed-scan outage without mutating DB.
+                    _run_orphans_cli(
+                        work_dir,
+                        now_w,
+                        '--offline-copy',
+                        '--archive',
+                        '--confirm',
+                        '0' * 64,
+                        expected=2,
+                        leak_markers=leak_markers,
+                    )
+
+                if rep['archive_preview'] is not None and rep['eligible'] > 0:
+                    res = _run_orphans_cli(
+                        work_dir,
+                        now_w,
+                        '--offline-copy',
+                        '--archive',
+                        '--confirm',
+                        rep['archive_preview'],
+                        leak_markers=leak_markers,
+                    )
+                    if res['deleted'] != 0 or res['moved'] != rep['eligible']:
+                        raise RuntimeError(f'Unexpected archive result at week {week}: {res}')
+                    archive_runs += 1
+                    total_archived_moved += res['moved']
+                    with closing(sqlite3.connect((work_dir / db.DB_FILENAME).as_uri() + '?mode=ro&immutable=1', uri=True)) as ro:
+                        archived_set = {
+                            r[0] for r in ro.execute('SELECT endpoint_id FROM membership WHERE collection_id=?', (ARCHIVE,))
+                        }
+                    for cohort in workload.retiring_cohorts:
+                        if not cohort['archived'] and all(db.endpoint_id(p) in archived_set for p in cohort['proxies']):
+                            cohort['archived'] = True
+                    if include_unreferenced and (week % partition_every_weeks == 0 or week == weeks):
+                        rep = _run_orphans_cli(work_dir, now_w, '--dry-run', leak_markers=leak_markers)
+
+                should_partition = (
+                    include_unreferenced
+                    and rep['partition_preview'] is not None
+                    and (week % partition_every_weeks == 0 or week == weeks)
+                )
+                if should_partition:
+                    part_dir = partitions_root / f'part-w{week:02d}'
+                    with closing(sqlite3.connect((work_dir / db.DB_FILENAME).as_uri() + '?mode=ro&immutable=1', uri=True)) as pre_conn:
+                        pre_digest = history_partition._full_snapshot_digest(pre_conn)
+
+                    part_res = _run_orphans_cli(
+                        work_dir,
+                        now_w,
+                        '--offline-copy',
+                        '--partition-into',
+                        str(part_dir),
+                        '--confirm',
+                        rep['partition_preview'],
+                        leak_markers=leak_markers,
+                    )
+                    if not part_res['verified'] or part_res['deleted'] != 0:
+                        raise RuntimeError(f'Partition verification failed at week {week}: {part_res}')
+                    if part_res['source_snapshot_sha256'] != pre_digest:
+                        raise RuntimeError(f'Partition snapshot digest mismatch at week {week}')
+
+                    # Verify full lossless restore from the untouched partition directory.
+                    restored_file = root / f'restored-w{week:02d}.sqlite3'
+                    restore_part_res = _run_orphans_cli(
+                        part_dir,
+                        now_w,
+                        '--offline-copy',
+                        '--restore-partition-into',
+                        str(restored_file),
+                        leak_markers=leak_markers,
+                    )
+                    if not restore_part_res['verified'] or restore_part_res['source_snapshot_sha256'] != pre_digest:
+                        raise RuntimeError(f'Partition restore failed at week {week}: {restore_part_res}')
+                    with (
+                        closing(sqlite3.connect((work_dir / db.DB_FILENAME).as_uri() + '?mode=ro&immutable=1', uri=True)) as pre_conn,
+                        closing(sqlite3.connect(restored_file.as_uri() + '?mode=ro&immutable=1', uri=True)) as res_conn,
+                    ):
+                        if not db._matching_snapshot(pre_conn, res_conn):
+                            raise RuntimeError(f'Restored DB snapshot differs from pre-partition DB at week {week}')
+                    restored_file.unlink()
+
+                    partition_runs += 1
+                    partition_moved_total += part_res['moved']
+                    reclaimed_main_bytes_total += part_res['reclaimed_main_bytes']
+                    total_cold_observations += part_res['moved']
+                    partition_restores_verified += 1
+                    cold_sz = (part_dir / history_partition.COLD_DB_FILENAME).stat().st_size
+                    man_sz = (part_dir / history_partition.MANIFEST_FILENAME).stat().st_size
+                    cmp_sz = (part_dir / db.DB_FILENAME).stat().st_size
+                    cumulative_cold_bytes += cold_sz
+                    cumulative_manifest_bytes += man_sz
+                    cumulative_partition_dirs_bytes += cold_sz + man_sz + cmp_sz
+                    partition_dirs.append(part_dir)
+                    retained_reasons_history.append({'week': week, 'reasons': dict(rep['partition']['retained_reasons'])})
+
+                    # Continue operating on a clean complete working copy per docs/orphans.md.
+                    next_work_dir = root / f'work-w{week:02d}'
+                    shutil.copytree(work_dir, next_work_dir, ignore=shutil.ignore_patterns(db.DB_FILENAME))
+                    shutil.copy2(part_dir / db.DB_FILENAME, next_work_dir / db.DB_FILENAME)
+                    work_dir = next_work_dir
+                    rep = _run_orphans_cli(work_dir, now_w, '--dry-run', leak_markers=leak_markers)
+
+            db_m = _read_db_metrics(work_dir / db.DB_FILENAME)
+            if not db_m['integrity_ok']:
+                raise RuntimeError(f'Database integrity/FK failure at week {week}')
+            weekly.append({
+                'week': week,
+                'now': now_w,
+                'missed_scan': missed,
+                **db_m,
+                'eligible': rep['eligible'] if rep is not None else None,
+                'archived_reported': rep['archived'] if rep is not None else db_m['archived_members'],
+                'archive_blockers': list(rep['blockers']) if rep is not None else None,
+                'partition_eligible_obs': rep['partition']['eligible_observations'] if rep is not None else None,
+                'partition_blockers': list(rep['partition_blockers']) if rep is not None else None,
+                'compact_blockers': list(rep['compact_blockers']) if rep is not None else None,
+                'cumulative_cold_bytes': cumulative_cold_bytes,
+                'cumulative_manifest_bytes': cumulative_manifest_bytes,
+                'cumulative_partition_dirs_bytes': cumulative_partition_dirs_bytes,
+                'total_footprint_bytes': db_m['database_bytes'] + cumulative_cold_bytes + cumulative_manifest_bytes,
+                'total_restorable_footprint_bytes': db_m['database_bytes'] + cumulative_partition_dirs_bytes,
+            })
+
+        # End-of-year verification:
+        # 1. All protected endpoint classes remain outside orphan-archive-v1 and keep their data.
+        # 2. All reference-protected observations remain in main proxies.sqlite3.
+        # 3. Sum of observations across main + cold archives == total seeded observations (0 loss).
+        # 4. Reversible archive --restore works on a copy of the final working DB.
+        final_now = weekly[-1]['now']
+        with closing(sqlite3.connect((work_dir / db.DB_FILENAME).as_uri() + '?mode=ro&immutable=1', uri=True)) as fin_conn:
+            for cls_name, info in workload.protected.items():
+                ep_id = info['endpoint_id']
+                in_arch = fin_conn.execute(
+                    'SELECT 1 FROM membership WHERE collection_id=? AND endpoint_id=?', (ARCHIVE, ep_id)
+                ).fetchone()
+                if in_arch is not None:
+                    raise RuntimeError(f'Protected class {cls_name} was unexpectedly archived')
+                if cls_name == 'private_collection':
+                    cnt = fin_conn.execute('SELECT count(*) FROM membership WHERE endpoint_id=?', (ep_id,)).fetchone()[0]
+                    if cnt != 1:
+                        raise RuntimeError('private_collection membership lost')
+                else:
+                    in_pub = fin_conn.execute(
+                        'SELECT 1 FROM membership WHERE collection_id=? AND endpoint_id=?', (BASE, ep_id)
+                    ).fetchone()
+                    if in_pub is None:
+                        raise RuntimeError(f'Protected class {cls_name} missing from public-base')
+            for reason, obs_id in workload.ref_protected_obs.items():
+                present = fin_conn.execute('SELECT 1 FROM observations WHERE id=?', (obs_id,)).fetchone()
+                if present is None:
+                    raise RuntimeError(f'Reference-protected observation ({reason}) missing from main DB')
+
+        total_obs_accounted = weekly[-1]['table_rows']['observations'] + total_cold_observations
+        if total_obs_accounted != workload.total_seeded_observations:
+            raise RuntimeError(
+                f'Observation count mismatch: {total_obs_accounted} != {workload.total_seeded_observations}'
+            )
+
+        # Verify archive --restore reversibility on a disposable copy of the final working dir.
+        restore_test_dir = root / 'restore-archive-copy'
+        shutil.copytree(work_dir, restore_test_dir)
+        pre_restore_rep = _run_orphans_cli(restore_test_dir, final_now, '--dry-run', leak_markers=leak_markers)
+        restorable_count = pre_restore_rep['restorable']
+        if restorable_count <= 0 or pre_restore_rep['restore_preview'] is None:
+            raise RuntimeError(f'Expected restorable archived members at end of year: {pre_restore_rep}')
+        restore_res = _run_orphans_cli(
+            restore_test_dir,
+            final_now,
+            '--offline-copy',
+            '--restore',
+            '--confirm',
+            pre_restore_rep['restore_preview'],
+            leak_markers=leak_markers,
+        )
+        if restore_res['moved'] != restorable_count or restore_res['deleted'] != 0:
+            raise RuntimeError(f'Archive restore failed: {restore_res}')
+        post_restore_rep = _run_orphans_cli(restore_test_dir, final_now, '--dry-run', leak_markers=leak_markers)
+        if post_restore_rep['restorable'] != 0:
+            raise RuntimeError('Expected 0 restorable entries after archive restore')
+
+        q2_idx = min(26, len(weekly) - 1)
+        q2_m = weekly[q2_idx]
+        fin_m = weekly[-1]
+        bottlenecks = _rank_bottlenecks(q2_m, fin_m)
+        milestones = {w: weekly[w] for w in (0, 13, 26, 39, 52, weeks) if w < len(weekly)}
+
+        working_grows = (
+            fin_m['database_bytes'] > q2_m['database_bytes']
+            and fin_m['occupied_pages'] > q2_m['occupied_pages']
+            and sum(fin_m['table_rows'].values()) > sum(q2_m['table_rows'].values())
+        )
+        total_grows = fin_m['total_footprint_bytes'] > q2_m['total_footprint_bytes']
+        public_bounded = (
+            fin_m['public_members'] <= active_pool + len(PROTECTED_CLASSES) + 7 * churn_per_week
+        )
+
+        return {
+            'name': name,
+            'include_unreferenced': include_unreferenced,
+            'archive_runs': archive_runs,
+            'total_archived_moved': total_archived_moved,
+            'final_archived_count': fin_m['archived_members'],
+            'final_public_count': fin_m['public_members'],
+            'partition_runs': partition_runs,
+            'partition_moved_total': partition_moved_total,
+            'reclaimed_main_bytes_total': reclaimed_main_bytes_total,
+            'partition_restores_verified': partition_restores_verified,
+            'missed_scan_blocker_observed': missed_scan_blocker_observed,
+            'protected_classes_verified': list(PROTECTED_CLASSES),
+            'reference_protected_verified': sorted(workload.ref_protected_obs.keys()),
+            'archive_restore_verified': True,
+            'archive_restored_count': restore_res['moved'],
+            'total_seeded_observations': workload.total_seeded_observations,
+            'total_accounted_observations': total_obs_accounted,
+            'working_db_bounded_over_year': not working_grows,
+            'total_disk_footprint_bounded_over_year': not total_grows,
+            'active_public_collection_bounded': public_bounded,
+            'q2_to_end_deltas': {
+                'from_week': q2_m['week'],
+                'to_week': fin_m['week'],
+                'working_db_bytes_delta': fin_m['database_bytes'] - q2_m['database_bytes'],
+                'occupied_pages_delta': fin_m['occupied_pages'] - q2_m['occupied_pages'],
+                'live_bytes_delta': fin_m['live_bytes'] - q2_m['live_bytes'],
+                'total_rows_delta': sum(fin_m['table_rows'].values()) - sum(q2_m['table_rows'].values()),
+                'observations_rows_delta': fin_m['table_rows']['observations'] - q2_m['table_rows']['observations'],
+                'total_footprint_bytes_delta': fin_m['total_footprint_bytes'] - q2_m['total_footprint_bytes'],
+                'total_restorable_footprint_bytes_delta': (
+                    fin_m['total_restorable_footprint_bytes'] - q2_m['total_restorable_footprint_bytes']
+                ),
+            },
+            'bottlenecks_q2_to_end': bottlenecks,
+            'retained_reasons_at_partitions': retained_reasons_history,
+            'milestones': milestones,
+            'weekly': weekly,
+        }
+
+
+def benchmark(
+    *,
+    weeks: int = 56,
+    churn_per_week: int = 4,
+    active_pool: int = 12,
+    unreferenced_obs_per_endpoint: int = 6,
+    payload_pad_bytes: int = 1536,
+    missed_scan_start: int = 20,
+    missed_scan_weeks: int = 5,
+    partition_every_weeks: int = 4,
+    seed_epoch: int = 1_700_000_000,
+) -> dict:
+    """Run the repeatable 52+ week retention benchmark and return measured conclusions."""
+    params = (
+        weeks, churn_per_week, active_pool, unreferenced_obs_per_endpoint,
+        payload_pad_bytes, missed_scan_start, missed_scan_weeks, partition_every_weeks, seed_epoch,
+    )
+    if any(type(v) is not int for v in params):
+        raise ValueError('All benchmark parameters must be integers.')
+    if not 52 <= weeks <= 104:
+        raise ValueError('weeks must be in 52..104')
+    if not 1 <= churn_per_week <= 20:
+        raise ValueError('churn_per_week must be in 1..20')
+    if not 2 <= active_pool <= 50:
+        raise ValueError('active_pool must be in 2..50')
+    if not 1 <= unreferenced_obs_per_endpoint <= 20:
+        raise ValueError('unreferenced_obs_per_endpoint must be in 1..20')
+    if not 0 <= payload_pad_bytes <= 8192:
+        raise ValueError('payload_pad_bytes must be in 0..8192')
+    if not 5 <= missed_scan_weeks <= 10:
+        raise ValueError('missed_scan_weeks must be in 5..10')
+    if not 10 <= missed_scan_start <= weeks - 10:
+        raise ValueError('missed_scan_start must leave at least 10 weeks before and after')
+    if not 1 <= partition_every_weeks <= 13:
+        raise ValueError('partition_every_weeks must be in 1..13')
+    if not 1_600_000_000 <= seed_epoch <= 2_000_000_000:
+        raise ValueError('seed_epoch out of range')
+
+    t0 = time.perf_counter()
+    with offline_network() as attempts:
+        tracked_only = _run_scenario(
+            'tracked_only',
+            include_unreferenced=False,
+            weeks=weeks,
+            churn_per_week=churn_per_week,
+            active_pool=active_pool,
+            unreferenced_obs_per_endpoint=unreferenced_obs_per_endpoint,
+            payload_pad_bytes=payload_pad_bytes,
+            missed_scan_start=missed_scan_start,
+            missed_scan_weeks=missed_scan_weeks,
+            partition_every_weeks=partition_every_weeks,
+            seed_epoch=seed_epoch,
+        )
+        with_unreferenced = _run_scenario(
+            'with_unreferenced_history',
+            include_unreferenced=True,
+            weeks=weeks,
+            churn_per_week=churn_per_week,
+            active_pool=active_pool,
+            unreferenced_obs_per_endpoint=unreferenced_obs_per_endpoint,
+            payload_pad_bytes=payload_pad_bytes,
+            missed_scan_start=missed_scan_start,
+            missed_scan_weeks=missed_scan_weeks,
+            partition_every_weeks=partition_every_weeks,
+            seed_epoch=seed_epoch,
+        )
+        attempts.collect_children()
+
+    elapsed_s = round(time.perf_counter() - t0, 3)
+    # A finite experiment can show continued growth, but a plateau in
+    # either scenario alone does not establish a general storage bound.
+    growth_detected = any(
+        not scenario[key]
+        for scenario in (tracked_only, with_unreferenced)
+        for key in ('working_db_bounded_over_year', 'total_disk_footprint_bounded_over_year')
+    )
+    verdict = 'refuted' if growth_detected else 'inconclusive'
+    ok = (
+        not attempts
+        and tracked_only['archive_runs'] > 0
+        and tracked_only['missed_scan_blocker_observed']
+        and tracked_only['archive_restore_verified']
+        and with_unreferenced['archive_runs'] > 0
+        and with_unreferenced['partition_runs'] > 0
+        and with_unreferenced['partition_restores_verified'] == with_unreferenced['partition_runs']
+        and with_unreferenced['missed_scan_blocker_observed']
+        and with_unreferenced['archive_restore_verified']
+    )
+
+    return {
+        'ok': ok,
+        'verdict': verdict,
+        'working_db_bounded_over_year': (
+            tracked_only['working_db_bounded_over_year'] and with_unreferenced['working_db_bounded_over_year']
+        ),
+        'total_disk_footprint_bounded_over_year': (
+            tracked_only['total_disk_footprint_bounded_over_year']
+            and with_unreferenced['total_disk_footprint_bounded_over_year']
+        ),
+        'active_public_collection_bounded': (
+            tracked_only['active_public_collection_bounded']
+            and with_unreferenced['active_public_collection_bounded']
+        ),
+        'archive_max_moves_cap': orphan_evidence.MAX_MOVES,
+        'partition_retention_days': history_partition.RETENTION_DAYS,
+        'external_attempts': len(attempts),
+        'elapsed_s': elapsed_s,
+        'config': {
+            'weeks': weeks,
+            'churn_per_week': churn_per_week,
+            'active_pool': active_pool,
+            'unreferenced_obs_per_endpoint': unreferenced_obs_per_endpoint,
+            'payload_pad_bytes': payload_pad_bytes,
+            'missed_scan_start': missed_scan_start,
+            'missed_scan_weeks': missed_scan_weeks,
+            'partition_every_weeks': partition_every_weeks,
+            'seed_epoch': seed_epoch,
+        },
+        'scenarios': {
+            'tracked_only': tracked_only,
+            'with_unreferenced_history': with_unreferenced,
+        },
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--weeks', type=int, default=56)
+    parser.add_argument('--churn-per-week', type=int, default=4)
+    parser.add_argument('--active-pool', type=int, default=12)
+    parser.add_argument('--unreferenced-obs-per-endpoint', type=int, default=6)
+    parser.add_argument('--payload-pad-bytes', type=int, default=1536)
+    parser.add_argument('--missed-scan-start', type=int, default=20)
+    parser.add_argument('--missed-scan-weeks', type=int, default=5)
+    parser.add_argument('--partition-every-weeks', type=int, default=4)
+    parser.add_argument('--seed-epoch', type=int, default=1_700_000_000)
+    args = parser.parse_args(argv)
+    try:
+        result = benchmark(**vars(args))
+    except ValueError as exc:
+        parser.error(str(exc))
+    print(json.dumps(result, indent=2))
+    return 0 if result['ok'] else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
