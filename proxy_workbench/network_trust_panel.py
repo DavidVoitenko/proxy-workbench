@@ -46,8 +46,8 @@ def _label(policy, snapshot):
     raise VpnError('label_unavailable')
 
 
-class _PlanLimit:
-    """One session-only restriction on one previously confirmed schedule."""
+class _NetworkLimit:
+    """One session-only restriction on one previously confirmed operation."""
 
     def __init__(self, panel, identity):
         self.panel = panel
@@ -73,16 +73,72 @@ class _PlanLimit:
                     return False
                 panel._policy(self.tracker)
                 state = self.tracker.status()
-                return panel._plan_identity(self.tracker, state) == self.identity
+                return panel._network_identity(self.tracker, state) == self.identity
         except (OSError, ValueError, RuntimeError):
             return False
+
+
+def _current_port(desk):
+    """Only the live, finite, single-device meter can own a port restriction."""
+    from .listener_usage import ListenerUsage
+    from .personal_gateway import PersonalListener
+
+    listener = getattr(desk, 'listener', None)
+    usage = getattr(desk, '_listener_usage', None)
+    if (isinstance(listener, PersonalListener) and isinstance(usage, ListenerUsage)
+            and not desk.closed and not listener._closed and listener.thread.is_alive()
+            and listener.listen_host == '127.0.0.1' and not listener.lan and not listener.token
+            and not listener.gateway.shutting_down and listener.gateway.traffic_budget is not None
+            and listener.server is listener.gateway._grant_server
+            and usage.controls_port(usage.device, listener.gateway._grant_guard)):
+        return listener
+
+
+class _PortLimit(_NetworkLimit):
+    """A network hold can only clear its own pause, never the phone's."""
+
+    def __init__(self, panel, identity, listener):
+        super().__init__(panel, identity)
+        self.listener = listener
+        self.auto = self.paused = False
+        self.revocation = secrets.token_hex(16)
+
+    def pause(self, *, permanent=False):
+        # Called with the delivery lock. Close admission before scheduling
+        # cancellation, including when the reading came from the GUI thread.
+        if permanent or self.expired or not self.auto:
+            self.expired = True
+            self.auto = False
+        if not self.paused:
+            self.paused = True
+            if not self.listener._closed:
+                self.listener.loop.call_soon_threadsafe(self.listener.gateway.interrupt_clients)
+
+    def permits(self, *, resume=False):
+        # The listener loop must never take a desk or panel lock, or read
+        # files. The watcher invalidates bad readings, including policy loss.
+        panel = self.panel
+        with panel.guard._lock, self.tracker._lock:
+            try:
+                valid = (self.remaining() and panel.guard._tracker is self.tracker
+                         and _current_port(panel.desk) is self.listener
+                         and panel._network_identity(self.tracker, self.tracker.status(),
+                                                  verify_file=False) == self.identity)
+            except (OSError, ValueError, RuntimeError):
+                valid = False
+            if not valid:
+                self.pause()
+            elif resume and self.auto:
+                self.paused = False
+            return not self.paused
 
 
 class _Panel:
     def __init__(self, app):
         self.preview = app.vpn_preview
         self.guard = self.preview.delivery
-        self.schedule = getattr(getattr(app, 'personal', None), 'schedule', None)
+        self.desk = getattr(app, 'personal', None)
+        self.schedule = getattr(self.desk, 'schedule', None)
         self.observation = self.review_deadline = None
         self.restricted = False
         self.source = Path(app.data) / 'network-snapshot.json'
@@ -172,6 +228,7 @@ class _Panel:
         if snapshot.type != 'snapshot':
             raise VpnError('sample_mode')
         if automatic and tracker is not None and self.seen is not None and snapshot.seq <= self.seen:
+            self._check_repeated_file(tracker, snapshot)
             return
         if self.stop.is_set():
             raise VpnError('unavailable')
@@ -196,10 +253,27 @@ class _Panel:
             with self.guard._lock:
                 self.observation = (tracker, result.seq, self.observed_revision,
                                     self._association(tracker, snapshot), path)
-            self._wake_schedule()
+            self._notify_limits()
             return snapshot
         elif live or result.reason != 'stale_event':
             raise VpnError('snapshot_unavailable')
+        else:
+            self._check_repeated_file(tracker, snapshot)
+
+    def _check_repeated_file(self, tracker, snapshot):
+        # A stale sequence cannot supply a new decision. An altered file
+        # also cannot keep an earlier approval alive until the age cutoff.
+        with self.guard._lock, tracker._lock:
+            if not self.observation or self._same_snapshot(tracker, snapshot):
+                return
+            self.observation = None
+        self._notify_limits()
+
+    def _same_snapshot(self, tracker, snapshot):
+        observed, seq, _, association, _ = self.observation
+        return (observed is tracker and snapshot.type == 'snapshot' and snapshot.seq == seq
+                and snapshot.observed_at == tracker._last_observed and snapshot.captive == 'no'
+                and snapshot.online is True and self._association(tracker, snapshot) == association)
 
     def _missing(self):
         # A broken feed must not leave the previous network trusted. Only
@@ -207,7 +281,7 @@ class _Panel:
         if self.failed or self.seen is None or self.stop.is_set():
             return
         self.failed = True
-        self._wake_schedule()
+        self._notify_limits()
         with self.guard._lock:
             tracker = self.guard._tracker
             if tracker is None or self.guard._sleeping or self.guard._stopping:
@@ -271,6 +345,13 @@ class _Panel:
             return None
         return snapshot
 
+    def _notify_limits(self):
+        listener = getattr(self.desk, 'listener', None)
+        limit = getattr(getattr(listener, 'gateway', None), 'network_limit', None)
+        if limit:
+            limit.permits()
+        self._wake_schedule()
+
     def _wake_schedule(self):
         if self.restricted:
             self.schedule.wake.set()
@@ -280,7 +361,7 @@ class _Panel:
         name, anchors = tracker.policy._keys(snapshot)
         return snapshot.medium, name, frozenset(anchors)
 
-    def _plan_identity(self, tracker, state):
+    def _network_identity(self, tracker, state, *, verify_file=True):
         """Require the entire association reviewed by the owner, including its route on Wi-Fi."""
         if (not self.watching or self.stop.is_set() or self.preview.closed or self.failed or self.problem
                 or state['state'] != 'trusted' or tracker.mode != 'operator' or not self.observation
@@ -291,14 +372,12 @@ class _Panel:
         observed, seq, revision, association, path = self.observation
         if observed is not tracker or seq != tracker._last_seq or revision != self.guard._revision:
             return None
-        if self.observer == 'file':
+        if verify_file and self.observer == 'file':
             # After a changed or lost file even a verbatim replay needs a
             # new accepted sequence before the schedule can run again.
             try:
                 snapshot = tn.parse_event(_private(self.source))
-                same = (snapshot.type == 'snapshot' and snapshot.seq == seq
-                        and snapshot.observed_at == tracker._last_observed and snapshot.captive == 'no'
-                        and snapshot.online is True and self._association(tracker, snapshot) == association)
+                same = self._same_snapshot(tracker, snapshot)
             except (OSError, ValueError, RuntimeError):
                 same = False
             if not same:
@@ -311,7 +390,7 @@ class _Panel:
         if not self.schedule or self.schedule.closed or not self.schedule.plans:
             return rows, (), None
         try:
-            identity = self._plan_identity(tracker, state)
+            identity = self._network_identity(tracker, state)
         except (OSError, ValueError, RuntimeError):
             identity = None
         indices = {row['label']: i for i, row in enumerate(rules)}
@@ -355,12 +434,34 @@ class _Panel:
                 raise VpnError('stale_review')
             self._view(payload, approved={profile['id']})
 
+    def _port_row(self, listener, identity, rules):
+        if listener is None:
+            return None, None
+        gateway = listener.gateway
+        limit = gateway.network_limit
+        labels = [r['label'] for r in rules]
+        label = limit.label if limit else identity[1] if identity else None
+        index = labels.index(label) if label in labels else None
+        eligible = bool(identity and index is not None and rules[index]['profile'] is None
+                        and (not limit or limit.identity == identity)
+                        and not listener.phone_paused and gateway.can_admit_device())
+        if limit and (not identity or limit.identity != identity or not limit.remaining()):
+            limit.pause()
+        can_resume = bool(eligible and limit and not limit.paused and not limit.auto)
+        row = dict(number=listener.port, rule=index, phone=listener.phone_paused,
+                   can_limit=eligible and not limit, can_resume=can_resume,
+                   remaining=limit.remaining() if limit else None,
+                   paused=bool(limit and limit.paused), auto=bool(limit and limit.auto),
+                   revocation=limit.revocation if limit and not limit.expired else None)
+        return row, (listener.phone_binding, eligible, row['phone'], row['paused'], row['auto'], row['revocation'])
+
     def _view(self, payload, live_snapshot=None, *, approved=()):
         # Keep DeliveryGuard -> NetworkTracker lock order. Never call Preview.close
         # or observe_network while either lock is held.
         tracker = self._tracker()
         # Match the schedule's order before taking delivery/tracker locks.
-        with (self.schedule.lock if self.schedule else nullcontext()), self.guard._lock:
+        with (self.schedule.lock if self.schedule else nullcontext()), \
+                getattr(self.desk, 'lock', nullcontext()), self.guard._lock:
             if self.guard._tracker is not tracker or self.stop.is_set():
                 raise VpnError('busy')
             with (tracker._lock if tracker is not None else nullcontext()):
@@ -394,12 +495,27 @@ class _Panel:
                     can_trust = candidate is not None
                     medium = candidate.medium if candidate else None
                 plans, plan_stamp, identity = self._plan_rows(tracker, state, rules)
+                listener = _current_port(self.desk)
+                if listener and identity is None:
+                    identity = self._network_identity(tracker, state)
+                port, port_stamp = self._port_row(listener, identity, rules)
                 stamp = (policy.dumps() if policy else None, tracker, self.observer, binding, self.wifi_path,
-                         self.guard._revision, state['state'], state['reason'], can_trust, plan_stamp, identity)
+                         self.guard._revision, state['state'], state['reason'], can_trust, plan_stamp, port_stamp, identity)
                 now = tracker._now()[1] if identity else None
                 if self.review != stamp or identity and now >= self.review_deadline:
                     self.review, self.revision = stamp, secrets.token_hex(16)
                     self.review_deadline = now + tn.MAX_EVENT_AGE if identity else None
+                if payload['action'] in ('limit-port', 'resume-port'):
+                    initial = payload['action'] == 'limit-port'
+                    if (payload['revision'] != self.revision or not port
+                            or not port['can_limit' if initial else 'can_resume']):
+                        raise VpnError('stale_review')
+                    if initial:
+                        listener.gateway.network_limit = _PortLimit(self, identity, listener)
+                    else:
+                        listener.gateway.network_limit.auto = True
+                    self.review = None
+                    return None
                 if payload['action'] == 'limit-plan':
                     index = payload['index']
                     if (payload['revision'] != self.revision or not identity
@@ -408,7 +524,7 @@ class _Panel:
                     plan = list(self.schedule.plans.values())[index]
                     if not tracker.may_enable(plan['profile_id'], approved=approved):
                         raise VpnError('stale_review')
-                    plan['network_limit'] = _PlanLimit(self, identity)
+                    plan['network_limit'] = _NetworkLimit(self, identity)
                     self.restricted = True
                     self.review = None
                     self._wake_schedule()
@@ -444,6 +560,10 @@ class _Panel:
                         else:
                             if state['label'] == removed:
                                 tracker._hold('no_snapshot', tracker._now()[1])
+                            if listener:
+                                limit = listener.gateway.network_limit
+                                if limit and limit.label == removed:
+                                    limit.pause(permanent=True)
                             if self.schedule:
                                 for plan in self.schedule.plans.values():
                                     limit = plan.get('network_limit')
@@ -457,7 +577,7 @@ class _Panel:
                     live_available=sys.platform in _LIVE, live_platform=_LIVE.get(sys.platform),
                     observer=self.observer, live_problem=self.problem, can_confirm_network=can_confirm,
                     state=state['state'], reason=state['reason'], interruption=self.guard._reason,
-                    can_trust=can_trust, medium=medium, plans=plans,
+                    can_trust=can_trust, medium=medium, plans=plans, port=port,
                     rules=[dict(medium=row['medium'], vpn=row['vpn'], pinned=row['profile'] is not None,
                                 current=row['label'] == state['label']) for row in rules])
 
@@ -477,7 +597,7 @@ class _Panel:
                 if self.observer not in _LIVE.values():
                     raise VpnError('unavailable')
                 self.watching = False
-                self._wake_schedule()
+                self._notify_limits()
                 self.review = None
             elif action in ('mac-connectivity', 'windows-connectivity'):
                 previous = self._view({'action': 'status'})
@@ -488,10 +608,24 @@ class _Panel:
                 live_snapshot = self._live(False, statement=payload['state'])
                 if live_snapshot is None or self.wifi_evidence is None:
                     raise VpnError('stale_review')
-            elif action in ('trust', 'limit-plan') and self.observer in _LIVE.values():
+            elif action == 'revoke-port':
+                # Withdrawal must still work after an observation or policy change.
+                with getattr(self.desk, 'lock', nullcontext()), self.guard._lock:
+                    listener = _current_port(self.desk)
+                    limit = listener.gateway.network_limit if listener else None
+                    if not limit or payload['revocation'] != limit.revocation:
+                        raise VpnError('stale_review')
+                    limit.pause(permanent=True)
+                    self.review = None
+            elif action in ('trust', 'limit-plan', 'limit-port', 'resume-port') and self.observer in _LIVE.values():
                 previous = self._view({'action': 'status'})
-                eligible = (previous['can_trust'] if action == 'trust' else
-                            any(p['index'] == payload['index'] and p['can_limit'] for p in previous['plans']))
+                if action == 'trust':
+                    eligible = previous['can_trust']
+                elif action == 'limit-plan':
+                    eligible = any(p['index'] == payload['index'] and p['can_limit'] for p in previous['plans'])
+                else:
+                    field = 'can_limit' if action == 'limit-port' else 'can_resume'
+                    eligible = previous['port'] and previous['port'][field]
                 if not eligible or previous['revision'] != payload['revision']:
                     raise VpnError('stale_review')
                 # Read outside the guard and tracker locks. A changed identity
@@ -544,6 +678,8 @@ def action(app, payload):
               'mac-connectivity': {'state', 'confirm', 'revision'},
               'windows-connectivity': {'state', 'confirm', 'revision'},
               'limit-plan': {'confirm', 'revision', 'index'},
+              'limit-port': {'confirm', 'revision'}, 'resume-port': {'confirm', 'revision'},
+              'revoke-port': {'confirm', 'revocation'},
               'forget': {'confirm', 'revision', 'index'}}
     if type(payload) is not dict or type(payload.get('action')) is not str:
         raise VpnError('invalid_request')
@@ -551,6 +687,7 @@ def action(app, payload):
     if (keys is None or set(payload) != keys | {'action'}
             or 'confirm' in keys and payload['confirm'] is not True
             or 'revision' in keys and type(payload['revision']) is not str
+            or 'revocation' in keys and type(payload['revocation']) is not str
             or 'state' in keys and payload['state'] not in ('online', 'portal')
             or 'vpn' in keys and payload['vpn'] not in tn.VPN_RULES
             or 'index' in keys and type(payload['index']) is not int):

@@ -4,6 +4,7 @@
   if (!anchor) return;
   const text = key => uiLabel('vpn.trust' + key);
   const planText = key => uiLabel('trustPlan.' + key);
+  const portText = key => uiLabel('trustPort.' + key);
   const live = key => uiLabel('trustLive.' + key);
   const mac = key => uiLabel('trustMac.' + key);
   const windows = key => uiLabel('trustWindows.' + key);
@@ -64,6 +65,36 @@
       }));
     }
     return row;
+  }
+  function personalPort(state) {
+    content.append(node('h3', '', portText('title')));
+    const port = state.port;
+    if (!port) {
+      content.append(hint(portText('need')));
+      return;
+    }
+    const parts = ['127.0.0.1:' + port.number];
+    if (port.rule !== null) parts.push(text('Rules') + ' #' + (port.rule + 1));
+    if (port.phone) parts.push(portText('phone'));
+    if (port.remaining !== null) {
+      parts.push(port.paused || port.phone ? t('sched.paused') : t('sched.enabled'));
+      parts.push(portText(port.auto ? 'auto' : 'manual'));
+      if (port.remaining > 0) parts.push(t('duration.minutes', {count: Math.ceil(port.remaining / 60)}));
+    }
+    const description = parts.join(' · ');
+    const row = node('div', 'button-row', hint(description));
+    const action = key => button(portText(key), () => {
+      if (window.confirm(portText(key + 'Confirm') + '\n' + description)) {
+        const review = key === 'revoke' ? {revocation:port.revocation} : {revision:state.revision};
+        request({action:key + '-port', confirm:true, ...review});
+      }
+    });
+    if (port.can_limit) row.append(action('limit'));
+    if (port.can_resume) row.append(action('resume'));
+    if (port.revocation) row.append(action('revoke'));
+    content.append(row);
+    if (port.remaining === 0) content.append(hint(portText('ended')));
+    if (port.remaining === null && !port.can_limit && !port.phone) content.append(hint(portText('watch')));
   }
   function schedules(state) {
     if (!state.plans?.length) return;
@@ -149,6 +180,7 @@
         }
       })));
     });
+    personalPort(state);
     schedules(state);
   }
   async function request(payload) {
