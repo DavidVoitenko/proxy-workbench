@@ -235,9 +235,19 @@ class Switch:
         if self._record(state, record['port'])['scope'] != record['scope']:
             raise ProxyError('scope_changed')
         if state.fields != record['before']:
-            if state.fields != self.adapter.target(record['port']) or not self._exchange(state, record['before']):
+            if state.fields != self.adapter.target(record['port']):
                 raise ProxyError('settings_changed')
+            try:
+                restored = self._exchange(state, record['before'])
+            except ProxyError:
+                # The adapter may have committed before losing its reply.
+                # Never repeat a write to resolve this uncertainty.
+                restored = None
             if self._record(self._read(), record['port']) != record:
+                if restored is None:
+                    raise ProxyError('write_failed')
+                if not restored:
+                    raise ProxyError('settings_changed')
                 raise ProxyError('restore_unverified')
         self._retire(record)
 
@@ -247,10 +257,16 @@ class Switch:
         with self._guard():
             self._restore(self._load())
 
-    def run(self, port, *, probe, stop, confirmed=False, allow_public=False):
-        """Block until stopped or unhealthy. Restore before leaving the lock."""
+    def run(self, port, *, probe, stop, confirmed=False, allow_public=False, on_active=None):
+        """Notify once after read-back and gateway verification, then block until stopped.
+
+        The zero-argument callback runs under the session lock. A failed
+        notification ends the session and still runs normal restoration.
+        """
         if confirmed is not True:
             raise ProxyError('switch_requires_consent')
+        if on_active is not None and not callable(on_active):
+            raise ProxyError('activation_callback_failed')
         target = self.adapter.target(port)
         with self._guard():
             if self.journal.exists():
@@ -267,17 +283,32 @@ class Switch:
                     return
                 if _ready(probe, port, allow_public) != identity:
                     raise ProxyError('gateway_changed')
+                if stop.is_set():
+                    return
+                if self._load() != record:
+                    raise ProxyError('invalid_recovery_journal')
                 # A missing reply may mean the write already committed.
                 changed = None
                 changed = self._exchange(state, target)
                 if not changed:
                     raise ProxyError('settings_changed')
                 while True:
+                    if _ready(probe, port, allow_public) != identity:
+                        raise ProxyError('gateway_changed')
+                    # The probe can block. Verify the route after it completes.
                     current = self._read()
                     if current.scope != state.scope or current.fields != target:
                         raise ProxyError('settings_changed')
-                    if _ready(probe, port, allow_public) != identity:
-                        raise ProxyError('gateway_changed')
+                    if stop.is_set():
+                        return
+                    if on_active is not None:
+                        if self._load() != record:
+                            raise ProxyError('invalid_recovery_journal')
+                        try:
+                            on_active()
+                        except Exception:
+                            raise ProxyError('activation_callback_failed') from None
+                        on_active = None
                     if stop.wait(1):
                         return
             finally:
