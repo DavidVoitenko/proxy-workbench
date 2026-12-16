@@ -1,6 +1,6 @@
-"""Audit one personal WireGuard client .conf locally before import. No network, no tunnel.
+"""Audit one personal WireGuard client .conf or export a disconnected NetworkManager keyfile.
 
-Integration interface (stable, read-only, no side effects):
+The original audit interface remains read-only:
 
     parse(data) -> WireGuardProfile
         ``data`` is ``bytes`` or ``str`` with one ``[Interface]`` and one ``[Peer]``.
@@ -14,9 +14,11 @@ Integration interface (stable, read-only, no side effects):
     audit_file(path) -> dict
         ``audit(read_local_conf(path))``; file errors become ``code`` without the path.
     main(argv) -> int
-        ``--conf PATH`` or ``--stdin``. Exit 0 importable, 1 rejected, 2 bad arguments.
+        --conf PATH or --stdin. Exit 0 success, 1 rejected, 2 bad arguments.
+        --export-nm FILE --nm-user LOGIN requests an offline export preview.
+        Only a matching --confirm can publish a new private keyfile.
 
-Key material lives only in memory on ``WireGuardProfile`` fields excluded from ``repr``.
+The audit keeps key material in memory and excludes it from repr.
 The report is a static file check: it does not say that a tunnel is active or safe.
 """
 from __future__ import annotations
@@ -561,13 +563,33 @@ def _read_stdin():
     return raw
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], allow_abbrev=False)
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        # A misdirected credential or configuration line must not be echoed.
+        self.exit(2, '{"ok":false,"code":"invalid_arguments"}\n')
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = _Parser(description=__doc__.splitlines()[0], allow_abbrev=False)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--conf', help='local WireGuard client .conf with one [Interface] and one [Peer]')
     source.add_argument('--stdin', action='store_true', help='read the .conf from standard input')
+    parser.add_argument('--export-nm', metavar='NEW.nmconnection', help='preview an offline NetworkManager keyfile')
+    parser.add_argument('--nm-user', metavar='LOGIN', help='only this Linux login may use the imported profile')
+    parser.add_argument('--confirm', metavar='EXPORT_PREVIEW', help='write the approved private file once')
+    return parser
+
+
+def main(argv=None):
+    parser = _parser()
     args = parser.parse_args(argv)
-    result = audit(_read_stdin()) if args.stdin else audit_file(args.conf)
+    if any(value is not None for value in (args.export_nm, args.nm_user, args.confirm)):
+        if not args.conf or not args.export_nm or not args.nm_user:
+            parser.error('export requires --conf, --export-nm and --nm-user')
+        from . import wireguard_nm
+        result = wireguard_nm.export(args.conf, args.export_nm, args.nm_user, args.confirm)
+    else:
+        result = audit(_read_stdin()) if args.stdin else audit_file(args.conf)
     print(json.dumps(result, indent=2))
     return 0 if result['ok'] else 1
 
