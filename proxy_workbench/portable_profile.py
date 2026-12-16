@@ -144,9 +144,10 @@ def prepare(base, argv, *, linux=False):
     # A writable directory may still contain a read-only database after a copy.
     # Request write access without creating, truncating or running SQLite on it.
     from .db import DB_FILENAME
-    with suppress(FileNotFoundError):
-        with (data / DB_FILENAME).open('r+b'):
-            pass
+    for suffix in ('', '-wal', '-shm', '-journal'):
+        with suppress(FileNotFoundError):
+            with (data / (DB_FILENAME + suffix)).open('r+b'):
+                pass
     with ExitStack() as rollback:
         for folder in folders:
             _folder(folder, rollback)
