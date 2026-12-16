@@ -650,6 +650,12 @@ under `data.history`. The suggested Unix timestamp is half the median
 interval after the check, capped at expiry. It changes no schedules or
 validity periods.
 
+The server reads up to 64 earlier observations per endpoint and profile
+revision, then checks the collection, network and access identity. Each
+batch of up to 32 results and its history share one SQLite snapshot. The
+server releases that snapshot before sending the batch. Omit `history`
+to skip these reads.
+
 ## Read the current publication
 
 `/status`, `/proxies` and the `/v1/results` routes read the generation named
@@ -657,6 +663,12 @@ by `exports/current.json`. The server verifies that generation's checksums
 once when the pointer or the generation files change. Concurrent readers wait
 for that one load and then share it. A pointer or generation that fails
 verification is refused until a valid publication replaces it.
+
+To inspect a published endpoint, use `GET /v1/results/{id}/observations`
+with its `endpoint_id` and the `read.results.detail` permission. This
+returns up to 200 saved observations from the local database, newest
+finish first. The server selects the window before loading the full
+verdicts. The response has no continuation cursor.
 
 The parsed pointer is reused while its file identity, size and timestamps are
 unchanged. During the first two seconds after a pointer is written, the

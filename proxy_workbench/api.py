@@ -2077,15 +2077,20 @@ class WorkbenchService(apiv1.Service):
             if conn is None:
                 return {'items': [], 'stream_id': 'observations', 'next_seq': None}
             if not endpoint:
+                conn.execute('BEGIN')
                 # A legacy publication can lack the ID. Resolve it on the
                 # same read-only connection without attempting an upsert.
                 known = conn.execute('SELECT id FROM endpoints WHERE canonical=?', (row['proxy'],)).fetchone()
                 if known is None:
                     return {'items': [], 'stream_id': 'observations', 'next_seq': None}
                 endpoint = known[0]
+            # The index orders starts, not finishes. Keep large verdicts out
+            # of the sorter. CROSS JOIN keeps the ordered window as SQLite's
+            # outer loop, with one primary-key lookup per returned row.
             rows = conn.execute(
-                'SELECT o.* FROM observations o WHERE o.endpoint_id = ?'
-                ' ORDER BY o.finished_at DESC LIMIT 200', (endpoint,)).fetchall()
+                'SELECT o.* FROM (SELECT rowid AS rid FROM observations '
+                'WHERE endpoint_id=? ORDER BY finished_at DESC LIMIT 200) recent '
+                'CROSS JOIN observations o ON o.rowid=recent.rid', (endpoint,))
             items = [dict(item) for item in rows]
         except sqlite3.Error:
             items = []
@@ -2973,8 +2978,10 @@ class WorkbenchService(apiv1.Service):
                 with self._job_reader() as store:
                     job = self._read_job(store, call, job_id)
                     rows = store.result_events(job, after_seq=after, limit=size)
-                    end = store.last_seq(job_id)
+                    # A full window resumes directly from its last row.
+                    end = None if len(rows) == size else store.last_seq(job_id)
                     batch = []
+                    history = []
                     for seq, at, item, state, address, measured_in, raw in rows:
                         after = seq
                         if not address or proxytool.normalize_custom(address) != address:
@@ -2995,9 +3002,10 @@ class WorkbenchService(apiv1.Service):
                             continue
                         data = dict(proxy=address, state=state, reused=measured_in != job_id)
                         if call.query.get('history'):
-                            hint = store.recheck_hint(job, endpoint, row)
-                            if hint:
-                                data['history'] = hint
+                            # Do not keep whole sample arrays for the hint pass.
+                            history.append((endpoint, {key: row.get(key) for key in (
+                                'checked_at', 'valid_until', 'check_passed', 'collection_id',
+                                'network_id', 'access_id', 'access_revision')}))
                         if measured_in == job_id and type(row.get('check_passed')) is bool:
                             data['passed'] = row['check_passed']
                         if type(row.get('confirmed')) is bool:
@@ -3007,10 +3015,14 @@ class WorkbenchService(apiv1.Service):
                             if type(value) in (float, int) and 0 <= value < float('inf'):
                                 data[field] = value
                         batch.append(dict(seq=seq, at=at, type='check.result', job_id=job_id, item_id=item, data=data))
+                    del rows
+                    if history:
+                        for index, hint in store.recheck_hints(job, history).items():
+                            batch[index]['data']['history'] = hint
                 # Release the read transaction before yielding to a slow client.
                 remaining -= len(batch)
                 yield from batch
-                if len(rows) == size:
+                if end is None:
                     continue
                 after = max(after, end)
                 delay = until - time.monotonic()
