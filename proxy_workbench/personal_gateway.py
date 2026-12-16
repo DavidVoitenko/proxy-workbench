@@ -223,6 +223,8 @@ class _PrivateGateway(gateway.Gateway):
         self._media_filter = media_filter
         self._domain_blocklist = domain_blocklist
         self._grant_guard = grant_guard
+        if grant_guard is not None:
+            self.pool.route_policy = grant_guard.destination_policy
         self._grant_enforced = False
         self._grant_watcher = None
         self._grant_check_future = None
@@ -379,6 +381,11 @@ class _PrivateGateway(gateway.Gateway):
         except (vaults.SecretError, gateway.UpstreamError, OSError, ValueError):
             self.asset_cache.invalidate()
             return False
+        # Vault reads may have waited for a prompt. Recheck the grant and
+        # its destination document before releasing even a cached response.
+        if self._grant_guard is not None and not await self._check_grant(fresh=True):
+            self.asset_cache.invalidate()
+            return False
         if (rules.error or rules.invalid or rules.match(self.endpoint.canonical)
                 or self.access.id != self.asset_cache.config.owner_id
                 or not self.slots.permits_cache() or self.shutting_down
@@ -424,7 +431,7 @@ class _PrivateGateway(gateway.Gateway):
             auth = await asyncio.to_thread(self._read_access)
         except vaults.SecretError:
             raise gateway.UpstreamError('NO_PROXIES') from None
-        if self._grant_guard is not None and self._grant_guard.revoked:
+        if self._grant_guard is not None and not await self._check_grant(fresh=True):
             raise gateway.UpstreamError('NO_PROXIES')
         stream = await gateway.open_tunnel(proxy, host, port, forward, credentials=auth, connect_address=address)
         return stream, auth
