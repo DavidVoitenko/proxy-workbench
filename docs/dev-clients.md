@@ -181,6 +181,48 @@ output directories, changed or linked files, and additional files such as
 Docker login credentials. Inspect the directory manually if another program
 has written to it.
 
+## Gradle and apt project profiles on POSIX
+
+Choose an existing, trusted project and a **new** private directory outside
+the project. Use local paths without symlinks. Keep this directory separate
+from Gradle user homes, Docker settings and other Workbench profiles.
+
+```sh
+project="$HOME/src/example"
+profile="$HOME/example-build-tools"
+proxy-workbench dev-clients project-create --project "$project" --directory "$profile" --port 8899 --confirm
+proxy-workbench dev-clients project-check --project "$project" --directory "$profile" --json
+```
+
+The profile stores `apt.conf` with `Acquire::http::Proxy` and
+`Acquire::https::Proxy`, and `gradle.properties` with the matching JVM
+`systemProp` host and port settings. Both point to the passwordless gateway
+on `127.0.0.1`. The private marker binds the files to the two directory
+identities and a digest of their paths. It contains no credentials.
+Creation and checking leave project files, system settings and user caches
+untouched.
+
+Use the saved profile to prepare a command in a later session.
+
+```sh
+proxy-workbench dev-clients project --project "$project" --directory "$profile" --tool gradle --target build
+proxy-workbench dev-clients project --project "$project" --directory "$profile" --tool apt --target hello
+```
+
+Both previews check the complete profile and copy the verified settings into
+one-command options. The tools never need to write caches into the profile.
+`project-check` compares the files byte for byte and checks ownership,
+permissions, directory identities and links. It runs no client or build
+script and makes no network request. It cannot confirm which settings an
+installed client ultimately uses.
+
+To remove the three generated files and their directory, run the following
+command. Extra files, edits, replacement directories and links block removal.
+
+```sh
+proxy-workbench dev-clients project-rollback --project "$project" --directory "$profile" --confirm
+```
+
 ## Gradle and apt project previews
 
 Use a separate, trusted project directory and a POSIX shell. These examples

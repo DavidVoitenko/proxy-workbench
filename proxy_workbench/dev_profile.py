@@ -1,9 +1,13 @@
 """Private, project-bound snapshots of developer tool configuration (POSIX)."""
 from contextlib import ExitStack
+import hashlib
 import json
 import os
 from pathlib import Path
 import stat
+
+
+PROJECT_MARKER = 'workbench-project.json'
 
 
 def _open(stack, name, flags, parent=None):
@@ -12,10 +16,24 @@ def _open(stack, name, flags, parent=None):
     return fd
 
 
-def _folder(stack, path):
+def _exists(fd, name):
+    try:
+        os.stat(name, dir_fd=fd, follow_symlinks=False)
+        return True
+    except FileNotFoundError:
+        return False
+
+
+def _folder(stack, path, *, project_profile=False, outside=None):
     fd = _open(stack, '/', os.O_RDONLY | os.O_DIRECTORY)
     for part in path.parts[1:]:
         fd = _open(stack, part, os.O_RDONLY | os.O_DIRECTORY, fd)
+        # Never nest a new profile in an existing one. Check names only.
+        if (_exists(fd, PROJECT_MARKER)
+                or (project_profile and _exists(fd, 'profile.json')
+                    and (_exists(fd, 'gitconfig') or _exists(fd, 'config.json')))
+                or (outside is not None and _identity(fd) == outside)):
+            raise ValueError
     return fd
 
 
@@ -30,6 +48,20 @@ def _files(project, project_fd, profile_fd, port, kind, binding):
     endpoint = f'http://127.0.0.1:{port}'
     record = dict(format='workbench-dev-1', port=port, project=str(project),
                   project_id=_identity(project_fd), profile_id=_identity(profile_fd))
+    if kind == 'project':
+        # Bind both paths as well as their device/inode pairs. Keep paths out
+        # of the generated files, even when a project name is sensitive.
+        record.pop('project')
+        record.update(format='workbench-project-1', paths=hashlib.sha256(
+            os.fsencode(project) + b'\0' + os.fsencode(binding)).hexdigest())
+        return {
+            PROJECT_MARKER: json.dumps(record, sort_keys=True) + '\n',
+            'apt.conf': ''.join(f'Acquire::{scheme}::Proxy "{endpoint}";\n'
+                                for scheme in ('http', 'https')),
+            'gradle.properties': ''.join(f'systemProp.{scheme}.proxyHost=127.0.0.1\n'
+                                         f'systemProp.{scheme}.proxyPort={port}\n'
+                                         for scheme in ('http', 'https')),
+        }
     if kind == 'docker':
         from . import dev_docker
         return dev_docker.files(record, binding)
@@ -55,7 +87,8 @@ def _read(fd, name):
 
 def manage(action, directory, project, *, confirm, port=None, kind='developer', binding=None):
     """No implicit creation, adoption, or recursive deletion of a directory."""
-    actions = {'developer': ('create', 'run', 'rollback'), 'docker': ('create', 'check', 'rollback')}
+    actions = {'developer': ('create', 'run', 'rollback'), 'docker': ('create', 'check', 'rollback'),
+               'project': ('create', 'check', 'rollback')}
     if (os.name != 'posix' or action not in actions.get(kind, ())
             or (action != 'check' and confirm is not True)):
         raise ValueError
@@ -68,9 +101,20 @@ def manage(action, directory, project, *, confirm, port=None, kind='developer', 
             raise ValueError
     if root.is_relative_to(folder) or folder.is_relative_to(root):
         raise ValueError
+    build_tools = kind == 'project'
+    if build_tools:
+        for path in (root, folder):
+            folded = Path(str(path).casefold())
+            if (set(folded.parts) & {'.gradle', '.docker'} or folded.is_relative_to('/etc')
+                    or folded.is_relative_to('/private/etc')):
+                raise ValueError
+            for key in ('GRADLE_USER_HOME', 'DOCKER_CONFIG'):
+                if os.environ.get(key) and folded.is_relative_to(os.path.abspath(os.environ[key]).casefold()):
+                    raise ValueError
+        binding = root
     with ExitStack() as stack:
-        project_fd = _folder(stack, folder)
-        parent = _folder(stack, root.parent)
+        project_fd = _folder(stack, folder, project_profile=build_tools)
+        parent = _folder(stack, root.parent, project_profile=build_tools, outside=_identity(project_fd))
         if action == 'run' and not os.path.samestat(os.stat('.'), os.fstat(project_fd)):
             raise ValueError
         if action == 'create':
@@ -87,11 +131,12 @@ def manage(action, directory, project, *, confirm, port=None, kind='developer', 
                 if os.write(target, data) != len(data):
                     raise OSError
         else:
-            record = json.loads(_read(fd, 'profile.json'))
+            record = json.loads(_read(fd, PROJECT_MARKER if build_tools else 'profile.json'))
             if not isinstance(record, dict):
                 raise ValueError
             port = record.get('port')
-            binding = record.get('docker')
+            if kind == 'docker':
+                binding = record.get('docker')
             files = _files(folder, project_fd, fd, port, kind, binding)
         if set(os.listdir(fd)) != set(files):
             raise ValueError
