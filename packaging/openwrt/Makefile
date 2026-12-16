@@ -3,9 +3,10 @@ ifeq ($(strip $(TOPDIR)),)
 PYTHON ?= python3
 OUT ?=
 TARGET_PYTHON ?=
+SDK ?=
 .PHONY: stage verify
 stage:
-	"$(PYTHON)" -B stage.py --out "$(OUT)" --target-python "$(TARGET_PYTHON)"
+	"$(PYTHON)" -B stage.py --out "$(OUT)" --target-python "$(TARGET_PYTHON)" --sdk "$(SDK)"
 verify:
 	"$(PYTHON)" -B stage.py --out "$(OUT)" --verify
 else
@@ -13,7 +14,7 @@ include $(TOPDIR)/rules.mk
 include ./version.mk
 
 PKG_NAME:=proxy-workbench
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 PKG_LICENSE:=MIT
 PKG_LICENSE_FILES:=LICENSE
 
@@ -24,7 +25,24 @@ define Package/proxy-workbench
   CATEGORY:=Network
   TITLE:=Proxy Workbench CLI
   PKGARCH:=all
-  DEPENDS:=+python3 +python3-cryptography +ca-bundle
+  DEPENDS:=+python3 +python3-sqlite3 +python3-cryptography +ca-bundle
+endef
+
+define Package/proxy-workbench-api
+  SECTION:=net
+  CATEGORY:=Network
+  TITLE:=Proxy Workbench local API service
+  PKGARCH:=all
+  DEPENDS:=+proxy-workbench +procd +uci
+  USERID:=pwb:pwb
+endef
+
+define Package/proxy-workbench-api/description
+  Optional loopback-only API under procd. Disabled in UCI by default.
+endef
+
+define Package/proxy-workbench-api/conffiles
+/etc/config/proxy_workbench
 endef
 
 define Package/proxy-workbench/description
@@ -48,5 +66,12 @@ define Package/proxy-workbench/install
 	$(CP) $(PKG_BUILD_DIR)/files/usr/lib/proxy-workbench $(1)/usr/lib/
 endef
 
+define Package/proxy-workbench-api/install
+	$(INSTALL_DIR) $(1)/etc/init.d $(1)/etc/config
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/files/etc/init.d/proxy-workbench $(1)/etc/init.d/
+	$(INSTALL_CONF) $(PKG_BUILD_DIR)/files/etc/config/proxy_workbench $(1)/etc/config/
+endef
+
 $(eval $(call BuildPackage,proxy-workbench))
+$(eval $(call BuildPackage,proxy-workbench-api))
 endif
