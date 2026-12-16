@@ -72,8 +72,8 @@ authentication or cookies.
 
 The cases file is the reference for all four transports. A difference
 shows where to inspect the fixture and its data. It does not establish
-deliberate tampering. The tool neither chooses a DNS server nor changes
-any system, gateway or VPN settings.
+deliberate tampering. This transport comparison leaves
+system, gateway and VPN settings unchanged.
 
 - Start with `summary` for totals across all transports. `sent` counts
   started attempts, including failed handshakes. `matched` counts correct
@@ -226,8 +226,7 @@ For `dot` or `doh`, supply one local PEM trust anchor file with
 
 The report identifies servers as `server_1` through `server_N` in input
 order. It omits ports, addresses, query names and paths. Use `--output`
-to create a new private report file. The result is advisory and never
-changes DNS settings.
+to create a new private report file. By default the result is advisory.
 
 - A server is eligible only when every case matches in every round.
   `coverage_rate` is the fraction of cases meeting that condition.
@@ -244,8 +243,59 @@ changes DNS settings.
   p95 falls within the larger of 1 ms and 5% of that value (`tie`).
   Only `selected` sets `best_server`.
 - One failed query makes the overall verdict `fail` (exit 1), even when
-  another server qualifies. All matches yield `pass` (exit 0), including
-  a tie. Invalid input returns exit 2 before measurement.
+  another server qualifies. Without an export request all matches yield
+  `pass` (exit 0), including a tie. Invalid input returns exit 2.
+
+### Save the selected DNS server in a Mihomo profile
+
+In VPN setup, export your reviewed personal **Clash** profile. Keep the
+file on the same device as the local DNS servers. Approve only servers you
+control and intend the client to use. To measure and save a new copy in
+one command, run
+
+```sh
+python -m proxy_workbench dns-lab servers \
+  --server 127.0.0.1:5353 --server 127.0.0.1:5354 \
+  --cases cases.json --rounds 3 --transport udp \
+  --apply-to-clash personal-device.yaml personal-dns.yaml --confirm-owner
+```
+
+- `--confirm-owner` approves the source exits and **every** listed DNS
+  server. Only a fresh measurement in this command can supply the winner.
+  Saved reports omit the addresses and cannot be replayed for export.
+- The input must be a Workbench Clash export in JSON-compatible YAML,
+  up to 8 MiB. The command keeps all exits, selectors and routing rules,
+  including site restrictions and UDP rejection. It refuses foreign
+  options, existing DNS blocks and direct fallback routes. For a profile
+  containing a login, keep the input private (mode `0600` on POSIX) and
+  add `--confirm-credentials` to allow a plaintext copy.
+- Check `profile.status`. On `written`, `profile.server` gives the winning
+  label and `profile.transport` the configured transport. The copy is a new
+  private file. The source and existing destination files are never
+  replaced. Optional `--output` takes a separate path for the anonymous
+  report. A failed competitor can still produce overall exit code 1 and
+  a written profile. If the separate report cannot be saved after the
+  profile has been written, stdout retains the profile status (exit 2).
+- On `refused`, no copy is created and the command returns 1, even if the
+  measurements passed. Check `profile.reason`. Selection must have a unique
+  winner, at least two matching samples for the eligible candidates and
+  a positive A case for this IPv4 profile. Use `udp` or `tcp`. The default
+  `auto` exports UDP only when the winner needed no TCP retry. A retry
+  yields `mixed_transport`. DoT and DoH remain measurement-only because
+  the lab's CA trust is local to the check. Unsupported options, missing
+  approvals and file errors return 2.
+
+Import the new file as a **full local profile** in a compatible Mihomo
+client. Disable client overrides to preserve its DNS configuration. Verify
+that the sole upstream for internal, proxy-host and bootstrap lookups
+matches the selected loopback port and that the fallback list is empty.
+Keep that server running. To undo the choice, import the original profile.
+
+The command neither starts a client nor changes system DNS, gateway or VPN
+settings. Testing reserved names proves only how the local server answered
+these cases. It cannot establish how the server handles other names,
+where a remote proxy resolves destinations or whether other applications
+use this resolver.
 
 ## Single-server transport options
 
@@ -257,7 +307,7 @@ Each exchange shares one timeout across connection, sending and reading. The 60-
 
 ## Report
 
-The tool prints one JSON object. The exit code is `0` for `pass`, `1` for `fail` and `2` for `invalid_input`.
+The tool emits one JSON object. The exit code is `0` for `pass`, `1` for `fail` or a refused profile export, and `2` for `invalid_input`.
 
 - `summary`: `queries`, `sent` (including TCP retries), `matched`, `failed`, `timeouts`, `tcp_fallbacks`, counts per `outcomes` code, and `latency_ms` with `samples`, `median`, `p95` (nearest rank), `min` and `max`. Only replies that arrived are timed.
 - `summary.warnings`: replies with RA (recursion available) set, and replies without AA (authoritative answer). These do not fail the run.

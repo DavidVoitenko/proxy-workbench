@@ -15,6 +15,7 @@ CLI::
     python -m proxy_workbench.dns_lab servers --server 127.0.0.1:PORT1 --server 127.0.0.1:PORT2
         --cases cases.json [--transport auto|udp|tcp|dot|doh] [--ca-file ca.pem]
         [--rounds N] [--timeout SECONDS] [--qps N] [--output report.json]
+        [--apply-to-clash INPUT COPY --confirm-owner [--confirm-credentials]]
     python -m proxy_workbench.dns_lab self-test [--rounds N] [--transport auto|udp|tcp]
 
 Integration interface (v1, stable):
@@ -966,6 +967,12 @@ def _parser():
                          help='earlier compare JSON report for anonymous regression comparison')
     servers.add_argument('--transport', choices=SERVER_TRANSPORTS, default='auto')
     servers.add_argument('--ca-file', help='Local PEM trust anchors, required for dot and doh')
+    servers.add_argument('--apply-to-clash', nargs=2, action='append', metavar=('INPUT', 'COPY'),
+                         help='write a new Workbench Mihomo profile with the measured local winner')
+    servers.add_argument('--confirm-owner', action='store_true',
+                         help='I own and approve the input exits and all listed local DNS servers')
+    servers.add_argument('--confirm-credentials', action='store_true',
+                         help='I accept copying existing plaintext credentials into the new private profile')
     for command in (compare, servers):
         command.add_argument('--output', metavar='FILE',
                              help='write the JSON report to a new local file instead of stdout')
@@ -1017,6 +1024,10 @@ def main(argv=None):
                         recommend=args.recommend, baseline=args.baseline,
                         include_conditions=args.output is not None, **options,
                     )
+                elif args.command == 'servers' and (
+                        args.apply_to_clash or args.confirm_owner or args.confirm_credentials):
+                    from .dns_lab_profile import compare_for_profile
+                    report = compare_for_profile(args, cases, **options)
                 elif args.command == 'servers':
                     report = compare_servers(
                         args.server, cases, transport=args.transport,
@@ -1029,12 +1040,16 @@ def main(argv=None):
     if output_path is not None and report['verdict'] != 'invalid_input':
         try:
             write_report_file(output_path, report)
-            return EXIT_CODES[report['verdict']]
-        except FileExistsError:
-            report = _invalid('output_exists')
-        except OSError:
-            report = _invalid('output_unwritable')
-    print(json.dumps(report, sort_keys=True, allow_nan=False))
+        except OSError as error:
+            # The private copy may already exist even if the separate report failed.
+            failure = _invalid('output_exists' if isinstance(error, FileExistsError) else 'output_unwritable')
+            if 'profile' in report:
+                failure['profile'] = report['profile']
+            report = failure
+    if output_path is None or report['verdict'] == 'invalid_input':
+        print(json.dumps(report, sort_keys=True, allow_nan=False))
+    if report.get('profile', {}).get('status') == 'refused':
+        return 1
     return EXIT_CODES[report['verdict']]
 
 
