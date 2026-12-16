@@ -367,6 +367,7 @@
     interval.min = 0;
     interval.max = 10080;
     let onlyStable = false, profile = '', comparison = '', family = null;
+    let statusFilter = 'all', providerFilter = '';
     let networks = false, subnetCap = 0, observedRunning = false;
     const file = input('file'), notice = hint(''), fileNotice = hint('');
     file.accept = '.txt,.js,.mjs,text/plain,text/javascript,application/javascript';
@@ -724,7 +725,18 @@
         timer = setTimeout(refresh, 0);
         return;
       }
-      const candidates = data.items.filter(item => (!onlyStable || item.history?.stable) &&
+      const providers = [...new Set(data.items.map(item => item.provider).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, lang));
+      if (!providers.includes(providerFilter)) providerFilter = '';
+      const matchesStatus = item => {
+        if (statusFilter === 'passed') return item.status === 'passed';
+        if (statusFilter === 'errors') return item.status !== 'passed' && item.status !== 'unchecked';
+        if (statusFilter === 'unchecked') return item.status === 'unchecked';
+        if (statusFilter === 'expiring') return item.expiring;
+        return true;
+      };
+      const candidates = data.items.filter(item => (!providerFilter || item.provider === providerFilter) &&
+        matchesStatus(item) && (!onlyStable || item.history?.stable) &&
         (!family || item.history?.exit_family === family) && matches(item));
       const perSubnet = new Map();
       const items = !subnetCap ? candidates : candidates.filter(item => {
@@ -745,6 +757,46 @@
         counter(uiLabel('personal.errors'), summary.errors),
         counter(uiLabel('personal.expiringIn3Days'), summary.expiring)));
       const filters = node('div', 'button-row');
+      const byStatus = node('select');
+      for (const [value, title] of [
+        ['all', 'ownDesk.allStates'], ['passed', 'personal.working2'], ['errors', 'personal.errors'],
+        ['unchecked', 'personal.unchecked'], ['expiring', 'personal.expiringIn3Days']
+      ]) byStatus.add(new Option(uiLabel(title), value));
+      byStatus.value = statusFilter;
+      byStatus.addEventListener('change', () => {
+        statusFilter = byStatus.value;
+        selected.clear();
+        render(data);
+      });
+      filters.append(label(uiLabel('ownDesk.lastState'), byStatus));
+      if (providers.length) {
+        const byProvider = node('select');
+        byProvider.add(new Option(uiLabel('ownDesk.allProviders'), ''));
+        for (const name of providers) byProvider.add(new Option(name, name));
+        byProvider.value = providerFilter;
+        byProvider.addEventListener('change', () => {
+          providerFilter = byProvider.value;
+          selected.clear();
+          render(data);
+        });
+        filters.append(label(providerTitle(), byProvider));
+      }
+      if (summary.expiring) {
+        const due = button(uiLabel('ownDesk.due', {count:summary.expiring}), () => {
+          statusFilter = 'expiring';
+          profile = comparison = providerFilter = '';
+          onlyStable = false;
+          family = null;
+          subnetCap = 0;
+          selected.clear();
+          render(data);
+        });
+        filters.append(due);
+      }
+      if (document.getElementById('renewal-panel')) {
+        filters.append(button(uiLabel('renewDesk.review'),
+          () => document.dispatchEvent(new Event('pwb:renewal-review'))));
+      }
       const stable = button(uiLabel('personal.stableOnly'), () => {
         onlyStable = !onlyStable;
         selected.clear();
@@ -824,6 +876,10 @@
         filters.append(label(uiLabel(compared.size ? 'personal.referenceProfile' : 'personal.specificSite'), bySite));
       }
       area.append(filters);
+      // Keep the existing actions next to the summary, even when gateway
+      // options, history and provider controls occupy multiple screens.
+      const management = node('div', 'maint-block');
+      if (items.length) area.append(management);
       if (networks) {
         area.append(hint(uiLabel('personal.subnetHint')));
         if (subnetCap) area.append(hint(uiLabel('personal.subnetShown', {shown:items.length, total:candidates.length})));
@@ -1057,7 +1113,9 @@
         const facts = observed && evidence(observed);
         if (facts) verdict.append(hint(observed.profile_id.slice(0,8) + ' · ' + facts));
         const expiry = node('td', '', item.expires || '—');
-        if (item.expiring) expiry.append(node('span', 'badge warn', uiLabel('personal.dueSoon')));
+        if (item.expiring) expiry.append(node('span', 'badge warn', item.days_left === 0 ?
+          uiLabel('renewDesk.today') : Number.isInteger(item.days_left) ?
+            uiLabel('renewDesk.left', {days:item.days_left}) : uiLabel('personal.dueSoon')));
         const usage = node('td', '', ((item.traffic_bytes || 0) / 1000000).toLocaleString(lang,
           {maximumFractionDigits:3}) + ' / ' + String(item.limit_mb || '—'));
         if (item.reserved_bytes) usage.append(node('span', 'badge warn', uiLabel('personal.balanceHeld')));
@@ -1186,9 +1244,17 @@
         checkAll.disabled = running || !!issue || !checkable.length;
         checkChosen.disabled = running || !!issue || !checkable.some(id => selected.has(id));
       };
-      const save = (action, fields) => run(() => post(action, {ids:[...selected], ...fields}), result => {
+      const byId = new Map(items.map(item => [item.id, item]));
+      const save = (action, fields) => run(() => {
+        const ids = [...selected];
+        const body = {ids, ...fields};
+        if (['rotate','delete','update'].includes(action)) {
+          body.expected_accesses = ids.map(id => [byId.get(id).storage, byId.get(id).revision]);
+        }
+        return post(action, body);
+      }, result => {
         render(result);
-        if (action === 'update') document.dispatchEvent(new Event('pwb:personal-change'));
+        if (action === 'update' || action === 'delete') document.dispatchEvent(new Event('pwb:personal-change'));
       });
       const saver = input('checkbox'), domains = node('textarea');
       domains.rows = 3;
@@ -1349,6 +1415,10 @@
         edit.replaceChildren(label(uiLabel('personal.newPasswordForSelectedProxies'), password),
           button(uiLabel('personal.savePassword'), () => {
             if (!password.reportValidity()) return;
+            if (selected.size > 1 && !confirm(uiLabel('ownDesk.confirmRotate', {count:selected.size}))) {
+              password.value = '';
+              return;
+            }
             const value = password.value;
             password.value = '';
             save('rotate', {password:value});
@@ -1356,7 +1426,8 @@
         password.focus();
       });
       const remove = button(uiLabel('personal.delete'), () => {
-        if (confirm(uiLabel('personal.deleteSelectedProxiesAndTheirStored'))) {
+        if (confirm(selected.size > 1 ? uiLabel('ownDesk.confirmDelete', {count:selected.size}) :
+            uiLabel('personal.deleteSelectedProxiesAndTheirStored'))) {
           save('delete', {});
         }
       }, 'danger');
@@ -1598,16 +1669,36 @@
             });
           }, 'primary'));
       });
+      const bulkHint = hint('');
+      count.setAttribute('role','status');
+      management.tabIndex = -1;
+      const backToActions = button('', () => {
+        management.scrollIntoView({block:'start'});
+        management.focus({preventScroll:true});
+      });
       function sync() {
         edit.replaceChildren();
-        count.textContent = (uiLabel('personal.selected') + ' ') + selected.size;
+        count.textContent = uiLabel('ownDesk.selection', {shown:items.length, total:data.items.length,
+          count:selected.size});
+        backToActions.textContent = uiLabel('ownDesk.return', {count:selected.size});
+        backToActions.hidden = !selected.size || running;
+        rotate.textContent = selected.size > 1 ? uiLabel('ownDesk.rotate', {count:selected.size}) :
+          uiLabel('personal.changePassword');
+        remove.textContent = selected.size > 1 ? uiLabel('ownDesk.delete', {count:selected.size}) :
+          uiLabel('personal.delete');
         all.checked = selected.size === items.length;
         all.indeterminate = !!selected.size && !all.checked;
         for (const b of [change, remove, download, rotate]) b.disabled = !selected.size;
         syncChecks();
         rotate.disabled ||= items.some(item => selected.has(item.id) && (!item.auth || item.managed || item.status === 'delete_pending'));
         updateMeter();
-        if (activeId && selected.has(activeId)) change.disabled = remove.disabled = rotate.disabled = true;
+        const stores = new Set([...selected].map(id => byId.get(id).storage));
+        const mixed = stores.size > 1 && stores.has('file');
+        const connected = activeId && selected.has(activeId);
+        if (mixed || connected) change.disabled = remove.disabled = rotate.disabled = true;
+        bulkHint.textContent = connected ? uiLabel('personal.stopThePrivateGatewayFirst') :
+          mixed ? uiLabel('personal.editEncryptedEntriesSeparately') :
+          selected.size && rotate.disabled ? uiLabel('ownDesk.rotateScope') : uiLabel('ownDesk.bulkHelp');
       }
       function renderBusy() {
         edit.replaceChildren(stop);
@@ -1625,10 +1716,12 @@
         label(uiLabel('media.save'), saver), media, review, listInfo,
         label(uiLabel('assetCache.enable'), useCache), cacheOptions,
         label(uiLabel('personal.grantLink'), metered), grantBox, connect);
-      area.append(hint(warning()), label(uiLabel('personal.siteToCheck'), target), referenceRow, savedNotice,
+      management.append(node('strong', '', uiLabel('ownDesk.manage')), count,
+        node('div', 'button-row', change, rotate, download, remove), bulkHint, edit,
+        hint(warning()), label(uiLabel('personal.siteToCheck'), target), referenceRow, savedNotice,
         label(uiLabel('keepCheck.enable'), keep), hint(uiLabel('keepCheck.help')),
-        node('div', 'button-row', checkAll, checkChosen), count, node('div', 'imp-counters', change, rotate, download, remove),
-        edit, node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)),
+        node('div', 'button-row', checkAll, checkChosen));
+      area.append(node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)), backToActions,
         label(uiLabel('personal.useThisHttpsTargetAsAn'), echo),
         hint(uiLabel('personal.echoHelp')), controls.box,
         label(uiLabel('personal.strictLimit'), hardLimit), hint(uiLabel('personal.capHint')));

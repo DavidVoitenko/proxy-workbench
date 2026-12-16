@@ -56,10 +56,11 @@
   let version = 0, expanded = false, writing = false, timer;
   let view = 'active', offset = 0, delay = 1;
 
-  function note(enabled, count) {
+  function note(enabled, count, days) {
     if (typeof enabled !== 'boolean' || !isCount(count)) throw new Error();
     banner.hidden = !enabled || !count || document.hidden;
-    notice.textContent = banner.hidden ? '' : label('notice', {count});
+    notice.textContent = banner.hidden ? '' : days === 4 ?
+      uiLabel('ownDesk.threeDays', {count}) : label('notice', {count});
     jump.textContent = label('review');
   }
   function schedule() {
@@ -115,13 +116,13 @@
             !Array.isArray(result.items) || result.items.length > 50 ||
             !views.every(k => isCount(result.counts?.[k])) ||
             !Number.isInteger(result.days) || result.days < 1 || result.days > 366) throw new Error();
-        note(result.enabled, result.counts.active);
+        note(result.enabled, result.counts.active, result.days);
         if (!manual && content.contains(document.activeElement)) return;
         offset = result.offset;
         draw(result);
         message.textContent = feedback || '';
       } else {
-        note(result.enabled, result.active);
+        note(result.enabled, result.active, result.days);
       }
     } catch (error) {
       if (seq !== version) return;
@@ -229,7 +230,8 @@
     const pager = node('div', 'button-row');
     if (offset > 0) pager.append(button(label('previous'), () => { offset = Math.max(0, offset - 50); load(true); }));
     if (data.more) pager.append(button(label('next'), () => { offset += 50; load(true); }));
-    content.replaceChildren(settings, node('p', 'hint', label('scope')), tabs, snooze, result, pager);
+    content.replaceChildren(settings, node('p', 'hint', uiLabel('ownDesk.window')),
+      node('p', 'hint', label('scope')), tabs, snooze, result, pager);
   }
 
   function recordsChanged() {
@@ -245,6 +247,7 @@
     document.addEventListener(event, recordsChanged);
   }
   for (const event of ['pwb:tab','pwb:language','visibilitychange']) document.addEventListener(event, reset);
+  document.addEventListener('pwb:renewal-review', open);
   window.addEventListener('pagehide', () => { reset(); clearTimeout(timer); });
   reset();
 })();

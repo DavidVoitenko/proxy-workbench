@@ -132,6 +132,12 @@ class FileVault(vaults.MemoryVault):
                 self.close()
                 raise VaultError('vault_unauthorized') from None
 
+    def require_current(self, unlock_id):
+        """Reject a delayed write or admission against a different unlock or file."""
+        self._check()
+        if self.unlock_id != unlock_id or _stamp(self.path) != self.stamp:
+            raise VaultError('vault_changed')
+
     def save(self, conn):
         """Atomically replace only the file that this instance opened."""
         self._check()

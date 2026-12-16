@@ -23,6 +23,29 @@ An omitted scheme defaults to HTTP. Encode reserved URI characters such as `@` a
 
 Each selected access gets a GET request. The checker allows eight concurrent checks and ten request starts per second in total. HTTP 407 and a SOCKS5 password refusal have a dedicated authentication status. A 429 stops the batch and preserves the previous result. Wait before retrying manually. The checker skips expired entries. A warning appears three days before expiry.
 
+## Manage a list together
+
+Open **Sources → My proxies**. The counters above the table cover all
+visible stores. Filter by provider, last status or upcoming expiry to
+narrow the table. The header checkbox selects only the displayed rows.
+Changing filters clears the selection. Under a long table, use the button
+with the selected count to return to the actions near the summary.
+
+- Use **Edit details** to record the provider, note, paid-through date
+  and traffic limit. A bulk edit replaces all four fields.
+- Select password-protected accounts from a provider, choose **Change
+  password**, enter the common password once and confirm the count. Logins
+  remain separate. Update provider-managed credentials with the provider.
+  Edit encrypted-file entries separately from other stores.
+- **Delete** removes the selected accesses and their saved passwords.
+  If the vault refuses deletion, the entry stays pending for another
+  attempt. If account revisions changed since selection, reopen the list
+  before applying the change.
+
+The [reminder banner](renewal-panel.md) defaults to today plus three days.
+The table highlights upcoming expiry dates and shows the days left.
+Open the encrypted file to include its entries.
+
 ## Profiles, history and limits
 
 1. Select the entries you own and enter an authorized target under **My proxies**. Open **Checks and profiles** to specify one HTTP status from 200 to 399, a text match and a minimum interval. An empty status accepts any 2xx. To save the profile, use a URL without a query string. Choose an unlocked encrypted file for persistence or keep the profile for this session.
@@ -93,8 +116,26 @@ The private index stores salted fingerprints, counts and scheduling limits
 for this plan. No target URLs, address lists, usernames, passwords or
 response bodies are copied into it. Encrypted plans stay inside the
 encrypted file. A committed result and removal from the queue are one
-transaction. The encrypted file is saved after each such result, which
-can add disk activity on large selections. An interrupted request with
-no committed result may run again. The plan clears when the queue empties.
+transaction. The plan clears when the queue empties.
 **Delete saved plan** removes the remainder without deleting accounts,
 history or an outstanding service delay.
+
+### When encrypted checks count as complete
+
+For a saved manual check in the encrypted file, Desktop groups up to 16
+results. It starts saving a smaller group after about one second from the
+first result, or sooner on Stop, normal exit or completion. The interval
+is a scheduling target. Encryption and disk synchronization take additional
+time. A service delay is saved immediately.
+
+Each group updates history and the unfinished plan together. Desktop
+increments the completed count and notifies local pools only after the
+encrypted file has been atomically replaced and synchronized. This is why
+progress may advance in steps. No plaintext checkpoint file is created.
+The existing encrypted format and provider limits are unchanged.
+
+After an unexpected exit, reopening the latest file keeps confirmed
+attempts out of the remaining queue. A request whose result was still in
+memory can run again. If the file changes or is unlocked with a different
+key, the old worker cannot transfer pending results to the new vault.
+Reopen the file and review the saved remainder before continuing.
