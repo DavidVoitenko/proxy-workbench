@@ -785,7 +785,8 @@ class JobRunner:
             return {'job_id': job.id, 'state': store.job(job.id).state}
         filters, limits = dict(job.scope.filters), dict(job.scope.budgets)
         sample = job.kind == 'check' and filters.get('source_sample') is True
-        desktop_find = job.kind == 'run' and filters.get('desktop_find') is True
+        private_find = job.kind in ('run', 'recheck') and (
+            filters.get('desktop_find') is True or bool(filters.get('find_request')))
         if job.cli_owned:
             # Older clients could queue a CLI batch. The API execution
             # checkpoint excludes costs recorded in the CLI run journal.
@@ -877,14 +878,14 @@ class JobRunner:
             if checking and not deferred and (finish_only or not _budget_spent(limits)):
                 if sample:
                     _check_sample_queue(workbench.conn, job)
-                if desktop_find:
+                if private_find:
                     check_desktop_queue(workbench.conn, job)
                     frozen = (store.checkpoint(job.id, 'collection') or {}).get('state') or {}
-                    if frozen.get('queue_ready') is not True:
+                    if job.kind == 'run' and frozen.get('queue_ready') is not True:
                         raise jobs.Validation('private search queue unavailable')
                 profile, revision, raw = resolve_profile(workbench, job.scope.profile_id,
-                                                         job.scope.profile_revision, active=sample or job.kind == 'run')
-                if (sample or desktop_find) and (profile != job.profile_id or revision != job.profile_revision
+                                                         job.scope.profile_revision, active=sample or private_find or job.kind == 'run')
+                if (sample or private_find) and (profile != job.profile_id or revision != job.profile_revision
                                or _sample_profile_digest(raw) != job.scope.profile_digest):
                     raise jobs.Validation('sample profile changed')
                 config, named, groups = _scan_config(workbench, raw)

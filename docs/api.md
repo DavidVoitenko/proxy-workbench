@@ -100,6 +100,54 @@ checks must be accounted for. A cancelled list can still have work left
 even when the check queue is empty. Inspect the separate `collect`
 summary for collection limits. See [restart scenarios](run-stream-recovery.md).
 
+### Find matches in an approved private collection
+
+Use the helper shown above and set `COLLECTION_ID`, `PROFILE_ID` and
+`PROFILE_REVISION` to an active private collection and the exact saved
+revision you intend to use. Check permission for the saved targets before
+submitting. This operation queues work and can make requests to those
+targets. It never refreshes source lists or changes the gateway publication.
+
+```sh
+request_id=$(uuidgen)
+body=$(jq -cn --arg c "${COLLECTION_ID:?}" --arg p "${PROFILE_ID:?}" \
+  --argjson r "${PROFILE_REVISION:?}" '{
+    private_find:true, no_sources:true, collection_id:$c, profile_id:$p,
+    profile_revision:$r, want:5, countries:"DE,NL", protocol:"http",
+    max_seconds:45, workers:4, rate:5,
+    budget:{max_requests:40,max_bytes:8388608,max_items:500}
+  }')
+job_id=$(workbench_api "$base/checks/run" -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: $request_id" --data "$body" | jq -er '.job_id')
+workbench_api "$base/jobs/${job_id:?}?progress=true&matches=true" | jq .matches
+```
+
+Only manual and imported members qualify. The queue retains its original
+members and profile on resume. A changed profile or a member outside the
+approved set can invalidate the run. Use the same key and identical body
+after a lost response. After restart the durable key resolves to the same
+job, even if the collection has grown.
+
+- `private_find` and `no_sources` must both be true. `countries` is an
+  optional comma-separated list of endpoint country codes. Unknown countries
+  are excluded when a country filter is set. Omit it for all countries.
+- `want` counts endpoints, from 1 to 1000. `budget.max_items` caps the
+  eligible queue in address order, up to 5000 by default. It must cover
+  the goal. The search uses fresh evidence first and stops on reaching
+  the goal. A low item ceiling can result in a short list.
+- The default limits are 60 seconds, 100 requests, 8 MiB of responses,
+  eight workers and eight request starts per second. The worker limits
+  concurrency to the goal and request budget, with one connection per host.
+  Use `max_seconds` or `budget.max_seconds`. The smaller limit wins.
+- Reading `matches` requires `jobs.read`, `read.results` and
+  `read.results.detail` on this collection. The response can include
+  private endpoint addresses. Keep it out of public logs.
+- The result is a snapshot of committed, still eligible observations.
+  `found`, `missing`, `reused` and `as_of` describe the returned list.
+  A replaced or expired observation can disappear before the job ends.
+  Read progress alone during ordinary polling and request matches when
+  you need the actual list. An empty list can still have work pending.
+
 ### Checking only an existing collection
 
 Set `no_sources` to the JSON boolean `true` on `POST /v1/checks/run`.

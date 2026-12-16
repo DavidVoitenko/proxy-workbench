@@ -1339,6 +1339,8 @@ CHECK_SEARCH_BODY = CHECK_BODY + CHECK_LIMITS + (
 )
 CHECK_REUSE_BODY = CHECK_SEARCH_BODY + (Field('reuse_fresh', 'bool'),)
 RUN_BODY = CHECK_REUSE_BODY + (
+    Field('private_find', 'bool', allow_bool_strings=False),
+    Field('countries', 'string', max_len=512),
     Field('no_sources', 'bool', allow_bool_strings=False),
     Field('check_as_collected', 'bool', allow_bool_strings=False),
     Field('prioritize_sources', 'bool'),
@@ -1618,7 +1620,7 @@ ROUTES = (
           query=(Field('ids', required=True, max_len=BATCH_LIMIT * 129 - 1),
                  Field('wait_s', 'float', minimum=0, maximum=PROGRESS_WAIT_MAX)), tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
-          query=(Field('progress', 'bool'), Field('eta', 'bool')), tags=('jobs',)),
+          query=(Field('progress', 'bool'), Field('eta', 'bool'), Field('matches', 'bool')), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/pause', 'jobs.pause', 'jobs.control', 'pause a job',
           mutating=True, body=(), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/resume', 'jobs.resume', 'jobs.control',

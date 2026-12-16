@@ -2821,9 +2821,15 @@ class WorkbenchService(apiv1.Service):
             answer['sources_reused'] = reused
 
     def _op_jobs_get(self, call):
+        if call.query.get('matches'):
+            for permission in ('read.results', 'read.results.detail'):
+                apiv1.require_permission(call.principal, permission, self.clock())
         with self._job_reader() as store:
             job = self._read_job(store, call, call.params.get('id'))
             answer = _job_dict(job)
+            if call.query.get('matches'):
+                from . import private_find_api
+                answer['matches'] = private_find_api.matches(self, store, job)
             if call.query.get('eta') and job.kind != 'run':
                 raise apiv1.field_error('eta', 'run only')
             progress = store.queue_progress(job) if call.query.get('progress') else None
@@ -3613,6 +3619,12 @@ class WorkbenchService(apiv1.Service):
         return self._submit_collection_job(call, 'check')
 
     def _op_checks_run(self, call):
+        body = call.body or {}
+        if body.get('private_find') is True:
+            from . import private_find_api
+            return self._with_workbench(lambda workbench: private_find_api.submit(workbench, call))
+        if 'countries' in body:
+            raise apiv1.field_error('countries', 'requires private_find=true')
         return self._submit_collection_job(call, 'run')
 
     def _op_checks_quick_test(self, call):

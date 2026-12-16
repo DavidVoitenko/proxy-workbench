@@ -39,7 +39,7 @@ def _parser(*, resume=False):
     return parser
 
 
-def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, finished_job=None):
+def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, finished_job=None, max_items=None):
     """Freeze local eligibility before starting any probes. Never infer an exit country."""
     items, selected = [], {}
     size = 0
@@ -73,13 +73,16 @@ def _selection(conn, collection, protocol, countries, geo, *, owned_only=False, 
         selected[address] = country
         if finished_job is None:
             items.append(jobs.QueueItem(endpoint, access_id=engine.PUBLIC_ACCESS_ID, access_revision=1))
+        if max_items is not None and len(selected) >= max_items:
+            break
     return size, items, selected
 
 
-def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False):
+def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False,
+           api_request=None, idempotency_key=None, max_items=None):
     store = wb.jobs()
     with store._write() as conn:
-        if store.jobs(state='running', limit=1):
+        if not api_request and store.jobs(state='running', limit=1):
             raise Refusal('worker_busy')
         if not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
                             (args.collection,)).fetchone():
@@ -92,21 +95,24 @@ def _queue(wb, args, countries, geo, started, *, desktop=False, planned=False):
             raise Refusal('invalid_profile')
         minimum = jobrunner._saved_min_success(raw) if named is None else 0.0
         size, items, selected = _selection(conn, args.collection, args.protocol, countries, geo,
-                                           owned_only=desktop or planned)
+                                           owned_only=desktop or planned or bool(api_request), max_items=max_items)
         # Bound speculative work by the goal and never lift per-host limits.
         limits = dict(workers=min(args.workers, args.want, args.max_requests), rate=args.rate,
                       max_requests=args.max_requests,
                       max_bytes=args.max_bytes, max_seconds=args.deadline)
         filters = dict(no_sources=True, reuse_fresh=True, max_per_host=1, protocol=args.protocol,
                        countries=countries, want=args.want, count_what='endpoint', cancel_on_goal=True)
+        if api_request:
+            filters['find_request'] = api_request
+            limits['max_items'] = max_items
         if desktop:
             filters['desktop_find'] = True
         if planned:
             filters.update(quick_find_plan=1, cli_run='quick-find-v1')
         scope = jobs.Scope(args.collection, profile, revision,
-                           profile_digest=jobrunner._sample_profile_digest(raw) if desktop or planned else '',
+                           profile_digest=jobrunner._sample_profile_digest(raw) if desktop or planned or api_request else '',
                            filters=filters, budgets=limits)
-        job = store.submit('run', scope, items)
+        job = store.submit('run', scope, items, idempotency_key=idempotency_key)
         # Publish only the durable queue checkpoint in the same transaction.
         # A restarted worker must never rebuild it from unfiltered membership.
         store.save_checkpoint(job.id, 'collection', dict(

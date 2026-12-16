@@ -6848,6 +6848,13 @@
                   "reuse_fresh": {
                     "type": "boolean"
                   },
+                  "private_find": {
+                    "type": "boolean"
+                  },
+                  "countries": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
                   "no_sources": {
                     "type": "boolean"
                   },
@@ -8050,6 +8057,9 @@
                   "type": "boolean"
                 },
                 "eta": {
+                  "type": "boolean"
+                },
+                "matches": {
                   "type": "boolean"
                 }
               }

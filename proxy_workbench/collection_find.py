@@ -173,7 +173,7 @@ def _stop(app, key):
     return dict(job_id=key, state=job.state)
 
 
-def _results(app, conn, job):
+def _results(app, conn, job, *, now=None):
     if not conn.execute("SELECT 1 FROM collections WHERE id=? AND kind='private' AND archived_at IS NULL",
                         (job.collection_id,)).fetchone():
         raise Refusal('changed')
@@ -189,7 +189,7 @@ def _results(app, conn, job):
     geo = geoip.CountryDB.load_optional(geoip.default_path(app.data)) if countries else None
     _, selected = quick_find._selection(conn, job.collection_id, flags['protocol'], countries, geo,
                                         owned_only=True, finished_job=job)
-    now = time.time()
+    now = time.time() if now is None else now
     items = heapq.nsmallest(flags['want'], quick_find._accepted(wb, job, selected, config, minimum, now),
                             key=lambda item: (not item['reused'], item['proxy']))
     return dict(items=items, as_of=now, found=len(items), missing=max(0, flags['want'] - len(items)),
