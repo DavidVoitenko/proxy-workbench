@@ -3,6 +3,52 @@
   const label = key => uiLabel('vpn.' + key);
   let current;
 
+  // The recipient may speak a different language from the owner.
+  const guides = {
+    en: {
+      title: 'Proxy Workbench · One-time invitation',
+      qr: 'Scan once to activate this device',
+      format: 'Profile format', links: 'Proxy links', base64: 'Base64 links',
+      activateBy: 'Scan now. Aim to activate by',
+      duration: 'The QR code lasts up to {n} min from issue.',
+      subscription: 'The original subscription expires on',
+      short: 'Printing does not extend the deadline. If the code expires or was already used, ask the owner for a new invitation.',
+      connect: 'Join the network agreed with the owner. Ask them to keep Workbench open. Stop if your phone displays a certificate warning.',
+      android: 'On Android, use the phone camera to scan the code. Install the matching client only from its official publisher.',
+      ios: 'On iPhone or iPad, scan with Camera and tap the link. Get a compatible client from the App Store.',
+      activate: 'Check the sender. Choose your device and tap Activate invitation, then Check subscription. This checks access to the profile only.',
+      clash: 'Tap Open in Clash. Verify the app name and confirm the import in the app.',
+      singBox: 'Tap Open in sing-box. Verify the app name and confirm the import in the app.',
+      manual: 'Within one minute of activation, tap Copy subscription URL. Paste it into a compatible client as a remote profile and confirm the import.',
+      finish: 'Select the new profile in the client. Review its settings before connecting. If you need help, contact the owner without forwarding this code.',
+      private: 'Keep this sheet and PDF private. Delete or shred them after activation.',
+      credentials: 'The profile contains login details. Never share the profile or its URL.',
+      revoke: 'If a copy is lost, ask the owner to revoke access immediately. Revocation stops future downloads but cannot erase saved copies.',
+      rotate: 'Ask the owner to change any exposed credentials as well.'
+    },
+    ru: {
+      title: 'Proxy Workbench · Разовое приглашение',
+      qr: 'Отсканируйте один раз для активации устройства',
+      format: 'Формат профиля', links: 'Ссылки на прокси', base64: 'Ссылки в Base64',
+      activateBy: 'Отсканируйте сразу. Постарайтесь активировать до',
+      duration: 'QR-код действует до {n} мин с момента выдачи.',
+      subscription: 'Первоначальный срок подписки истекает',
+      short: 'Печать не продлевает срок. Если код истёк или уже использован, попросите владельца прислать новое приглашение.',
+      connect: 'Подключитесь к сети, о которой договорились с владельцем. Попросите его оставить Workbench открытым. При предупреждении о сертификате остановитесь.',
+      android: 'На Android отсканируйте код камерой телефона. Установите подходящее приложение из официального источника разработчика.',
+      ios: 'На iPhone или iPad отсканируйте код «Камерой» и нажмите на ссылку. Установите подходящее приложение из App Store.',
+      activate: 'Убедитесь, что знаете отправителя. Выберите устройство, нажмите «Активировать приглашение», затем «Проверить подписку». Проверка покажет только доступность профиля.',
+      clash: 'Нажмите «Открыть в Clash». Сверьте название приложения и подтвердите импорт в нём.',
+      singBox: 'Нажмите «Открыть в sing-box». Сверьте название приложения и подтвердите импорт в нём.',
+      manual: 'В течение минуты после активации нажмите «Скопировать ссылку». Вставьте её в подходящее приложение как адрес удалённого профиля и подтвердите импорт.',
+      finish: 'Выберите новый профиль в приложении. Перед подключением проверьте настройки. Если нужна помощь, свяжитесь с владельцем, не пересылая код.',
+      private: 'Храните лист и PDF в тайне. После активации удалите файл и уничтожьте распечатку.',
+      credentials: 'В профиле есть данные для входа. Никому не передавайте профиль и ссылку на него.',
+      revoke: 'Если копия потерялась, сразу попросите владельца отозвать доступ. Отзыв остановит новые загрузки, но не удалит сохранённые копии.',
+      rotate: 'Попросите владельца также сменить раскрытые данные для входа.'
+    }
+  };
+
   function validInvite(link, minutes) {
     if (typeof link !== 'string' || !Number.isInteger(minutes) || minutes < 1 || minutes > 10) return false;
     // Do not let URL normalization accept alternate numeric forms, credentials or extra fields.
@@ -14,7 +60,7 @@
     return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || match[1] === '127.0.0.1';
   }
 
-  function sheet(doc, link, minutes) {
+  function invitationQR(doc, link, title) {
     // Only the existing local QR encoder supplies markup. No URL in text, attributes or navigation.
     const template = doc.createElement('template');
     template.innerHTML = makeQR(link);
@@ -23,7 +69,12 @@
     qr.setAttribute('width', '352');
     qr.setAttribute('height', '352');
     qr.setAttribute('role', 'img');
-    qr.setAttribute('aria-label', label('inviteQR'));
+    qr.setAttribute('aria-label', title);
+    return qr;
+  }
+
+  function sheet(doc, link, minutes) {
+    const qr = invitationQR(doc, link, label('inviteQR'));
     const heading = doc.createElement('h3');
     heading.textContent = label('inviteQR');
     const hint = doc.createElement('p');
@@ -33,8 +84,62 @@
     return [heading, qr, hint, expiry];
   }
 
-  window.pwbDeviceInvite = (container, link, minutes) => {
+  function choice(key, id, entries, value) {
+    const wrapper = document.createElement('label');
+    const caption = document.createElement('span');
+    caption.textContent = label(key);
+    const select = document.createElement('select');
+    select.id = id;
+    select.autocomplete = 'off';
+    for (const [code, name] of entries) {
+      const option = document.createElement('option');
+      option.value = code;
+      option.textContent = name;
+      select.append(option);
+    }
+    select.value = value;
+    wrapper.append(caption, select);
+    return {wrapper, select};
+  }
+
+  function printGuide(doc, link, minutes, deadline, expires, format, credentials, language, platform) {
+    const lang = language === 'ru' ? 'ru' : 'en';
+    const text = guides[lang];
+    const android = platform === 'android';
+    const device = android ? 'Android' : 'iPhone / iPad';
+    const formatName = new Map([
+      ['sing-box', 'sing-box'], ['clash', 'Clash'], ['links', text.links], ['base64', text.base64]
+    ]).get(format);
+    const date = new Intl.DateTimeFormat(lang === 'ru' ? 'ru-RU' : 'en-GB', {
+      timeZone:'UTC', year:'numeric', month:'short', day:'numeric',
+      hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'
+    });
+    const timestamp = time => date.format(time) + ' UTC';
+    const node = (tag, content) => {
+      const element = doc.createElement(tag);
+      element.textContent = content;
+      return element;
+    };
+    const method = format === 'sing-box' ? text.singBox :
+      format === 'clash' && android ? text.clash : text.manual;
+    const steps = doc.createElement('ol');
+    for (const step of [text.connect, android ? text.android : text.ios, text.activate, method, text.finish]) {
+      steps.append(node('li', step));
+    }
+    const details = [text.title, device];
+    if (formatName) details.push(text.format + ' · ' + formatName);
+    const times = node('p', text.activateBy + ' ' + timestamp(deadline) + '. ' + text.duration.replace('{n}', minutes));
+    if (expires) times.append(doc.createElement('br'), node('span', text.subscription + ' ' + timestamp(expires) + '.'));
+    const warning = node('p', text.revoke + (credentials ? ' ' + text.rotate : ''));
+    doc.documentElement.lang = lang;
+    doc.title = text.title;
+    doc.body.replaceChildren(node('h3', details.join(' · ')), invitationQR(doc, link, text.qr), times,
+      node('p', text.short), steps, node('strong', text.private + (credentials ? ' ' + text.credentials : '')), warning);
+  }
+
+  window.pwbDeviceInvite = (container, link, minutes, {format, expiresAt, credentials} = {}) => {
     current?.();
+    const created = Date.now();
     const panel = document.createElement('div');
     const events = new AbortController();
     const options = {signal: events.signal};
@@ -80,12 +185,24 @@
       return cleanup;
     }
 
-    const deadline = Date.now() + minutes * 60000;
+    const expires = Number.isFinite(expiresAt) && expiresAt > 0 && expiresAt <= 8640000000000
+      ? Math.floor(expiresAt * 1000) : 0;
+    const deadline = Math.min(created + minutes * 60000, expires || Infinity);
     function usable() {
-      if (current === cleanup && panel.isConnected && Date.now() < deadline) return true;
+      if (current === cleanup && panel.isConnected && !panel.closest('[hidden]') && Date.now() < deadline) return true;
       cleanup();
       return false;
     }
+    if (!usable()) return cleanup;
+    document.addEventListener('visibilitychange', usable, options);
+    window.addEventListener('focus', usable, options);
+    const language = choice('invitePrintLanguage', 'invite-print-language',
+      [['en', 'English'], ['ru', 'Русский']], document.documentElement.lang.startsWith('ru') ? 'ru' : 'en');
+    const platform = choice('invitePrintPlatform', 'invite-print-platform',
+      [['android', 'Android'], ['ios', 'iPhone / iPad']], 'android');
+    const printHint = document.createElement('p');
+    printHint.className = 'hint';
+    printHint.textContent = label('invitePrintHint');
     const message = document.createElement('p');
     message.className = 'hint';
     message.setAttribute('role', 'status');
@@ -119,19 +236,20 @@
         frame.setAttribute('referrerpolicy', 'no-referrer');
         panel.append(frame);
         const doc = frame.contentDocument;
-        doc.documentElement.lang = document.documentElement.lang;
-        doc.title = label('inviteQR');
-        doc.body.replaceChildren(...sheet(doc, link, minutes));
+        printGuide(doc, link, minutes, deadline, expires, format, credentials === true,
+          language.select.value, platform.select.value);
+        if (!usable()) return;
         frame.contentWindow.addEventListener('afterprint', clearPrint, {once:true});
         frame.contentWindow.print();
+        usable();
       } catch {
         clearPrint();
         if (usable()) message.textContent = label('inviteFailed');
       }
     });
     button('inviteClose', cleanup);
-    panel.append(buttons, message);
-    timer = setTimeout(cleanup, minutes * 60000);
+    panel.append(language.wrapper, platform.wrapper, printHint, buttons, message);
+    timer = setTimeout(cleanup, Math.max(0, deadline - Date.now()));
     return cleanup;
   };
 })();
