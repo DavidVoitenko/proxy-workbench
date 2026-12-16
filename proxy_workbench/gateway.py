@@ -1408,6 +1408,7 @@ class Gateway:
                  asset_cache=None):
         self.pool = pool
         self._traffic = GatewayStats(private=private)
+        self._personal_only_refusals = 0
         self.traffic_budget = traffic_budget
         if asset_cache is not None and not isinstance(asset_cache, HttpAssetCache):
             raise TypeError('asset_cache must be an HttpAssetCache instance or None')
@@ -1579,6 +1580,9 @@ class Gateway:
         strict sticky session keeps the sequential order, because it may only
         fall through when its own proxy failed.
         """
+        if not self._traffic.private and route_policy.requires_personal_exit(host):
+            self._personal_only_refusals += 1
+            raise UpstreamError('PERSONAL_EXIT_REQUIRED')
         if self._asset_cache is not None and self._asset_cache.replay_only:
             raise UpstreamError('NO_PROXIES')
         tried = set()
@@ -2103,6 +2107,19 @@ class Gateway:
             return scope_key, policy_stamp
 
     async def _http_policy_refusal(self, writer, authority, fields, host, port, path, absolute):
+        if not self._traffic.private:
+            try:
+                requested = route_policy.http_target(authority, fields, host, port, 443 if path is None else 80)
+            except (ValueError, UnicodeError):
+                await self._refuse(writer, b'HTTP/1.1 400 Bad Request\r\n',
+                                   tr('Проверьте адрес и Host.', 'Check the destination and Host.').encode())
+                return True
+            if route_policy.requires_personal_exit(requested):
+                self._personal_only_refusals += 1
+                await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
+                                   tr('Для этого сервиса нужен доверенный личный выход.',
+                                      'Use a trusted personal exit for this service.').encode())
+                return True
         policy = getattr(self.pool, 'route_policy', None)
         if policy is not None and not policy.allows_http(authority, fields, host, port, 443 if path is None else 80):
             await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
@@ -2202,8 +2219,7 @@ class Gateway:
                 if not url.lower().startswith('http://'):
                     raise ValueError('absolute http:// URL expected')
                 authority, separator, rest = url[7:].partition('/')
-                if ('?' in authority and
-                        (self._domain_blocklist is not None or getattr(self.pool, 'route_policy', None) is not None)):
+                if '?' in authority:
                     authority, _, query = authority.partition('?')
                     rest = '?' + query + separator + rest
                 host, port = split_target(authority, 80)
@@ -2380,6 +2396,10 @@ class Gateway:
         if version != 5 or command != 1 or host is None:
             writer.write(b'\x05\x07\x00\x01' + bytes(6))
             return await writer.drain()
+        if not self._traffic.private and route_policy.requires_personal_exit(host):
+            self._personal_only_refusals += 1
+            writer.write(b'\x05\x02\x00\x01' + bytes(6))
+            return await writer.drain()
         if ((policy is not None and not policy.allows(host, port))
                 or (self._domain_blocklist is not None and self._domain_blocklist.blocks(host))
                 or (self._media_filter is not None and self._media_filter.blocks(host))):
@@ -2519,6 +2539,7 @@ class Gateway:
         if self._traffic.private:
             state['top'] = []
         return dict(state, bind=self.bind.as_dict(),
+                    personal_only_refusals=self._personal_only_refusals,
                     listen_address=self.listen_address(),
                     token_origin=self.token_origin, authenticated=bool(self.token),
                     lan=self.bind.lan, reachable_from_lan=self.reachable_from_lan,

@@ -189,7 +189,9 @@
       try {
         const reply = await send('policy-test', fields);
         if (!current() || seq !== last) return;
-        const reason = reply.rule ? uiLabel('group.policyRule', {n:reply.rule})
+        const reason = reply.reason === 'personal_only' ?
+          uiLabel('trial.denied') + ' · ' + uiLabel('devExport.personal')
+          : reply.rule ? uiLabel('group.policyRule', {n:reply.rule})
           : reply.reason === 'unrestricted' ? uiLabel('group.policyNone') : uiLabel('group.policyDefault');
         result.textContent = uiLabel(reply.action === 'allow' ? 'group.policyAllow' : 'group.policyBlock') + ' · ' + reason;
       } catch { if (current() && seq === last) invalid(); }

@@ -23,6 +23,8 @@
     if (!['allow', 'block'].includes(decision?.action)) return null;
     if (decision.rule === null) {
       if (decision.action === 'allow' && decision.reason === 'unrestricted') return uiLabel('group.policyNone');
+      if (decision.action === 'block' && decision.reason === 'personal_only')
+        return uiLabel('trial.denied') + ' · ' + uiLabel('devExport.personal');
       if (decision.action === 'block' && decision.reason === 'default_block') return uiLabel('group.policyDefault');
       return null;
     }

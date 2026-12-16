@@ -7,6 +7,22 @@ A [group port](group-ports.md) can restrict which destinations clients may reque
 - The first match wins. With a policy installed, an unmatched destination is blocked. An empty list blocks every destination.
 - A group without a policy retains the usual group-port behavior. Clearing a policy removes the destination restriction.
 
+## Sensitive sites on shared pools
+
+The public gateway and group ports refuse names on the
+[built-in sensitive destination list](vpn-policy.md#check-sensitive-destinations)
+before choosing an upstream. This applies even to a group with no rules.
+Neither an explicit allow nor clearing a group's rules changes that floor.
+A public group preview reports `personal_only`. The client receives HTTP 403
+or SOCKS5 reply 02. Workbench never retries the request through another
+pool or switches to a direct connection.
+
+Use an explicitly chosen trusted personal exit for these services. All its
+existing restrictions still apply. The gateway compares complete DNS labels
+and subdomains without logging them. A raw IP, another alias or a request
+inside a tunnel does not identify a service. This list cannot cover every
+service or recognize the contents of encrypted traffic.
+
 ## Desktop editor
 
 Open **Gateway → Group ports → Access rules** on a stopped group. Paste JSON or load a local file, enter a domain or IP and choose **Preview decision**. The preview checks the draft locally without a DNS lookup or connection. **Apply access rules** saves the policy. Start the port after reviewing the outcome. A running group allows inspection only.

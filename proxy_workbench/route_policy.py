@@ -153,11 +153,27 @@ class Policy:
             return False
 
 
-def dry_run(policy, target):
+def requires_personal_exit(host):
+    """Check a client-supplied name only. An IP is not evidence of a domain."""
+    from . import vpn_sensitive
+    if isinstance(host, (ipaddress.IPv4Address, ipaddress.IPv6Address)):
+        return False
+    try:
+        # SOCKS5 can hand us an already decoded IDNA name. Normalize it by
+        # the same route as the outgoing request before comparing suffixes.
+        canonical = _host(host.encode('idna').decode('ascii') if not host.isascii() else host)
+    except (UnicodeError, ValueError, AttributeError):
+        return True
+    return isinstance(canonical, str) and vpn_sensitive.matches(canonical)
+
+
+def dry_run(policy, target, *, public_gateway=False):
     try:
         host = _target(target)
     except ValueError:
         raise ValueError('invalid_target') from None
+    if public_gateway and requires_personal_exit(host):
+        return dict(host=str(host), action='block', rule=None, reason='personal_only')
     if policy is None:
         return dict(host=str(host), action='allow', rule=None, reason='unrestricted')
     return policy._decide(host)
@@ -182,7 +198,7 @@ def _run(args):
     if args.command == 'dry-run' and args.file:
         if args.group or args.data:
             raise ValueError('choose_file_or_group')
-        return dry_run(_read_file(args.file), args.target)
+        return dry_run(_read_file(args.file), args.target, public_gateway=True)
     if not args.data or not args.data.is_dir() or (args.command != 'list' and not args.group):
         raise ValueError('specify_data_and_group')
     from .group_ports import GroupPorts

@@ -704,7 +704,7 @@ class GroupPorts:
             if binding != self.route_binding(group_id) or not binding:
                 return None
             policy = self._listeners[group_id].gateway.pool.route_policy
-            decision = route_policy.dry_run(policy, target)
+            decision = route_policy.dry_run(policy, target, public_gateway=True)
             # Withhold the normalized host and the matching pattern as well.
             number = decision['rule']
             kind = None
@@ -835,7 +835,7 @@ class GroupPorts:
                 policy = route_policy.Policy(payload['policy'])
             else:
                 policy = route_policy.Policy(group['route_policy']) if 'route_policy' in group else None
-            return route_policy.dry_run(policy, payload['target'])
+            return route_policy.dry_run(policy, payload['target'], public_gateway=True)
         if identifier in self._listeners:
             raise GroupPortError('stop_first')
         updated = group.copy()

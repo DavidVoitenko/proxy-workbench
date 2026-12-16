@@ -50,6 +50,12 @@ The first address matches the built-in `accounts` category. The example policy h
 - `sensitive: true` means the name requires a matching profile and bound DNS evidence if permitted by the rules. A base denial or blocklist denial still takes priority. A blocklist exception cannot remove the profile requirement.
 - `sensitive: false` means no suffix matched. The list is incomplete. It cannot recognize every alias or establish ownership. A literal IP or invalid target has `sensitive: null`.
 
+The [public gateway and group ports](route-policy.md#sensitive-sites-on-shared-pools)
+also apply the built-in name restrictions before opening an upstream connection.
+No group override can send those names through the public pool. A personal
+gateway remains subject to its own destination and device restrictions.
+Local extensions of a VPN policy apply to that policy only.
+
 ### Extend the list locally
 
 Add the following optional top-level field to `ci.json`. Use domains reviewed by the owner or organization, including separate sign-in, recovery and payment services. These examples are synthetic. Adding a parent or child under another category preserves every built-in match. There is no exclusion, disable flag or replacement catalog in the policy.

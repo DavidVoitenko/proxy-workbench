@@ -66,8 +66,11 @@ group rules to preview.
 
 The answer names the selected group and port. It shows the first matching
 rule's number and type, or explains why the default applies. An installed
-policy blocks unmatched destinations. A group without a policy allows
-destinations by default. An allow decision does not guarantee a free
+policy blocks unmatched destinations. A group without an operator policy allows
+destinations except [protected names](route-policy.md#sensitive-sites-on-shared-pools).
+A protected destination reports `personal_only` without recording the name.
+The operator's local listener state counts these refusals under
+`personal_only_refusals`. An allow decision does not guarantee a free
 upstream or remaining traffic budget. The preview does no DNS lookup,
 does not contact the destination and never picks a proxy.
 
