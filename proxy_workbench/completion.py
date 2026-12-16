@@ -41,7 +41,7 @@ _TOOLS = {
     'verify-release': '--all= --commit= --json',
     'wireguard-profile': '--conf= --stdin --register-nm --connect-nm= --disconnect-nm= --export-nm= --nm-user= --confirm=',
     'vpn': '--data= --archive= --repair= --download --mirror= --status --inventory --rollback',
-    'vpn-leaks': '--before= --after= --policy= --timezone',
+    'vpn-leaks': '--before= --after= --policy= --webrtc-before= --webrtc-after= --timezone',
     'history-snapshots': '--point= --keep-latest= --pin= --retired= --budget-bytes=',
     'vpn-grants': '--data=',
     'run-eta': '--data= --job=',
@@ -156,6 +156,8 @@ def _grammar(names):
     flags(network_lab._parser(), 'network-lab')
     flags(browser_groups._parser(), 'browser-groups')
     flags(group_network_lab._parser(), 'group-network-lab')
+    from . import route_policy
+    flags(route_policy._parser(), 'route-policy')
     flags(corporate_pac._parser(), 'pac-review')
     flags(workload_proxy._parser(), 'workload-proxy')
     table['value/integrity/report/--sample-encoding'] = tuple(integrity.SAMPLE_ENCODINGS)
@@ -182,6 +184,8 @@ def _grammar(names):
     flags(device_bundle._parser(), 'device-bundle')
     flags(allowlist_from_usage._parser(), 'allowlist-from-usage')
     group_ids = [name for name in names.get('groups', ()) if allowlist_from_usage._GROUP.fullmatch(name)]
+    for action in ('import', 'export', 'clear', 'dry-run'):
+        table[f'value/route-policy/{action}/--group'] = group_ids
     for action in ('plan', 'apply', 'rollback-plan', 'rollback', 'run'):
         path = 'allowlist-from-usage/' + action
         flags(allowlist_from_usage._parser(action), path)

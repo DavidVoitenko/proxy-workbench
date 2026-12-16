@@ -346,9 +346,11 @@ class Preview:
         if action == 'paired-evidence':
             from . import vpn_leaks, vpn_readiness
             names = ('before', 'after', 'policy')
-            if set(body) != {'action', *names} or any(body[k] is None for k in names):
+            optional = {'webrtc_before', 'webrtc_after'}
+            if set(body) - optional != {'action', *names} or any(body[k] is None for k in names):
                 raise VpnError('invalid_evidence')
-            report = vpn_leaks.evaluate_pair(*(_evidence(body[k], vpn_leaks.MAX_BYTES) for k in names))
+            browser = {key: _evidence(body[key], vpn_leaks.MAX_BYTES) for key in optional if key in body}
+            report = vpn_leaks.evaluate_pair(*(_evidence(body[k], vpn_leaks.MAX_BYTES) for k in names), **browser)
             return dict(version=1, can_enable_tunnel=False, checks={'leaks': vpn_readiness.leak_check(report)})
         if action == 'evidence':
             from . import vpn_conflicts, vpn_readiness

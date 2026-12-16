@@ -182,6 +182,9 @@ def main(argv=None):
     if argv[:1] == ['group-network-lab']:
         from . import group_network_lab
         return group_network_lab.main(argv[1:])
+    if argv[:1] == ['route-policy']:
+        from . import route_policy
+        return route_policy.main(argv[1:])
     if argv[:1] == ['pac-review']:
         from . import corporate_pac
         return corporate_pac.main(argv[1:])

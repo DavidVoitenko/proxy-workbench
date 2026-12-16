@@ -32,6 +32,8 @@ This is the pinned install path for [issue 3](https://github.com/DavidVoitenko/p
 
 **Source checkout.** For a computer without internet access, [prepare a local Python index](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/python-package.md#install-by-name-without-internet-access). Use wheels for that computer’s OS, architecture and Python version to install by name.
 
+**Source checkout.** In **How it works → Version notifications**, you can [check a local signed catalog](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#signed-catalog-notifications) once a day. Choose **Verify local package** to check the installer. Installation is a separate step.
+
 <a id="check"></a>
 
 ## First check
@@ -61,6 +63,8 @@ For regular checks, [save the pair in a personal profile](https://github.com/Dav
 
 **Source checkout.** In **My proxies → Checks and profiles**, [set a default pair of references](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#default-pair-for-new-personal-checks). Both URLs appear for new checks of the same service. Clear the checkbox for one check or reset the default on the profile. Existing schedules stay unchanged.
 
+**Source checkout.** If a check should run only on one network, [restrict its personal schedule for one hour](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#limit-an-existing-personal-schedule-to-one-network). Losing trust stops that schedule’s check. Other schedules and manual checks remain available.
+
 <a id="gateway"></a>
 
 ## Connect an application
@@ -78,6 +82,8 @@ In the [browser extension](https://github.com/DavidVoitenko/proxy-workbench/blob
 **Source checkout.** To [run one trusted CI command](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#run-one-trusted-ci-command), choose a stopped group and specify the allowed hostnames, byte limit and timeout. `allowlist-from-usage run` limits traffic through the temporary port. Direct connections by the program fall outside these rules.
 
 **Source checkout on Linux.** When using [your own Tailscale exit](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/tailnet-exit.md#linux-desktop), refresh the status after restarting the service. Manage a selection paused or resumed outside Workbench in Tailscale itself.
+
+**Source checkout.** You can [let a phone stop and restart one device port](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/phone-control.md#stop-and-start-one-limited-personal-port) for up to five minutes. Clients must reconnect after a stop. Usage counters and deadlines still apply.
 
 <a id="api"></a>
 
@@ -143,6 +149,8 @@ Compare your version with the [published releases](https://github.com/DavidVoite
 **Source checkout.** Before an update, stop all database writers. You can [verify an encrypted recovery point](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#create-an-encrypted-recovery-point) and restore it to a new folder. For diagnostics, [compare TCP and UDP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/network-lab.md#compare-tcp-and-udp-with-one-group-profile), [compare HAR files](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/redirect-report.md#before-and-after-a-network-change) or [review PAC rules](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md).
 
 **Source checkout.** On a Mac without a ready Apple model, you can [select a running local Ollama model](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/local-explanation.md#in-the-desktop-app). To compare repeated failures, [review incident history](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#review-incidents-and-recovery). Before updating, [rehearse opening the database](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#rehearse-database-opening) on a temporary copy.
+
+**Source checkout.** After Wi-Fi sign-in, the [recovery panel](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#recovering-an-interrupted-setup-after-wake) refreshes automatically. Creating a replacement link still requires confirmation. To [compare snapshots](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-leaks.md#combine-observer-and-webrtc-files-offline), add optional WebRTC files to the before and after observations in VPN setup.
 
 <a id="help"></a>
 

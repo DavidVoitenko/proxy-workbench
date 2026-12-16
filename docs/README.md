@@ -52,6 +52,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Check a signed local update](update-preflight.md#signed-catalog-notifications), [restrict a schedule to one network](trusted-networks.md#limit-an-existing-personal-schedule-to-one-network) or [restart a single port from your phone](phone-control.md#stop-and-start-one-limited-personal-port).
+- [Review a change of network](vpn-wake.md#recovering-an-interrupted-setup-after-wake), [combine browser and service observations](vpn-leaks.md#combine-observer-and-webrtc-files-offline) or [import reviewed PAC destinations](route-policy.md#import-destination-rules-from-a-local-pac).
+- [Prepare changedetection.io](change-monitor.md) and [build the OpenWrt packages](openwrt.md#build-both-packages-offline).
+
 - [Set a default pair of references](integrity.md#default-pair-for-new-personal-checks), [review repeated incidents](target-health.md#review-incidents-and-recovery) or [use local Ollama on macOS](local-explanation.md#in-the-desktop-app).
 - [Enforce local robots.txt rules for a fixed MCP job](mcp-status.md#require-the-owners-local-robotstxt-rules) or [test a UDP client on loopback](network-lab.md#test-a-local-udp-client).
 - [Install by name offline](python-package.md#install-by-name-without-internet-access), [rehearse a database upgrade](update-preflight.md#rehearse-database-opening), [compact an OCI cache](oci-cache.md#compact-a-ci-cache) or [prepare a tap or bucket](package-managers.md#stage-a-local-homebrew-tap-or-scoop-bucket-offline).

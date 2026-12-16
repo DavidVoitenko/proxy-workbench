@@ -96,6 +96,9 @@ To remove the restriction completely, run `python -m proxy_workbench.route_polic
 
 ## Import destination rules from a local PAC
 
+Run `proxy-workbench route-policy --help` in an installed build. It accepts
+the same arguments as `python -m proxy_workbench.route_policy` below.
+
 Use this only when the administrator approves the **destination list** for your own group and its existing pool. The group still chooses the upstream. The PAC proxy is checked against every return during conversion. It is never installed or pinned by the JSON. If the administrator requires that exact proxy for traffic, skip this import. [PAC review](corporate-pac.md) can check such routes separately.
 
 For example, save this approved subset as `/local/sites.pac`.

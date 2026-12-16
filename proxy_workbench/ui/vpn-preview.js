@@ -296,6 +296,12 @@
     const section = node('div', 'vpn-timezone', node('label', '', title('zoneExpected'), expected), check, message);
     return section;
   }
+  function phaseLabel(state, count) {
+    if (state === 'addresses') return t('batchMarks.addresses') + ' · ' + count;
+    if (state === 'blocked') return uiLabel('personal.blocked');
+    if (state === 'unavailable') return uiLabel('personal.unavailable');
+    return uiLabel('observeDesk.missing');
+  }
   function evidencePanel(owner, paired = false) {
     const box = node('details', 'advanced-accordion', node('summary', '', evidence(paired ? 'pair' : 'title')),
       hint(evidence(paired ? 'bound' : 'description')));
@@ -305,7 +311,7 @@
       invalid_input:'invalid', no_leak_observed:'success', leak_signal:'failure',
       conflict_signal:'conflict', no_conflict_observed:'consistent'};
     let revision = 0;
-    function file(key, accept) {
+    function file(key, accept, browser = false) {
       const input = node('input');
       input.type = 'file';
       input.accept = accept;
@@ -315,10 +321,12 @@
         analyze.disabled = paired ? !parts.every(part => part.files.length) :
           !(leaks.files.length || conflicts.files.length);
       });
-      box.append(node('label', '', node('span', '', evidence(key)), input));
+      const caption = browser ? evidence(key) + ' · ' + uiLabel('observeDesk.external') : evidence(key);
+      box.append(node('label', '', node('span', '', caption), input));
       return input;
     }
     const parts = paired ? ['before','after','policy'].map(key => file(key,'.json')) : [];
+    const browser = paired ? ['before','after'].map(key => file(key,'.json',true)) : [];
     const leaks = paired ? null : file('leaks', '.json');
     const conflicts = paired ? null : file('conflicts', '.txt,.json,.log');
     const analyze = button(evidence('read'), async () => {
@@ -326,11 +334,15 @@
       analyze.disabled = true;
       output.replaceChildren(hint(uiLabel('personal.working')));
       try {
-        const [left,right,policy] = await Promise.all(paired ? parts.map(part => read(part,65536)) :
+        const [left, right, policy, rtcBefore, rtcAfter] = await Promise.all(paired ?
+          [...parts, ...browser].map(part => read(part,65536)) :
           [read(leaks,65536),read(conflicts,524288)]);
         if (owner !== generation || ticket !== revision) return;
-        const report = await post(paired ? {action:'paired-evidence',before:left,after:right,policy} :
-          {action:'evidence',leaks:left,conflicts:right});
+        const request = paired ? {action:'paired-evidence',before:left,after:right,policy} :
+          {action:'evidence',leaks:left,conflicts:right};
+        if (rtcBefore) request.webrtc_before = rtcBefore;
+        if (rtcAfter) request.webrtc_after = rtcAfter;
+        const report = await post(request);
         if (ticket !== revision || owner !== generation) return;
         const checks = report.checks;
         output.replaceChildren();
@@ -346,6 +358,10 @@
             const label = {ipv4:'IPv4',ipv6:'IPv6',dns:'DNS',webrtc:'WebRTC'}[name];
             const state = {passed:'success',failed:'failure',unknown:'unknown'}[check.state];
             output.append(hint(label + ' · ' + evidence(state) + ' · ' + check.code));
+            if (paired && check.before_state && check.after_state) {
+              output.append(hint(evidence('before') + ' · ' + phaseLabel(check.before_state, check.before_count) +
+                ' → ' + evidence('after') + ' · ' + phaseLabel(check.after_state, check.after_count)));
+            }
           }
           for (const finding of item.findings || []) {
             const info = finding.help?.[lang];

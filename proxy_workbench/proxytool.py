@@ -8700,7 +8700,8 @@ Additional commands (use COMMAND --help)
   browser-check, region-run, region-report     test your site and compare regional results
   explain-local, evidence-self-check            local model and diagnostic evidence
   browser-groups, group-network-lab             export group ports or reproduce TCP faults
-  pac-review, workload-proxy                    inspect PAC and prepare workload configuration
+  route-policy, pac-review                      preview PAC decisions and import destination rules
+  workload-proxy, change-monitor                configure local integrations
   team-access                                   read-only guest access to shared lists and pools
   device-usage, provider-cost                   device limits and provider bills
   audit-compare                                 compare two offline audit periods
@@ -8758,7 +8759,8 @@ EPILOG_RU = """примеры:
   browser-check, region-run, region-report     проверка сайта и сравнение по странам
   explain-local, evidence-self-check            локальная модель и данные для диагностики
   browser-groups, group-network-lab             экспорт портов и имитация сбоев TCP
-  pac-review, workload-proxy                    проверка PAC и подготовка конфигурации
+  route-policy, pac-review                      проверка PAC и импорт правил назначения
+  workload-proxy, change-monitor                настройка локальных интеграций
   team-access                                   доступ гостя к общим спискам и пулам
   device-usage, provider-cost                   лимиты устройства и счета провайдеров
   audit-compare                                 сравнение двух периодов

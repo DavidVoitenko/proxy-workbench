@@ -125,8 +125,8 @@ class CompletionTests(unittest.TestCase):
                 with self.subTest(verb=verb):
                     if verb == 'vpn-leaks':  # strict non-argparse stdin and paired-file modes
                         self.assertEqual(entry.main([verb, '--help']), 0)
-                        self.assertEqual(set(table['flags/' + verb]), {'--help', '-h', '--before', '--after', '--policy', '--timezone'})
-                        self.assertTrue({'--before', '--after', '--policy'} <= set(values))
+                        self.assertEqual(set(table['flags/' + verb]), {'--help', '-h', '--before', '--after', '--policy', '--webrtc-before', '--webrtc-after', '--timezone'})
+                        self.assertTrue({'--before', '--after', '--policy', '--webrtc-before', '--webrtc-after'} <= set(values))
                         continue
                     with self.assertRaises(Parsed) as captured:
                         entry.main([verb, '--help'])

@@ -32,6 +32,8 @@ proxy-workbench
 
 **Рабочая ветка.** Для компьютера без интернета подготовьте [локальный индекс Python](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/python-package.md#install-by-name-without-internet-access). Для установки по имени выберите каталог с зависимостями для вашей ОС, архитектуры и версии Python.
 
+**Рабочая ветка.** В «Как это работает → Уведомления о версиях» можно включить [проверку локального подписанного каталога](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#signed-catalog-notifications) раз в сутки. Для проверки файла установщика нажмите «Проверить локальный пакет». Установку нужно запустить отдельно.
+
 <a id="check"></a>
 
 ## Первая проверка
@@ -61,6 +63,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 **Рабочая ветка.** В «Мои прокси → Проверки и профили» можно [сделать пару эталонов основной](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/integrity.md#default-pair-for-new-personal-checks). Для новых проверок того же сервиса появятся оба адреса. Отключите пару для одной проверки или сбросьте выбор в профиле. Действующие расписания не меняются.
 
+**Рабочая ветка.** Если проверка должна идти только в одной сети, [ограничьте личное расписание на час](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/trusted-networks.md#limit-an-existing-personal-schedule-to-one-network). При потере доверия планировщик остановит его проверку. Ручной запуск и другие расписания останутся доступны.
+
 <a id="gateway"></a>
 
 ## Подключить приложение к шлюзу
@@ -78,6 +82,8 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 **Рабочая ветка.** Для [одной доверенной команды CI](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/allowlist-from-usage.md#run-one-trusted-ci-command) выберите остановленную группу. Укажите разрешённые имена, лимит байтов и время работы. Команда `allowlist-from-usage run` применяет эти ограничения к трафику через временный порт. Программа, которая подключается напрямую, может выйти за их пределы.
 
 **Рабочая ветка в Linux.** Если выбрали [свой узел Tailscale](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/tailnet-exit.md#linux-desktop), обновите статус после перезапуска службы. Если поставили соединение на паузу или возобновили его вне Workbench, управляйте им в самом Tailscale.
+
+**Рабочая ветка.** Для телефона можно [разрешить остановку и запуск одного порта](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/phone-control.md#stop-and-start-one-limited-personal-port) на пять минут. После остановки клиентам придётся подключиться заново. Исходные сроки и расход трафика сохраняются.
 
 <a id="api"></a>
 
@@ -143,6 +149,8 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 **Рабочая ветка.** Перед обновлением остановите работу с базой. [Зашифрованную копию](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#create-an-encrypted-recovery-point) можно проверить и восстановить в новую папку. Для диагностики доступны [сравнение TCP и UDP](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/network-lab.md#compare-tcp-and-udp-with-one-group-profile), [анализ HAR](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/redirect-report.md#before-and-after-a-network-change) и [проверка PAC](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/corporate-pac.md).
 
 **Рабочая ветка.** На Mac, если модель Apple ещё не готова, можно [явно выбрать запущенную локальную модель Ollama](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/local-explanation.md#in-the-desktop-app). Для сравнения нескольких сбоев используйте [историю наблюдений](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/target-health.md#review-incidents-and-recovery). Перед обновлением [проверьте открытие базы](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/update-preflight.md#rehearse-database-opening) на временной копии.
+
+**Рабочая ветка.** После входа в Wi-Fi [панель восстановления](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-wake.md#recovering-an-interrupted-setup-after-wake) обновит статус сама. Для нового выпуска ссылки потребуется подтверждение. Чтобы [сравнить снимки](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn-leaks.md#combine-observer-and-webrtc-files-offline), добавьте в панели настройки VPN необязательные файлы WebRTC к наблюдениям до и после подключения.
 
 <a id="help"></a>
 

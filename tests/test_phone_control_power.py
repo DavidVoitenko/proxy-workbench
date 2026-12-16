@@ -1,6 +1,7 @@
 """Desktop and recipient HTTP paths with synthetic grants and loopback sockets only."""
 import asyncio
 from io import BytesIO
+import os
 import socket
 import unittest
 from unittest.mock import patch
@@ -152,6 +153,62 @@ class PhonePower(unittest.TestCase):
         self.phone('start', 404, proof=proof, confirm=True)
         self.desktop('allow-power', 409, **options)
         self.assertTrue(self.listener.server.is_serving())
+
+    @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
+    def test_owner_consent_and_mobile_stop_then_restart(self):
+        from playwright.sync_api import expect, sync_playwright
+        runtime = self.enterContext(sync_playwright())
+        chrome = runtime.chromium.launch(channel='chrome', headless=True, args=[
+            '--disable-background-networking', '--disable-sync', '--disable-component-update',
+            '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--no-proxy-server',
+            '--ignore-certificate-errors-spki-list=' + self.tls.pin])
+        self.addCleanup(chrome.close)
+        owner = str(self.owner.base_url).rstrip('/')
+
+        def browser(origin, **options):
+            context = chrome.new_context(service_workers='block', **options)
+            self.addCleanup(context.close)
+            context.set_default_timeout(12000)
+            context.route('**/*', lambda route: route.continue_()
+                          if route.request.url.startswith(origin + '/') else route.abort())
+            return context.new_page()
+
+        page = browser(owner, locale='en-US')
+        page.goto(owner + '/#sources')
+        panel = page.locator('#phone-control')
+        panel.locator('summary').click()
+        allow = panel.get_by_role('button', name='Allow stopping and starting this device port', exact=True)
+        expect(allow).to_be_visible()
+        page.once('dialog', lambda dialog: dialog.accept())
+        with page.expect_response(lambda response: response.url.endswith('/api/phone-control') and
+                                  response.request.post_data_json.get('action') == 'allow-power') as issued:
+            allow.click()
+        self.assertEqual(issued.value.status, 200)
+        expect(panel.locator('svg')).to_be_visible()
+        phone = browser(self.tls.origin, locale='en-US', is_mobile=True, has_touch=True,
+                        viewport={'width': 375, 'height': 800})
+        phone.goto(issued.value.json()['link'])
+        phone.locator('#open').click()
+        expect(phone.locator('#port')).to_contain_text('Device port listening')
+        expect(phone.locator('#revoke')).to_be_hidden()
+        expect(phone.locator('#pause')).to_be_hidden()
+        phone.once('dialog', lambda dialog: dialog.dismiss())
+        phone.locator('#stop').click()
+        self.assertTrue(self.listener.server.is_serving())
+        phone.once('dialog', lambda dialog: dialog.accept())
+        phone.locator('#stop').click()
+        expect(phone.locator('#port')).to_contain_text('Device port stopped')
+        self.assertFalse(self.listener.server.is_serving())
+        phone.locator('#language').select_option('ru')
+        expect(phone.locator('#start')).to_have_text('Включить мой порт')
+        phone.once('dialog', lambda dialog: dialog.accept())
+        phone.locator('#start').click()
+        expect(phone.locator('#port')).to_contain_text('Порт устройства принимает подключения')
+        self.assertTrue(self.listener.server.is_serving())
+        self.assertEqual(self.listener.server.sockets[0].getsockname(), self.address)
+        phone.locator('#close').click()
+        expect(phone.locator('#stop')).to_be_hidden()
+        expect(phone.locator('#start')).to_be_hidden()
 
     def test_expired_permission_cannot_start(self):
         _, proof = self.stop()

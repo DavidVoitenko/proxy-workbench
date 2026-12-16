@@ -29,6 +29,8 @@ def verify(path):
                        'update_preflight_recovery', 'update_preflight_rehearsal', 'desktop_updates', 'personal_pair_default',
                        'mcp_budget', 'mcp_robots', 'redirect_report', 'har_report_compare', 'allowlist_from_usage_run',
                        'group_network_lab', 'network_lab', 'network_recovery', 'proposal_sample', 'source_sample',
+                       'private_matches', 'phone_control_port', 'api_job_reads', 'corporate_pac_policy',
+                       'route_policy', 'vpn_leaks', 'vpn_wake',
                        'corporate_pac_status', 'dev_user_check', 'dev_user_profile', 'oci_cache',
                        'region_presets', 'history_partition', 'grants_panel', 'export_events', 'check_explanation',
                        'completion', 'asset_catalog', 'delivery_signature', 'offline_delivery', 'pipx_update',

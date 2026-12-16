@@ -143,6 +143,49 @@ class PersonalBrowser(unittest.TestCase):
         expect(analyze).to_be_disabled()
         expect(self.button(area, 'Download redacted checks')).to_have_count(0)
 
+    def test_separate_browser_observations_fill_only_missing_channels_for_the_same_run(self):
+        from playwright.sync_api import expect
+        from tests.test_vpn_leak_pair import split_documents
+
+        panel = self.page.locator('#vpn-preview')
+        self.button(panel, 'VPN setup').click()
+        area = panel.locator('details').filter(has_text='Compare two separate snapshots').last
+        area.locator('summary').first.click()
+        files = area.locator('input[type=file]')
+        analyze = self.button(area, 'Analyze selected files')
+
+        def upload(index, document):
+            files.nth(index).set_input_files(dict(name=f'{index}.json', mimeType='application/json',
+                                                  buffer=json.dumps(document).encode()))
+
+        def compare():
+            with self.page.expect_response(lambda r: r.url.endswith('/api/personal/vpn-preview')
+                                           and r.request.post_data_json.get('action') == 'paired-evidence') as result:
+                analyze.click()
+            self.assertEqual(result.value.status, 200)
+            report = result.value.json()
+            self.assertFalse(report['can_enable_tunnel'])
+            for marker in ('PRIVATE', '192.0.', '198.51.', '203.0.', '2001:'):
+                self.assertNotIn(marker, json.dumps(report))
+            return report['checks']['leaks']
+
+        *required, browser_before, browser_after = split_documents(time.time())
+        for index, document in enumerate(required):
+            upload(index, document)
+        upload(3, browser_before)
+        partial = compare()
+        self.assertEqual(partial['channels']['webrtc']['after_state'], 'unknown')
+        self.assertFalse(partial['complete'])
+        expect(area).to_contain_text('No confirmed observation')
+        upload(4, browser_after)
+        complete = compare()
+        self.assertTrue(complete['complete'])
+        self.assertEqual(complete['channels']['webrtc']['state'], 'passed')
+        expect(area).to_contain_text('WebRTC · No leak observed in this sample')
+        upload(4, dict(browser_after, run_id='other'))
+        expect(self.button(area, 'Download redacted checks')).to_have_count(0)
+        self.assertEqual(compare()['code'], 'invalid_input')
+
     def test_redacted_export_is_invalidated_by_a_new_file(self):
         from playwright.sync_api import expect
         from tests.test_vpn_conflicts import LINUX_CONFLICT

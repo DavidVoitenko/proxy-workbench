@@ -273,10 +273,10 @@ class _RouteParser(argparse.ArgumentParser):
         super().error('invalid arguments for route_policy')
 
 
-def main(argv=None):
+def _parser():
     from .corporate_pac import _SingleValue
 
-    parser = _RouteParser(description=__doc__, prog='python -m proxy_workbench.route_policy')
+    parser = _RouteParser(description=__doc__, prog='proxy-workbench route-policy')
     commands = parser.add_subparsers(dest='command', required=True)
     for name in ('list', 'validate', 'dry-run', 'import', 'export', 'clear'):
         command = commands.add_parser(name)
@@ -303,7 +303,11 @@ def main(argv=None):
                          help='Create new JSON with destination rules only. No upstream or group change.')
     command.add_argument('--confirm-policy-sha256', action=_SingleValue,
                          help='Required to save. Use policy_sha256 from the preview.')
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv=None):
+    args = _parser().parse_args(argv)
     try:
         result = _run(args)
     except (OSError, ValueError) as exc:

@@ -159,6 +159,17 @@ proxy-workbench vpn-leaks --before ./trial/before.json --after ./trial/after.jso
 
 ### Combine observer and WebRTC files offline
 
+In Desktop, open **Sources → VPN setup → Compare two separate snapshots**.
+Select the two observer files and the policy first. If you have separate
+WebRTC observations, add them to the optional **Before connection** or
+**After connection** fields below the policy. Choose **Analyze selected
+files**. The report shows the before and after state of each channel
+without exposing addresses. The comparison makes no external request.
+To correct a mix-up, replace the file and run the comparison again.
+Changing any input clears the previous report and download.
+
+You can also compare the files in the terminal.
+
 If you have separate external WebRTC measurements from the same authorized
 test, keep the original `vpn-observe` files intact. Supply the browser
 snapshots alongside them. The comparison reads local files only, merges
