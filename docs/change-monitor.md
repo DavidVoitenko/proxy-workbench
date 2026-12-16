@@ -7,78 +7,95 @@ contains one fixed HTTP loopback endpoint. It contains no upstream addresses,
 credentials, watched pages or direct fallback. A monitor still needs to
 select that entry for each watch.
 
-## Verify the listener and create the file
+## Verify the listener
 
-1. In [My proxies](personal.md), start the personal gateway for one checked
-   account. Copy its current port. Keep Workbench open. Do not select the
-   main gateway, a group port or a shared LAN endpoint.
-2. Use a fresh private directory. The following commands run from the
-   Workbench checkout in a POSIX shell. Enter the port from the first step.
+In [My proxies](personal.md), start the personal gateway for one checked
+account. Copy its current port. Keep Workbench open. Do not select the
+main gateway, a group port or a shared LAN endpoint. Run the following in a
+POSIX shell from the Workbench checkout and enter the port when prompted.
 
 ```sh
 umask 077
 read -r personal_port
-monitor="$(mktemp -d "$HOME/monitor.XXXXXXXX")"
-mkdir "$monitor/datastore"
-export MONITOR_DATA="$monitor/datastore"
-export MONITOR_PROXIES="$monitor/proxies.json"
-export MONITOR_UID="$(id -u)" MONITOR_GID="$(id -g)"
-
-python -m proxy_workbench change-monitor --personal-port "$personal_port" \
-  --confirm-personal --output "$MONITOR_PROXIES" --reuse-seconds 300
+python -m proxy_workbench change-monitor --personal-port "$personal_port" --confirm-personal
 ```
 
-Omit `--output` to check only. The command makes one direct, unauthenticated
-`GET /status` request to the selected port on `127.0.0.1`. It expects one
-available route, the default binding, no published generation and an empty
-upstream list. The listener must not request authentication. The check never
-contacts a watched site. The proxy reuse interval accepts 60 to 86400 seconds.
+With no output option, this checks readiness only. Each invocation makes
+one direct, unauthenticated `GET /status` request to the selected port on
+`127.0.0.1`. It expects one available route, the default binding, no published
+generation and an empty upstream list. This check never contacts a watched
+site. The optional `--reuse-seconds` accepts 60 to 86400 seconds, default 300.
 
 **Check the port yourself in Workbench.** A local program can imitate status
 counters, so the result reports `identity_verified: false`. Any process in the
 same network namespace can use the listener while it is running. Stop the
-monitor before closing or restarting the listener. If the port changes, use
-a new private output directory and update `MONITOR_PROXIES` before recreating
-the monitor. Existing files are never replaced.
+monitor before closing or restarting the listener.
 
-## Run locally
+## Run locally with Compose
 
-For a native changedetection.io installation, create the file as
-`proxies.json` in its datastore while the monitor is stopped. Start paused
-with the UI bound to loopback. Review the existing watches before enabling
-any checks.
+Use **native Docker Engine on Linux** on a trusted machine. The
+[Compose example](../integrations/changedetection/compose.yaml) uses
+[host networking](https://docs.docker.com/engine/network/drivers/host/)
+to reach the same loopback listener. This also exposes host network services
+to the container. A default bridged container has its own loopback. Keep the
+Workbench gateway bound to `127.0.0.1`. Run the monitor as a non-root user.
 
-For **native Docker Engine on Linux**, the [Compose example](../integrations/changedetection/compose.yaml)
-uses [host networking](https://docs.docker.com/engine/network/drivers/host/)
-so the monitor can reach the same loopback listener. This also exposes host
-network services to that container. Use a trusted local image on a trusted
-machine as a non-root user. A default bridged container has its own loopback.
-Use native processes when the monitor cannot share the host loopback safely.
-Keep the Workbench gateway bound to `127.0.0.1`.
+Have the trusted [0.71.3 release](https://github.com/dgtlmoon/changedetection.io/releases/tag/0.71.3)
+image available locally as `dgtlmoon/changedetection.io:0.71.3`. The template
+disables pulls and version checks. Use a clean shell, since exported variables
+take precedence over the generated settings.
 
-The example expects the [0.71.3 release](https://github.com/dgtlmoon/changedetection.io/releases/tag/0.71.3)
-image to be present locally. It disables image pulls and version checks, mounts
-the proxy file read-only and uses a separate writable datastore. It initializes
-a new store with [demonstration watches disabled](https://github.com/dgtlmoon/changedetection.io/blob/0.71.3/changedetectionio/store/__init__.py)
-and starts [paused on loopback](https://github.com/dgtlmoon/changedetection.io/blob/0.71.3/changedetectionio/__init__.py).
+```sh
+unset MONITOR_UID MONITOR_GID MONITOR_DATA MONITOR_PROXIES MONITOR_UI_PORT COMPOSE_PROJECT_NAME
+monitor="$(mktemp -d "$HOME/monitor.XXXXXXXX")"
+python -m proxy_workbench change-monitor --personal-port "$personal_port" \
+  --confirm-personal --compose-dir "$monitor"
+```
+
+Save the reported `monitor_url` and the value of `$monitor`. Keep the path
+free of symlinks, apostrophes and backslashes. The separate
+`url` points to the gateway. Preparation creates a read-only mount source
+`proxies.json`, an empty writable `datastore/` and private `monitor.env` with
+a unique project name, file locations, owner IDs and a temporary UI port.
+Keep the directory private, especially after the monitor creates access
+tokens and page history in the datastore. The command never starts Docker.
 
 ```sh
 stack=integrations/changedetection/compose.yaml
-docker compose -f "$stack" config --quiet
-docker compose -f "$stack" up -d monitor
+docker compose --env-file "$monitor/monitor.env" -f "$stack" config --quiet &&
+  docker compose --env-file "$monitor/monitor.env" -f "$stack" up --wait monitor
 ```
 
-Open [the local monitor](http://127.0.0.1:5050). While paused, add only a
-page you own, choose the HTTP requests backend and select **Workbench personal**
-for that watch. Set a conservative check interval. Confirm the selected route
-before resuming. Pause and investigate access refusals or errors.
+After the health check passes, open `monitor_url`. Confirm that the monitor
+is [paused on loopback](https://github.com/dgtlmoon/changedetection.io/blob/0.71.3/changedetectionio/__init__.py)
+and the list is [empty](https://github.com/dgtlmoon/changedetection.io/blob/0.71.3/changedetectionio/store/__init__.py).
+Add only a page you own. Choose the basic HTTP client and **Workbench personal**
+for that watch, set a conservative interval and check the route before
+resuming. Pause and investigate access refusals or errors.
 
 ```sh
-docker compose -f "$stack" down
+docker compose --env-file "$monitor/monitor.env" -f "$stack" down
 ```
 
-This leaves the private datastore in place. Stop the personal gateway in
-Workbench when finished.
+This leaves the private datastore in place. Stop the personal gateway when
+finished. The UI port is available at preparation time and can be taken
+before launch. If launch fails, bring the project down with the command
+above before trying again. Use a fresh private directory after a failed
+preparation or a port change. Existing files are never replaced.
+
+## Native changedetection.io
+
+When host networking is unsuitable, use a native monitor sharing the same
+loopback. Stop the monitor, set `datastore` to its existing private directory,
+then export directly into that directory.
+
+```sh
+python -m proxy_workbench change-monitor --personal-port "$personal_port" \
+  --confirm-personal --output "$datastore/proxies.json"
+```
+
+Start paused with the UI bound to loopback. Review the existing watches
+before enabling any checks.
 
 ## Reuse the same listener
 
@@ -115,7 +132,15 @@ No proxy username or password is required.
 
 ## Verification scope
 
-`python -m unittest tests.test_change_monitor138` checks the exported structure,
-local status validation, credential isolation and exclusive publication with
-synthetic inputs. Compose configuration was rendered offline. No container,
-third-party worker or real monitoring job was started.
+`python -m unittest tests.test_change_monitor138 tests.test_change_monitor162`
+checks file contents, permissions, refusal of unsafe destinations and CLI
+preparation against a live loopback personal listener.
+
+A separate ARM64 Linux guest with only loopback ran Compose 2.40.3 and
+changedetection.io 0.71.3. After `up --wait`, the monitor API confirmed the
+pause and zero watches. The built-in HTTP client used the mounted proxy list
+to fetch two different versions of a synthetic page through the Workbench
+personal listener. A local fixture supplied the upstream address and handled
+requests without forwarding. Both requests returned 200 and `down` removed
+the container. Scheduled checks, notifications and external pages were
+outside this test.

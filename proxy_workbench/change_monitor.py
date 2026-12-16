@@ -7,6 +7,7 @@ from http.client import HTTPConnection, HTTPException
 import json
 import os
 from pathlib import Path
+import socket
 import sys
 
 from . import corporate_bundle, gateway, route_policy
@@ -48,31 +49,65 @@ def _check(port):
         raise MonitorError('invalid_status') from None
 
 
-def prepare(port: int, *, confirmed=False, output=None, reuse_seconds=300):
-    """Without an output file, check readiness only. Never fetch a watched page."""
+def _compose_settings(root, parent, target, ui_port):
+    # Publish the launch settings last. A failed setup is never reused.
+    with corporate_bundle._directory(root) as fd:
+        if not os.path.samestat(parent, os.fstat(fd)):
+            raise MonitorError('unsafe_output')
+        os.mkdir('datastore', 0o700, dir_fd=fd)
+    settings = (f"COMPOSE_PROJECT_NAME=pwb-monitor-{os.urandom(8).hex()}\n"
+                f"MONITOR_DATA='{root}/datastore'\nMONITOR_PROXIES='{target}'\n"
+                f"MONITOR_UID={os.geteuid()}\nMONITOR_GID={os.getegid()}\n"
+                f"MONITOR_UI_PORT={ui_port}\n")
+    corporate_bundle.publish_private_file(root / 'monitor.env', settings.encode('utf-8'),
+                                          expected_parent=parent)
+
+
+def prepare(port: int, *, confirmed=False, output=None, reuse_seconds=300, compose_dir=None):
+    """Check readiness and optionally prepare a file or a local Compose project."""
     if confirmed is not True:
         raise MonitorError('personal_confirmation_required')
     if type(port) is not int or not 1024 <= port <= 65535:
         raise MonitorError('invalid_port')
     if type(reuse_seconds) is not int or not 60 <= reuse_seconds <= 86400:
         raise MonitorError('invalid_interval')
+    if compose_dir is not None and output is not None:
+        raise MonitorError('invalid_arguments')
     try:
+        if compose_dir is not None:
+            if os.name != 'posix' or os.geteuid() == 0:
+                raise MonitorError('non_root_user_required')
+            # Compose reads single-quoted literal paths from the private env file.
+            root = corporate_bundle.local_path(compose_dir)
+            if "'" in str(root) or '\\' in str(root):
+                raise MonitorError('unsafe_output')
+            output = root / 'proxies.json'
         if output is not None:
             target = corporate_bundle.local_path(output)
             parent = target.parent.lstat()
             if (target.name != 'proxies.json' or
                     (os.name == 'posix' and (parent.st_uid != os.geteuid() or parent.st_mode & 0o022))):
                 raise MonitorError('unsafe_output')
+            if compose_dir is not None and (parent.st_mode & 0o077 or any(root.iterdir())):
+                raise MonitorError('empty_private_directory_required')
             if os.path.lexists(target):
                 raise MonitorError('output_exists')
         _check(port)
         url = f'http://{_HOST}:{port}'
+        result = dict(ok=True, url=url, written=output is not None, identity_verified=False)
+        if compose_dir is not None:
+            with socket.socket() as probe:
+                probe.bind((_HOST, 0))
+                ui_port = probe.getsockname()[1]
+            result['monitor_url'] = f'http://{_HOST}:{ui_port}'
         if output is not None:
             document = {'workbench-personal': {'label': 'Workbench personal', 'url': url,
                                                 'reuse_time_minimum': reuse_seconds}}
             payload = (json.dumps(document, indent=2) + '\n').encode('ascii')
             corporate_bundle.publish_private_file(target, payload, expected_parent=parent)
-        return dict(ok=True, url=url, written=output is not None, identity_verified=False)
+        if compose_dir is not None:
+            _compose_settings(root, parent, target, ui_port)
+        return result
     except MonitorError:
         raise
     except FileExistsError:
@@ -91,7 +126,10 @@ def _parser():
     parser.add_argument('--personal-port', type=int, required=True, help='Current port from My proxies')
     parser.add_argument('--confirm-personal', required=True, action='store_true',
                         help='I verified this port belongs to my dedicated personal gateway')
-    parser.add_argument('--output', type=Path, help='New proxies.json. Omit to check the listener only.')
+    destination = parser.add_mutually_exclusive_group()
+    destination.add_argument('--output', type=Path, help='New proxies.json. Omit both outputs to check only.')
+    destination.add_argument('--compose-dir', type=Path,
+                             help='Prepare the Linux Compose example in an empty private directory')
     parser.add_argument('--reuse-seconds', type=int, default=300, help='Minimum reuse delay (60 to 86400)')
     return parser
 
@@ -100,7 +138,7 @@ def main(argv=None):
     args = _parser().parse_args(argv)
     try:
         result = prepare(args.personal_port, confirmed=args.confirm_personal, output=args.output,
-                         reuse_seconds=args.reuse_seconds)
+                         reuse_seconds=args.reuse_seconds, compose_dir=args.compose_dir)
     except MonitorError as exc:
         print(json.dumps(dict(ok=False, code=str(exc))), file=sys.stderr)
         return 1

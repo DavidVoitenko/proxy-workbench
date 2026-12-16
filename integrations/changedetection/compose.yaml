@@ -1,7 +1,7 @@
 # Native Linux, trusted host only. The Workbench personal listener runs on the host.
 services:
   monitor:
-    image: ghcr.io/dgtlmoon/changedetection.io:0.71.3
+    image: dgtlmoon/changedetection.io:0.71.3
     pull_policy: never
     network_mode: host
     user: "${MONITOR_UID:?set the export owner UID}:${MONITOR_GID:?set the export owner GID}"
@@ -13,6 +13,13 @@ services:
       - /tmp:rw,nosuid,nodev,size=128m
     environment:
       HOME: /tmp
+      ENABLE_NO_PROXY_OPTION: "false"
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      ALL_PROXY: ""
+      http_proxy: ""
+      https_proxy: ""
+      all_proxy: ""
       DISABLE_VERSION_CHECK: "true"
       LLM_FEATURES_DISABLED: "true"
       HIDE_REFERER: "true"
@@ -20,6 +27,21 @@ services:
       MINIMUM_SECONDS_RECHECK_TIME: "300"
       LISTEN_HOST: "127.0.0.1"
       PYTHONDONTWRITEBYTECODE: "1"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import http.client, sys
+          conn = http.client.HTTPConnection("127.0.0.1", int(sys.argv[1]), timeout=3)
+          conn.request("GET", "/")
+          if conn.getresponse().status not in (200, 302):
+              raise SystemExit(1)
+        - "${MONITOR_UI_PORT:-5050}"
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
     volumes:
       - type: bind
         source: ${MONITOR_DATA:?set an absolute private datastore directory}
@@ -52,6 +74,6 @@ services:
       - -h
       - "127.0.0.1"
       - -p
-      - "5050"
+      - "${MONITOR_UI_PORT:-5050}"
       - -P
       - "true"
