@@ -14,7 +14,7 @@ python -m proxy_workbench.dns_lab run --server 127.0.0.1:5353 --cases cases.json
 - The server must be given as exactly `127.0.0.1:PORT`. Other forms are rejected, including host names, `localhost`, `::1` and other `127.x` addresses.
 - Query names must end in `.test` or `.invalid`, the reserved names from RFC 6761. Labels must be ASCII letters, digits and hyphens.
 - Queries are standard queries with RD (recursion desired) cleared. The tool never follows referrals or CNAMEs and never forwards queries.
-- Queries are sent one at a time. Limits: at most 32 cases, 20 rounds, 200 logical queries, 50 queries per second, a timeout from 0.05 to 5 s and 60 s for the whole run. Remaining queries are reported as `budget_exhausted` when the time runs out.
+- Each server handles one query at a time. Only `servers` runs different servers in parallel. Limits: at most 32 cases, 20 rounds, 200 logical queries, 50 queries per second, a timeout from 0.05 to 5 s and 60 s for the whole run. Remaining queries are reported as `budget_exhausted` when the time runs out.
 - UDP answers over 512 bytes (EDNS is not used) and TCP answers over 4096 bytes count as `oversized`. The input file may be up to 64 KiB.
 - The report contains codes, counts and latencies only. It never includes query names, addresses or the port.
 
@@ -187,6 +187,48 @@ python -m proxy_workbench dns-lab compare \
   `recommendation` changes and `regression_detected` /
   `regression_reasons`.
 
+## Compare multiple local servers of the same type
+
+Measure 2 to 8 local servers on distinct `127.0.0.1:PORT` addresses in
+parallel using one transport (`auto`, `udp`, `tcp`, `dot`, or `doh`):
+
+```sh
+python -m proxy_workbench.dns_lab servers \
+  --server 127.0.0.1:5353 --server 127.0.0.1:5354 \
+  --cases cases.json --transport udp --rounds 3 --timeout 1 --qps 20
+```
+
+The same options work with `python -m proxy_workbench dns-lab servers`.
+Each server processes the complete case list in order. All workers share
+one 60-second deadline and one rate limit, including TCP retries in
+`auto` mode. The 200-query cap counts logical queries
+(`cases × rounds × servers`). A TCP retry counts as one additional send.
+For `dot` or `doh`, supply one local PEM trust anchor file with
+`--ca-file`. Other modes reject that option.
+
+The report identifies servers as `server_1` through `server_N` in input
+order. It omits ports, addresses, query names and paths. Use `--output`
+to create a new private report file. The result is advisory and never
+changes DNS settings.
+
+- A server is eligible only when every case matches in every round.
+  `coverage_rate` is the fraction of cases meeting that condition.
+  `attempt_coverage_rate` counts started logical queries, including
+  those still in flight when the budget expired.
+- `selection.ranking` orders servers by correctness, failures, coverage
+  and p95 latency. Compare `paired_latency_ms` across all servers for
+  case/round pairs that matched everywhere. Eligible servers can use
+  every match for their p95 comparison even if another server failed.
+- Any budget exhaustion yields `insufficient_data`. Otherwise, zero
+  eligible servers yields `no_eligible_server` and a sole eligible server
+  is `selected`. With several eligible servers, fewer than two common
+  samples yields `insufficient_data`. The lowest p95 wins unless another
+  p95 falls within the larger of 1 ms and 5% of that value (`tie`).
+  Only `selected` sets `best_server`.
+- One failed query makes the overall verdict `fail` (exit 1), even when
+  another server qualifies. All matches yield `pass` (exit 0), including
+  a tie. Invalid input returns exit 2 before measurement.
+
 ## Single-server transport options
 
 `--transport auto` (default) uses UDP. If a reply with a matching ID arrives with TC (truncated) set, the query is retried once over TCP with a new ID, and the reply time includes both exchanges. With `udp` a truncated reply is the outcome `truncated`. `tcp` uses TCP only.
@@ -230,6 +272,11 @@ validated cases. `proxy_workbench.dns_lab_baseline` (also re-exported from
 `build_case_conditions`, `build_run_conditions`, `load_baseline_file`,
 `load_baseline_json`, `validate_baseline_report`,
 `compare_with_baseline`, `validate_output_path` and `write_report_file`.
+
+`compare_servers(servers, cases, *, transport='auto', ca_file=None, rounds=1, timeout=1.0, qps=20.0)`
+(defined in `proxy_workbench.dns_servers` and re-exported from
+`proxy_workbench.dns_lab`) runs the parallel multi-server comparison and
+selection report.
 
 `run_lab(server, cases, *, transport, rounds, timeout, qps)` returns the same report as the CLI. `load_cases(document)` and `load_cases_json(raw)` validate the cases. `LoopbackZone(records, zones=..., faults=...)` is the in-process fixture used by `self_test()` and the tests. It answers only for its zones, returns NXDOMAIN for unknown names in them, returns REFUSED outside them, and never recurses. Its `faults` simulate a faulty server in tests.
 
