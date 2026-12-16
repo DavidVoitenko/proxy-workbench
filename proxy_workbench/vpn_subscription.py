@@ -116,6 +116,9 @@ class Subscriptions:
         self._pool = PersonalPool(desk, clock=clock)
         self._store = None
         self._lock = threading.RLock()
+        # Serialize device reads (including the failure limit), without
+        # making owner revocation wait for an uncommitted profile.
+        self._reads = threading.Lock()
         self._served = {}
         self._failures = deque()
         self._server = None
@@ -295,18 +298,26 @@ class Subscriptions:
                 exits = self._pool.resolve()
             finally:
                 self._pool.revoke()
-        body = self._render(exits, served.kind, served.credentials)
-        # Rendering runs outside the desk lock. A reopened encrypted file
-        # can retain every revision number but has a new unlock identity.
+        return grant, self._render(exits, served.kind, served.credentials)
+
+    def _validate_delivery(self, grant, served):
+        # Recheck at handoff, after reacquiring the listener lock. Reopening
+        # an encrypted file can preserve revisions but changes unlock identity.
         with self._desk.lock:
             current = self._pool.candidates().identities
-            for row in rows:
-                key = row['id'], row['revision'], row['storage']
-                if current.get(key) != available.identities[key]:
-                    raise VpnError('denied')
+            if any(current.get(key) != proof for key, proof in served.identities.items()):
+                raise VpnError('denied')
             if not self._store._still_active(grant):
                 raise VpnError('denied')
-        return body
+
+    def _deny(self, handler, digest, served):
+        with self._lock:
+            self._fail()
+            self._served.pop(digest, None)
+            self._end(served.grant_id)
+            if self._desk.closed:
+                self.close()
+            return handler._reply(404)
 
     def _request(self, handler):
         """Serialize grant removal with delivery, without locking the desk during I/O."""
@@ -324,34 +335,33 @@ class Subscriptions:
                 self._fail()
                 return handler._reply(403)
             match = _PATH.fullmatch(handler.path)
-            served = self._served.get(_digest(match.group(1))) if match else None
+            digest = _digest(match.group(1)) if match else None
+            served = self._served.get(digest)
             if served is None:
                 self._fail()
                 return handler._reply(404)
-            token = match.group(1)
-            if self._desk.closed:
-                self._fail()
-            else:
-                try:
-                    body = self._profile(token, served)
-                except Exception:
-                    # Fail closed: this token never works again.
-                    self._fail()
-                    self._served.pop(_digest(token), None)
-                    self._end(served.grant_id)
-                else:
-                    if not self._permits_delivery():
-                        return handler._reply(404)
-                    sent = handler._reply(200, body, _TYPES[served.kind])
-                    if sent:
-                        # The peer may have already read the complete response.
-                        # A journal failure must not trigger a second HTTP reply.
-                        with suppress(VpnError):
-                            self._store.record_delivery(served.grant_id)
-                    return sent
-            if self._desk.closed:
-                self.close()
-            return handler._reply(404)
+
+        try:
+            grant, body = self._profile(match.group(1), served)
+        except Exception:
+            return self._deny(handler, digest, served)
+
+        with self._lock:
+            if self._served.get(digest) is not served:
+                return handler._reply(404)
+            try:
+                self._validate_delivery(grant, served)
+            except Exception:
+                return self._deny(handler, digest, served)
+            if not self._permits_delivery():
+                return handler._reply(404)
+            sent = handler._reply(200, body, _TYPES[served.kind])
+            if sent:
+                # The peer may have already read the complete response.
+                # A journal failure must not trigger a second HTTP reply.
+                with suppress(VpnError):
+                    self._store.record_delivery(served.grant_id)
+            return sent
 
 
 def _handler(owner):
@@ -398,7 +408,8 @@ def _handler(owner):
 
         def do_GET(self):
             try:
-                owner._request(self)
+                with owner._reads:
+                    owner._request(self)
             except Exception:
                 if not getattr(self, '_reply_started', False):
                     self._reply(404)

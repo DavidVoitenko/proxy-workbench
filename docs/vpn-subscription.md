@@ -91,12 +91,19 @@ grants of the session. After a crash the grants stay active in the store until
 they expire or are revoked, but a new `Subscriptions` never serves an earlier
 token.
 
-An in-process `revoke()` or `close()` waits for an admitted HTTP reply to
-finish writing or hit the socket timeout (five seconds per write). Vault
+An in-process `revoke()` or `close()` can cancel a profile during preparation.
+The server rechecks the local token, selected accesses and grant at the point
+of delivery. A cancelled request gets an empty `404` and no delivery event.
+If the HTTP reply has already been committed, revocation waits for the write
+to finish or hit the socket timeout (five seconds per write). Vault
 operations do not wait on the network write. Already committed replies cannot
 be recalled. Concurrent `close()` calls wait for the same listener to stop.
 Revoking an individual grant leaves the shared listener available until the
 owner closes the session.
+
+Sleep and wake close the preview listener and revoke its grants even if the
+network tracker cannot read its clock. A failed transition blocks delivery
+until a successful retry. Old links stay revoked.
 
 ## Limits
 

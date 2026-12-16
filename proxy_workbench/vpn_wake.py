@@ -116,14 +116,18 @@ class DeliveryGuard:
                 self._network_online = norm_online
             self._stopping += 1
             tracker = self._tracker
-        if tracker is not None:
-            if reason == 'sleep':
-                tracker.note_sleep()
-            elif reason == 'wake':
-                tracker.note_wake()
         stopped = False
         try:
-            close(permanent=False)
+            try:
+                if tracker is not None:
+                    if reason == 'sleep':
+                        tracker.note_sleep()
+                    elif reason == 'wake':
+                        tracker.note_wake()
+            finally:
+                # A failed advisory clock must not leave the old listener
+                # or its grants alive. Keep delivery blocked until a retry.
+                close(permanent=False)
             stopped = True
         finally:
             with self._lock:
