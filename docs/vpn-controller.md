@@ -2,8 +2,8 @@
 
 `proxy_workbench.vpn_controller` is a narrow client of the HTTP controller of
 the pinned external core (mihomo). It is meant for the isolated test stand and
-the future supervisor. It does not start the core, change a route, enable TUN
-or touch system settings.
+the local pool supervisor. It does not start the core, change a route,
+enable TUN or touch system settings.
 
 ## What it can do
 
@@ -18,14 +18,45 @@ or touch system settings.
 
 Nothing else is exposed. The client never selects a proxy in a group, never
 reloads the configuration and never reacts to site failures. The pool changes
-only when the owner's application explicitly calls `replace`. The exit
-location and IP address never change automatically.
+when the caller requests a replacement, including when a running
+`PoolSupervisor` narrows the owner's existing approval.
 
 The opt-in `packaging/vpn_core_lab.py --relay-test` fixture holds two
 authenticated transfers open in the pinned macOS core. It selects a row
 from the actual controller, closes that row and requires one surviving
 transfer to deliver its entire response. Only non-forwarding loopback
 responders are available to the isolated process. TUN remains off.
+
+## Test automatic pool updates on macOS
+
+Use the local archive matching this checkout's manifest and your Mac's
+architecture. For example, on Apple Silicon run
+
+```sh
+python packaging/vpn_core_lab.py --archive ./mihomo-darwin-arm64-v1.19.35.gz --pool-watch
+```
+
+This opt-in mode runs the pinned core in a disposable private directory
+under `sandbox-exec`. The core can connect only to three temporary loopback
+responders. Two answer with synthetic data. The third detects a direct
+request. None forwards traffic. TUN and the core DNS server stay off.
+Select either `--pool-watch` or `--relay-test` per run.
+
+The lab approves two synthetic entries and starts a response through
+the first one. It advances the test clock for saved observations until the
+other entry expires. The supervisor must discover this on its timer and
+update the running provider without a manual refresh or notification.
+The controller then has to report just the surviving ID. Both a new request
+and the original transfer must complete through that responder.
+
+Finally, while another response is open, the lab advances the same test
+clock to the last expiry and signals `changed()`. The supervisor must revoke
+the approval and stop the process, cutting off that response. A successful
+report includes `approved_counts: [2, 1, 0]`, `automatic_updates: 1`,
+`stopped_streams: 1`, `direct_requests: 0` and `child_stopped: true`.
+The last zero counts approvals after shutdown. The provider is never
+reloaded with an empty list. This verifies expiry and local HTTP delivery.
+It does not measure internet availability or change the system clock.
 
 ## Integration
 
@@ -135,3 +166,8 @@ the number of connections. Hosts, rules and chains are discarded.
 `tests/test_vpn_controller.py` and `tests/test_vpn_live_connections.py` run synthetic controllers on `127.0.0.1`
 under `tests.offline_guard.offline_network()` with environment proxies set to
 an unused port. No real core, exit or external address is used.
+
+To include the pinned-core test in the local unittest run, set
+`PROXY_WORKBENCH_TEST_CORE_ARCHIVE` to the same archive path and run
+`python -m unittest tests.test_pool_watch_lab134`. With the variable
+unset, this suite only tests the lab safeguards and cleanup.
