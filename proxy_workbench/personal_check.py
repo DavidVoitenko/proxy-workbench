@@ -186,6 +186,12 @@ def _network_down(limiter):
     return 'network_down', None, None, 'network_down', 0, None
 
 
+class _Measurement(tuple):
+    """Preserve the six public result fields and attach optional measured evidence."""
+    reference_status = None
+    https_connect = None
+
+
 async def check_one(store, access, endpoint, config, limiter, rules, *, countries=None):
     country = family = None
     target = config['targets'][0]
@@ -239,9 +245,17 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
                 instance.event_hooks['request'].append(watch)
                 return instance
 
+            extra = {}
+            if 'reference' in target:
+                extra['content_reference'] = target['reference']
             sample = await engine.request_once(endpoint.canonical, target, config,
                                                limiter, client_factory=client,
-                                               body_observer=observe if observe_exit else None)
+                                               body_observer=observe if observe_exit else None, **extra)
+            # Preserve the last completed evidence during an outage, even
+            # when the reference service gave no explicit Retry-After.
+            refusal = sample.get('proxy_status') or sample.get('status')
+            if extra and refusal in (429, 503) and isinstance(limiter, engine.Rate):
+                limiter.defer(target, refusal, {}, require_pause=True)
     except vaults.SecretError:
         return 'vault_locked', None, None, 'vault_locked', 0, None
     except engine.MeasurementDeferred:
@@ -256,4 +270,12 @@ async def check_one(store, access, endpoint, config, limiter, rules, *, countrie
     status, observation = _outcome(sample, access.mode, target, tcp_failure)
     if status != 'passed':
         country = family = None
-    return status, sample.get('ms'), country, observation, sample.get('bytes') or 0, family
+    measurement = _Measurement((status, sample.get('ms'), country, observation, sample.get('bytes') or 0, family))
+    measurement.reference_status = sample.get('reference_status')
+    # Only an actual HTTPS response through an HTTP proxy proves CONNECT.
+    # A rejected proxy handshake does not have a target status.
+    if (endpoint.scheme in ('http', 'https') and target['url'].lower().startswith('https://')
+            and type(sample.get('status')) is int and sample['status'] != 407
+            and sample.get('proxy_status') is None):
+        measurement.https_connect = True
+    return measurement

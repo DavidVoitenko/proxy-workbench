@@ -7,6 +7,7 @@
   const statuses = {
     unchecked: 'personal.unchecked', passed: 'personal.working3',
     failed: 'personal.checkFailed', auth_failed: 'personal.wrongLoginOrPassword',
+    content_mismatch: 'personal.checkFailed', hash_mismatch: 'personal.checkFailed',
     auth_required: 'personal.loginRequired', dns_error: 'personal.domainNotResolved',
     unavailable: 'personal.unavailable', blocked: 'personal.blocked',
     expired: 'personal.expired', timeout: 'personal.timedOut',
@@ -292,7 +293,16 @@
     paste.focus();
   }
 
-  function scoreCell(h) {
+  const comparisons = {
+    matched:'personal.referenceMatched', changed:'personal.referenceChanged', unverified:'personal.referenceUnverified',
+  };
+  function evidence(site) {
+    const labels = [];
+    if (Object.hasOwn(comparisons, site.reference_status)) labels.push(uiLabel(comparisons[site.reference_status]));
+    if (site.https_connect === true) labels.push(uiLabel('personal.httpsConnect'));
+    return labels.join(' · ');
+  }
+  function scoreCell(h, profile) {
     const score = node('details');
     const stamp = at => at ? new Date(at * 1000).toLocaleString(lang) : '—';
     const ratio = (ok, total) => total ? ok + ' / ' + total : '—';
@@ -328,13 +338,17 @@
       }
     }
     for (const site of h.sites || []) {
+      if (profile && site.profile_id !== profile) continue;
+      const observed = evidence(site);
+      if (observed) score.append(hint(site.origin + ' · ' + site.profile_id.slice(0,8) + ' · ' +
+        stamp(site.checked_at) + ' · ' + observed));
       if (site.last_ok) score.append(hint(site.origin + ' · ' + site.profile_id.slice(0,8) + ' · ' +
         uiLabel('personal.lastOk') + ' ' + stamp(site.last_ok)));
     }
     return score;
   }
 
-  function list(area, status, run) {
+  function list(area, status, run, active) {
     const selected = new Set(), target = input('url'), echo = input('checkbox');
     const expected = input('number'), contains = input('text'), interval = input('number');
     const hardLimit = input('checkbox'), name = input('text');
@@ -346,10 +360,54 @@
     contains.maxLength = 256;
     interval.min = 0;
     interval.max = 10080;
-    let onlyStable = false, profile = '', family = null;
+    let onlyStable = false, profile = '', comparison = '', family = null;
+    const file = input('file'), notice = hint(''), fileNotice = hint('');
+    file.accept = '.txt,.js,.mjs,text/plain,text/javascript,application/javascript';
+    fileNotice.setAttribute('aria-live', 'polite');
+    const clear = button(uiLabel('personal.referenceClear'), () => setReference());
+    const referenceRow = node('div', 'button-row', notice, clear);
+    let reference = null, syncChecks;
+    function setReference(data = null, message = '') {
+      reference = data || message ? {url:target.value, data, message} : null;
+      syncChecks();
+    }
+    function referenceIssue() {
+      if (!reference) return '';
+      if (reference.url !== target.value) return 'personal.referenceReset';
+      if (reference.message) return reference.message;
+      return echo.checked || (expected.value && Number(expected.value) !== 200) ? 'personal.referenceRule' : '';
+    }
+    target.addEventListener('input', () => {
+      if (reference && reference.url !== target.value) setReference(null, 'personal.referenceReset');
+      else syncChecks();
+    });
+    expected.addEventListener('input', () => syncChecks());
+    echo.addEventListener('change', () => syncChecks());
+    file.addEventListener('change', async () => {
+      const chosen = file.files[0];
+      file.value = '';
+      if (!chosen) return;
+      if (!target.value) return setReference(null, 'personal.referenceRule');
+      if (!chosen.size || chosen.size > 131072) return setReference(null, 'personal.referenceError');
+      // Replacing a file, changing the URL or loading a profile invalidates even a pending read.
+      setReference(null, 'personal.working');
+      const pending = reference;
+      try {
+        const bytes = await chosen.arrayBuffer();
+        if (bytes.byteLength !== chosen.size) throw new Error();
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        if (!active() || pending !== reference) return;
+        if (target.value !== pending.url) return setReference(null, 'personal.referenceReset');
+        const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+        setReference({sha256, bytes:bytes.byteLength});
+      } catch {
+        if (active() && pending === reference) setReference(null, 'personal.referenceError');
+      }
+    });
     function checkSpec() {
-      if (!target.reportValidity() || !expected.reportValidity() || !interval.reportValidity()) return null;
+      if (referenceIssue() || !target.reportValidity() || !expected.reportValidity() || !interval.reportValidity()) return null;
       const request = {target:target.value};
+      if (reference) request.reference = reference.data;
       if (echo.checked) request.exit_lookup = true;
       if (expected.value) request.expected_status = Number(expected.value);
       if (contains.value.trim()) request.contains = contains.value.trim();
@@ -374,7 +432,8 @@
       });
       box.append(node('div', 'field-grid', label(uiLabel('personal.targetStatus'), expected),
         label(uiLabel('personal.targetRule'), contains), label(uiLabel('personal.targetMinInterval'), interval)),
-        hint(uiLabel('personal.profileHelp')),
+        label(uiLabel('personal.referenceFile'), file), fileNotice, hint(uiLabel('personal.referenceHelp')),
+        hint(uiLabel('personal.referenceRule')), hint(uiLabel('personal.profileHelp')),
         node('div', 'field-grid', label(uiLabel('personal.profileName'), name),
           label(uiLabel('personal.passwordStorage'), storage)), save);
       for (const entry of data.profiles || []) {
@@ -387,6 +446,7 @@
           interval.value = spec.interval_min || '';
           expected.value = spec.expected_status || '';
           contains.value = spec.contains || '';
+          setReference(spec.reference);
           target.focus();
         });
         const remove = button(uiLabel('personal.delete'), () => {
@@ -397,7 +457,7 @@
           node('span', 'hint', entry.storage === 'file' ? fileTitle() : sessionTitle()), load, remove));
       }
       box.inert = !!data.running;
-      return box;
+      return {box, save};
     }
     target.required = true;
     target.placeholder = 'https://example.org/';
@@ -473,14 +533,27 @@
     function render(data) {
       clearTimeout(usageTimer);
       const {summary, running, progress} = data;
-      const tasks = new Map();
+      const tasks = new Map(), compared = new Set();
       for (const item of data.items) {
-        for (const site of item.history?.sites || []) tasks.set(site.profile_id, site.origin);
+        for (const site of item.history?.sites || []) {
+          tasks.set(site.profile_id, site.origin);
+          if (Object.hasOwn(comparisons, site.reference_status)) compared.add(site.profile_id);
+        }
       }
-      if (!tasks.has(profile)) profile = '';
+      if (profile && !tasks.has(profile)) {
+        profile = comparison = '';
+        selected.clear();
+      }
+      if (comparison) compared.add(profile);
+      const siteFor = item => item.history?.sites?.find(site => site.profile_id === profile);
+      function matches(item) {
+        if (!profile) return true;
+        const site = siteFor(item);
+        return !!site && (comparison === 'changed' || site.status === 'passed') &&
+          (!comparison || site.reference_status === comparison);
+      }
       const items = data.items.filter(item => (!onlyStable || item.history?.stable) &&
-        (!family || item.history?.exit_family === family) &&
-        (!profile || item.history?.sites?.some(s => s.profile_id === profile && s.status === 'passed')));
+        (!family || item.history?.exit_family === family) && matches(item));
       const ids = items.map(item => item.id);
       const activeId = data.listener?.id;
       const checkable = items.filter(item => item.id !== activeId && !['expired', 'delete_pending'].includes(item.status)).map(item => item.id);
@@ -514,11 +587,23 @@
       if (tasks.size) {
         const bySite = node('select');
         bySite.append(new Option(uiLabel('personal.allSites'), ''));
-        for (const [id, origin] of tasks) bySite.append(new Option(origin + ' · ' + id.slice(0,8), id));
-        bySite.value = profile;
+        for (const [id, origin] of tasks) {
+          const title = origin + ' · ' + id.slice(0,8);
+          const passed = title + ' · ' + uiLabel(statuses.passed);
+          bySite.append(new Option(compared.size ? passed : title, id));
+          if (compared.has(id)) {
+            bySite.append(new Option(passed + ' · ' + uiLabel(comparisons.matched), id + ':matched'),
+              new Option(title + ' · ' + uiLabel(comparisons.changed), id + ':changed'));
+          }
+        }
+        bySite.value = comparison ? profile + ':' + comparison : profile;
         bySite.disabled = Boolean(running);
-        bySite.addEventListener('change', () => { profile = bySite.value; selected.clear(); render(data); });
-        filters.append(label(uiLabel('personal.specificSite'), bySite));
+        bySite.addEventListener('change', () => {
+          [profile, comparison = ''] = bySite.value.split(':');
+          selected.clear();
+          render(data);
+        });
+        filters.append(label(uiLabel(compared.size ? 'personal.referenceProfile' : 'personal.specificSite'), bySite));
       }
       area.append(filters);
       if (Array.isArray(data.profiles)) area.append(schedules(data));
@@ -526,8 +611,9 @@
         status.textContent = uiLabel('personal.checkingProxies');
         timer = setTimeout(refresh, 1500);
       }
-      if (progress?.total || progress?.skipped) {
+      if (progress?.total || progress?.skipped || progress?.reference_skipped) {
         area.append(counter(uiLabel('personal.lastCheck'), progress.checked + ' / ' + progress.total));
+        if (progress.reference_skipped) area.append(counter(uiLabel('personal.referenceSkipped'), progress.reference_skipped));
         if (progress.skipped) area.append(counter(uiLabel('personal.skipCount'), progress.skipped));
         if (progress.gateway_wait_skipped) area.append(counter(uiLabel('personal.skippedQuota'), progress.gateway_wait_skipped));
         if (progress.expired_skipped) area.append(counter(uiLabel('personal.skippedExpiry'), progress.expired_skipped));
@@ -648,10 +734,19 @@
           item.storage === 'file' ? fileTitle() : item.storage === 'session' ? sessionTitle() : systemTitle()));
         if (item.managed) address.append(node('div', 'hint', item.managed_by ? item.managed_by + ' · ' : '', uiLabel('personal.endpoint'), ' ', item.provider_country || '—'));
         if (item.id === activeId) address.append(node('span', 'badge pass', uiLabel('personal.gateway')));
-        const state = Object.hasOwn(statuses, item.status) ? item.status : 'unavailable';
+        const site = profile ? siteFor(item) : null;
+        const result = site || item;
+        const current = item.status === 'expired' || item.status === 'delete_pending' ? item.status : result.status;
+        const state = Object.hasOwn(statuses, current) ? current : 'unavailable';
         const badge = state === 'passed' ? 'pass' : state === 'unchecked' ? 'subtle' : 'fail';
-        const date = item.checked_at ? new Date(item.checked_at * 1000).toLocaleString(lang) : '—';
-        const delay = Number.isFinite(item.latency_ms) ? Math.round(item.latency_ms) + (' ' + uiLabel('personal.ms')) : '—';
+        const date = result.checked_at ? new Date(result.checked_at * 1000).toLocaleString(lang) : '—';
+        const delay = result.checked_at === item.checked_at && Number.isFinite(item.latency_ms)
+          ? Math.round(item.latency_ms) + (' ' + uiLabel('personal.ms')) : '—';
+        const verdict = node('td', '', node('span', 'badge ' + badge, uiLabel(statuses[state])));
+        const observed = site || item.history?.sites?.find(s => s.checked_at === item.checked_at &&
+          s.reference_status === item.history.reference_status && s.https_connect === item.history.https_connect);
+        const facts = observed && evidence(observed);
+        if (facts) verdict.append(hint(observed.profile_id.slice(0,8) + ' · ' + facts));
         const expiry = node('td', '', item.expires || '—');
         if (item.expiring) expiry.append(node('span', 'badge warn', uiLabel('personal.dueSoon')));
         const usage = node('td', '', ((item.traffic_bytes || 0) / 1000000).toLocaleString(lang,
@@ -661,8 +756,7 @@
         if (item.history?.quarantined) address.append(node('div', 'badge warn', uiLabel('personal.quarantined')));
         const exit = [item.country, item.history?.exit_family && ('IPv' + item.history.exit_family)].filter(Boolean);
         row.append(address, node('td', '', item.provider || '—'), node('td', '', exit.join(' · ') || '—'),
-          node('td', '', node('span', 'badge ' + badge, uiLabel(statuses[state]))),
-          node('td', '', scoreCell(item.history)), node('td', '', delay),
+          verdict, node('td', '', scoreCell(item.history, profile)), node('td', '', delay),
           node('td', '', date), expiry, usage, node('td', '', item.note || '—'));
         rows.append(row);
       });
@@ -674,18 +768,20 @@
       });
       const edit = node('div'), count = node('p', 'hint');
       const check = (chosen, manual = false) => {
-        if (!target.reportValidity() || !expected.reportValidity() || !interval.reportValidity()) return;
+        const fields = checkSpec();
+        if (!fields) return;
         const url = new URL(target.value);
         if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash) {
           status.textContent = uiLabel(errors.invalid_target);
           target.value = '';
+          syncChecks();
           return;
         }
         if (echo.checked && url.protocol !== 'https:') {
           status.textContent = uiLabel('personal.exitLookupRequiresAnHttpsEcho');
           return;
         }
-        const request = {ids:chosen, ...checkSpec()};
+        const request = {ids:chosen, ...fields};
         if (manual && items.some(item => selected.has(item.id) && item.history?.quarantined)) {
           request.retry_quarantined = true;
         }
@@ -699,7 +795,20 @@
       const checkAll = button(uiLabel('personal.checkAllNow'), () => check(checkable));
       const checkChosen = button(uiLabel('personal.checkSelected'),
         () => check(checkable.filter(id => selected.has(id)), true), 'primary');
-      checkAll.disabled = !checkable.length;
+      const controls = profileControls(data);
+      // These controls survive a polling refresh. Release them when the worker finishes.
+      for (const control of [target, echo, expected, contains, interval, hardLimit]) control.disabled = !!running;
+      referenceRow.inert = !!running;
+      syncChecks = () => {
+        const issue = referenceIssue();
+        file.disabled = running || !target.value;
+        referenceRow.hidden = fileNotice.hidden = !reference;
+        notice.textContent = fileNotice.textContent = !reference ? '' : issue ? uiLabel(issue) :
+          uiLabel('personal.referenceReady') + ' · SHA-256 ' + reference.data.sha256.slice(0,16) + '…';
+        controls.save.disabled = running || !!issue;
+        checkAll.disabled = running || !!issue || !checkable.length;
+        checkChosen.disabled = running || !!issue || !checkable.some(id => selected.has(id));
+      };
       const save = (action, fields) => run(() => post(action, {ids:[...selected], ...fields}), render);
       const saver = input('checkbox'), domains = node('textarea');
       domains.rows = 3;
@@ -972,6 +1081,7 @@
             if (onlyStable) body.stable_only = true;
             if (family) body.exit_family = family;
             if (profile) body.profile_id = profile;
+            if (comparison) body.reference_status = comparison;
             if (format.value === 'template') {
               if (!example(pattern.value)) { refresh(); return; }
               if (!credentials.hidden && !secrets) { include.focus(); return; }
@@ -989,8 +1099,8 @@
         count.textContent = (uiLabel('personal.selected') + ' ') + selected.size;
         all.checked = selected.size === items.length;
         all.indeterminate = !!selected.size && !all.checked;
-        for (const b of [change, checkChosen, remove, download, rotate]) b.disabled = !selected.size;
-        checkChosen.disabled = !checkable.some(id => selected.has(id));
+        for (const b of [change, remove, download, rotate]) b.disabled = !selected.size;
+        syncChecks();
         rotate.disabled ||= items.some(item => selected.has(item.id) && (!item.auth || item.managed || item.status === 'delete_pending'));
         const one = selected.size === 1 && items.find(item => selected.has(item.id));
         connect.disabled = !!activeId || !one || !one.auth || one.status !== 'passed' || !!one.history?.quarantined;
@@ -998,6 +1108,9 @@
       }
       function renderBusy() {
         edit.replaceChildren(stop);
+        controls.box.inert = true;
+        referenceRow.inert = true;
+        filters.inert = true;
         for (const control of [all, ...boxes, target, echo, expected, contains, interval, hardLimit, checkAll,
           checkChosen, change, rotate, download, remove, saver, domains, review, applyList, useCache, origins, connect]) control.disabled = true;
       }
@@ -1005,11 +1118,11 @@
       if (!data.listener) area.append(hint(uiLabel('personal.forChromePlaywrightOrPacSelect')),
         label(uiLabel('media.save'), saver), media, review, listInfo,
         label(uiLabel('assetCache.enable'), useCache), cacheOptions, connect);
-      area.append(hint(warning()), label(uiLabel('personal.siteToCheck'), target),
+      area.append(hint(warning()), label(uiLabel('personal.siteToCheck'), target), referenceRow,
         node('div', 'button-row', checkAll, checkChosen), count, node('div', 'imp-counters', change, rotate, download, remove),
         edit, node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)),
         label(uiLabel('personal.useThisHttpsTargetAsAn'), echo),
-        hint(uiLabel('personal.echoHelp')), profileControls(data),
+        hint(uiLabel('personal.echoHelp')), controls.box,
         label(uiLabel('personal.strictLimit'), hardLimit), hint(uiLabel('personal.capHint')));
       sync();
       if (running) renderBusy();

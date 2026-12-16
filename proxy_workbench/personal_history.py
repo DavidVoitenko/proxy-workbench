@@ -37,6 +37,12 @@ _HISTORY = """CREATE TABLE IF NOT EXISTS personal_history(
     id TEXT PRIMARY KEY REFERENCES personal(id) ON DELETE CASCADE, revision INTEGER NOT NULL,
     first_seen REAL NOT NULL, prior_ok REAL, prior_streak INTEGER NOT NULL,
     trimmed_at REAL, events TEXT NOT NULL)"""
+# Preserve the 7/8-field event format for older readers. Evidence belongs
+# only to an exact (access, revision, time, profile) observation.
+_EVIDENCE = """CREATE TABLE IF NOT EXISTS personal_evidence(
+    id TEXT PRIMARY KEY REFERENCES personal_history(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL, facts TEXT NOT NULL)"""
+_REFERENCE_STATES = ('matched', 'changed', 'unverified')
 
 
 def _profile(target):
@@ -50,7 +56,7 @@ def _profile(target):
     origin = parsed.scheme + '://' + (f'[{host}]' if ':' in host else host)
     if port != (443 if parsed.scheme == 'https' else 80):
         origin += f':{port}'
-    statuses = spec.get('statuses', range(200, 300))
+    statuses = spec.get('statuses', [200] if 'reference' in spec else range(200, 300))
     contains, digest = spec.get('contains'), spec.get('sha256')
     method = spec.get('method', 'GET')
     if (not _ORIGIN.fullmatch(origin) or not isinstance(statuses, (list, tuple, range))
@@ -61,6 +67,14 @@ def _profile(target):
     # Only the origin and a one-way identifier leave this function. Different
     # paths, query strings or response requirements must not share a verdict.
     key = [origin, parsed.path or '/', parsed.query, method, sorted(set(statuses)), contains, (digest or '').lower()]
+    if 'reference' in spec:
+        ref = spec['reference']
+        if (type(ref) is not dict or set(ref) != {'sha256', 'bytes'}
+                or not isinstance(ref['sha256'], str) or not re.fullmatch('[a-f0-9]{64}', ref['sha256'])
+                or type(ref['bytes']) is not int or not 1 <= ref['bytes'] <= 131072
+                or method != 'GET' or set(statuses) != {200}):
+            raise ValueError('invalid_target')
+        key.extend((ref['sha256'], ref['bytes']))
     return origin, hashlib.sha256(json.dumps(key, separators=(',', ':')).encode()).hexdigest()[:24]
 
 
@@ -126,31 +140,85 @@ def _legacy_event(revision, rotated, checked, status, latency, country):
     return None
 
 
-def record(conn, access_id, revision, target, status, latency_ms, checked_at, *, country=None, traffic_bytes=0, family=None):
+def _facts(raw):
+    if raw is None:
+        return {}
+    if not isinstance(raw, str) or len(raw) > MAX_HISTORY_BYTES:
+        raise ValueError('invalid_history')
+    items = json.loads(raw)
+    if not isinstance(items, list) or len(items) > MAX_HISTORY:
+        raise ValueError('invalid_history')
+    facts = {}
+    for item in items:
+        if not isinstance(item, list) or len(item) != 4:
+            raise ValueError('invalid_history')
+        at, task, reference, tunnel = item
+        if (not _number(at) or not isinstance(task, str) or not re.fullmatch('[a-f0-9]{24}', task)
+                or (reference is not None and reference not in _REFERENCE_STATES)
+                or (tunnel is not None and tunnel is not True) or (at, task) in facts):
+            raise ValueError('invalid_history')
+        facts[at, task] = reference, tunnel
+    return facts
+
+
+def _save_facts(conn, access_id, revision, facts, events):
+    # Older applications can append or trim history without updating facts.
+    # Only carry forward entries still represented in the retained suffix.
+    retained = {(e.at, e.task) for e in events}
+    rows = [[at, task, *value] for (at, task), value in facts.items() if (at, task) in retained]
+    if rows:
+        conn.execute("""INSERT INTO personal_evidence VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET
+                        revision=excluded.revision, facts=excluded.facts""",
+                     (access_id, revision, json.dumps(rows, separators=(',', ':'))))
+    else:
+        conn.execute('DELETE FROM personal_evidence WHERE id=?', (access_id,))
+
+
+def record(conn, access_id, revision, target, status, latency_ms, checked_at, *, country=None,
+           traffic_bytes=0, family=None, reference_status=None, https_connect=None):
     """Append once under the desk lock. The caller owns the transaction."""
     if type(revision) is not int or revision < 1 or not _number(checked_at):
         return False
     origin, task = _profile(target)
     event = _event(checked_at, origin, task, status, latency_ms, country, traffic_bytes, family)
-    access = conn.execute("""SELECT a.created_at,a.rotated_at,p.checked_at,p.status,p.latency_ms,p.country
-        FROM personal p JOIN accesses a ON a.id=p.id
+    access = conn.execute("""SELECT a.created_at,a.rotated_at,p.checked_at,p.status,p.latency_ms,p.country,e.canonical
+        FROM personal p JOIN accesses a ON a.id=p.id JOIN endpoints e ON e.id=a.endpoint_id
         WHERE p.id=? AND p.revision=? AND a.access_revision=p.revision AND p.status!='delete_pending'""",
                           (access_id, revision)).fetchone()
     if not access:
         return False
+    reference = tunnel = None
+    if isinstance(target, dict) and 'reference' in target:
+        reference = reference_status if reference_status in _REFERENCE_STATES else 'unverified'
+    if (https_connect is True and origin.startswith('https://') and access[-1].startswith(('http://', 'https://'))
+            and (isinstance(target, str) or target.get('method', 'GET') == 'GET')):
+        tunnel = True
     conn.execute(_HISTORY)
-    saved = conn.execute("""SELECT first_seen, prior_ok, prior_streak, trimmed_at, events
-        FROM personal_history WHERE id=? AND revision=?""", (access_id, revision)).fetchone()
-    first, prior_ok, streak, trimmed, raw = saved or (access[1] if revision > 1 else access[0], None, 0, None, None)
+    conn.execute(_EVIDENCE)
+    saved = conn.execute("""SELECT h.first_seen,h.prior_ok,h.prior_streak,h.trimmed_at,h.events,e.facts
+        FROM personal_history h LEFT JOIN personal_evidence e ON e.id=h.id AND e.revision=h.revision
+        WHERE h.id=? AND h.revision=?""", (access_id, revision)).fetchone()
+    first, prior_ok, streak, trimmed, raw, extra = saved or (
+        access[1] if revision > 1 else access[0], None, 0, None, None, None)
     if trimmed is not None and checked_at <= trimmed:
         return False
     events = _events(raw)
+    facts = _facts(extra)
     if not saved:
-        legacy = _legacy_event(revision, *access[1:])
+        legacy = _legacy_event(revision, *access[1:6])
         if legacy and legacy.at < checked_at:
             events.append(legacy)
-    if any(item.at == checked_at and item.task == task for item in events):
+    key = checked_at, task
+    previous = next((item for item in events if (item.at, item.task) == key), None)
+    if previous:
+        # A conflicting retry has no reliable ordering. Keep the original
+        # check for the old counters, but revoke its positive evidence.
+        if key in facts and (previous != event or facts[key] != (reference, tunnel)):
+            facts[key] = ('unverified' if facts[key][0] else None, None)
+            _save_facts(conn, access_id, revision, facts, events)
         return False
+    if reference or tunnel:
+        facts[key] = reference, tunnel
     events.append(event)
     events.sort(key=lambda item: item.at)
     first = min(first, events[0].at) if _number(first) else events[0].at
@@ -178,14 +246,23 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
             prior_ok=excluded.prior_ok, prior_streak=excluded.prior_streak,
             trimmed_at=excluded.trimmed_at, events=excluded.events""",
                            (first, prior_ok, streak, trimmed, serialized, access_id, revision))
+    if written.rowcount == 1 and (facts or not saved):
+        _save_facts(conn, access_id, revision, facts, events[-len(packed):])
     return written.rowcount == 1
 
 
-def _rows(conn, now, *, access_ids=None, providers=None):
+def _rows(conn, now, *, access_ids=None, providers=None, include_facts=False):
     # A read of an existing private database must not create or alter tables.
-    exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_history'").fetchone()
+    tables = {r[0] for r in conn.execute("""SELECT name FROM sqlite_master
+        WHERE type='table' AND name IN ('personal_history','personal_evidence')""")}
+    exists = 'personal_history' in tables
     extra = 'h.first_seen,h.prior_ok,h.prior_streak,h.trimmed_at,h.events' if exists else 'NULL,NULL,0,NULL,NULL'
     join = 'LEFT JOIN personal_history h ON h.id=p.id AND h.revision=p.revision' if exists else ''
+    if include_facts and exists and 'personal_evidence' in tables:
+        extra += ',e.facts'
+        join += ' LEFT JOIN personal_evidence e ON e.id=h.id AND e.revision=h.revision'
+    else:
+        extra += ',NULL'
     sql = f"""SELECT p.id,p.revision,p.provider,a.created_at,a.rotated_at,p.checked_at,p.status,
                      p.latency_ms,p.country,{extra}
               FROM personal p JOIN accesses a ON a.id=p.id {join}
@@ -209,7 +286,7 @@ def _rows(conn, now, *, access_ids=None, providers=None):
                 f" AND trim(p.provider, ?) IN ({marks})")
         params += (_PROVIDER_SPACES, *labels)
     for row in conn.execute(sql, params):
-        key, rev, provider, created, rotated, checked, status, latency, country, first, ok, streak, cut, raw = row
+        key, rev, provider, created, rotated, checked, status, latency, country, first, ok, streak, cut, raw, facts = row
         if first is None:
             first = rotated if rev > 1 else created
         events = _events(raw)
@@ -222,9 +299,10 @@ def _rows(conn, now, *, access_ids=None, providers=None):
         if (not isinstance(provider, str) or len(provider) > 80 or '://' in provider
                 or re.search(r'[@\x00-\x1f]|:\d+:[^:]+:', provider)):
             provider = ''
-        yield (key, rev, provider.strip(), first if _number(first) else None, ok if _number(ok) else None,
-               streak if type(streak) is int and streak >= 0 else 0, cut if _number(cut) and cut >= now - WEEK else None,
-               [event for event in events if event.at <= now])
+        values = (key, rev, provider.strip(), first if _number(first) else None, ok if _number(ok) else None,
+                  streak if type(streak) is int and streak >= 0 else 0,
+                  cut if _number(cut) and cut >= now - WEEK else None, [event for event in events if event.at <= now])
+        yield (*values, _facts(facts)) if include_facts else values
 
 
 @dataclass
@@ -298,7 +376,7 @@ def summary(conn, now=None):
     """One current revision per private access, with no endpoint or credential data."""
     now = time.time() if now is None else now
     result = {}
-    for key, rev, _, first, last_ok, streak, trimmed_at, events in _rows(conn, now):
+    for key, rev, _, first, last_ok, streak, trimmed_at, events, facts in _rows(conn, now, include_facts=True):
         day, week = _Totals(), _Totals()
         recent, sites = [], {}
         for event in events:
@@ -317,7 +395,11 @@ def summary(conn, now=None):
                     sites[event.task] = (_Totals(), dict(profile_id=event.task, origin=event.origin, last_ok=None))
                 totals, site = sites[event.task]
                 totals.add(event, site=True)
-                site.update(status=event.status, checked_at=event.at, exit_family=event.family)
+                reference, tunnel = facts.get((event.at, event.task), (None, None))
+                if site.get('checked_at') == event.at or trimmed_at == event.at:
+                    reference = tunnel = None
+                site.update(status=event.status, checked_at=event.at, exit_family=event.family,
+                            reference_status=reference, https_connect=tunnel)
                 if event.status == 'passed':
                     site['last_ok'] = event.at
         recent = recent[-10:]
@@ -329,7 +411,12 @@ def summary(conn, now=None):
         week_data = week.public()
         details = [dict(site, **totals.public()) for totals, site in sites.values()]
         details.sort(key=lambda site: site['checked_at'], reverse=True)
+        reference = tunnel = None
+        if (details and (len(events) < 2 or events[-2].at != events[-1].at)
+                and details[0]['checked_at'] == events[-1].at):
+            reference, tunnel = details[0]['reference_status'], details[0]['https_connect']
         result[key] = dict(revision=rev, first_seen=first, last_ok=last_ok,
+                           reference_status=reference, https_connect=tunnel,
                            checks_24h=day.checks, passed_24h=day.passed, unknown_24h=day.unknown,
                            success_24h=day.public()['success_rate'],
                            checks_7d=week.checks, passed_7d=week.passed, unknown_7d=week.unknown,

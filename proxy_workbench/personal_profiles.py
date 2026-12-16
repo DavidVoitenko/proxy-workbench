@@ -9,13 +9,24 @@ from .personal import PersonalError
 
 
 MAX_PROFILES = 50
+# Old clients recompute every private_profiles key without a reference and
+# reject the entire desk on a mismatch. Keep new rules out of that table.
+_TABLES = ('private_profiles', 'private_reference_profiles')
 
 
 def validate(body):
     target = body.get('target')
-    config = personal_check.check_config(target, status=body.get('expected_status'), contains=body.get('contains'))
-    task = personal_history.profile_id(config['targets'][0])
     lookup = body.get('exit_lookup', False)
+    status = body.get('expected_status')
+    if 'reference' in body:
+        status = body.get('expected_status', 200)
+        if lookup is not False or status != 200 or type(body['reference']) is not dict:
+            raise ValueError('invalid_target')
+    config = personal_check.check_config(target, status=status, contains=body.get('contains'))
+    rule = config['targets'][0]
+    if 'reference' in body:
+        rule['reference'] = body['reference'].copy()
+    task = personal_history.profile_id(rule)
     minutes = body.get('interval_min', 0)
     if type(lookup) is not bool or (lookup and urlsplit(target).scheme != 'https'):
         raise PersonalError('invalid_echo')
@@ -25,23 +36,32 @@ def validate(body):
     return task, config, minutes
 
 
-def _exists(conn):
-    return conn is not None and conn.execute(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_profiles'").fetchone() is not None
+def _tables(conn):
+    if conn is None:
+        return []
+    found = {row[0] for row in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?,?)", _TABLES)}
+    return [table for table in _TABLES if table in found]
 
 
 def entries(connections):
     rows = []
     for storage in ('session', 'file'):
         conn = connections.get(storage)
-        if not _exists(conn):
+        tables = _tables(conn)
+        if not tables:
             continue
-        for key, name, spec in conn.execute(
-                'SELECT id, name, spec FROM private_profiles ORDER BY name, id LIMIT ?', (MAX_PROFILES,)):
-            fields = json.loads(spec)
-            task, _, _ = validate(fields)
-            if task != key or urlsplit(fields['target']).query:
-                raise PersonalError('invalid_record')
+        union = ' UNION ALL '.join(f'SELECT id, name, spec FROM {table}' for table in tables)
+        for key, name, spec in conn.execute(union + ' ORDER BY name, id LIMIT ?', (MAX_PROFILES,)):
+            try:
+                fields = json.loads(spec)
+                if not isinstance(fields, dict):
+                    raise ValueError
+                task, _, _ = validate(fields)
+                if task != key or urlsplit(fields['target']).query:
+                    raise ValueError
+            except (ValueError, KeyError, TypeError, PersonalError):
+                raise PersonalError('invalid_record') from None
             rows.append(dict(storage=storage, id=key, name=name, spec=fields))
     return rows
 
@@ -52,16 +72,17 @@ def change(desk, action, body):
         raise PersonalError('select_storage')
     conn = desk._store(storage).conn
     if action == 'profile-delete':
-        if (body.get('confirm') is not True or not isinstance(body.get('id'), str)
-                or not _exists(conn) or conn.execute('DELETE FROM private_profiles WHERE id=?',
-                                                      (body['id'],)).rowcount != 1):
+        if body.get('confirm') is not True or not isinstance(body.get('id'), str):
             raise PersonalError('invalid_selection')
-        return
+        for table in _tables(conn):
+            if conn.execute(f'DELETE FROM {table} WHERE id=?', (body['id'],)).rowcount == 1:
+                return
+        raise PersonalError('invalid_selection')
     name = body.get('name')
     if (not isinstance(name, str) or not name.strip() or len(name) > 80
             or not name.isprintable() or '://' in name or '@' in name):
         raise PersonalError('invalid_metadata')
-    fields = {k: body[k] for k in ('target', 'expected_status', 'contains', 'interval_min', 'exit_lookup')
+    fields = {k: body[k] for k in ('target', 'expected_status', 'contains', 'interval_min', 'exit_lookup', 'reference')
               if k in body}
     try:
         task, _, _ = validate(fields)
@@ -69,13 +90,16 @@ def change(desk, action, body):
             raise ValueError
     except (ValueError, KeyError, TypeError):
         raise PersonalError('invalid_target') from None
+    table = 'private_reference_profiles' if 'reference' in fields else 'private_profiles'
     with conn:
         conn.execute('BEGIN IMMEDIATE')
-        conn.execute("""CREATE TABLE IF NOT EXISTS private_profiles(
+        conn.execute(f"""CREATE TABLE IF NOT EXISTS {table}(
             id TEXT PRIMARY KEY, name TEXT NOT NULL, spec TEXT NOT NULL)""")
-        if conn.execute('SELECT count(*) FROM private_profiles WHERE id!=?', (task,)).fetchone()[0] >= MAX_PROFILES:
+        count = sum(conn.execute(f'SELECT count(*) FROM {source} WHERE id!=?', (task,)).fetchone()[0]
+                    for source in _tables(conn))
+        if count >= MAX_PROFILES:
             raise PersonalError('profile_limit')
-        conn.execute('INSERT INTO private_profiles VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET '
+        conn.execute(f'INSERT INTO {table} VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET '
                      'name=excluded.name,spec=excluded.spec', (task, name.strip(), json.dumps(fields)))
 
 

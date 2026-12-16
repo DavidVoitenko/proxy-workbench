@@ -614,6 +614,9 @@ class PersonalDesk:
         task = body.get('profile_id', '')
         if type(stable) is not bool or not isinstance(task, str) or (task and not re.fullmatch('[a-f0-9]{24}', task)):
             raise PersonalError('invalid_selection')
+        comparison = body.get('reference_status')
+        if 'reference_status' in body and (comparison not in ('matched', 'changed') or not task):
+            raise PersonalError('invalid_selection')
         fmt = body.get('format', 'txt')
         template = None
         if fmt == 'template':
@@ -638,9 +641,11 @@ class PersonalDesk:
                 continue
             if stable and not history.get('stable'):
                 continue
-            if task and not any(s['profile_id'] == task and s['status'] == 'passed'
-                                for s in history.get('sites', ())):
-                continue
+            if task:
+                site = next((s for s in history.get('sites', ()) if s['profile_id'] == task), None)
+                if (not site or (comparison and site.get('reference_status') != comparison)
+                        or (comparison != 'changed' and site['status'] != 'passed')):
+                    continue
             endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
             if fmt == 'txt' and not (include and item['auth']):
                 data.append(template.render(endpoint, item) if template else endpoint.canonical)
@@ -870,6 +875,7 @@ class PersonalDesk:
                     await asyncio.sleep(.05)
                     continue
                 key, item = selected
+                measurement = None
                 try:
                     with self.lock:
                         if self.closed or self.stop.is_set():
@@ -881,8 +887,9 @@ class PersonalDesk:
                         access = self._access(store, item)
                     endpoint = vaults.parse_endpoint(item['proxy'], normalizer=engine.normalize_custom)
                     options = {'countries': countries} if countries else {}
-                    status, latency, country, observation, transferred, family = await personal_check.check_one(
+                    measurement = await personal_check.check_one(
                         store, access, endpoint, config, limiter, rules, **options)
+                    status, latency, country, observation, transferred, family = measurement
                 except (PersonalError, vaults.SecretError):
                     status, latency, country, observation, transferred, family = 'vault_locked', None, None, 'vault_locked', 0, None
                 finally:
@@ -891,6 +898,9 @@ class PersonalDesk:
                 with self.lock:
                     if self.closed or self.stop.is_set():
                         return
+                    comparison = getattr(measurement, 'reference_status', None)
+                    if 'reference' in config['targets'][0] and comparison not in ('matched', 'changed'):
+                        self.progress['reference_skipped'] = self.progress.get('reference_skipped', 0) + 1
                     if status in ('target_unavailable', 'network_down'):
                         self.progress['error'] = status
                         if limiter.backoff:
@@ -903,7 +913,9 @@ class PersonalDesk:
                         dbconn.execute('BEGIN IMMEDIATE')
                         if not personal_history.record(dbconn, item['id'], item['revision'], config['targets'][0],
                                                        observation, latency, stamp, country=country,
-                                                       traffic_bytes=transferred, family=family):
+                                                       traffic_bytes=transferred, family=family,
+                                                       reference_status=comparison,
+                                                       https_connect=getattr(measurement, 'https_connect', None)):
                             continue
                         dbconn.execute('UPDATE personal SET checked_at=?,latency_ms=?,status=?,country=? '
                                        'WHERE id=? AND revision=?',

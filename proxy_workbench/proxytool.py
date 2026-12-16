@@ -1144,7 +1144,7 @@ class Rate:
         self._interrupted.set()
         self.check()
 
-    def defer(self, target, status, headers):
+    def defer(self, target, status, headers, *, require_pause=False):
         """Stop the batch on a rate limit or an explicit service cooldown."""
         if self.control is None:
             return
@@ -1156,7 +1156,7 @@ class Rate:
             until = None
         if until is not None and not (now < until <= 253402300799):
             until = None
-        if status != 429 and until is None:
+        if status != 429 and until is None and not require_pause:
             return
         self._pause_target(self._targets.get(id(target)), status, until)
 
@@ -4402,7 +4402,7 @@ async def _http_io(proxy, config, rate, cap, factory):
         yield client, usage
 
 
-async def _read_probe_body(response, usage):
+async def _read_probe_body(response, usage, *, chunks=None):
     """Read at most the reserved allowance, without an extra overflow read.
 
     A full buffer needs an unencoded Content-Length to prove it is complete;
@@ -4416,7 +4416,9 @@ async def _read_probe_body(response, usage):
     # every byte preceding a disconnect or timeout. Other transports can
     # bound the read at the source, so still pass them the reservation.
     chunk_size = None if isinstance(response, httpx.Response) else cap
-    async for chunk in response.aiter_bytes(chunk_size=chunk_size):
+    if chunks is None:
+        chunks = response.aiter_bytes(chunk_size=chunk_size)
+    async for chunk in chunks:
         remaining = cap - len(body)
         if len(chunk) > remaining:
             # HTTPX may have already delivered the whole last chunk. Only
@@ -4526,7 +4528,8 @@ def _reference_length(target, response, usage):
     return None
 
 
-async def request_once(proxy, target, config, rate, *, client_factory=None, body_observer=None):
+async def request_once(proxy, target, config, rate, *, client_factory=None, body_observer=None,
+                       content_reference=None):
     from . import http_outcomes, pipeline as chain
     deferred_response = None
     usage = {}
@@ -4575,7 +4578,13 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                     result.update(error='CONTENT_MISMATCH', outcome='verification_required')
                     return result
                 try:
-                    body = await _read_probe_body(response, usage)
+                    if content_reference is None:
+                        body = await _read_probe_body(response, usage)
+                    else:
+                        from . import personal_reference
+                        body, result['reference_status'] = await personal_reference.measure(
+                            response, usage, content_reference, _read_probe_body
+                        )
                 except ValueError as exc:
                     if str(exc) == 'BODY_TOO_LARGE' and usage['max_bytes'] < cap:
                         # The run cut the response short. This does not
@@ -4656,6 +4665,10 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
                 or (length == 'shorter' and result['error'] != 'BODY_TOO_SMALL')
                 or (length == 'matched' and not result['ok'])):
             length = None
+        if content_reference is not None and (
+                result.get('outcome') == 'verification_required'
+                or (not result['ok'] and result.get('error') != 'CONTENT_MISMATCH')):
+            result['reference_status'] = 'unverified'
         if target.get('sha256'):
             # evaluate_response checks the fingerprint before JSON assertions.
             if result['ok'] or result['error'] == 'JSON_ASSERT':
