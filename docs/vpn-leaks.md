@@ -1,5 +1,65 @@
 # Record and compare private VPN observations
 
+## Capture both phases in Desktop
+
+Enable the optional VPN preview and open **Sources → VPN observations before
+and after**. Set up [your own HTTPS observer](#prepare-the-measurement-service)
+and prepare a short-lived version 1 policy with your actual allowed addresses.
+The demonstration addresses in this guide are for offline examples only.
+
+1. Enter your HTTPS origin and select the local policy JSON file. Choose
+   **Review policy locally**. This sends the file to your local Workbench
+   process. Review makes no external request. The desktop holds one run at
+   a time for up to five minutes, within the policy validity window.
+2. Before connecting, optionally select an independent WebRTC measurement
+   for this phase as described below. Review the disclosure, select the
+   consent box, choose **Capture before** and confirm the exact origin.
+3. Keep this panel open in the same tab. Connect to your VPN yourself.
+   Wait for the new route to settle and for the next whole second. Supply
+   a fresh optional WebRTC measurement for this phase. Confirm again and
+   choose **Capture after and compare**. The second capture uses the
+   same origin, policy, device ID, run ID and revision as the first.
+4. Review the four channel verdicts and the separate local browser comparison.
+   **Save report without addresses** exports JSON counts, fixed result codes
+   and evidence availability. It omits addresses, hostnames, raw device and
+   run IDs, policy contents and the temporary run ticket. The exported report
+   is a summary and cannot replace original observations in an offline review.
+
+Each confirmation authorizes one local browser capture, an owner-zone DNS
+lookup and at most one HTTPS measurement per available address family.
+The desktop calls the same collector as the CLI. If neither HTTPS request
+can establish an observation, Desktop retains unknown network channels so
+independent evidence can still be considered. Failure to contact the
+observer never counts as proof of blocking.
+
+**Clear this run**, closing the panel or leaving the Sources tab discards
+the current review. A new review replaces a previous pair. Resetting cannot
+recall a request already sent. The local process automatically expires
+unfinished runs. Completed reports stay in the tab until cleared or closed.
+
+### Browser evidence
+
+The paired capture uses the same local-only ICE routine as **WebRTC in this
+tab** below. The visible address sets stay in this tab. The paired panel
+sends only counts, capture time, visibility state and comparison codes to
+the local Workbench process. It never gives a host candidate the status
+of an externally observed address. Hidden candidates, missing families,
+timeouts and failed collection remain inconclusive.
+
+For a complete four-channel comparison, optionally provide the results
+of your own independent external WebRTC observations. Each file must be a
+version 1 snapshot with the policy's exact `device_id`, `run_id` and
+`revision`, the respective `phase` and an integer `captured_at` timestamp.
+Use **only** the `webrtc` key under `channels`, with a nonempty array of
+observed public IP literals. Capture the evidence within the last minute
+and the approved policy window. The second observation must follow the
+first desktop capture. Do not copy addresses from the expected list.
+
+The desktop checks the format, identity fields and time bounds. It cannot
+authenticate an independently supplied file. Without these observations
+the external WebRTC channel remains incomplete even if local candidates
+changed. An observed address outside the policy still takes priority.
+
 ## Capture before and after with your own HTTPS observer
 
 `vpn-observe` is an optional live collector. It requires your own HTTPS
