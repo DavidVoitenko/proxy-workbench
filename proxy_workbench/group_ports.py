@@ -529,6 +529,35 @@ class GroupPorts:
             return False
         return self.get_listener_binding(expected.group_id) == expected
 
+    def fetch_binding(self, group_id, *, country=None) -> ListenerBinding:
+        """Snapshot an existing local listener. The caller must reverify it at handoff.
+
+        Country constrains the group's configured endpoint filter only. This
+        never starts a listener, selects an upstream or checks a destination.
+        """
+        with self._lock, self._storage_lock:
+            if self._closed:
+                raise GroupPortError('closed')
+            if self._damaged:
+                raise GroupPortError('invalid_config')
+            self._check_config()
+            if type(group_id) is not str or not _ID.fullmatch(group_id) or group_id not in self._groups:
+                raise GroupPortError('unknown_group')
+            group = self._groups[group_id]
+            if country is not None:
+                if type(country) is not str or not geoip.COUNTRY_CODE.fullmatch(country):
+                    raise GroupPortError('invalid_country')
+                if country != group['country']:
+                    raise GroupPortError('country_mismatch')
+            listener = self._listeners.get(group_id)
+            if listener is None:
+                raise GroupPortError('group_not_running')
+            binding = self.get_listener_binding(group_id)
+            if (binding is None or binding.group_id != group_id or binding.listener is not listener
+                    or binding.port != group['port'] or not self.verify_listener_binding(binding)):
+                raise GroupPortError('binding_mismatch')
+            return binding
+
     def resolve_group(self, selector):
         """Resolve a configured group by 16-hex id or exact unique name."""
         with self._lock:
