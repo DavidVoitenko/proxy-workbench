@@ -1,4 +1,8 @@
-# Same-machine device subscription
+# Device subscriptions
+
+The default endpoint is local. For a separate, explicitly enabled HTTPS
+listener and one-time QR invitation see [Private network sharing](vpn-share-tls.md).
+It does not expose the desktop or control API.
 
 `proxy_workbench.vpn_subscription.Subscriptions` delivers one owner-approved
 profile to a client running on the same computer. It combines
@@ -197,6 +201,5 @@ until a successful retry. Old links stay revoked.
 
 ## Limits
 
-- Only clients on the same computer. Plain HTTP on loopback; a LAN listener
-  with TLS is a separate step.
+- Ordinary issues use plain HTTP on loopback. Only grants activated through a separate HTTPS invitation are served to a trusted local network. A copy already imported into a client can survive link revocation.
 - The response includes `profile-update-interval: 1` and a static `profile-title`. The optional usage headers above contain no labels, credentials or endpoint addresses. Access can expire before a client refreshes. The server checks authorization on every read.

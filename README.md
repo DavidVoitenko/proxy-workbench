@@ -4,6 +4,8 @@
 
 # Proxy Workbench
 
+**3.2.0b1 preview.** Install the wheel from the [GitHub pre-release](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/preview-3.2.0b1) in a fresh Python 3.11+ environment. Use a separate data folder. Start with [private lists](docs/personal-import.md), [run forecasts](docs/api.md#estimate-remaining-work) or [HTTPS invitations](docs/vpn-share-tls.md). System-wide VPN setup is still experimental. The stable installers below remain at 3.1.0.
+
 ### Find proxies that work for the sites you use
 
 Collect addresses from public lists or your own files, check them against your services, and use the results in apps, exports, or scripts. Proxy Workbench runs locally with a browser interface, CLI, rotating proxy gateway, and API.

@@ -37,3 +37,31 @@ Subscription authorization and revocation checks still apply.
 dates before returning the previously loaded context. Reload the settings
 after replacing either file. A context already handed to a server keeps its
 original certificate, so an active server must be restarted to use a new pair.
+
+## Invite one device
+
+Start the optional desktop preview with the five environment variables
+above. Use a fresh data folder for the beta. The listener remains off until
+you confirm **Invite a device via HTTPS** in **Sources → VPN setup**. Only
+the configured address and client range are eligible. No management API
+is exposed on that port. With no valid certificate or an occupied port the
+request fails instead of falling back to plain HTTP.
+
+Choose the profile format, exits and lifetime. The owner can specify a
+traffic budget for one access. It only covers a local metered Workbench
+listener bound to this grant. A downloaded client configuration can be
+used outside Workbench, where that budget does not apply. Explicitly
+including credentials gives the recipient readable proxy login data.
+
+Show or print the one-time QR code. Treat the invitation and any printed
+copies as sensitive. The recipient must already trust the certificate issuer.
+The invitation expires at the earlier of ten minutes and the subscription's
+end. The browser removes the invitation fragment from the address bar and
+waits for confirmation. Successful activation reveals a private subscription
+URL that can be copied or opened with a matching client. Checking it confirms
+only that the profile can be downloaded.
+
+Refresh the owner panel to check activation or revoke the grant. After
+sleep, a vault lock or a network interruption, issue a fresh invitation.
+Revocation cannot erase a downloaded file or credentials copied from it.
+The optional listener is separate from the [local subscription](vpn-subscription.md).

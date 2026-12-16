@@ -1,4 +1,4 @@
-# Proxy Workbench 3.1.0 control API
+# Proxy Workbench control API
 
 ### Guest access in the development checkout
 
@@ -95,6 +95,21 @@ completed run partial. With no search goal, all current lists and queued
 checks must be accounted for. A cancelled list can still have work left
 even when the check queue is empty. Inspect the separate `collect`
 summary for collection limits. See [restart scenarios](run-stream-recovery.md).
+
+## Estimate remaining work
+
+Use `GET /v1/jobs/{id}?eta=true` on a run with the existing `jobs.read`
+permission. Combine it with `progress=true` when needed. The additional
+`eta` object shows fresh checks, reused results, the remaining target and
+two forecasts. `eta_goal_s` estimates time to the requested result count.
+`eta_queue_s` estimates time to finish the queued work. Both are in seconds.
+When information is incomplete the corresponding reason explains a null
+value. Estimates use active elapsed time and committed counters. Time spent
+paused is excluded.
+
+For a local, read-only snapshot of the same job, use
+`proxy-workbench run-eta --data ./data --job JOB_ID`. Legacy batches with
+separate child journals can return `cli_batch_journal` instead of an ETA.
 
 ## Read queue capacity
 

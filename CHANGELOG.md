@@ -4,6 +4,16 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+## [3.2.0b1] Preview
+
+### Device invitations, search forecasts and operator tools
+
+- Invite a device with a short-lived QR code and transfer an approved profile over an explicitly configured private HTTPS listener. Revoke a link, inspect missed deliveries and use the encrypted per-grant rendering cache.
+- Export a Clash profile restricted by application names. Verified process-name selection inside an isolated Linux guest. Workbench does not install a system VPN.
+- Add a provider refresh calendar, run estimates in the API and CLI, and comparisons across up to six previous source reports.
+- Add a read-only Home Assistant panel and validate an optional workspace runtime token reference without copying its value into the plan.
+- This pre-release ships Python code. The stable native installers and Docker release are unchanged.
+
 ### Supervised personal pools and fixed country routes
 
 - Rank manually selected personal exits that share a recent check profile. Notify the supervisor directly after a committed private check and keep a timer for eligibility changes. Verify provider bytes and loaded members before activation. Stop on ambiguous failures.

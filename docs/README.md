@@ -35,6 +35,9 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Invite a device over HTTPS](vpn-share-tls.md), [check for missed refreshes](vpn-grants.md) or [create an application profile](app-routes.md).
+- [Estimate remaining work](api.md#estimate-remaining-work), [compare source history](source-assessment.md) or [view availability in Home Assistant](home-assistant.md).
+
 - [Choose comparable personal exits](vpn-pool-update.md), [assign sites to verified exit countries](country-routes.md) or [simulate intermittent TCP delays](network-lab.md).
 - [Prepare a verified offline dependency kit](offline-kit.md) for a compatible Python environment.
 
