@@ -106,11 +106,32 @@ Without `include_credentials` the function returns the earlier static
 | `reasons` | Skip code → count |
 | `positions` | Outcome code → zero-based positions in the caller's selection (`ready`, `credentials_omitted` or a skip code) |
 
+The transfer report also contains a top-level `transport` object.
+`proxy_hostnames` lists the zero-based positions of proxies whose server
+address is a name. The receiving client must resolve that name regardless
+of how it handles destination names. `socks5h` lists the positions that
+requested remote destination name resolution. Both lists use caller order.
+
+`transport.socks5h_marker` describes each format separately. URI and Base64
+lists retain the scheme (`retained`). The generated Clash and sing-box
+profiles represent both SOCKS variants as SOCKS5 (`not_encoded`). The
+local mihomo provider uses the same mapping as Clash. If preserving the
+explicit scheme matters, choose a URI-based format and check the receiving
+client's behavior. `not_requested` means no selected input used SOCKS5H.
+`refused` means the format failed its export check.
+
+Even a retained scheme cannot verify where any query runs. The report
+keeps `proxy_dns`, `http_connect` and `tls_handshake` at `unknown`.
+An HTTPS entry specifies TLS to the proxy and certificate verification.
+It cannot prove a successful TLS handshake or CONNECT request.
+
 Every access is rendered alone and the group is rendered once by the real
 renderer. The bytes are parsed back and compared with the expected scheme,
 endpoint, TLS verification and, when included, the login and password. A
 lost password, disabled certificate check, missing member or empty file
-counts as `render_mismatch`. The existing policy stays: one skipped access
+counts as `render_mismatch`. The group check also verifies the ordered
+association between selector tags and endpoints, the manual selector and
+the final route. A swapped tag fails even if the same addresses are present. The existing policy stays: one skipped access
 refuses the whole format and never yields a partial or empty file.
 
 The report contains only counts, positions and fixed codes. It has no
