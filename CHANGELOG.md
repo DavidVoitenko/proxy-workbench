@@ -4,6 +4,14 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### 3.2.0b4 local build
+
+- Add a loopback proxy_pool API for an explicitly selected private collection and scheduled Redis snapshots over a Unix socket. Read saved Fresh JSON through a ProxyBroker-compatible Python queue.
+- Add private result retrieval to the n8n node, a changedetection.io configuration exporter and Crawlee examples for an owned service.
+- Reduce repeated SQLite work on progress and ETA reads. Retry just the failed provider accounts after review.
+- Migrate an archived history partition after verifying a second copy, prepare an offline Android client folder and stage an OpenWrt package.
+- Supervise a dedicated helper child process. Exercise failed and unconfirmed profile changes in the isolated Linux VPN lab. System-wide VPN installation remains unfinished.
+
 ### 3.2.0b3 local build
 
 - Check an existing collection with a shorter SQLite queue preparation path. Refresh only the provider accounts selected in the calendar.
