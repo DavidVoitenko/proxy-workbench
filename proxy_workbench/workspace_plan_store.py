@@ -701,6 +701,21 @@ def _read_receipt(target: Path) -> dict[str, Any] | None:
     return doc
 
 
+def require_runtime_receipt(data: Any, model: Any) -> None:
+    """Bind the API startup to the applied plan, allowing normal post-install DB changes."""
+    target = resolve_target_dir(data)
+    try:
+        info = target.lstat()
+    except OSError:
+        raise WorkspaceStoreError('invalid_data_path') from None
+    if not _real_directory(info) or not _is_private_dir(info):
+        raise WorkspaceStoreError('data_not_private')
+    receipt = _read_receipt(target)
+    if (receipt is None or receipt['source_sha256'] != model.source_sha256
+            or receipt['normalized_sha256'] != model.normalized_sha256):
+        raise WorkspaceStoreError('runtime_plan_mismatch')
+
+
 def inspect_existing(
     target: Path,
     plan_model: Any,

@@ -29,7 +29,7 @@ services:
     network_mode: none
     entrypoint: ["python", "-m", "proxy_workbench", "workspace-plan"]
     command: ["plan", "--yaml", "--data", "/app/data/workspace", "/app/plan.yaml"]
-    volumes:
+    volumes: &yaml-volumes
       - workspace-data:/app/data
       - type: bind
         source: ${PW_WORKSPACE_YAML_FILE:-./examples/workspace-plan.yaml}
@@ -38,7 +38,7 @@ services:
         bind:
           create_host_path: false
 
-  api:
+  api: &workspace-api
     <<: *local
     profiles: [api]
     volumes:
@@ -60,6 +60,19 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+
+  api-yaml:
+    <<: *workspace-api
+    profiles: [api-yaml]
+    volumes: *yaml-volumes
+    environment:
+      PROXY_WORKBENCH_DATA: /app/data/workspace
+      PROXY_WORKBENCH_API_TOKEN:
+    command:
+      - |
+        python -m proxy_workbench workspace-plan check-runtime --yaml --data /app/data/workspace /app/plan.yaml
+        python -m proxy_workbench.container_health check
+        exec python -m proxy_workbench serve --data /app/data/workspace --host 0.0.0.0
 
 volumes:
   workspace-data:
