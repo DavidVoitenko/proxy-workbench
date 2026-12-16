@@ -23,6 +23,7 @@ from tests.test_personal_ui import HARNESS
 @unittest.skipIf(os.name == 'nt' and sys.version_info < (3, 13), 'requires private grant storage')
 class PortFixture(unittest.TestCase):
     use_file = False
+    ethernet = False
     check = fixture.ListenerDeviceUsage.check
     issue = fixture.ListenerDeviceUsage.issue
     policy = fixture.ListenerDeviceUsage.policy
@@ -34,9 +35,14 @@ class PortFixture(unittest.TestCase):
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch.dict(os.environ, PROXY_WORKBENCH_VPN_PREVIEW='1', PROXY_WORKBENCH_NETWORK_WATCH='1' if self.use_file else ''))
         self.enterContext(patch.object(panel, 'sys', SimpleNamespace(platform='linux')))
-        self.link = {}
-        self.enterContext(patch.object(tn, 'current_network',
-                                       side_effect=lambda seq: snapshot(seq, time.time(), **self.link)))
+        self.link = dict(medium='ethernet', name=None) if self.ethernet else {}
+        self.route = b'first-route' if self.ethernet else None
+
+        def current_network(*, seq, with_path):
+            self.assertTrue(with_path)
+            return snapshot(seq, time.time(), **self.link), self.route
+
+        self.enterContext(patch.object(tn, 'current_network', side_effect=current_network))
         self.upstream = self.enterContext(socket.socket())
         self.upstream.bind(('127.0.0.1', 0))
         self.upstream.listen()
@@ -117,6 +123,25 @@ class FilePort(PortFixture):
         self.source.write_text(json.dumps(snapshot(2, time.time())))
         self.action('observe', confirm=True)
         self.wait_for(lambda: not limit.paused)
+
+
+class EthernetPort(PortFixture):
+    ethernet = True
+
+    def test_gateway_change_with_same_mac_invalidates_review_and_pauses(self):
+        original = self.trusted['revision']
+        self.route = b'second-route'
+        self.action('limit-port', revision=original, confirm=True, status=409)
+        self.assertIsNone(self.desk.listener.gateway.network_limit)
+        self.trusted = self.action('status')
+        self.limit()
+        self.route = b'first-route'
+        view = self.action('observe-live', confirm=True)
+        self.assertEqual(view['state'], 'trusted')
+        self.assertTrue(view['port']['paused'])
+        self.route = b'second-route'
+        self.action('observe-live', confirm=True)
+        self.wait_for(lambda: not self.desk.listener.gateway.network_limit.paused)
 
 
 class DesktopPort(PortFixture):

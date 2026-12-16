@@ -149,7 +149,7 @@ class _Panel:
         self.observer = None
         self.watching = False
         self.live_binding = None
-        self.wifi_path = self.wifi_evidence = None
+        self.live_path = self.wifi_evidence = None
         self.problem = None
         self.seen = self.observed_revision = self.review = self.revision = None
         self.failed = False
@@ -189,7 +189,7 @@ class _Panel:
                 state = tracker.status()
                 wall, mono = tracker._now()
                 name, anchors = tracker.policy._keys(snapshot)
-                same = (tracker._last_observed is not None and path == self.wifi_path
+                same = (tracker._last_observed is not None and path == self.live_path
                         and self.live_binding == ('wifi', name, frozenset(anchors))
                         and self.seen == tracker._last_seq and self.observed_revision == delivery['revision']
                         and state.get('ref') == tracker._ref(snapshot)
@@ -218,7 +218,7 @@ class _Panel:
             if _LIVE.get(sys.platform) in _WIFI:
                 raw, path, evidence = self._wifi_read(seq, tracker, delivery, statement)
             else:
-                raw = tn.current_network(seq=seq)
+                raw, path = tn.current_network(seq=seq, with_path=True)
             if (not self.guard.matches_revision(delivery['revision']) or self._tracker() is not tracker
                     or evidence and self.guard.state()['network_online'] is False):
                 raise VpnError('stale_review')
@@ -247,8 +247,9 @@ class _Panel:
             if live:
                 name, anchors = tracker.policy._keys(snapshot)
                 self.live_binding = (snapshot.medium, name, frozenset(anchors))
+                self.live_path = path
                 if self.observer in _WIFI:
-                    self.wifi_path, self.wifi_evidence = path, evidence
+                    self.wifi_evidence = evidence
                     tracker.limit_observation(result.seq, evidence[1] if evidence else None)
             with self.guard._lock:
                 self.observation = (tracker, result.seq, self.observed_revision,
@@ -300,7 +301,7 @@ class _Panel:
                             else 'hidden' if isinstance(error, VpnError) and error.code == 'wifi_hidden'
                             else 'asleep' if isinstance(error, VpnError) and error.code == 'asleep'
                             else 'unavailable')
-            self.wifi_path = self.wifi_evidence = None
+            self.live_path = self.wifi_evidence = None
             self.review = self.live_binding = None
             self._missing()
             return None
@@ -362,7 +363,7 @@ class _Panel:
         return snapshot.medium, name, frozenset(anchors)
 
     def _network_identity(self, tracker, state, *, verify_file=True):
-        """Require the entire association reviewed by the owner, including its route on Wi-Fi."""
+        """Require the entire association reviewed by the owner, including the route when available."""
         if (not self.watching or self.stop.is_set() or self.preview.closed or self.failed or self.problem
                 or state['state'] != 'trusted' or tracker.mode != 'operator' or not self.observation
                 or self.guard._sleeping or self.guard._stopping or self.guard._failed
@@ -485,7 +486,7 @@ class _Panel:
                                      and -tn.MAX_FUTURE_SKEW <= tracker._now()[0] - tracker._last_observed
                                      <= tn.MAX_EVENT_AGE)
                     can_trust = fresh and state['reason'] == 'unknown_network'
-                    can_confirm = bool(fresh and self.observer in _WIFI and self.wifi_path
+                    can_confirm = bool(fresh and self.observer in _WIFI and self.live_path
                                        and self.guard._network_online is not False and state.get('ref'))
                     candidate = live_snapshot if can_trust else None
                     medium = binding[0] if binding and ready and tracker and tracker._last_seq == self.seen else None
@@ -499,7 +500,7 @@ class _Panel:
                 if listener and identity is None:
                     identity = self._network_identity(tracker, state)
                 port, port_stamp = self._port_row(listener, identity, rules)
-                stamp = (policy.dumps() if policy else None, tracker, self.observer, binding, self.wifi_path,
+                stamp = (policy.dumps() if policy else None, tracker, self.observer, binding, self.live_path,
                          self.guard._revision, state['state'], state['reason'], can_trust, plan_stamp, port_stamp, identity)
                 now = tracker._now()[1] if identity else None
                 if self.review != stamp or identity and now >= self.review_deadline:

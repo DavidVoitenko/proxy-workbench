@@ -1,6 +1,7 @@
 """Opt-in observation of the current primary Linux NetworkManager connection only."""
 from __future__ import annotations
 
+import hashlib
 import ipaddress
 import json
 import os
@@ -98,7 +99,7 @@ class _Reader:
         row = rows[0]
         _require(type(row) is dict and row.get('dev', iface) == iface and row.get('dst') == str(address)
                  and row.get('state') in (['REACHABLE'], ['PERMANENT']))
-        return config, None, row['lladdr']
+        return config, (iface, str(address)), row['lladdr']
 
     def _current(self):
         get = self._get
@@ -107,7 +108,7 @@ class _Reader:
         _require(connectivity in _CONNECTIVITY)
         if primary == '/':
             _require(connectivity == 1)
-            return (primary,), dict(medium='none', online=False, captive='unknown', name=None, anchors=[])
+            return (primary,), dict(medium='none', online=False, captive='unknown', name=None, anchors=[]), None
         _require(nm._SESSION.fullmatch(primary) and get(primary, nm._ACTIVE, 'State', 'u') == 2)
         kind = get(primary, nm._ACTIVE, 'Type', 's')
         _require(kind in ('802-11-wireless', '802-3-ethernet'))
@@ -130,36 +131,42 @@ class _Reader:
             if online and not get(nm._ROOT, nm._NM, 'ConnectivityCheckEnabled', 'b'):
                 online, captive = None, 'unknown'
         wifi = kind == '802-11-wireless'
+        path = None
         if wifi:
             binding, name, anchor = self._wifi(device)
         elif online is True:
             peers = [self._ethernet(device, family) for family in families]
             _require(len({peer[2] for peer in peers}) == 1)
             binding, name, anchor = tuple(peer[0] for peer in peers), None, peers[0][2]
+            # One router may serve several gateways with the same MAC.
+            # Bind session consent to the route, excluding transient D-Bus
+            # object paths so reconnecting to the original route can match.
+            route = '\0'.join(part for _, pair, _ in peers for part in pair)
+            path = hashlib.sha256(route.encode('ascii')).digest()
         else:
             binding = name = anchor = None
         return (primary, device, tuple(families), binding), dict(
             medium='wifi' if wifi else 'ethernet', name=name, anchors=[anchor] if anchor is not None else [],
-            captive=captive, online=online)
+            captive=captive, online=online), path
 
     def read(self):
         first = self._current()
         second = self._current()
         _require(first == second and self._identity() == self.identity)
         self._timeout()
-        return first[1]
+        return first[1], first[2]
 
 
-def snapshot(seq):
+def snapshot(seq, *, with_path=False):
     """Return a short-lived internal event. Never serialize or log this result."""
     from .trusted_networks import parse_event
 
     started = time.time()
     try:
-        row = _Reader().read()
+        row, path = _Reader().read()
         event = dict(row, type='snapshot', seq=seq, observed_at=started)
         parse_event(event)
-        return event
+        return (event, path) if with_path else event
     except VpnError:
         raise
     except (OSError, ValueError, TypeError, LookupError, OverflowError, RecursionError):
