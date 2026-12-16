@@ -1,6 +1,6 @@
 # Integrity of your own service, offline
 
-`python -m proxy_workbench.integrity` turns a local reference file into a standard check rule and explains saved results. It makes no network requests, opens no database and never prints response bodies, file names or proxy addresses — only sizes, offsets, SHA256 digests and counters. JSON inputs are parsed with `json`; nothing is evaluated.
+`python -m proxy_workbench.integrity` turns local reference files into a standard check rule or multi-file bundle config and explains saved results. It makes no network requests, opens no database and never prints response bodies, file names or proxy addresses — only sizes, offsets, SHA256 digests and counters. JSON inputs are parsed with `json`; nothing is evaluated or executed.
 
 Use it only for an HTTPS service you run yourself. The tool cannot verify ownership; you name the URL explicitly.
 
@@ -26,6 +26,26 @@ The file is read up to `--max-bytes` (default 1 MiB, at most 8 MiB, the checker'
 - `--status` (repeatable) replaces the expected status list `[200]`.
 - Refused URLs: anything but `https://`, user info, a `#fragment` (never sent to the server), and query parameters named like secrets (`token`, `key`, `api_key`, `sig`, `session`, …) — the config file must not store them.
 - `--out` writes a new file and never overwrites; `--json` prints the config together with source/rule facts (length, BOM, newline style).
+
+## Build a multi-file bundle
+
+```sh
+python -m proxy_workbench.integrity bundle \
+    --pair https://status.example.org/health.txt health.txt \
+    --pair https://status.example.org/app.js app.js \
+    --out service-bundle.json
+./run.sh test --input my-list.txt --config service-bundle.json --json > saved.json
+```
+
+`bundle` (also available via `python -m proxy_workbench integrity bundle ...`) combines up to 8 local reference files (for example, a text document and a JS file) with explicitly chosen `https://` URLs into one `--config` for the standard checker.
+
+- Repeatable `--pair URL FILE` binds each explicit HTTPS URL to a local regular file. No reference is downloaded automatically, and file contents are hashed as bytes without execution or evaluation.
+- Only local regular files are accepted: symbolic links, directories, FIFOs/special files, empty files, URLs or UNC paths (`\\server\share\...`, `//server/share/...`), and files modified while being read are refused.
+- `--max-bytes` caps each file (default 1 MiB, up to 8 MiB); `--max-total-bytes` caps the combined volume (default 8 MiB, up to 64 MiB).
+- Every target receives an unambiguous `sha256` and exact known length (`min_body_bytes` = `max_body_bytes`). Duplicate or equivalent HTTPS URLs (such as case differences, trailing dot, explicit `:443`, dot-segments like `/./` or `/a/../b`, equivalent percent-encoding, or empty `?`) are refused.
+- Config and `--json` output keep only protected target fields (`name`, `url`, `method`, `statuses`, `sha256`, `min_body_bytes`, `max_body_bytes`) and byte/digest facts; local file names, paths, secrets and raw contents never appear in config or error messages.
+- `--out` never overwrites an existing file or symlink and writes nothing if reading or validating any file in the bundle fails (no partial file on disk).
+- Inspect per-target results in saved checks with `python -m proxy_workbench.integrity report --reference app.js --results saved.json --target-index 1`.
 
 ## Read the length and digest separately
 
@@ -131,7 +151,7 @@ Saved results do not carry the rule hash, by design. The report reminds you to m
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Rule written, or no difference found |
+| 0 | Rule or bundle written, or no difference found |
 | 1 | A difference was found |
 | 2 | Refused input (unreadable, too large, invalid URL or config) |
 | 3 | Insufficient facts for a conclusion |

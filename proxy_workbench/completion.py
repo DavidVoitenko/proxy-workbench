@@ -178,10 +178,11 @@ def _grammar(names):
     for sub in set(proxytool.POOL_SUBCOMMANDS) - {'list', 'create', 'watch'}:
         table['arg/pool/' + sub] = names.get('pools', ())
 
-    # --status takes a number only for integrity rule. In other tools it
+    # --status takes a number for integrity rules and bundles. In other tools it
     # switches on status output and the next token is still an option.
     values.discard('--status')
     table['operand/integrity/rule'] = ('--status',)
+    table['operand/integrity/bundle'] = ('--status',)
     # 'orphans --archive' is a switch, while 'vpn --archive' takes a file.
     values.discard('--archive')
     table['operand/vpn'] = ('--archive',)
