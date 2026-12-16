@@ -78,6 +78,8 @@ def _loopback_target(fields):
 
 
 class Operations:
+    watch_required = True
+
     def read(self) -> Snapshot:
         try:
             with _Native().transaction(write=False) as tx:

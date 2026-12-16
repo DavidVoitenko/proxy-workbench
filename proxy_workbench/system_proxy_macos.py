@@ -254,6 +254,8 @@ def _publish(session, before, replacement):
 class Operations:
     """Native operations for Switch. Construction performs no I/O."""
 
+    watch_required = True
+
     def read(self) -> Snapshot:
         try:
             with _session() as session:

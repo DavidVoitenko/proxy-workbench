@@ -1,8 +1,9 @@
 # System proxy through a local gateway
 
 The **Gateway** tab offers an experimental system proxy on **unmanaged
-macOS and Windows computers**. It is off by default. To enable the control,
-set `PROXY_WORKBENCH_SYSTEM_PROXY=1` for the desktop process and start the app.
+macOS and Windows computers** during normal desktop startup. The switch
+starts **off**. To disable new sessions, start the desktop process with
+`PROXY_WORKBENCH_SYSTEM_PROXY=0`. Pending recovery stays available.
 Opening the tab and reviewing the proposed port do not read or change native
 proxy settings. Switching requires explicit confirmation.
 
@@ -19,14 +20,16 @@ the switch off.
    Choose a recently checked personal proxy with available traffic. Keep
    the vault unlocked. A password on the upstream personal proxy is separate
    from authentication on the local listener.
-2. On **Gateway**, review the proposed gateway type and port. The personal
+2. On **Gateway**, choose **Use for the whole computer** and review the port
+   in the confirmation dialog. The personal
    listener is the default. To use the public pool, explicitly check its
-   separate consent box. A public proxy operator may see unencrypted
+   separate consent box before pressing the button. A public proxy operator may see unencrypted
    traffic. The same loopback and listener password requirements apply.
    There is no automatic fallback between pools.
 3. Confirm within **30 seconds**. If the review expires, prepare a new one.
    Workbench checks the original listener instance and its availability,
-   saves the recovery record, applies the change, then verifies the gateway
+   saves the recovery record, waits for a separate recovery process,
+   applies the change, then verifies the gateway
    and reads back the settings before reporting activation. A replacement
    listener on the same port cannot take over the session.
 4. Stop from **Gateway** or choose **Turn off system proxy** in the
@@ -42,8 +45,22 @@ responding. If the tray shows **Proxy!**, open the app to review the state.
 
 ## If the session was interrupted
 
-On startup the app offers recovery when it finds a pending journal, even
-if the feature flag is now off. **Recovery requires explicit confirmation.**
+The confirmation for a session also authorizes an attempt to restore
+that session after a crash. A separate process runs as the same user,
+without elevation. It waits on a private pipe, so reuse of the desktop
+process ID cannot keep an old session alive. The switch stays off if the
+process cannot start or confirm the matching journal. If the recovery
+process exits during use, the desktop ends the session.
+
+On a forced desktop exit the pipe closes. The recovery process takes
+the session lock, checks the original journal again and attempts the
+same guarded restore used on a normal stop. It never starts a gateway
+or sets a new route. Closing only the browser tab leaves the desktop
+running. A power loss, terminating the entire process tree or a change
+to the active network can prevent immediate restoration.
+
+**If a journal remains, the next launch offers recovery on any tab.**
+This retry requires explicit confirmation, even with new sessions disabled.
 It works without a running gateway. Keep the original account and network
 service available. The private directory is
 `~/.proxy-workbench/system-proxy`. Do not delete the journal or post its
@@ -51,8 +68,10 @@ contents. It can contain the previous manual proxy host and port.
 
 - Workbench holds a session lock through restoration. Before switching it
   writes, flushes and checks `system-proxy-recovery.json`. The journal
-  contains the original manual fields, platform, local port, scope digest
-  and checksum. The checksum detects corruption but cannot authenticate
+  contains the original manual fields, platform, local port, scope digest,
+  checksum and, for watched sessions, a digest of a one-use session value.
+  Earlier journals are still accepted for confirmed recovery.
+  The checksum detects corruption but cannot authenticate
   edits by someone with write access.
 - If the original settings are already present, Workbench verifies them
   and retires the journal. If the session route remains in the same scope,
@@ -62,7 +81,8 @@ contents. It can contain the previous manual proxy host and port.
   unverified restore blocks automatic replacement. The journal remains
   available for review and prevents a new session. Check the current
   connection and resolve the conflict before retrying recovery. Never
-  force an old snapshot onto a different connection.
+  force an old snapshot onto a different connection. If another desktop
+  instance is still using the session, stop the proxy in that instance first.
 
 ## Platform limits
 

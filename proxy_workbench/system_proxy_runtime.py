@@ -30,11 +30,22 @@ def native():
 
 
 def configured(app):
-    enabled = os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY') == '1'
+    default = '1' if sys.platform in ('darwin', 'win32') else '0'
+    enabled = os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY', default) == '1'
     directory = default_dir()
     if not enabled and not (directory / 'system-proxy-recovery.json').exists():
         return None
     return Manager(app, directory, *native(), enabled=enabled)
+
+
+def check_storage(directory):
+    for path in (directory.parent, directory):
+        if path.is_symlink() or getattr(path, 'is_junction', lambda: False)():
+            raise sp.ProxyError('unsafe_storage')
+        if os.name == 'posix' and path.exists():
+            info = path.stat()
+            if info.st_uid != os.getuid() or info.st_mode & 0o022:
+                raise sp.ProxyError('unsafe_storage')
 
 
 def _code(exc):
@@ -42,7 +53,7 @@ def _code(exc):
             'gateway_unavailable', 'gateway_changed', 'settings_changed', 'scope_changed',
             'unsupported_settings', 'read_failed', 'write_failed', 'restore_unverified',
             'invalid_recovery_journal', 'journal_write_failed', 'unsafe_storage',
-            'journal_cleanup_failed', 'route_already_present', 'recovery_pending'):
+            'journal_cleanup_failed', 'route_already_present', 'recovery_pending', 'watch_failed'):
         return str(exc)
     return 'switch_failed'
 
@@ -52,6 +63,12 @@ class Manager:
         self.app = app
         self.switch = sp.Switch(directory, adapter, operations)
         self.supported = operations is not None and getattr(operations, 'write_supported', True)
+        self._watch = None
+        if getattr(operations, 'watch_required', False) is True:
+            from .system_proxy_watch import watch
+            self._watch = watch
+            if os.name == 'posix' and os.geteuid() == 0:
+                self.supported = False
         self.enabled = enabled and self.supported
         self._lock = threading.RLock()
         self._state, self._code = 'off', ''
@@ -59,16 +76,6 @@ class Manager:
         self._thread = self._review = self._choice = None
         self._stop = threading.Event()
         self._generation = 0
-
-    def _storage(self):
-        directory = self.switch.directory
-        for path in (directory.parent, directory):
-            if path.is_symlink():
-                raise sp.ProxyError('unsafe_storage')
-            if os.name == 'posix' and path.exists():
-                info = path.stat()
-                if info.st_uid != os.getuid() or info.st_mode & 0o022:
-                    raise sp.ProxyError('unsafe_storage')
 
     def status(self):
         with self._lock:
@@ -123,12 +130,13 @@ class Manager:
     def _work(self, choice):
         code = ''
         try:
-            self._storage()
+            check_storage(self.switch.directory)
             if choice is None:
                 self.switch.recover(confirmed=True)
             elif not self._stop.is_set():
                 self.switch.run(choice.port, probe=choice.probe, confirmed=True,
-                                stop=self._stop, allow_public=not choice.personal, on_active=self._active)
+                                stop=self._stop, allow_public=not choice.personal, on_active=self._active,
+                                watch=self._watch)
         except Exception as exc:
             code = _code(exc)
         finally:
