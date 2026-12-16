@@ -10,7 +10,7 @@ import httpx
 
 from proxy_workbench import version_notice
 from tests import test_provider_usage as usage, test_service_result_acceptance as services
-from tests.web_support import ServerFixture
+from tests.web_support import ServerFixture, datetime_input
 
 
 def chrome(case, tab):
@@ -261,9 +261,7 @@ class UsageBrowser(unittest.TestCase):
         area.locator('input[type=text]').first.fill(usage.LABEL)
 
         def date(ts):
-            # Chrome omits zero seconds in datetime-local values. Playwright
-            # checks that the value round-trips exactly after fill().
-            return datetime.fromtimestamp(ts, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S').removesuffix(':00')
+            return datetime_input(datetime.fromtimestamp(ts, timezone.utc))
 
         def download_report():
             with page.expect_download() as downloaded:

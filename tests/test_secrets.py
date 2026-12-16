@@ -3,6 +3,7 @@
 Every case lives in its own file so that a single area can be run on its own
 (`.venv/bin/python -m unittest tests.test_secrets_access`, and so on).
 """
+from fnmatch import fnmatchcase
 import sys
 import unittest
 from pathlib import Path
@@ -19,8 +20,12 @@ MODULES = (test_secrets_verifier, test_secrets_vault, test_secrets_access,
 
 
 def load_tests(loader, tests, pattern):
-    suite = unittest.TestSuite()
+    # Discovery already includes any matching sibling modules. Keep the
+    # aggregate for explicit invocation and for narrower discovery patterns.
+    suite = unittest.TestSuite(tests)
     for module in MODULES:
+        if pattern and fnmatchcase(Path(module.__file__).name, pattern):
+            continue
         suite.addTests(loader.loadTestsFromModule(module))
     return suite
 

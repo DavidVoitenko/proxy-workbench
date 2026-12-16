@@ -262,8 +262,8 @@ class PersonalBrowser(unittest.TestCase):
         until = area.get_by_label('Added through (UTC)', exact=True)
         future = datetime.now(timezone.utc) + timedelta(days=1)
         # Include the entire current second, even for an entry added a moment ago.
-        until.fill((future - timedelta(hours=23)).strftime('%Y-%m-%dT%H:%M:%S'))
-        deadline.fill(future.strftime('%Y-%m-%dT%H:%M:%S'))
+        until.fill(web_support.datetime_input(future - timedelta(hours=23)))
+        deadline.fill(web_support.datetime_input(future))
         self.button(area, 'Build report').click()
         expect(area).to_contain_text('No checks')
         save = self.button(area, 'Save report as JSON')

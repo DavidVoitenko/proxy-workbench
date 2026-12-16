@@ -8,6 +8,7 @@ import unittest
 
 from proxy_workbench import exit_country, personal_history
 from tests import test_personal_browser as browser
+from tests.web_support import datetime_input
 
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
@@ -89,7 +90,10 @@ class ExitCountryBrowser(unittest.TestCase):
         page.clock.install()
         area = page.locator('#provider-comparison')
         self.button(area, 'Review a purchase').click()
-        stamp = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
+
+        def stamp(t):
+            return datetime_input(datetime.fromtimestamp(t, timezone.utc))
+
         now = time.time()
         area.get_by_label('Added through (UTC)', exact=True).fill(stamp(now + 4))
         area.get_by_label('Refund deadline (UTC)', exact=True).fill(stamp(now + 100))

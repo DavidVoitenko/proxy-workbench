@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from proxy_workbench import network_facts
 from tests import test_personal_browser as browser, test_purchase_network as purchases
+from tests.web_support import datetime_input
 
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
@@ -33,7 +34,7 @@ class CrosscheckBrowser(unittest.TestCase):
         area = self.page.locator('#provider-comparison')
         self.button(area, 'Review a purchase').click()
         area.get_by_label('Added through (UTC)', exact=True).fill(
-            (datetime.now(timezone.utc) + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%S'))
+            datetime_input(datetime.now(timezone.utc) + timedelta(hours=1)))
         network = area.locator('select[name=network_type]')
         network.select_option('residential')
         details = area.locator('[role=region] tbody tr')
