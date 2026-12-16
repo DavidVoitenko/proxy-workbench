@@ -1,0 +1,111 @@
+"""Private, read-only OCI transport for a fixed set of runner certificates."""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import hashlib
+from ipaddress import IPv4Address, IPv4Network
+import os
+import re
+from socketserver import TCPServer
+import ssl
+
+from cryptography import x509
+from cryptography.exceptions import UnsupportedAlgorithm
+
+from . import corporate_ca, vpn_distribution as files
+from .local_network import BoundedLocalHTTPServer
+from .vpn_exits import VpnError
+
+
+_PRIVATE = tuple(map(IPv4Network, ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')))
+_LOCAL = '127.0.0.1'
+
+
+def _address(host):
+    try:
+        ip = IPv4Address(host)
+    except ValueError:
+        raise VpnError('private_ipv4_required') from None
+    if str(ip) != host or (host != _LOCAL and not any(ip in net for net in _PRIVATE)):
+        raise VpnError('private_ipv4_required')
+    return ip
+
+
+def _clients(host, rules):
+    if not 1 <= len(rules) <= 64:
+        raise VpnError('invalid_client_binding')
+    clients = {}
+    seen = set()
+    for rule in rules:
+        address, _, pin = rule.partition('=sha256:')
+        if (not re.fullmatch('[a-f0-9]{64}', pin) or pin in seen
+                or (host == _LOCAL) != (address == _LOCAL)):
+            raise VpnError('invalid_client_binding')
+        _address(address)
+        clients.setdefault(address, set()).add(pin)
+        seen.add(pin)
+    return clients
+
+
+def _tls(cache, ip, cert, key, ca):
+    if os.environ.get('SSLKEYLOGFILE'):
+        raise VpnError('tls_key_logging_enabled')
+    try:
+        cert, key, ca = map(files._local, (cert, key, ca))
+        if any(path.is_relative_to(cache) for path in (cert, key, ca)):
+            raise ValueError
+        report, roots = corporate_ca._inspect(ca)
+        if report['count'] != 1:
+            raise ValueError
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        context.verify_mode = ssl.CERT_REQUIRED
+        context.load_verify_locations(cadata=roots)
+        context.options |= ssl.OP_NO_TICKET
+        context.num_tickets = 0
+
+        # OpenSSL takes filenames. Keep the checked files open across loading
+        # and recheck identity and metadata before allowing the server to bind.
+        with files._read(cert, private=False) as (stream, info), files._read(key) as (_, key_info):
+            if max(info.st_size, key_info.st_size) > corporate_ca.MAX_PEM_BYTES:
+                raise ValueError
+            leaf = corporate_ca._certificates(stream.read(info.st_size + 1))[0]
+            names = leaf.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+            now = datetime.now(timezone.utc)
+            if (ip not in names.get_values_for_type(x509.IPAddress)
+                    or not leaf.not_valid_before_utc <= now < leaf.not_valid_after_utc):
+                raise ValueError
+            # A password callback prevents OpenSSL from prompting in CI.
+            context.load_cert_chain(cert, key, password=lambda: b'')
+        return context
+    except (OSError, ValueError, TypeError, UnsupportedAlgorithm, x509.ExtensionNotFound,
+            x509.DuplicateExtension, x509.UnsupportedGeneralNameType):
+        raise VpnError('invalid_fleet_tls') from None
+
+
+class FleetServer(BoundedLocalHTTPServer):
+    """Check the socket peer before scheduling TLS, then pin its verified leaf."""
+
+    def __init__(self, address, handler, cache, cert, key, ca, clients):
+        ip = _address(address[0])
+        self.clients = _clients(address[0], clients)
+        self.tls = _tls(cache, ip, cert, key, ca)
+        super().__init__(address, handler)
+
+    def server_bind(self):
+        # HTTPServer would perform a reverse lookup on a non-loopback bind.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+    def verify_request(self, request, client_address):
+        return client_address[0] in self.clients
+
+    def finish_request(self, request, client_address):
+        # Handshake inside a bounded worker, never on the accept thread.
+        request.settimeout(self.RequestHandlerClass.timeout)
+        with self.tls.wrap_socket(request, server_side=True) as conn:
+            if conn.session_reused:
+                return
+            pin = hashlib.sha256(conn.getpeercert(binary_form=True)).hexdigest()
+            if pin in self.clients[client_address[0]]:
+                super().finish_request(conn, client_address)

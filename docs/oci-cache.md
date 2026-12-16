@@ -1,6 +1,7 @@
-# Digest-pinned OCI cache for a dedicated CI runner
+# Digest-pinned OCI cache for dedicated CI runners
 
-Use this cache for a small, reviewed set of images on one dedicated runner.
+Use this cache for a small, reviewed set of images on one dedicated runner
+or [share it with approved runners over mutual TLS](#serve-private-ci-runners-over-mutual-tls).
 It imports a local [OCI image layout](https://github.com/opencontainers/image-spec/blob/v1.1.1/image-layout.md)
 and serves a digest-pinned subset of the
 [OCI Distribution pull API](https://github.com/opencontainers/distribution-spec/blob/v1.1.1/spec.md#pull).
@@ -256,7 +257,7 @@ anonymous retry. A 401 or 403 ends the pull with `registry_refused`.
 Check the issuer's scope and expiry before trying again.
 
 Use `verify` and the offline `serve` command below for the admitted graph.
-The local listener requires trusted clients. Anyone who can reach it can
+The default listener requires trusted clients. Anyone who can reach it can
 read the allowed content even after the registry token expires.
 `serve --upstream` supports anonymous registry reads only.
 
@@ -272,7 +273,7 @@ selected graph in this offline mode. Port 0 chooses an available port and prints
 containing the actual `url`. A fixed port must be in 1024–65535. Stop the
 foreground process with Ctrl+C. Restart to change the allowlist.
 
-The only listener is plain HTTP on `127.0.0.1`. For example, with `PORT` set
+The default listener uses plain HTTP on `127.0.0.1`. For example, with `PORT` set
 to the printed port and `LAYER_DIGEST` taken from the allowed manifest, a
 local HTTP client can use the following requests.
 
@@ -287,6 +288,89 @@ and `application/octet-stream` for configs and layers. Successful object
 responses include `Content-Length` and `Docker-Content-Digest`. Each request
 rechecks its object. A missing route returns 404. Damaged storage returns
 500. No failure redirects to another registry. Writes are refused.
+
+## Serve private CI runners over mutual TLS
+
+Use this mode on a private network you control. All approved runners can
+read the same set of images. Prepare the cache with `add`, `unpack` or
+`pull` first. The serving process needs no registry access or token.
+
+1. Choose one IPv4 address already assigned to the cache host and a fixed
+   port reachable only by the runners. Use exact addresses in `10.0.0.0/8`,
+   `172.16.0.0/12` or `192.168.0.0/16` for the server and runners.
+   For a local TLS check, use `127.0.0.1` on both sides. Wildcards, network
+   prefixes, public addresses and hostnames are rejected.
+2. Keep the PEM files outside the cache in protected local storage.
+   Give the server its certificate chain (leaf first, with the exact bind
+   address as an IP subject alternative name), its matching unencrypted
+   private key (owner-only, mode 0600 on POSIX) and one dedicated self-signed
+   runner CA root certificate. Keep all CA signing keys off these machines.
+3. Issue a separate client authentication certificate and key for each
+   runner. Obtain the public leaf certificates through a trusted channel.
+   For each runner, compute the SHA-256 of the DER leaf. Set `PIN_A` and
+   `PIN_B` to the respective 64 lowercase hex digits. For example, with
+   OpenSSL, use the final field printed by this command for runner A.
+
+   ```sh
+   openssl x509 -in runner-a.cert -outform DER -out runner-a.der &&
+     openssl dgst -sha256 runner-a.der
+   ```
+
+Start the cache with each fingerprint bound to the exact source address
+the server will see. Replace the example addresses and use the independently
+approved image digest.
+
+```sh
+proxy-workbench oci-cache serve --cache ./ci-cache --port 5443 \
+  --allow "ci/build/base@$DIGEST" --private-bind 10.20.0.5 \
+  --tls-cert ./tls/server.pem --tls-key ./tls/server.key --client-ca ./tls/runners.crt \
+  --client "10.20.0.11=sha256:$PIN_A" --client "10.20.0.12=sha256:$PIN_B"
+```
+
+Check for `"mutual_tls": true`, `"clients": 2` and an HTTPS URL in the
+startup receipt. Provide 1–64 unique fingerprints. A shared source IP can
+have several pins. Restart with an updated list to rotate a certificate
+or remove access. There is no online revocation check.
+
+### Configure each Docker daemon
+
+For a native Linux Docker Engine running as root, provision the following
+files on the daemon host under `/etc/docker/certs.d/10.20.0.5:5443/`
+using the exact cache IP and port. See the [Docker registry certificate
+guide](https://docs.docker.com/engine/security/certificates/).
+
+- `ca.crt` contains the root CA certificate that signed the **server** chain.
+- `client.cert` contains this runner's client certificate followed by any
+  required intermediate certificates.
+- `client.key` is this runner's matching key, readable only by the daemon
+  owner. Keep just one client pair in this directory.
+
+Use a direct route and a clean Docker CLI configuration without login
+credentials. Keep certificate verification enabled. Do not mark the
+registry insecure. Have CI stop if the pull or digest check fails.
+
+```sh
+REPO=10.20.0.5:5443/ci/build/base
+docker pull "$REPO@$DIGEST" &&
+  docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REPO@$DIGEST" |
+  grep -Fx "$REPO@$DIGEST"
+```
+
+### Private listener failures
+
+- A partial TLS configuration, `SSLKEYLOGFILE`, invalid key or IP mismatch,
+  or an incomplete image graph prevents startup. Check the bind address,
+  certificate validity, file permissions and `oci-cache verify`. No
+  listener falls back to HTTP. Tags, upstream bindings and gateway or
+  download options are incompatible with this mode.
+- The server requires TLS 1.2 or newer. An unlisted source IP, a failed
+  client chain check or a mismatched fingerprint closes the connection
+  before any OCI response. Check the runner's observed IP, leaf fingerprint
+  and CA chain. A client must also trust and verify the server IP.
+- Only GET and HEAD are supported. The server requires the exact numeric
+  Host and port. Unlisted objects return 404. Missing or damaged files
+  after startup return 500. Repair the local cache and restart. The
+  listener never fetches a missing object or forwards the request.
 
 ## Pin local tags for CI
 
@@ -412,9 +496,9 @@ The cache does not configure the client's registry or fallback behavior.
 
 ## Limits
 
-- Local clients must be trusted. Other processes sharing this loopback
+- Default loopback clients must be trusted. Other processes sharing this loopback
   interface can read permitted content. The server rejects credentials,
-  cookies and browser origins. It does not configure Docker, TLS, proxies
+  cookies and browser origins. It does not configure Docker, system trust, proxies
   or a CI client's own fallback policy.
 - Known credential patterns in JSON can block import. Opaque layers may
   still contain sensitive data. This is not a secret scanner or signature
@@ -435,6 +519,11 @@ The cache does not configure the client's registry or fallback behavior.
   for concurrent requests. The cache has no automatic eviction.
 
 ## Reproduce the checks
+
+Run `python -m unittest tests.test_oci_fleet168` for concurrent reads
+from two temporary client identities over HTTPS, refusals and cache
+damage. These checks use the CLI and real loopback sockets. They do
+not exercise a LAN or a Docker daemon over mutual TLS.
 
 Run `python -m unittest tests.test_oci_cache164` to check authorized
 and anonymous pulls against a synthetic HTTPS registry inside a loopback
