@@ -62,6 +62,9 @@ pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && 
 
 ### В разработке после 3.1.0
 
+- [Загрузите проверки из JSON](docs/check-bundle.md), [посмотрите регион выхода](docs/exit-regions.md) или [проверьте восстановление после сетевого сбоя](docs/network-lab.md) локально.
+- В личном шлюзе можно [включить кэш общедоступных HTTP-файлов](docs/http-asset-cache.md) для выбранных сайтов. HTTPS исключён.
+
 - [Подключайте личные прокси](docs/personal.ru.md) из Webshare, Proxy-Cheap или Proxy-Seller, [настраивайте расписание](docs/personal-schedule.md) и [выгружайте историю проверок](docs/research-report.md).
 - [Фильтруйте результаты по сети](docs/network-facts.md), [разбирайте отдельные попытки](docs/check-explanation.md) и [сравнивайте перенаправления в разных регионах по сохранённым HAR-файлам](docs/redirect-report.md) без повторных запросов к сайтам.
 - После проверки [импортируйте пакеты локальных профилей](docs/gallery-bundle.md), [объединяйте зашифрованные представления](docs/settings-transfer.md) или [задавайте правила доступа при создании групп](docs/group-plan.md). Новые группы остаются выключенными. Для [портов групп](docs/group-ports.md) доступны [лимиты трафика](docs/traffic-budget.md).

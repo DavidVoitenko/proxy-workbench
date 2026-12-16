@@ -2,6 +2,14 @@
 
 Proxy Workbench provides an explicit, opt-in, RAM-only cache and single-flight request coalescer for static HTTP assets in `proxy_workbench.http_asset_cache` and `Gateway.handle_http`. It is **disabled by default** (`asset_cache=None` / `enabled=False`).
 
+## Start from the desktop
+
+1. Open **Sources → My proxies**. Select one previously checked, authenticated entry that you own.
+2. Select **Cache public HTTP assets for this connection**. Enter up to eight distinct origins you control, one per line. Include the HTTP scheme and optional port. Omit credentials, paths and trailing slashes.
+3. Choose **Start private gateway** and review the exact destinations before you confirm. Clients that can reach this local port can share eligible public responses. The panel shows hits, misses, files and cache size. Stop the listener to discard its contents.
+
+The local `personal/connect` action accepts `asset_cache_origins` with the same list. Omitting the field leaves caching off. Only the aggregate counters appear in `listener.asset_cache`. Access and local policy are checked before serving a hit and again after waiting for another response.
+
 ## Safety Boundaries
 
 - **Loopback-only and pinned upstream**: The cache can only be enabled on a local loopback listener (`bind.local == True` and `bind.lan == False`) serving a single pinned trusted upstream (`pinned_upstream`) with no multi-proxy rotation. Passing an enabled cache to a LAN or non-loopback listener fails immediately with `ValueError`.

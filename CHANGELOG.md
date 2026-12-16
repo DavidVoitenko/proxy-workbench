@@ -4,6 +4,15 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Result speed, portable checks and recovery
+
+- Reduce repeated API filtering and speed up the first results page. Keep published scope, expiry and detail tokens consistent.
+- Show a reference time zone and language for a known exit country in the desktop and downloads.
+- Use source and check JSON bundles directly in a combined run without installing executable extensions.
+- Enable in-memory caching for explicitly public HTTP assets on selected sites using one private connection.
+- Simulate HTTP failures locally and test UDP transport in the isolated Linux guest.
+- Export dashboard examples and package a locally verified application alongside the separate core kit.
+
 ### Country filtering, diagnostics and archive recovery
 
 - Reuse small country selections from the open results table. Reload changed data and recompute admission on every page.

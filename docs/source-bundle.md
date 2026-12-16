@@ -27,6 +27,16 @@ python -m proxy_workbench.source_bundle convert bundle.json --output my-sources.
 
 All three commands run locally. They make no DNS lookups, contact no providers, start no collection and leave the installed catalog, selections and database untouched. Offline validation cannot establish ownership, reachability or the addresses behind a hostname. Review the complete URLs before sharing either file. A path can contain a private token. Keep the collector's normal destination checks enabled for any later use.
 
+## Direct use
+
+Use `proxy-workbench source-bundle preview bundle.json` for offline review.
+To use the declared sources directly in `collect` or `run`, select
+`--source-bundle FILE`. This replaces the catalog selection for this run
+only and is mutually exclusive with `--sources` and `--no-sources`.
+A combined run can use a separate `--check-bundle FILE` for the
+[checks](check-bundle.md). Review both files first. Running the command
+contacts the selected sources and destinations.
+
 ## Version 1 limits
 
 - A regular local file of at most 256 KiB may contain 1–256 entries, counted before duplicate removal. The version must be the integer `1`. Every entry requires exactly `kind` and `url`. Unknown fields and duplicate JSON keys invalidate the whole file.

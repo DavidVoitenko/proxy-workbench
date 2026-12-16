@@ -11,6 +11,10 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Protect credentials and backups | [Storage and recovery](storage.md) · [Provider adapters](provider-adapters.md) |
 | Check a service or diagnose missing results | [Quick start wizard](quick-start.md) · [Local failures by job](target-health.md) |
 | Control traffic costs | [Shared provider budgets](provider-budget.md) · [Block media](media-budget.md) · [Block selected domains](domain-blocklist.md) · [Group limits](traffic-budget.md) |
+| Reuse data-only checks and sources | [Source bundles](source-bundle.md) · [Check bundles](check-bundle.md) |
+| Inspect the region reported for an exit | [Time zone and language](exit-regions.md) |
+| Reduce repeated traffic | [Opt-in private HTTP caching](http-asset-cache.md) |
+| Create a local status page | [Dashboard widgets](dashboard-widgets.md) |
 | Track gateway use | [Active connections](gateway-stats.md) · [Provider usage and bills](provider-usage.md) |
 | Connect an application | [Python clients](clients.md) · [Gateway traffic and metrics](gateway-stats.md) |
 | Run a scheduled or on-demand check | [Command line](guide.md#-command-line) · [API examples](api.md) · [OpenAPI](../proxy_workbench/openapi.json) |
