@@ -256,13 +256,36 @@ A conflicting record leaves `reply_byte` and `proxy_status` null.
 `protocol_reference` section is marked `reference_only` and explains
 standard field values. It is not a packet capture.
 
+### Reading incomplete negotiations
+
+A saved SOCKS5 greeting, method selection and CONNECT command establish
+that the TCP connection was made. For example, the following three
+lines alone leave the tunnel result unknown.
+
+```text
+VER NMETHODS METHODS = 0x05 0x01 0x00
+VER METHOD = 0x05 0x00
+VER CMD = 0x05 0x01
+```
+
+If the next recorded line is `VER REP = 0x05 0x05`, the proxy reported a
+connection refusal. The attempt ended before TLS and the service request.
+If the client could not parse a reply, the report leaves REP blank.
+The engine’s fallback `target` error label alone cannot establish that
+TLS succeeded or that the service failed. Likewise, a timeout after a
+CONNECT write can occur before a tunnel opens. When the failure stage is
+unknown, the attempt heading can still show the total time while the
+stage table contains dashes.
+
 ### CONNECT and TLS
 
 For an HTTPS target through an HTTP proxy, reaching TLS implies CONNECT succeeded. Without a separate reply, the trace infers the handshake from protocol order and supplies no status number. With an HTTPS proxy, TLS can fail before CONNECT. If the target also uses HTTPS, the handshake remains `unknown` unless the report distinguishes the two TLS connections. With a plain HTTP target, TLS failure is on the connection to the HTTPS proxy.
 
 A recorded `wire.status` of 2xx confirms that the proxy accepted CONNECT,
 even if the site never replied. The walkthrough shows the proxy status
-separately from the site status. Older records with only a 2xx
+separately from the site status. If the site status is missing, a 2xx
+CONNECT reply and an error code alone cannot establish that the service
+returned an error. Older records with only a 2xx
 `proxy_status` also need a TLS failure or a site response in the same HTTPS
 attempt to confirm the tunnel. If the two proxy status fields disagree,
 the handshake remains unknown.
@@ -274,7 +297,7 @@ still fail. A saved `hash_mismatch` outcome confirms the digest comparison.
 For 502, 503 or 504, an older `HASH_MISMATCH` error alone identifies the
 failed rule but leaves the comparison unverified.
 
-`elapsed_ms` is the time from the start of the attempt to the end of the stage. `duration_ms` is the length of the stage. Both are `null` when the report has no measurement. The engine row stores only the total per attempt. It is shown on the failed or last stage. Per-target `ttfb_ms` and `transfer_ms` are used only when the target had a single attempt. The built-in transport writes the same moment into `connect_ms`, `handshake_ms` and `ttfb_ms`. Those are shown as separate stages only when they differ.
+`elapsed_ms` is the time from the start of the attempt to the end of the stage. `duration_ms` is the length of the stage. Both are `null` when the report has no measurement. The engine row stores only the total per attempt. It is shown on the failed or last stage when that stage is known. Per-target `ttfb_ms` and `transfer_ms` are used only when the target had a single attempt. The built-in transport writes the same moment into `connect_ms`, `handshake_ms` and `ttfb_ms`. Those are shown as separate stages only when they differ.
 
 ## Verdict and owner
 

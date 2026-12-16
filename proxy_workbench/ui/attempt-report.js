@@ -47,7 +47,7 @@
   function verdict(item) {
     const reasons = {reputation:'reputation', no_failure:'noFailure', no_observation:'noRecord'};
     const reason = item.kind === 'passed' ? '' : reasons[item.kind] ? explain(reasons[item.kind])
-      : item.kind === 'other' && item.verdict === 'undetermined' ? explain('unverified')
+      : item.layer === 'undetermined' ? explain('unverified')
       : attempt('kind.' + item.kind);
     return join(attempt('verdict.' + item.verdict), reason, item.code,
       item.layer !== 'none' ? explain('layer.' + item.layer) : '');
