@@ -81,7 +81,7 @@ class WebsharePages:
         with self._lock:
             self.progress_id = secrets.token_hex(16)
             self.state = 'downloading'
-            self.retryable = True
+            self.retryable = False
 
     def prefix(self):
         return sum(self._pages[i][0] for i in range(1, self.page))
@@ -150,10 +150,10 @@ def webshare(token, *, transport=None, cancelled=None, resume=None):
                 with client.stream('GET', url, params=params, headers=headers) as reply:
                     if reply.status_code in (401, 403):
                         raise personal.PersonalError('provider_key')
+                    if resume:
+                        resume.retryable = reply.status_code in (408, 429, 500, 502, 503, 504)
                     provider_lists.check_rate_limit(reply)
                     if reply.status_code != 200:
-                        if resume:
-                            resume.retryable = reply.status_code in (408, 500, 502, 503, 504)
                         raise personal.PersonalError('provider_unavailable')
                     if reply.headers.get('content-encoding', 'identity').lower() != 'identity':
                         raise _invalid()
@@ -223,7 +223,11 @@ def webshare(token, *, transport=None, cancelled=None, resume=None):
                     # partway through the final consistency pass.
                     return accounts[tail:] + accounts[:tail]
             raise personal.PersonalError('provider_limit')
-    except (httpx.HTTPError, httpx.StreamError, OSError):
+    except (httpx.HTTPError, httpx.StreamError, OSError) as exc:
+        # A failed connection precedes the response. A read error or
+        # timeout may interrupt a body, so restart that list from page one.
+        if resume:
+            resume.retryable = isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout))
         raise personal.PersonalError('provider_unavailable') from None
     except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
         raise _invalid() from None

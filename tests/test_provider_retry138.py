@@ -59,6 +59,20 @@ class RetryTests(unittest.TestCase):
             self.retry(request)
         self.assertEqual([p for _, p in self.account.requests], ['1', '1', '2', '1', '2'])
 
+    def test_confirmed_retry_starts_fresh_even_after_a_temporary_refusal(self):
+        self.now += 3601
+        before = self.account.snapshot()
+        self.account.pages.extend([page(row(8), count=2, more='next'), httpx.Response(503)])
+        self.batch()
+        self.assertEqual(self.finish()['failed'], 1)
+        self.assertEqual(self.account.snapshot(), before)
+        self.assertEqual(self.call('status')['sync_progress']['page'], 2)
+        self.account.pages.append(page(row(1), row(2)))
+        self.retry(self.request())
+        self.assertEqual(self.finish()['updated'], 1)
+        self.assertEqual(self.account.snapshot()[:2], before[:2])
+        self.assertEqual([p for _, p in self.account.requests], ['1', '2', '1'])
+
     def test_review_and_rejected_key_are_not_retried(self):
         self.add_second()
         self.now += 3601

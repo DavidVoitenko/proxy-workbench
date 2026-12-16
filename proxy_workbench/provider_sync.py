@@ -789,6 +789,9 @@ class Sync:
                 stamp = _stamp(conn)
                 adapter = providers.ADAPTERS[source]
                 if source == SOURCE and account and adapter is providers.webshare:
+                    # An explicitly retried batch always reads a fresh list.
+                    if batch and batch.retry:
+                        self._discard_pages(storage)
                     pages = self._begin_pages(storage, store, account, payload, pause_key[1])
             # Do not keep the GUI lock while waiting for an external service.
             options = {'transport': self.transport}
@@ -851,8 +854,10 @@ class Sync:
                             failure=CASE WHEN failure='provider_rate' THEN '' ELSE failure END
                             WHERE ref=? AND next_sync=? AND automatic=1""",
                             (time.time() + period, account['ref'], account['next_sync']))
-                    if batch or self.desk.closed:
+                    if batch:
                         return
+                    if self.desk.closed:
+                        raise personal.PersonalError('unavailable') from None
                     return dict(self._status(storage, source), busy=False, cancelled=True)
                 if not self.desk.closed:
                     # An existing pause is absolute. A blocked attempt must
