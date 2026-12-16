@@ -7,7 +7,13 @@ made from in-memory entries. The listener closes. A client cannot reuse its
 old link after wake or unlock.
 
 To resume, wait for wake, unlock the vault if needed, and refresh the VPN
-panel. Select the entries again, confirm trust, and create a new subscription.
+panel. Choose **Review interrupted subscriptions**. Check any missing or
+unavailable entries, select only those you trust, confirm and choose
+**Create replacement link**. A replacement keeps the original format
+and cannot increase the previously approved duration or add credentials
+to a profile issued without them. The original owner must explicitly
+approve readable credentials again. **Forget this setup** removes the
+interrupted description without deleting the personal entries.
 Replace the link in your local client. Previously downloaded files and
 credentials stay on the client. A response already being sent can finish
 before the listener closes.

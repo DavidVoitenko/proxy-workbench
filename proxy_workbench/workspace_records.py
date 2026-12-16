@@ -266,10 +266,19 @@ def extract_settings(
             raise WorkspaceTransferError('invalid_settings')
 
     if denylist_text is not None and doc_has_denylist and denylist_text != working['denylist']:
+        # Runtime checks use the file even when GUI settings hold an older
+        # list. Do not silently drop either set of local restrictions.
+        if not isinstance(working['denylist'], str):
+            raise WorkspaceTransferError('invalid_settings')
+        rules = dict.fromkeys(working['denylist'].splitlines())
+        rules.update(dict.fromkeys(denylist_text.splitlines()))
+        working['denylist'] = '\n'.join(rules)
+        if len(working['denylist'].encode('utf-8')) > MAX_DENYLIST_BYTES:
+            raise WorkspaceTransferError('too_large')
         warnings.append({
             'code': 'denylist_sidecar_differs',
             'field': 'denylist.txt',
-            'detail': 'denylist.txt differs from gui-settings.json; exported gui-settings.json denylist.',
+            'detail': 'Exported the combined local rules from the settings and denylist file.',
         })
 
     check_no_credentials(working)

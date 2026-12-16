@@ -45,9 +45,9 @@ with `--passphrase-stdin`. Never pass a password as a command argument.
 | Active services, schedules, pools, listeners | Excluded | `schedules`, `pools`, `gui-schedules.json`, `gui-gateway.json`, and `job*` tables are excluded. Nothing is started. |
 | Logs, runtime state, exports, backups, annotations | Excluded | Known skipped files appear in `excluded_files`. Lock files are never copied. |
 
-If `denylist.txt` differs from the list in settings, the settings value
-wins and the report includes `denylist_sidecar_differs`. Resolve differences
-before moving if both lists matter. Check filters relying on local marks.
+If `denylist.txt` differs from the list in settings, the export preserves
+rules from both lists and reports `denylist_sidecar_differs`. Repeated
+identical lines appear only once. Check filters relying on local marks.
 
 **The personal vault stays sealed.** The transfer checks its header, size
 and byte identity. Only unlocking it with its original password can verify

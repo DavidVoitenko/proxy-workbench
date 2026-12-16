@@ -60,7 +60,8 @@ _TOOLS = {
     'domain-blocklist/compile': _LIST_INPUT + ' --output= --strict',
     'domain-blocklist/check': '--list=',
     'domain-blocklist/policy': '--list= --base= --output=',
-    'explain-check': '--json --lang= --attempt= --compare=',
+    'explain-check': '--json --lang= --attempt= --compare= --evidence',
+    'evidence-self-check': '--json --lang=',
     'exit-audit': '--log= --terms= --since= --until= --output= --share=',
     'corporate-check': '--data= --pem= --confirm-sha256= --origin= --target= --proxy=',
     'settings-transfer': '--local= --select=',
@@ -76,6 +77,7 @@ _TOOLS = {
 
 
 def _grammar(names):
+    from . import browser_check, workspace_plan, workspace_transfer
     from . import check_bundle, dashboard_widgets, offline_kit, source_bundle
     from . import apiv1, diagnostics, dns_lab, doctor, doctor_explain, domain_blocklist
     from . import audit_compare, dev_clients, group_metrics, trusted_networks
@@ -129,6 +131,9 @@ def _grammar(names):
     flags(check_bundle._parser(), 'check-bundle')
     flags(source_bundle._parser(), 'source-bundle')
     flags(offline_kit._parser(), 'offline-kit')
+    flags(browser_check._parser(), 'browser-check')
+    flags(workspace_plan._parser(), 'workspace-plan')
+    flags(workspace_transfer._parser(), 'workspace-transfer')
     for path, spec in _TOOLS.items():
         options = spec.split()
         values.update(word[:-1] for word in options if word.endswith('='))
@@ -149,6 +154,7 @@ def _grammar(names):
         table[f'value/domain-blocklist/{sub}/--format'] = domain_blocklist.FORMATS
         table[f'value/domain-blocklist/{sub}/--plain'] = domain_blocklist.PLAIN
     table['value/explain-check/--lang'] = ('en', 'ru')
+    table['value/evidence-self-check/--lang'] = ('en', 'ru')
     table['value/source-assessment/--source-format'] = table['value/--source-format']
     table['value/source-assessment/--collection'] = names.get('collections', ())
     table['value/source-assessment/--profile'] = names.get('profiles', ())
@@ -186,6 +192,11 @@ def _grammar(names):
     table['operand/integrity/rule'] = ('--status',)
     table['operand/integrity/bundle'] = ('--status',)
     # 'orphans --archive' is a switch, while 'vpn --archive' takes a file.
+    # A transfer pack takes a confirmation switch. Plans and archive
+    # operations require an explicit confirmation identifier instead.
+    values.discard('--confirm')
+    for verb in ('workspace-plan/apply', 'group-plan/apply', 'orphans'):
+        table['operand/' + verb] = ('--confirm',)
     values.discard('--archive')
     table['operand/vpn'] = ('--archive',)
     # vpn-conflicts --local is a switch, settings-transfer expects a path.

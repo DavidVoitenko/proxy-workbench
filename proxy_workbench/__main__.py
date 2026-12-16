@@ -206,6 +206,12 @@ def main(argv=None):
     if argv[:1] == ['vpn-readiness']:
         from . import vpn_readiness
         return vpn_readiness.main(argv[1:])
+    if argv[:1] == ['workspace-plan']:
+        from . import workspace_plan
+        return workspace_plan.main(argv[1:])
+    if argv[:1] == ['workspace-transfer']:
+        from . import workspace_transfer
+        return workspace_transfer.main(argv[1:])
     if argv[:1] == ['group-plan']:
         from . import group_plan
         return group_plan.main(argv[1:])
@@ -224,6 +230,12 @@ def main(argv=None):
     if argv[:1] == ['profile-gallery']:
         from . import profile_gallery
         return profile_gallery.main(argv[1:])
+    if argv[:1] == ['browser-check']:
+        from . import browser_check
+        return browser_check.main(argv[1:])
+    if argv[:1] == ['evidence-self-check']:
+        from . import check_evidence
+        return check_evidence.main(argv[1:])
     if argv[:1] == ['explain-check']:
         from . import check_explanation
         return check_explanation.main(argv[1:])

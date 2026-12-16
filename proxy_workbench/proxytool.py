@@ -8482,6 +8482,8 @@ Additional commands (use COMMAND --help)
   gallery-bundle                                 review and install local profile batches
   source-bundle, check-bundle                    inspect and convert local declarations
   dashboard-widgets                             prepare local group summaries and widgets
+  workspace-plan, workspace-transfer            set up or securely move a local workspace
+  browser-check, evidence-self-check            check page readiness and diagnostic evidence
   audit-compare                                 compare two offline audit periods
   pool-report                                  standalone HTML of the active pool
   provider-audit, exit-audit, research-report    private reports and aggregate studies
@@ -8518,6 +8520,8 @@ EPILOG_RU = """примеры:
   gallery-bundle                                 сверка и установка локальных профилей
   source-bundle, check-bundle                    проверка пакетов источников и проверок
   dashboard-widgets                             сводки и виджеты для локальных групп
+  workspace-plan, workspace-transfer            создание и перенос рабочей папки
+  browser-check, evidence-self-check            проверка страницы и качества диагностики
   audit-compare                                 сравнение двух периодов
   pool-report                                  сводка текущего пула в одном HTML-файле
   provider-audit, exit-audit, research-report    стоимость и статистика проверок

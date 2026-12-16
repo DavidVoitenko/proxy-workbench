@@ -396,6 +396,15 @@ class WorkspaceTransferTest(unittest.TestCase):
         self.assertNotIn(MARKER, out)
         self.assertNotIn(password, out)
 
+    def test_distinct_local_deny_rules_are_not_discarded_on_export(self):
+        doc = dict(gui.defaults(), denylist='192.0.2.1\n192.0.2.2')
+        result, have_file, _, warnings = records.extract_settings(
+            json.dumps(doc).encode(), b'192.0.2.2\r\n198.51.100.3\r\n')
+        self.assertTrue(have_file)
+        self.assertEqual(result['denylist'].splitlines(), ['192.0.2.1', '192.0.2.2', '198.51.100.3'])
+        self.assertIn('denylist_sidecar_differs', {item['code'] for item in warnings})
+        self.assertEqual(doc['denylist'], '192.0.2.1\n192.0.2.2')
+
     def test_even_empty_journals_scheduler_and_nested_unknown_settings_block_export(self):
         home = self.root / 'input'
         home.mkdir()

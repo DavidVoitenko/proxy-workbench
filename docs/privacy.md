@@ -16,6 +16,21 @@ The optional [HTTP asset cache](http-asset-cache.md) applies to one confirmed pr
 
 [Dashboard widgets](dashboard-widgets.md) can read a chosen metrics port on this machine. A generated README example contains `img.shields.io` inside a code block. Workbench never contacts that service. Publishing a working image link can cause readers to send requests to that service. Review any public endpoint before sharing. [Exit region estimates](exit-regions.md) use packaged reference data.
 
+### Browser checks, reports and workspace files
+
+`browser-check` uses installed Playwright and a new browser context for each
+local port you explicitly select. Run it only on an HTTPS page you own. The
+page and any allowed same-origin resources can see those requests. Do not
+put sensitive information in command arguments. The readiness check can
+also run page JavaScript. Review the [limitations](browser-check.md).
+
+The optional evidence self-check uses `synth.invalid` as a synthetic label.
+No DNS request or connection is made by this diagnostic. The [encrypted
+workspace](workspace-transfer.md) can contain collection membership, view
+labels, settings and the entire sealed personal vault. The vault keeps its
+own password. After an interruption, a short-lived description of the old
+[subscription](vpn-wake.md) remains in memory for review. The previous
+link is revoked. No replacement is issued automatically.
 
 ## What connects and how to opt out
 
