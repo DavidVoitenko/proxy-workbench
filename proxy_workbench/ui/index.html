@@ -40,6 +40,13 @@
   <script src="/compare.js" defer></script>
   <script src="/encrypted-views.js" defer></script>
   <script src="/alerts.js" defer></script>
+  <script src="/collection-find.js" defer></script>
+  <script src="/desktop-batch.js" defer></script>
+  <script src="/scrapoxy-import.js" defer></script>
+  <script src="/archive-panel.js" defer></script>
+  <script src="/workspace-panel.js" defer></script>
+  <script src="/outage-retry.js" defer></script>
+  <script src="/renewal-panel.js" defer></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -2814,6 +2821,9 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </div>
         </section>
       </div>
+
+      <div id="workspace-panel" class="card"></div>
+      <section id="archive-panel"></section>
 
       <!-- Retention, restore and the data folder: every one describes first -->
       <section class="card" id="retention-card">

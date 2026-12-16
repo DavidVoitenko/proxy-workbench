@@ -8435,6 +8435,9 @@ UI_ASSETS = {
                     'personal', 'share-report', 'alerts', 'thresholds', 'selection', 'providers',
                     'gateway-traffic', 'gateway-connections', 'local-failures', 'gateway-lan', 'client-examples', 'developer-export', 'region-options', 'issue-report', 'version-notice', 'glossary',
                     'group-ports', 'allowlist-from-usage', 'attempt-report', 'network-trust',
+                    'collection-find', 'desktop-batch', 'scrapoxy-import', 'archive-panel',
+                    'workspace-panel', 'outage-retry', 'renewal-panel',
+                    'phone-control', 'grants-panel',
                     'profile-gallery', 'provider-comparison', 'eco', 'vpn-preview', 'device-invite', 'rtc-review', 'reachability', 'system-proxy', 'vpn-lab', 'encrypted-views',
                     'provider-trial', 'region-report', 'redirect-review')},
     '/privacy.md': (DEMO_DIR / 'privacy.md', 'text/plain'),
@@ -8445,10 +8448,19 @@ UI_ASSETS = {
 }
 
 
+_OWNER_PANELS = {
+    '/api/desktop-batch': 32 * 1024, '/api/collection-find': 16384,
+    '/api/archive-panel': 16384, '/api/workspace-panel': 384 * 1024,
+    '/api/scrapoxy-import': 4 * 1024 * 1024, '/api/outage-retry': 16384,
+    '/api/provider-ledger': 16384, '/api/renewal-panel': 4096,
+    '/api/phone-control': 16384, '/api/grants-panel': 16384,
+}
 _OWNER_JSON_LIMITS = {
+    **_OWNER_PANELS,
     '/api/fetch': 16384, '/api/system-proxy': 16384, '/api/vpn-lab': 16384,
     '/api/developer-export': 16384, '/api/region-options': 16384,
-    '/api/personal/reference-store': 16384, '/api/network-trust': 16384,
+    '/api/personal/check-progress': 1024, '/api/personal/check-resume': 32768,
+    '/api/personal/check-forget': 1024, '/api/personal/reference-store': 16384, '/api/network-trust': 16384,
     '/api/attempt-report': 4096, '/api/allowlist-from-usage': 128 * 1024,
     '/api/gallery-bundle': 1400000, '/api/proposal-sample': 16384,
 }
@@ -8633,6 +8645,8 @@ class Handler(BaseHTTPRequestHandler):
                                               '<script src="/rtc-review.js" defer></script>'
                                               '<script src="/reachability.js" defer></script>'
                                               '<script src="/vpn-preview.js" defer></script>'
+                                              '<script src="/phone-control.js" defer></script>'
+                                              '<script src="/grants-panel.js" defer></script>'
                                               '<script src="/network-trust.js" defer></script></head>')
                 # Asset URLs carry their file mtime: a changed style.css/app.js
                 # produces a new URL, so browsers never serve a stale copy.
@@ -8955,6 +8969,51 @@ class Handler(BaseHTTPRequestHandler):
             self.app._view_transfer.release()
         return self.respond(code, result)
 
+    def _owner_panel(self, path, payload):
+        """Keep desktop-only operations behind the owner session and strict JSON reader."""
+        from .vpn_exits import VpnError
+        from .outage_retry import RetryError
+        from .renewal_panel import RenewalPanelError
+        if not isinstance(payload, dict):
+            return self.respond(400, dict(code='invalid_request'))
+        if path in ('/api/phone-control', '/api/grants-panel') and self.app.vpn_preview is None:
+            return self.respond(404, dict(code='disabled'))
+        # Fixed imports also make the optional handlers visible to frozen desktop builds.
+        if path == '/api/collection-find':
+            from .collection_find import handler
+        elif path == '/api/desktop-batch':
+            from .desktop_batch import handler
+        elif path == '/api/provider-ledger':
+            from .provider_ledger import handler
+        elif path == '/api/scrapoxy-import':
+            from .scrapoxy_import import handler
+        elif path == '/api/archive-panel':
+            from .archive_panel import handler
+        elif path == '/api/workspace-panel':
+            from .workspace_panel import handler
+        elif path == '/api/outage-retry':
+            from .outage_retry import handler
+        elif path == '/api/renewal-panel':
+            from .renewal_panel import handler
+        elif path == '/api/phone-control':
+            from .phone_control import handler
+        elif path == '/api/grants-panel':
+            from .grants_panel import handler
+        else:
+            return self.respond(404, dict(code='unavailable'))
+        try:
+            result = handler(self.app, payload)
+        except (VpnError, personal.PersonalError, RetryError, RenewalPanelError) as exc:
+            code = exc.code
+            if not isinstance(code, str) or not re.fullmatch('[a-zA-Z][a-zA-Z0-9_]{0,63}', code):
+                code = 'unavailable'
+            error = 'Import refused.' if path == '/api/scrapoxy-import' else 'Cannot complete this operation.'
+            return self.respond(400 if code == 'invalid_request' else 409, dict(code=code, error=error))
+        except Exception:
+            # Parser errors and storage exceptions may contain private access data.
+            return self.respond(503, dict(code='unavailable'))
+        return self.respond(200, result)
+
     def _strict_post(self, path):
         # A duplicate field must never silently change the requested scope or edit.
         def unique_object(pairs):
@@ -8994,6 +9053,8 @@ class Handler(BaseHTTPRequestHandler):
             if path in _SELECTION_ROUTES:
                 return self.respond(400, dict(error=_INVALID_SELECTION))
             return self.respond(400, dict(error='Проверьте период и коллекцию.'))
+        if path in _OWNER_PANELS:
+            return self._owner_panel(path, payload)
         if path == '/api/proposal-sample':
             try:
                 reply = self.app.proposal_samples.action(self.app, payload)

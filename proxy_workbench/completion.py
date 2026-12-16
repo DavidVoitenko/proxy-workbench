@@ -38,7 +38,7 @@ def _names(stream):
 # before it can read stdin, open a file or run an action. "=" marks a value.
 _LIST_INPUT = '--format= --plain= --except-file= --except-name='
 _TOOLS = {
-    'wireguard-profile': '--conf= --stdin',
+    'wireguard-profile': '--conf= --stdin --export-nm= --nm-user= --confirm=',
     'vpn': '--data= --archive= --repair= --download --mirror= --status --inventory --rollback',
     'vpn-leaks': '--before= --after= --policy= --timezone',
     'history-snapshots': '--point= --keep-latest= --pin= --retired= --budget-bytes=',
@@ -148,6 +148,8 @@ def _grammar(names):
     from . import history_archive, router_profile, region_presets, delivery_signature
     flags(history_archive._parser(), 'history-archive')
     flags(router_profile._parser(), 'router-profile')
+    from . import host_vpn
+    flags(host_vpn._parser(), 'host-vpn')
     flags(region_presets._parser(), 'region-presets')
     from . import allowlist_from_usage, device_bundle, family_kit
     flags(family_kit._parser(), 'family-kit')
@@ -243,7 +245,7 @@ def _grammar(names):
     # A transfer pack takes a confirmation switch. Plans and archive
     # operations require an explicit confirmation identifier instead.
     values.discard('--confirm')
-    for verb in ('workspace-plan/apply', 'workspace-plan/export', 'allowlist-from-usage', 'device-bundle',
+    for verb in ('wireguard-profile', 'mobile-kit/install', 'workspace-plan/apply', 'workspace-plan/export', 'allowlist-from-usage', 'device-bundle',
                  'group-plan/apply', 'team-access/issue', 'browser-groups/export',
                  'orphans', 'history-archive', 'vpn-grants/revoke-batch', 'vpn-grants/shorten'):
         table['operand/' + verb] = ('--confirm',)

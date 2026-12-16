@@ -257,6 +257,9 @@ def main(argv=None):
     if argv[:1] == ['allowlist-from-usage']:
         from . import allowlist_from_usage
         return allowlist_from_usage.main(argv[1:])
+    if argv[:1] == ['host-vpn']:
+        from . import host_vpn
+        return host_vpn.main(argv[1:])
     if argv[:1] == ['region-presets']:
         from . import region_presets
         return region_presets.main(argv[1:])
