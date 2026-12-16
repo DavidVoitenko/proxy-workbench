@@ -25,6 +25,7 @@ import argparse
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
+import hashlib
 import ipaddress
 import json
 import os
@@ -444,6 +445,151 @@ def build_report(runs, domains, max_steps=DEFAULT_MAX_STEPS):
 def has_problems(report):
     totals = report['totals']
     return bool(totals['problem_chains'] or totals['chains_with_issues'] or totals['inconsistent_patterns'])
+
+
+# --------------------------------------------------------------------------- desktop
+
+DESKTOP_MIN_REGIONS = 2
+DESKTOP_MAX_REGIONS = 12
+DESKTOP_MAX_HAR_BYTES = 4 * 1024 * 1024
+DESKTOP_MAX_TOTAL_BYTES = 12 * 1024 * 1024
+DESKTOP_MAX_ENTRIES = 20_000
+DESKTOP_MAX_TOTAL_ENTRIES = 60_000
+DESKTOP_MAX_STARTS = 1000
+_DESKTOP_KEYS = frozenset(('domains', 'regions', 'baseline', 'max_steps'))
+_DESKTOP_REGION_KEYS = frozenset(('label', 'har'))
+DESKTOP_ERRORS = frozenset((
+    'invalid_request',
+    'invalid_domain',
+    'invalid_region_count',
+    'invalid_region_label',
+    'duplicate_region_label',
+    'duplicate_har_content',
+    'invalid_baseline',
+    'invalid_max_steps',
+    'har_too_large',
+    'invalid_har',
+    'too_many_starts',
+))
+
+
+def _reject_json_constant(_value):
+    raise ValueError('invalid_har')
+
+
+def desktop(payload):
+    """Compare 2-12 in-memory HAR 1.2 texts for the browser UI.
+
+    Raises only ``ValueError`` with a fixed code from ``DESKTOP_ERRORS``,
+    never accesses the filesystem and never echoes inputs or HAR contents.
+    """
+    if type(payload) is not dict or not set(payload).issubset(_DESKTOP_KEYS):
+        raise ValueError('invalid_request')
+
+    raw_domains = payload.get('domains')
+    if type(raw_domains) is not list or not 1 <= len(raw_domains) <= MAX_DOMAINS:
+        raise ValueError('invalid_domain')
+    domains = []
+    for item in raw_domains:
+        try:
+            domain = normalize_domain(item)
+        except InputError:
+            raise ValueError('invalid_domain') from None
+        if domain not in domains:
+            domains.append(domain)
+
+    if 'max_steps' in payload:
+        max_steps = payload['max_steps']
+        if type(max_steps) is not int or not 1 <= max_steps <= MAX_STEPS_LIMIT:
+            raise ValueError('invalid_max_steps')
+    else:
+        max_steps = DEFAULT_MAX_STEPS
+
+    raw_regions = payload.get('regions')
+    if type(raw_regions) is not list or not DESKTOP_MIN_REGIONS <= len(raw_regions) <= DESKTOP_MAX_REGIONS:
+        raise ValueError('invalid_region_count')
+
+    labels = []
+    seen_labels = set()
+    digests = set()
+    parsed_regions = []
+    total_bytes = 0
+    total_entries = 0
+
+    for item in raw_regions:
+        if type(item) is not dict or set(item) != _DESKTOP_REGION_KEYS:
+            raise ValueError('invalid_request')
+        label = item['label']
+        try:
+            validate_region(label)
+        except InputError:
+            raise ValueError('invalid_region_label') from None
+        folded = label.casefold()
+        if folded in seen_labels:
+            raise ValueError('duplicate_region_label')
+        seen_labels.add(folded)
+        labels.append(label)
+
+        har_text = item['har']
+        if type(har_text) is not str:
+            raise ValueError('invalid_har')
+        if len(har_text) > DESKTOP_MAX_HAR_BYTES:
+            raise ValueError('har_too_large')
+        try:
+            raw = har_text.encode('utf-8')
+        except UnicodeEncodeError:
+            raise ValueError('invalid_har') from None
+        if not raw.strip():
+            raise ValueError('invalid_har')
+        if len(raw) > DESKTOP_MAX_HAR_BYTES:
+            raise ValueError('har_too_large')
+        total_bytes += len(raw)
+        if total_bytes > DESKTOP_MAX_TOTAL_BYTES:
+            raise ValueError('har_too_large')
+
+        try:
+            document = json.loads(raw.decode('utf-8-sig'), parse_constant=_reject_json_constant)
+        except (UnicodeDecodeError, json.JSONDecodeError, RecursionError, ValueError):
+            raise ValueError('invalid_har') from None
+
+        if (isinstance(document, dict) and isinstance(document.get('log'), dict)
+                and isinstance(document['log'].get('entries'), list)):
+            entry_count = len(document['log']['entries'])
+            if entry_count > DESKTOP_MAX_ENTRIES:
+                raise ValueError('har_too_large')
+            total_entries += entry_count
+            if total_entries > DESKTOP_MAX_TOTAL_ENTRIES:
+                raise ValueError('har_too_large')
+
+        try:
+            entries, counters = parse_entries(document, domains, 'desktop')
+        except InputError:
+            raise ValueError('invalid_har') from None
+
+        try:
+            digest = hashlib.sha256(
+                json.dumps(document['log']['entries'], sort_keys=True, allow_nan=False).encode('utf-8')
+            ).digest()
+        except (RecursionError, TypeError, ValueError):
+            raise ValueError('invalid_har') from None
+        if entries and digest in digests:
+            raise ValueError('duplicate_har_content')
+        digests.add(digest)
+        parsed_regions.append((label, entries, counters))
+
+    baseline = payload.get('baseline')
+    if baseline is not None and (type(baseline) is not str or baseline not in labels):
+        raise ValueError('invalid_baseline')
+
+    from proxy_workbench import redirect_compare as rc
+
+    try:
+        report = rc.compare(parsed_regions, domains, max_steps=max_steps, baseline=baseline, show_hosts=False)
+    except InputError:
+        raise ValueError('too_many_starts') from None
+    if len(report['starts']) > DESKTOP_MAX_STARTS:
+        raise ValueError('too_many_starts')
+    return report
 
 
 # --------------------------------------------------------------------------- CLI

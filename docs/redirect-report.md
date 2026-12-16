@@ -160,3 +160,43 @@ A chain start is the first request of a redirect chain (see above). Starts are m
 - Aliases `sN`, `hN` and `tN` are assigned per report and mean nothing in another report.
 
 The compare report contains **no** URL, path, query, header, cookie, body, IP address, timing or file name. Host names appear only with `--show-hosts`, and only for your allowed domains.
+
+## Browser review (`/api/redirect-review`)
+
+The browser workspace panel (`proxy_workbench/ui/redirect-review.js`, mount `#redirect-review`) calls `proxy_workbench.redirect_report.desktop(payload) -> dict` via `POST /api/redirect-review`.
+
+- **Offline and in memory:** HAR 1.2 files are read in the browser and sent as UTF-8 strings; the backend never reads file paths from the client, never creates temporary files and never touches the network. Switching away from the host tab (`pwb:tab`), changing language (`pwb:language`) or unloading (`pagehide`) resets all inputs, selected files and results.
+- **Strict privacy:** `desktop(payload)` always sets `show_hosts = False` (`host_names_shown: false`). The response contains only status codes, step order, categories, counters, operator region labels and per-report aliases (`sN`, `hN`, `tN`), with no URLs, host names, paths, queries, headers, cookies, bodies, IP addresses, timings or file names.
+
+### Request schema
+
+```json
+{
+  "domains": ["example.test"],
+  "regions": [
+    {"label": "de", "har": "{\"log\": {...}}"},
+    {"label": "fr", "har": "{\"log\": {...}}"}
+  ],
+  "baseline": "de",
+  "max_steps": 10
+}
+```
+
+- Only `domains`, `regions`, optional `baseline` and optional `max_steps` are accepted; each item in `regions` must contain only `label` and `har`.
+- Limits: `1–16` domains, `2–12` regions, `max_steps` `1–50` (default `10`), at most `4 MiB` and `20,000` entries per HAR, at most `12 MiB` and `60,000` entries across all HARs, and at most `1,000` distinct redirect starts.
+
+### Fixed `ValueError` codes
+
+On invalid input, `desktop(payload)` raises `ValueError` with one of these fixed codes (never echoing domains, labels, paths or HAR contents):
+
+- `invalid_request` — malformed payload, unknown keys, or invalid region entry keys.
+- `invalid_domain` — missing, empty, invalid or >16 domains.
+- `invalid_region_count` — fewer than 2 or more than 12 regions.
+- `invalid_region_label` — region label fails `1–40` allowed character validation.
+- `duplicate_region_label` — repeated region label (case-insensitive).
+- `duplicate_har_content` — two non-empty regions have identical recorded HAR entries.
+- `invalid_baseline` — `baseline` is not one of the submitted region labels.
+- `invalid_max_steps` — `max_steps` is not an integer in `1–50`.
+- `har_too_large` — HAR text or entry count exceeds per-file or total limits.
+- `invalid_har` — empty, non-UTF-8, invalid JSON (`NaN`/`Infinity` included), deeply nested or unsupported HAR structure.
+- `too_many_starts` — more than `1,000` distinct starts across the submitted HARs.
