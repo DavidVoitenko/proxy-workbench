@@ -61,11 +61,17 @@
 учитываются при следующем чтении. В памяти каждого хранилища остаётся
 только одно такое задание.
 
+При возобновлении задания без фильтра протокола SQLite исключает из
+первой партии адреса, уже записанные в очередь, ещё до сортировки.
+Сохранённые результаты учитываются при подсчёте цели, а незавершённые
+проверки продолжаются из очереди. Для выбора конкретного протокола
+используется прежний отбор с учётом его псевдонимов.
+
 ## Проверка
 
 ```sh
 python -m unittest tests.test_run_stream_recovery tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
-python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131
+python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131 tests.test_run_resume_cost131
 ```
 
 Тесты работают без сети, под `tests.offline_guard.offline_network()`. Они
