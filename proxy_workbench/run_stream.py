@@ -79,9 +79,17 @@ class RunStream:
     def save_check(self, counters):
         # A concurrent user pause can win before the terminal report is
         # published. Commit any service stop with the request that caused it.
-        if self.batches.limiter is not None:
-            counters.update(self.batches.limiter.backoff)
+        backoff = self.batches.limiter.backoff if self.batches.limiter is not None else {}
+        counters.update(backoff)
         self._save('execution', counters)
+        # One slow in-flight reply may keep the scan open after the goal
+        # or a service stop. Close only the list readers at this checkpoint.
+        if not self.batches.stopped:
+            want = self.options['want']
+            if backoff:
+                self.batches.stop_readers(backoff['stop_reason'])
+            elif want and counters.get('found', 0) >= want:
+                self.batches.stop_readers('want_reached')
 
     def save_collection(self, counters):
         self._save('collection', counters)
