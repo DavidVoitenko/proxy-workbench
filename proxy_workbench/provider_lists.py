@@ -27,9 +27,16 @@ class ProviderRate(personal.PersonalError):
         values = headers.get_list('retry-after')
         if len(values) != 1 or len(values[0]) > 128:
             return
+        value = values[0].strip(' \t')
+        # HTTP's obsolete asctime form omits the zone but always means UTC.
+        # The mail date parser would otherwise apply the machine's timezone.
+        if re.fullmatch(r'[A-Za-z]{3} [A-Za-z]{3} [ 0-9][0-9] [0-9]{2}:[0-9]{2}:[0-9]{2} [0-9]{4}', value):
+            value += ' GMT'
+        elif not (value.isascii() and value.isdigit() or re.search(r' (?:GMT|[+-][0-9]{4})$', value, re.I)):
+            return
         now = time.time()
         try:
-            until = sourcedesk.retry_after_from_response({'retry-after': values[0]}, now=now)
+            until = sourcedesk.retry_after_from_response({'retry-after': value}, now=now)
         except (OverflowError, OSError, ValueError):
             return
         if until is not None and now < until <= 253402300799:

@@ -249,6 +249,10 @@ class Sync:
         self.transport = transport
         self.preview = self.expiry = self.timer = None
         self.busy = False
+        # A preview has no saved account. Match retries in this desk only,
+        # without retaining the submitted API key or a reusable fingerprint.
+        self._pause_secret = secrets.token_bytes(32)
+        self._pauses = {}
 
     def _forget(self):
         if self.expiry:
@@ -262,6 +266,7 @@ class Sync:
 
     def close(self):
         self._forget()
+        self._pauses.clear()
         if self.timer:
             self.timer.cancel()
             self.timer = None
@@ -358,6 +363,7 @@ class Sync:
             if account and account['failure'] == 'provider_rate' and time.time() < account['next_sync']:
                 raise personal.PersonalError('provider_rate')
             self.busy = True
+        pause_key = pause_until = None
         try:
             with self.desk.lock:
                 if self.desk.closed:
@@ -371,6 +377,14 @@ class Sync:
                     if payload.username != source or not payload.matches(payload.password):
                         raise personal.PersonalError('provider_conflict')
                     key = payload.password
+                # Proxy-Cheap's API secret follows its key on a separate line.
+                api_key = key.partition('\n')[0] if source == 'proxycheap' else key
+                pause_key = source, hmac.digest(self._pause_secret, api_key.encode('utf-8', 'surrogatepass'), 'sha256')
+                now = time.time()
+                self._pauses = {k: at for k, at in self._pauses.items() if at > now}
+                pause_until = self._pauses.get(pause_key)
+                if pause_until is not None:
+                    raise personal.PersonalError('provider_rate')
                 stamp = _stamp(conn)
             # Do not keep the GUI lock while waiting for an external service.
             adapter = providers.ADAPTERS[source]
@@ -411,12 +425,16 @@ class Sync:
         except Exception as exc:
             code = _failure(exc)
             with self.desk.lock:
-                if account and not self.desk.closed:
-                    next_sync = time.time() + INTERVAL
-                    if isinstance(exc, provider_lists.ProviderRate):
+                if not self.desk.closed:
+                    # An existing pause is absolute. A blocked attempt must
+                    # never restart the hour or erase a longer server delay.
+                    next_sync = pause_until if pause_until is not None else time.time() + INTERVAL
+                    if pause_key is not None and isinstance(exc, provider_lists.ProviderRate):
                         next_sync = max(next_sync, exc.retry_at)
-                    conn.execute('UPDATE provider_account SET failure=?,next_sync=? WHERE ref=?',
-                                 (code, next_sync, account['ref']))
+                        self._pauses[pause_key] = next_sync
+                    if account:
+                        conn.execute('UPDATE provider_account SET failure=?,next_sync=? WHERE ref=?',
+                                     (code, next_sync, account['ref']))
             raise personal.PersonalError(code) from None
         finally:
             with self.desk.lock:
