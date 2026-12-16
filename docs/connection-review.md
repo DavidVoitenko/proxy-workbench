@@ -12,11 +12,13 @@ requires a new selection, even if it uses the same port number.
 1. Enter the HTTPS URL of an echo server you operate and repeat the exact
    hostname without the scheme, path or port. Use a canonical ASCII URL with
    a DNS name, no credentials, query or fragment. Omit the default port.
-2. Optionally select your own three [observation files](#dns-and-ipv6).
+2. Optionally select [live DNS or IPv6 measurements](#live-dns-and-ipv6)
+   before confirming. They require the Workbench observer below and work
+   without files. You can also supply [a separate file comparison](#separate-device-files).
 3. Review the disclosure, check the consent box and choose **Run once**.
    Each new run needs fresh consent. Changing the inputs clears consent.
 
-The desktop makes one HTTPS GET via HTTP CONNECT through the selected
+The port check makes one HTTPS GET via HTTP CONNECT through the selected
 listener. Normal gateway policies, usage charges and limits apply. TLS
 verification is required. There is no direct fallback, redirect, automatic
 HTTP retry or third-party IP lookup. The server sees the exit address and
@@ -54,7 +56,90 @@ the exit unconfirmed.
   An extra address is a reason to investigate. This comparison cannot
   establish what a remote WebRTC peer sees.
 
-## DNS and IPv6
+<a id="dns-and-ipv6"></a>
+
+## Live DNS and IPv6
+
+These are two independent, single-use permissions. Both start off. Opening
+the panel, selecting a port and refreshing its counters stay local. Keep both
+boxes clear for the ordinary port echo and local WebRTC comparison. Changing
+the port, server or files clears both permissions. Running a check consumes
+them, including on failure. The selected port does not reconfigure the tab.
+
+### Prepare your server
+
+Use the [direct TLS observer](vpn-leaks.md#prepare-the-measurement-service)
+on port 443. Enable its extra GET handlers explicitly. Use a dedicated test
+zone on your own infrastructure and restrict access to your approved test.
+The browser endpoints accept credential-free, opaque-origin requests. An
+opaque origin does not authenticate a client.
+
+```python
+from proxy_workbench.vpn_observe import observer_handler
+
+# origin is the exact HTTPS origin, without a path, trailing slash or port.
+handler_class = observer_handler(
+    origin, dns_sources=lookup_complete_query_sources, desktop_review=True
+)
+```
+
+Attach that class to your existing HTTPS server. Point the base host at
+the actual listener. Use a certificate covering that host and its wildcard
+subdomains. Provide the following records for your chosen measurements.
+
+* **DNS** needs a wildcard for fresh names of the form
+  `pwb-<32 lowercase hexadecimal digits>.<host>`. Point them directly at
+  this same server. Your log reader receives each absolute name with a final
+  dot. Return the complete list of public query source addresses for that
+  exact name from your authoritative log, or `None` if incomplete or delayed.
+  Never perform a lookup there. Omit the callback for IPv6-only deployments.
+* **IPv6** needs an AAAA record at the base host and an explicit AAAA-only
+  `v6.<host>` on the same server. Keep that subdomain free of A records.
+  The listener must see the actual IPv6 peer. Do not put an HTTP proxy,
+  CDN, other forwarding service or response cache in front of it.
+
+Enter the base HTTPS origin in **Check setup** and repeat just its lowercase
+hostname. Each selected measurement discloses request source addresses to
+your server. Browser requests also carry ordinary browser headers. The
+observer can correlate all requests for this run. The browser uses its own
+network settings, which may include a configured proxy, resolver or tunnel.
+Normal gateway traffic accounting applies to the port request.
+
+### Interpret the measurements
+
+* **DNS** uses a fresh name for the port echo and a different fresh name
+  for one HTTPS GET by this tab. The latter runs in a short-lived isolated
+  local frame. Both requests go to the observer's fixed review endpoint.
+  The frame permits only the assigned HTTPS URLs, omits credentials and
+  referrers, refuses redirects and does not execute remote code. Workbench
+  compares distinct sources from the two authoritative log entries using
+  per-run salted digests. It also compares the HTTPS peer for this tab
+  with the port exit. Keep digests private. No authoritative records,
+  missing TLS responses or blocked browser requests leave the affected
+  comparison unknown. Echo addresses, DNS answers and gateway counters
+  never fill in for log entries. Differences can reflect browser secure DNS,
+  upstream proxy resolution or resolver rotation. Review the browser's
+  proxy and DNS settings and your own resolver log.
+* **IPv6** allows one GET from this tab to the IPv6-only name and one
+  separate direct GET from Desktop to the base host without the application
+  proxy. Desktop resolves the base host, rejects mixed public and private
+  answers and pins one public IPv6 destination with TLS verification.
+  It does not retry another address or fall back to IPv4. This intentional
+  direct request can reveal the device's address even if the browser uses
+  a proxy. The panel compares the tab's observed IPv6 source with the direct
+  source and the selected port's exit. If the tab shares the direct source,
+  check proxy exclusions and OS routes. System tunnels can carry both
+  requests. A different family, address rotation or a shared exit can
+  complicate interpretation. Missing AAAA records, TLS errors, timeouts
+  and absent replies cannot establish blocking or rule out a leak.
+
+Each comparison depends on its own evidence. For example, an unavailable
+port echo leaves the exit unknown even when a direct IPv6 request arrived.
+The extra requests are independent measurements and never replace a failed
+port echo. A browser without the required sandbox, Fetch metadata or CORS
+support may leave the tab measurement unavailable.
+
+## Separate device files
 
 For a separate device observation, provide the original `before.json`,
 `after.json` and `policy.json` from your own authorized
@@ -71,8 +156,8 @@ files. For a rotating port the current IP may differ from the snapshot.
 A missing observed address set leaves that channel unknown. The files
 describe the measured device. They cannot establish this tab’s DNS path.
 
-The panel never makes a direct IPv6 request or triggers an external
-browser DNS test. An IPv6 destination in the counters, an IPv6 echo
+Selecting files alone does not trigger live measurements.
+An IPv6 destination in the counters, an IPv6 echo
 response through the port and a WebRTC host address are distinct from a
 direct IPv6 observation. There is no overall leak-free verdict.
 

@@ -1,8 +1,7 @@
-"""One consented owner echo through an already running desktop listener."""
+"""One owner echo and optional individually approved DNS and IPv6 observations."""
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import ipaddress
 import re
 import secrets
@@ -11,7 +10,8 @@ import time
 
 import httpx
 
-from . import browser_check, exit_country, exit_regions, region_qa, tls, vpn_leaks, vpn_policy
+from . import browser_check, exit_country, exit_regions, region_qa, tls, vpn_leaks, vpn_observe, vpn_policy
+from .connection_review_frame import issue, serve_frame as serve_frame
 
 
 class _Refusal(Exception):
@@ -95,7 +95,7 @@ def _target(url, owner):
         raise _Refusal('target') from None
 
 
-async def _echo(port, target, verify):
+async def _get(port, target, verify, limit):
     async def trace(event, info):
         if event.endswith(('.connect_tcp.complete', '.send_request_headers.started')):
             verify()
@@ -112,12 +112,34 @@ async def _echo(port, target, verify):
                    and response.headers.get('content-encoding', 'identity').lower() == 'identity', 'echo')
             body = bytearray()
             async for chunk in response.aiter_raw():
-                _check(len(body) + len(chunk) <= region_qa.MAX_BODY, 'echo')
+                _check(len(body) + len(chunk) <= limit, 'echo')
                 body.extend(chunk)
     verify()
+    return bytes(body)
+
+
+async def _echo(port, target, verify):
+    body = await _get(port, target, verify, region_qa.MAX_BODY)
     address = ipaddress.ip_address(region_qa.parse_echo(body))
     _check(vpn_policy._public(address), 'echo')
     return address
+
+
+async def _port_observation(port, origin, salt, verify):
+    # This name is never resolved by the tab or the direct IPv6 collector.
+    challenge = secrets.token_hex(16)
+    target = f'https://pwb-{challenge}.{origin[8:]}{vpn_observe._REVIEW}/{salt}/{challenge}'
+    body = await _get(port, target, verify, vpn_observe._LIMIT)
+    doc = vpn_leaks._decode(body)
+    _check(type(doc) is dict and doc.keys() == {'challenge', 'family', 'ip', 'dns'}
+           and doc['challenge'] == challenge and type(doc['family']) is int
+           and doc['family'] in (4, 6), 'echo')
+    address = vpn_observe._public(doc['ip'], f"ipv{doc['family']}")
+    dns = doc['dns']
+    if not (type(dns) is list and len(dns) <= vpn_leaks.MAX_ADDRESSES
+            and all(type(value) is str and re.fullmatch('[a-f0-9]{64}', value) for value in dns)):
+        dns = []
+    return ipaddress.ip_address(address), sorted(set(dns))
 
 
 def _evidence(files):
@@ -175,9 +197,20 @@ def _region(data, address, tab):
 
 
 def _capture(app, payload):
-    _check(payload.keys() == {'action', 'group', 'binding', 'consent', 'url', 'owner', 'tab', 'evidence'})
+    keys = {'action', 'group', 'binding', 'consent', 'url', 'owner', 'tab', 'evidence'}
+    _check(payload.keys() in (keys, keys | {'dns_consent', 'ipv6_consent'}))
     _check(payload['consent'] is True, 'consent')
+    dns, ipv6 = payload.get('dns_consent', False), payload.get('ipv6_consent', False)
+    _check(type(dns) is bool and type(ipv6) is bool, 'consent')
     target = _target(payload['url'], payload['owner'])
+    if dns or ipv6:
+        # A single canonical origin, no caller-selected path or destination port.
+        origin = target.removesuffix('/')
+        try:
+            host, _ = vpn_observe._origin(origin)
+        except ValueError:
+            raise _Refusal('origin') from None
+        _check(origin == 'https://' + host and host == payload['owner'], 'origin')
     tab = payload['tab']
     _check(type(tab) is dict and tab.keys() == {'observed', 'captured_at', 'offset_minutes'})
     _check(type(tab['captured_at']) is int and abs(time.time() - tab['captured_at']) <= 60
@@ -187,18 +220,36 @@ def _capture(app, payload):
     listener, verify = _route(app, payload['group'], payload['binding'])
     # The control request itself should not dilute the client's IP literal count.
     counts = listener.gateway._traffic.target_counts()
+    salt = secrets.token_hex(16)
+    resolvers = []
     try:
-        address = asyncio.run(_echo(listener.port, target, verify))
-    except (httpx.HTTPError, OSError, region_qa.EchoFailure):
-        raise _Refusal('echo') from None
-    region = _region(app.data, address, tab)
+        if dns:
+            address, resolvers = asyncio.run(_port_observation(listener.port, origin, salt, verify))
+        else:
+            address = asyncio.run(_echo(listener.port, target, verify))
+    except (httpx.HTTPError, OSError, region_qa.EchoFailure, ValueError, RecursionError, _Refusal) as exc:
+        if isinstance(exc, _Refusal) and exc.args[0] != 'echo':
+            raise
+        if not (dns or ipv6):
+            raise _Refusal('echo') from None
+        # Independent tab or device evidence can still expose a direct path.
+        address = None
     verify()
     # ICE candidates never leave this tab. The random prefix limits reuse of
     # comparisons between captures. The digest is still private information.
-    salt = secrets.token_hex(16)
-    digest = hashlib.sha256(f'{salt}:{address}'.encode('ascii')).hexdigest()
-    return dict(ok=True, counts=counts, region=region, channels=_channels(pair, address),
-                exit=dict(family=address.version, salt=salt, digest=digest))
+    result = dict(ok=True, counts=counts, exit=None, region=None)
+    if address is not None:
+        result['region'] = _region(app.data, address, tab)
+        result['exit'] = dict(family=address.version, salt=salt, digest=vpn_observe._digest(salt, address))
+    if dns or ipv6:
+        direct = vpn_observe.direct_ipv6(origin, verify) if ipv6 else None
+        verify()
+        result['live'] = dict(dns=resolvers if dns else None, ipv6=ipv6,
+                              direct=vpn_observe._digest(salt, direct) if direct else None,
+                              frame=issue(app, origin, salt, dns, ipv6, verify))
+    result['channels'] = _channels(pair, address)
+    verify()
+    return result
 
 
 def handler(app, payload) -> dict:
