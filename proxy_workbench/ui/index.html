@@ -872,7 +872,7 @@
               <button type="button" class="button light chip" id="columns-toggle" data-tool-destination aria-controls="columns-menu" aria-expanded="false" data-i18n="results.columns">Columns</button>
               <div class="columns-menu hidden" id="columns-menu" role="group" data-i18n-aria-label="results.columns" aria-label="Columns"></div>
             </div>
-            <button type="button" class="button light chip" id="open-local-failures" aria-haspopup="dialog" aria-controls="local-failures-dialog" hidden>Local check failures</button>
+            <button type="button" class="button light chip" id="open-local-failures" data-tool-destination data-i18n="workspace.failures.title" aria-haspopup="dialog" aria-controls="local-failures-dialog" hidden>Local check failures</button>
             <button type="button" class="button light chip" id="open-target-health" data-tool-destination data-i18n="targetHealth.title">Service diagnostics</button>
             <button type="button" class="button light chip" id="open-matrix" data-tool-destination data-i18n="results.matrix">Targets matrix</button>
             <button class="button light compact" id="refresh-results">
@@ -1717,7 +1717,9 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <section class="card" id="renewal-alerts" hidden></section>
       <section class="card" id="personal-proxies"></section>
       <section class="card" id="personal-providers"></section>
-      <section class="card" id="provider-comparison"></section>
+      <section class="card" id="provider-comparison" data-tool-destination
+               data-i18n-aria-label="workspace.comparison.title" aria-label="Compare my providers"
+               data-tool-aliases="workspace.comparison.matrix workspace.comparison.networks workspace.comparison.load"></section>
       <section class="card" id="provider-trial"></section>
       <section class="card" id="profile-gallery"></section>
 
@@ -2512,7 +2514,8 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </div>
 
       <section class="card" id="version-settings"></section>
-      <section class="card" id="issue-report"></section>
+      <section class="card" id="issue-report" data-tool-destination
+               data-i18n-aria-label="workspace.issue.title" aria-label="Report a problem"></section>
       <section class="card" id="client-examples"></section>
 
       <!-- Interactive 4-Step Pipeline -->
