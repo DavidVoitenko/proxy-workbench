@@ -395,6 +395,57 @@ proxy-workbench orphans --data /archive/week-26 --offline-copy \
   --restore-partition-into /recovery/week-26.sqlite3
 ~~~
 
+### Retire only the verified duplicate partition
+
+On Linux and macOS, `--migrate-to` can remove the **source partition**
+after a separate copy has been made. The second path must already hold
+the identical, complete recovery point. Use a stopped, private local
+workspace. Close all readers and writers, including SQLite tools, and
+pause any external file synchronization. Keep an independent backup.
+The operation reduces redundancy. It never removes the original
+pre-partition database, settings or private stores.
+
+~~~sh
+proxy-workbench history-archive --partition /work/partitions/week-26 \
+  --migrate-to /archive/week-26
+~~~
+
+The preview compares all three files and runs a full restore from the
+archive. Check the direction carefully. `archive_bytes` is the sum of
+source file lengths. `allocated_bytes` counts the disk blocks attributed
+to those files. Supply the independently saved `--source-sha256` in
+both commands when available. Only the new `migration_preview` can
+confirm retirement. A copy preview cannot authorize deletion.
+
+~~~sh
+proxy-workbench history-archive --partition /work/partitions/week-26 \
+  --migrate-to /archive/week-26 --confirm MIGRATION_PREVIEW
+proxy-workbench history-archive --partition /archive/week-26 --verify
+~~~
+
+Confirmation repeats the restore and checks both copies again. The
+command requires protected directories, native no-replace rename,
+directory handles and exclusive SQLite transactions. It rejects paths
+under `/Volumes`, links, extra files, SQLite sidecars and changed inputs.
+It atomically renames the source into a private sibling, checks the
+remaining inventory before each removal and unlinks only the three
+reviewed files. The archive keeps its original name and format.
+
+The three file removals are individually irreversible. If interrupted,
+preserve any `.pwb-retiring-*` directory beside the original location
+and recheck the complete archive before taking further action. Do not
+treat a partial directory as a recovery point. Use the archive directory
+in subsequent `history-snapshots` reviews. Its `--retired` option applies
+only to missing pre-partition originals.
+
+In the synthetic CLI test, regular files in the working folder occupied
+372,736 bytes before confirmation and 4,096 bytes afterwards. The settings
+file stayed intact and the separate archive restored the full snapshot.
+These are allocated file blocks, including the settings file, measured
+after the archive copy already existed. Filesystem snapshots, compression
+and shared blocks can change the free-space gain. Run
+`python -m unittest tests.test_history_migration138` to repeat the checks.
+
 ### Review stopped copies without deleting files
 
 Use one `--point` per recovery date. Supply the original folder first,
