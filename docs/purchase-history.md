@@ -37,6 +37,7 @@ local GUI reads exact labels from `POST /api/personal/purchase-providers` with
 | `public_overlap` | no | Set to `true` to check exact endpoint membership in the local public base. Defaults to `false`. |
 | `blacklist_overlap` | no | Set to `true` to compare saved literal entry IPs against an explicit local IP/CIDR denylist file. Defaults to `false`. The request never accepts a filename or path. |
 | `traffic_limit_mb` | no | Refund traffic limit in decimal MB (1 MB = 10^6 bytes), an integer from 1 to 10^12 |
+| `include_timeline` | no | Set to `true` to include each retained check’s time and status. Defaults to `false`. |
 | `acceptance_summary` | no | Set to `true` to compute the opt-in `purchase-acceptance/1` summary over the saved results. Defaults to `false`. |
 | `acceptance_stale_hours` | no | Optional freshness cutoff in whole hours (1–8784, default `24`). Requires `acceptance_summary: true`. |
 
@@ -63,6 +64,19 @@ Items are numbered from 1 in the order they were added. Each item has
 `statuses` gives the count for each saved status. `access_failure_at` lists the
 time of each access failure. `first_check_at`, `last_check_at` and
 `last_passed_at` bound the evidence.
+
+With `include_timeline` enabled, `conditions.include_timeline` is `true` and
+each item has a `timeline` array with exactly `observations` entries. For
+example, `[{"at":1797242400.125,"status":"passed"}]` records one success.
+An unchecked item has an empty array. Omitting the flag or setting it to
+`false` omits both fields.
+
+The timeline covers the same closed interval and current credential revision
+as the counters. It starts no earlier than the access was added. Checks appear
+in chronological order, with fractional Unix seconds preserved. Checks at the
+same instant remain separate in saved order. A truncated history contributes
+only retained checks. Each entry contains only `at` and the saved status code.
+Review the exact check times before sharing a report.
 
 | Verdict | Saved checks in the window |
 | --- | --- |
@@ -437,8 +451,8 @@ passes make the recent result ambiguous, standalone evaluation returns
 `disputed` with `country_timing_unknown`. The embedded summary can use
 individual timestamps while local history is available. Similarly,
 `inconclusive_timing_unknown` means the saved counters cannot rule out a
-site error or unknown outcome at the time of the latest result. Neither form
-exports the underlying events or addresses.
+site error or unknown outcome at the time of the latest result. The optional
+timeline contains no addresses, country codes or profile identifiers.
 
 ## Privacy and limits
 

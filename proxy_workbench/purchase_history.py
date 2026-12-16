@@ -30,6 +30,7 @@ Contract (schema ``purchase-history/1``)
       public_overlap    optional comparison with the local public base
       blacklist_overlap optional comparison with an explicit local IP/CIDR denylist
       traffic_limit_mb  refund traffic limit in decimal MB, 1..10**12
+      include_timeline  optional per-item list of check times and statuses (bool)
       acceptance_summary    optional automatic anonymous acceptance summary (bool)
       acceptance_stale_hours optional freshness cutoff in hours, 1..8784 (requires
                             acceptance_summary=True; defaults to 24)
@@ -66,6 +67,9 @@ login, secret, note, URL, site or exit address::
             country_evidence: {status, primary, secondary, counts, last_conflict_at} | None,
             traffic: {gateway_bytes, check_bytes},
             truncated, rotated}
+
+With ``include_timeline=True``, ``conditions.include_timeline`` is true and
+each item has ``timeline``, a list of {at, status} pairs in observation order.
 
 When requested, ``renewal`` summarises saved expiry dates and the previous
 24 hours of checks. Each item then has a ``renewal_status``. Without a supplied
@@ -112,7 +116,7 @@ VERDICTS = ('fault_confirmed', 'unconfirmed', 'intermittent', 'working', 'not_at
 _FIELDS = frozenset({'provider', 'purchased_from', 'purchased_until', 'checks_from', 'checks_until'})
 _OPTIONAL = frozenset({'country', 'traffic_limit_mb', 'refund_until', 'renewal_days',
                        'network_type', 'public_overlap', 'blacklist_overlap',
-                       'acceptance_summary', 'acceptance_stale_hours'})
+                       'acceptance_summary', 'acceptance_stale_hours', 'include_timeline'})
 _RENEWAL_STATES = ('fault_confirmed', 'working', 'unchecked', 'stale', 'incomplete', 'inconclusive')
 _ISO = re.compile(r'\d{4}-\d{2}-\d{2}T[0-9:.]{5,15}(?:Z|[+-]\d{2}:\d{2})')
 
@@ -175,6 +179,11 @@ def parse_request(request, now):
         raise PurchaseError('invalid_request')
     if blacklist:
         times['blacklist_overlap'] = True
+    timeline = request.get('include_timeline', False)
+    if type(timeline) is not bool:
+        raise PurchaseError('invalid_request')
+    if timeline:
+        times['include_timeline'] = True
     acceptance = request.get('acceptance_summary', False)
     if type(acceptance) is not bool:
         raise PurchaseError('invalid_request')
@@ -301,7 +310,7 @@ def _item(number, access, conditions):
     # Consumption since purchase counts toward a refund limit, not just the window.
     spent = sum(e.traffic for e in access['events'] if e.at >= access['added'])
     rotated = access['revision'] > 1 and (access['rotated'] is None or access['rotated'] > start)
-    return dict(item=number, added_at=access['added'], expires=access['expires'], verdict=verdict,
+    item = dict(item=number, added_at=access['added'], expires=access['expires'], verdict=verdict,
                 failing_since=conclusive[-trailing].at if verdict == 'fault_confirmed' else None,
                 observations=len(events), passed=passed, access_failures=proxy, site_failures=site,
                 unknown=len(events) - passed - proxy - site,
@@ -318,6 +327,9 @@ def _item(number, access, conditions):
                 # verdict window starts after the last credential change.
                 _short=access['revision'] > 1 or (
                     access['trimmed'] is not None and access['trimmed'] >= access['added']))
+    if conditions.get('include_timeline'):
+        item['timeline'] = [dict(at=e.at, status=e.status) for e in events]
+    return item
 
 
 def _renewal_window(now, days):
