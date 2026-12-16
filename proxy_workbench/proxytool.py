@@ -1106,6 +1106,9 @@ def _target_pause_message(state):
 class Rate:
     def __init__(self, rate, *, targets=None):
         self.interval = 1 / rate if rate else 0
+        # Queue clients waiting for the same start opportunity in input
+        # order. Neither lock is held during arbitrary client preparation.
+        self._preparation = asyncio.Lock()
         self.lock = asyncio.Lock()
         self.next = 0.0
         self.control = PipelineControl() if targets is not None else None
@@ -4270,7 +4273,10 @@ async def _http_io(proxy, config, rate, cap, factory):
             budget.check_available()
         if isinstance(rate, Rate):
             if rate.interval:
-                await rate._wait_until_ready(budget)
+                async with rate._preparation:
+                    await rate._wait_until_ready(budget)
+                    if isinstance(budget, chain.RequestBudget):
+                        budget.check_available()
             else:
                 rate.check()
     except MeasurementDeferred as exc:
