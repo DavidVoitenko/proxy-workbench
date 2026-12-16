@@ -1,0 +1,6 @@
+{
+  "jobs": ["job-0123456789abcdef", "job-fedcba9876543210"],
+  "pool": "private-team",
+  "stale_seconds": 180,
+  "events": false
+}

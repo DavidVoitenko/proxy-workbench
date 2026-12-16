@@ -1,6 +1,8 @@
 """Home Assistant Ingress panel. No browser-controlled upstream requests."""
 from contextlib import closing, suppress
 from dataclasses import dataclass, field
+import hashlib
+import hmac
 import http.client
 from http.server import BaseHTTPRequestHandler
 import ipaddress
@@ -12,6 +14,7 @@ import socket
 from socketserver import TCPServer
 import ssl
 import stat
+import tempfile
 import threading
 import time
 
@@ -20,6 +23,9 @@ SUPERVISOR = '172.30.32.2'
 PRIVATE = tuple(map(ipaddress.IPv4Network, ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')))
 TIMEOUT = 3
 MAX_BYTES = 64 * 1024
+JOB = re.compile(r'job-[0-9a-f]{16}')
+POOL = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,63}')
+STATES = ('created', 'queued', 'running', 'paused', 'succeeded', 'partial', 'failed', 'cancelled', 'timed_out')
 
 
 def _unique(pairs):
@@ -76,7 +82,9 @@ def _abort(sock):
 
 
 def _get(target, path):
-    if path not in ('/v1/health', '/v1/queue'):
+    if (path not in ('/v1/health', '/v1/queue')
+            and not re.fullmatch(r'/v1/jobs/progress\?ids=job-[0-9a-f]{16}(?:,job-[0-9a-f]{16}){0,49}', path)
+            and not re.fullmatch(r'/v1/pools/[A-Za-z0-9][A-Za-z0-9._-]{0,63}/status', path)):
         raise ValueError
     with closing(http.client.HTTPSConnection(target.host, target.port, context=target.tls, timeout=TIMEOUT)) as conn:
         conn.connect()
@@ -157,10 +165,203 @@ def overview(target):
     return message, metrics
 
 
-def render(target):
+def _selection(data, ids):
+    """Reconcile the selected queues. Finished items include failures and blocked work."""
+    rows = data.get('items')
+    if (not isinstance(rows, list) or len(rows) != len(ids)
+            or _count(data.get('requested')) != len(ids)):
+        raise ValueError
+    states = dict.fromkeys(STATES, 0)
+    totals = dict(total=0, finished=0, unfinished=0)
+    hidden = 0
+    for wanted, row in zip(ids, rows):
+        if type(row) is not dict or row.get('id') != wanted or type(row.get('status')) is not int:
+            raise ValueError
+        if row['status'] == 404 and row.get('code') == 'E_STATE_NOT_FOUND':
+            hidden += 1
+            continue
+        progress = row.get('progress')
+        if row['status'] != 200 or row.get('state') not in STATES or type(progress) is not dict:
+            raise ValueError
+        states[row['state']] += 1
+        for name in totals:
+            totals[name] += _count(progress.get(name))
+        if progress['finished'] + progress['unfinished'] != progress['total']:
+            raise ValueError
+    if (_count(data.get('visible')) != len(ids) - hidden or type(data.get('totals')) is not dict
+            or any(_count(data['totals'].get(k)) != v for k, v in totals.items())):
+        raise ValueError
+    return dict(**totals, hidden=hidden, queued=states['queued'] + states['created'],
+                running=states['running'], paused=states['paused'], succeeded=states['succeeded'],
+                stopped=sum(states[s] for s in ('failed', 'timed_out', 'partial', 'cancelled')))
+
+
+def _personal_pool(data, expected):
+    if data.get('pool_id') != expected or data.get('collection_kind') != 'private':
+        raise ValueError
+    values = {k: _count(data.get(k)) for k in ('desired', 'served', 'shortfall', 'minimum')}
+    if (values['minimum'] > values['desired']
+            or values['shortfall'] != max(0, values['desired'] - values['served'])):
+        raise ValueError
+    return values
+
+
+def _event(state, at, metrics):
+    """Optional internal Core event. Workbench credentials never go to Supervisor."""
+    token = os.environ.get('SUPERVISOR_TOKEN', '')
+    if os.environ.get('WORKBENCH_CORE_EVENTS') != '1' or not re.fullmatch(r'[!-~]{1,8192}', token):
+        raise PermissionError
+    body = json.dumps(dict(state=state, sampled_at=at, **metrics)).encode('ascii')
+    with closing(http.client.HTTPConnection(SUPERVISOR, 80, timeout=TIMEOUT)) as conn:
+        conn.request('POST', '/core/api/events/proxy_workbench_attention', body=body, headers={
+            'Host': 'supervisor', 'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json', 'Connection': 'close'})
+        with conn.getresponse() as response:
+            if not 200 <= response.status < 300:
+                raise OSError
+
+
+_METRICS = (
+    ('queued', 'Ожидают запуска'), ('running', 'Выполняются'), ('paused', 'На паузе'),
+    ('succeeded', 'Завершились успешно'), ('stopped', 'Остановлены или завершены с проблемой'),
+    ('hidden', 'Недоступны'), ('total', 'Элементов в очередях'), ('finished', 'Обработано элементов'),
+    ('unfinished', 'Осталось элементов'), ('served', 'В работе в личном пуле'),
+    ('minimum', 'Минимум пула'), ('desired', 'Цель пула'), ('shortfall', 'Нужно пополнить'),
+)
+_EVENT_STATES = ('ok', 'attention', 'unavailable', 'stale')
+_ERRORS = (OSError, http.client.HTTPException, ValueError, RecursionError, TypeError)
+
+
+class Watch:
+    """One bounded reader per app, independent of whether the Ingress tab is open."""
+
+    def __init__(self, target, settings, path=Path('/data/workbench-watch.json')):
+        if type(settings) is not dict or set(settings) - {'jobs', 'pool', 'stale_seconds', 'events'}:
+            raise ValueError
+        ids, pool = settings.get('jobs'), settings.get('pool')
+        stale, events = settings.get('stale_seconds', 180), settings.get('events', False)
+        if (type(ids) is not list or not 1 <= len(ids) <= 50
+                or not all(type(name) is str and JOB.fullmatch(name) for name in ids)
+                or len(set(ids)) != len(ids) or type(pool) is not str or not POOL.fullmatch(pool)
+                or type(stale) is not int or not 90 <= stale <= 3600 or type(events) is not bool):
+            raise ValueError
+        self.target, self.path, self.ids, self.pool = target, path, ids, pool
+        self.stale, self.events = stale, events
+        self.lock = threading.Lock()
+        binding = json.dumps([target.host, target.port, ids, pool, stale, events]).encode('ascii')
+        self.signing = hmac.digest(target.key.encode('ascii'), b'pwb-ha-v1\0' + binding, 'sha256')
+        self.at, self.metrics, self.sent = 0, {}, None
+        self.available = self.storage_error = False
+        self.event_error = events and (os.environ.get('WORKBENCH_CORE_EVENTS') != '1'
+                                       or not os.environ.get('SUPERVISOR_TOKEN'))
+        self._restore()
+
+    def _proof(self, data):
+        return hmac.new(self.signing, json.dumps(data, sort_keys=True).encode('ascii'), hashlib.sha256).hexdigest()
+
+    def _restore(self):
+        try:
+            record = json.loads(_read(self.path, 4096), object_pairs_hook=_unique)
+            if type(record) is not dict:
+                return
+            proof = record.pop('proof', None)
+            if type(proof) is not str or not hmac.compare_digest(self._proof(record), proof):
+                return
+            at = _count(record.get('at'))
+            metrics, sent = record.get('metrics'), record.get('sent')
+            if (at > time.time() or not isinstance(metrics, dict) or sent not in (*_EVENT_STATES, None)
+                    or (metrics and set(metrics) != {k for k, _ in _METRICS})):
+                return
+            self.at, self.metrics, self.sent = at, {k: _count(n) for k, n in metrics.items()}, sent
+        except _ERRORS:
+            return
+
+    def _save(self):
+        record = dict(at=self.at, metrics=self.metrics, sent=self.sent)
+        record['proof'] = self._proof(record)
+        with tempfile.NamedTemporaryFile('w', encoding='ascii', dir=self.path.parent, delete=False) as handle:
+            temp = Path(handle.name)
+            try:
+                json.dump(record, handle)
+                handle.flush()
+                os.fsync(handle.fileno())
+                handle.close()
+                os.replace(temp, self.path)
+            finally:
+                temp.unlink(missing_ok=True)
+
+    def _state(self, now):
+        if self.at and not 0 <= now - self.at < self.stale:
+            return 'stale'
+        if not self.available or not self.metrics:
+            return 'unavailable'
+        if any(self.metrics[k] for k in ('hidden', 'paused', 'stopped', 'shortfall')):
+            return 'attention'
+        return 'ok'
+
+    def poll(self):
+        try:
+            batch = _get(self.target, '/v1/jobs/progress?ids=' + ','.join(self.ids))
+            metrics = _selection(batch, self.ids)
+            metrics.update(_personal_pool(_get(self.target, '/v1/pools/' + self.pool + '/status'), self.pool))
+        except _ERRORS:
+            metrics = None
+        now = int(time.time())
+        with self.lock:
+            self.available = metrics is not None
+            if self.available:
+                self.metrics, self.at = metrics, now
+            state = self._state(now)
+        # A healthy initial sample is a baseline. Repeat a failed notification
+        # on the next poll only if its condition still holds.
+        self.event_error = self.events and (os.environ.get('WORKBENCH_CORE_EVENTS') != '1'
+                                            or not os.environ.get('SUPERVISOR_TOKEN'))
+        if self.events and state != self.sent:
+            if state == 'ok' and self.sent is None:
+                self.sent = state
+            else:
+                try:
+                    _event(state, self.at or None, metrics or {})
+                    self.sent = state
+                except _ERRORS:
+                    self.event_error = True
+        try:
+            self._save()
+            self.storage_error = False
+        except OSError:
+            self.storage_error = True
+
+    def run(self):
+        while True:
+            self.poll()
+            time.sleep(60)
+
+    def display(self):
+        with self.lock:
+            state = self._state(time.time())
+            at, metrics = self.at, self.metrics.copy()
+        label = {'ok': 'Нехватки нет', 'attention': 'Требуется внимание',
+                 'unavailable': 'Нет новых данных', 'stale': 'Данные устарели'}[state]
+        date = time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime(at)) if at else 'Нет данных'
+        rows = [('Последний полный запрос', date), ('Выбрано заданий', len(self.ids))]
+        if state in ('ok', 'attention'):
+            rows.extend((title, metrics[key]) for key, title in _METRICS)
+        if self.events:
+            rows.append(('Автоматизация', 'Проверьте доступ к событиям' if self.event_error else 'Включена'))
+        if self.storage_error:
+            rows.append(('Сохранение состояния', 'Недоступно'))
+        return label, rows
+
+
+def render(target, watch=None):
     message, metrics = overview(target)
     rows = ''.join(f'<div><dt>{label}</dt><dd>{value}</dd></div>' for label, value in metrics)
-    stamp = time.strftime('%H:%M:%S', time.gmtime())
+    extra = ''
+    if watch is not None:
+        label, readings = watch.display() if watch else ('Проверьте настройки наблюдения', [])
+        values = ''.join(f'<div><dt>{k}</dt><dd>{v}</dd></div>' for k, v in readings)
+        extra = f'<h2>Выбранные задания и личный пул</h2><p role="status">{label}</p><dl>{values}</dl>'
+    stamp = time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())
     return f"""<!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="refresh" content="30"><title>Proxy Workbench</title>
@@ -172,7 +373,7 @@ justify-content:space-between;padding:.55rem 0;border-bottom:1px solid #8886}}
 dd {{font-weight:600;font-variant-numeric:tabular-nums}} dl div:first-child dd {{font-size:2rem}}
 footer {{margin-top:2rem;font-size:.9rem}}
 </style><main><h1>Proxy Workbench</h1><h2 role="status">{message}</h2><dl>{rows}</dl>
-<footer>Обновлено в {stamp} UTC · Обновление каждые 30 секунд</footer></main></html>""".encode()
+{extra}<footer>Сводка сервиса · {stamp} UTC · Обновление панели каждые 30 секунд</footer></main></html>""".encode()
 
 
 class Ingress(TCPServer):
@@ -202,7 +403,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         if self.server.page is None or time.monotonic() >= self.server.refresh_at:
-            self.server.page = render(self.server.target)
+            self.server.page = render(self.server.target, self.server.watch)
             self.server.refresh_at = time.monotonic() + 10
         body = self.server.page
         self.send_response(200)
@@ -219,6 +420,7 @@ class Handler(BaseHTTPRequestHandler):
 def server(target, bind=('0.0.0.0', 8099)):
     httpd = Ingress(bind, Handler)
     httpd.target = target
+    httpd.watch = None
     httpd.page = None
     httpd.refresh_at = 0
     return httpd
@@ -230,4 +432,14 @@ if __name__ == '__main__':
     except (OSError, ValueError, RecursionError):
         target = None
     with server(target) as service:
+        if target is not None:
+            try:
+                settings = json.loads(_read(Path('/config/watch.json'), 8192), object_pairs_hook=_unique)
+                service.watch = Watch(target, settings)
+            except FileNotFoundError:
+                pass
+            except _ERRORS:
+                service.watch = False
+            if service.watch:
+                threading.Thread(target=service.watch.run, name='workbench-watch', daemon=True).start()
         service.serve_forever()
