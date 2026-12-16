@@ -353,8 +353,32 @@ class Watch:
         return label, rows
 
 
-def render(target, watch=None):
-    message, metrics = overview(target)
+def local_snapshot(minimum, path=Path('/config/snapshot.json')):
+    try:
+        data = json.loads(_read(path, 1024), object_pairs_hook=_unique)
+        if (type(data) is not dict or set(data) != {'status', 'sampled_at', 'available', 'depth', 'capacity'}
+                or data['status'] != 'snapshot'):
+            raise ValueError
+        sampled, available, depth, capacity = (
+            _count(data[k]) for k in ('sampled_at', 'available', 'depth', 'capacity'))
+        if not capacity or depth > capacity or not 0 < sampled <= time.time():
+            raise ValueError
+        stamp = time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime(sampled))
+        rows = [('Время снимка', stamp)]
+        if time.time() - sampled > 3600:
+            return 'Снимок устарел. Замените snapshot.json', rows
+        return 'Снимок LXC · без подключения к API', rows + [
+            ('Доступно на момент снимка', available), ('Минимум', minimum),
+            ('Не хватало', max(0, minimum - available)),
+            ('Занято мест в очереди', depth), ('Вместимость', capacity)]
+    except FileNotFoundError:
+        return 'Добавьте snapshot.json в папку приложения или укажите IPv4 и настройте HTTPS', []
+    except (OSError, ValueError, RecursionError):
+        return 'Проверьте snapshot.json и время на устройствах', []
+
+
+def render(target, watch=None, minimum=None):
+    message, metrics = overview(target) if minimum is None else local_snapshot(minimum)
     rows = ''.join(f'<div><dt>{label}</dt><dd>{value}</dd></div>' for label, value in metrics)
     extra = ''
     if watch is not None:
@@ -402,8 +426,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != '/':
             self.send_error(404)
             return
-        if self.server.page is None or time.monotonic() >= self.server.refresh_at:
-            self.server.page = render(self.server.target, self.server.watch)
+        if self.server.minimum is not None or self.server.page is None or time.monotonic() >= self.server.refresh_at:
+            self.server.page = render(self.server.target, self.server.watch, self.server.minimum)
             self.server.refresh_at = time.monotonic() + 10
         body = self.server.page
         self.send_response(200)
@@ -420,6 +444,7 @@ class Handler(BaseHTTPRequestHandler):
 def server(target, bind=('0.0.0.0', 8099)):
     httpd = Ingress(bind, Handler)
     httpd.target = target
+    httpd.minimum = None
     httpd.watch = None
     httpd.page = None
     httpd.refresh_at = 0
@@ -427,11 +452,18 @@ def server(target, bind=('0.0.0.0', 8099)):
 
 
 if __name__ == '__main__':
+    target = minimum = None
     try:
-        target = configure()
+        options = json.loads(_read(Path('/data/options.json'), 4096), object_pairs_hook=_unique)
+        if (type(options) is dict and set(options) == {'port', 'minimum'}
+                and type(options['minimum']) is int and 1 <= options['minimum'] <= 1_000_000):
+            minimum = options['minimum']
+        else:
+            target = configure()
     except (OSError, ValueError, RecursionError):
         target = None
     with server(target) as service:
+        service.minimum = minimum
         if target is not None:
             try:
                 settings = json.loads(_read(Path('/config/watch.json'), 8192), object_pairs_hook=_unique)
