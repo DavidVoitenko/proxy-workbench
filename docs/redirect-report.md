@@ -55,7 +55,7 @@ Exit codes: `0` — report written, nothing to look at; `1` — report written, 
 
 ## Report
 
-The report contains only status codes, categories, counters, your region labels and identifiers numbered inside this one report. It contains **no** URL, host name, path, query, header, cookie, body, IP address, timing, HAR creator or file name.
+The report contains status codes, categories, counters, your region labels and identifiers numbered inside this one report. It omits recorded URLs, host names, paths, queries, headers, cookies, bodies, IP addresses, timings, HAR creator and file names. Any identifying information you put in region labels remains visible.
 
 ```json
 {
@@ -159,14 +159,40 @@ A chain start is the first request of a redirect chain (see above). Starts are m
 - `step_diff` — redirect status per step and region (`null` when the region has fewer steps), plus a `final` row with the final status or outcome.
 - Aliases `sN`, `hN` and `tN` are assigned per report and mean nothing in another report.
 
-The compare report contains **no** URL, path, query, header, cookie, body, IP address, timing or file name. Host names appear only with `--show-hosts`, and only for your allowed domains.
+The compare report omits recorded URLs, paths, queries, headers, cookies, bodies, IP addresses, timings and file names. Only `--show-hosts` includes recorded host names inside your allowed domains. Your region labels are always included verbatim.
 
 ## Browser review (`/api/redirect-review`)
 
-The browser workspace panel (`proxy_workbench/ui/redirect-review.js`, mount `#redirect-review`) calls `proxy_workbench.redirect_report.desktop(payload) -> dict` via `POST /api/redirect-review`.
+Open **Results → Regional redirect review (HAR)**. Enter the allowed domains,
+choose one saved HAR per region, assign distinct labels and choose a baseline
+or keep the first region. Select **Compare redirects**.
 
-- **Offline and in memory:** HAR 1.2 files are read in the browser and sent as UTF-8 strings; the backend never reads file paths from the client, never creates temporary files and never touches the network. Switching away from the host tab (`pwb:tab`), changing language (`pwb:language`) or unloading (`pagehide`) resets all inputs, selected files and results.
-- **Strict privacy:** `desktop(payload)` always sets `show_hosts = False` (`host_names_shown: false`). The response contains only status codes, step order, categories, counters, operator region labels and per-report aliases (`sN`, `hN`, `tN`), with no URLs, host names, paths, queries, headers, cookies, bodies, IP addresses, timings or file names.
+**Before selecting files**, remove sensitive data from copies. HAR files can
+contain credentials, cookies, headers, form data and response bodies, even for
+unrelated sites. On submission the browser sends the entire UTF-8 HAR text,
+domains and labels to the authenticated local Workbench process. The domain
+filter applies only during analysis. Workbench parses the text in memory
+without creating temporary HAR files or contacting the recorded sites.
+Editing a URL, method or redirect target in a copy can change how chains match.
+
+**Download private JSON** saves the full comparison as `redirect-review.json`,
+including rows hidden by display filters. The browser report uses aliases for
+starts, hosts and final pages. It omits recorded URLs, headers, cookies, bodies
+and file names, but retains method categories and your region labels. Use
+neutral labels such as `de` and `fr`. The report does not sanitize the original
+HAR or verify the recording location.
+
+Changing a domain, label, file, baseline, step limit or region list clears
+the previous result and download button. Starting another comparison does
+the same, even if validation fails. Inputs and **Clear** are disabled during
+analysis. To reset the panel, select **Clear**, leave Results, change the
+language or unload the page. Collapsing it keeps the selection. A late response
+cannot restore a cleared report. Original files and existing downloads
+remain on disk.
+
+The local endpoint accepts one comparison at a time. It passes
+`POST /api/redirect-review` to `proxy_workbench.redirect_report.desktop(payload)`
+with host disclosure disabled. The CLI-only `--show-hosts` option is unavailable.
 
 ### Request schema
 
@@ -192,7 +218,7 @@ On invalid input, `desktop(payload)` raises `ValueError` with one of these fixed
 - `invalid_request` — malformed payload, unknown keys, or invalid region entry keys.
 - `invalid_domain` — missing, empty, invalid or >16 domains.
 - `invalid_region_count` — fewer than 2 or more than 12 regions.
-- `invalid_region_label` — region label fails `1–40` allowed character validation.
+- `invalid_region_label` — use 1–40 ASCII letters, digits, `_`, `.`, `:` or `-`, starting with a letter or digit.
 - `duplicate_region_label` — repeated region label (case-insensitive).
 - `duplicate_har_content` — two non-empty regions have identical recorded HAR entries.
 - `invalid_baseline` — `baseline` is not one of the submitted region labels.

@@ -34,11 +34,14 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Check your own accounts | [Import](personal-import.md) · [Private history](personal-history.md) · [Result stability](result-stability.md) · [Schedules](personal-schedule.md) · [Export templates](export-templates.md) |
 | Combine saved views | [Encrypted transfer](settings-transfer.md) · [Settings and privacy](privacy.md) |
 | Export retained history | [Private CSV and repeatable measurements](research-report.md) |
-| Compare providers | [Equal samples](provider-report.md) · [Report](provider-comparison.md) · [Network overlap](network-overlap.md) · [Local network types](network-facts.md) |
-| Connect a client to a group | [Group ports](group-ports.md) · [Destination rules](route-policy.md) · [Group plans](group-plan.md) · [Traffic limits](traffic-budget.md) · [Launch one program](launch-local.md) |
+| Test your providers with equal samples | [Preview, confirm or stop a trial](provider-trial-ui.md) · [Local trial API](provider-trial.md) |
+| Compare saved provider results | [Shared observation period](provider-report.md) · [Report](provider-comparison.md) · [Seven-day outcomes by subnet and ASN](network-overlap.md) · [Local network types](network-facts.md) |
+| Review and import local profiles | [Profile gallery](profile-gallery.md) · [Check and import a profile bundle (Russian)](gallery-bundle.md) |
+| Check disk use on a stopped copy | [Review and undo an archive](orphans.md) · [Compact free pages into a new file](orphans.md#compact-free-pages-into-a-new-file) |
+| Connect a client to a group | [Group ports](group-ports.md) · [Destination rules](route-policy.md) · [Create stopped groups from a plan](group-plan.md#creating-stopped-groups) · [Traffic limits](traffic-budget.md) · [Launch one program](launch-local.md) |
 | Recover after a restart | [Installation check](doctor.md) · [Port conflicts](port-diagnostics.md) · [Gateway recovery](gateway-recovery.md) · [Windows and Linux tray](platform-tray.md) · [Eco mode](eco.md) |
-| Diagnose a check | [Response integrity](integrity.md) · [Speed deadlines](speed-test.md) · [Error messages](error-messages.md) · [Compare saved checks](check-explanation.md) · [Service failure attribution](target-health.md) · [Large exports](export-streaming.md) · [Profile gallery](profile-gallery.md) |
-| Test your own service | [Regional QA](regional-qa.md) · [Saved HAR reports](redirect-report.md) · [Network lab](network-lab.md) |
+| Diagnose a check | [Response integrity](integrity.md) · [Speed deadlines](speed-test.md) · [Error messages](error-messages.md) · [Compare saved checks](check-explanation.md) · [Service failure attribution](target-health.md) · [Large exports](export-streaming.md) |
+| Test your own service | [Regional QA](regional-qa.md) · [Compare regional redirects from saved HAR files](redirect-report.md) · [Network lab](network-lab.md) |
 | Integrate a local tool | [Read-only MCP](mcp-status.md) · [Export events](export-events.md) · [n8n](n8n.md) · [Pool alerts](pool-alerts.md) · [System proxy preview](system-proxy.md) |
 | Move lists and settings | [Scrapoxy migration](migration-from-scrapoxy.md) · [Settings transfer](settings-transfer.md) · [Source format](source-bundle.md) · [Suggest a source](source-proposal.md) · [Assess a saved list](source-assessment.md) |
 | Check distribution files | [Download warnings](download-warnings.md) · [Update preflight](update-preflight.md) · [Package managers](package-managers.md) |
@@ -54,7 +57,8 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 | Use a profile on your own client | [Device exports](vpn-devices.md) · [Local subscriptions](vpn-subscription.md) · [Revocation](vpn-grants.md) |
 | Validate personal settings | [WireGuard files](wireguard-profile.md) · [Trusted networks](trusted-networks.md) · [Developer tools](dev-clients.md) |
 | Track traffic allowances | [Per-group metrics](group-metrics.md) · [Grafana dashboard](../integrations/grafana/proxy-workbench.json) |
-| Validate a plan | [Destination policies](vpn-policy.md) · [Leak evidence](vpn-leaks.md) · [Blocklists](domain-blocklist.md) · [DNS lab](dns-lab.md) · [Route conflicts](vpn-conflicts.md) |
+| Run isolated experiments | [Compare loopback DNS transports against a baseline](dns-lab.md) · [Synthetic per-exit traffic in a Linux guest](vm-lab.md#per-exit-synthetic-traffic-accounting) |
+| Validate a plan | [Destination policies](vpn-policy.md) · [Leak evidence](vpn-leaks.md) · [Blocklists](domain-blocklist.md) · [Route conflicts](vpn-conflicts.md) |
 | Manage a provider account | [Check queue limits](provider-limits.md) · [Purchase history](purchase-history.md) · [Purchase and cost audit](provider-audit.md) · [Compare audit periods](audit-compare.md) · [Exit stability](exit-audit.md) |
 | Work offline | [Corporate certificates](corporate-ca.md) · [Portable kit](portable.md) · [Shell completion](completion.md) |
 | Review saved measurements | [Research tables](research-report.md) · [Home dashboards](home-metrics.md) |
@@ -66,7 +70,7 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 ## Find a problem
 
 - **No matches.** Open Profile diagnostics for the full check. The Results table describes the published selection. A filter for a refused request can match a proxy that passed the overall profile on other attempts.
-- **Slow service.** Check service responses before increasing concurrency. If the service requests a cooldown, wait for the pause to expire. The progress stream resumes from a fresh snapshot after a disconnect.
+- **Slow service.** Check service responses before increasing concurrency. If the job retry API returns HTTP 409 with `Retry-After`, wait for the indicated delay and retry with the same idempotency key. The server leaves the queue unchanged. The progress stream resumes from a fresh snapshot after a disconnect.
 - **Unexpected bandwidth.** The transfer test is optional. Its byte limit applies to each qualifying address per pass. The gateway reports relayed bytes, excluding transport overhead. The provider may bill a different amount.
 - **Missing provider rows.** Verify the storage choice and unlock the encrypted file. The provider panel shows the last successful synchronization and whether hourly refresh is enabled. A manual entry with the same address and login takes precedence.
 - **Login refused.** Stop a running private gateway before changing that login. For provider-managed entries, update the provider list or disconnect the account to keep a manually managed copy.

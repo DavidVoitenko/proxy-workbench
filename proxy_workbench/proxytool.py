@@ -8449,6 +8449,7 @@ Additional commands (use COMMAND --help)
   integrity-batch, template-transfer             compare samples and transfer export patterns
   export-events, vpn-grants activity             inspect delivery and subscription history
   completion, group-plan, profile-gallery        terminal tools and saved settings
+  gallery-bundle                                 review and install local profile batches
   audit-compare                                 compare two offline audit periods
   pool-report                                  standalone HTML of the active pool
   provider-audit, exit-audit, research-report    private reports and aggregate studies
@@ -8482,6 +8483,7 @@ EPILOG_RU = """примеры:
   integrity-batch, template-transfer             сверка образцов и перенос шаблонов экспорта
   export-events, vpn-grants activity             история доставки и выдачи подписок
   completion, group-plan, profile-gallery        автодополнение, группы и профили
+  gallery-bundle                                 сверка и установка локальных профилей
   audit-compare                                 сравнение двух периодов
   pool-report                                  сводка текущего пула в одном HTML-файле
   provider-audit, exit-audit, research-report    стоимость и статистика проверок

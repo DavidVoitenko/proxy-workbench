@@ -152,6 +152,21 @@ eligible items, excluding blocked or removed members. Retrying a run before
 its queue is fixed returns HTTP 409. Afterwards it starts a recheck without
 downloading lists again.
 
+### Retry during a service cooldown
+
+If a check has a future service deadline, `POST /v1/jobs/{id}/retry`
+returns HTTP 409 with `error.code` set to `E_CONFLICT_REVISION`.
+The `Retry-After` header gives the remaining seconds, rounded up.
+`error.details.next_attempt_at` is the deadline in Unix seconds.
+`error.details.target_status` gives the original HTTP status when known.
+Other 409 responses can have different causes. Check for the deadline
+before scheduling another attempt.
+
+This refusal creates no job or queue and leaves the `Idempotency-Key`
+available. Once the deadline passes, resend the same request with that
+key. If the retry was already accepted, replaying it returns the same
+job ID, including after an API restart.
+
 ## Source reuse and scheduled skips
 
 A job can resume without downloading completed sources again. The optional

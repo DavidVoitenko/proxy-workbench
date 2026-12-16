@@ -4,6 +4,15 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Provider trials, regional reports and recovery
+
+- Preview the request and byte limits before comparing two to five private providers on the same saved HTTPS profile. Stop a running trial by ID and keep its final counts.
+- Inspect seven days of confirmed successes and failures by subnet and ASN. Review saved regional HAR files in Results and download a report without raw URLs or headers.
+- Return the remaining service cooldown on an early API retry. Keep the original job and let callers reuse their idempotency key after the wait.
+- Create stopped groups with separately approved policies. Check and install a local gallery bundle in one transaction.
+- Compact an offline database into a new file without changing observation IDs or losing archive undo.
+- Compare local DNS transports against a saved baseline. Reject malformed reports before probing. Measure payload and protocol overhead per synthetic exit in the isolated Linux guest.
+
 ### Service recovery, provider comparisons and private transfers
 
 - Honor retry delays on HTTP 502 and 504 in collection and checking. Stop a suspected outage only on consistent evidence. Preserve pending items when a pause coincides with a rejected response or a cleanup error.

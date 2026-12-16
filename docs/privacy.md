@@ -44,7 +44,13 @@ The offline reference test uses `fixture.invalid` only as a label inside an in-m
 
 Encrypted view import sends the selected file and passphrase to the authenticated local desktop process. The preview shows names and proposed changes. Close it to clear both inputs. A selected domain blocklist stays local. A running private gateway uses its approved snapshot until stopped. The CA bundle is written only on explicit request. Review the certificate fingerprint before using it with a client.
 
-Private schedules run only after confirmation and use the selected accounts and profile until removed or the application exits. Scheduled requests disclose the same data to the selected proxy and site as manual checks. A regional QA check contacts your explicit HTTPS echo. A saved HAR report is processed offline. The original HAR can contain credentials and response bodies.
+Private schedules run only after confirmation and use the selected accounts and profile until removed or the application exits. Scheduled requests disclose the same data to the selected proxy and site as manual checks. A regional QA check contacts your explicit HTTPS echo.
+
+**[Regional redirect review](redirect-report.md).** A saved HAR can contain cookies, passwords, authorization headers and response bodies. When you compare files, the browser sends their full text to the authenticated Workbench process on this computer. The comparison runs in memory and does not replay requests. Domain filters apply after the transfer. Remove sensitive data from a copy before selecting it. The JSON omits recorded URLs and headers but keeps your region labels. Editing inputs removes the previous download button. Clearing the panel leaves original files and downloaded copies on disk.
+
+**[Test my providers](provider-trial-ui.md).** Previewing the plan sends no site requests. Confirming it sends HTTPS requests through your selected personal proxies and records observations in private history. Providers may charge for traffic. The preview covers response bodies only. It excludes requests, headers and transport overhead. Trial traffic is recorded separately and does not reduce the gateway budget. Closing the panel leaves checks running. If the screen times out, check **Last comparison** before starting again. Use **Stop check** to stop the run.
+
+[Network summaries](network-overlap.md) use saved checks without contacting providers. Reports can reveal provider labels, autonomous system numbers and activity counts. Review them before sharing.
 
 Active group ports on `127.0.0.1` accept requests from other programs on this device. Stop them after use. The optional MCP process exposes aggregate counters to its client. The export-events command only delivers a summary with `--send` to an explicitly configured loopback webhook. The client or webhook can forward information elsewhere. Review its settings before enabling it.
 

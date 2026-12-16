@@ -492,7 +492,6 @@ function makeFile(text, name='private-filename.har') {{
   assert.equal(downloads[0].type, 'application/json');
   assert.ok(!downloads[0].text.includes('private-path'));
 
-  // Server fixed error code maps to localized message and leaks nothing raw.
   // The download is tied to the exact input and baseline.
   for (const [control, event] of [[textInputs[0], 'input'], [textInputs[1], 'input'],
       [fileInputs[0], 'change'], [root.all('select')[0], 'change'],
@@ -505,6 +504,7 @@ function makeFile(text, name='private-filename.har') {{
     assert.match(root.textContent, /302>200/);
   }}
 
+  // A fixed server code yields the translated message without leaking the raw error.
   apiQueue.push(async () => {{ const err = new Error('raw-hidden-text'); err.code = 'duplicate_har_content'; throw err; }});
   await btn('Compare redirects').click();
   assert.match(root.textContent, /identical recorded HAR entries/);

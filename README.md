@@ -46,7 +46,7 @@ Compare all 64 characters with the SHA-256 from a trusted source for the same re
 pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && proxy-workbench
 ```
 
-In the development build, [compare providers over a shared period](docs/provider-report.md), [merge encrypted views](docs/settings-transfer.md) or [export your private check history](docs/research-report.md).
+**Development build only.** In Sources, [preview and confirm an HTTPS comparison](docs/provider-trial-ui.md) for equal samples from 2–5 of your providers. Live checks may incur traffic charges. You can also review [saved results for a shared period](docs/provider-report.md) and [seven-day outcomes by subnet and ASN](docs/network-overlap.md) offline.
 
 [Gateway budgets](docs/provider-budget.md) · [Media controls](docs/media-budget.md) · [Blocklists](docs/domain-blocklist.md) · [Group metrics](docs/group-metrics.md) · [Purchase review](docs/purchase-history.md) · [Response integrity](docs/integrity.md) · [Pool report](docs/pool-report.md) · [Connection limits](docs/provider-limits.md)
 
@@ -58,7 +58,13 @@ The 3.1.0 installers are unsigned. [Check SHA-256 before opening a download](doc
 
 [Windows](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-windows-x64-setup.exe) · [macOS Apple Silicon](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-arm64.dmg) · [macOS Intel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.1.0/proxy-workbench-3.1.0-macos-x86_64.dmg) · [Linux and Python](docs/guide.md#-quick-start)
 
-**In development after 3.1.0** — [private accounts, Webshare, Proxy-Cheap and Proxy-Seller](docs/personal.md), [scheduled checks](docs/personal-schedule.md), [provider comparisons](docs/provider-report.md) and [group ports](docs/group-ports.md) with [traffic limits](docs/traffic-budget.md). [VPN setup preview](docs/vpn-foundation.md) checks personal profiles without routing device traffic. In this checkout, [filter results by network](docs/network-facts.md), [inspect a saved attempt](docs/check-explanation.md) or [monitor a group](docs/group-metrics.md). [Stable results and automatic pauses](docs/result-stability.md). [Group by verified site](docs/group-ports.md) · [Review a purchase](docs/purchase-history.md).
+### In development after 3.1.0
+
+- [Connect your own proxies](docs/personal.md) from Webshare, Proxy-Cheap or Proxy-Seller, [schedule checks](docs/personal-schedule.md) and [export private history](docs/research-report.md).
+- [Filter results by network](docs/network-facts.md), [inspect attempts](docs/check-explanation.md) or [compare regional redirects from saved HAR files](docs/redirect-report.md) without revisiting the sites.
+- [Import local profile bundles](docs/gallery-bundle.md) after review, [merge encrypted views](docs/settings-transfer.md) or [create stopped groups with destination rules](docs/group-plan.md). [Group ports](docs/group-ports.md) support [traffic limits](docs/traffic-budget.md).
+
+[VPN setup preview](docs/vpn-foundation.md) checks personal profiles without routing device traffic. [Stable results and automatic pauses](docs/result-stability.md) · [Compact an offline database copy](docs/orphans.md#compact-free-pages-into-a-new-file)
 
 To measure [checking during collection](docs/run-overlap.md), run `python packaging/benchmark_run_overlap.py` from this checkout. The comparison uses local fixtures. [Provider limits](docs/provider-limits.md) apply to manual and scheduled personal checks.
 

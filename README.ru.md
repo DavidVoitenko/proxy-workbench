@@ -46,7 +46,7 @@ Windows PowerShell · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash
 pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && proxy-workbench
 ```
 
-В версии для разработки можно [сравнить провайдеров за общий период](docs/provider-report.md), [объединить зашифрованные представления](docs/settings-transfer.md) и [выгрузить историю проверок](docs/research-report.md).
+**Только в версии для разработки.** В «Источниках» можно [сравнить 2–5 своих провайдеров](docs/provider-trial-ui.md) на равных выборках. HTTPS-запросы начнутся после подтверждения плана. Провайдер может взимать плату за трафик. Офлайн доступны [сравнение за общий период](docs/provider-report.md) и [результаты за семь дней по подсетям и ASN](docs/network-overlap.md).
 
 [Личный шлюз](docs/personal.ru.md) · [Лимиты трафика](docs/provider-budget.md) · [Экономия трафика](docs/media-budget.md) · [Метрики групп](docs/group-metrics.md) · [Проверка покупки](docs/purchase-history.md) · [Сверка ответа](docs/integrity.md) · [Отчёт о пуле](docs/pool-report.md) · [Лимиты подключений](docs/provider-limits.md)
 
@@ -60,6 +60,12 @@ pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && 
 
 Сравнить [одновременный сбор и проверку](docs/run-overlap.md) с последовательным запуском можно командой `python packaging/benchmark_run_overlap.py` из этой ветки. Стенд использует тестовые данные. Для ручных и плановых личных проверок есть [лимиты по провайдерам](docs/provider-limits.md).
 
-**В разработке после 3.1.0** — [личные прокси, Webshare, Proxy-Cheap и Proxy-Seller](docs/personal.ru.md), [проверки по расписанию](docs/personal-schedule.md), [сравнение провайдеров](docs/provider-report.md) и [порты групп](docs/group-ports.md) с лимитами трафика. [Планы](docs/roadmap-2.ru.md) · [Подготовка VPN](docs/vpn-preview.ru.md). Системный туннель пока выключен. В рабочей ветке доступны [фильтр сети](docs/network-facts.md), [разбор попытки](docs/check-explanation.md) и [метрики группы](docs/group-metrics.md). [Стабильность и паузы после отказов](docs/result-stability.md). [Группы по проверенному сайту](docs/group-ports.md) · [Проверка покупки](docs/purchase-history.md).
+### В разработке после 3.1.0
+
+- [Подключайте личные прокси](docs/personal.ru.md) из Webshare, Proxy-Cheap или Proxy-Seller, [настраивайте расписание](docs/personal-schedule.md) и [выгружайте историю проверок](docs/research-report.md).
+- [Фильтруйте результаты по сети](docs/network-facts.md), [разбирайте отдельные попытки](docs/check-explanation.md) и [сравнивайте перенаправления в разных регионах по сохранённым HAR-файлам](docs/redirect-report.md) без повторных запросов к сайтам.
+- После проверки [импортируйте пакеты локальных профилей](docs/gallery-bundle.md), [объединяйте зашифрованные представления](docs/settings-transfer.md) или [задавайте правила доступа при создании групп](docs/group-plan.md). Новые группы остаются выключенными. Для [портов групп](docs/group-ports.md) доступны [лимиты трафика](docs/traffic-budget.md).
+
+[Подготовка VPN](docs/vpn-preview.ru.md) проверяет личные профили без запуска системного туннеля. [Стабильность и паузы после отказов](docs/result-stability.md) · [Уплотнение отдельной офлайн-копии базы](docs/orphans.md#compact-free-pages-into-a-new-file) · [Планы](docs/roadmap-2.ru.md)
 
 [Полное руководство](docs/guide.ru.md) · [Вся документация](docs/README.md) · [Приватность](docs/privacy.ru.md) · [План разработки](docs/roadmap.ru.md) · [Участие](CONTRIBUTING.md) · [MIT](LICENSE)

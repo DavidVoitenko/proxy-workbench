@@ -4,6 +4,17 @@
 
 ## New in the development checkout
 
+In **Sources → Test my providers → Plan a comparison**, choose a saved HTTPS profile and 2–5 providers in one store. **Preview checks** shows the sample size and traffic estimate. [Start comparison](provider-trial-ui.md) sends real requests after confirmation and may incur charges. To review saved checks offline, open **Sources → Compare my providers → [Network overlap](network-overlap.md)**. The seven-day success rate counts only confirmed outcomes.
+
+In **Results → [Regional redirect review (HAR)](redirect-report.md)**, compare saved recordings of your own site without replaying requests.
+
+Two local CLI workflows require a preview before writing.
+
+- Run `proxy-workbench gallery-bundle plan --bundle bundle.json --db ./data` for an existing database. To [install the whole batch](gallery-bundle.md), replace `plan` with `install` and add `--confirm-sha256` with the checksum for that database.
+- To [create a stopped group](group-plan.md#creating-stopped-groups), set `"create": true` in the file. Close the app and run `proxy-workbench group-plan plan --data ./data groups.yaml`. Replace `plan` with `apply` and add `--confirm PLAN_ID --approve-create CREATE_ID`. If the preview also includes `policy_id` for `destinations`, add `--approve-policy POLICY_ID`. Take all values from the same preview.
+
+See [DNS lab](dns-lab.md) for `proxy-workbench dns-lab compare` with a saved baseline. To check for free database pages, run `proxy-workbench orphans --data ./offline-copy --dry-run` on a stopped copy before [compacting into a new file](orphans.md#compact-free-pages-into-a-new-file).
+
 Under **Sources**, [import a bundled profile](profile-gallery.md) for the API and CLI. In the opt-in VPN panel you can name a device, review supported formats and [renew its local subscription](vpn-subscription.md). Network changes invalidate old links.
 
 Link [Webshare, Proxy-Cheap or Proxy-Seller](personal.md) in **Sources**. Expand a personal entry's score to inspect seven days of results, gaps and recent failure series. A gap does not establish downtime.
@@ -407,6 +418,8 @@ For saved URL profiles, the job reports `min_success`. Each target must meet thi
 Named services can set `max_latency_ms`. The worker compares it with the slowest successful response across that service's URLs. An equal time passes. A slower success ends that service with `E_TARGET_LATENCY_EXCEEDED`. Independent alternatives can run together while enough services could still pass. Waiting for the shared traffic budget counts toward the job deadline and is excluded from response times and individual request timeouts.
 
 `POST /v1/jobs/{id}/resume` continues a paused check. `POST /v1/jobs/{id}/retry` creates a new job with the same search settings and budgets. It keeps the original queue order, skips completed items and excludes blocked or removed members. The response reports these exclusions in `excluded_blocked` when present. Reuse the same `Idempotency-Key` to retrieve the same retry after a lost response.
+
+If `/retry` returns HTTP 409 with a [service cooldown](api.md#retry-during-a-service-cooldown), wait for the delay in `Retry-After` and resend the same request with the same key. No new job was queued.
 
 An unexpected HTTP 429 or an unexpected 502, 503 or 504 with a future `Retry-After` stops new requests for the current batch. Completed measurements stay in history. Unfinished proxies remain pending and the active publication stays unchanged. Explicitly accepted statuses still follow the target's configured rules.
 
