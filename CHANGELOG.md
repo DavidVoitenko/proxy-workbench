@@ -4,6 +4,12 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Comparing lists and paging through results
+
+- Compare two to five local lists with `source-assessment --compare-input FILE`. See overlaps and the passing endpoints unique to each list, using saved measurements.
+- Keep an explicit `--sources FILE` separate from the catalog selection when moving an interrupted run between installations.
+- Reuse numeric filters on bandwidth-only result pages. For descending throughput, find the page range by binary search when hosting is included.
+
 ### Resume, checks and browser clients
 
 - Verify completed local files on resume without parsing or charging the same rows again.

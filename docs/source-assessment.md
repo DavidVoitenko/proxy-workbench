@@ -2,11 +2,11 @@
 
 Use a local copy you already have permission to read. Close Workbench and
 its workers. Choose the collection you would add the list to and the profile
-you use to check that collection. Run the command from the project directory,
-replacing the example paths and profile ID with your own.
+you use to check that collection. Run the command with your own paths and profile ID. From a source checkout,
+use `python -m proxy_workbench` in place of `proxy-workbench`.
 
 ```sh
-python -m proxy_workbench.source_assessment --data ./workbench-data \
+proxy-workbench source-assessment --data ./workbench-data \
   --input ./saved-list.txt --source-format line \
   --collection public-base --profile my-profile --profile-revision 1
 ```
@@ -49,7 +49,7 @@ To see what changed since a previous snapshot of the same list, pass a
 report this command saved earlier:
 
 ```sh
-python -m proxy_workbench.source_assessment --data ./workbench-data \
+proxy-workbench source-assessment --data ./workbench-data \
   --input ./saved-list-new.txt --collection public-base \
   --profile my-profile --baseline ./assessment-earlier.json
 ```
@@ -85,10 +85,10 @@ that already contains `baseline_comparison` can serve as the next baseline.
 ## Compare multiple saved lists
 
 To compare 2 to 5 local lists against each other and the closed database in a
-single pass, add `--compare-input FILE` up to four times alongside `--input`:
+single pass, add `--compare-input FILE` up to four times alongside `--input`.
 
 ```sh
-python -m proxy_workbench.source_assessment --data ./workbench-data \
+proxy-workbench source-assessment --data ./workbench-data \
   --input ./list-1.txt --compare-input ./list-2.txt \
   --compare-input ./list-3.txt --source-format line \
   --collection public-base --profile my-profile --profile-revision 1
@@ -96,12 +96,12 @@ python -m proxy_workbench.source_assessment --data ./workbench-data \
 
 All inputs share the same `--source-format`, collection, profile, profile
 revision, timestamp and database snapshot. Overlapping addresses are queried
-once across the union rather than once per file. `--compare-input` cannot be
+once across all files. `--compare-input` cannot be
 combined with `--baseline` (`baseline_incompatible`), and passing more than
 four `--compare-input` flags is refused with `too_many_inputs`.
 
 The output uses `mode: "saved_results_compare"` with `input_count` and keeps
-inputs strictly in CLI order without ranking:
+inputs in command-line order.
 
 - `inputs` lists one summary per input identified only by its 1-based `input`
   number. Each entry includes the standard counts (`records`,
@@ -117,6 +117,11 @@ Reports omit URLs, paths, IP addresses, hashes, collection and profile
 identifiers, and perform no ranking. Missing results, expired rows, target
 outages (`TARGET_UNAVAILABLE`), local refusals and unreadable rows stay out of
 `passed` and `failed` under `unknown`.
+
+For example, suppose the first list has 12 passing endpoints and the second
+has 9. If `passed_overlap_matrix[0][1]` is 7, combining the files gives 14
+distinct passing endpoints. The second list contributes 2 that the first
+does not contain. New, unmeasured entries are reported separately.
 
 ## Input and storage limits
 
