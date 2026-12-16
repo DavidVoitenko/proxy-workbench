@@ -1,0 +1,504 @@
+"""Offline diagnosis of an HTTPS certificate chain against candidate corporate CA PEMs."""
+from __future__ import annotations
+
+import argparse
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import hashlib
+import ipaddress
+import json
+from pathlib import Path
+import re
+
+from cryptography import x509
+from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
+from cryptography.hazmat.primitives import hashes, serialization
+
+from . import corporate_bundle, corporate_ca
+from .corporate_ca import CorporateCAError
+
+
+MAX_PEM_BYTES = corporate_ca.MAX_PEM_BYTES
+MAX_CERTIFICATES = corporate_ca.MAX_CERTIFICATES
+MAX_CA_FILES = 16
+
+_PRIVATE_KEY = re.compile(rb'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----', re.IGNORECASE)
+_DNS_LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?')
+_TRUST_SCOPE = 'supplied_private_ca_only'
+
+_REASON_PRIORITY = (
+    'unsupported_critical_extension',
+    'leaf_is_ca',
+    'missing_san',
+    'hostname_mismatch',
+    'certificate_expired',
+    'certificate_not_yet_valid',
+    'purpose_mismatch',
+    'missing_required_extension',
+    'signature_mismatch',
+    'intermediate_expired',
+    'intermediate_not_yet_valid',
+    'intermediate_signing_not_allowed',
+    'intermediate_not_ca',
+    'path_length_exceeded',
+    'name_constraints_violation',
+    'certificate_outside_validity',
+    'ca_outside_validity',
+    'ca_signing_not_allowed',
+    'ca_required',
+    'invalid_ca_chain',
+    'untrusted_issuer',
+    'missing_intermediate_or_untrusted_issuer',
+    'verification_failed',
+)
+_REASON_RANK = {code: index for index, code in enumerate(_REASON_PRIORITY)}
+
+
+@dataclass(frozen=True)
+class _CACandidate:
+    index: int
+    file_sha256: str
+    compatible: bool
+    policy_code: str | None
+    bundle_sha256: str | None = None
+    count: int = 0
+    roots: tuple[x509.Certificate, ...] = ()
+    intermediates: tuple[x509.Certificate, ...] = ()
+
+
+def _parse_host(host):
+    if not isinstance(host, str) or not host or not host.isascii() or host != host.strip() or len(host) > 253:
+        raise CorporateCAError('invalid_host')
+    if any(ch in host for ch in ('%', '[', ']', '/', '\\', ' ', '\t', '\r', '\n')):
+        raise CorporateCAError('invalid_host')
+    try:
+        return 'ip', ipaddress.ip_address(host)
+    except ValueError:
+        pass
+    normalized = host.lower()
+    labels = normalized.split('.')
+    if any(not _DNS_LABEL.fullmatch(label) for label in labels):
+        raise CorporateCAError('invalid_host')
+    return 'dns', normalized
+
+
+def _read_local_pem(path):
+    if not isinstance(path, (str, Path)):
+        raise CorporateCAError('local_pem_required')
+    text = str(path)
+    if not text or text.startswith(('//', '\\\\')) or not Path(path).is_absolute():
+        raise CorporateCAError('local_pem_required')
+    try:
+        resolved = corporate_bundle.local_path(path)
+    except (TypeError, ValueError):
+        raise CorporateCAError('local_pem_required') from None
+    except OSError:
+        raise CorporateCAError('pem_unavailable') from None
+    return corporate_ca._read(resolved)
+
+
+def _parse_certificates(raw):
+    if _PRIVATE_KEY.search(raw):
+        raise CorporateCAError('private_key_forbidden')
+    try:
+        certs = corporate_ca._certificates(raw)
+    except CorporateCAError:
+        raise
+    except UnsupportedAlgorithm:
+        raise CorporateCAError('unsupported_verification') from None
+    except (ValueError, TypeError, x509.DuplicateExtension, x509.UnsupportedGeneralNameType):
+        raise CorporateCAError('invalid_certificate') from None
+    seen = set()
+    for cert in certs:
+        fingerprint = cert.fingerprint(hashes.SHA256()).hex()
+        if fingerprint in seen:
+            raise CorporateCAError('duplicate_certificate')
+        seen.add(fingerprint)
+    return certs
+
+
+def _load_verifier_api():
+    verification = getattr(x509, 'verification', None)
+    required = ('PolicyBuilder', 'Store', 'DNSName', 'IPAddress', 'VerificationError')
+    if verification is None or any(not hasattr(verification, name) for name in required):
+        raise CorporateCAError('unsupported_verification')
+    return verification
+
+
+def _is_self_signed(cert):
+    if cert.subject != cert.issuer:
+        return False
+    try:
+        cert.verify_directly_issued_by(cert)
+    except UnsupportedAlgorithm:
+        raise CorporateCAError('unsupported_verification') from None
+    except (InvalidSignature, ValueError, TypeError):
+        return False
+    return True
+
+
+def _is_ca_cert(cert):
+    try:
+        return bool(cert.extensions.get_extension_for_class(x509.BasicConstraints).value.ca)
+    except x509.ExtensionNotFound:
+        return False
+
+
+def _presented_ends_at_self_signed(presented):
+    if _is_self_signed(presented[0]):
+        return True
+    for cert in presented[1:]:
+        if not _is_self_signed(cert):
+            continue
+        for child in presented:
+            if child is cert or child.issuer != cert.subject:
+                continue
+            try:
+                child.verify_directly_issued_by(cert)
+            except UnsupportedAlgorithm:
+                raise CorporateCAError('unsupported_verification') from None
+            except (InvalidSignature, ValueError, TypeError):
+                continue
+            return True
+    return False
+
+
+def _dedup_certs(certs):
+    seen = set()
+    unique = []
+    for cert in certs:
+        fingerprint = cert.fingerprint(hashes.SHA256()).hex()
+        if fingerprint not in seen:
+            seen.add(fingerprint)
+            unique.append(cert)
+    return unique
+
+
+def _load_ca(index, path):
+    raw = _read_local_pem(path)
+    file_sha256 = hashlib.sha256(raw).hexdigest()
+    certs = _parse_certificates(raw)
+    try:
+        corporate_ca._validate(certs)
+    except CorporateCAError as exc:
+        if exc.code in ('duplicate_certificate', 'ambiguous_issuer'):
+            raise
+        if exc.code == 'certificate_outside_validity':
+            return _CACandidate(index=index, file_sha256=file_sha256, compatible=False,
+                                policy_code='ca_outside_validity', count=len(certs))
+        if exc.code in ('ca_required', 'ca_signing_not_allowed', 'invalid_ca_chain'):
+            return _CACandidate(index=index, file_sha256=file_sha256, compatible=False,
+                                policy_code=exc.code, count=len(certs))
+        raise
+    except InvalidSignature:
+        return _CACandidate(index=index, file_sha256=file_sha256, compatible=False,
+                            policy_code='invalid_ca_chain', count=len(certs))
+    except UnsupportedAlgorithm:
+        raise CorporateCAError('unsupported_verification') from None
+    except (ValueError, TypeError, x509.DuplicateExtension, x509.UnsupportedGeneralNameType):
+        raise CorporateCAError('invalid_certificate') from None
+
+    canonical = b''.join(cert.public_bytes(serialization.Encoding.PEM) for cert in certs)
+    bundle_sha256 = hashlib.sha256(canonical).hexdigest()
+    roots = tuple(cert for cert in certs if cert.subject == cert.issuer)
+    intermediates = tuple(cert for cert in certs if cert.subject != cert.issuer)
+    if not roots:
+        return _CACandidate(index=index, file_sha256=file_sha256, compatible=False,
+                            policy_code='invalid_ca_chain', count=len(certs))
+    return _CACandidate(
+        index=index,
+        file_sha256=file_sha256,
+        compatible=True,
+        policy_code=None,
+        bundle_sha256=bundle_sha256,
+        count=len(certs),
+        roots=roots,
+        intermediates=intermediates,
+    )
+
+
+def _classify_verification_error(exc, *, leaf, presented, intermediates, now):
+    # Never expose raw exception text (contains certificate subjects and hostnames).
+    message = str(exc).lower()
+    if 'forbidden public key algorithm' in message or 'unsupported' in message:
+        return 'unsupported_verification'
+    if 'unaccounted-for critical extensions' in message:
+        return 'unsupported_critical_extension'
+    if 'basicconstraints.ca must not be asserted in an ee certificate' in message:
+        return 'leaf_is_ca'
+    if 'has no subjectaltname' in message:
+        return 'leaf_is_ca' if _is_ca_cert(leaf) else 'missing_san'
+    if 'has no matching subjectaltname' in message:
+        return 'hostname_mismatch'
+    if 'cert is not valid at validation time' in message:
+        if leaf.not_valid_after_utc <= now:
+            return 'certificate_expired'
+        if leaf.not_valid_before_utc > now:
+            return 'certificate_not_yet_valid'
+        if any(cert.not_valid_after_utc <= now for cert in intermediates):
+            return 'intermediate_expired'
+        if any(cert.not_valid_before_utc > now for cert in intermediates):
+            return 'intermediate_not_yet_valid'
+        return 'certificate_outside_validity'
+    if ('required eku not found' in message
+            or 'neither eku nor anyeku' in message
+            or 'ee keyusage must not assert keycertsign' in message):
+        return 'purpose_mismatch'
+    if 'keyusage.keycertsign must be asserted' in message:
+        return 'intermediate_signing_not_allowed'
+    if 'basicconstraints.ca must be asserted' in message:
+        return 'intermediate_not_ca'
+    if 'path length constraint violated' in message:
+        return 'path_length_exceeded'
+    if 'name constraints' in message:
+        return 'name_constraints_violation'
+    if 'missing required extension' in message:
+        return 'missing_required_extension'
+    if 'signature does not match' in message:
+        return 'signature_mismatch'
+    if 'all candidates exhausted' in message:
+        if _presented_ends_at_self_signed(presented):
+            return 'untrusted_issuer'
+        return 'missing_intermediate_or_untrusted_issuer'
+    return 'verification_failed'
+
+
+def _best_reason(codes):
+    return min(codes, key=lambda code: _REASON_RANK.get(code, len(_REASON_RANK)))
+
+
+def _verify_candidate(verification, candidate, *, leaf, presented, presented_inters, subject, now):
+    if not candidate.compatible:
+        return {
+            'ca_index': candidate.index,
+            'ca_sha256': candidate.file_sha256,
+            'corporate_ca_compatible': False,
+            'matched': False,
+            'ambiguous_within_file': False,
+            'code': candidate.policy_code,
+        }
+
+    all_inters = _dedup_certs([*presented_inters, *candidate.intermediates])
+    matched_roots = []
+    errors = []
+
+    for root in candidate.roots:
+        verifier = (
+            verification.PolicyBuilder()
+            .store(verification.Store([root]))
+            .time(now)
+            .build_server_verifier(subject)
+        )
+        try:
+            verified_chain = verifier.verify(leaf, all_inters)
+        except UnsupportedAlgorithm:
+            raise CorporateCAError('unsupported_verification') from None
+        except verification.VerificationError as exc:
+            code = _classify_verification_error(
+                exc,
+                leaf=leaf,
+                presented=presented,
+                intermediates=all_inters,
+                now=now,
+            )
+            if code == 'unsupported_verification':
+                raise CorporateCAError('unsupported_verification') from None
+            errors.append(code)
+        else:
+            matched_roots.append((root, verified_chain))
+
+    if len(matched_roots) > 1:
+        return {
+            'ca_index': candidate.index,
+            'ca_sha256': candidate.file_sha256,
+            'ca_bundle_sha256': candidate.bundle_sha256,
+            'corporate_ca_compatible': True,
+            'matched': True,
+            'ambiguous_within_file': True,
+            'code': 'ambiguous_ca_match',
+        }
+
+    if len(matched_roots) == 1:
+        root, verified_chain = matched_roots[0]
+        used_ca_intermediates = False
+        if candidate.intermediates:
+            verifier = (
+                verification.PolicyBuilder()
+                .store(verification.Store([root]))
+                .time(now)
+                .build_server_verifier(subject)
+            )
+            try:
+                verifier.verify(leaf, presented_inters)
+            except verification.VerificationError:
+                used_ca_intermediates = True
+        return {
+            'ca_index': candidate.index,
+            'ca_sha256': candidate.file_sha256,
+            'ca_bundle_sha256': candidate.bundle_sha256,
+            'anchor_sha256': root.fingerprint(hashes.SHA256()).hex(),
+            'ca_certificate_count': candidate.count,
+            'verified_chain_length': len(verified_chain),
+            'used_ca_intermediates': used_ca_intermediates,
+            'corporate_ca_compatible': True,
+            'matched': True,
+            'ambiguous_within_file': False,
+            'code': 'matched',
+        }
+
+    return {
+        'ca_index': candidate.index,
+        'ca_sha256': candidate.file_sha256,
+        'corporate_ca_compatible': True,
+        'matched': False,
+        'ambiguous_within_file': False,
+        'code': _best_reason(errors or ('verification_failed',)),
+    }
+
+
+def diagnose(chain, host, ca_files):
+    """Verify a supplied HTTPS chain PEM strictly offline against candidate corporate CA PEMs."""
+    verification = _load_verifier_api()
+    host_kind, host_val = _parse_host(host)
+    if isinstance(ca_files, (str, bytes)) or not isinstance(ca_files, Sequence) or not ca_files:
+        raise CorporateCAError('ca_required')
+    if len(ca_files) > MAX_CA_FILES:
+        raise CorporateCAError('too_many_ca_files')
+
+    chain_raw = _read_local_pem(chain)
+    presented = _parse_certificates(chain_raw)
+    leaf = presented[0]
+    leaf_sha256 = leaf.fingerprint(hashes.SHA256()).hex()
+    # Keep only non-self-signed intermediates from the presented chain so an
+    # untrusted self-signed root sent by the server does not trigger path loops.
+    presented_inters = [cert for cert in presented[1:] if not _is_self_signed(cert)]
+
+    candidates = [_load_ca(index, path) for index, path in enumerate(ca_files)]
+    subject = verification.IPAddress(host_val) if host_kind == 'ip' else verification.DNSName(host_val)
+    now = datetime.now(timezone.utc)
+
+    results = [
+        _verify_candidate(
+            verification,
+            candidate,
+            leaf=leaf,
+            presented=presented,
+            presented_inters=presented_inters,
+            subject=subject,
+            now=now,
+        )
+        for candidate in candidates
+    ]
+
+    matches = [item for item in results if item['matched']]
+    if len(matches) > 1 or any(item['ambiguous_within_file'] for item in matches):
+        return {
+            'ok': False,
+            'code': 'ambiguous_ca_match',
+            'trust_scope': _TRUST_SCOPE,
+            'interception_proven': False,
+            'chain_provenance': 'ambiguous_supplied_ca_match',
+            'matched_count': len(matches),
+            'leaf_sha256': leaf_sha256,
+            'presented_chain_length': len(presented),
+            'ca_count': len(ca_files),
+            'candidates': [
+                {
+                    'ca_index': item['ca_index'],
+                    'ca_sha256': item['ca_sha256'],
+                    'matched': item['matched'],
+                    'corporate_ca_compatible': item['corporate_ca_compatible'],
+                    'code': item['code'],
+                }
+                for item in results
+            ],
+        }
+
+    if len(matches) == 1:
+        match = matches[0]
+        return {
+            'ok': True,
+            'code': 'matched',
+            'trust_scope': _TRUST_SCOPE,
+            'interception_proven': False,
+            'chain_provenance': 'matches_supplied_ca',
+            'ca_index': match['ca_index'],
+            'ca_sha256': match['ca_sha256'],
+            'ca_bundle_sha256': match['ca_bundle_sha256'],
+            'anchor_sha256': match['anchor_sha256'],
+            'leaf_sha256': leaf_sha256,
+            'ca_certificate_count': match['ca_certificate_count'],
+            'verified_chain_length': match['verified_chain_length'],
+            'presented_chain_length': len(presented),
+            'ca_count': len(ca_files),
+            'corporate_ca_compatible': True,
+            'used_ca_intermediates': match['used_ca_intermediates'],
+        }
+
+    unique_reasons = sorted(
+        {item['code'] for item in results},
+        key=lambda code: _REASON_RANK.get(code, len(_REASON_RANK)),
+    )
+    return {
+        'ok': False,
+        'code': unique_reasons[0],
+        'trust_scope': _TRUST_SCOPE,
+        'interception_proven': False,
+        'chain_provenance': 'unverified_against_supplied_ca',
+        'leaf_sha256': leaf_sha256,
+        'presented_chain_length': len(presented),
+        'ca_count': len(ca_files),
+        'reasons': unique_reasons,
+        'candidates': [
+            {
+                'ca_index': item['ca_index'],
+                'ca_sha256': item['ca_sha256'],
+                'corporate_ca_compatible': item['corporate_ca_compatible'],
+                'code': item['code'],
+            }
+            for item in results
+        ],
+    }
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog='proxy-workbench corporate-chain',
+        description=__doc__,
+        allow_abbrev=False,
+    )
+    parser.add_argument(
+        '--chain',
+        required=True,
+        help='absolute local path to presented HTTPS certificate chain PEM',
+    )
+    parser.add_argument(
+        '--host',
+        required=True,
+        help='exact target HTTPS hostname (ASCII/Punycode) or IP literal',
+    )
+    parser.add_argument(
+        '--ca',
+        action='append',
+        required=True,
+        help='absolute local path to candidate corporate CA PEM (repeatable)',
+    )
+    return parser
+
+
+def main(argv=None):
+    parser = _parser()
+    args, unknown = parser.parse_known_args(argv)
+    if unknown:
+        parser.error('unrecognized arguments')
+    try:
+        result = diagnose(args.chain, args.host, args.ca)
+    except CorporateCAError as exc:
+        result = {'ok': False, 'code': exc.code}
+    print(json.dumps(result, indent=2))
+    return 0 if result['ok'] else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
