@@ -33,6 +33,7 @@ import time
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler
 from array import array
+from bisect import bisect_right
 from collections.abc import Sequence
 from itertools import compress, islice
 import math
@@ -325,28 +326,46 @@ class _ExportView:
                 cached = self._orders.setdefault(key, cached)
         return cached
 
-    def selection(self, sort, protocol):
-        """The indexed fresh rows for a sort and an optional protocol filter."""
-        return self.by_protocol(sort, protocol) if protocol else self.ordered(sort)
+    def selection(self, sort, protocol, country=None):
+        """Only index fixed partitions of this window, never a request or a key's scope."""
+        if not country:
+            return self.by_protocol(sort, protocol) if protocol else self.ordered(sort)
+        # A single normalized country partitions the published rows. Across
+        # all countries a given order holds at most one reference per row.
+        key = (sort if sort in _SORT_KEYS else None, protocol, country)
+        with self._lock:
+            cached = self._orders.get(key)
+        if cached is None:
+            rows = self.by_country(self.fresh, (country,))
+            if not rows or (not protocol and sort not in _SORT_KEYS):
+                return rows
+            if protocol:
+                rows = (row for row in rows if row.get('protocol') == protocol)
+            # Sort just the survivors. The stable input order is still the
+            # publication order, including for ties.
+            cached = tuple(sort_rows(rows, sort) if sort in _SORT_KEYS else rows)
+            with self._lock:
+                cached = self._orders.setdefault(key, cached)
+        return cached
 
-    def latencies(self, sort, protocol):
+    def latencies(self, rows, sort, protocol, country):
         """``latency_ms`` of :meth:`selection` as one float column, or ``None``.
 
-        A missing latency is NaN, which no bound admits -- the same row the
-        general filter drops.  A value that is not a finite-or-infinite number
+        A missing latency sorts last at +inf for speed and is NaN for
+        other orders. Neither passes a finite bound. A non-numeric value
         makes the column unavailable, so such a generation keeps the general
         per-row path and its exact behaviour.
         """
-        key = (sort if sort in _SORT_KEYS else None, protocol)
+        key = (sort if sort in _SORT_KEYS else None, protocol, country)
         with self._lock:
             if key in self._latencies:
                 return self._latencies[key]
         column = array('d')
         try:
-            for row in self.selection(sort, protocol):
+            for row in rows:
                 value = row.get('latency_ms')
                 if value is None:
-                    column.append(math.nan)
+                    column.append(math.inf if sort == 'speed' else math.nan)
                     continue
                 value = float(value)
                 if value != value:
@@ -419,11 +438,16 @@ class _LatencyBound(Sequence):
     the per-row filter keeps from the same index.
     """
 
-    def __init__(self, rows, latencies, bound):
+    def __init__(self, rows, latencies, bound, *, ordered=False):
         self._rows, self._latencies, self._bound = rows, latencies, bound
-        self._length = None
+        # Speed is sorted by latency first. All matches form a prefix, so
+        # even a deep cursor needs neither a recount nor a scan to its offset.
+        self._ordered = ordered
+        self._length = bisect_right(latencies, bound) if ordered else None
 
     def __iter__(self):
+        if self._ordered:
+            return islice(self._rows, self._length)
         return compress(self._rows, map(self._bound.__ge__, self._latencies))
 
     def __len__(self):
@@ -436,12 +460,14 @@ class _LatencyBound(Sequence):
             start, stop, step = index.indices(len(self))
             if step < 1:
                 return list(self)[index]
+            if self._ordered:
+                return list(self._rows[start:stop:step])
             return list(islice(iter(self), start, max(start, stop), step))
         size = len(self)
         position = index + size if index < 0 else index
         if not 0 <= position < size:
             raise IndexError(index)
-        return next(islice(iter(self), position, None))
+        return self._rows[position] if self._ordered else next(islice(iter(self), position, None))
 
 
 def _copy_result(row, now):
@@ -1169,23 +1195,29 @@ class WorkbenchService(apiv1.Service):
         # Every row of this generation inside the key's scope: the per-row
         # collection check could not remove anything.
         in_scope = allowed is None or view.collection_ids() <= allowed
-        if views == {'fresh'} and not query.get('country'):
+        countries = geoip.parse_countries(str(query['country'])) if query.get('country') else ()
+        # A legacy table can contain non-numeric or NaN sort keys. Keep
+        # its original sort-before-filter order even for a single country.
+        if views == {'fresh'} and (not countries or len(countries) == 1 and status.get('reader_state') == 'ok'):
             # Same rows and order as filtering ``ordered(sort)`` by protocol,
             # without one pass over the whole generation per page.
             indexed = protocol if protocol in PROTOCOLS and protocol != 'all' else None
-            rows = view.selection(query.get('sort'), indexed)
+            country = countries[0] if countries else None
+            rows = view.selection(query.get('sort'), indexed, country)
             if indexed:
                 query = dict(query, protocol=None)
-            if in_scope:
-                bounded = self._latency_bound(view, query, indexed)
+            if rows and in_scope:
+                bounded = self._latency_bound(view, rows, query, indexed, country)
                 if bounded is not None:
                     return bounded, status, now
+            countries = ()
         elif views == {'fresh'}:
             rows = view.ordered(query.get('sort'))
         else:
             rows = sort_rows((row for row in view.rows if row['freshness'] in views), query.get('sort'))
+        if countries:
+            rows = view.by_country(rows, countries)
         if query.get('country'):
-            rows = view.by_country(rows, geoip.parse_countries(str(query['country'])))
             query = dict(query, country=None)
         if views == {'fresh'} and query.get('max_age_seconds') is not None:
             # Fresh rows already have a valid numeric timestamp. The age
@@ -1204,7 +1236,7 @@ class WorkbenchService(apiv1.Service):
         return self._guard_objects(rows, call, 'collection_id', 'collections'), status, now
 
     @staticmethod
-    def _latency_bound(view, query, protocol):
+    def _latency_bound(view, rows, query, protocol, country):
         """The indexed rows under ``max_latency_ms`` when that is the only filter left.
 
         A cursor walk with ``max_latency_ms`` used to test every published row
@@ -1218,10 +1250,11 @@ class WorkbenchService(apiv1.Service):
                              or _flag(query, 'exclude_hosting') or query.get('max_age_seconds') is not None):
             return None
         bound = float(bound)
-        column = view.latencies(query.get('sort'), protocol)
-        if column is None or bound != bound:
+        sort = query.get('sort')
+        column = view.latencies(rows, sort, protocol, country)
+        if column is None or not math.isfinite(bound):
             return None
-        return _LatencyBound(view.selection(query.get('sort'), protocol), column, bound)
+        return _LatencyBound(rows, column, bound, ordered=sort == 'speed')
 
     def _op_results_list(self, call):
         rows, status, now = self._selected_rows(call)
