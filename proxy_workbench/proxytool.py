@@ -9224,6 +9224,14 @@ def _direct_inputs(args):
                 yield value
 
 
+def _direct_counters(row):
+    fields = ('http_responses', 'outcomes', 'reference_checks', 'reference_length_checks')
+    counts = {key: row[key] for key in fields if key in row}
+    if 'reference_checks' in counts:
+        counts['reference_state'] = http_outcomes.reference_state(counts)
+    return counts
+
+
 def _direct_result(proxy, row, args, *, addresses_only=False):
     """Keep only measurement fields. Target URLs, headers and response bodies stay private."""
     ok = result_allowed(row, args.min_success)
@@ -9240,13 +9248,12 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
         ok = False
         errors.add('E_STATE_LATENCY')
     targets = []
-    counters = ('http_responses', 'outcomes', 'reference_checks', 'reference_length_checks')
     speed = row.get('speed') or {}
     speed_fields = ('state', 'code', 'bytes', 'max_bytes', 'mbps', 'partial', 'partial_mbps')
     for index, target in enumerate(row.get('probe_targets', ())):
         fields = {name: target.get(name) for name in (
             'ok', 'code', 'stage', 'status', 'attempts', 'successes', 'reliability', 'skipped', 'bytes', 'total_ms')}
-        targets.append(dict(index=index, **fields, **{k: target[k] for k in counters if k in target}))
+        targets.append(dict(index=index, **fields, **_direct_counters(target)))
     return dict(proxy=proxy, state='passed' if ok else 'failed', ok=ok,
                 successes=row.get('successes', 0), requests=measurement_requests(row),
                 bytes=measurement_bytes(row), latency_ms=row.get('latency_ms'),
@@ -9254,7 +9261,7 @@ def _direct_result(proxy, row, args, *, addresses_only=False):
                 mbps=speed.get('mbps'), aborted=bool(row.get('aborted')),
                 **({'speed': {k: speed[k] for k in speed_fields if k in speed}} if speed else {}),
                 errors=sorted(errors), targets=targets,
-                **{k: row[k] for k in counters if k in row},
+                **_direct_counters(row),
                 **({'confirmed': row['confirmed']} if 'confirmed' in row else {}))
 
 
@@ -9458,8 +9465,15 @@ def test_proxies(args):
                 if sample.get('partial_mbps') is not None:
                     speed += f" · ~{sample['partial_mbps']} Mbit/s"
             errors = ', '.join(row['errors'])
+            reference = ''
+            if state := row.get('reference_state'):
+                reference = ' · ' + {
+                    'matched': tr('совпадает с эталоном', 'matches reference'),
+                    'changed': tr('отличается от эталона', 'differs from reference'),
+                    'unverified': tr('сверка не подтверждена', 'reference unverified'),
+                }[state]
             print(f"{'OK  ' if row['ok'] else 'FAIL'} {row['proxy']}  {row['successes']}/{row['requests']}  "
-                  f"{latency}{speed}" + (f"  {errors}" if errors else ''))
+                  f"{latency}{speed}{reference}" + (f"  {errors}" if errors else ''))
     success = result['goal_met'] if args.want else result['passed'] == result['unique']
     return 0 if success else 1
 

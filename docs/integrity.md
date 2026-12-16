@@ -37,6 +37,41 @@ authenticity. Keep credentials and personal information out of this check.
 The browser downloads a ZIP. It does not publish files or change the server.
 The separate `rule` and `bundle` commands below still require HTTPS.
 
+## Check a list against one hosted control
+
+After publishing the site files, select one exact control URL on your
+own server. The standard `test` command recognizes it without a hash,
+extra configuration or a separate download.
+
+~~~sh
+python -m proxy_workbench test --input my-list.txt \
+  --url http://owned.example/.well-known/proxy-workbench/v1/check.js --json
+~~~
+
+Each measured address and target with a reference has a `reference_state`
+in the JSON report. The regular terminal output shows the same conclusion.
+
+- `matched` means the complete decoded response matched the reference.
+- `changed` means a confirmed difference, including an inserted line.
+- `unverified` means the comparison could not be completed. For example,
+  a range response cannot prove that the entire file changed. The chosen
+  URL still has its ordinary HTTP status requirements.
+
+Without a reference, these labels are absent. Selecting an unrelated URL
+does not cause a background request to another host. The address-only
+output of `--passed-only` remains suitable for scripts.
+
+Run `python -B -m tests.test_integrity_run` in the checkout to measure
+the cost on two loopback listeners. It alternates 20 pairs of warmed-up
+CLI runs, serving the same 49-byte JavaScript file with and without a
+query string. The plain URL triggers verification. Both runs must use
+six GETs and 294 response bytes with the default three attempts. The
+benchmark reports median elapsed times in milliseconds. Use the paired
+difference to assess local noise. Run
+`python -B -m unittest tests.test_integrity_run` for the separate
+insertion test. The default failure threshold stops the altered response
+after two failed attempts, while the unchanged one completes all three.
+
 ## Compare a private check with a local file
 
 In **Sources → My proxies**, enter the URL of a static file you control.
@@ -123,7 +158,7 @@ python -m proxy_workbench.integrity bundle \
 
 ## Read the length and digest separately
 
-The default GUI target checks for a phrase. Without a reference rule, a page that still contains the phrase can pass even after a line was added. No automatic comparison or extra request takes place.
+The default GUI target checks for a phrase. Outside the hosted control paths, a page that still contains the phrase can pass after a line was added unless you configure a reference rule.
 
 With an exact-length SHA-256 rule, inspect the row and its target in the JSON output of `test`. An added line can produce both fields below.
 
