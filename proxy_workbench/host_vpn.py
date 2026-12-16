@@ -218,11 +218,13 @@ def _inspect(manager, uuid):
                 active_profiles=len(active), other_tunnels=other, ownership=storage)
 
 
-def _connect(manager, directory, uuid, timeout):
+def _connect(manager, directory, uuid, timeout, *, reviewed=None):
     profile = manager.profiles().get(uuid)
     if profile is None:
         raise VpnError('profile_unavailable')
-    session = manager.activate(profile)
+    if reviewed is not None and profile != reviewed[0]:
+        raise VpnError('state_changed')
+    session = manager.activate(profile, version=reviewed[1]) if reviewed is not None else manager.activate(profile)
     # Save the returned active object before polling. An activation that
     # outlives this CLI call can still be stopped with the same UUID.
     try:
@@ -243,12 +245,14 @@ def _connect(manager, directory, uuid, timeout):
     return dict(uuid=uuid, type=profile.kind, state=state, managed_by_workbench=True)
 
 
-def _disconnect(manager, directory, saved, uuid, timeout):
+def _disconnect(manager, directory, saved, uuid, timeout, *, expected_state=None):
     if saved is None or saved.profile.uuid != uuid:
         raise VpnError('not_owned')
     if saved.manager != manager.identity:
         raise VpnError('manager_changed')
-    if not manager.deactivate(saved):
+    stopped = (manager.deactivate(saved, expected_state=expected_state)
+               if expected_state is not None else manager.deactivate(saved))
+    if not stopped:
         _forget(directory, saved)
         raise VpnError('session_ended')
     state = manager.wait(saved, stopping=True, timeout=timeout)

@@ -1,6 +1,7 @@
 """Linux NetworkManager adapter. Never read profile settings or secret fields."""
 from __future__ import annotations
 
+from contextlib import nullcontext
 from dataclasses import dataclass
 import json
 import os
@@ -65,7 +66,8 @@ def _run(name, *arguments, changing=False, timeout=5):
             raise VpnError('permission_denied')
         if any(part in reason for part in (b'no secrets', b'secrets were required', b'no agents')):
             raise VpnError('credentials_required')
-        if b'unknown option' in reason or b'unrecognized option' in reason or b'invalid field' in reason:
+        if any(part in reason for part in (b'unknown option', b'unrecognized option', b'invalid field',
+                                           b'unknown property', b'no such property')):
             raise VpnError('unsupported_tools')
         if b'no suitable device' in reason or b'no active connection' in reason:
             raise VpnError('base_connection_missing')
@@ -100,7 +102,7 @@ def _bus(operation, destination, path, interface, member, *args, signature, chan
         # A reply body can wrap one typed value in an argument list.
         if type(data) is list and (signature != 'ao' or len(data) == 1 and type(data[0]) is list):
             data, = data
-        expected = {'s': str, 'o': str, 'u': int, 'ao': list}[signature]
+        expected = {'s': str, 'o': str, 'u': int, 't': int, 'ao': list}[signature]
         if type(data) is not expected:
             raise ValueError
         return data
@@ -152,12 +154,13 @@ def _identity():
 class NetworkManager:
     """Only NetworkManager creates or removes an activation. There is no profile editing."""
 
-    def __init__(self):
+    def __init__(self, *, change_guard=nullcontext):
         if sys.platform != 'linux':
             raise VpnError('unsupported_platform')
         if os.getuid() != os.geteuid() or os.geteuid() == 0 or os.getgid() != os.getegid():
             raise VpnError('ordinary_user_required')
         self.identity = _identity()
+        self._change_guard = change_guard
 
     def _same_manager(self):
         if _identity() != self.identity:
@@ -239,7 +242,14 @@ class NetworkManager:
             raise VpnError('state_changed')
         return self._state(session.path)
 
-    def activate(self, profile):
+    def profile_version(self, profile):
+        """Bind a Desktop review to the settings revision without reading the settings."""
+        version = self._get(profile.path, _SETTINGS, 'VersionId', 't')
+        if not 0 < version < 2 ** 64:
+            raise VpnError('unsupported_tools')
+        return version
+
+    def prepare_activation(self, profile):
         if not profile.valid():
             raise VpnError('profile_unavailable')
         path = _bus('call', self.identity.owner, _ROOT + '/Settings', _NM + '.Settings',
@@ -255,17 +265,26 @@ class NetworkManager:
             raise VpnError('already_active')
         if active or other:
             raise VpnError('tunnel_conflict')
+        return previous
+
+    def activate(self, profile, *, version=None):
+        previous = self.prepare_activation(profile)
+        if version is not None and self.profile_version(profile) != version:
+            raise VpnError('state_changed')
         # Target the daemon's unique bus name, never a later daemon that
         # happens to use the same object path. "/" lets NM choose its base.
-        created = _bus('call', self.identity.owner, _ROOT, _NM, 'ActivateConnection',
-                       'ooo', path, '/', '/', signature='o', changing=True, timeout=15)
+        with self._change_guard():
+            created = _bus('call', self.identity.owner, _ROOT, _NM, 'ActivateConnection',
+                           'ooo', profile.path, '/', '/', signature='o', changing=True, timeout=15)
         session = Session(self.identity, profile, created)
         if not session.valid() or created in previous:
             raise VpnError('outcome_unknown')
         return session
 
-    def deactivate(self, session):
+    def deactivate(self, session, *, expected_state=None):
         state = self.state(session)
+        if expected_state is not None and state != expected_state:
+            raise VpnError('state_changed')
         if state == 'deactivated':
             return False
         if state == 'deactivating':
@@ -273,8 +292,9 @@ class NetworkManager:
         if state not in ('activating', 'activated'):
             raise VpnError('state_changed')
         self._same_manager()
-        _bus('call', self.identity.owner, _ROOT, _NM, 'DeactivateConnection',
-             'o', session.path, signature=None, changing=True, timeout=15)
+        with self._change_guard():
+            _bus('call', self.identity.owner, _ROOT, _NM, 'DeactivateConnection',
+                 'o', session.path, signature=None, changing=True, timeout=15)
         return True
 
     def wait(self, session, *, stopping, timeout):
