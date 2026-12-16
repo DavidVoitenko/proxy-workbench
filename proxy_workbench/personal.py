@@ -1146,6 +1146,9 @@ class PersonalDesk:
     def handle(self, action, body, *, launch_limits=None, public_conn=None, asn_lookup=None):
         if type(body) is not dict:
             raise PersonalError('invalid_request')
+        if action == 'device-options':
+            from . import listener_usage
+            return dict(grants=listener_usage.options(self, body))
         if action == 'asset-replay':
             # Bind confirmation to this instance, even after the same
             # account restarts on a recycled port. Do not wait on a listener
