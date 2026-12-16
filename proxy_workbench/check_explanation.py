@@ -215,9 +215,12 @@ def _direct_plan(data):
             or not isinstance(item.get('proxy'), str) or not isinstance(item.get('targets'), list)):
         raise ReportFormatError('unsupported_format')
     targets = []
-    for index, target in enumerate(item['targets']):
-        if (not isinstance(target, dict) or type(target.get('ok')) is not bool
-                or _count(target.get('index')) != index or _count(target.get('attempts')) is None):
+    summaries = item['targets']
+    if any(not isinstance(t, dict) or _count(t.get('index')) is None for t in summaries):
+        raise ReportFormatError('invalid_target')
+    for index, target in enumerate(sorted(summaries, key=lambda t: t['index'])):
+        if (type(target.get('ok')) is not bool or target['index'] != index
+                or _count(target.get('attempts')) is None):
             raise ReportFormatError('invalid_target')
         # Direct test provides no target URL, scheme or per-stage timings.
         targets.append({k: target[k] for k in ('ok', 'attempts', 'successes', 'status', 'code', 'stage',
@@ -1333,7 +1336,8 @@ def _write_html(path, document):
 
 COMPARE_SCHEMA = 'proxy-workbench/check-comparison'
 # Places where two checks stop being comparable. Fixed tokens only.
-MISMATCHES = ('source_format', 'proxy_scheme', 'mode', 'targets', 'target_scheme', 'attempt_missing')
+MISMATCHES = ('source_format', 'proxy_scheme', 'mode', 'targets', 'target_scheme', 'attempt_missing',
+              'positions_only', 'profile_changed', 'target_changed', 'missing_attempt_details')
 _SUMMARY_KEYS = ('source_format', 'proxy_scheme', 'checked_at', 'duration_ms', 'mode', 'evidence', 'verdict',
                  'verdict_text', 'kind', 'owner', 'code', 'reason', 'attempts_total', 'attempts_passed')
 
@@ -1358,7 +1362,7 @@ def _keyed(attempts):
     return keyed
 
 
-def _pair(number, before, after):
+def _pair(number, before, after, *, limit=None):
     side = before or after
     entry = {'pair': number, 'target': side['target'], 'attempt': side['attempt'],
              'before_index': before['index'] if before else None,
@@ -1372,8 +1376,12 @@ def _pair(number, before, after):
         entry['comparable'], entry['mismatch'] = False, 'attempt_missing'
     elif before['target_scheme'] != after['target_scheme']:
         entry['comparable'], entry['mismatch'] = False, 'target_scheme'
+    elif limit:
+        entry['comparable'], entry['mismatch'] = False, limit
     else:
         entry['comparable'], entry['mismatch'] = True, None
+    if not entry['comparable']:
+        entry['total_delta_ms'] = None
     stages, first = [], None
     for index, name in enumerate(STAGES):
         old = before['stages'][index] if before else None
@@ -1384,14 +1392,16 @@ def _pair(number, before, after):
             stage[f'{key[:-3]}_after_ms'] = new[key] if new else None
         stage['elapsed_delta_ms'] = _delta(stage['elapsed_before_ms'], stage['elapsed_after_ms'])
         stage['duration_delta_ms'] = _delta(stage['duration_before_ms'], stage['duration_after_ms'])
-        stage['changed'] = stage['before'] != stage['after']
+        if not entry['comparable']:
+            stage['elapsed_delta_ms'] = stage['duration_delta_ms'] = None
+        stage['changed'] = before is not None and after is not None and stage['before'] != stage['after']
         if stage['changed'] and first is None:
             first = name
         stages.append(stage)
-    entry['stages'], entry['first_changed_stage'] = stages, first
-    entry['changed'] = first is not None or any(
+    entry['stages'], entry['first_changed_stage'] = stages, first if entry['comparable'] else None
+    entry['changed'] = before is not None and after is not None and (first is not None or any(
         entry[f'{key}_before'] != entry[f'{key}_after']
-        for key in ('result', 'kind', 'code', 'status', 'proxy_status', 'target_scheme', 'integrity'))
+        for key in ('result', 'kind', 'code', 'status', 'proxy_status', 'target_scheme', 'integrity')))
     return entry
 
 
@@ -1405,6 +1415,47 @@ def _incomplete(before, after, lang):
     return [{'kind': kind, 'before': pair[0], 'after': pair[1],
              'reason': reason or _text(kind, None, 'undetermined', lang)[0]}
             for (kind, reason), pair in counts.items()]
+
+
+def _recorded_replies(full):
+    """Count what each run recorded, without depending on target order or display limits."""
+    counts = {}
+    for side, entries in zip(('before', 'after'), full):
+        for item in entries:
+            if item['kind'] == 'other':
+                continue
+            if item['proxy_status'] is not None and not _accepted_connect(item['proxy_status']):
+                key = ('connect', item['proxy_status'])
+            elif item['kind'] == 'protocol' and item['code'] in _SOCKS_REPLIES:
+                key = ('socks5', int(item['code'][-1]))
+            elif item['status'] is not None:
+                key = ('http', item['status'])
+            elif item['kind'] == 'timeout':
+                key = ('timeout', None)
+            else:
+                continue
+            counts.setdefault(key, dict(kind=key[0], status=key[1], before=0, after=0))[side] += 1
+    return [counts[key] for key in sorted(counts)]
+
+
+def _reply_label(row, lang):
+    if row['kind'] == 'connect':
+        return f"CONNECT · HTTP {row['status']}"
+    if row['kind'] == 'socks5':
+        return f"SOCKS5 · REP 0x{row['status']:02X}"
+    if row['kind'] == 'http':
+        return _t('Ответ на запрос', 'Request response', lang) + f" · HTTP {row['status']}"
+    return _t('Тайм-аут без статуса', 'Timeout without status', lang)
+
+
+def _target_differs(before, after, source, index):
+    # Compare locally. Even a digest of a private URL must not leave the reader.
+    key = 'probe_targets' if source == 'result_row' else 'targets'
+    targets = [report.get(key, []) for report in (before, after)]
+    if index is None or any(index >= len(items) for items in targets):
+        return False
+    urls = [items[index].get('url') for items in targets]
+    return all(isinstance(url, str) and url for url in urls) and urls[0] != urls[1]
 
 
 def compare(before, after, *, lang=None, attempt=None, include_evidence=False):
@@ -1425,6 +1476,16 @@ def compare(before, after, *, lang=None, attempt=None, include_evidence=False):
         summary['targets'] = _targets_count(report, source)
         sides.append(summary)
         entries = _all_attempts(report, source, known)
+        if source == 'direct_test':
+            summary['target_results'] = body['target_results']
+            if 'direct_samples' not in report:
+                # A sole measurement is round 1. Skips and pooled summaries
+                # do not provide individual observations for pairing.
+                entries = [item for item in entries if item['attempts_recorded'] == 1]
+                for item in entries:
+                    item['attempt'] = 1
+                summary['attempts_total'] = len(entries)
+                summary['attempts_passed'] = sum(item['verdict'] == 'positive' for item in entries)
         if source == 'result_row':
             for raw, item in zip(report.get('samples', []), entries):
                 if 'reference_status' in raw:
@@ -1433,11 +1494,27 @@ def compare(before, after, *, lang=None, attempt=None, include_evidence=False):
         full.append(entries)
     mismatches = [{'where': key, 'pair': None, 'before': sides[0][key], 'after': sides[1][key]}
                   for key in ('source_format', 'proxy_scheme', 'mode', 'targets') if sides[0][key] != sides[1][key]]
+    direct = any(side['source_format'] == 'direct_test' for side in sides)
+    profile_changed = any(before.get(key) != after.get(key) for key in ('profile_id', 'profile_revision'))
+    limit = 'positions_only' if direct else ('profile_changed' if profile_changed else None)
+    if limit:
+        mismatches.append(dict(where=limit, pair=None, before=None, after=None))
+    if any(t['recorded'] < t['attempts'] for side in sides for t in side.get('target_results', ())):
+        mismatches.append(dict(where='missing_attempt_details', pair=None, before=None, after=None))
     old, new = _keyed(full[0]), _keyed(full[1])
     keys = list(old) + [key for key in new if key not in old]
-    pairs = [_pair(number, old.get(key), new.get(key)) for number, key in enumerate(keys, 1)]
-    for item in pairs:
-        if item['mismatch']:
+    if all(side['source_format'] == 'direct_test' for side in sides):
+        keys.sort(key=lambda slot: (slot[1], slot[0]))
+    pairs = []
+    for number, key in enumerate(keys, 1):
+        left, right = old.get(key), new.get(key)
+        reason = limit
+        if (not reason and left and right and sides[0]['source_format'] == sides[1]['source_format']
+                and _target_differs(before, after, sides[0]['source_format'], left['target'])):
+            reason = 'target_changed'
+        item = _pair(number, left, right, limit=reason)
+        pairs.append(item)
+        if item['mismatch'] and item['mismatch'] != limit:
             mismatches.append({'where': item['mismatch'], 'pair': item['pair'],
                                'before': item['target_scheme_before'] if item['mismatch'] == 'target_scheme'
                                else item['before_index'],
@@ -1461,6 +1538,8 @@ def compare(before, after, *, lang=None, attempt=None, include_evidence=False):
         'pairs_total': len(pairs), 'pairs_changed': sum(item['changed'] for item in pairs),
         'pairs_shown': len(shown), 'pairs': shown,
     }
+    if direct:
+        result['recorded_replies'] = _recorded_replies(full)
     if include_evidence:
         from . import check_evidence
         result['evidence_comparison'] = check_evidence.compare_evidence(
@@ -1475,6 +1554,13 @@ _MISMATCH_NAMES = {
     'targets': ('разное число целей', 'different numbers of targets'),
     'target_scheme': ('разная схема цели', 'different target schemes'),
     'attempt_missing': ('попытка есть только в одной проверке', 'the attempt exists in only one check'),
+    'positions_only': ('В test --json нет идентификаторов целей и профиля. Совпадают только номера позиций. '
+                       'Порядок целей и одинаковые условия подтвердить нельзя.',
+                       'test --json omits target and profile identities. Positions alone cannot confirm '
+                       'matching targets, ordering or conditions.'),
+    'profile_changed': ('Профиль или его версия различаются.', 'The profile or revision differs.'),
+    'target_changed': ('По этому номеру записаны разные цели.', 'The same position names different targets.'),
+    'missing_attempt_details': ('Часть попыток доступна только в сводке.', 'Some attempts have summary data only.'),
 }
 
 
@@ -1532,9 +1618,14 @@ def render_comparison(comparison, lang=None):
         for item in c['mismatches']:
             where = _t(f'пара {item["pair"]}: ', f'pair {item["pair"]}: ', lang) if item['pair'] else ''
             values = ''
-            if item['where'] != 'attempt_missing':
+            if item['where'] in ('mode', 'targets', 'source_format', 'proxy_scheme', 'target_scheme'):
                 values = f' ({_change(item["before"], item["after"], {}, lang)})'
             lines.append(f'  - {where}{_t(*_MISMATCH_NAMES[item["where"]], lang)}{values}')
+    if c.get('recorded_replies'):
+        lines.append(_t('Записанные ответы и тайм-ауты по всем целям (первая → вторая)',
+                        'Recorded replies and timeouts across all targets (first → second)', lang))
+        for row in c['recorded_replies']:
+            lines.append(f"  {_reply_label(row, lang)} · {row['before']} → {row['after']}")
     if c['first_divergence']:
         first = c['first_divergence']
         stage = _t(*_STAGE_NAMES[first['stage']], lang)
@@ -1639,7 +1730,7 @@ def _html_comparison_stages(pair, trace, comparable, lang, details):
 def _html_pair_side(pair, trace, side, label, lang, details):
     from . import check_evidence as evidence
     if pair[side + '_index'] is None:
-        return f'<p><strong>{label}</strong> · ' + _t('Попытка отсутствует', 'Attempt missing', lang) + '</p>'
+        return f'<p><strong>{label}</strong> · ' + _t('Нет записи об этой попытке', 'Attempt missing from report', lang) + '</p>'
     item = {key: pair[key + '_' + side] for key in ('kind', 'code', 'result', 'verdict', 'owner', 'status',
                                                     'proxy_status', 'target_scheme', 'total_ms')}
     item.update(target=None, index=pair[side + '_index'], code_recognized=True)
@@ -1675,38 +1766,62 @@ def render_comparison_html(before, after, *, lang=None, attempt=None, include_ev
     for side, label in labels:
         lines.append('<p><strong>' + escape(_side_line(label, c[side], lang)) + '</strong></p>')
         lines.append('<p>' + escape(c[side]['reason']) + '</p>')
+        lines.extend('<p>' + escape(text) + '</p>' for text in _target_lines(c[side], lang))
         if include_evidence:
             lines.append('<p>' + escape(evidence['failure_separation'][side]['summary']) + '</p>')
     if c['comparable'] and c['duration_delta_ms'] is not None:
         lines.append('<p>' + _t('Изменение длительности ', 'Duration change ', lang)
                      + _ms_text(c['duration_delta_ms'], lang, signed=True) + '</p>')
     total, shown, changed = c['pairs_total'], c['pairs_shown'], c['pairs_changed']
-    lines.append('<p>' + _t(f'Всего пар {total}. Показано {shown}. Пар с изменениями помимо времени {changed}.',
-                           f'Showing {shown} of {total} pairs. Pairs with changes other than timing: {changed}.', lang) + '</p>')
+    if 'recorded_replies' in c:
+        summary = _t(f'Показано позиций {shown} из {total}. Разные результаты в {changed} позициях с двумя записями.',
+                     f'Showing {shown} of {total} positions. Differing results at {changed} positions with both records.', lang)
+    else:
+        summary = _t(f'Всего пар {total}. Показано {shown}. Пар с изменениями помимо времени {changed}.',
+                     f'Showing {shown} of {total} pairs. Pairs with changes other than timing: {changed}.', lang)
+    lines.append('<p>' + summary + '</p>')
+    if shown < total:
+        lines.append('<p>' + _t('Чтобы увидеть другую позицию, укажите её номер через --attempt N.',
+                                'Use --attempt N to display another position.', lang) + '</p>')
     mismatches = {m['where'] for m in c['mismatches']}
     if mismatches:
         lines.append('<p><strong>' + _t('Ограничения сравнения', 'Comparison limits', lang) + '</strong></p><ul>')
         lines.extend('<li>' + _t(*_MISMATCH_NAMES[key], lang) + '</li>' for key in MISMATCHES if key in mismatches)
         lines.append('</ul>')
-    if total:
+    if total and 'recorded_replies' not in c:
         lines.append('<p>' + _t('Время указано для первой и второй проверок. Δ — вторая минус первая. '
                                 'Прочерк означает отсутствие данных. Сравнение идёт по номерам целей и попыток.',
                                 'Times are shown in first → second order. Δ is second minus first. A dash means no data. '
                                 'Pairing uses target and attempt numbers.', lang) + '</p>')
     lines.append('</section>')
     common = not any(m['pair'] is None for m in c['mismatches'])
+    if c.get('recorded_replies'):
+        title = _t('Записанные ответы и тайм-ауты по всем целям', 'Recorded replies and timeouts across all targets', lang)
+        lines.append(f'<section><h2>{title}</h2>')
+        lines.append('<p>' + _t('Учитываются только отдельные записи. Для HTTP-ответов источник не подтверждён.',
+                                'Counts use individual records only. HTTP response origin is unverified.', lang) + '</p>')
+        lines.append('<table><thead><tr><th scope="col">' + _t('Наблюдение', 'Observation', lang) + '</th>')
+        lines.extend(f'<th scope="col">{label}</th>' for _, label in labels)
+        lines.append('</tr></thead><tbody>')
+        for row in c['recorded_replies']:
+            lines.append(f'<tr><th scope="row">{escape(_reply_label(row, lang))}</th>'
+                         f'<td>{row["before"]}</td><td>{row["after"]}</td></tr>')
+        lines.append('</tbody></table></section>')
     for pair, trace in zip(c['pairs'], evidence['stage_trace']['pairs']):
         number = pair['pair']
-        heading = _t(f'Пара {number}', f'Pair {number}', lang)
+        heading = (_t(f'Позиция {number}', f'Position {number}', lang) if 'recorded_replies' in c
+                   else _t(f'Пара {number}', f'Pair {number}', lang))
         if pair['target'] is not None:
             heading += _t(f' · цель {pair["target"] + 1}', f' · target {pair["target"] + 1}', lang)
+        if pair['attempt'] is not None:
+            heading += _t(f' · раунд {pair["attempt"]}', f' · round {pair["attempt"]}', lang)
         lines.append(f'<section><h2>{heading}</h2>')
         for side, label in labels:
             lines.append(_html_pair_side(pair, trace, side, label, lang, include_evidence))
         comparable = common and pair['comparable']
         if not comparable:
-            lines.append('<p>' + _t('Условия различаются. Разница времени не показана.',
-                                    'Conditions differ. Timing differences are withheld.', lang) + '</p>')
+            lines.append('<p>' + _t('Сопоставимость не подтверждена. Разница времени не показана.',
+                                    'Comparability is unconfirmed. Timing differences are withheld.', lang) + '</p>')
         elif pair['first_changed_stage']:
             stage = _t(*_STAGE_NAMES[pair['first_changed_stage']], lang)
             lines.append('<p>' + _t(f'Первое различие статусов на этапе «{stage}».',
