@@ -911,6 +911,9 @@ class _AgeBound(Sequence):
     def __len__(self):
         return len(self._positions)
 
+    def __iter__(self):
+        return map(self._rows.__getitem__, self._positions)
+
     def __getitem__(self, index):
         if isinstance(index, slice):
             return [self._rows[i] for i in self._positions[index]]
@@ -1809,6 +1812,17 @@ class WorkbenchService(apiv1.Service):
                 bounded = self._latency_bound(view, rows, query, indexed, countries, clock=clock)
                 if bounded is not None:
                     return bounded, view, now
+            elif rows and status.get('reader_state') == 'ok' and query.get('max_age_seconds') is not None:
+                # The numeric index is always the full published order. Apply
+                # this request's scope to surviving positions before counting
+                # or slicing, even if none of the numeric bounds removed rows.
+                fields = ('collection_id', 'profile_id', 'profile_revision', 'anonymity')
+                numeric = {k: v for k, v in query.items() if k not in fields}
+                bounded = self._latency_bound(view, rows, numeric, indexed, countries, clock=clock)
+                if bounded is not None:
+                    scope = {field: query.get(field) for field in fields}
+                    rows = self._filter_rows(bounded, scope, now=clock, allowed_collections=allowed)
+                    return rows, view, now
             countries = ()
         elif views == {'fresh'}:
             rows = view.ordered(query.get('sort'))
@@ -1846,7 +1860,7 @@ class WorkbenchService(apiv1.Service):
 
     @staticmethod
     def _latency_bound(view, rows, query, protocol, countries, clock=None):
-        """Apply numeric and age bounds to a fresh, fully authorized order."""
+        """Apply bounds to a fresh order. Callers must still enforce any remaining scope."""
         bound = query.get('max_latency_ms')
         minimum = query.get('min_mbps')
         max_age = query.get('max_age_seconds')
