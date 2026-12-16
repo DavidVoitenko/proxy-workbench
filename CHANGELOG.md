@@ -6,6 +6,12 @@ The format follows Keep a Changelog and semantic versioning.
 
 ### Integrated source changes awaiting acceptance
 
+- Use Quick start with a private collection, preview an API search before running it, filter personal accounts and receive expiry reminders three days before payment is due. Encrypted check plans commit pending results in batches.
+- Open a reviewed source suggestion in GitHub or enable an existing catalog entry. Run a reversible archive pass without creating a schedule.
+- Manage system tray and login preferences on Windows and Linux. Measure the browser address through an explicitly configured origin. Request a local explanation or save an attempt walkthrough in the interface language.
+- Import signed profile releases and regional presets from the desktop app. Rebind transferred account settings, review quota warnings and set up a shared profile for developer tools.
+- Use current private results in n8n and MCP. Manage macOS VPN services, compare two VPN observations, select local domain filters, review HomeProxy exports and replace a device with its remaining budget.
+
 - Request live matches for an approved private collection, limit a quick-find queue and resume a watched result stream. Persist a manual check plan by explicit choice.
 - Recover a Webshare update interrupted during pagination. Transfer individual budget and refresh settings as inactive templates. Pin a corporate root for one service and batch local reference updates.
 - Manage a saved macOS VPN from the command line, register a disconnected WireGuard profile in NetworkManager memory and select a personal Tailscale exit in Linux. Compare two measurements from an owner-controlled service.

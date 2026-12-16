@@ -50,6 +50,11 @@ The guides cover the current checkout. The downloadable 3.1.0 builds predate pri
 
 ## New in this checkout
 
+- [Requirements and acceptance status](implementation.ru.md) · [Quick start for a private collection](quick-find.md#быстрый-старт-со-своей-коллекцией) · [Preview a private API run](api.md#preview-and-approve-one-private-search).
+- [Install a signed gallery](gallery-bundle.md#desktop), [review country settings](region-presets.md), [explain one saved attempt](check-explanation.md) or [manage service-specific trust](personal-ca.md#desktop).
+- [Set up the system tray](platform-tray.md), [measure a browser address](browser-extension.md#optional-manual-ip-measurement), [use n8n](n8n.md#find-approved-endpoints-by-country) or [get fresh private results over MCP](mcp-status.md#give-an-agent-fresh-results-from-one-private-search).
+- [Replace a device](device-replacement.md), [print an invitation](device-invite.md), [observe VPN changes](vpn-leaks.md#capture-both-phases-in-desktop) or [apply a local domain filter](domain-blocklist.md#desktop-walkthrough).
+
 - [Read results after a disconnect](watch-jobs.md), [query live private matches](api.md#find-matches-in-an-approved-private-collection) or [resume a personal check after restarting Desktop](personal.ru.md#как-продолжить-после-перезапуска-desktop).
 - [Trust a corporate CA for a specific service](personal-ca.md), [import multiple references](integrity.md#update-several-desktop-defaults-from-local-files) or [resume Webshare updates](provider-adapters.md#resume-an-interrupted-webshare-list).
 - [Use a saved system profile](host-vpn.md), [choose an owned Tailscale exit](tailnet-exit.md), [observe changes through your own service](vpn-leaks.md) or [grant a phone pause control](phone-control.md#pause-one-limited-personal-port).
