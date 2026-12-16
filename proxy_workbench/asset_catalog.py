@@ -12,8 +12,8 @@ import time
 from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from . import delivery_signature, domain_blocklist, offline_delivery, offline_kit as kit
-from . import pipx_mirror, profile_gallery, vpn_distribution as dist
+from . import check_bundle, delivery_signature, domain_blocklist, offline_delivery, offline_kit as kit
+from . import pipx_mirror, profile_gallery, source_bundle, vpn_distribution as dist
 from .pipx_update import _json, _require, _sha
 from .vpn_exits import VpnError
 
@@ -23,7 +23,8 @@ _CATALOG = 'catalog.json'
 _SIGNATURE = 'catalog.sig'
 _MAX_CATALOG = 65536
 _LIMITS = {'geodata': 1024 * 1024, 'filter': domain_blocklist.MAX_DOCUMENT_BYTES,
-           'profile': profile_gallery.MAX_FILE_BYTES}
+           'profile': profile_gallery.MAX_FILE_BYTES, 'source_bundle': source_bundle.MAX_BYTES,
+           'check_bundle': check_bundle.MAX_BUNDLE_BYTES}
 
 
 def _version(value):
@@ -47,16 +48,56 @@ def _regions(doc):
 
 def _validate(kind, raw):
     try:
+        if kind == 'source_bundle':
+            return source_bundle.parse_bundle(raw)
+        if kind == 'check_bundle':
+            return check_bundle.parse_bundle(raw)
         doc = profile_gallery._parse_entry_bytes(raw, kind)
         if kind == 'profile':
-            profile_gallery.validate_entry(doc)
-        elif kind == 'filter':
-            if not len(domain_blocklist.Blocklist.from_document(doc)):
+            return profile_gallery.validate_entry(doc)
+        if kind == 'filter':
+            blocklist = domain_blocklist.Blocklist.from_document(doc)
+            if not len(blocklist):
                 raise ValueError
-        elif kind != 'geodata' or not _regions(doc):
+            return blocklist
+        if kind != 'geodata' or not _regions(doc):
             raise ValueError
+        return doc
     except (ValueError, TypeError, RecursionError, OverflowError):
         raise VpnError('invalid_asset') from None
+
+
+def _preview(kind, data, args):
+    """Summarize the validated in-memory object without reopening or activating it."""
+    if kind == 'source_bundle':
+        specs, duplicates = data
+        return dict(unique=len(specs), duplicates=duplicates)
+    if kind == 'check_bundle':
+        return dict(checks=len(data.checks), hosts=len(data.hosts), rule_types=data.rule_types,
+                    config_sha256=data.config_sha256)
+    if kind == 'profile':
+        return dict(entry_class=data.entry_class, digest=data.digest)
+    if kind == 'filter':
+        result = dict(rules=len(data), exceptions=len(data.exceptions()))
+        if args.target is not None:
+            try:
+                match = data.match(args.target)
+            except domain_blocklist.BlocklistError:
+                raise VpnError('invalid_target') from None
+            result.update(blocked=match['blocked'], reason=match['reason'])
+        return result
+    result = dict(tzdb=data['tzdb'], cldr=data['cldr'], countries=len(data['regions']))
+    if args.country is not None:
+        row = data['regions'].get(args.country)
+        _require(row is not None, 'country_unavailable')
+        result.update(country=args.country, language=row[0], zones=row[1:])
+    return result
+
+
+def _confirm(doc, args):
+    digest = _sha(_json(doc))
+    _require(args.confirm_sha256 is None or args.confirm_sha256 == digest, 'catalog_mismatch')
+    return digest
 
 
 def _catalog(root, public, version, *, current=True):
@@ -89,20 +130,31 @@ def _catalog(root, public, version, *, current=True):
     return doc
 
 
-def _verify(root, public, args):
+def _verify(root, public, args, expected=None):
     doc = _catalog(root, public, args.version)
+    _require(expected is None or expected == doc, 'changed_file')
+    digest = _confirm(doc, args)
+    preview = {}
+    if args.preview:
+        _require(args.target is None or 'filter' in doc['assets'], 'filter_unavailable')
+        _require(args.country is None or 'geodata' in doc['assets'], 'geodata_unavailable')
     names = {_CATALOG, _SIGNATURE, *(kind + '.json' for kind in doc['assets'])}
     pipx_mirror._names(root, names)
     before = kit._inventory(root, names)
     for kind, pin in doc['assets'].items():
         raw = offline_delivery._read_bounded(root / (kind + '.json'), pin['size'], 'asset_mismatch')
         _require(len(raw) == pin['size'] and _sha(raw) == pin['sha256'], 'asset_mismatch')
-        _validate(kind, raw)
+        data = _validate(kind, raw)
+        if args.preview:
+            preview[kind] = _preview(kind, data, args)
     _require(before == kit._inventory(root, names) and not before[1]
              and public == pipx_mirror._key(root, args.public_key_file)
              and doc == _catalog(root, public, args.version), 'changed_file')
-    return dict(ok=True, code='catalog_' + {'create': 'created', 'fetch': 'fetched', 'verify': 'verified'}[args.command],
-                catalog_sha256=_sha(_json(doc)), **doc)
+    code = {'create': 'catalog_created', 'fetch': 'catalog_fetched', 'verify': 'catalog_verified'}[args.command]
+    result = dict(ok=True, code=code, catalog_sha256=digest, **doc)
+    if args.preview:
+        result['preview'] = preview
+    return result
 
 
 def _create(args):
@@ -125,7 +177,7 @@ def _create(args):
         signature = delivery_signature.sign_from_stdin(_DOMAIN + raw, public)
         kit._write_new(root / _CATALOG, raw, stage)
         kit._write_new(root / _SIGNATURE, signature, stage)
-        return _verify(root, public, args)
+        return _verify(root, public, args, expected=doc)
 
 
 def _get(source, version, name, limit, deadline):
@@ -206,6 +258,7 @@ def _fetch(args):
             kit._write_new(root / _CATALOG, mirrors.get(_CATALOG, _MAX_CATALOG), stage)
             kit._write_new(root / _SIGNATURE, mirrors.get(_SIGNATURE, 64), stage)
             doc = _catalog(root, public, args.version)
+            _confirm(doc, args)
             for kind, pin in doc['assets'].items():
                 name = kind + '.json'
                 raw = mirrors.get(name, pin['size'])
@@ -213,25 +266,31 @@ def _fetch(args):
                 kit._write_new(root / name, raw, stage)
             _require(public == pipx_mirror._key(cache, args.public_key_file)
                      and highest == _history(cache, public, args.version, root), 'changed_file')
-            return _verify(root, public, args)
+            return _verify(root, public, args, expected=doc)
 
 
 def _parser():
     parser = dist._Parser(prog='proxy-workbench asset-catalog', description=__doc__, allow_abbrev=False)
+    parser.set_defaults(preview=False, confirm_sha256=None)
     commands = parser.add_subparsers(dest='command', required=True)
     for action in ('create', 'verify', 'fetch'):
         cmd = commands.add_parser(action, allow_abbrev=False)
         cmd.add_argument('--public-key-file', type=Path, required=True, help='trusted external Ed25519 hex file')
         cmd.add_argument('--version', type=_version, required=True, help='exact positive release number')
+        if action != 'create':
+            cmd.add_argument('--confirm-sha256', help='require this exact catalog_sha256 (64 lowercase hex digits)')
         if action == 'create':
             cmd.add_argument('--output', type=Path, required=True, help='new release directory')
             cmd.add_argument('--asset', nargs=2, action='append', required=True, metavar=('KIND', 'FILE'),
-                             help='one JSON file per kind: geodata, filter, profile')
+                             help='one JSON file per kind: ' + ', '.join(_LIMITS))
             cmd.add_argument('--valid-days', type=int, default=30, help='1 to 90 days (default 30)')
             cmd.add_argument('--key-stdin', action='store_true', required=True,
                              help='read Ed25519 seed as 64 hex digits from redirected stdin')
         elif action == 'verify':
             cmd.add_argument('--directory', type=Path, required=True, help='local release directory')
+            cmd.add_argument('--preview', action='store_true', help='include offline summaries of verified data')
+            cmd.add_argument('--target', help='with --preview, test one name against the signed filter locally')
+            cmd.add_argument('--country', help='with --preview, look up a two-letter code in the signed geodata')
         else:
             cmd.add_argument('--cache', type=Path, required=True, help='private directory for all releases')
             cmd.add_argument('--mirror', action='append', required=True, help='gcs:BUCKET or s3:BUCKET, in order')
@@ -241,6 +300,13 @@ def _parser():
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:
+        if args.confirm_sha256 is not None:
+            _require(re.fullmatch('[a-f0-9]{64}', args.confirm_sha256), 'invalid_digest')
+        if args.command == 'verify':
+            _require(args.preview or args.target is None and args.country is None, 'preview_required')
+            if args.country is not None:
+                _require(re.fullmatch('[A-Za-z]{2}', args.country), 'invalid_country')
+                args.country = args.country.upper()
         with kit._errors('file_unavailable'):
             if args.command == 'create':
                 result = _create(args)
