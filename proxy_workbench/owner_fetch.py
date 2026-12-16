@@ -5,6 +5,7 @@ import asyncio
 import base64
 import hashlib
 import hmac
+import ipaddress
 import os
 import re
 import threading
@@ -19,6 +20,7 @@ MAX_BODY = 262144
 _MAX_TIME = 8.0
 _GROUP = re.compile('[a-f0-9]{16}')
 _FIELDS = ('content-type', 'content-language')
+_CLIENT_IP = 'x-workbench-client-ip'
 
 
 class OwnerFetchError(ValueError):
@@ -45,7 +47,17 @@ def _check_bound(check):
         raise OwnerFetchError('group_changed')
 
 
-async def _read(target, gateway, signer, max_bytes, timeout, binding, on_pause):
+def _reported_ip(fields):
+    values = fields.get_list(_CLIENT_IP)
+    if len(values) != 1 or not re.fullmatch('[0-9A-Fa-f:.]{2,45}', values[0]):
+        return None
+    try:
+        return str(ipaddress.ip_address(values[0]))
+    except ValueError:
+        return None
+
+
+async def _read(target, gateway, signer, max_bytes, timeout, binding, on_pause, include_exit_ip):
     async def trace(event, info):
         # The socket is now connected. Recheck before writing CONNECT,
         # and once more before the signed request leaves the TLS client.
@@ -95,16 +107,20 @@ async def _read(target, gateway, signer, max_bytes, timeout, binding, on_pause):
                 if (len(values) == 1 and len(values[0]) <= 256
                         and values[0].isascii() and values[0].isprintable()):
                     headers[name] = values[0]
-            return dict(status=status, headers=headers, bytes=len(data),
-                        body_base64=base64.b64encode(data).decode('ascii'))
+            result = dict(status=status, headers=headers, bytes=len(data),
+                          body_base64=base64.b64encode(data).decode('ascii'))
+            if include_exit_ip and (address := _reported_ip(fields)):
+                result.update(exit_ip=address, exit_ip_source='response_header:' + _CLIENT_IP)
+            return result
         finally:
             await response.aclose()
 
 
-def fetch(target, *, port, signer, max_bytes=MAX_BODY, timeout=_MAX_TIME, binding=None, on_pause=None):
+def fetch(target, *, port, signer, max_bytes=MAX_BODY, timeout=_MAX_TIME, binding=None, on_pause=None,
+          include_exit_ip=False):
     """Fetch only through the specified loopback route. Never return response data on refusal."""
     if (type(port) is not int or not 1 <= port <= 65535 or type(max_bytes) is not int or not 1 <= max_bytes <= MAX_BODY
-            or type(timeout) not in (int, float) or not 0 < timeout <= _MAX_TIME):
+            or type(timeout) not in (int, float) or not 0 < timeout <= _MAX_TIME or type(include_exit_ip) is not bool):
         raise OwnerFetchError('invalid_request')
     if type(signer) is not web_bot_auth.Signer or _target(target) != signer._origin:
         raise OwnerFetchError('origin_mismatch')
@@ -114,7 +130,7 @@ def fetch(target, *, port, signer, max_bytes=MAX_BODY, timeout=_MAX_TIME, bindin
         _check_bound(binding)
         gateway.available()
         _check_bound(binding)
-        result = asyncio.run(_read(target, gateway, signer, max_bytes, timeout, binding, on_pause))
+        result = asyncio.run(_read(target, gateway, signer, max_bytes, timeout, binding, on_pause, include_exit_ip))
         _check_bound(binding)
         return result
     except OwnerFetchError:
@@ -131,10 +147,14 @@ class OwnerFetch:
     @classmethod
     def configured(cls):
         values = [os.environ.get('PROXY_WORKBENCH_FETCH_' + field) for field in ('URL','GROUP','AGENT','KEY')]
-        return cls(*values, token_hash=os.environ.get('PROXY_WORKBENCH_FETCH_TOKEN_SHA256')) if all(values) else None
+        if not all(values):
+            return None
+        return cls(*values, token_hash=os.environ.get('PROXY_WORKBENCH_FETCH_TOKEN_SHA256'),
+                   allow_exit_ip=os.environ.get('PROXY_WORKBENCH_FETCH_EXIT_IP') == '1')
 
-    def __init__(self, url, group, agent, key, *, token_hash=None):
+    def __init__(self, url, group, agent, key, *, token_hash=None, allow_exit_ip=False):
         self._url, self._group, self._agent, self._key = url, group, agent, key
+        self._allow_exit_ip = allow_exit_ip is True
         self._token_hash = token_hash if re.fullmatch('[a-f0-9]{64}', token_hash or '') else None
         self._lock = threading.Lock()
         self._retry_at = 0
@@ -153,12 +173,15 @@ class OwnerFetch:
         self._retry_at = time.monotonic() + hold
 
     def submit(self, body, groups):
-        if (type(body) is not dict or set(body) - {'url', 'group', 'country', 'retries'}
+        if (type(body) is not dict or set(body) - {'url', 'group', 'country', 'retries', 'include_exit_ip'}
+                or type(body.get('include_exit_ip', False)) is not bool
                 or type(body.get('retries', 0)) is not int or body.get('retries', 0) != 0
                 or ('country' in body and (type(body['country']) is not str
                                            or not re.fullmatch('[A-Z]{2}', body['country'])))):
             raise OwnerFetchError('invalid_request')
-        if (body.get('url') != self._url or body.get('group') != self._group or not _GROUP.fullmatch(self._group)
+        include_exit_ip = body.get('include_exit_ip', False)
+        if ((include_exit_ip and not self._allow_exit_ip)
+                or body.get('url') != self._url or body.get('group') != self._group or not _GROUP.fullmatch(self._group)
                 or '?' in self._url or len(self._url) > 2048 or not os.path.isabs(self._key)):
             raise OwnerFetchError('scope_refused')
         if not self._lock.acquire(blocking=False):
@@ -175,7 +198,8 @@ class OwnerFetch:
                 return manager.verify_listener_binding(bound)
             _check_bound(current)
             signer = web_bot_auth.Signer(web_bot_keys.load(self._key), agent=self._agent, origin=origin)
-            result = fetch(self._url, port=bound.port, signer=signer, binding=current, on_pause=self._pause)
+            result = fetch(self._url, port=bound.port, signer=signer, binding=current, on_pause=self._pause,
+                           include_exit_ip=include_exit_ip)
             _check_bound(current)
             return result
         except group_ports.GroupPortError:

@@ -79,6 +79,39 @@ endpoint filter of the running group. It provides no evidence of the exit
 IP or country seen by the site. Omit it for an unfiltered group. Only zero
 retries are accepted. There is one in-flight request per desktop.
 
+## Optional exit IP reported by your service
+
+If you operate the fixed HTTPS page, you can have it report the client IP
+it observed on this request. Return one `X-Workbench-Client-IP` response
+header containing a bare IPv4 or IPv6 address. Use the connection peer,
+avoid copying client-supplied forwarding headers, and disable caching for
+the page. Keep the address out of the body if it should require opt-in.
+The desktop returns the original successful body to authorized callers
+even when the IP option is off.
+
+Set `PROXY_WORKBENCH_FETCH_EXIT_IP=1` before starting the desktop to
+authorize both desktop and scoped script callers to request this field.
+Add `"include_exit_ip":true` to the JSON in the POST above for each request
+that needs it. A successful response can then look like this.
+
+~~~json
+{"status":200,"headers":{"content-type":"text/plain"},"bytes":2,"body_base64":"T0s=","exit_ip":"2001:db8::2","exit_ip_source":"response_header:x-workbench-client-ip"}
+~~~
+
+The address is the site's report for this GET. A reverse proxy or shared
+gateway may affect what the site sees. The desktop normalizes the address
+without verifying it independently, inferring a country, making another
+request or saving the address. It omits both extra fields for missing,
+duplicate or malformed headers, lists of addresses, ports, brackets,
+IPv6 zone IDs and non-2xx replies. The raw header stays out of `headers`.
+
+Omitting `include_exit_ip` or setting it to `false` preserves the usual
+response. A non-boolean value returns 400. Requesting the address without
+the startup setting returns 403 before contacting the site. Unset the
+variable and restart the desktop to revoke this permission.
+
+## Read the response
+
 An HTTP 200 envelope reports the **site** status separately.
 
 ~~~json
