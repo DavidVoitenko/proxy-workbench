@@ -252,6 +252,10 @@ class Subscriptions:
                         self._pool.revoke()
                     # A credential prompt or rendering can outlast a check.
                     available = self._pool.candidates()
+                    if served.country_plan is not None:
+                        # A fresh access can still have moved to another country
+                        # during the last eligibility read. Keep its original binding.
+                        served.country_plan.check(self._pool)
             self._store.renew(grant_id, ttl=ttl, available=available)
             return self.status()
 
