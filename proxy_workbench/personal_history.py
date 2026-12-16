@@ -365,10 +365,17 @@ def record(conn, access_id, revision, target, status, latency_ms, checked_at, *,
     return written.rowcount == 1
 
 
-def _rows(conn, now, *, access_ids=None, providers=None, include_facts=False):
-    # A read of an existing private database must not create or alter tables.
-    tables = {r[0] for r in conn.execute("""SELECT name FROM sqlite_master
-        WHERE type='table' AND name IN ('personal_history','personal_evidence')""")}
+def _history_tables(conn):
+    # Optional tables are created on the first write. Discover them once per
+    # read, even for an open connection that previously had no history.
+    return {r[0] for r in conn.execute("""SELECT name FROM sqlite_master
+        WHERE type='table' AND name IN (
+            'personal_history','personal_evidence','personal_content','personal_lessons')""")}
+
+
+def _rows(conn, now, *, access_ids=None, providers=None, include_facts=False, tables=None):
+    if tables is None:
+        tables = _history_tables(conn)
     exists = 'personal_history' in tables
     extra = 'h.first_seen,h.prior_ok,h.prior_streak,h.trimmed_at,h.events' if exists else 'NULL,NULL,0,NULL,NULL'
     join = 'LEFT JOIN personal_history h ON h.id=p.id AND h.revision=p.revision' if exists else ''
@@ -495,7 +502,9 @@ def summary(conn, now=None, *, access_ids=None):
     now = time.time() if now is None else now
     result = {}
     observations = {}
-    for key, rev, _, first, last_ok, streak, trimmed_at, events, facts in _rows(conn, now, access_ids=access_ids, include_facts=True):
+    tables = _history_tables(conn)
+    rows = _rows(conn, now, access_ids=access_ids, include_facts=True, tables=tables)
+    for key, rev, _, first, last_ok, streak, trimmed_at, events, facts in rows:
         day, week = _Totals(), _Totals()
         recent, sites = [], {}
         for event in events:
@@ -561,8 +570,7 @@ def summary(conn, now=None, *, access_ids=None):
             quality = exit_quality(events[-1], facts)
             if quality:
                 result[key]['exit_quality'] = quality._asdict()
-    if observations and conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_content'").fetchone():
+    if observations and 'personal_content' in tables:
         # One bounded read for a selection. Never promote old, conflicting
         # or trimmed observations into a new comparison.
         sql = "SELECT id,revision,task,checked_at,comparison,encoding,expected FROM personal_content WHERE checked_at>=?"
@@ -575,8 +583,7 @@ def summary(conn, now=None, *, access_ids=None):
             if site and encoding in _ENCODINGS and type(expected) is int and 1 <= expected <= 131072:
                 site['reference_encoding'] = encoding
                 site['reference_expected_bytes'] = expected
-    if result and conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_lessons'").fetchone():
+    if result and 'personal_lessons' in tables:
         sql = "SELECT id,revision,task,checked_at FROM personal_lessons WHERE checked_at>=?"
         params = (now - WEEK,)
         if access_ids is not None:
