@@ -7,6 +7,7 @@ import math
 import os
 from pathlib import Path
 import re
+import signal
 import socket
 import stat
 import sys
@@ -195,8 +196,15 @@ class _Server(LocalHTTPServer):
     daemon_threads = True
 
     def __init__(self, *args, **kwargs):
+        self.interrupted = False
         self._capacity = threading.BoundedSemaphore(16)
         super().__init__(*args, **kwargs)
+
+    def service_actions(self):
+        # BaseServer calls this after accepting a request or polling an idle
+        # listener. Let the interrupt escape here, outside worker startup.
+        if self.interrupted:
+            raise KeyboardInterrupt
 
     def process_request(self, request, client_address):
         if not self._capacity.acquire(blocking=False):
@@ -398,7 +406,20 @@ class GroupMetricsServer:
             if self._closed or self._thread is not None:
                 return
             self._thread = threading.current_thread()
-        self._run(poll_interval)
+        if (threading.current_thread() is not threading.main_thread()
+                or signal.getsignal(signal.SIGINT) is not signal.default_int_handler):
+            return self._run(poll_interval)
+
+        def request_stop(signum, frame):
+            # A request thread may still be starting. Do not interrupt its
+            # cleanup or call blocking shutdown() from the serving thread.
+            self._server.interrupted = True
+
+        previous = signal.signal(signal.SIGINT, request_stop)
+        try:
+            self._run(poll_interval)
+        finally:
+            signal.signal(signal.SIGINT, previous)
 
     def start(self, poll_interval=0.05):
         with self._lifecycle:

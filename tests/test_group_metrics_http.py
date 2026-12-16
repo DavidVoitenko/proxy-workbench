@@ -434,6 +434,29 @@ class GroupMetricsHttpTests(unittest.TestCase):
         self.assertEqual(status,200)
         self.assertEqual(json.loads(body)['groups'][self.name['settled']]['working'],0)
 
+    def test_interrupt_during_accept_waits_for_poll_boundary_and_restores_handler(self):
+        server = gm_http.GroupMetricsServer(self.home)
+        self.addCleanup(server.close)
+        previous = signal.getsignal(signal.SIGINT)
+        self.addCleanup(signal.signal, signal.SIGINT, previous)
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+        completed = []
+
+        def accept(*, poll_interval):
+            # Invoke the installed callback directly. No process signal is sent.
+            callback = signal.getsignal(signal.SIGINT)
+            callback(signal.SIGINT, None)
+            completed.append('accepted')
+            server._server.service_actions()
+            self.fail('interrupt was ignored')
+
+        with patch.object(server._server, 'serve_forever', side_effect=accept):
+            with self.assertRaises(KeyboardInterrupt):
+                server.serve_forever()
+        self.assertEqual(completed, ['accepted'])
+        self.assertIs(signal.getsignal(signal.SIGINT), signal.default_int_handler)
+        self.assertEqual(server._server.fileno(), -1)
+
     def test_close_without_start_does_not_wait_for_a_nonexistent_background_thread(self):
         server = gm_http.GroupMetricsServer(self.home)
         with patch.object(server._server,'shutdown') as shutdown:
