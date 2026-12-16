@@ -1049,6 +1049,14 @@ main { overflow-wrap: anywhere }
   body { max-width: none; padding: 0; font-size: 10pt }
   section { break-inside: avoid }
   thead { display: table-header-group }
+  .comparison { line-height: 1.22 }
+  .comparison section { margin-top: .8em; padding-top: .45em }
+  .comparison p { margin: .25em 0 }
+  .comparison table { table-layout: fixed }
+  .comparison th, .comparison td { padding: .3em }
+  .comparison th:first-child { width: 23% }
+  .comparison th:nth-child(2), .comparison th:nth-child(3) { width: 21% }
+  .comparison .time { white-space: nowrap }
 }
 """
 
@@ -1076,12 +1084,13 @@ def _html_stages(stages, lang, details):
     return ''.join(rows)
 
 
-def _html_header(title, lang):
+def _html_header(title, lang, *, comparison=False):
+    main = '<main class="comparison">' if comparison else '<main>'
     return [
         f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8">',
         """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">""",
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        f'<title>{title}</title><style>{_PRINT_CSS}</style></head><body><main><h1>{title}</h1>',
+        f'<title>{title}</title><style>{_PRINT_CSS}</style></head><body>{main}<h1>{title}</h1>',
         '<p>' + _t('Разбор выполнен без сети и повторных запросов.',
                     'Prepared offline without repeating requests.', lang) + '</p>',
     ]
@@ -1438,16 +1447,19 @@ def _html_comparison_stages(pair, trace, comparable, lang, details):
             status = _t(*_STATE_NAMES[stage[side]], lang)
             basis = _t(*evidence._PROVENANCE_NAMES[marks[side + '_provenance']], lang)
             fields = [status, basis]
-            if details or marks[side + '_timing_source'] == 'attempt_total_only':
-                fields.append(_t(*evidence._TIMING_SOURCE_NAMES[marks[side + '_timing_source']], lang))
+            timing = marks[side + '_timing_source']
+            if (details and timing != 'none') or timing == 'attempt_total_only':
+                fields.append(_t(*evidence._TIMING_SOURCE_NAMES[timing], lang))
             rows.append('<td>' + '<br>'.join(escape(field) for field in fields) + '</td>')
         for key in ('elapsed', 'duration'):
             old, new = stage[key + '_before_ms'], stage[key + '_after_ms']
             delta = stage[key + '_delta_ms']
-            values = '—' if old is None and new is None else f'{_ms_text(old, lang)} → {_ms_text(new, lang)}'
+            values = '—'
+            if old is not None or new is not None:
+                values = ' → '.join(f'<span class="time">{_ms_text(value, lang)}</span>' for value in (old, new))
             # An attempt total is not an independent stage measurement.
             if comparable and delta is not None and not marks['timing_source_changed']:
-                values += '<br>Δ ' + _ms_text(delta, lang, signed=True)
+                values += f'<br><span class="time">Δ {_ms_text(delta, lang, signed=True)}</span>'
             rows.append(f'<td>{values}</td>')
         rows.append('</tr>')
     rows.append('</tbody></table>')
@@ -1474,7 +1486,7 @@ def _html_pair_side(pair, trace, side, label, lang, details):
         facts.append(_t(*names[basis], lang))
     if details:
         facts.append(_t(*evidence._RESPONSE_ORIGIN_TEXT[trace['response_origin_' + side]], lang))
-    return f'<p><strong>{label}</strong> · ' + ' '.join(escape(fact) for fact in facts) + '</p>'
+    return f'<p><strong>{label}</strong> · ' + ' · '.join(escape(fact) for fact in facts) + '</p>'
 
 
 def render_comparison_html(before, after, *, lang=None, attempt=None, include_evidence=False):
@@ -1482,7 +1494,7 @@ def render_comparison_html(before, after, *, lang=None, attempt=None, include_ev
     lang = lang if lang in ('ru', 'en') else i18n.LANG
     c = compare(before, after, lang=lang, attempt=attempt, include_evidence=True)
     evidence = c['evidence_comparison']
-    lines = _html_header(_t('Сравнение сохранённых проверок', 'Saved check comparison', lang), lang)
+    lines = _html_header(_t('Сравнение сохранённых проверок', 'Saved check comparison', lang), lang, comparison=True)
     labels = [('before', _t('Первая', 'First', lang)), ('after', _t('Вторая', 'Second', lang))]
     heading = (_t('Итог изменился', 'Result changed', lang) if c['verdict_changed']
                else _t('Итог не изменился', 'Result unchanged', lang))
