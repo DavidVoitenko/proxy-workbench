@@ -166,6 +166,52 @@ function publicationKey(input) {
 	return key;
 }
 
+// Concurrent executions can receive separate copies of the same node's
+// static data. Share receipts only while those executions overlap.
+const publicationRuns = new Map();
+const HISTORY = 64;
+
+async function checkPublications(context, items) {
+	const state = context.getWorkflowStaticData('node');
+	const workflow = context.getWorkflow?.()?.id;
+	const node = context.getNode();
+	const manual = context.getMode() === 'manual';
+	const scope = manual ? {} : workflow ? JSON.stringify([workflow, node.id || node.name]) : state;
+	const group = publicationRuns.get(scope) || { users: 0, sequence: 0, history: [] };
+	publicationRuns.set(scope, group);
+	group.users++;
+	try {
+		const batch = { group, checks: [] };
+		const result = await ProxyWorkbench.executeItems.call(context, items, batch);
+		// No await during commit. A failed batch has not consumed any event.
+		if (!batch.checks.length) return result;
+		const saved = Array.isArray(state.recentPublications) ? state.recentPublications.slice(-HISTORY) : [];
+		const history = new Set([...saved, state.lastPublication]
+			.filter(key => typeof key === 'string' && /^[0-9a-f]{64}$/.test(key)));
+		for (const key of group.history) {
+			history.delete(key);
+			history.add(key);
+		}
+		const latest = batch.checks[batch.checks.length - 1];
+		if (!group.latest || latest.sequence > group.latest.sequence) group.latest = latest;
+		for (const { key, pool, json } of batch.checks) {
+			// A slower reply for the previous generation cannot move the cursor back.
+			if (key !== pool.key || key !== group.latest.pool.key) continue;
+			Object.assign(json, { current: true, firstSeen: !history.has(key) }, pool.counts);
+			history.delete(key);
+			history.add(key);
+		}
+		if (history.size && !manual) {
+			group.history = [...history].slice(-HISTORY);
+			state.recentPublications = group.history;
+			state.lastPublication = group.history[group.history.length - 1];
+		}
+		return result;
+	} finally {
+		if (--group.users === 0) publicationRuns.delete(scope);
+	}
+}
+
 class ProxyWorkbench {
 	// Shared with the polling trigger. A missing or unreadable publication
 	// must never look like a verified empty pool.
@@ -270,6 +316,13 @@ class ProxyWorkbench {
 
 	async execute() {
 		const items = this.getInputData();
+		if (items.length && this.getNodeParameter('operation', 0) === 'publication') {
+			return checkPublications(this, items);
+		}
+		return ProxyWorkbench.executeItems.call(this, items);
+	}
+
+	static async executeItems(items, batch) {
 		const output = [];
 		for (let index = 0; index < items.length; index++) {
 			try {
@@ -279,15 +332,11 @@ class ProxyWorkbench {
 					json = await poolStatus(this.getNodeParameter('apiPort', index));
 				} else if (operation === 'publication') {
 					const key = publicationKey(items[index].json);
+					const sequence = ++batch.group.sequence;
 					const pool = await ProxyWorkbench.currentPool(this.getNodeParameter('apiPort', index),
 						this.getNodeParameter('minimum', index));
-					if (pool.key !== key) {
-						json = { current: false, firstSeen: false };
-					} else {
-						const state = this.getWorkflowStaticData('node');
-						json = { current: true, firstSeen: state.lastPublication !== key, ...pool.counts };
-						state.lastPublication = key;
-					}
+					json = { current: false, firstSeen: false };
+					batch.checks.push({ key, pool, sequence, json });
 				} else if (operation === 'gateway') {
 					let password = null;
 					if (this.getNodeParameter('authentication', index) === 'gatewayPassword') {
