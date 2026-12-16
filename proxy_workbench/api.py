@@ -37,7 +37,7 @@ from bisect import bisect_right
 from collections.abc import Sequence
 from itertools import compress, islice
 import math
-from operator import itemgetter
+from operator import and_, itemgetter
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -262,6 +262,9 @@ def freshness_of(row, now=None):
 # its row pointers to 1 MiB on a 64-bit build.
 _MAX_COUNTRY_UNION_ROWS = 131_072
 
+# Two double columns for just the last combined selection, up to 2 MiB.
+_MAX_MEASUREMENT_ROWS = 131_072
+
 
 class _ExportView:
     """One generation between two freshness transitions. Borrow rows for reads only."""
@@ -281,6 +284,7 @@ class _ExportView:
         # Not carried into the next window: a column is rebuilt from the
         # retained row order at most once per window, never once per page.
         self._latencies = {}
+        self._measurements = None
 
     def retain_indexes(self, previous, removed):
         """Dropping rows cannot change the relative order of the survivors."""
@@ -381,6 +385,42 @@ class _ExportView:
             column = None
         with self._lock:
             return self._latencies.setdefault(key, column)
+
+    def non_hosting_measurements(self, rows, sort, protocol, countries):
+        """Latency and non-hosting throughput in this window's exact row order.
+
+        Like country_union, retain a single order, never thresholds, caller
+        permissions or matching rows. Missing latency sorts last at +inf.
+        Missing bandwidth and hosting fail every lower bound via NaN.
+        """
+        if len(rows) > _MAX_MEASUREMENT_ROWS:
+            return None
+        key = (sort if sort in _SORT_KEYS else None, protocol, countries)
+        with self._lock:
+            cached = self._measurements
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        latency = array('d', [math.inf]) * len(rows)
+        bandwidth = array('d', [math.nan]) * len(rows)
+        try:
+            for i, row in enumerate(rows):
+                ms, mbps = row.get('latency_ms'), row.get('mbps')
+                if ms is not None:
+                    latency[i] = float(ms)
+                    if math.isnan(latency[i]):
+                        return None
+                if mbps is not None:
+                    mbps = float(mbps)
+                    if math.isnan(mbps):
+                        return None
+                    if not row.get('hosting'):
+                        bandwidth[i] = mbps
+        except (TypeError, ValueError, OverflowError):
+            return None
+        columns = latency, bandwidth
+        with self._lock:
+            self._measurements = key, columns
+        return columns
 
     def country_union(self, sort, protocol, countries):
         """One shared order for a cursor walk, local to this exact freshness window."""
@@ -1244,9 +1284,8 @@ class WorkbenchService(apiv1.Service):
                 rows = view.selection(query.get('sort'), indexed, country)
             if indexed:
                 query = dict(query, protocol=None)
-            # Never key the permanent latency columns by arbitrary unions.
-            if rows and in_scope and len(countries) <= 1:
-                bounded = self._latency_bound(view, rows, query, indexed, country)
+            if rows and in_scope:
+                bounded = self._latency_bound(view, rows, query, indexed, countries)
                 if bounded is not None:
                     return bounded, status, now
             countries = ()
@@ -1275,21 +1314,36 @@ class WorkbenchService(apiv1.Service):
         return self._guard_objects(rows, call, 'collection_id', 'collections'), status, now
 
     @staticmethod
-    def _latency_bound(view, rows, query, protocol, country):
-        """The indexed rows under ``max_latency_ms`` when that is the only filter left.
-
-        A cursor walk with ``max_latency_ms`` used to test every published row
-        on every page.  This answers the same rows, total and order from the
-        window's latency column; any other filter takes the general path.
-        """
+    def _latency_bound(view, rows, query, protocol, countries):
+        """Apply numeric bounds to a fresh, fully authorized order."""
         bound = query.get('max_latency_ms')
         if bound is None or (query.get('protocol') not in (None, '', 'all') or query.get('collection_id')
                              or query.get('profile_id') or query.get('profile_revision') is not None
-                             or query.get('min_mbps') or query.get('anonymity') not in (None, '', 'any')
-                             or _flag(query, 'exclude_hosting') or query.get('max_age_seconds') is not None):
+                             or query.get('anonymity') not in (None, '', 'any')
+                             or query.get('max_age_seconds') is not None):
             return None
         bound = float(bound)
         sort = query.get('sort')
+        minimum = query.get('min_mbps')
+        exclude_hosting = _flag(query, 'exclude_hosting')
+        if minimum and exclude_hosting and view.status.get('reader_state') == 'ok':
+            minimum = float(minimum)
+            if not math.isfinite(minimum) or not math.isfinite(bound):
+                return None
+            columns = view.non_hosting_measurements(rows, sort, protocol, countries)
+            if columns is None:
+                return None
+            latency, bandwidth = columns
+            passing = map(minimum.__le__, bandwidth)
+            if sort == 'speed':
+                passing = islice(passing, bisect_right(latency, bound))
+            else:
+                passing = map(and_, passing, map(bound.__ge__, latency))
+            return list(compress(rows, passing))
+        # Never key permanent latency columns by arbitrary country unions.
+        if minimum or exclude_hosting or len(countries) > 1:
+            return None
+        country = countries[0] if countries else None
         column = view.latencies(rows, sort, protocol, country)
         if column is None or not math.isfinite(bound):
             return None
