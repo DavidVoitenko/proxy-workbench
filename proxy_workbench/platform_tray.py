@@ -248,6 +248,7 @@ class PystrayBackend:
         self.environ = os.environ if environ is None else environ
         self._pystray = None
         self._icon = None
+        self.registered = None  # Only native Wayland requires a StatusNotifier watcher.
         self._images = {}
         self._indicator = 'idle'
         self._items = []
@@ -287,6 +288,15 @@ class PystrayBackend:
         if not getattr(pystray.Icon, 'HAS_MENU', True):
             return tr('бэкенд pystray этой системы не умеет меню (нужен AppIndicator или GTK)',
                       "this system's pystray backend has no menu (AppIndicator or GTK is needed)")
+        if (self.platform == 'linux' and self.environ.get('WAYLAND_DISPLAY')
+                and pystray.Icon.__module__ in ('pystray._gtk', 'pystray._appindicator')):
+            # DISPLAY may also be set for XWayland. Check GTK's actual display.
+            from gi.repository import Gdk
+            if Gdk.Display.get_default().__gtype__.name == 'GdkWaylandDisplay':
+                if pystray.Icon.__module__ == 'pystray._gtk':
+                    return tr('для Wayland нужен AppIndicator и панель с поддержкой StatusNotifier',
+                              'Wayland needs AppIndicator and a panel with StatusNotifier support')
+                self.registered = False
         self._pystray = pystray
         return ''
 
@@ -365,10 +375,26 @@ class PystrayBackend:
                             menu=pystray.Menu(self._menu_items))
         self._icon = icon
 
+        report = dict(status_item=True, backend=self.name,
+                      backend_module=type(icon).__module__, items=len(items))
+        if self.registered is not None:
+            # pystray 0.19.5 schedules visibility asynchronously. On Wayland
+            # only the indicator's watcher can acknowledge registration.
+            announced = False
+
+            def connection_changed(indicator, connected):
+                nonlocal announced
+                self.registered = bool(connected)
+                if connected and not announced:
+                    announced = True
+                    ready(report)
+
+            icon._appindicator.connect('connection-changed', connection_changed)
+
         def setup(created):
             created.visible = True
-            ready(dict(status_item=True, backend=self.name,
-                       backend_module=type(created).__module__, items=len(items)))
+            if self.registered is None:
+                ready(report)
 
         icon.run(setup=setup)
 
@@ -596,10 +622,13 @@ class PlatformTray:
 
     def _poll(self):
         if not self._ready.wait(self.ready_timeout) and not self._stopped.is_set():
-            with self._lock:
-                late = tr('трей не подтвердил значок за отведённое время',
-                          'the tray did not confirm its icon in time')
-                self.reason = f'{late}; {self.reason}' if self.reason else late
+            # A late Wayland watcher can connect at any time. Its current
+            # registration state supplies a reversible diagnostic in status().
+            if getattr(self.backend, 'registered', None) is None:
+                with self._lock:
+                    late = tr('трей не подтвердил значок за отведённое время',
+                              'the tray did not confirm its icon in time')
+                    self.reason = f'{late}; {self.reason}' if self.reason else late
             self._settled.set()
         while not self._stopped.wait(self.poll_s):
             self.refresh()
@@ -629,9 +658,18 @@ class PlatformTray:
         with self._lock:
             reason, ready = self.reason, dict(self.ready)
         running = bool(self._running and self._ready.is_set() and not self._stopped.is_set())
+        issue = self.issue
+        if (self._running and not self._stopped.is_set()
+                and getattr(self.backend, 'registered', None) is False):
+            running = False
+            if self._settled.is_set():
+                ready['status_item'] = False
+                issue = 'backend'
+                reason = tr('панель Wayland не подтвердила значок StatusNotifier',
+                            'the Wayland panel has not acknowledged the StatusNotifier item')
         return dict(supported=self._usable, running=running, pid=0, path=str(self.path) if self.path else None,
                     starting=bool(self._running and not running and not reason),
-                    issue=self.issue, indicator=self.indicator,
+                    issue=issue, indicator=self.indicator,
                     backend=getattr(self.backend, 'name', type(self.backend).__name__),
                     reason=reason, ready=ready, started_at=self.started_at)
 
