@@ -785,19 +785,19 @@ def _prefer_protocol_index(conn, collection_id, patterns):
     return not broad_range(size)
 
 
-def collection_queue(conn, collection_id, *, limit=None, protocol='all', exclude_job_id=None):
+def collection_queue(conn, collection_id, *, limit=None, protocol='all', exclude_job_id=None, rowid_window=None):
     """Freeze matching IDs in canonical order, applying the limit after selection."""
     from .jobs import QueueItem
     maximum = -1 if limit is None else min(limit, 2**63 - 1)
     if protocol not in PROTOCOLS:
         raise ValueError('unsupported protocol')
-    if maximum == 0:
+    if maximum == 0 or (rowid_window is not None and rowid_window[0] >= rowid_window[1]):
         return []
     patterns = []
     if protocol != 'all':
         patterns = [protocol + '://*']
         patterns.extend(alias + '://*' for alias, group in PROTOCOL_ALIASES.items() if group == protocol)
-    if exclude_job_id is None and 0 < maximum <= CANDIDATE_PAGE:
+    if rowid_window is None and exclude_job_id is None and 0 < maximum <= CANDIDATE_PAGE:
         # A dense prefix can fill a short queue without sorting the whole
         # collection. A resume usually already owns this prefix.
         prefix = 'SELECT id, canonical FROM endpoints'
@@ -817,7 +817,10 @@ def collection_queue(conn, collection_id, *, limit=None, protocol='all', exclude
     if exclude_job_id is not None:
         scope += ' AND NOT EXISTS (SELECT 1 FROM job_item j WHERE j.job_id=? AND j.item_id=m.endpoint_id)'
         args += (exclude_job_id,)
-    if _prefer_protocol_index(conn, collection_id, patterns):
+    if rowid_window is not None:
+        scope += ' AND m.rowid>? AND m.rowid<=?'
+        args += rowid_window
+    if rowid_window is None and _prefer_protocol_index(conn, collection_id, patterns):
         # A large collection can seek directly to each scheme in the
         # canonical index. Merge the ordered ranges before applying LIMIT.
         part = ('SELECT e.id, e.canonical FROM endpoints e WHERE e.canonical GLOB ? '
@@ -826,7 +829,9 @@ def collection_queue(conn, collection_id, *, limit=None, protocol='all', exclude
         params = [value for pattern in patterns for value in (pattern, *args)]
     else:
         # A small list can be sparse in the global address index.
-        query = ('SELECT m.endpoint_id FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id '
+        # A late batch should visit only its new membership rowids.
+        source = 'membership m' if rowid_window is None else 'membership m NOT INDEXED'
+        query = (f'SELECT m.endpoint_id FROM {source} CROSS JOIN endpoints e ON e.id=m.endpoint_id '
                  f'WHERE {scope}')
         if patterns:
             query += ' AND (' + ' OR '.join(['e.canonical GLOB ?'] * len(patterns)) + ')'

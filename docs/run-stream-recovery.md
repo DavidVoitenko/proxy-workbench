@@ -69,6 +69,12 @@
 учитываются при подсчёте цели, а незавершённые проверки продолжаются
 из очереди.
 
+При заданном `max_items` каждая новая партия проверок занимает только
+оставшиеся места. Если очередь заполнена, сбор продолжает сохранять списки
+в пределах своего бюджета. После сбоя при добавлении партии служба заново
+считает занятые места по журналу задания. Сохранённые списки остаются
+доступны без повторной загрузки.
+
 ## Сравнение при обрыве связи
 
 В локальном тесте шесть списков содержат адреса HTTP, HTTPS, SOCKS4,
@@ -92,7 +98,7 @@ SOCKS5 и SOCKS5H с повторами. Третий ответ обрывае�
 ```sh
 python -m unittest tests.test_run_stream_recovery tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
 python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131 tests.test_run_resume_cost131
-python -m unittest tests.test_run_unstable_resume131 tests.test_run_protocol_resume132
+python -m unittest tests.test_run_unstable_resume131 tests.test_run_protocol_resume132 tests.test_run_batch_limit133
 ```
 
 Тесты работают без сети, под `tests.offline_guard.offline_network()`. Они

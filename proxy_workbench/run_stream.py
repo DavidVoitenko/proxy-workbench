@@ -63,6 +63,7 @@ class RunStream:
         self.latest = {}
         self.failed = None
         self.cursor = None
+        self.remaining_items = job.scope.budgets.get('max_items')
 
     def _save(self, phase, counters):
         # Both coroutines can reach cleanup after a failed write. A subsequent
@@ -134,26 +135,35 @@ class RunStream:
             raise asyncio.CancelledError
         existing = self.cursor is None and self.conn.execute(
             'SELECT 1 FROM job_item WHERE job_id=? LIMIT 1', (self.job.id,)).fetchone() is not None
+        if existing and not self.sealed and self.remaining_items is not None:
+            # A restart must include committed items in every state, not
+            # just the pending checks reported by the last checkpoint.
+            queued = self.conn.execute('SELECT count(*) FROM job_item WHERE job_id=?',
+                                       (self.job.id,)).fetchone()[0]
+            self.remaining_items = max(0, self.job.scope.budgets['max_items'] - queued)
         added = []
-        if not self.sealed:
+        if not self.sealed and (existing or self.remaining_items != 0):
             protocol = self.options['protocol']
-            recovering = existing and batches.last_row is None
-            if batches.last_row is None:
+            start = batches.last_row
+            if start is None or self.remaining_items is not None:
                 from .proxytool import collection_queue
                 batches.last_row = self.conn.execute('SELECT coalesce(max(rowid),0) FROM membership').fetchone()[0]
-                # The job cap bounds even a restart's new items. The writer
-                # still enforces the exact remaining allowance atomically.
+                window = None if start is None else (start, batches.last_row)
                 members = collection_queue(self.conn, self.job.collection_id, protocol=protocol,
-                                           limit=self.job.scope.budgets.get('max_items'),
-                                           exclude_job_id=self.job.id if existing else None)
+                                           limit=self.remaining_items, rowid_window=window,
+                                           exclude_job_id=self.job.id if existing or window is not None else None)
             else:
                 members = batches.take_queue(self.conn, self.job.collection_id, protocol)
-            if members or recovering:
+            if members or existing:
                 try:
                     added = self.store.append_run_batch(self.job.id, members)
                 except sqlite3.Error as exc:
                     self.failed = exc
                     raise
+                # Only this writer can append to the run. The store still
+                # checks the exact limit in its transaction before admitting.
+                if self.remaining_items is not None:
+                    self.remaining_items -= len(added)
         if existing or (self.cursor is None and added):
             return self.job
         return added
