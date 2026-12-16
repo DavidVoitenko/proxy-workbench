@@ -26,8 +26,6 @@ class ProviderWaitBrowser(unittest.TestCase):
         failures = []
         tab.on('pageerror', lambda error: failures.append(type(error).__name__))
         self.addCleanup(self.assertEqual, failures, [])
-        url = self.page.url
-        self.page.close()
         vault = secrets.MemoryVault()
         desk = self.server.app.personal
         desk._factory = lambda: vault
@@ -43,7 +41,7 @@ class ProviderWaitBrowser(unittest.TestCase):
             return replies.pop(0)
 
         desk.sync.transport = httpx.MockTransport(respond)
-        tab.goto(url)
+        tab.goto(self.page.url)
         panel = tab.locator('#personal-providers')
         status = panel.get_by_role('status')
         key = panel.get_by_label('Webshare API key', exact=True)
@@ -52,17 +50,19 @@ class ProviderWaitBrowser(unittest.TestCase):
             panel.get_by_role('button', name='Providers · Webshare').click()
             panel.locator('select:has(option[value=system])').select_option('system')
 
+        def pause_text(deadline):
+            stamp = tab.evaluate("at => new Date(at * 1000).toLocaleString('en')", deadline)
+            return 'Request limit reached · Earliest retry ' + stamp
+
         def limited(action, button):
             with tab.expect_response(lambda r: r.url.endswith('/api/personal/provider-' + action)) as response:
                 self.button(panel, button).click()
             self.assertEqual(response.value.status, 400)
             deadline = response.value.json()['retry_at']
-            stamp = tab.evaluate("at => new Date(at * 1000).toLocaleString('en')", deadline)
-            text = 'Request limit reached · Earliest retry ' + stamp
-            expect(status).to_have_text(text)
+            expect(status).to_have_text(pause_text(deadline))
             for marker in (KEY, NEW_KEY):
                 self.assertNotIn(marker, panel.inner_html() + response.value.text())
-            return text
+            return deadline
 
         open_system()
         key.fill(KEY)
@@ -73,20 +73,52 @@ class ProviderWaitBrowser(unittest.TestCase):
         self.button(panel, 'Preview list').click()
         self.button(panel, 'Connect and import').click()
         expect(panel).to_contain_text('Managed entries 1')
-        text = limited('refresh', 'Refresh Webshare')
+        self.page.close()
+        with tab.expect_response('**/api/personal/provider-calendar') as snapshot:
+            deadline = limited('refresh', 'Refresh Webshare')
+        self.assertIn('items', snapshot.value.json())
         desk.close()
         restored = self.server.app.personal = personal.PersonalDesk(desk.path.parent, system_vault_factory=lambda: vault)
         restored.sync.transport = httpx.MockTransport(respond)
         restored.sync.start()
         tab.reload()
         open_system()
-        expect(status).to_have_text(text)
+        expect(status).to_have_text(pause_text(deadline))
         expect(panel.get_by_label('Refresh every hour while Workbench runs')).not_to_be_checked()
         self.assertEqual(len(calls), 3)
 
-        # Older API responses have a fixed code only. No date can be inferred.
+        # Wait for the progress update itself before checking the final message.
+        # An earlier calendar deadline must not shorten the real refresh hold.
+        account = dict(connected=True, source='webshare', storage='system', error='provider_rate')
+        earlier = dict(account, rate_limited_until=deadline - 3600)
+        as_of = deadline - 7200
+        items = [dict(earlier, connected=False), dict(earlier, storage='session'),
+                 dict(earlier, source='proxycheap')]
+
+        def calendar(number, **fields):
+            progress = dict(state='paused', page=number, pages=number - 1, records=number - 1,
+                            expected=10, progress_id='sample')
+            return dict(account, sync_progress=progress, **fields)
+
+        entry = calendar(2, rate_limited_until=deadline - 3600)
+        tab.route('**/api/personal/provider-calendar',
+                  lambda route: route.fulfill(json={'as_of': as_of, 'items': items + [entry]}))
+        self.assertEqual(limited('refresh', 'Refresh Webshare'), deadline)
+        expect(panel).to_contain_text('The next refresh will start at page 2.')
+        expect(status).to_have_text(pause_text(deadline))
+
+        # With a code-only refresh failure, only this connected account's
+        # calendar row can supply a deadline. Its automatic schedule cannot.
         tab.route('**/api/personal/provider-refresh',
                   lambda route: route.fulfill(status=400, json={'code': 'provider_rate'}))
+        entry = calendar(3, rate_limited_until=deadline)
         self.button(panel, 'Refresh Webshare').click()
-        expect(status).to_contain_text('Wait at least an hour or longer if requested by the provider.')
-        expect(status).not_to_contain_text('Earliest retry')
+        expect(panel).to_contain_text('The next refresh will start at page 3.')
+        expect(status).to_have_text(pause_text(deadline))
+        for number, fields in ((4, {'next_sync': deadline}), (5, {'rate_limited_until': as_of})):
+            entry = calendar(number, **fields)
+            self.button(panel, 'Refresh Webshare').click()
+            expect(panel).to_contain_text(f'The next refresh will start at page {number}.')
+            expect(status).to_contain_text('Wait at least an hour or longer if requested by the provider.')
+            expect(status).not_to_contain_text('Earliest retry')
+        self.assertEqual(len(calls), 3)

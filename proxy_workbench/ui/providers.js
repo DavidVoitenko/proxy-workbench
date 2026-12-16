@@ -17,8 +17,9 @@
   };
   const names = {webshare:'Webshare', proxycheap:'Proxy-Cheap', proxyseller:'Proxy-Seller'};
   const providerText = (key, source) => uiLabel(key).replace('Webshare', names[source]);
+  const validDeadline = at => Number.isFinite(at) && at > 0 && at <= 253402300799;
   function errorText(code, source, retryAt) {
-    if (code === 'provider_rate' && Number.isFinite(retryAt) && retryAt > 0 && retryAt <= 253402300799) {
+    if (code === 'provider_rate' && validDeadline(retryAt)) {
       return uiLabel('attempt.kind.rate_limit') + ' · ' + uiLabel('pause.earliest') + ' ' +
         new Date(retryAt * 1000).toLocaleString(lang);
     }
@@ -1199,7 +1200,7 @@
         readProgress(progressTurn);
       }));
     }
-    async function readProgress(id) {
+    async function readProgress(id, retryAt = 0) {
       if (current !== turn || id !== progressTurn || source !== 'webshare') return;
       try {
         const data = await post('calendar', {});
@@ -1208,11 +1209,16 @@
           item.storage === storage);
         const progress = account?.sync_progress;
         showProgress(progress);
-        if (account?.error === 'provider_rate' && account.rate_limited_until) {
-          status.textContent = errorText(account.error, source, account.rate_limited_until);
+        // A progress snapshot can fill in a missing deadline or extend the
+        // displayed pause, but must never shorten the refresh response's hold.
+        const until = account?.rate_limited_until;
+        if (account?.error === 'provider_rate' && validDeadline(until) &&
+            until > retryAt && until > (data.as_of ?? 0)) {
+          retryAt = until;
+          status.textContent = errorText(account.error, source, until);
         }
         if (data.busy && progress && progress.state !== 'paused') {
-          setTimeout(() => readProgress(id), 750);
+          setTimeout(() => readProgress(id, retryAt), 750);
         }
       } catch {
         // A missing progress sample must not retry the provider request.
@@ -1263,7 +1269,7 @@
       } catch (e) {
         if (current === turn) {
           status.textContent = errorText(e?.code, source, e?.retryAt);
-          if (action === 'refresh') readProgress(++progressTurn);
+          if (action === 'refresh') readProgress(++progressTurn, e?.retryAt);
         }
       } finally { picker.disabled = select.disabled = area.inert = false; }
     }
