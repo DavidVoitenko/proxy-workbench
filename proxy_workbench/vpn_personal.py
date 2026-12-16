@@ -40,7 +40,33 @@ def _selection(rows):
     return keys
 
 
-def _safe_fields(item):
+def observed_country(item, *, now=None):
+    """The latest unambiguous HTTPS exit, corroborated by both local indexes."""
+    now = time.time() if now is None else now
+    if type(item) is not dict or item.get('status') != 'passed':
+        return None
+    history, stamp, code = item.get('history'), item.get('checked_at'), item.get('country')
+    if (type(history) is not dict or type(item.get('revision')) is not int
+            or item['revision'] < 1 or type(history.get('revision')) is not int
+            or history['revision'] != item['revision'] or history.get('last_ok') != stamp
+            or type(stamp) not in (int, float) or not 0 < stamp <= now or now - stamp >= MAX_AGE
+            or type(code) is not str or code == 'ZZ' or not re.fullmatch('[A-Z]{2}', code)
+            or history.get('country_evidence') != dict(status='confirmed', primary=code, secondary=code)):
+        return None
+    sites = history.get('sites')
+    if not isinstance(sites, list) or not sites or not isinstance(sites[0], dict):
+        return None
+    site = sites[0]
+    if (site.get('checked_at') != stamp or site.get('status') != 'passed'
+            or not isinstance(site.get('origin'), str) or not site['origin'].startswith('https://')
+            or site.get('exit_family') not in (4, 6) or site['exit_family'] != history.get('exit_family')
+            or type(site.get('profile_id')) is not str or not re.fullmatch('[a-f0-9]{24}', site['profile_id'])
+            or (len(sites) > 1 and (type(sites[1]) is not dict or sites[1].get('checked_at') == stamp))):
+        return None
+    return code
+
+
+def _safe_fields(item, now=None):
     # A provider is optional user-entered metadata. Suppress address, URL,
     # credential and token-like syntax rather than copying the whole record.
     label = item['provider']
@@ -55,6 +81,9 @@ def _safe_fields(item):
         latency = None
     row = dict(id=item['id'], revision=item['revision'], storage=item['storage'], provider=label,
                country=country, latency_ms=latency, checked_at=item['checked_at'])
+    verified = observed_country(item, now=now)
+    if verified:
+        row['verified_country'] = verified
     # Only the last observed exit for this exact revision can inform the
     # chooser. These labels never widen the approval or enter client profiles.
     history = item.get('history') or {}
@@ -90,8 +119,8 @@ class _Candidates(list):
     """
     __slots__ = ('identities',)
 
-    def __init__(self, available):
-        super().__init__(_safe_fields(item) for _, item in available.values())
+    def __init__(self, available, now=None):
+        super().__init__(_safe_fields(item, now) for _, item in available.values())
         self.identities = {key: grant.identity.hex() for key, (grant, _) in available.items()}
 
 
@@ -145,7 +174,7 @@ class PersonalPool:
                 available = self._available()
                 if any(grant.key not in available or available[grant.key][0] != grant for grant in self._approved):
                     self._approved = ()
-                return _Candidates(available)
+                return _Candidates(available, self._clock())
             except Exception:
                 self._approved = ()
                 raise VpnError('unavailable') from None
@@ -167,17 +196,40 @@ class PersonalPool:
 
     def resolve(self) -> list[Exit]:
         """Only for the private core call. Never serialize the returned entries."""
+        return self._resolve(with_countries=False)[0]
+
+    def resolve_countries(self) -> tuple[list[Exit], list[str]]:
+        """Resolve the same private selection together with ordered, verified exit codes."""
+        return self._resolve(with_countries=True)
+
+    def _resolve(self, *, with_countries):
         with self._desk.lock:
             if not self._approved:
                 raise VpnError('approval_required')
             try:
                 approval = self._approved
                 selected = {item.key for item in approval}
-                available = self._available(selected)
+
+                def snapshot():
+                    available = self._available(selected)
+                    if self._approved is not approval or any(available[g.key][0] != g for g in approval):
+                        raise VpnError('approval_expired')
+                    items = [available[g.key][1] for g in approval]
+                    observations = []
+                    if with_countries:
+                        now = self._clock()
+                        for item in items:
+                            code = observed_country(item, now=now)
+                            if code is None:
+                                raise VpnError('country_unverified')
+                            site = item['history']['sites'][0]
+                            observations.append((code, item['checked_at'], site['profile_id'], site['exit_family']))
+                    return items, observations
+
+                items, before = snapshot()
                 exits = []
-                for approved in approval:
-                    grant, item = available[approved.key]
-                    if grant != approved:
+                for approved, item in zip(approval, items, strict=True):
+                    if self._approved is not approval:
                         raise VpnError('approval_expired')
                     store = self._desk._store(item['storage'])
                     endpoint = personal.parse_entry(item['proxy']).endpoint
@@ -190,13 +242,15 @@ class PersonalPool:
                 # An external password prompt can outlast the approval, a
                 # vault session, or the selected account. Recheck the whole
                 # group before releasing even the first credential.
-                current = self._available(selected)
-                if self._approved is not approval or any(current[g.key][0] != g for g in approval):
-                    raise VpnError('approval_expired')
+                _, after = snapshot()
                 if len({item.id for item in exits}) != len(exits):
                     raise VpnError('approval_expired')
-                return exits
-            except Exception:
+                if before != after:
+                    raise VpnError('country_unverified')
+                return exits, [row[0] for row in before]
+            except Exception as exc:
+                if with_countries and isinstance(exc, VpnError) and exc.code == 'country_unverified':
+                    raise VpnError('country_unverified') from None
                 # Reject the entire pool. Never substitute another access on
                 # the same endpoint or return the already resolved prefix.
                 self._approved = ()
