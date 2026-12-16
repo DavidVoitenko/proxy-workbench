@@ -248,9 +248,25 @@
       reasons.filter(key => row.skipped[key]).map(key => label(key) + ' × ' + count(row.skipped[key])).join(' · ') || '—'
     ]));
   }
+  const exitFields = ['observations', 'unique_exits', 'repeated_assignments'];
+  function validDiversity(stats, passed) {
+    return stats && typeof stats === 'object' && !Array.isArray(stats) &&
+      Object.keys(stats).length === exitFields.length &&
+      exitFields.every(key => Number.isSafeInteger(stats[key]) && stats[key] >= 0) &&
+      stats.observations <= passed && stats.unique_exits + stats.repeated_assignments === stats.observations &&
+      Boolean(stats.observations) === Boolean(stats.unique_exits);
+  }
+  function sameDiversity(row, base) {
+    if (!Object.hasOwn(base, 'exit_diversity')) return !Object.hasOwn(row, 'exit_diversity');
+    return validDiversity(row.exit_diversity, base.passed) &&
+      exitFields.every(key => row.exit_diversity[key] === base.exit_diversity[key]);
+  }
+
   function outcomeTable(rows, withCost = false) {
     const percent = new Intl.NumberFormat(lang, {style:'percent', maximumFractionDigits:2});
     const headings = ['passed', 'rate', 'inconclusive', 'median', 'p95', 'traffic'].map(comparison);
+    const exits = rows.some(row => Object.hasOwn(row, 'exit_diversity'));
+    if (exits) headings.push(label('exitObservations'), label('uniqueExits'), label('repeatExits'));
     if (withCost) headings.push(comparison('tariff'), comparison('totalCost'), comparison('cost'));
     const latency = n => Number.isFinite(n) && n >= 0 ? n.toLocaleString(lang) : '—';
     const money = n => Number.isFinite(n) && n >= 0 ? n.toLocaleString(lang, {maximumFractionDigits:10}) : '—';
@@ -260,6 +276,12 @@
         row.checks ? percent.format(row.passed / row.checks) : '—', count(row.unknown),
         latency(row.latency_ms.median), latency(row.latency_ms.p95), count(row.traffic_bytes)
       ];
+      if (exits) {
+        const stats = row.exit_diversity;
+        if (!validDiversity(stats, row.passed)) throw new Error();
+        cells.push(count(stats.observations), stats.observations ? count(stats.unique_exits) : '—',
+          stats.observations ? count(stats.repeated_assignments) : '—');
+      }
       if (withCost) cells.push(money(row.rate_usd_per_gb), money(row.cost_usd), money(row.cost_per_success_usd));
       return cells;
     }));
@@ -271,7 +293,7 @@
     'insufficient_cells', 'cost_basis', 'has_rates', 'progress', 'providers', 'reliability'
   ]);
   const providerExportKeys = new Set([
-    'alias', 'order', 'accesses', 'observations', 'shortfall', 'insufficient', 'truncated',
+    'exit_diversity', 'alias', 'order', 'accesses', 'observations', 'shortfall', 'insufficient', 'truncated',
     'checks', 'passed', 'unknown', 'success_rate', 'errors', 'latency_ms', 'traffic_bytes',
     'rate_usd_per_gb', 'cost_usd', 'cost_per_success_usd'
   ]);
@@ -283,7 +305,8 @@
     return res.rows.every((row, i) => {
       const base = report.rows[i];
       if (!row || typeof row !== 'object' || row.provider !== base.provider || row.profile_id !== base.profile_id ||
-          row.checks !== base.checks || row.passed !== base.passed || row.traffic_bytes !== base.traffic_bytes)
+          row.checks !== base.checks || row.passed !== base.passed || row.traffic_bytes !== base.traffic_bytes ||
+          !sameDiversity(row, base))
         return false;
       if (!isOptNonNeg(row.rate_usd_per_gb) || !isOptNonNeg(row.cost_usd) || !isOptNonNeg(row.cost_per_success_usd))
         return false;
@@ -317,7 +340,8 @@
       if (!entry || typeof entry !== 'object' || Array.isArray(entry) ||
           Object.keys(entry).some(key => !providerExportKeys.has(key)) ||
           entry.alias !== 'provider-' + (i + 1) || entry.order !== i + 1 ||
-          entry.checks !== base.checks || entry.passed !== base.passed || entry.traffic_bytes !== base.traffic_bytes)
+          entry.checks !== base.checks || entry.passed !== base.passed || entry.traffic_bytes !== base.traffic_bytes ||
+          !sameDiversity(entry, base))
         return false;
       if (!isOptNonNeg(entry.rate_usd_per_gb) || !isOptNonNeg(entry.cost_usd) ||
           !isOptNonNeg(entry.cost_per_success_usd)) return false;
@@ -475,7 +499,10 @@
       if (!id || data.trial_id !== id || !Object.hasOwn(states, data.state) || !sameSelection(data, run))
         throw new Error();
       const progress = count(data.progress.checked) + ' / ' + count(data.progress.total);
-      status.textContent = label(states[data.state]) + ' · ' + progress;
+      const missingCountry = data.state === 'partial' && data.progress.error === 'geo_unavailable' &&
+        data.progress.checked === data.progress.total;
+      status.textContent = label(missingCountry ? 'finished' : states[data.state]) + ' · ' + progress;
+      if (missingCountry) status.textContent += ' · ' + uiLabel('personal.localCountryDatabaseUnavailableExitCountry');
       if (data.running) {
         stop.disabled = data.state === 'stopping';
         timer = setTimeout(() => update(false), 900);
