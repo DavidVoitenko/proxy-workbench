@@ -268,6 +268,13 @@ _MAX_MEASUREMENT_ROWS = 131_072
 # One double column of checked_at timestamps for the last selected order, up to 1 MiB.
 _MAX_CHECKED_AT_ROWS = 131_072
 
+_NUMERIC_TYPES = frozenset((int, float))
+_NUMERIC_OR_NONE = frozenset((int, float, type(None)))
+_STR_TYPES = frozenset((str,))
+# Temporary columns are useful only for medium-size and large snapshots.
+_MAX_SORT_ROWS = 131_072
+_MAX_COUNTRY_ALIASES = 512
+
 
 class _ExportView:
     """One generation between two freshness transitions. Borrow rows for reads only."""
@@ -340,11 +347,17 @@ class _ExportView:
             # unless a full order already exists. Legacy sort fields may be
             # ill-formed, so preserve sort-before-filter in that case.
             if order is None and sort in _SORT_KEYS and self.status.get('reader_state') == 'ok':
-                matching = (r for r in self.fresh if r.get('protocol') == protocol)
+                try:
+                    matching = [r for r in self.fresh if r['protocol'] == protocol]
+                except KeyError:
+                    matching = [r for r in self.fresh if r.get('protocol') == protocol]
                 cached = tuple(sort_rows(matching, sort))
             else:
                 rows = order if order is not None else self.ordered(sort)
-                cached = tuple(row for row in rows if row.get('protocol') == protocol)
+                try:
+                    cached = tuple([row for row in rows if row['protocol'] == protocol])
+                except KeyError:
+                    cached = tuple(row for row in rows if row.get('protocol') == protocol)
             with self._lock:
                 cached = self._orders.setdefault(key, cached)
         return cached
@@ -363,7 +376,10 @@ class _ExportView:
             if not rows or (not protocol and sort not in _SORT_KEYS):
                 return rows
             if protocol:
-                rows = (row for row in rows if row.get('protocol') == protocol)
+                try:
+                    rows = [row for row in rows if row['protocol'] == protocol]
+                except KeyError:
+                    rows = [row for row in rows if row.get('protocol') == protocol]
             # Sort just the survivors. The stable input order is still the
             # publication order, including for ties.
             cached = tuple(sort_rows(rows, sort) if sort in _SORT_KEYS else rows)
@@ -383,21 +399,49 @@ class _ExportView:
         with self._lock:
             if key in self._latencies:
                 return self._latencies[key]
+        column = self._build_latencies(rows, sort)
+        with self._lock:
+            return self._latencies.setdefault(key, column)
+
+    @staticmethod
+    def _build_latencies(rows, sort):
+        missing = math.inf if sort == 'speed' else math.nan
+        try:
+            raw = [row['latency_ms'] for row in rows] if len(rows) <= _MAX_MEASUREMENT_ROWS else None
+        except KeyError:
+            raw = None
+        if raw is not None:
+            types = set(map(type, raw))
+            if types <= _NUMERIC_OR_NONE:
+                try:
+                    if type(None) in types:
+                        if math.isnan(missing):
+                            present = [v for v in raw if v is not None]
+                            if present and math.isnan(sum(present, 0.0)) and any(map(math.isnan, present)):
+                                return None
+                        column = array('d', [missing if v is None else v for v in raw])
+                    else:
+                        column = array('d', raw)
+                    if (type(None) not in types or not math.isnan(missing)) and (
+                            math.isnan(sum(column)) and any(map(math.isnan, column))):
+                        return None
+                    return column
+                except OverflowError:
+                    return None
         column = array('d')
         try:
             for row in rows:
                 value = row.get('latency_ms')
                 if value is None:
-                    column.append(math.inf if sort == 'speed' else math.nan)
+                    column.append(missing)
                     continue
                 value = float(value)
                 if value != value:
                     raise ValueError('NaN latency')
                 column.append(value)
-        except (TypeError, ValueError):
-            column = None
-        with self._lock:
-            return self._latencies.setdefault(key, column)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        return column
 
     def measurement_columns(self, rows, sort, protocol, countries, *, exclude_hosting):
         """Latency and negated throughput in the selected order.
@@ -415,8 +459,55 @@ class _ExportView:
             cached = self._measurements
         if cached is not None and cached[0] == key:
             return cached[1]
-        latency = array('d', [math.inf]) * len(rows)
-        bandwidth = array('d', [math.inf]) * len(rows)
+        columns = self._build_measurements(rows, exclude_hosting=exclude_hosting)
+        if columns is None:
+            return None
+        with self._lock:
+            self._measurements = key, columns
+        return columns
+
+    @staticmethod
+    def _build_measurements(rows, *, exclude_hosting):
+        n = len(rows)
+        inf = math.inf
+        lat_vals = [inf] * n
+        bw_vals = [inf] * n
+        fallback = False
+        try:
+            for i, row in enumerate(rows):
+                ms = row['latency_ms']
+                if ms is not None:
+                    if type(ms) not in _NUMERIC_TYPES:
+                        fallback = True
+                        break
+                    lat_vals[i] = ms
+                mb = row['mbps']
+                if mb is not None:
+                    if type(mb) not in _NUMERIC_TYPES:
+                        fallback = True
+                        break
+                    if exclude_hosting and row['hosting']:
+                        if type(mb) is float:
+                            if mb != mb:
+                                return None
+                        else:
+                            float(mb)
+                    else:
+                        bw_vals[i] = -mb
+        except (KeyError, OverflowError):
+            fallback = True
+        if not fallback:
+            try:
+                latency = array('d', lat_vals)
+                bandwidth = array('d', bw_vals)
+            except OverflowError:
+                return None
+            if (math.isnan(sum(latency)) and any(map(math.isnan, latency))) or (
+                    math.isnan(sum(bandwidth)) and any(map(math.isnan, bandwidth))):
+                return None
+            return latency, bandwidth
+        latency = array('d', [inf]) * n
+        bandwidth = array('d', [inf]) * n
         try:
             for i, row in enumerate(rows):
                 ms, mbps = row.get('latency_ms'), row.get('mbps')
@@ -432,26 +523,26 @@ class _ExportView:
                         bandwidth[i] = -mbps
         except (TypeError, ValueError, OverflowError):
             return None
-        columns = latency, bandwidth
-        with self._lock:
-            self._measurements = key, columns
-        return columns
+        return latency, bandwidth
 
-    def checked_times(self, rows, sort, protocol, countries):
-        """Measurement timestamps of one selected order, with min and max, or ``None``.
-
-        Keep only the most recent order, never request clocks, age cutoffs,
-        caller permissions, or filtered results.  Every fresh row carries a
-        finite ``checked_at``; any malformed value disables the column so the
-        general per-row path keeps its exact behaviour.
-        """
-        if not rows or len(rows) > _MAX_CHECKED_AT_ROWS:
+    @staticmethod
+    def _build_checked_times(rows):
+        try:
+            raw = [row['checked_at'] for row in rows]
+        except KeyError:
             return None
-        key = (sort if sort in _SORT_KEYS else None, protocol, countries)
-        with self._lock:
-            cached = self._checked_at
-        if cached is not None and cached[0] == key:
-            return cached[1]
+        if set(map(type, raw)) <= _NUMERIC_TYPES:
+            try:
+                timestamps = array('d', raw)
+            except OverflowError:
+                return None
+            oldest = min(timestamps)
+            newest = max(timestamps)
+            if not (math.isfinite(oldest) and math.isfinite(newest)):
+                return None
+            if math.isnan(sum(timestamps)) and any(map(math.isnan, timestamps)):
+                return None
+            return timestamps, oldest, newest
         timestamps = array('d', [0.0]) * len(rows)
         oldest = math.inf
         newest = -math.inf
@@ -470,10 +561,148 @@ class _ExportView:
                     newest = stamp
         except (TypeError, ValueError, OverflowError):
             return None
-        entry = timestamps, oldest, newest
+        return timestamps, oldest, newest
+
+    def checked_times(self, rows, sort, protocol, countries):
+        """Measurement timestamps of one selected order, with min and max, or ``None``.
+
+        Keep only the most recent order, never request clocks, age cutoffs,
+        caller permissions, or filtered results.  Every fresh row carries a
+        finite ``checked_at``; any malformed value disables the column so the
+        general per-row path keeps its exact behaviour.
+        """
+        if not rows or len(rows) > _MAX_CHECKED_AT_ROWS:
+            return None
+        key = (sort if sort in _SORT_KEYS else None, protocol, countries)
+        with self._lock:
+            cached = self._checked_at
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        entry = self._build_checked_times(rows)
+        if entry is None:
+            return None
         with self._lock:
             self._checked_at = key, entry
         return entry
+
+    def _checked_and_measurements(self, rows, sort, protocol, countries, *, exclude_hosting, cutoff):
+        """Build checked_at and measurement columns in one pass when both caches are cold."""
+        n = len(rows)
+        if not n or n > _MAX_CHECKED_AT_ROWS or n > _MAX_MEASUREMENT_ROWS:
+            return None
+        norm_sort = sort if sort in _SORT_KEYS else None
+        age_key = (norm_sort, protocol, countries)
+        meas_key = (norm_sort, protocol, countries, exclude_hosting)
+        with self._lock:
+            age_cached = self._checked_at
+            meas_cached = self._measurements
+        age_hit = age_cached is not None and age_cached[0] == age_key
+        meas_hit = meas_cached is not None and meas_cached[0] == meas_key
+        if age_hit and meas_hit:
+            return age_cached[1], meas_cached[1]
+        if age_hit or meas_hit:
+            return None
+        inf = math.inf
+        ca_vals = [0.0] * n
+        lat_vals = [inf] * n
+        bw_vals = [inf] * n
+        try:
+            for i, row in enumerate(rows):
+                checked = row['checked_at']
+                if type(checked) not in _NUMERIC_TYPES:
+                    return None
+                ca_vals[i] = checked
+                ms = row['latency_ms']
+                if ms is not None:
+                    if type(ms) not in _NUMERIC_TYPES:
+                        return None
+                    lat_vals[i] = ms
+                mb = row['mbps']
+                if mb is not None:
+                    if type(mb) not in _NUMERIC_TYPES:
+                        return None
+                    if exclude_hosting and row['hosting']:
+                        if type(mb) is float:
+                            if mb != mb:
+                                return None
+                        else:
+                            float(mb)
+                    else:
+                        bw_vals[i] = -mb
+            timestamps = array('d', ca_vals)
+            latency = array('d', lat_vals)
+            bandwidth = array('d', bw_vals)
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return None
+        oldest = min(timestamps)
+        newest = max(timestamps)
+        if not (math.isfinite(oldest) and math.isfinite(newest)):
+            return None
+        if math.isnan(sum(timestamps)) and any(map(math.isnan, timestamps)):
+            return None
+        if (math.isnan(sum(latency)) and any(map(math.isnan, latency))) or (
+                math.isnan(sum(bandwidth)) and any(map(math.isnan, bandwidth))):
+            return None
+        entry = timestamps, oldest, newest
+        columns = latency, bandwidth
+        with self._lock:
+            self._checked_at = age_key, entry
+            if cutoff <= newest:
+                self._measurements = meas_key, columns
+        return entry, columns
+
+    def _checked_and_latencies(self, rows, sort, protocol, countries, *, cutoff):
+        """Build checked_at and latency columns in one pass when both caches are cold."""
+        n = len(rows)
+        if not n or n > _MAX_CHECKED_AT_ROWS:
+            return None
+        norm_sort = sort if sort in _SORT_KEYS else None
+        age_key = (norm_sort, protocol, countries)
+        lat_key = (norm_sort, protocol, countries[0] if countries else None)
+        with self._lock:
+            age_cached = self._checked_at
+            lat_hit = lat_key in self._latencies
+            lat_cached = self._latencies[lat_key] if lat_hit else None
+        age_hit = age_cached is not None and age_cached[0] == age_key
+        if age_hit and lat_hit:
+            return (age_cached[1], lat_cached) if lat_cached is not None else None
+        if age_hit or lat_hit:
+            return None
+        missing = math.inf if sort == 'speed' else math.nan
+        missing_is_nan = math.isnan(missing)
+        ca_vals = [0.0] * n
+        lat_vals = [missing] * n
+        try:
+            for i, row in enumerate(rows):
+                checked = row['checked_at']
+                if type(checked) not in _NUMERIC_TYPES:
+                    return None
+                ca_vals[i] = checked
+                ms = row['latency_ms']
+                if ms is not None:
+                    if type(ms) not in _NUMERIC_TYPES:
+                        return None
+                    if missing_is_nan and ms != ms:
+                        return None
+                    lat_vals[i] = ms
+            timestamps = array('d', ca_vals)
+            lat_col = array('d', lat_vals)
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return None
+        oldest = min(timestamps)
+        newest = max(timestamps)
+        if not (math.isfinite(oldest) and math.isfinite(newest)):
+            return None
+        if math.isnan(sum(timestamps)) and any(map(math.isnan, timestamps)):
+            return None
+        if not missing_is_nan and math.isnan(sum(lat_col)) and any(map(math.isnan, lat_col)):
+            return None
+        entry = timestamps, oldest, newest
+        with self._lock:
+            self._checked_at = age_key, entry
+            if cutoff <= newest:
+                lat_col = self._latencies.setdefault(lat_key, lat_col)
+        return entry, lat_col
 
     def country_union(self, sort, protocol, countries):
         """One shared order for a cursor walk, local to this exact freshness window."""
@@ -490,12 +719,18 @@ class _ExportView:
         small = len(self.fresh) <= _MAX_COUNTRY_UNION_ROWS
         source = self.fresh if small else self.ordered(sort)
         if protocol:
-            source = (row for row in source if row.get('protocol') == protocol)
+            if small:
+                try:
+                    source = [row for row in source if row['protocol'] == protocol]
+                except KeyError:
+                    source = [row for row in source if row.get('protocol') == protocol]
+            else:
+                source = (row for row in source if row.get('protocol') == protocol)
         rows = self.by_country(source, countries)
         if len(rows) > _MAX_COUNTRY_UNION_ROWS:
             return rows
         if small and sort in _SORT_KEYS:
-            rows.sort(key=_SORT_KEYS[sort])
+            rows = sort_rows(rows, sort)
         selected = tuple(rows)
         with self._lock:
             self._country_union = key, selected
@@ -505,7 +740,10 @@ class _ExportView:
         """Every ``collection_id`` the generation carries, fresh or not."""
         with self._lock:
             if self._collections is None:
-                self._collections = frozenset(row.get('collection_id') for row in self.rows)
+                try:
+                    self._collections = frozenset({row['collection_id'] for row in self.rows})
+                except KeyError:
+                    self._collections = frozenset(row.get('collection_id') for row in self.rows)
             return self._collections
 
     def find(self, name):
@@ -547,12 +785,28 @@ class _ExportView:
                             groups.setdefault(code, []).append(row)
                     self._countries = {key: tuple(group) for key, group in groups.items()}
                 return self._countries.get(next(iter(criterion.include)), ())
-        # Most claims are already normalized. Validate non-matches as usual
-        # so lower-case codes, whitespace and malformed legacy values retain
-        # their previous meaning.
-        return [row for row in rows
-                if (isinstance(code := row.get('country'), str) and code in criterion.include)
-                or geo.normalize_code(code) in criterion.include]
+        # Most claims are already normalized. Validate non-matches once per
+        # raw string so lower-case codes, whitespace and malformed legacy values
+        # retain their previous meaning without repeating regex work.
+        matched = set(criterion.include)
+        rejected = set()
+        kept = []
+        append = kept.append
+        for row in rows:
+            code = row.get('country')
+            if type(code) is str:
+                if code in matched:
+                    append(row)
+                elif code not in rejected:
+                    if geo.normalize_code(code) in criterion.include:
+                        if len(matched) < _MAX_COUNTRY_ALIASES:
+                            matched.add(code)
+                        append(row)
+                    elif len(rejected) < _MAX_COUNTRY_ALIASES:
+                        rejected.add(code)
+            elif code is not None and geo.normalize_code(code) in criterion.include:
+                append(row)
+        return kept
 
 
 #: A pointer whose timestamps are this recent is read again on every request.
@@ -1086,6 +1340,92 @@ _SORT_KEYS = {
     'bandwidth': lambda row: (row.get('mbps') is None, -_number(row.get('mbps'), 0.0),
                               -_number(row.get('score'), float('-inf')), row.get('proxy') or ''),
 }
+_DEFAULT_SORT_KEYS = dict(_SORT_KEYS)
+
+
+def _numeric_column(rows, field, missing):
+    """Homogeneous float list for one field, or ``(None, False)`` for legacy/NaN rows."""
+    values = [row[field] for row in rows]
+    types = set(map(type, values))
+    if not (types <= _NUMERIC_OR_NONE):
+        return None, False
+    has_none = type(None) in types
+    if int in types:
+        values = [missing if v is None else float(v) for v in values] if has_none else list(map(float, values))
+    elif has_none:
+        values = [missing if v is None else v for v in values]
+    if math.isnan(sum(values)):
+        return None, False
+    return values, has_none
+
+
+def _sort_order(rows, name):
+    """Permutation of ``rows`` matching ``_DEFAULT_SORT_KEYS[name]``, or ``None``."""
+    proxies = [row['proxy'] for row in rows]
+    if not (set(map(type, proxies)) <= _STR_TYPES):
+        return None
+    order = list(range(len(rows)))
+    if name == 'speed':
+        lats, _ = _numeric_column(rows, 'latency_ms', math.inf)
+        rels, _ = _numeric_column(rows, 'reliability', -math.inf)
+        if lats is None or rels is None:
+            return None
+        order.sort(key=proxies.__getitem__)
+        if len(set(rels)) > 1:
+            order.sort(key=rels.__getitem__, reverse=True)
+        order.sort(key=lats.__getitem__)
+        return order
+    if name == 'quality':
+        scores, _ = _numeric_column(rows, 'score', -math.inf)
+        lats, _ = _numeric_column(rows, 'latency_ms', math.inf)
+        if scores is None or lats is None:
+            return None
+        order.sort(key=proxies.__getitem__)
+        order.sort(key=lats.__getitem__)
+        order.sort(key=scores.__getitem__, reverse=True)
+        return order
+    if name == 'bandwidth':
+        raw_mbps = [row['mbps'] for row in rows]
+        types = set(map(type, raw_mbps))
+        if not (types <= _NUMERIC_OR_NONE):
+            return None
+        has_none = type(None) in types
+        if int in types:
+            mbps = [-math.inf if v is None else float(v) for v in raw_mbps] if has_none else list(map(float, raw_mbps))
+        elif has_none:
+            mbps = [-math.inf if v is None else v for v in raw_mbps]
+        else:
+            mbps = raw_mbps
+        scores, _ = _numeric_column(rows, 'score', -math.inf)
+        if math.isnan(sum(mbps)) or scores is None:
+            return None
+        order.sort(key=proxies.__getitem__)
+        order.sort(key=scores.__getitem__, reverse=True)
+        order.sort(key=mbps.__getitem__, reverse=True)
+        if has_none:
+            order = [i for i in order if raw_mbps[i] is not None] + [i for i in order if raw_mbps[i] is None]
+        return order
+    if name == 'stability':
+        jitters, _ = _numeric_column(rows, 'jitter_ms', math.inf)
+        lats, _ = _numeric_column(rows, 'latency_ms', math.inf)
+        if jitters is None or lats is None:
+            return None
+        order.sort(key=proxies.__getitem__)
+        order.sort(key=lats.__getitem__)
+        order.sort(key=jitters.__getitem__)
+        return order
+    if name == 'uptime':
+        uptimes, _ = _numeric_column(rows, 'uptime', -math.inf)
+        checks, _ = _numeric_column(rows, 'checks', -math.inf)
+        scores, _ = _numeric_column(rows, 'score', -math.inf)
+        if uptimes is None or checks is None or scores is None:
+            return None
+        order.sort(key=proxies.__getitem__)
+        order.sort(key=scores.__getitem__, reverse=True)
+        order.sort(key=checks.__getitem__, reverse=True)
+        order.sort(key=uptimes.__getitem__, reverse=True)
+        return order
+    return None
 
 
 def sort_rows(rows, sort):
@@ -1095,8 +1435,22 @@ def sort_rows(rows, sort):
     the recommendation score is computed at export time and is not a field of
     the published row, so it cannot be recomputed here.
     """
-    key = _SORT_KEYS.get(str(sort or ''))
-    return sorted(rows, key=key) if key else list(rows)
+    name = str(sort or '')
+    key = _SORT_KEYS.get(name)
+    if not key:
+        return list(rows)
+    if key is _DEFAULT_SORT_KEYS.get(name):
+        items = rows if isinstance(rows, (list, tuple)) else list(rows)
+        if not 128 <= len(items) <= _MAX_SORT_ROWS:
+            return sorted(items, key=key)
+        try:
+            order = _sort_order(items, name)
+        except (KeyError, TypeError, ValueError, OverflowError):
+            order = None
+        if order is not None:
+            return list(map(items.__getitem__, order))
+        return sorted(items, key=key)
+    return sorted(rows, key=key)
 
 
 # ---------------------------------------------------------------------------
@@ -1424,6 +1778,8 @@ class WorkbenchService(apiv1.Service):
             return None
         checked = None
         cutoff = None
+        columns = None
+        lat_column = None
         if max_age is not None:
             if clock is None:
                 return None
@@ -1432,9 +1788,23 @@ class WorkbenchService(apiv1.Service):
                 return None
             if (minimum or (bound is not None and len(countries) > 1)) and len(rows) > _MAX_MEASUREMENT_ROWS:
                 return None
-            timestamps = view.checked_times(rows, sort, protocol, countries)
+            timestamps = None
+            if minimum or (bound is not None and len(countries) > 1):
+                fused = view._checked_and_measurements(
+                    rows, sort, protocol, countries,
+                    exclude_hosting=exclude_hosting if minimum else False,
+                    cutoff=cutoff,
+                )
+                if fused is not None:
+                    timestamps, columns = fused
+            elif bound is not None:
+                fused = view._checked_and_latencies(rows, sort, protocol, countries, cutoff=cutoff)
+                if fused is not None:
+                    timestamps, lat_column = fused
             if timestamps is None:
-                return None
+                timestamps = view.checked_times(rows, sort, protocol, countries)
+                if timestamps is None:
+                    return None
             column, oldest, newest = timestamps
             if cutoff > newest:
                 return ()
@@ -1443,8 +1813,9 @@ class WorkbenchService(apiv1.Service):
             elif bound is None and not minimum:
                 return rows
         if minimum:
-            columns = view.measurement_columns(rows, sort, protocol, countries,
-                                               exclude_hosting=exclude_hosting)
+            if columns is None:
+                columns = view.measurement_columns(rows, sort, protocol, countries,
+                                                   exclude_hosting=exclude_hosting)
             if columns is None:
                 return None
             latency, bandwidth = columns
@@ -1477,13 +1848,17 @@ class WorkbenchService(apiv1.Service):
             return list(compress(rows, passing))
         if bound is not None:
             if len(countries) > 1:
-                columns = view.measurement_columns(rows, sort, protocol, countries, exclude_hosting=False)
+                if columns is None:
+                    columns = view.measurement_columns(rows, sort, protocol, countries, exclude_hosting=False)
                 if columns is None:
                     return None
                 column = columns[0]
             else:
-                country = countries[0] if countries else None
-                column = view.latencies(rows, sort, protocol, country)
+                if lat_column is not None:
+                    column = lat_column
+                else:
+                    country = countries[0] if countries else None
+                    column = view.latencies(rows, sort, protocol, country)
                 if column is None:
                     return None
             if checked is None:
