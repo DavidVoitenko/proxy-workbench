@@ -157,7 +157,56 @@ edit stops recovery with `config_changed`. No listener starts. The rules
 affect clients using this group once you start it manually. They cannot
 enforce routing for every process on the runner.
 
-### Undo the latest change
+## Run one trusted CI command
+
+Use a dedicated **stopped** group with an existing destination policy
+and a current publication containing eligible results. Quit the GUI.
+Choose the command, limits and exact names in a trusted build step.
+You can use the saved policy from the previous section or a narrower
+subset of another group policy. The job needs a program that honors HTTP
+proxy environment variables and supports proxy authentication.
+
+```sh
+python -m proxy_workbench allowlist-from-usage run --data DATA --group ID \
+  --allow packages.example.test --max-bytes 10485760 --timeout 120 \
+  -- python build.py
+```
+
+Repeat `--allow` for each exact hostname the program needs. Any name
+outside the group's ordered permissions, a sensitive destination that
+requires a personal exit, a local or metadata name, an IP literal or a
+wildcard stops the launch. The listener permits only the selected names
+on this run. The same group filters, denylist and published results apply.
+The narrower rules live in memory. There is no policy edit to undo.
+
+Workbench holds the profile lock, starts an authenticated listener on the
+group's own `127.0.0.1` port, runs the program without a shell and closes
+the listener on completion. Each launch gets a fresh proxy password. The
+child gets `HTTP_PROXY` and `HTTPS_PROXY` with that password and lowercase
+variants on Unix. Workbench keeps only basic path, home, temporary
+directory, system, terminal and locale variables. It drops existing proxy
+variables, `NO_PROXY`, Workbench control settings and custom CI variables.
+Keep arguments free of secrets. Use a trusted runner and disable logging
+of the child environment. The child and its descendants can read these
+URLs, and the child controls its own output.
+
+Both limits are required. `--max-bytes` is a positive aggregate ceiling
+on relayed bytes across all connections in both directions. The group's
+own remaining allowance also applies. `--timeout` is 1 to 86400 seconds
+for the direct child and also limits an individual relay session. A child
+timeout kills the direct child and returns 124. Other completed commands
+pass through the child's exit status. Setup and accounting errors return 2.
+Check the desktop journal for the group ID, name count, limits, exit
+status and relayed bytes. Workbench omits names, arguments and passwords
+from these entries.
+
+This covers only connections sent through this listener. Programs can
+ignore proxy settings or use other configuration. Workbench does not
+isolate the runner, supervise detached processes, inspect tunnel contents
+or verify the IP a remote server resolves for a permitted name. Use
+separate network controls where you require those guarantees.
+
+## Undo the latest change
 
 While the group is still stopped, review the previous ordered rules.
 Restoring them can reallow destinations removed by the CI plan. Review
@@ -172,8 +221,10 @@ python -m proxy_workbench allowlist-from-usage rollback --data DATA --group ID \
 Only the most recent change can be undone this way. The desktop journal
 records the operation, backup filename and a digest without destination
 names or observations. The command checks the receipt, original backup,
-profile, group and the entire current group file. A later write, including
-a usage checkpoint, invalidates undo. It never restores counters, removes
+profile, group and the entire current group file. A same-group `run` can
+carry a valid receipt across its own locked usage checkpoints. Review a new
+rollback plan afterwards. Other writes, including checkpoints from a
+desktop listener, invalidate undo. It never restores counters, removes
 a policy or accepts an arbitrary backup path. If the journal entry has
 expired, the process was interrupted or `rollback_available` is false
 after applying a change, inspect the current policy and private backup
