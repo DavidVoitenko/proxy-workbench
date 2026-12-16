@@ -32,6 +32,8 @@
     check_selection_changed: 'resumeOwn.stale',
     check_profile_changed: 'resumeOwn.profile',
     check_cooldown: 'resumeOwn.cooldown',
+    check_plan_exists: 'keepCheck.exists',
+    check_plan_storage: 'keepCheck.storage',
     blocklist_changed: 'blocklist.changed',
     budget_exhausted: 'personal.budgetExceeded',
     device_denied: 'personal.grantUnavailable',
@@ -973,7 +975,41 @@
       } else if (data.changed) {
         status.textContent = (uiLabel('personal.passwordsChanged') + ' ') + data.changed.length;
       }
+      const savedQueues = node('div');
+      function savedControls(onContinue) {
+        if (running) return;
+        for (const plan of data.saved_checks || []) {
+          const storage = plan.storage === 'file' ? fileTitle() : systemTitle();
+          const summary = uiLabel('keepCheck.pending', {...plan, storage});
+          const actions = node('div', 'button-row');
+          const box = node('div', 'maint-block', node('strong', '', summary),
+            hint(uiLabel('keepCheck.match')));
+          if (plan.retry_at) {
+            const time = new Date(plan.retry_at * 1000).toLocaleString(lang);
+            box.append(hint(uiLabel('keepCheck.wait', {time})));
+          }
+          if (onContinue) actions.append(button(uiLabel('keepCheck.resume'), () => {
+            if (plan.retry_at && Date.now() < plan.retry_at * 1000) {
+              status.textContent = uiLabel('keepCheck.wait', {
+                time:new Date(plan.retry_at * 1000).toLocaleString(lang)});
+              return;
+            }
+            if (window.confirm(summary + '\n' + uiLabel('keepCheck.confirmResume'))) onContinue(plan);
+          }, 'primary'));
+          actions.append(button(uiLabel('keepCheck.forget'), () => {
+            if (!window.confirm(summary + '\n' + uiLabel('keepCheck.confirmForget'))) return;
+            run(() => post('check-forget', {token:plan.token, confirm:true}), () => {
+              box.remove();
+              status.textContent = uiLabel('keepCheck.forgotten');
+            });
+          }));
+          box.append(actions);
+          savedQueues.append(box);
+        }
+        if (savedQueues.childElementCount) area.append(savedQueues);
+      }
       if (!items.length) {
+        savedControls(null);
         if (!subnetCap || !candidates.length)
           area.append(hint(uiLabel(data.items.length ? 'personal.freshOnly' : 'personal.yourListIsEmpty')));
         return;
@@ -1072,6 +1108,9 @@
         sync();
       });
       const edit = node('div'), count = node('p', 'hint');
+      const keep = input('checkbox');
+      keep.id = 'personal-keep-check';
+      keep.autocomplete = 'off';
       const check = (chosen, manual = false, remaining = null) => {
         const fields = checkSpec();
         if (!fields) return;
@@ -1087,6 +1126,16 @@
           return;
         }
         const request = remaining ? {...fields, token:remaining.token, confirm:true} : {ids:chosen, ...fields};
+        if (!remaining && keep.checked) {
+          const batch = new Set(chosen);
+          const stores = new Set(items.filter(item => batch.has(item.id)).map(item => item.storage));
+          if (stores.size !== 1 || !(stores.has('file') || stores.has('system'))) {
+            status.textContent = uiLabel('keepCheck.storage');
+            return;
+          }
+          if (!window.confirm(uiLabel('keepCheck.confirmSave', {count:chosen.length}))) return;
+          request.keep_remaining = true;
+        }
         if (remaining?.retry) {
           if (!window.confirm(uiLabel('resumeOwn.quarantine'))) return;
           request.retry_quarantined = true;
@@ -1104,6 +1153,7 @@
         });
       };
       let resumeBox;
+      savedControls(plan => check(null, false, plan));
       if (!running && data.remaining?.pending > 0) {
         const remaining = data.remaining;
         const resume = button(uiLabel('resumeOwn.resume'), () => check(null, false, remaining), 'primary');
@@ -1561,6 +1611,9 @@
       }
       function renderBusy() {
         edit.replaceChildren(stop);
+        keep.checked = false;
+        keep.disabled = true;
+        savedQueues.inert = true;
         controls.box.inert = true;
         referenceRow.inert = true;
         filters.inert = true;
@@ -1573,6 +1626,7 @@
         label(uiLabel('assetCache.enable'), useCache), cacheOptions,
         label(uiLabel('personal.grantLink'), metered), grantBox, connect);
       area.append(hint(warning()), label(uiLabel('personal.siteToCheck'), target), referenceRow, savedNotice,
+        label(uiLabel('keepCheck.enable'), keep), hint(uiLabel('keepCheck.help')),
         node('div', 'button-row', checkAll, checkChosen), count, node('div', 'imp-counters', change, rotate, download, remove),
         edit, node('div', 'table-wrap', node('table', 'imp-table', node('thead', '', head), rows)),
         label(uiLabel('personal.useThisHttpsTargetAsAn'), echo),
