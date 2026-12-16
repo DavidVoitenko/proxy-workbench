@@ -147,7 +147,7 @@ def private_gateway(stack, page, pw, app, chrome, home, target):
     button('Import valid lines').click()
     expect(panel.get_by_role('status')).to_contain_text('Added 1')
     button('My proxies').click()
-    panel.locator('input[type=url]').fill(target)
+    panel.get_by_label('Site to check', exact=True).fill(target)
     panel.locator('tbody input[type=checkbox]').check()
     button('Check selected').click()
     expect(button('Start private gateway')).to_be_enabled(timeout=12000)

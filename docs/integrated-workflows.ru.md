@@ -140,7 +140,7 @@
 | Н3 | [Личный узел Tailscale](tailnet-exit.md) | `tailnet-exit` выбирает собственный ранее настроенный выход через локальную службу Linux. Автоматической установки службы нет. |
 | Н15 | [Текущая сеть Linux](trusted-networks.md#linux-with-networkmanager) | Владелец может читать состояние NetworkManager вручную или разрешить наблюдение. Приложение не сканирует соседние сети. |
 | В9 | [Два снимка VPN](vpn-leaks.md#capture-before-and-after-with-your-own-https-observer) | `vpn-observe before` и `after` используют свой HTTPS-измеритель. Для DNS нужен собственный журнал. Отсутствие результата не означает отсутствия утечки. |
-| В26 | [HomeProxy](router-profile.md#import-personal-nodes-into-homeproxy) | `router-profile --target homeproxy` создаёт список личных узлов. Политика маршрутизации не переносится. |
+| В26 | [HomeProxy](router-profile.md#prepare-homeproxy-links-from-a-reviewed-file) | `router-profile --target homeproxy` создаёт список личных узлов. Политика маршрутизации не переносится. |
 | В24, В25 | [Расписание и предупреждения](vpn-grants.md#desktop-schedule-and-automatic-alerts) | В Desktop можно менять дни и часы работы отдельного порта, следить за остатком минут и трафика. Уведомления требуют видимого окна. |
 | 10.2 | [Пауза с телефона](phone-control.md#pause-one-limited-personal-port) | Действует на одном выделенном порту. Пауза завершает активные подключения к нему и сохраняет ограничения. Право выдаётся отдельно. |
 

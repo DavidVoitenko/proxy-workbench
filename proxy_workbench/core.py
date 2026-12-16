@@ -739,7 +739,8 @@ def current_publication(rows: Sequence[Mapping[str, Any]], scope: Scope, access:
     minimum = policy.min_success
     latest = 0.0
     for row in rows:
-        if type(row) is not dict or row.get('error') or row.get('error_code'):
+        if (type(row) is not dict or row.get('error') or row.get('error_code')
+                or row.get('check_passed', True) is not True):
             return None
         try:
             profile_rev, access_rev = row['profile_revision'], row['access_revision']

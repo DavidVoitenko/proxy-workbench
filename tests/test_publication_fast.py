@@ -30,6 +30,14 @@ class PublicationFast(unittest.TestCase):
         self.assertEqual(deadlines, [item.valid_until for item in reference.admissions])
         self.assertTrue(all(type(value) is float for value in deadlines))
 
+    def test_transport_success_does_not_override_an_explicit_failed_check(self):
+        for recorded in (False, 0, 'false', None):
+            with self.subTest(verdict=recorded):
+                failed = dict(ROW, check_passed=recorded)
+                self.assertIsNone(compact([ROW, failed]))
+                self.assertFalse(core.admit(failed, SCOPE, ACCESS, POLICY, NOW).admitted)
+        self.assert_full_match([ROW, dict(ROW, check_passed=True)])
+
     def test_deadlines_keep_order_duplicates_and_latest_expiry(self):
         rows = [dict(ROW, valid_until=NOW + offset) for offset in (35, 18, 901, .125, 35, 7)]
         self.assert_full_match(tuple(rows))

@@ -4475,11 +4475,8 @@ class App:
 
         def fresh_block(block):
             rows = [row for row, _ in block]
-            # A failed job stage overrides healthy transport figures.
-            if ((not indexed_country or all(row.get('check_passed', True) is True for row in rows))
-                    and admission.current_publication(rows, scope, access, proof_policy, now,
-                                                      published_at=status.get('generated_at'),
-                                                      generation=plan['generation'])):
+            if admission.current_publication(rows, scope, access, proof_policy, now,
+                                             published_at=status.get('generated_at'), generation=plan['generation']):
                 counts[FRESHNESS_FRESH] += len(rows)
                 counts['all'] += len(rows)
                 for row, eligible in block:

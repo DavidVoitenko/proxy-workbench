@@ -68,7 +68,7 @@ _TOOLS = {
     'domain-blocklist/compile': _LIST_INPUT + ' --output= --strict',
     'domain-blocklist/check': '--list=',
     'domain-blocklist/preset': '--name= --download --except-file= --confirm-sha256= --output=',
-    'domain-blocklist/dns-export': '--list= --output=',
+    'domain-blocklist/dns-export': '--list= --output= --confirm-sha256=',
     'domain-blocklist/policy': '--list= --base= --output=',
     'explain-check': '--json --html= --lang= --attempt= --compare= --evidence',
     'evidence-self-check': '--json --lang=',
