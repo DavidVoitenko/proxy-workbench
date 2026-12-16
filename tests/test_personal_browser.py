@@ -84,7 +84,7 @@ class PersonalBrowser(unittest.TestCase):
         self.button(panel, 'VPN setup').click()
         self.button(panel, 'Check component files').click()
         expect(panel).to_contain_text('Selected version')
-        panel.locator('input[type=checkbox]').first.check()
+        panel.get_by_role('checkbox', name=f"Local · {row['id'][-10:]} · 10 ms", exact=True).check()
         panel.get_by_label('I trust these personal proxies for this operation.').check()
         self.button(panel, 'Check export formats').click()
         expect(panel).to_contain_text('Compatible entries 1')

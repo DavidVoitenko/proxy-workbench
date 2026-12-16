@@ -49,7 +49,10 @@ class _HoursReview:
 def _meter_snapshot(desk):
     """Keep live counters tied to the exact open session. No endpoint metadata."""
     if not desk.lock.acquire(blocking=False):
-        raise VpnError('busy')
+        # A vault update must not turn a periodic read into a failed action.
+        # With no matching snapshot, overview marks any open meter unavailable
+        # and still reports the other devices. It never grants extra allowance.
+        return None
     try:
         usage, listener = desk._listener_usage, desk.listener
         if usage is None or listener is None or usage.guard is None or listener.gateway._grant_guard is not usage.guard:
