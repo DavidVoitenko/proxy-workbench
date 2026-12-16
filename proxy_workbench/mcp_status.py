@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from collections import deque
+from collections import OrderedDict, deque
 from http.client import HTTPConnection, HTTPException
 import hmac
 import json
@@ -69,6 +69,50 @@ def _abort(sock):
 
 def _count(value):
     return type(value) is int and 0 <= value < 2**53
+
+
+def _queue_counts(progress):
+    """Check that the terminal item counts agree with the reported totals."""
+    if not isinstance(progress, dict):
+        return None
+    counts = progress.get('by_state')
+    totals = {field: progress.get(field) for field in ('total', 'finished', 'unfinished')}
+    if (not isinstance(counts, dict) or counts.keys() != set(_ITEM_STATES)
+            or not all(map(_count, counts.values())) or not all(map(_count, totals.values()))
+            or sum(counts.values()) != totals['total']
+            or sum(counts[k] for k in _FINISHED) != totals['finished']
+            or totals['finished'] + totals['unfinished'] != totals['total']):
+        return None
+    return dict(**totals, by_state=counts)
+
+
+def _batch_snapshot(value, job_ids):
+    """Project one ordered selection. Never forward a missing job's metadata."""
+    rows = value.get('items')
+    if (not isinstance(rows, list) or len(rows) != len(job_ids)
+            or not _count(value.get('requested')) or value['requested'] != len(job_ids)):
+        return dict(_INVALID)
+    items, visible = [], 0
+    totals = dict(total=0, finished=0, unfinished=0)
+    for job_id, row in zip(job_ids, rows):
+        if not isinstance(row, dict) or row.get('id') != job_id or type(row.get('status')) is not int:
+            return dict(_INVALID)
+        if row['status'] == 404 and row.get('code') == 'E_STATE_NOT_FOUND':
+            items.append(dict(id=job_id, status=404))
+            continue
+        progress = _queue_counts(row.get('progress'))
+        if (row['status'] != 200 or row.get('state') not in JOB_STATES or progress is None
+                or not _count(row['progress'].get('last_seq'))):
+            return dict(_INVALID)
+        visible += 1
+        for field in totals:
+            totals[field] += progress[field]
+        items.append(dict(id=job_id, status=200, state=row['state'], progress=progress))
+    reported = value.get('totals')
+    if (not _count(value.get('visible')) or value['visible'] != visible or not isinstance(reported, dict)
+            or any(not _count(reported.get(k)) or reported[k] != n for k, n in totals.items())):
+        return dict(_INVALID)
+    return dict(requested=len(items), visible=visible, totals=totals, items=items)
 
 
 def _timestamp(value):
@@ -337,7 +381,7 @@ class Monitor:
     """Bounded access to fixed loopback listeners. No URL or port is a tool argument."""
 
     def __init__(self, *, api_port=8765, gateway_port=8899, group_metrics_port=None, queue_status=False,
-                 job_summary=False, job_events=False, country_status=False,
+                 job_summary=False, job_events=False, job_batch=False, country_status=False,
                  allow_matches=False, match_job=None, match_collection=None, match_countries=None,
                  collection_health=False, health_collection=None, health_profile=None, health_revision=None,
                  health_minimum=None, health_max_age=None, health_job=None,
@@ -396,6 +440,10 @@ class Monitor:
         if type(job_events) is not bool:
             raise ValueError('invalid job events setting')
         self.job_events = job_events
+        if type(job_batch) is not bool:
+            raise ValueError('invalid job batch setting')
+        self.job_batch = job_batch
+        self._batch_tags = OrderedDict()
         if type(allow_run) is not bool or (not allow_run and any(
                 x is not None for x in (run_collection, run_profile, run_revision, run_id))):
             raise ValueError('run settings require --allow-run')
@@ -419,7 +467,7 @@ class Monitor:
             raise ValueError('export requires --allow-run, --allow-export and --export-file')
         self.allow_export = allow_export
         self._export = _export_destination(export_file) if allow_export else None
-        self._cursor_key = os.urandom(32) if job_events else None
+        self._cursor_key = os.urandom(32) if job_events or job_batch else None
         self._now = now
         self._minutes = deque()
         self._rate = per_minute
@@ -427,12 +475,15 @@ class Monitor:
         self._lock = threading.Lock()
 
     def _read(self, path, *, gateway=False, key=False, dashboard=False, strict=False, stream=None, submit=False,
-              until=None):
+              until=None, batch=None):
         if submit and not (self.allow_run and path == _RUN_PATH and key and strict
                            and not gateway and not dashboard and stream is None):
             return {'error': 'disabled'}
         strict = strict or dashboard or path == '/v1/queue' or stream is not None
-        deadline = time.monotonic() + _DASHBOARD_TIMEOUT if strict else None
+        wait_s = 0
+        if batch is not None:
+            job_ids, cursor, wait_s = batch
+        deadline = time.monotonic() + _DASHBOARD_TIMEOUT + wait_s if strict else None
         if until is not None:
             deadline = min(deadline, until)
         if not self._lock.acquire(timeout=max(0, deadline - time.monotonic()) if strict else -1):
@@ -443,7 +494,25 @@ class Monitor:
                 self._minutes.popleft()
             if len(self._minutes) >= self._rate or self._remaining <= 0:
                 return {'error': 'monitor_limit'}
-            self._minutes.append(now)
+            if batch is None:
+                self._minutes.append(now)
+            media = 'text/event-stream' if stream is not None else 'application/json'
+            headers = {'Accept': media, 'Accept-Encoding': 'identity'}
+            if key and not dashboard:
+                token = os.environ.get('PROXY_WORKBENCH_MCP_KEY', '')
+                if not re.fullmatch(r'[!-~]{1,4096}', token):
+                    return {'error': 'job_key_required'}
+                headers['Authorization'] = 'Bearer ' + token
+            if batch is not None:
+                # Bind each validator to the credential and ordered IDs. Never cache either.
+                scope = hmac.digest(self._cursor_key, (headers['Authorization'] + '\0' + path).encode(), 'sha256')
+                if cursor is not None:
+                    saved = self._batch_tags.get(cursor)
+                    if saved is None or saved[0] != scope:
+                        return {'error': 'invalid_cursor'}
+                    headers['If-None-Match'] = saved[1]
+                    path += f'&wait_s={wait_s}'
+                self._minutes.append(now)
             port = self.gateway_port if gateway else self.api_port
             if dashboard:
                 port = self.group_metrics_port
@@ -453,13 +522,6 @@ class Monitor:
             conn = HTTPConnection('127.0.0.1', port, timeout=timeout)
             watchdog = None
             try:
-                media = 'text/event-stream' if stream is not None else 'application/json'
-                headers = {'Accept': media, 'Accept-Encoding': 'identity'}
-                if key and not dashboard:
-                    token = os.environ.get('PROXY_WORKBENCH_MCP_KEY', '')
-                    if not re.fullmatch(r'[!-~]{1,4096}', token):
-                        return {'error': 'job_key_required'}
-                    headers['Authorization'] = 'Bearer ' + token
                 if strict:
                     conn.connect()
                     watchdog = threading.Timer(max(0, deadline - time.monotonic()), _abort, args=(conn.sock,))
@@ -485,6 +547,19 @@ class Monitor:
                         return {'error': 'run_conflict'}
                     if submit and response.status in (400, 404, 422):
                         return {'error': 'run_refused'}
+                    if batch is not None and response.status in (200, 304):
+                        if time.monotonic() >= deadline:
+                            return {'error': 'unavailable'}
+                        tag = response.getheader('ETag', '')
+                        if not re.fullmatch('"[a-f0-9]{32}"', tag):
+                            return dict(_INVALID)
+                        if response.status == 304:
+                            if (tag != headers.get('If-None-Match')
+                                    or response.getheader('Content-Length') not in (None, '0')
+                                    or response.getheader('Transfer-Encoding') is not None):
+                                return dict(_INVALID)
+                            self._batch_tags.move_to_end(cursor)
+                            return dict(changed=False, next_cursor=cursor)
                     if response.status != (202 if submit else 200):
                         return {'error': 'service_unavailable'}
                     if strict and (response.headers.get_content_type() != media
@@ -524,6 +599,15 @@ class Monitor:
                             return dict(_INVALID)
                     else:
                         value = json.loads(payload)
+                    if batch is not None:
+                        snapshot = _batch_snapshot(value, job_ids)
+                        if 'error' in snapshot:
+                            return snapshot
+                        next_cursor = os.urandom(16).hex()
+                        self._batch_tags[next_cursor] = scope, tag
+                        if len(self._batch_tags) > 64:
+                            self._batch_tags.popitem(last=False)
+                        return dict(changed=True, next_cursor=next_cursor, **snapshot)
                     return value if isinstance(value, dict) else {'error': 'invalid_response'}
             except (OSError, ValueError, RecursionError, HTTPException, SecretError):
                 return {'error': 'unavailable'}
@@ -863,21 +947,14 @@ class Monitor:
         value = self._read('/v1/jobs/' + job_id + '?progress=true', key=True, strict=True)
         if 'error' in value:
             return self._project(value, ())
-        state, progress = value.get('state'), value.get('progress')
-        if (value.get('id') != job_id or state not in JOB_STATES or not isinstance(progress, dict)
+        state, progress = value.get('state'), _queue_counts(value.get('progress'))
+        if (value.get('id') != job_id or state not in JOB_STATES or progress is None
                 or value.get('kind') not in _CHECK_KINDS):
             return dict(_INVALID)
-        counts = progress.get('by_state')
-        totals = {field: progress.get(field) for field in ('total', 'finished', 'unfinished')}
-        if (not isinstance(counts, dict) or counts.keys() != set(_ITEM_STATES)
-                or not all(map(_count, counts.values())) or not all(map(_count, totals.values()))
-                or sum(counts.values()) != totals['total']
-                or sum(counts[k] for k in _FINISHED) != totals['finished']
-                or totals['finished'] + totals['unfinished'] != totals['total']):
-            return dict(_INVALID)
+        counts = progress.pop('by_state')
         issues = [dict(state=k, count=counts[k]) for k in _ISSUES if counts[k]]
         issues.sort(key=lambda row: -row['count'])
-        result = dict(state=state, paused=state == 'paused', **totals, issues=issues)
+        result = dict(state=state, paused=state == 'paused', **progress, issues=issues)
         if 'pause_reason' in value:
             if state != 'paused' or value['pause_reason'] not in ('paused_by_user', 'heartbeat_timeout'):
                 return dict(_INVALID)
@@ -897,6 +974,21 @@ class Monitor:
                 return dict(_INVALID)
             result['target_status'] = status
         return result
+
+    def batch(self, job_ids, cursor=None, wait_s=0):
+        """One conditional GET for all selected jobs. The first call never waits."""
+        if not self.job_batch:
+            return {'error': 'disabled'}
+        if (type(job_ids) is not list or not 1 <= len(job_ids) <= LIST_LIMIT
+                or any(type(job) is not str or not _JOB_ID.fullmatch(job) for job in job_ids)
+                or len(set(job_ids)) != len(job_ids)):
+            return {'error': 'invalid_jobs'}
+        if type(wait_s) not in (int, float) or not 0 <= wait_s <= 15:
+            return {'error': 'invalid_wait'}
+        if cursor is not None and (type(cursor) is not str or not re.fullmatch('[a-f0-9]{32}', cursor)):
+            return {'error': 'invalid_cursor'}
+        path = '/v1/jobs/progress?ids=' + ','.join(job_ids)
+        return self._read(path, key=True, strict=True, batch=(job_ids, cursor, wait_s if cursor else 0))
 
     def _event_cursor(self, job_id, seq, state):
         # Bind the verified check kind and current state to this process and job.
@@ -989,6 +1081,14 @@ def build_server(monitor):
     # a write so a mistaken request never submits the configured run.
     class RunServer(MCPServer):
         async def call_tool(self, name, arguments, context=None):
+            if name == 'job_batch' and (not isinstance(arguments, dict)
+                    or arguments.keys() - {'job_ids', 'cursor', 'wait_s'}
+                    or type(arguments.get('job_ids')) is not list
+                    or any(type(job) is not str for job in arguments['job_ids'])
+                    or type(arguments.get('wait_s', 0)) not in (int, float)
+                    or arguments.get('cursor') is not None and type(arguments['cursor']) is not str):
+                from mcp.server.mcpserver.exceptions import ToolError
+                raise ToolError('job_batch requires a job_ids list, optional cursor and numeric wait_s')
             if name == 'private_matches' and (not isinstance(arguments, dict)
                     or arguments.keys() - {'country', 'limit'} or type(arguments.get('country')) is not str
                     or type(arguments.get('limit', 1)) is not int):
@@ -1000,6 +1100,7 @@ def build_server(monitor):
             return await super().call_tool(name, arguments, context)
 
     server_type = RunServer if (getattr(monitor, 'allow_run', False)
+                                or getattr(monitor, 'job_batch', False)
                                 or getattr(monitor, 'allow_matches', False)
                                 or getattr(monitor, 'collection_health', False)) else MCPServer
     server = server_type('Proxy Workbench status', version=PRODUCT_VERSION)
@@ -1050,6 +1151,14 @@ def build_server(monitor):
         def job_summary(job_id: str) -> dict:
             """Read one check queue's progress, ranked item issues and reported stop reason, when known."""
             return monitor.summary(job_id)
+
+    if getattr(monitor, 'job_batch', False):
+        @server.tool(annotations=policy)
+        def job_batch(job_ids: list[str], cursor: str | None = None, wait_s: float = 0) -> dict:
+            """Read queue progress for 1–50 distinct job IDs. Pass next_cursor with the same ordered IDs
+            and wait_s up to 15 to wait for changes. Keep your prior snapshot when changed is false.
+            """
+            return monitor.batch(job_ids, cursor, wait_s)
 
     if getattr(monitor, 'job_events', False):
         @server.tool(annotations=policy)
@@ -1103,6 +1212,8 @@ def main(argv=None):
                         help='enable job_summary for a scoped local API key with jobs.read')
     parser.add_argument('--job-events', action='store_true',
                         help='enable job_events for a scoped local API key with jobs.read')
+    parser.add_argument('--job-batch', action='store_true',
+                        help='enable job_batch for a scoped local API key with jobs.read')
     parser.add_argument('--queue-status', action='store_true',
                         help='enable queue_status for a local API key with read.status')
     parser.add_argument('--country-status', action='store_true',

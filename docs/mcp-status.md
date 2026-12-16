@@ -240,6 +240,43 @@ order. A successful job can contain failed checks. Reused observations
 omit `passed`. The report does not publish a gateway snapshot or change
 which addresses the gateway serves.
 
+## Optional progress for selected jobs
+
+Start `python -m proxy_workbench.mcp_status --job-batch` with a dedicated
+`PROXY_WORKBENCH_MCP_KEY` scoped to the intended collections with
+`jobs.read`. This adds one read-only tool, `job_batch(job_ids, cursor=None,
+wait_s=0)`. It needs no result, submission or control permission.
+
+1. Choose 1–50 distinct IDs from `job_list`. The MCP tools accept up to
+   128 ASCII letters, digits, underscores or hyphens per ID.
+2. Call `job_batch(job_ids=["job-001", "job-002"])` for an immediate
+   snapshot. Save it and its `next_cursor`.
+3. Use `job_batch(job_ids=["job-001", "job-002"], cursor=next_cursor, wait_s=12)`
+   to wait up to 12 seconds. With `changed: true`, replace the snapshot
+   and cursor. With `changed: false`, only `next_cursor` accompanies the
+   flag. Keep the previous snapshot and reuse that cursor.
+
+Snapshots contain `requested`, `visible`, `totals` and ordered `items`.
+Each visible item includes `id`, `status: 200`, `state` and `progress`
+with `total`, `finished`, `unfinished` and counts `by_state`. Totals sum
+the first three counts over visible jobs. Finished items include failures
+and blocked checks. Missing and inaccessible jobs return only `id` and
+`status: 404`. Addresses, raw reasons, event positions and upstream
+validators stay out of the reply.
+
+Each call makes one [conditional API read](api.md#wait-for-selected-jobs-to-change)
+under the shared request and byte limits. The wait accepts 0–15 seconds,
+including fractions. The monitor allows three additional seconds for the
+request. A wait can delay other calls on this process. A change to an
+event position alone can refresh the snapshot. Use `job_events` to see
+individual stages when intermediate transitions matter.
+
+Each process retains up to 64 recently used cursors. Start without a
+cursor after changing the key, ID order or selection, restarting the
+process or receiving `invalid_cursor`. Every read checks current access.
+Invalid selections and waits return `invalid_jobs` and `invalid_wait`.
+An inconsistent snapshot returns `invalid_response`.
+
 ## Optional summary for one check
 
 Start `python -m proxy_workbench.mcp_status --job-summary` to enable
