@@ -217,6 +217,49 @@ eligible items, excluding blocked or removed members. Retrying a run before
 its queue is fixed returns HTTP 409. Afterwards it starts a recheck without
 downloading lists again.
 
+### Control an explicit list of jobs
+
+Send `POST /v1/jobs/batch` with a bearer key that has `jobs.control`
+and a new `Idempotency-Key`. Choose one action for the whole list.
+The only actions are `pause`, `resume` and `cancel`. Supply 1–50 distinct
+job IDs in the order you want the results returned.
+
+```json
+{"action":"pause","job_ids":["job-001","job-002","job-003"]}
+```
+
+An invalid action, duplicate ID or malformed list rejects the entire
+request before any change. An accepted batch returns HTTP 200. Inspect
+each entry in `items`, since some jobs may have refused the action.
+
+```json
+{
+  "action": "pause",
+  "items": [
+    {"job_id":"job-001","status":200,"state":"paused","changed":true},
+    {"job_id":"job-002","status":200,"state":"paused","changed":false},
+    {"job_id":"job-003","status":404,"code":"E_STATE_NOT_FOUND"}
+  ]
+}
+```
+
+- A successful entry gives the resulting state and whether it changed.
+  Resume returns the existing job to `queued`, keeping its original budget.
+- Missing jobs and jobs outside the key's current scope both return 404.
+- An invalid state transition gives 409 with `E_STATE_JOB_TRANSITION`.
+  CLI-owned jobs, interactive rechecks and running jobs without a durable
+  worker heartbeat give 409 with `E_CONFLICT_REVISION`.
+
+Only listed jobs are considered. No action creates a retry or follows
+related jobs. Changes and a receipt commit together. The receipt stores
+hashes of the request identity and ordered input, plus outcome codes.
+Repeat the same action and ordered IDs under the same API identity and
+idempotency key to recover the original outcome, even after a restart.
+Access is checked again. A replay cannot pause a job that has since resumed
+or apply a previously refused action after a permission change. Changing
+the action or ordered list under that key returns HTTP 409. Use a new key
+for a new decision.
+
 ### Retry during a service cooldown
 
 If a check has a future service deadline, `POST /v1/jobs/{id}/retry`

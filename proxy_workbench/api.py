@@ -3365,6 +3365,98 @@ class WorkbenchService(apiv1.Service):
                                            'To resume, repeat the original run command in the terminal.'))
         return store
 
+    def _op_jobs_batch(self, call):
+        """One explicit action. Never include a related job or retry a refusal."""
+        from . import jobrunner, jobs
+
+        apiv1.require_permission(call.principal, 'jobs.control', self.clock())
+        key = call.idempotency_key
+        if not isinstance(key, str) or not key.strip() or len(key) > 128:
+            raise apiv1.field_error('Idempotency-Key', 'expected a nonempty key of at most 128 characters')
+        body = apiv1.validate_job_batch(call.body)
+        action, ids = body['action'], body['job_ids']
+        identity = apiv1.digest_of(('jobs.batch', call.principal.key_id, key))
+        digest = apiv1.digest_of((action, ids))
+        collections = _scope_values(call.principal, 'collections')
+        pools = _scope_values(call.principal, 'pools')
+
+        def visible(store, job_id):
+            try:
+                job = store.job(job_id)
+            except jobs.JobNotFound:
+                return None
+            if collections is not None and job.collection_id not in collections:
+                return None
+            pool = job.scope.filters.get('pool_id')
+            if pools is not None and (pool is not None or job.kind.startswith('pool_')) and pool not in pools:
+                return None
+            return job
+
+        def apply(store, job):
+            if job.cli_owned or job.scope.filters.get('interactive_recheck'):
+                return 'owner'
+            if job.state == 'running':
+                beat = store.checkpoint(job.id, 'heartbeat') or {}
+                if beat.get('state', {}).get('runner') != 'durable':
+                    return 'owner'
+            try:
+                if action == 'pause':
+                    updated = store.pause(job.id, reason_code='paused_by_user')
+                elif action == 'resume':
+                    updated = store.resume(job.id)
+                else:
+                    updated = store.cancel(job.id, reason_code='cancelled_by_user')
+            except jobs.StateConflict:
+                return 'conflict'
+            if updated.state == job.state:
+                return 'unchanged'
+            if action == 'resume':
+                wake.append(updated)
+            return 'changed'
+
+        wake = []
+
+        def execute(workbench):
+            store = jobs.JobStore(workbench.conn, clock=self.clock)
+            # A job can already be in the requested state. Its own journal
+            # then has no transition to replay. Record even those no-ops,
+            # and the refusals, in the same transaction as the transitions.
+            with store._write() as conn:
+                conn.execute('CREATE TABLE IF NOT EXISTS api_job_batch_receipt('
+                             'identity TEXT PRIMARY KEY, digest TEXT NOT NULL, outcomes TEXT NOT NULL) WITHOUT ROWID')
+                receipt = conn.execute('SELECT digest, outcomes FROM api_job_batch_receipt WHERE identity=?',
+                                       (identity,)).fetchone()
+                if receipt is not None and receipt[0] != digest:
+                    raise apiv1.ApiError('E_CONFLICT_IDEMPOTENCY', status=409)
+                saved = json.loads(receipt[1]) if receipt is not None else None
+                outcomes = []
+                for index, job_id in enumerate(ids):
+                    job = visible(store, job_id)
+                    if job is None:
+                        outcomes.append('missing')
+                    elif receipt is not None:
+                        outcomes.append(saved[index])
+                    else:
+                        outcomes.append(apply(store, job))
+                if receipt is None:
+                    conn.execute('INSERT INTO api_job_batch_receipt(identity,digest,outcomes) VALUES (?,?,?)',
+                                 (identity, digest, json.dumps(outcomes)))
+            if wake:
+                jobrunner.notify_queued(self.db_path, wake[0])
+            target = {'pause': 'paused', 'resume': 'queued', 'cancel': 'cancelled'}[action]
+            failures = {'missing': (404, 'E_STATE_NOT_FOUND'), 'owner': (409, 'E_CONFLICT_REVISION'),
+                        'conflict': (409, 'E_STATE_JOB_TRANSITION')}
+            items = []
+            for job_id, outcome in zip(ids, outcomes):
+                if outcome in ('changed', 'unchanged'):
+                    items.append(dict(job_id=job_id, status=200, state=target, changed=outcome == 'changed'))
+                else:
+                    status, code = failures[outcome]
+                    items.append(dict(job_id=job_id, status=status, code=code))
+            return dict(action=action, items=items)
+
+        return self._with_workbench(execute)
+
     def _op_jobs_pause(self, call):
         return self._with_workbench(lambda workbench: _job_dict(
             self._job_store_of(workbench, call).pause(call.params.get('id'), reason_code='paused_by_user',
