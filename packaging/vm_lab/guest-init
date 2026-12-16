@@ -16,6 +16,8 @@ stop() {
         udp_teardown
     elif [ "$transfer_check_lab" = 1 ]; then
         transfer_teardown
+    elif [ "$lifecycle_check_lab" = 1 ]; then
+        lifecycle_teardown
     fi
     poweroff -f
     exit 1
@@ -55,6 +57,10 @@ elif [ -f ./transfer-check-lab ]; then
     . ./transfer-check-lab || fail transfer_check_script
     transfer_check_lab=1
     transfer_prepare
+elif [ -f ./lifecycle-lab ]; then
+    . ./lifecycle-lab || fail lifecycle_script
+    lifecycle_check_lab=1
+    lifecycle_prepare
 fi
 auth=$(cat token) || fail token
 case "$auth" in
@@ -62,15 +68,17 @@ case "$auth" in
     *) wrong="0${auth#?}" ;;
 esac
 mkfifo api_input || fail controller_pipe
-if [ "$udp_check_lab" = 1 ]; then
-    cp provider-udp-disabled.json approved.json || fail install
-elif [ "$transfer_check_lab" = 1 ]; then
-    cp provider-transfer.json approved.json || fail install
-else
-    cp provider-a.json approved.json || fail install
+if [ "$lifecycle_check_lab" != 1 ]; then
+    if [ "$udp_check_lab" = 1 ]; then
+        cp provider-udp-disabled.json approved.json || fail install
+    elif [ "$transfer_check_lab" = 1 ]; then
+        cp provider-transfer.json approved.json || fail install
+    else
+        cp provider-a.json approved.json || fail install
+    fi
+    ./core -d "$HOME" -f "$HOME/config.json" >private.log 2>&1 &
+    pid=$!
 fi
-./core -d "$HOME" -f "$HOME/config.json" >private.log 2>&1 &
-pid=$!
 # The controller is the only TCP listener between single-use fixtures.
 # No guest address, port, inode or credential is sent to the console.
 socket_table() {
@@ -449,6 +457,10 @@ socks_control() {
     sample_bytes "socks_$1_end"
     emit_exit_meter "socks_$1" "meter-socks-$1" "client-rx-socks-$1"
 }
+if [ "$lifecycle_check_lab" = 1 ]; then
+    lifecycle_run
+    stop
+fi
 for n in $(seq 1 50); do
     kill -0 "$pid" || fail exited
     [ -f /sys/class/net/pwbtest0/ifindex ] && pinned_listener=$(socket_table listener) && break
