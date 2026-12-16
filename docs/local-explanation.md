@@ -1,6 +1,6 @@
 # Local explanations of saved failures
 
-`local_explanation` provides optional, on-demand explanations of saved check failure codes. Apple FoundationModels remains the default on macOS and uses no sockets. On Windows or Linux, explicitly select **Ollama on this device** to consult a model already running in your own local Ollama. The application requires no API keys, starts no Ollama process, and sends no model pull, load-only or configuration request.
+`local_explanation` provides optional, on-demand explanations of saved check failure codes. Apple FoundationModels remains the default on macOS and uses no sockets. On macOS, Windows or Linux, explicitly select **Ollama on this device** to consult a model already running in your own local Ollama. On Mac this works independently of Apple Intelligence, even when the Apple model is unavailable. The application requires no API keys, starts no Ollama process, and sends no model pull, load-only or configuration request.
 
 ## In the desktop app
 
@@ -30,11 +30,13 @@ language. Ollama requests additionally carry `backend: "ollama"` and
 The browser cannot submit a prompt, server address or helper path. Suggestions
 cannot start another check, change a route or edit saved results.
 
-## Ollama on Windows and Linux
+## Ollama on macOS, Windows and Linux
 
 Use only a trusted local installation that you control, already serving local
-weights at `127.0.0.1:11434`. Use the exact tagged name of a running model in
-place of `name:tag` in the examples. The name and tag accept lowercase ASCII
+weights at `127.0.0.1:11434`. Wait for the service to finish starting and
+check the exact running tag in your local Ollama. A model that is only
+installed must first be loaded in Ollama. Enter the running tag in place
+of `name:tag` in the examples. The name and tag accept lowercase ASCII
 letters, digits, hyphens, underscores and dots. Both must start with a letter
 or digit. Namespaces, remote and cloud tags are rejected.
 
@@ -163,6 +165,25 @@ Russian without fallback. A skipped test provides no evidence of inference.
 This check covers the Linux CLI. It does not exercise the desktop UI, Windows
 or Apple FoundationModels.
 
+## Checking live Ollama inference on macOS
+
+Use a non-root account, a free loopback port 11434, the official
+[Ollama macOS CLI and runtime](https://github.com/ollama/ollama/releases/tag/v0.40.22)
+on your path and a private copy of the same SmolLM2 model directory as above.
+The test requires `/usr/bin/sandbox-exec`. From the checkout root, run
+
+```sh
+PWB_OLLAMA_MAC_LAB=1 OLLAMA_MODELS=/path/to/lab/models \
+python -m unittest -v tests.test_ollama_live153
+```
+
+This runs the same digest, residency and English and Russian CLI checks
+against a temporary native macOS server. The test restricts the server
+and CLI to loopback TCP and a temporary writable home. It waits for the
+server to report cloud features disabled and device discovery complete
+before checking the unloaded model. It stops its own server on exit.
+This test does not invoke Apple FoundationModels or use a packaged app.
+
 ## Checking live Ollama inference from Results
 
 For this opt-in test, use Chrome, Python Playwright and a trusted local
@@ -176,10 +197,13 @@ python -m unittest -v tests.test_ollama_explanation_ui
 ```
 
 The test saves a synthetic HTTP 503 in a temporary workspace. In English and
-Russian it opens the same attempt in Results, selects Ollama and enters the
-tag. It checks that no explanation request precedes the click. Each click
-must return `ollama_ok` without fallback and display both approved fields
-with the Ollama attribution. The saved result and observation must stay
+Russian it opens the same attempt in Results and checks that Apple is the
+default. It selects Ollama, checks that a cloud tag is rejected without
+sending a request, and enters the local tag. Only clicking **Ask local
+Ollama** with the valid tag may send a request. Each such click must
+return `ollama_ok` without fallback and display both approved fields
+with the Ollama attribution. Reopening the details must restore Apple and
+clear the model tag and explanation. The saved result and observation must stay
 unchanged and the check must run only once. To verify inference independently,
 look for two successful `POST /api/generate` entries in the private Ollama
 log after loading the model. A skipped test provides no evidence of inference.

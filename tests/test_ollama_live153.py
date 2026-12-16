@@ -1,4 +1,4 @@
-"""Opt-in real inference in a disposable, loopback-only Linux guest."""
+"""Opt-in real inference in an isolated Linux guest or macOS sandbox."""
 from contextlib import closing
 import hashlib
 import http.client
@@ -20,12 +20,24 @@ MANIFEST = 'dbc9f6c89cb0673427e7215f12b0e71f1bcc716b780ec71da36c8dc6d28ab591'
 ENDPOINT = ('127.0.0.1', 11434)
 
 
-@unittest.skipUnless(sys.platform == 'linux' and os.getenv('PWB_OLLAMA_LAB') == '1',
+MAC_LAB = sys.platform == 'darwin' and os.getenv('PWB_OLLAMA_MAC_LAB') == '1'
+MAC_PROFILE = '''(version 1)
+(allow default)
+(deny network*)
+(allow network-bind network-inbound (local tcp "localhost:*"))
+(allow network-outbound (remote tcp "localhost:*"))
+(deny file-write*)
+(allow file-write* (subpath (param "LAB_HOME")) (literal "/dev/null") (literal "/dev/tty"))
+'''
+
+
+@unittest.skipUnless(MAC_LAB or (sys.platform == 'linux' and os.getenv('PWB_OLLAMA_LAB') == '1'),
                      'requires the isolated Ollama lab')
 class OllamaIntegration(unittest.TestCase):
     def setUp(self):
         self.assertNotEqual(os.getuid(), 0)
-        self.assertEqual([name for _, name in socket.if_nameindex()], ['lo'])
+        if not MAC_LAB:
+            self.assertEqual([name for _, name in socket.if_nameindex()], ['lo'])
         with socket.socket() as probe:
             probe.bind(ENDPOINT)  # Refuse to use any pre-existing listener.
         home = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -40,21 +52,28 @@ class OllamaIntegration(unittest.TestCase):
                 self.assertEqual(hashlib.file_digest(blob, 'sha256').hexdigest(), digest)
         self.env = dict(PATH=os.environ['PATH'], HOME=str(home), TMPDIR=str(home),
                         LANG='C.UTF-8', PYTHONNOUSERSITE='1', PYTHONDONTWRITEBYTECODE='1')
+        self.sandbox = (['/usr/bin/sandbox-exec', '-D', f'LAB_HOME={home.resolve()}', '-p', MAC_PROFILE]
+                        if MAC_LAB else [])
         self.log = home / 'server.log'
         with self.log.open('wb') as log:
             self.server = subprocess.Popen(
-                ['ollama', 'serve'], stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=home,
+                [*self.sandbox, 'ollama', 'serve'], stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=home,
                 env=dict(self.env, OLLAMA_MODELS=str(models), OLLAMA_NO_CLOUD='1',
                          OLLAMA_HOST='127.0.0.1:11434', OLLAMA_CONTEXT_LENGTH='1024',
                          OLLAMA_NUM_PARALLEL='1', OLLAMA_NOPRUNE='1'))
         self.addCleanup(self.stop)
-        for _ in range(200):
+        # On macOS Metal discovery can outlast the client timeout after bind.
+        markers = [b'Listening on 127.0.0.1:11434']
+        if MAC_LAB:
+            markers.extend([b'Ollama cloud disabled: true', b'inference compute'])
+        for _ in range(1200 if MAC_LAB else 200):
             self.assertIsNone(self.server.poll(), 'Ollama stopped during startup')
-            if b'Listening on 127.0.0.1:11434' in self.log.read_bytes():
+            data = self.log.read_bytes()
+            if all(marker in data for marker in markers):
                 break
             time.sleep(.05)
         else:
-            self.fail('Private Ollama listener did not start')
+            self.fail('Private Ollama did not become ready')
 
     def stop(self):
         self.server.terminate()
@@ -66,7 +85,7 @@ class OllamaIntegration(unittest.TestCase):
 
     def cli(self, lang, *args):
         self.assertIsNone(self.server.poll())
-        proc = subprocess.run([sys.executable, '-m', 'proxy_workbench', 'explain-local',
+        proc = subprocess.run([*self.sandbox, sys.executable, '-m', 'proxy_workbench', 'explain-local',
                                '--backend', 'ollama', '--model', MODEL, '--lang', lang, '--json', *args],
                               env=self.env, capture_output=True, timeout=30)
         self.assertTrue(proc.stdout, proc.stderr.decode(errors='replace')[-1000:])
