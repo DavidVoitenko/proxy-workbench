@@ -1,23 +1,28 @@
-"""Review or explicitly move one owner-approved Webshare IPv4 authorization."""
+"""Watch, review or explicitly move one owner-approved Webshare IPv4 authorization."""
 from __future__ import annotations
 
 import argparse
+from contextlib import suppress
 from datetime import datetime
 from decimal import Decimal
 import getpass
 import ipaddress
 import json
+import math
 import os
 from pathlib import Path
 import re
 import sys
+import tempfile
 import time
 import warnings
 
 import httpx
 
+from .corporate_bundle import local_path, publish_private_file
 from .dashboard_widgets import _read_regular_checked
 from .route_policy import unique_fields
+from .sourcedesk import retry_after_from_response
 
 
 _BASE = 'https://proxy.webshare.io/api/v2/'
@@ -30,6 +35,14 @@ _FIELDS = {'schema', 'approved_at', 'plan_id', 'monthly_price_usd', 'owned_autho
 
 class _Refused(ValueError):
     """Fixed diagnostic codes only."""
+
+
+class _RateLimited(_Refused):
+    def __init__(self, headers):
+        super().__init__('rate_limited')
+        now = time.time()
+        until = retry_after_from_response(headers, now=now)
+        self.delay = max(60, math.ceil(until - now)) if until is not None else 60
 
 
 def _require(ok, reason='invalid_response'):
@@ -88,11 +101,17 @@ def _record(row):
     return row
 
 
-def _snapshot(path):
+def _snapshot(path, *, watch=False):
     _require('://' not in path and not path.replace('\\', '/').startswith('//'), 'invalid_snapshot')
     info = Path(path).lstat()
     _require(info.st_nlink == 1 and (os.name != 'posix' or info.st_uid == os.getuid()), 'invalid_snapshot')
     data = _json(_read_regular_checked(path, 8192, private_only=True), 'invalid_snapshot')
+    if watch:
+        _require(set(data) == {'schema', 'plan_id', 'monthly_price_usd', 'owned_authorization'}
+                 and data['schema'] == 'webshare-watch/1', 'invalid_snapshot')
+        _require(_number(data['plan_id']) and _price(data['monthly_price_usd']), 'cost_unconfirmed')
+        _record(data['owned_authorization'])
+        return data
     _require(set(data) == _FIELDS and data['schema'] == 'webshare-allowlist/1', 'invalid_snapshot')
     _require(_number(data['plan_id']) and _price(data['monthly_price_usd'])
              and type(data['additional_cost_usd']) is int and data['additional_cost_usd'] == 0,
@@ -114,14 +133,19 @@ class _Webshare:
         self.plan = snapshot['plan_id']
 
     def _request(self, method, path, *, query=None, data=None, expected=200):
+        _require(method == 'GET' or self.snapshot['schema'] == 'webshare-allowlist/1', 'watch_read_only')
         _require(time.monotonic() < self.deadline, 'review_expired')
         request = httpx.Request(method, _BASE + path, params=query, json=data,
                                 headers={'Authorization': 'Token ' + self.key, 'Accept': 'application/json',
                                          'Accept-Encoding': 'identity'},
                                 extensions={'timeout': httpx.Timeout(6).as_dict()})
         reply = self.wire.handle_request(request)
+        if reply.status_code == 429:
+            error = _RateLimited(reply.headers)
+            with suppress(httpx.HTTPError, httpx.StreamError, OSError):
+                reply.close()
+            raise error
         try:
-            _require(reply.status_code != 429, 'rate_limited')
             _require(reply.status_code == expected, 'provider_refused')
             _require(reply.headers.get('content-encoding', 'identity').lower() == 'identity')
             declared = reply.headers.get('content-length')
@@ -139,7 +163,7 @@ class _Webshare:
         finally:
             reply.close()
 
-    def state(self):
+    def inspect(self):
         plan = self._request('GET', f'subscription/plan/{self.plan}/')
         _require(_number(plan.get('id')) and plan['id'] == self.plan and plan.get('status') == 'active'
                  and plan.get('proxy_type') in ('shared', 'semidedicated', 'dedicated')
@@ -161,8 +185,13 @@ class _Webshare:
             records[item['id']] = item
             addresses.add(item['ip_address'])
         observed = self._request('GET', _AUTH + 'whatsmyip/')
-        _require(observed.get('ip_address') == self.snapshot['new_ip'], 'ip_changed')
-        return (plan['proxy_type'], plan['updated_at']), records
+        _require(_ip(observed.get('ip_address')), 'invalid_response')
+        return (plan['proxy_type'], plan['updated_at']), records, observed['ip_address']
+
+    def state(self):
+        plan, records, current = self.inspect()
+        _require(current == self.snapshot['new_ip'], 'ip_changed')
+        return plan, records
 
     def add(self):
         return _record(self._request('POST', _AUTH, query=dict(plan_id=self.plan),
@@ -197,14 +226,19 @@ def _confirm(snapshot):
     return sys.stdin.readline(128).rstrip('\r\n') == phrase
 
 
-def _run(args, progress):
-    snapshot = _snapshot(args.snapshot)
-    old = snapshot['owned_authorization']
+def _key():
     _require(sys.stdin.isatty() and sys.stderr.isatty(), 'private_terminal_required')
     with warnings.catch_warnings():
         warnings.simplefilter('error', getpass.GetPassWarning)
         key = getpass.getpass('Webshare API key: ')
     _require(re.fullmatch('[!-~]{1,1024}', key), 'invalid_key')
+    return key
+
+
+def _run(args, progress):
+    snapshot = _snapshot(args.snapshot)
+    old = snapshot['owned_authorization']
+    key = _key()
     with httpx.HTTPTransport(trust_env=False, retries=0) as wire:
         api = _Webshare(wire, key, snapshot)
         plan, records = api.state()
@@ -237,6 +271,123 @@ def _run(args, progress):
         progress['state'] = 'verified'
 
 
+class _Draft:
+    """Only update the file created by this invocation, never an edited approval."""
+
+    def __init__(self, value):
+        self.path = local_path(value)
+        self.parent = self.path.parent.lstat()
+        self.previous = None
+        _require(not os.path.lexists(self.path), 'draft_exists')
+
+    def publish(self, document):
+        raw = (json.dumps(document, indent=2, default=float, allow_nan=False) + '\n').encode()
+        _require(_json(raw) == document, 'invalid_draft')
+        if self.previous is None:
+            publish_private_file(self.path, raw, expected_parent=self.parent)
+        else:
+            staged = tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False)
+            owner = None
+            try:
+                with staged:
+                    owner = os.fstat(staged.fileno())
+                    staged.write(raw)
+                    staged.flush()
+                    os.fsync(staged.fileno())
+                info = local_path(self.path).lstat()
+                temporary = os.lstat(staged.name)
+                _require(os.path.samestat(self.path.parent.lstat(), self.parent)
+                         and os.path.samestat(temporary, owner) and temporary.st_nlink == 1
+                         and os.path.samestat(info, self.revision) and info.st_nlink == 1
+                         and _read_regular_checked(self.path, 8192, private_only=True) == self.previous,
+                         'draft_changed')
+                os.replace(staged.name, self.path)
+            except BaseException:
+                with suppress(OSError):
+                    if owner is not None and os.path.samestat(os.lstat(staged.name), owner):
+                        os.unlink(staged.name)
+                raise
+        self.previous = raw
+        self.revision = self.path.lstat()
+
+    def invalidate(self):
+        if self.previous is not None:
+            self.publish(dict(schema='webshare-allowlist-draft/1', new_ip=None))
+
+
+def _watch(args):
+    snapshot = _snapshot(args.snapshot, watch=True)
+    old = snapshot['owned_authorization']
+    draft = _Draft(args.draft) if args.draft else None
+    key = _key()
+    previous = last_ip = plan = None
+    remaining = args.checks
+    with httpx.HTTPTransport(trust_env=False, retries=0) as wire:
+        while True:
+            delay = args.interval
+            current = None
+            try:
+                _require(_snapshot(args.snapshot, watch=True) == snapshot, 'snapshot_changed')
+                api = _Webshare(wire, key, snapshot)
+                observed_plan, records, current = api.inspect()
+                _require(_snapshot(args.snapshot, watch=True) == snapshot, 'snapshot_changed')
+                _require(plan is None or observed_plan == plan, 'plan_changed')
+                plan = observed_plan
+                owned = records.get(old['id'])
+                # Usage may advance while the same authorization is active.
+                _require(owned and all(owned[k] == old[k] for k in ('id', 'ip_address', 'created_at')),
+                         'authorization_changed')
+                _require(current != key, 'invalid_response')
+                if current == old['ip_address']:
+                    state = 'current'
+                elif any(r['ip_address'] == current for r in records.values()):
+                    state = 'already_authorized'
+                else:
+                    _require(len(records) < 100, 'incomplete_list')
+                    state = 'changed'
+            except _RateLimited as exc:
+                delay = max(delay, exc.delay)
+                state = 'rate_limited'
+            except (httpx.TransportError, httpx.StreamError):
+                state = 'unavailable'
+            except (_Refused, OSError, ValueError):
+                if draft:
+                    draft.invalidate()
+                raise
+
+            # Never refresh ownership, approval time or cost assertions on
+            # the owner's behalf. A draft cannot authorize either write.
+            if draft and state == 'changed':
+                document = dict(snapshot, schema='webshare-allowlist-draft/1', owned_authorization=owned,
+                                new_ip=current, approved_at=None, exclusive_ip=False, additional_cost_usd=None)
+                if previous != (state, current) or _json(draft.previous) != document:
+                    draft.publish(document)
+            elif draft and previous and previous[0] == 'changed':
+                draft.invalidate()
+
+            if previous != (state, current):
+                if previous is None:
+                    event = 'started'
+                elif current is None:
+                    event = state
+                elif last_ip is not None and current != last_ip:
+                    event = 'returned' if state == 'current' else 'changed'
+                else:
+                    event = 'resumed'
+                notice = dict(event=event, state=state, draft=bool(draft and state == 'changed'))
+                if state == 'rate_limited':
+                    notice['wait_seconds'] = delay
+                print(json.dumps(notice, sort_keys=True), flush=True)
+                previous = state, current
+                if current is not None:
+                    last_ip = current
+            if remaining is not None:
+                remaining -= 1
+                if not remaining:
+                    return 0 if current is not None else 2
+            time.sleep(delay)
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         raise _Refused('invalid_arguments')
@@ -248,6 +399,10 @@ def _parser():
                         help='private owner-approved JSON snapshot')
     parser.add_argument('--apply', action='count', default=0,
                         help='ask for explicit confirmation after the read-only preview')
+    parser.add_argument('--watch', action='store_true', help='poll read-only with a webshare-watch/1 snapshot')
+    parser.add_argument('--interval', type=int, metavar='SECONDS', help='watch interval, 60–86400 (default 300)')
+    parser.add_argument('--checks', type=int, metavar='N', help='stop after N watch polls (default until Ctrl+C)')
+    parser.add_argument('--draft', metavar='NEW_FILE', help='keep an unapproved private draft during this watch')
     return parser
 
 
@@ -257,6 +412,15 @@ def main(argv=None):
         args = _parser().parse_args(argv)
         _require(len(args.snapshot) == 1 and args.apply <= 1, 'invalid_arguments')
         args.snapshot = args.snapshot[0]
+        if args.watch:
+            args.interval = 300 if args.interval is None else args.interval
+            _require(not args.apply and 60 <= args.interval <= 86400
+                     and (args.checks is None or args.checks > 0) and args.draft != '', 'invalid_arguments')
+            try:
+                return _watch(args)
+            except KeyboardInterrupt:
+                return 130
+        _require(args.interval is None and args.checks is None and args.draft is None, 'invalid_arguments')
         _run(args, progress)
     except _Refused as exc:
         progress['error'] = str(exc)
