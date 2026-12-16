@@ -14,7 +14,7 @@ import stat
 import sys
 import time
 
-from . import domain_blocklist, proxytool as engine, route_policy, vpn_core
+from . import domain_blocklist, proxytool as engine, route_policy, vpn_core, vpn_sensitive
 from .vpn_exits import Exit, Source, Trust, VpnError
 
 
@@ -130,6 +130,7 @@ class Policy:
     _policy: route_policy.Policy
     _rules: tuple
     _blocklist: domain_blocklist.Blocklist | None
+    _sensitive: frozenset[str]
 
     def __init__(self, value, *, blocklist=None):
         try:
@@ -137,7 +138,7 @@ class Policy:
                 if len(value) > route_policy.MAX_BYTES or len(value.encode('utf-8')) > route_policy.MAX_BYTES:
                     raise ValueError
                 value = json.loads(value, object_pairs_hook=route_policy.unique_fields)
-            if (type(value) is not dict or set(value) != {'schema', 'app', 'exit_ids', 'rules'}
+            if (type(value) is not dict or set(value) - {'sensitive_domains'} != {'schema', 'app', 'exit_ids', 'rules'}
                     or type(value['app']) is not str or not _APP.fullmatch(value['app'])):
                 raise ValueError
             ids = value['exit_ids']
@@ -146,8 +147,13 @@ class Policy:
                     or len(ids) != len(set(ids))):
                 raise ValueError
             policy = route_policy.Policy(dict(schema=value['schema'], rules=value['rules']))
-            canonical = json.dumps(dict(policy.document(), app=value['app'], exit_ids=sorted(ids)),
-                                   sort_keys=True, separators=(',', ':')).encode()
+            document = dict(policy.document(), app=value['app'], exit_ids=sorted(ids))
+            sensitive = frozenset()
+            if 'sensitive_domains' in value:
+                document['sensitive_domains'], sensitive = vpn_sensitive.parse(value['sensitive_domains'])
+                if not all(_domain(name) for name in sensitive):
+                    raise ValueError
+            canonical = json.dumps(document, sort_keys=True, separators=(',', ':')).encode()
             if len(canonical) > route_policy.MAX_BYTES:
                 raise ValueError
         except (ValueError, TypeError, RecursionError):
@@ -163,6 +169,7 @@ class Policy:
             # Unfiltered policy IDs retain their original byte representation.
             digest.update(b'\0blocklist-v1\0')
             digest.update(json.dumps(blocklist.document(), separators=(',', ':')).encode('ascii'))
+        object.__setattr__(self, '_sensitive', sensitive)
         object.__setattr__(self, '_blocklist', blocklist)
         object.__setattr__(self, '_app', value['app'])
         object.__setattr__(self, '_ids', frozenset(ids))
@@ -174,6 +181,8 @@ class Policy:
         result = dict(valid=True, rule_count=len(self._policy.rules), exit_count=len(self._ids))
         if self._blocklist is not None:
             result['blocklist_count'] = len(self._blocklist)
+        if self._sensitive:
+            result['sensitive_count'] = len(self._sensitive)
         return result
 
     def _context(self, app, exit_id):
@@ -236,6 +245,11 @@ class Policy:
                         return Decision('block', 'domain_blocked', rule)
                 except domain_blocklist.BlocklistError:
                     return Decision('block', 'invalid_target', rule)
+            # _verified already requires an owner-approved exit. Protected
+            # destinations additionally disallow profile-free local checks.
+            if (self._sensitive and vpn_sensitive.matches(host, self._sensitive)
+                    and (check is None or check.profile_id is None)):
+                return Decision('block', 'sensitive_profile_required', rule)
             if (type(resolution) is not Resolution or type(resolution.host) is not str or resolution.host != host
                     or not _fresh(resolution, now)
                     or type(resolution.addresses) is not tuple or not 1 <= len(resolution.addresses) <= _MAX_ANSWERS):
@@ -245,6 +259,8 @@ class Policy:
                     return Decision('block', 'resolution_mismatch', rule)
             answers = resolution.addresses
         else:
+            if self._sensitive:
+                return Decision('block', 'sensitive_name_required', rule)
             if resolution is not None:
                 return Decision('block', 'unexpected_resolution', rule)
             answers = (str(ip),)
@@ -298,7 +314,7 @@ class Policy:
         error = self._verified(app, exit, revision, check, time.time() if now is None else now, profile_id)
         if error:
             raise VpnError(error)
-        if self._blocklist is not None:
+        if self._blocklist is not None or self._sensitive:
             raise VpnError('unsupported_rules')
         server = ipaddress.IPv4Address(exit.entry.endpoint.host)
         lines = ['NETWORK,UDP,REJECT']

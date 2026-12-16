@@ -32,6 +32,38 @@ The example matches rule 2 and reports `destination: "allow"` with `action: "blo
 
 Status 0 means the validation or simulation completed, including a refusal. Status 2 means invalid input, invalid policy or a file error. Treat neither status nor the preview's `destination` field as authorization. The JSON summary omits names, addresses, paths, credentials and policy contents.
 
+## Require stronger checks for sensitive names
+
+Add the following optional top-level field to the example policy. Use domains reviewed by the owner or organization, including separate sign-in, recovery and payment services. These names are synthetic. No provider catalog is bundled or fetched.
+
+```json
+{
+  "sensitive_domains": {
+    "mail": ["mail.example.test"],
+    "finance": ["bank.example.test", "payments.example.test"],
+    "accounts": ["login.example.test"],
+    "passwords": ["vault.example.test"],
+    "government": ["services.example.test"],
+    "health": ["clinic.example.test"],
+    "crypto": ["wallet.example.test"],
+    "organization": ["sso.example.test"]
+  }
+}
+```
+
+Include any nonempty subset of these categories. Each must contain a nonempty array. Use up to 1,024 distinct qualified domains in total. The policy rejects unknown categories, duplicate names after normalization, wildcards, URLs and IP addresses. A name protects itself and every subdomain. For example, `login.mail.example.test` matches `mail.example.test`, while `notmail.example.test` does not. Unicode list entries must round-trip through Python's IDNA codec. Use the corresponding ASCII IDNA form for base rules, targets and DNS evidence. Case and a single final dot are insignificant.
+
+```sh
+python -m proxy_workbench vpn-policy validate ci.json
+python -m proxy_workbench vpn-policy dry-run login.mail.example.test --file ci.json --app ci-build --exit-id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --answer 93.184.216.34
+```
+
+With this field added, validation reports `sensitive_count` of 9. The dry run returns `sensitive_profile_required` and blocks the destination. It cannot provide trusted evidence. Neither report includes the domain or its category.
+
+For a matching name, `Policy.decide` requires all normal checks plus a current profile ID matching the owner-approved exit check and a fresh DNS answer bound to that very check. A blocklist exception cannot remove this requirement. With the list enabled, literal destinations are refused with `sensitive_name_required` and the IPv4 lab exporter is unavailable. These paths cannot establish a domain identity. Editing the domain set or moving a name to another category invalidates previous checks.
+
+Without the field the original policy and its ID are unchanged. Only owner-approved exits remain eligible for **all** destinations. This offline list cannot recognize unlisted aliases or prove domain ownership. Review each new authority and redirect independently.
+
 ## Apply a local domain blocklist
 
 The optional `--blocklist` flag takes one compiled [domain blocklist](domain-blocklist.md). To try it with the example policy, put the single line `||ads.example.test^` in a local file named `filters.txt`. Run these commands from the repository root.
