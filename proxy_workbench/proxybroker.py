@@ -5,10 +5,12 @@ import argparse
 import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+import hashlib
 import json
 import os
 import re
 import socket
+import struct
 import sys
 import time
 from typing import NamedTuple
@@ -22,6 +24,8 @@ from .vpn_conflicts import read_export
 _FIELDS = {'proxy', 'country', 'checked_at', 'valid_until', 'latency_ms', 'min_target_reliability'}
 _TYPES = ('HTTP', 'HTTPS', 'SOCKS5', 'SOCKS5H')
 _COUNTRY = re.compile('[A-Z]{2}')
+_MAX_PAGE = 100
+_CURSOR = re.compile(r'q1[0-9a-f]{84}')  # 10-byte position and SHA-256 checksum
 _LOOPBACK = '127.0.0.1'
 
 
@@ -113,28 +117,66 @@ def _read(file):
                 result.append(Proxy(endpoint.host, endpoint.port, endpoint.scheme, Geo(country),
                                     None if latency is None else latency / 1000, checked,
                                     min(until, checked + core.DEFAULT_MAX_AGE_SECONDS)))
-        return result
+        return raw, result
     except (ValueError, TypeError, RecursionError, personal.PersonalError):
         raise BrokerError('invalid_results') from None
 
 
-def _matches(file, types, countries, limit):
-    if type(limit) is not int or limit < 0:
-        raise BrokerError('invalid_limit')
-    protocols = _codes(types)
-    regions = _codes(countries, countries=True)
-    # Validate the entire input before emitting even the first address.
+def _matches(rows, protocols, regions, limit, *, at=None):
     seen = set()
-    for proxy in _read(file):
+    for proxy in rows:
         if (protocols is not None and proxy.scheme.upper() not in protocols
                 or regions is not None and proxy.geo.code not in regions
-                or not proxy.checked_at <= time.time() < proxy.valid_until):
+                or not proxy.checked_at <= (time.time() if at is None else at) < proxy.valid_until):
             continue
         if str(proxy) not in seen:
             seen.add(str(proxy))
             yield proxy
             if limit and len(seen) == limit:
                 break
+
+
+def _results(file, types, countries, limit, page_size, cursor):
+    if type(limit) is not int or limit < 0:
+        raise BrokerError('invalid_limit')
+    if page_size is not None and (type(page_size) is not int or not 1 <= page_size <= _MAX_PAGE or limit):
+        raise BrokerError('invalid_page_size')
+    if cursor is not None and (page_size is None or type(cursor) is not str or not _CURSOR.fullmatch(cursor)):
+        raise BrokerError('invalid_cursor')
+    protocols = _codes(types)
+    regions = _codes(countries, countries=True)
+    # Validate and fingerprint the same read, including rows outside this page.
+    raw, rows = _read(file)
+    if page_size is None:
+        return list(_matches(rows, protocols, regions, limit)), None
+
+    filters = json.dumps([sorted(protocols or ()), sorted(regions or ())]).encode()
+    scope = hashlib.sha256(raw).digest() + filters
+
+    def token(started, offset):
+        position = struct.pack('>dH', started, offset)
+        return 'q1' + position.hex() + hashlib.sha256(scope + position).hexdigest()
+
+    now = time.time()
+    started, offset = now, 0
+    if cursor is not None:
+        started, offset = struct.unpack('>dH', bytes.fromhex(cursor[2:22]))
+        if not 0 < started <= now or not offset or cursor != token(started, offset):
+            raise BrokerError('invalid_cursor')
+
+    # Rebuild the original order *before* skipping newly expired entries.
+    # Expiry must neither shift the offset nor promote a later duplicate.
+    original = list(_matches(rows, protocols, regions, 0, at=started))
+    if cursor is not None and offset >= len(original):
+        raise BrokerError('invalid_cursor')
+    page = []
+    for index in range(offset, len(original)):
+        row = original[index]
+        if row.checked_at <= now < row.valid_until:
+            if len(page) == page_size:
+                return page, token(started, index)
+            page.append(row)
+    return page, None
 
 
 class PersonalLease:
@@ -276,12 +318,13 @@ class Broker:
         self._app = app
         self._lease = None
 
-    async def find(self, types=None, countries=None, limit=0):
-        """Read a fresh snapshot for each call. There are no background workers."""
+    async def find(self, types=None, countries=None, limit=0, *, page_size=None, cursor=None):
+        """Return the next cursor after the queue marker, or None when complete."""
         if self._app is not None:
             raise BrokerError('file_required')
         try:
-            rows = await asyncio.to_thread(lambda: list(_matches(self.file, types, countries, limit)))
+            rows, next_cursor = await asyncio.to_thread(
+                _results, self.file, types, countries, limit, page_size, cursor)
             for row in rows:
                 now = time.time()
                 if not row.checked_at <= now < row.valid_until:
@@ -295,6 +338,7 @@ class Broker:
             await self.queue.put(None)
             raise
         await self.queue.put(None)
+        return next_cursor
 
     # Legacy grab callers get the same verified subset, never unchecked rows.
     grab = find
@@ -373,8 +417,10 @@ def _parser() -> argparse.ArgumentParser:
         command.add_argument('-p', '--types', nargs='+', help='Endpoint schemes: ' + ', '.join(_TYPES))
         command.add_argument('-c', '--countries', nargs='+', help='Two-letter endpoint country codes')
         command.add_argument('-l', '--limit', type=int, default=0, help='Maximum results, 0 for all')
+        command.add_argument('--page-size', type=int, help=f'JSON page of 1–{_MAX_PAGE} items, requires limit 0')
+        command.add_argument('--cursor', help='Resume a JSON page with the same file and filters')
         output = command.add_mutually_exclusive_group()
-        output.add_argument('--format', choices=('text', 'json'), default='text')
+        output.add_argument('--format', choices=('text', 'json'))
         output.add_argument('--json', dest='format', action='store_const', const='json')
     return parser
 
@@ -382,11 +428,15 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
-        rows = list(_matches(args.file, args.types, args.countries, args.limit))
+        if args.page_size is not None and args.format == 'text':
+            raise BrokerError('invalid_arguments')
+        rows, next_cursor = _results(args.file, args.types, args.countries, args.limit, args.page_size, args.cursor)
     except BrokerError as error:
         print(json.dumps(dict(error=str(error))), file=sys.stderr)
         return 2
-    if args.format == 'json':
+    if args.page_size is not None:
+        print(json.dumps(dict(items=[row.as_json() for row in rows], next_cursor=next_cursor)))
+    elif args.format == 'json':
         print(json.dumps([row.as_json() for row in rows]))
     else:
         for row in rows:

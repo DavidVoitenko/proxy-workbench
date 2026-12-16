@@ -96,6 +96,46 @@ python -m proxy_workbench.proxybroker grab --file my-fresh.json -p SOCKS5H -l 5 
   a JSON array. Empty results are successful. Invalid requests exit with
   code 2 and a fixed JSON error on stderr.
 
+## Resume a saved queue
+
+Use `--page-size` (1–100) to pause between batches. Each call returns a
+JSON object with `items` and `next_cursor`. After processing the entire page,
+save the cursor locally. Pass it to either command for the next page.
+Stop when `next_cursor` is `null`. Omit `--limit` and `--format text`.
+
+```sh
+python -m proxy_workbench proxybroker find --file my-fresh.json -c DE --page-size 10
+# Set CURSOR to the returned next_cursor string before resuming.
+python -m proxy_workbench proxybroker grab --file my-fresh.json -c DE --page-size 10 --cursor "$CURSOR"
+```
+
+In Python, reuse the `consume` function above. The producer still sends
+`None` at the end of each page. Its return value is the next cursor or
+`None` when the queue is complete.
+
+```python
+async def read_page(cursor=None):
+    queue = asyncio.Queue(maxsize=10)
+    broker = Broker(queue, file="my-fresh.json")
+    next_cursor, _ = await asyncio.gather(
+        broker.find(countries=["DE"], page_size=10, cursor=cursor),
+        consume(queue),
+    )
+    return next_cursor
+```
+
+Keep the same file bytes, types and countries. Filter order and case can
+change, as can the page size. Each call validates the whole export again.
+The first page fixes the eligible rows and their order. Later pages skip
+expired items, so a final page can be empty. A changed export, different
+filters or a damaged cursor produce `invalid_cursor` for otherwise valid
+input. Start over without the cursor to use a new export.
+
+The cursor contains a start time, a position and a checksum. It grants no
+access and contains no endpoint, path or credentials. If the consumer stops
+mid-page, retry with the previous cursor. This can repeat items from that
+page. Use a page size of 1 to save progress after each item.
+
 ## Admission and limits
 
 Use one regular local file, up to 2 MiB and 1,000 records. A malformed
