@@ -4,9 +4,10 @@ Use this cache for a small, reviewed set of images on one dedicated runner.
 It imports a local [OCI image layout](https://github.com/opencontainers/image-spec/blob/v1.1.1/image-layout.md)
 and serves a digest-only subset of the
 [OCI Distribution pull API](https://github.com/opencontainers/distribution-spec/blob/v1.1.1/spec.md#pull).
-Local import, verification and serving work offline. Only the explicit
-`pull` command can contact an approved registry. The cache never runs
-images, extracts layers or changes Docker or network settings.
+Local import, verification and ordinary serving work offline. Registry
+access requires an explicit `pull` or a fixed `serve --upstream` binding.
+The cache never runs images, extracts layers or changes Docker or network
+settings.
 
 ## Admit an image
 
@@ -93,7 +94,7 @@ the operation rather than being overwritten. New objects are staged
 privately, checked against their digests and sizes and published by
 content address. The name and root digest become available together
 only after the full graph passes. A running server never acquires new
-allowlist entries or fetches cache misses.
+allowlist entries.
 
 ## Serve a fixed allowlist
 
@@ -103,7 +104,7 @@ proxy-workbench oci-cache serve --cache ./ci-cache --port 0 \
 ```
 
 Repeat `--allow` for additional approved roots. Startup rechecks every
-selected graph. Port 0 chooses an available port and prints a JSON receipt
+selected graph in this offline mode. Port 0 chooses an available port and prints a JSON receipt
 containing the actual `url`. A fixed port must be in 1024–65535. Stop the
 foreground process with Ctrl+C. Restart to change the allowlist.
 
@@ -122,6 +123,58 @@ and `application/octet-stream` for configs and layers. Successful object
 responses include `Content-Length` and `Docker-Content-Digest`. Each request
 rechecks its object. A missing route returns 404. Damaged storage returns
 500. No failure redirects to another registry. Writes are refused.
+
+## Fill an approved image on a client cache miss
+
+Use this only on a dedicated, trusted runner. A local client can spend
+the configured allowance by requesting an approved image. Obtain the
+root digest independently, start the private Workbench gateway and set
+`REGISTRY` to an approved HTTPS origin as described above. For example,
+the owner can authorize one repository and root digest for this process.
+
+```sh
+REF="ci/build/base@$DIGEST"
+proxy-workbench oci-cache serve --cache ./ci-cache --port 0 \
+  --allow "$REF" --upstream "$REF=$REGISTRY" --gateway-port "$PRIVATE_PORT" \
+  --max-requests 32 --max-bytes 268435456 --timeout 120
+```
+
+Give the client only the printed loopback address, repository path and
+immutable digest. A client supporting plain HTTP on loopback can request
+`127.0.0.1:PORT/ci/build/base@sha256:HEX` using ordinary OCI GET and HEAD
+requests. Replace `PORT` and `HEX` with the actual port and digest digits.
+The cache does not configure the client's registry or fallback behavior.
+
+- Each `--upstream` must match one exact `--allow` reference. Repeat the
+  pair for more roots. Different digests of the same repository must use
+  one origin. A root without a binding must be fully available locally.
+  Bindings are read once at startup. Requests cannot supply an origin,
+  redirect target, gateway, tag, digest mapping or credentials.
+- A cold GET or HEAD for a bound root manifest fills its entire graph,
+  including all platforms of a pinned index. The first request waits for
+  the graph. Use a single-platform manifest digest for a smaller transfer.
+  Unknown children, wrong repositories and unlisted roots return 404
+  without reaching a registry. Once the parent graph has passed, its
+  missing descendants can be recovered through that same binding.
+- The listener serializes fills and rechecks the cache after waiting.
+  Concurrent requests for one graph share the first fill, and another
+  graph can reuse verified layers. Hits remain readable while a fill
+  runs. The client receives no newly fetched graph until the complete
+  set passes size, digest and descriptor checks. Corrupt local files
+  cause a refusal. They are never silently replaced.
+- The request and response-body limits above are **shared across all
+  bindings for this process**, including bytes read before a failed
+  digest check. Each fill has its own deadline including queue time.
+  A local metrics probe precedes each registry GET. The same private
+  gateway, HTTPS, no-authentication and no-redirect restrictions as
+  `pull` apply. Keep the approved port under your control.
+- The listener returns 429 when the budget is exhausted or the registry
+  responds with 429 or 503. An upstream pause covers the entire origin.
+  A failed fill blocks that root for the rest of the session. A missing
+  private gateway, timeout or rejected upstream response can produce
+  503, 504 or 502. Already verified hits remain available. Stop the
+  listener and address the cause before starting a new session. Observe
+  the publisher's waiting period and quotas.
 
 ## Limits
 
