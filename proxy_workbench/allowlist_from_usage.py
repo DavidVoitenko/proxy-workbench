@@ -1,4 +1,4 @@
-"""Review destinations from a local application log and export exact group-port rules."""
+"""Review a local application log and export exact rules. For a stopped group use plan, apply, rollback-plan or rollback."""
 from __future__ import annotations
 
 import argparse
@@ -56,7 +56,7 @@ def _selection(names):
     return policy.document()
 
 
-def _observations(rows, *, base=None, blocklist=None, exclude=()):
+def _observations(rows, *, base=None, blocklist=None, exclude=(), group=None):
     if type(rows) is not list or len(rows) > MAX_ROWS:
         raise UsageError('invalid_input')
     skipped = dict(invalid=0, unsuccessful=0, excluded=0)
@@ -77,7 +77,9 @@ def _observations(rows, *, base=None, blocklist=None, exclude=()):
             continue
         if (any(host.endswith(name[1:]) if name.startswith('*.') else host == name for name in exclude)
                 or base is not None and base._decide(host)['action'] != 'allow'
-                or blocklist is not None and blocklist.blocks(host)):
+                or blocklist is not None and blocklist.blocks(host)
+                or group is not None and route_policy.dry_run(
+                    group, host, public_gateway=True)['action'] != 'allow'):
             skipped['excluded'] += 1
             continue
         counts[host] += 1
@@ -132,14 +134,25 @@ class _Once(argparse.Action):
         setattr(namespace, self.dest, values)
 
 
-def _parser():
-    parser = _Parser(prog='proxy-workbench allowlist-from-usage', description=__doc__, allow_abbrev=False)
+def _parser(command=None):
+    prog = 'proxy-workbench allowlist-from-usage'
+    parser = _Parser(prog=f'{prog} {command}' if command else prog, description=__doc__, allow_abbrev=False)
+    if command:
+        parser.add_argument('--data', required=True, action=_Once, metavar='DIR', help='private Workbench data folder')
+        parser.add_argument('--group', required=True, action=_Once, metavar='ID', help='stopped group ID')
+        if command in ('apply', 'rollback'):
+            parser.add_argument('--confirm', action=_Once, metavar='PLAN_ID')
+            parser.add_argument('--approve-policy', action=_Once, metavar='POLICY_ID')
+        if command.startswith('rollback'):
+            return parser
     parser.add_argument('--input', required=True, action=_Once, metavar='FILE', help='local JSON observations or - for stdin')
     parser.add_argument('--min-count', action=_Once, type=int, metavar='N', help='minimum observations per name, default 1')
     parser.add_argument('--exclude', action='append', default=[], metavar='NAME', help='exclude a name or *.suffix')
     parser.add_argument('--base', action=_Once, metavar='FILE', help='restrict candidates to an existing group policy')
     parser.add_argument('--blocklist', action=_Once, metavar='FILE', help='compiled local Workbench domain blocklist')
     parser.add_argument('--allow', action='append', default=[], metavar='NAME', help='select an observed exact name, repeatable')
+    if command:
+        return parser
     parser.add_argument('--output', action=_Once, metavar='FILE', help='create a new group policy after review')
     parser.add_argument('--confirm', action=_Once, metavar='PREVIEW_ID', help='approve the exact selection shown in preview')
     return parser
@@ -169,12 +182,10 @@ def _json(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
 
 
-def _run(args):
+def _review(args, observations, *, group=None):
     minimum = args.min_count if args.min_count is not None else 1
     if not 1 <= minimum <= MAX_ROWS or len(args.exclude) > route_policy.MAX_RULES:
         raise UsageError('invalid_arguments')
-    if (args.output is None) != (args.confirm is None) or args.output == '-':
-        raise UsageError('confirmation_required')
     exclude = {('*.' + _name(name[2:])) if name.startswith('*.') else _name(name) for name in args.exclude}
     base = None
     if args.base is not None:
@@ -184,21 +195,33 @@ def _run(args):
     if args.blocklist is not None:
         raw = domain_blocklist.read_document(corporate_bundle.local_path(args.blocklist))
         blocklist = domain_blocklist.Blocklist.from_document(raw)
-    observations = _read(args.input)
-    counts, skipped = _observations(observations, base=base, exclude=exclude, blocklist=blocklist)
+    counts, skipped = _observations(observations, base=base, exclude=exclude, blocklist=blocklist, group=group)
     skipped['below_minimum'] = sum(count for count in counts.values() if count < minimum)
     candidates = [dict(host=name, count=count) for name, count in sorted(counts.items(), key=lambda p: (-p[1], p[0]))
                   if count >= minimum]
     report = dict(state='preview', observed=len(observations), skipped=skipped, min_count=minimum,
                   default_action='block', candidates=candidates, selected=0)
+    if group is not None:
+        filters = dict(exclude=sorted(exclude), base=base.document() if base else None,
+                       blocklist=blocklist.document() if blocklist is not None else None)
+        report['filters_id'] = hashlib.sha256(_json(filters).encode('ascii')).hexdigest()
     if not args.allow:
-        if args.output is not None:
-            raise UsageError('selection_required')
         return report
     policy = _selection(args.allow)
     if any(counts[rule['match']] < minimum for rule in policy['rules']):
         raise UsageError('not_eligible')
     report.update(selected=len(policy['rules']), policy=policy)
+    return report
+
+
+def _run(args):
+    if (args.output is None) != (args.confirm is None) or args.output == '-':
+        raise UsageError('confirmation_required')
+    report = _review(args, _read(args.input))
+    if not args.allow:
+        if args.output is not None:
+            raise UsageError('selection_required')
+        return report
     # Bind approval to the effective review only. Never hash raw headers,
     # destinations, file paths or private parts of ignored log records.
     preview_id = hashlib.sha256(b'pwb-usage-review-v1\0' + _json(report).encode('ascii')).hexdigest()
@@ -206,13 +229,35 @@ def _run(args):
         return dict(report, preview_id=preview_id)
     if not _PIN.fullmatch(args.confirm) or not hmac.compare_digest(preview_id, args.confirm):
         raise UsageError('stale_preview')
-    corporate_bundle.publish_private_file(args.output, (_json(policy) + '\n').encode('ascii'))
+    corporate_bundle.publish_private_file(args.output, (_json(report['policy']) + '\n').encode('ascii'))
     return dict(state='saved', selected=report['selected'], default_action='block')
+
+
+def _group_run(command, args):
+    from . import allowlist_from_usage_group
+
+    if not _GROUP.fullmatch(args.group):
+        raise UsageError('invalid_group')
+    # Never wait for a pipe while holding the GUI lock. Read local input and
+    # filters along with the group when reconstructing the plan.
+    stdin = _read('-') if getattr(args, 'input', None) == '-' else None
+
+    def review_usage(policy):
+        return _review(args, stdin if args.input == '-' else _read(args.input), group=policy)
+
+    try:
+        return allowlist_from_usage_group.run(command, args, review_usage)
+    except allowlist_from_usage_group.PlanError as exc:
+        raise UsageError(exc.code) from None
 
 
 def main(argv=None):
     try:
-        report = _run(_parser().parse_args(argv))
+        argv = sys.argv[1:] if argv is None else argv
+        if argv and argv[0] in ('plan', 'apply', 'rollback-plan', 'rollback'):
+            report = _group_run(argv[0], _parser(argv[0]).parse_args(argv[1:]))
+        else:
+            report = _run(_parser().parse_args(argv))
     except UsageError as exc:
         code = exc.code
     except FileExistsError:

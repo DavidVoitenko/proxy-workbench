@@ -113,7 +113,73 @@ a new local file. It contains no observations or approval token.
   selections, existing output files and stale confirmations return exit
   code 2 with a fixed error code. Successful preview or export returns 0.
 
-## Apply the reviewed policy separately
+## Narrow a stopped CI group from a local log
+
+Stop the dedicated group, quit the GUI and keep the data folder private.
+Use the group ID from `list`. This workflow requires an existing destination
+policy. The group must already allow the selected names in its ordered
+rules. An empty policy allows no names. The built-in sensitive-site
+restrictions also apply. Optional `--base`, `--blocklist` and `--exclude`
+filters can only remove candidates.
+
+```sh
+python -m proxy_workbench.route_policy list --data DATA
+python -m proxy_workbench allowlist-from-usage plan --data DATA --group ID \
+  --input usage.json --min-count 2 --allow packages.example.test
+```
+
+Check the group, port, observation counts and entire proposed `policy`
+in a private terminal. Only exact names selected with `--allow` remain
+permitted. All other destinations, including IP literals, are blocked.
+The `destinations` summary compares rule counts and ordered edits. Keep
+the output out of shared CI logs. Supply the two IDs from this review
+after approval, using the same arguments and data folder.
+
+```sh
+python -m proxy_workbench allowlist-from-usage apply --data DATA --group ID \
+  --input usage.json --min-count 2 --allow packages.example.test \
+  --confirm "$PLAN_ID" --approve-policy "$POLICY_ID"
+```
+
+A plan with `changes: 0` needs only `--confirm` and makes no edit. An
+export's `preview_id` cannot approve an edit. A different effective
+observation review, selection, filter, group or group configuration
+invalidates approval. Ignored log fields stay outside the review.
+On exit code 2, inspect the fixed error code and review a new plan.
+Use a trusted approval step separate from the job supplying observations.
+
+The command holds the GUI owner lock while applying the
+[group plan](group-plan.md). It makes a private copy under
+`DATA/group-plan-backups/`, updates only the selected policy and reopens
+the file for verification. A handled failure after a write restores the
+original file only while the writer still owns that version. A concurrent
+edit stops recovery with `config_changed`. No listener starts. The rules
+affect clients using this group once you start it manually. They cannot
+enforce routing for every process on the runner.
+
+### Undo the latest change
+
+While the group is still stopped, review the previous ordered rules.
+Restoring them can reallow destinations removed by the CI plan. Review
+both IDs again before confirming.
+
+```sh
+python -m proxy_workbench allowlist-from-usage rollback-plan --data DATA --group ID
+python -m proxy_workbench allowlist-from-usage rollback --data DATA --group ID \
+  --confirm "$UNDO_PLAN_ID" --approve-policy "$UNDO_POLICY_ID"
+```
+
+Only the most recent change can be undone this way. The desktop journal
+records the operation, backup filename and a digest without destination
+names or observations. The command checks the receipt, original backup,
+profile, group and the entire current group file. A later write, including
+a usage checkpoint, invalidates undo. It never restores counters, removes
+a policy or accepts an arbitrary backup path. If the journal entry has
+expired, the process was interrupted or `rollback_available` is false
+after applying a change, inspect the current policy and private backup
+before using the manual editor.
+
+## Apply an exported file separately
 
 An installed policy blocks unmatched destinations, including IP literals.
 A rule for a hostname covers all ports and paths under that exact name.
