@@ -4,6 +4,13 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Request timing, private gateway and live group metrics
+
+- Check for cancellations, service cooldowns and available budget after HTTP client preparation. Requests still in setup no longer spend the check allowance. Responses can overlap.
+- Review a local domain list and pin the approved snapshot when opening a private gateway. Block matches before a connection is leased or billed.
+- Serve a live, anonymized group dashboard and per-group badges over loopback. Expired readings and changed input files invalidate cached counts.
+- Test the firewall after an abrupt core stop for both IPv4 and IPv6 inside a disposable Linux guest.
+
 ### Response comparisons and purchase review
 
 - Filter results by confirmed reference matches or differences. Keep the same scope in the saved view, copy action and export. Flag incomplete checks separately.

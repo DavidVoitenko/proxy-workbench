@@ -64,6 +64,20 @@ A domain list cannot stop a connection to a literal IP address or an encrypted D
 
 To make a compiled `blocklist.json` available to the personal gateway in **My proxies**, set `PROXY_WORKBENCH_GATEWAY_BLOCKLIST` to an absolute path to a local regular non-symlink file before starting the app. Setting the variable enables nothing by itself; other gateways, checks and provider synchronization are unaffected.
 
+In **Sources → My proxies**, select one checked account. Click **Review
+domain blocklist**. Compare the number of rules, the exceptions and the
+first 16 characters of the SHA-256 digest with your prepared file. Select
+**Use this list until the private gateway stops**, then start the gateway
+and confirm. Workbench compares the entire digest on startup. A missing or
+changed list prevents that connection. Review the new file or explicitly
+clear the option. The open panel reports how many requests were refused.
+
+A request whose HTTP destination and Host header disagree is refused.
+Explicit IP addresses cannot be matched to domain names. Exceptions to
+this list do not turn off other restrictions, including the traffic saver.
+
+### Local API
+
 1. Call `POST /api/personal/blocklist-review` with `{}` (`desk.handle('blocklist-review', {})`). The request accepts no file path from the client.
    - `{"state": "disabled"}` when the environment variable is unset or empty.
    - `{"state": "unavailable"}` when the path is not absolute, points to a symlink, FIFO or missing file, exceeds size or time limits, has invalid JSON or duplicate keys, or fails `Blocklist.from_document()`.

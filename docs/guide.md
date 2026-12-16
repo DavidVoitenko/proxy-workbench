@@ -50,6 +50,13 @@ In **Results**, choose **Matches reference** or **Differs from reference** to fi
 
 For a [purchase review](purchase-history.md), set the optional second local network database using `PROXY_WORKBENCH_PURCHASE_NETWORK_FACTS`. Select the expected network type and build the report. The two classifications describe the entry address. Agreement alone cannot verify the exit or the terms of a purchase.
 
+## Live group dashboard
+
+Run `proxy-workbench group-metrics --data ./data --working-from-publication --serve-port 0`.
+Use the `dashboard` address from the startup JSON for current counts. The
+[local metrics server](group-metrics.md) accepts only requests to its
+loopback address. It makes no new checks. Stop it with Ctrl+C.
+
 ## Network filters and saved checks
 
 In **Results → Columns**, enable **Proxy address network**. The matching filter uses a [local dataset](network-facts.md) to classify the saved address. A residential label needs explicit evidence. If the file is absent, filtering for **Unknown** keeps addresses without a classification. A saved view and its fresh download use the same filter. Refresh the table if the file changes before download.
@@ -463,7 +470,7 @@ Run `./run.sh --help` for the complete list: `--input`, `--sources`, `--no-sourc
 | Flag | What it actually is |
 | --- | --- |
 | `--workers N` | **A ceiling, not a number of simultaneous checks.** The pipeline starts fewer threads when there is less work, when the source list is small, or when the rate limit says so; `N` is the most that may ever run at once. Raising it above the default (128) can only help a run that is genuinely concurrency-bound. |
-| `--rate N` | Space request starts across a check, including the judge, speed test and capability checks. A wait for the byte budget cannot build up a burst of starts. Replies can still overlap within the worker and host limits. |
+| `--rate N` | Space request starts across a check, including the judge, speed test and capability checks. After HTTP client setup, Workbench checks the cooldown and budget again at dispatch. Cancellation during setup costs no request. Waiting for the byte allowance cannot build up a burst of starts. Replies can still overlap within the worker and host limits. |
 | `--max-requests N` | Request budget for one run. `0` means no ceiling. When requests are scarce, the checker prioritizes finishing checks already in progress. With one target and three attempts, six requests can complete two addresses. An early rejection frees unused attempts. Incomplete addresses stay pending. |
 | `--run-max-bytes N` | Byte budget for one run, counted over what the run actually transferred. `0` means no ceiling. Same rule as above. |
 | `--want N` | In `test`, `scan` and `run`, stop starting requests as soon as N matches are confirmed. Responses already in flight can yield extra matches. Incomplete checks stay pending. The default `0` checks everything. |

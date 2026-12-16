@@ -46,6 +46,8 @@ Windows PowerShell · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash
 pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && proxy-workbench
 ```
 
+В личном шлюзе можно подключить [список блокировки доменов](docs/personal.ru.md). Для [сводки по группам](docs/group-metrics.md) появился отдельный локальный HTTP-порт.
+
 В локальной версии доступны [фильтры сверки с эталоном](docs/integrity.md) и [проверка типа сети по двум базам](docs/purchase-history.md).
 
 В локальной версии можно задать [общий лимит трафика провайдера](docs/provider-budget.md) и включить [экономию трафика](docs/media-budget.md) при запуске личного шлюза. В [руководстве на русском](docs/personal.ru.md) описаны подсчёт расхода и остановка при исчерпании лимита.

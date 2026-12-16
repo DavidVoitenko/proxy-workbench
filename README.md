@@ -46,6 +46,8 @@ Compare all 64 characters with the SHA-256 from a trusted source for the same re
 pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.1.0 && proxy-workbench
 ```
 
+The development build can serve [group metrics](docs/group-metrics.md) on loopback and apply a [reviewed domain list](docs/domain-blocklist.md) to a private gateway session.
+
 Filter [saved reference checks](docs/integrity.md) and compare [purchase reports](docs/purchase-history.md) with a second local network database in the development build.
 
 The development build adds a [shared traffic limit](docs/provider-budget.md) for personal accounts with one provider. Enable [traffic saving](docs/media-budget.md) at gateway startup to block selected media hosts without decrypting HTTPS.
