@@ -1159,32 +1159,34 @@ class Rate:
         self._interrupted.set()
         self.check()
 
-    async def wait(self, *, budget=None, max_bytes=0):
-        """Pace actual admissions, including any wait for a body reservation.
+    async def _wait_until_ready(self, budget):
+        self.check()
+        # A coarse event-loop clock can wake us early on Windows.
+        while (delay := self.next - time.perf_counter()) > 0:
+            if budget is not None:
+                budget.check_available()
+            if self.control is None:
+                await asyncio.sleep(delay)
+            else:
+                with contextlib.suppress(TimeoutError):
+                    async with asyncio.timeout(delay):
+                        await self._interrupted.wait()
+                self.check()
 
-        Hold the start lock only through admission. A stalled request cannot
-        bank a slot and fire alongside later waiters when bytes become free.
-        No request is charged while sleeping for the rate limit.
-        """
+    def dispatched(self):
+        """Synchronous handoff to transport. A slow setup cannot bank time."""
+        if self.interval:
+            self.next = time.perf_counter() + self.interval
+
+    async def wait(self, *, budget=None, max_bytes=0):
+        """Share pacing and body reservations without serializing responses."""
         self.check()
         if not self.interval:
             return await budget.reserve(max_bytes) if budget is not None else None
         async with self.lock:
-            self.check()
-            # A coarse event-loop clock can wake us early on Windows.
-            # Recheck the real admission time before charging a request.
-            while (delay := self.next - time.perf_counter()) > 0:
-                if budget is not None:
-                    budget.check_available()
-                if self.control is None:
-                    await asyncio.sleep(delay)
-                else:
-                    with contextlib.suppress(TimeoutError):
-                        async with asyncio.timeout(delay):
-                            await self._interrupted.wait()
-                    self.check()
+            await self._wait_until_ready(budget)
             reservation = await budget.reserve(max_bytes) if budget is not None else None
-            self.next = time.perf_counter() + self.interval
+            self.dispatched()
             return reservation
 
 
@@ -4223,7 +4225,7 @@ class Transport:
 
 
 @contextlib.asynccontextmanager
-async def _probe_io(max_bytes, rate=None):
+async def _probe_io(max_bytes, rate=None, *, usage=None):
     """Reserve one request and a body allowance before opening a connection."""
     from . import pipeline as chain
     budget = chain.CURRENT_REQUEST_BUDGET.get()
@@ -4241,12 +4243,69 @@ async def _probe_io(max_bytes, rate=None):
             budget.exhausted = exc
         raise
     cap = reservation.bytes if reservation is not None else max_bytes
-    usage = {'max_bytes': cap, 'bytes': 0}
+    if usage is None:
+        usage = {}
+    usage.update(max_bytes=cap, bytes=0)
     try:
         yield usage
     finally:
         if reservation is not None:
             await budget.settle(reservation, usage['bytes'])
+
+
+@contextlib.asynccontextmanager
+async def _http_io(proxy, config, rate, cap, factory):
+    """Prepare a fresh client outside the pacing lock and admit only a ready stream.
+
+    A factory can suspend or fail on entry. Never hold a shared start lock or
+    spend a request during this step. Both pacing and the wait for body space
+    use the job deadline, outside the per-request time allowance.
+    """
+    from . import pipeline as chain
+    budget = chain.CURRENT_REQUEST_BUDGET.get()
+    try:
+        # Older external meters expose only reserve/settle. A real job
+        # can refuse a spent budget before constructing the client.
+        if isinstance(budget, chain.RequestBudget):
+            budget.check_available()
+        if isinstance(rate, Rate):
+            if rate.interval:
+                await rate._wait_until_ready(budget)
+            else:
+                rate.check()
+    except MeasurementDeferred as exc:
+        if budget is not None:
+            budget.exhausted = exc
+        raise
+    loop = asyncio.get_running_loop()
+    usage = {}
+    async with asyncio.timeout(config['timeout']) as timer, factory(proxy, config) as client, \
+            contextlib.AsyncExitStack() as stack:
+        async def dispatch(request=None):
+            # One fresh client, one attempt. A redirect or authentication
+            # retry must not reuse the first request's reservation.
+            if usage:
+                raise ValueError('unexpected second request')
+            remaining = timer.when() - loop.time()
+            if remaining <= 0:
+                raise TimeoutError
+            timer.reschedule(None)
+            await stack.enter_async_context(_probe_io(cap, rate, usage=usage))
+            timer.reschedule(loop.time() + remaining)
+            if isinstance(rate, Rate):
+                rate.dispatched()
+            usage['started'] = time.monotonic()
+
+        # HTTPX invokes the last request hook after asynchronous preparation
+        # and immediately before handing the request to its transport.
+        if isinstance(client, httpx.AsyncClient) and isinstance(rate, Rate):
+            hooks = client.event_hooks['request']
+            hooks.append(dispatch)
+            stack.callback(hooks.remove, dispatch)
+        else:
+            # Injected simple clients expose only the stream boundary.
+            await dispatch()
+        yield client, usage
 
 
 async def _read_probe_body(response, usage):
@@ -4285,8 +4344,8 @@ async def _read_probe_body(response, usage):
 class _ReservedDownload:
     """Keep admission outside the speed test's transfer clock and timeout."""
 
-    def __init__(self, transport, usage):
-        self.transport, self.usage = transport, usage
+    def __init__(self, transport, usage, rate):
+        self.transport, self.usage, self.rate = transport, usage, rate
 
     async def download(self, target, *, options, reuse=False, trace=None):
         from dataclasses import replace
@@ -4295,8 +4354,10 @@ class _ReservedDownload:
         extra = probes.download_kwargs(self.transport, reuse=reuse, trace=trace)
         usage['bytes'] = usage['max_bytes']  # conservative for older readers
         try:
-            result = await self.transport.download(replace(target, max_bytes=usage['max_bytes']),
-                                                   options=options, **extra)
+            bounded = replace(target, max_bytes=usage['max_bytes'])
+            if isinstance(self.rate, Rate):
+                self.rate.dispatched()
+            result = await self.transport.download(bounded, options=options, **extra)
         except BaseException:
             # The whole-probe deadline cancels the reader before it can return.
             if trace is not None and trace.started_at is not None:
@@ -4317,8 +4378,10 @@ class _BudgetedProbeTransport:
         from dataclasses import replace
         async with _probe_io(request.max_bytes, self.rate) as usage:
             usage['bytes'] = usage['max_bytes']  # conservative on interruption
-            response = await self.transport.send(replace(request, max_bytes=usage['max_bytes']),
-                                                 options=options)
+            bounded = replace(request, max_bytes=usage['max_bytes'])
+            if isinstance(self.rate, Rate):
+                self.rate.dispatched()
+            response = await self.transport.send(bounded, options=options)
             usage['bytes'] = len(response.body)
             return response
 
@@ -4333,8 +4396,10 @@ class _BudgetedProbeTransport:
         async with _probe_io(cap, self.rate) as usage:
             usage['bytes'] = usage['max_bytes']
             bounded = replace(spec, budget={**spec.budget, key: usage['max_bytes']})
-            trace = await getattr(self.transport, method)(
-                replace(request, max_bytes=usage['max_bytes']), options=options, spec=bounded)
+            request = replace(request, max_bytes=usage['max_bytes'])
+            if isinstance(self.rate, Rate):
+                self.rate.dispatched()
+            trace = await getattr(self.transport, method)(request, options=options, spec=bounded)
             usage['bytes'] = trace.bytes_in if method == 'websocket' else trace.bytes
             return trace
 
@@ -4369,7 +4434,7 @@ def _reference_length(target, response, usage):
 
 async def request_once(proxy, target, config, rate, *, client_factory=None, body_observer=None):
     from . import http_outcomes, pipeline as chain
-    start = None
+    usage = {}
     expected = target.get('max_body_bytes')
     exact_length = (type(expected) is int and expected > 0
                     and type(target.get('min_body_bytes')) is int and expected == target['min_body_bytes'])
@@ -4382,70 +4447,64 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
         else:
             profile = _response_profile(target, config['max_bytes'])
         cap = min(config['max_bytes'], profile.max_body_bytes) if profile else config['max_bytes']
-        # Waiting for a peer to release its body reservation is part of the
-        # job deadline, never part of a proxy's round trip or request timeout.
-        async with _probe_io(cap, rate) as usage:
-            if adaptive:
-                timeout = rate.timeout_for(target, config['timeout'])
-                result['timeout_s'] = timeout
-                if timeout < config['timeout']:
-                    config = dict(config, timeout=timeout,
-                                  connect_timeout=min(timeout, config.get('connect_timeout', timeout)))
-            start = time.monotonic()
-            # Fresh connections make samples comparable (including CONNECT/TLS).
-            async with asyncio.timeout(config['timeout']), (client_factory or proxy_client)(proxy, config) as client:
-                headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE), target['headers'])
-                async with client.stream(target['method'], target['url'],
-                                         headers=headers) as response:
-                    result['status'] = response.status_code
-                    if response.status_code not in target['statuses']:
-                        if response.status_code in (429, 503) and isinstance(rate, Rate):
-                            rate.defer(target, response.status_code, response.headers)
-                        result['error'] = f'HTTP_{response.status_code}'
-                        result['error_stage'] = {407: 'auth', 429: 'rate_limit'}.get(response.status_code, 'target')
-                        return result
-                    # A status-only success may be a request for human
-                    # verification. Record the refusal without keeping the
-                    # headers or reading an unrelated challenge body.
-                    status_only = (profile is None and response.status_code == 200 and target['method'] == 'GET'
-                                   and not target['contains'] and not target['sha256'])
-                    if (status_only and response.headers.get('cf-mitigated') == 'challenge'
-                            and response.headers.get('content-type', '').partition(';')[0].strip().lower() == 'text/html'):
-                        result.update(error='CONTENT_MISMATCH', outcome='verification_required')
-                        return result
-                    try:
-                        body = await _read_probe_body(response, usage)
-                    except ValueError as exc:
-                        if str(exc) == 'BODY_TOO_LARGE' and usage['max_bytes'] < cap:
-                            # The run cut the response short. This does not
-                            # establish that the target's size rule failed.
-                            result['budget_limited'] = True
-                        raise
-                    finally:
-                        result['bytes'] = usage['bytes']
-                        if exact_length:
-                            length = _reference_length(target, response, usage)
-                    if profile is not None:
-                        from . import probes
-                        answer = probes.ProbeResponse(
-                            status=response.status_code, body=body,
-                            headers=(('content-type', response.headers.get('content-type', '')),))
-                        outcome = probes.evaluate_response(profile, answer, body_limit=usage['max_bytes'])
-                        # The optional diagnostic detail may contain private response data.
-                        result['ok'] = outcome.ok
-                        if not outcome.ok:
-                            result.update(error=outcome.code, error_code=outcome.code,
-                                          error_stage=diagnostics.stage_of(outcome.code))
-                    elif target['contains'] is not None and target['contains'].encode() not in body:
-                        result['error'] = 'CONTENT_MISMATCH'
-                    elif target['sha256'] and hashlib.sha256(body).hexdigest() != target['sha256'].lower():
-                        result['error'] = 'HASH_MISMATCH'
-                    elif status_only and http_outcomes.verification_form(body, response.headers.get('content-type', '')):
-                        result.update(error='CONTENT_MISMATCH', outcome='verification_required')
-                    else:
-                        result['ok'] = True
-                    if body_observer is not None and result['ok']:
-                        body_observer(body)
+        if adaptive:
+            timeout = rate.timeout_for(target, config['timeout'])
+            result['timeout_s'] = timeout
+            if timeout < config['timeout']:
+                config = dict(config, timeout=timeout,
+                              connect_timeout=min(timeout, config.get('connect_timeout', timeout)))
+        headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE), target['headers'])
+        async with _http_io(proxy, config, rate, cap, client_factory or proxy_client) as (client, usage):
+            async with client.stream(target['method'], target['url'], headers=headers) as response:
+                result['status'] = response.status_code
+                if response.status_code not in target['statuses']:
+                    if response.status_code in (429, 503) and isinstance(rate, Rate):
+                        rate.defer(target, response.status_code, response.headers)
+                    result['error'] = f'HTTP_{response.status_code}'
+                    result['error_stage'] = {407: 'auth', 429: 'rate_limit'}.get(response.status_code, 'target')
+                    return result
+                # A status-only success may be a request for human
+                # verification. Record the refusal without keeping the
+                # headers or reading an unrelated challenge body.
+                status_only = (profile is None and response.status_code == 200 and target['method'] == 'GET'
+                               and not target['contains'] and not target['sha256'])
+                if (status_only and response.headers.get('cf-mitigated') == 'challenge'
+                        and response.headers.get('content-type', '').partition(';')[0].strip().lower() == 'text/html'):
+                    result.update(error='CONTENT_MISMATCH', outcome='verification_required')
+                    return result
+                try:
+                    body = await _read_probe_body(response, usage)
+                except ValueError as exc:
+                    if str(exc) == 'BODY_TOO_LARGE' and usage['max_bytes'] < cap:
+                        # The run cut the response short. This does not
+                        # establish that the target's size rule failed.
+                        result['budget_limited'] = True
+                    raise
+                finally:
+                    result['bytes'] = usage['bytes']
+                    if exact_length:
+                        length = _reference_length(target, response, usage)
+                if profile is not None:
+                    from . import probes
+                    answer = probes.ProbeResponse(
+                        status=response.status_code, body=body,
+                        headers=(('content-type', response.headers.get('content-type', '')),))
+                    outcome = probes.evaluate_response(profile, answer, body_limit=usage['max_bytes'])
+                    # The optional diagnostic detail may contain private response data.
+                    result['ok'] = outcome.ok
+                    if not outcome.ok:
+                        result.update(error=outcome.code, error_code=outcome.code,
+                                      error_stage=diagnostics.stage_of(outcome.code))
+                elif target['contains'] is not None and target['contains'].encode() not in body:
+                    result['error'] = 'CONTENT_MISMATCH'
+                elif target['sha256'] and hashlib.sha256(body).hexdigest() != target['sha256'].lower():
+                    result['error'] = 'HASH_MISMATCH'
+                elif status_only and http_outcomes.verification_form(body, response.headers.get('content-type', '')):
+                    result.update(error='CONTENT_MISMATCH', outcome='verification_required')
+                else:
+                    result['ok'] = True
+                if body_observer is not None and result['ok']:
+                    body_observer(body)
     except (chain.BudgetExhausted, MeasurementDeferred):
         raise
     except Exception as exc:
@@ -4480,6 +4539,7 @@ async def request_once(proxy, target, config, rate, *, client_factory=None, body
         elif isinstance(exc, httpx.TransportError):
             result['outcome'] = 'transport_error'
     finally:
+        start = usage.get('started')
         if start is not None:
             result['ms'] = round((time.monotonic() - start) * 1000, 2)
             if adaptive:
@@ -4910,7 +4970,7 @@ async def measure_speed(proxy, config, rate):
         from dataclasses import replace
         options = replace(options, whole_probe_timeout_s=target.timeout_s)
     async with _probe_io(target.max_bytes, rate) as usage:
-        transport = _ReservedDownload(Transport(proxy, config), usage)
+        transport = _ReservedDownload(Transport(proxy, config), usage, rate)
         measurement = await probes.run_speed_test(target, options, transport)
     result = dict(measurement.to_public())
     result['max_bytes'] = usage['max_bytes']
@@ -4958,29 +5018,27 @@ async def judge_proxy(proxy, config, rate, own_ips):
     the exit address the judge itself labelled.  Both now travel into the row.
     """
     from . import pipeline as chain
-    started = None
+    usage = {}
     headers = merge_headers(config.get('request_profile', DEFAULT_REQUEST_PROFILE))
     try:
-        async with _probe_io(anonymity.MAX_JUDGE_BYTES, rate) as usage:
-            started = time.monotonic()
-            async with asyncio.timeout(config['timeout']), proxy_client(proxy, config) as client:
-                async with client.stream('GET', config['anonymity']['judge_url'], headers=headers) as response:
-                    if not 200 <= response.status_code < 300:
-                        raise ValueError(f'HTTP_{response.status_code}')
-                    body = await _read_probe_body(response, usage)
+        async with _http_io(proxy, config, rate, anonymity.MAX_JUDGE_BYTES, proxy_client) as (client, usage):
+            async with client.stream('GET', config['anonymity']['judge_url'], headers=headers) as response:
+                if not 200 <= response.status_code < 300:
+                    raise ValueError(f'HTTP_{response.status_code}')
+                body = await _read_probe_body(response, usage)
     except (chain.BudgetExhausted, MeasurementDeferred):
         raise
     except ValueError as exc:
-        return anonymity.result('unknown', error=str(exc), started=started)
+        return anonymity.result('unknown', error=str(exc), started=usage.get('started'))
     except Exception as exc:
         # An anonymity check that failed is unknown, never a pass: the level the
         # user asked for is not granted on a failed request.
-        return anonymity.result('unknown', error=diagnostics.classification(exc)[1], started=started)
+        return anonymity.result('unknown', error=diagnostics.classification(exc)[1], started=usage.get('started'))
     # ``judge_verified`` says the direct bootstrap really did show one of our
     # addresses.  Without that baseline an echo that leaks nothing proves
     # nothing, and the level stays ``unknown`` rather than ``elite``.
     detail = anonymity.classify_detail(body, own_ips, judge_verified=bool(own_ips))
-    return anonymity.result(detail['level'], detail['signals'], started=started,
+    return anonymity.result(detail['level'], detail['signals'], started=usage.get('started'),
                             exit_address=detail.get('exit_ip') or anonymity.exit_ip(body),
                             code=detail.get('code'))
 
