@@ -20,7 +20,7 @@ The package is marked `private` and is not published to npm. Install it from thi
 cd integrations/n8n
 npm pack
 mkdir -p ~/.n8n/custom && cd ~/.n8n/custom
-npm install /absolute/path/to/n8n-nodes-proxy-workbench-0.2.0.tgz
+npm install /absolute/path/to/n8n-nodes-proxy-workbench-0.3.0.tgz
 ```
 
 Restart n8n. For another directory, set `N8N_CUSTOM_EXTENSIONS` to it before starting n8n. The package provides **Proxy Workbench**, **Proxy Workbench Trigger** and **Proxy Workbench Checks**.
@@ -37,6 +37,9 @@ Checks defaults to reading a known run. Bind the API port, scoped key, collectio
 | Gateway Counters | `GET http://127.0.0.1:<gateway port>/status` | `available`, and when present `proxies`, `resting`, `active`, `connections`, `failed`, `retries` |
 | Start Private Check | Check job read permission and private collection, then `POST /v1/checks/run` | `job_id`, `state` |
 | Run Progress | `GET /v1/jobs/{id}?progress=true&eta=true` | `job_id`, `state`, `phase`, `total`, `finished`, `unfinished`, `eta` |
+| Take One / Get List | Read a completed private run and its committed measurements | Fresh passing addresses with measurement and expiry times. Requires a separate output opt-in |
+
+Use a private workflow for results. The **Allow Private Addresses in Workflow Output** switch is off by default. Scope a separate read-only credential to one private collection with `collections.read`, `jobs.read`, `read.results` and `read.results.detail`. Addresses can appear in n8n execution history. Both actions make only local GET requests and omit all usernames and passwords.
 
 Default ports are 8765 and 8899. If the gateway has a password, choose **Authentication: Gateway Password** and store it as a **Proxy Workbench Gateway API** credential in n8n. It is sent only as `Proxy-Authorization` to the gateway port.
 
