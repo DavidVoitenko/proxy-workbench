@@ -499,12 +499,9 @@ def read_json(path):
 
 
 def sha256_file(path):
-    """Chunked digest: backups are hashed by the megabyte, never slurped into memory."""
-    digest = hashlib.sha256()
+    """Hash backups with a single reusable buffer, regardless of file size."""
     with Path(path).open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def endpoint_id(canonical):

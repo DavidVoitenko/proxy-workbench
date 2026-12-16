@@ -345,6 +345,26 @@ class BackupTriggerTests(unittest.TestCase):
                                                                db.SCHEMA_VERSION + 1)),
                          frozenset())
 
+    def test_endpoint_fields_with_extra_payload_still_block_migration_before_copy(self):
+        target = self.home / "legacy" / db.DB_FILENAME
+        migrate_upto(target, PREVIOUS_HEAD, app_version="old")
+        address = "http://192.0.2.1:8080"
+        key = db.endpoint_id(address)
+        for endpoint_id, canonical in ((key, address + "?token=fixture"),
+                                       (key + " password=fixture", address),
+                                       (key, b"http://demo:fixture@192.0.2.1:8080")):
+            with self.subTest(value_type=type(canonical).__name__, original_key=endpoint_id == key):
+                conn = db.connect(target)
+                try:
+                    conn.execute("DELETE FROM endpoints")
+                    conn.execute("INSERT INTO endpoints(id, canonical) VALUES (?,?)", (endpoint_id, canonical))
+                finally:
+                    conn.close()
+                with self.assertRaises(db.BackupError):
+                    db.migrate(target, app_version="test")
+                self.assertEqual(db.probe(target)[0], PREVIOUS_HEAD)
+                self.assertFalse(any((target.parent / db.BACKUP_DIRNAME).iterdir()))
+
     def test_an_already_current_file_is_neither_copied_nor_rewritten(self):
         target = self.home / "current" / db.DB_FILENAME
         db.migrate(target, app_version="test")
@@ -354,12 +374,7 @@ class BackupTriggerTests(unittest.TestCase):
 
 
 class LargeDatabaseMigrationTests(unittest.TestCase):
-    """The cost of the new migrations must not depend on the size of the file.
-
-    Migrations 16 onward only `CREATE ... IF NOT EXISTS` and `ALTER TABLE ADD
-    COLUMN`, so no row of an existing table is read.  This measures that on a
-    file big enough that a rewriting migration would have shown up.
-    """
+    """Measure the full upgrade, including the verified pre-migration backup."""
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -387,10 +402,8 @@ class LargeDatabaseMigrationTests(unittest.TestCase):
         tracemalloc.stop()
 
         self.assertEqual([item[0] for item in report.applied], list(range(PREVIOUS_HEAD, db.SCHEMA_VERSION + 1)))
-        # These migrations only issue DDL, so the cost cannot scale with the file.
-        # Measured on this fixture: a ~35 MB file peaks in the low megabytes, well
-        # under a tenth of it.  A migration that read or rewrote a table would be
-        # several times the file size.
+        # The backup must scan and copy all rows without retaining them in Python.
+        self.assertEqual(report.backup.schema_version, PREVIOUS_HEAD)
         self.assertLess(peak, size_before // 8,
                         f"migration peaked at {peak} bytes on a {size_before} byte file")
         self.assertLess(elapsed, 30.0, f"migration took {elapsed:.1f}s")
@@ -402,8 +415,6 @@ class LargeDatabaseMigrationTests(unittest.TestCase):
         self.assertIn("source_feed", db.tables(conn))
 
     def test_a_backup_of_a_large_file_is_written_in_chunks_not_slurped(self):
-        # `sha256_file` reads by the megabyte; this is the same guarantee for the
-        # copy, whose size the caller is told rather than has to hold.
         migrate_upto(self.path, PREVIOUS_HEAD, app_version="old")
         conn = db.connect(self.path)
         conn.execute("BEGIN")
@@ -418,8 +429,7 @@ class LargeDatabaseMigrationTests(unittest.TestCase):
         tracemalloc.stop()
         conn.close()
         self.assertGreater(manifest.bytes, 8 * 1024 * 1024)
-        # The peak is bounded by a constant -- the megabyte chunk `sha256_file`
-        # reads by -- and does not grow with the file.
+        # Copying and hashing must use bounded buffers.
         self.assertLess(peak, 4 * 1024 * 1024,
                         f"backup peaked at {peak} bytes for a {manifest.bytes} byte file")
         self.assertLess(peak, manifest.bytes // 4,
