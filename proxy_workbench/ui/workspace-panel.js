@@ -3,6 +3,7 @@
   const root = document.getElementById('workspace-panel');
   if (!root) return;
   const label = key => uiLabel('planDesk.' + key);
+  const budget = key => uiLabel('planBudget.' + key);
   const post = body => api('/api/workspace-panel', body, {timeoutMs: 90000});
   const element = (tag, style = '', ...children) => {
     const item = document.createElement(tag);
@@ -25,6 +26,9 @@
     return output;
   };
   function failure(reply) {
+    if (reply?.section === 'account_plans') {
+      return budget('conflict') + (/^[a-z_]{1,60}$/.test(reply.reason || '') ? ' · ' + reply.reason : '');
+    }
     const known = ['invalid_name', 'invalid_file', 'unsafe_parent', 'target_conflict', 'invalid_plan',
       'stale_plan', 'busy', 'not_portable', 'storage_failed'];
     const parts = [label(known.includes(reply?.code) ? reply.code : 'failed')];
@@ -41,6 +45,25 @@
   }
   function counts(data) {
     return ['sources', 'profiles', 'pools', 'schedules', 'groups'].map(k => line(k, data[k])).join(' · ');
+  }
+  function accountSettings(summary) {
+    const box = element('div');
+    if (!summary?.account_plans?.length) return box;
+    box.append(element('strong', '', budget('templates') + ' · ' + summary.account_plans.length),
+      element('p', 'hint', budget('inactive')));
+    const list = element('ul');
+    for (const item of summary.account_plans) {
+      const local = summary.local_logins?.find(row => row.id === item.id);
+      const window = item.limit_bytes === null ? budget('noPeriodic') :
+        item.limit_bytes + ' ' + budget(item.period === 'month' ? 'monthly' : 'daily');
+      const lifetime = item.limit_mb ? item.limit_mb + ' ' + budget('lifetime') : budget('noLifetime');
+      const parts = [item.id, item.source, line('minutes', item.interval_minutes), lifetime, window];
+      if (local) parts.push(budget('localCode') + ' ' + local.login_code);
+      if (local?.automatic) parts.push(budget('automaticOff'));
+      list.append(element('li', '', parts.join(' · ')));
+    }
+    box.append(list);
+    return box;
   }
   function previewDetails(reply) {
     const s = reply.sections;
@@ -65,7 +88,7 @@
         ' · ' + line('block', rules.block)));
     }
     details.append(list);
-    summary.append(details);
+    summary.append(details, accountSettings(s));
     if (s.runtime) summary.append(element('p', 'hint', label('runtime')));
     return summary;
   }
@@ -87,24 +110,30 @@
     name.placeholder = 'team-01';
     approved.type = 'checkbox';
     const consent = element('label', 'check-label', approved, label('policy'));
+    const accept = element('input');
+    accept.type = 'checkbox';
+    const accountConsent = element('label', 'check-label', accept, budget('approve'));
     const message = status(), details = element('div');
     const preview = button('preview', () => send(false));
     const create = button('apply', () => send(true), true);
     const box = element('section', '', element('h3', '', label('restore')),
       element('p', 'hint', label('isolation')), element('div', 'field-grid two',
         field('file', file), field('inputFormat', fmt), field('name', name)),
-      element('p', 'hint', label('nameHint')), preview, details, consent, create, message);
+      element('p', 'hint', label('nameHint')), preview, details, consent, accountConsent, create, message);
     let review = null, busy = false;
     function enable() {
       file.disabled = name.disabled = fmt.disabled = busy;
       preview.disabled = busy || !file.files.length || !name.value;
-      create.disabled = busy || !review || (!!review.policy_id && !approved.checked);
-      approved.disabled = busy;
+      create.disabled = busy || !review || (!!review.policy_id && !approved.checked) ||
+        (!!review.sections?.account_plans?.length && !accept.checked);
+      approved.disabled = accept.disabled = busy;
     }
     function reset() {
       review = null;
       consent.hidden = true;
       approved.checked = false;
+      accountConsent.hidden = true;
+      accept.checked = false;
       message.textContent = '';
       details.replaceChildren();
       enable();
@@ -112,6 +141,7 @@
     async function send(apply) {
       if (busy || (apply ? create : preview).disabled) return;
       const prior = review;
+      const approveAccounts = apply && !!prior?.sections?.account_plans?.length && accept.checked;
       if (apply && !confirm(label('confirm') + '\n' + prior.folder)) return;
       busy = true;
       reset();
@@ -126,14 +156,17 @@
         const body = {action:apply ? 'apply' : 'plan', name:name.value, format:fmt.value, content};
         if (apply) Object.assign(body, {ticket:prior.ticket, confirm:true, plan_id:prior.plan_id,
                                       approve_policy:prior.policy_id});
+        if (approveAccounts) body.approve_accounts = true;
         const reply = await post(body);
         if (!box.isConnected) return;
         if (!reply.ok) message.textContent = failure(reply);
         else if (apply && reply.status === 'created') {
           message.textContent = label('created') + ' · ' + reply.folder + '. ' + label('next');
+          if (approveAccounts) message.append(' ', budget('bind'));
         } else if (!apply && reply.status === 'create' && reply.ticket && reply.plan_id) {
           details.append(previewDetails(reply));
           consent.hidden = !reply.policy_id;
+          accountConsent.hidden = !reply.sections.account_plans?.length;
           review = reply;
           message.textContent = label('review');
         } else message.textContent = label('failed');
@@ -151,15 +184,20 @@
     name.addEventListener('input', reset);
     fmt.addEventListener('change', reset);
     approved.addEventListener('change', enable);
+    accept.addEventListener('change', enable);
     reset();
     return box;
   }
   function exportPanel() {
     const fmt = formatSelect(), message = status(), details = element('div');
+    const include = element('input');
+    include.type = 'checkbox';
     const preview = button('exportPreview', () => send(false));
     const download = button('download', () => send(true), true);
     const box = element('section', '', element('h3', '', label('exportTitle')),
       element('p', 'hint', label('privacy')), field('outputFormat', fmt),
+      element('label', 'check-label', include, budget('include')),
+      element('p', 'hint', budget('scope')),
       element('div', 'button-row', preview, download), details, message);
     let review = null;
     function reset() {
@@ -171,9 +209,10 @@
     async function send(save) {
       if ((save ? download : preview).disabled || (save && !confirm(label('exportConfirm')))) return;
       const format = fmt.value, body = {action:save ? 'export' : 'export-preview', format};
+      if (include.checked) body.include_accounts = true;
       if (save) Object.assign(body, {ticket:review.ticket, confirm:true});
       reset();
-      preview.disabled = fmt.disabled = true;
+      preview.disabled = fmt.disabled = include.disabled = true;
       message.textContent = label('working');
       try {
         const reply = await post(body);
@@ -184,7 +223,7 @@
           details.append(element('p', '', counts(s)), element('p', 'hint',
             [line('disabled', s.schedules_disabled), line('removed', s.notification_settings_removed),
              line('excluded', s.unnamed_profiles_excluded), line('rules', s.groups_with_rules)].join(' · ')),
-            checksum(reply.sha256));
+            accountSettings(s), checksum(reply.sha256));
           message.textContent = label('review');
           review = reply;
           download.disabled = false;
@@ -201,10 +240,11 @@
       } catch {
         message.textContent = label('failed');
       } finally {
-        preview.disabled = fmt.disabled = false;
+        preview.disabled = fmt.disabled = include.disabled = false;
       }
     }
     fmt.addEventListener('change', reset);
+    include.addEventListener('change', reset);
     reset();
     return box;
   }

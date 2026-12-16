@@ -164,14 +164,16 @@ def _yaml_lines(value, indent=''):
             yield indent + key + ' ' + scalar
 
 
-def _declaration(root, stamps, yaml, *, live=False):
+def _declaration(root, stamps, yaml, *, live=False, include_accounts=False):
     if db.DB_FILENAME not in stamps:
         raise Refusal('missing_database', section='database')
     aliases = {}
+    templates = []
     if store.STATE_FILENAME in stamps:
         receipt = store._read_receipt(root)
         if not upgrade._validate_receipt_structure(receipt, plan._SHA256_RE, plan._LOGICAL_ID_RE):
             raise Refusal('damaged_manifest')
+        templates = receipt.get('account_plans', [])
         for logical, ref in receipt['profile_refs'].items():
             if ref['profile_id'] in aliases:
                 raise Refusal('ambiguous_profile', section='profiles')
@@ -181,6 +183,14 @@ def _declaration(root, stamps, yaml, *, live=False):
     profile_rows, pool_rows, schedule_rows = _database(root, services, aliases, summary, live=live)
     doc = dict(schema=plan.SCHEMA, sources=_sources(root, stamps, catalog), profiles=profile_rows,
                pools=pool_rows, schedules=schedule_rows, groups=_groups(root, stamps))
+    if include_accounts:
+        from . import workspace_accounts
+        templates, mapping = workspace_accounts.export_templates(root, live=live)
+        # Local hints are for the owner's preview only.
+        summary['local_logins'] = mapping
+    if templates:
+        summary['account_plans'] = templates
+        doc['account_plans'] = templates
     # Screen the exact bytes that check/plan/apply will read, including keys
     # and labels. Do not copy raw files, account stores or SQL rows to output.
     text = '\n'.join(_yaml_lines(doc)) if yaml else json.dumps(doc, ensure_ascii=False, indent=2, allow_nan=False)
@@ -224,19 +234,19 @@ def _desktop_stamps(root):
     return stamps
 
 
-def desktop_declaration(data, *, yaml=False):
+def desktop_declaration(data, *, yaml=False, include_accounts=False):
     """Return a screened declaration in memory. The desktop never accepts an input path."""
     root = upgrade.resolve_source_dir(data)
     before = root.lstat()
     stamps = _desktop_stamps(root)
-    raw, summary = _declaration(root, stamps, yaml, live=True)
+    raw, summary = _declaration(root, stamps, yaml, live=True, include_accounts=include_accounts)
     plan.load_plan_bytes(raw, yaml=yaml)
     if not os.path.samestat(before, root.lstat()) or stamps != _desktop_stamps(root):
         raise Refusal('source_changed')
     return raw, summary
 
 
-def export_plan(data, output, *, yaml=False, confirm=None):
+def export_plan(data, output, *, yaml=False, confirm=None, include_accounts=False):
     """Bind the preview to the chosen source, exact output bytes and new destination."""
     source = upgrade.resolve_source_dir(data)
     target = upgrade.resolve_target_dir_for_upgrade(output, source)
@@ -249,7 +259,7 @@ def export_plan(data, output, *, yaml=False, confirm=None):
     parent = target.parent.lstat()
     with upgrade._stopped_source_guard(source) as (snapshot, unchanged):
         try:
-            raw, summary = _declaration(source, snapshot['stamps'], yaml)
+            raw, summary = _declaration(source, snapshot['stamps'], yaml, include_accounts=include_accounts)
         except Refusal:
             raise
         except (sqlite3.Error, db.DbError, profiles.ProfileError, profile_gallery.GalleryError,
