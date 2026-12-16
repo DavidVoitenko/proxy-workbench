@@ -7793,6 +7793,212 @@
         "description": "mutation: Idempotency-Key is required, If-Match or body revision guards concurrent changes"
       }
     },
+    "/v1/jobs/progress": {
+      "get": {
+        "operationId": "jobs.progress",
+        "summary": "one compact progress snapshot for selected jobs",
+        "tags": [
+          "jobs"
+        ],
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "style": "form",
+            "explode": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:@-]{1,128}$",
+                "maxLength": 128
+              }
+            },
+            "description": "Comma-separated job IDs in response order"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "requested",
+                    "visible",
+                    "totals",
+                    "items"
+                  ],
+                  "properties": {
+                    "requested": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "visible": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "totals": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "finished",
+                        "unfinished"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "finished": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "unfinished": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "items": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 50,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "status"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "integer",
+                            "enum": [
+                              200,
+                              404
+                            ]
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "progress": {
+                            "type": "object",
+                            "required": [
+                              "total",
+                              "finished",
+                              "unfinished",
+                              "last_seq",
+                              "by_state"
+                            ],
+                            "properties": {
+                              "total": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "finished": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "unfinished": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "last_seq": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "by_state": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "not modified, see ETag"
+          },
+          "400": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "documented error with a stable E_* code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ]
+      }
+    },
     "/v1/jobs/{id}": {
       "get": {
         "operationId": "jobs.get",

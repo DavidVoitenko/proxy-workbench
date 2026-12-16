@@ -1172,6 +1172,26 @@ class Route:
                                   'content': {'application/json': {
                                       'schema': {'type': 'object', 'additionalProperties': False,
                                                  'properties': {f.name: f.spec() for f in self.body}}}}}
+        if self.operation == 'jobs.progress':
+            out['parameters'] = [{
+                'name': 'ids', 'in': 'query', 'required': True, 'style': 'form', 'explode': False,
+                'schema': {'type': 'array', 'minItems': 1, 'maxItems': BATCH_LIMIT, 'uniqueItems': True,
+                           'items': {'type': 'string', 'pattern': ID_PATTERN.pattern, 'maxLength': 128}},
+                'description': 'Comma-separated job IDs in response order',
+            }]
+            count = {'type': 'integer', 'minimum': 0}
+            totals = dict.fromkeys(('total', 'finished', 'unfinished'), count)
+            progress = dict(totals, last_seq=count, by_state={'type': 'object', 'additionalProperties': count})
+            item = {'id': {'type': 'string'}, 'status': {'type': 'integer', 'enum': [200, 404]},
+                    'code': {'type': 'string'}, 'kind': {'type': 'string'}, 'state': {'type': 'string'},
+                    'progress': {'type': 'object', 'required': list(progress), 'properties': progress}}
+            out['responses']['200']['content']['application/json']['schema'].update(
+                required=['requested', 'visible', 'totals', 'items'], properties={
+                    'requested': count, 'visible': count,
+                    'totals': {'type': 'object', 'required': list(totals), 'properties': totals},
+                    'items': {'type': 'array', 'minItems': 1, 'maxItems': BATCH_LIMIT,
+                              'items': {'type': 'object', 'required': ['id', 'status'], 'properties': item}},
+                })
         if self.operation == 'jobs.batch':
             schema = out['requestBody']['content']['application/json']['schema']
             schema['required'] = ['action', 'job_ids']
@@ -1212,7 +1232,7 @@ class Route:
         success = '202' if self.async_job else '200'
         result = {success: {'description': 'job id and location' if self.async_job else 'result',
                             'content': {'application/json': {'schema': {'type': 'object'}}}}}
-        if self.paginated:
+        if self.paginated or self.operation == 'jobs.progress':
             result['304'] = {'description': 'not modified, see ETag'}
         return {**result, **{code: error_response() for code in codes}}
 
@@ -1235,6 +1255,16 @@ BATCH_ACTIONS = ('pause', 'resume', 'cancel')
 BATCH_LIMIT = 50
 JOB_BATCH_BODY = (Field('action', required=True, choices=BATCH_ACTIONS),
                   Field('job_ids', 'list', required=True, min_items=1, max_items=BATCH_LIMIT))
+
+
+def progress_ids(value):
+    if not isinstance(value, str) or not 1 <= len(value) <= BATCH_LIMIT * 129 - 1:
+        raise field_error('ids', 'expected a bounded comma-separated list of job IDs')
+    ids = value.split(',')
+    if (len(ids) > BATCH_LIMIT or len(ids) != len(set(ids))
+            or any(not ID_PATTERN.fullmatch(job_id) for job_id in ids)):
+        raise field_error('ids', f'expected 1 to {BATCH_LIMIT} distinct job IDs')
+    return ids
 
 
 def validate_job_batch(data):
@@ -1573,6 +1603,9 @@ ROUTES = (
           paginated=True, query=PAGE_QUERY + (Field('compact', 'bool'),), tags=('jobs',)),
     Route('POST', '/v1/jobs/batch', 'jobs.batch', 'jobs.control',
           'pause, resume or cancel an explicit list of jobs', mutating=True, body=JOB_BATCH_BODY, tags=('jobs',)),
+    Route('GET', '/v1/jobs/progress', 'jobs.progress', 'jobs.read',
+          'one compact progress snapshot for selected jobs',
+          query=(Field('ids', required=True, max_len=BATCH_LIMIT * 129 - 1),), tags=('jobs',)),
     Route('GET', '/v1/jobs/{id}', 'jobs.get', 'jobs.read', 'one job with progress and scope',
           query=(Field('progress', 'bool'), Field('eta', 'bool')), tags=('jobs',)),
     Route('POST', '/v1/jobs/{id}/pause', 'jobs.pause', 'jobs.control', 'pause a job',
@@ -2493,6 +2526,11 @@ class ApiV1:
         return validate_object(route.body, data)
 
     def _parse_query(self, route, request):
+        if route.operation == 'jobs.progress':
+            values = parse_qs(request.query, keep_blank_values=True)
+            if len(values.get('ids', ())) != 1:
+                raise field_error('ids', 'supply exactly one ids parameter')
+            progress_ids(values['ids'][0])
         extra = ('token',) if route.legacy_token else ()
         query = parse_query_fields(route.query, request.query, extra=extra)
         query.pop('token', None)
