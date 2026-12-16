@@ -1259,6 +1259,56 @@ def _html_header(title, lang, *, comparison=False):
     ]
 
 
+def _exchange(report, explanation, item, observed):
+    """Keep the request's evidence separate from a CONNECT reply or a target summary."""
+    method = None
+    conflict = False
+    if explanation['source_format'] == 'result_row':
+        sample = report['samples'][item['index'] - 1]
+        if sample.get('method') in probes.METHODS:
+            method = sample['method']
+        conflict = _has_conflicting_markers(sample, item, explanation['proxy_scheme'])
+    response = next(stage for stage in observed['stages'] if stage['stage'] == 'response')
+    if (conflict or response['status'] == 'unknown'
+            or item['status'] is not None and observed['response_origin'] == 'proxy'):
+        sent = 'sendUnknown'
+    elif item['status'] is not None and response['status'] != 'not_reached':
+        sent = 'sendInferred'
+    elif response['status'] == 'not_reached':
+        sent = 'sendStopped'
+    else:
+        sent = 'sendUnknown'
+    return dict(method=method, sent=sent, conflict=conflict)
+
+
+def _html_exchange(report, explanation, item, observed, lang):
+    exchange = _exchange(report, explanation, item, observed)
+    method = exchange['method'] or _t('метод не записан', 'method not recorded', lang)
+    sent = {
+        'sendUnknown': ('Отправка не подтверждена.', 'Transmission is unconfirmed.'),
+        'sendInferred': ('Об отправке можно судить по статусу HTTP.', 'The HTTP status implies a request was sent.'),
+        'sendStopped': ('Проверка остановилась до запроса к сервису.', 'The check stopped before the service request.'),
+    }
+    request = _t('Запрос к сервису', 'Service request', lang)
+    facts = [request, method, _t(*sent[exchange['sent']], lang)]
+    if item['bytes'] is not None and item['status'] is not None:
+        facts.append(_t(f"Счётчик прочитанных байтов {item['bytes']}. Полный размер может быть больше.",
+                        f"Bytes read {item['bytes']}. The full body may be larger.", lang))
+    return '<p>' + escape(' · '.join(facts)) + '</p>'
+
+
+def _html_judge(anon, lang):
+    # The terminal explanation for this one basis lists header names.
+    # Even those allowlisted names stay out of shared HTML.
+    text = anon['explanation']
+    if anon['basis'] == 'proxy_headers_detected':
+        text = _t('Уровень anonymous. Обнаружены признаки прокси в заголовках. Утечка адреса не зафиксирована.',
+                  'Level anonymous. Proxy header markers were detected without a recorded device address leak.', lang)
+    title = _t('Анонимность · отдельный замер для всей проверки',
+               'Anonymity · separate measurement for the whole check', lang)
+    return f'<section><h2>{title}</h2><p>{escape(text)}</p></section>'
+
+
 def render_html(report, *, lang=None, attempt=None, include_evidence=False):
     """Build the print view from a decoded report. Only explain() projections reach markup."""
     from . import check_evidence as evidence
@@ -1294,6 +1344,8 @@ def render_html(report, *, lang=None, attempt=None, include_evidence=False):
     for item, observed in zip(e['attempts'], trace['attempts']):
         heading = _attempt_heading(item, None, lang)
         lines.append(f'<section><h2>{escape(heading)}</h2>')
+        if include_evidence:
+            lines.append(_html_exchange(report, e, item, observed, lang))
         origin = _t(*evidence._RESPONSE_ORIGIN_TEXT[observed['response_origin']], lang)
         lines.append(f'<p>{escape(origin)}</p>')
         if item['index'] != e['decisive_attempt'] and item['result'] == 'failed':
@@ -1307,8 +1359,18 @@ def render_html(report, *, lang=None, attempt=None, include_evidence=False):
         lines.append(_html_stages(observed['stages'], lang, include_evidence))
         lines.append('</section>')
     if include_evidence:
+        lines.append(_html_judge(analysis['anonymity'], lang))
         for reference in analysis['protocol_reference']:
             lines.append('<section><h2>' + escape(reference['title']) + '</h2><ul>')
+            if reference['protocol'] == 'http_connect':
+                lines.append('<li>' + _t('В HTTP/1.1 слово CONNECT занимает первые семь байтов запроса. '
+                                         'После версии в строке ответа идут пробел и три цифры статуса.',
+                                         'In HTTP/1.1 the first seven request bytes spell CONNECT. '
+                                         'The reply version is followed by a space and three status digits.', lang)
+                             + ' CONNECT = 43 4F 4E 4E 45 43 54 (hex).</li>')
+            elif reference['protocol'] == 'socks5':
+                lines.append('<li>VER NMETHODS METHODS → VER METHOD. '
+                             'VER CMD RSV ATYP → VER REP RSV ATYP.</li>')
             lines.extend('<li>' + escape(field) + '</li>' for field in reference['fields'])
             lines.append('</ul></section>')
     if include_evidence and analysis['missing_evidence']:

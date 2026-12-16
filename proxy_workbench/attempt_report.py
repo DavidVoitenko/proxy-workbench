@@ -5,7 +5,7 @@ from contextlib import closing
 import re
 import sqlite3
 
-from . import check_explanation
+from . import check_explanation, probes
 
 
 class ReportError(ValueError):
@@ -32,27 +32,74 @@ def _selected(app, proxy, token):
         row = app._verified_detail_record(conn, plan, cfg, proxy, token)
         if not row or check_explanation._detect(row) != 'result_row':
             raise ValueError
-        return row
+        return row, cfg
+
+
+def _profile_method(row, cfg, target):
+    """Context only. A matching profile does not establish a method on the wire."""
+    saved, configured = row.get('probe_targets', []), cfg.get('targets')
+    if (target is None or not isinstance(configured, list)
+            or target >= len(saved) or target >= len(configured)):
+        return None
+    entry, url = configured[target], saved[target].get('url')
+    if (not isinstance(entry, dict) or not isinstance(url, str) or not url
+            or entry.get('url') != url or entry.get('method') not in probes.METHODS):
+        return None
+    return entry['method']
+
+
+def _lesson(row, cfg, attempt):
+    """Language-neutral, closed projection for the desktop and its print copy."""
+    e = check_explanation.explain(row, lang='en', attempt=attempt, include_evidence=True)
+    evidence = e['evidence_report']
+    trace = evidence['stage_trace']
+    result = {k: e[k] for k in ('verdict', 'kind', 'code', 'checked_at', 'proxy_scheme', 'decisive_attempt',
+                                'attempts_total', 'attempts_passed', 'attempts_shown')}
+    judge = evidence['anonymity']
+    result['judge'] = {k: judge[k] for k in ('level', 'basis', 'exit_ip_recorded', 'judge_code', 'judge_error')}
+    result['judge']['categories'] = sorted({s['category'] for s in judge['signal_details']})
+    result['warnings'] = [w['code'] for w in evidence['missing_evidence']]
+    result['layer'] = evidence['failure_separation']['decisive_layer']
+    result['preflight'] = trace['stages_without_attempts']
+    result['attempts'] = []
+    for item, observed in zip(e['attempts'], trace['attempts']):
+        step = {k: item[k] for k in ('index', 'target', 'attempt', 'target_scheme', 'verdict', 'kind',
+                                      'code', 'status', 'proxy_status', 'bytes', 'total_ms')}
+        step.update(check_explanation._exchange(row, e, item, observed))
+        if step['method'] is None:
+            step['profile_method'] = _profile_method(row, cfg, step['target'])
+        step.update(stages=observed['stages'], origin=observed['response_origin'],
+                    integrity=observed.get('integrity_basis'), layer=observed['failure_layer'])
+        hs = observed['handshake']
+        if hs:
+            step['handshake'] = {k: hs[k] for k in ('protocol', 'provenance', 'step', 'reply_byte',
+                                                     'proxy_status', 'unrecorded_fields')}
+        result['attempts'].append(step)
+    return result
 
 
 def action(app, payload):
     """Read one signed row. The browser cannot provide samples, HTML or a file path."""
-    required = {'proxy', 'detail_token', 'lang'}
+    # Keep the original localized HTML contract for existing clients.
+    lesson = type(payload) is dict and payload.get('format') == 'lesson'
+    required = {'proxy', 'detail_token', 'format' if lesson else 'lang'}
     if type(payload) is not dict or payload.keys() not in (required, required | {'attempt'}):
         raise ReportError('invalid_request')
-    proxy, token, language = payload['proxy'], payload['detail_token'], payload['lang']
+    proxy, token, language = payload['proxy'], payload['detail_token'], payload.get('lang')
     attempt = payload.get('attempt')
     if (type(proxy) is not str or not 1 <= len(proxy) <= 512 or not proxy.isprintable()
             or proxy != proxy.strip() or '@' in proxy
             or type(token) is not str or not re.fullmatch('[a-f0-9]{64}', token)
-            or language not in ('en', 'ru')
+            or (not lesson and language not in ('en', 'ru'))
             or 'attempt' in payload and (type(attempt) is not int or attempt < 1)):
         raise ReportError('invalid_request')
     try:
-        row = _selected(app, proxy, token)
+        row, cfg = _selected(app, proxy, token)
         count = len(row.get('samples', []))
         if attempt is not None and attempt > count:
             raise ReportError('invalid_request')
+        if lesson:
+            return dict(lesson=_lesson(row, cfg, attempt), attempts=count)
         # render_html uses check_evidence for recorded versus inferred stages,
         # timing provenance and missing evidence. Only its redacted view leaves here.
         document = check_explanation.render_html(row, lang=language, attempt=attempt, include_evidence=True)
