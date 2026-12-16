@@ -395,7 +395,7 @@
       const values = customSettings();
       const valid = !manual || (Array.from(inputs.values()).every(input => input.validity.valid) &&
         Object.values(values).some(n => n > 0));
-      const same = session?.group_id === group.value && session.profile === profile.value &&
+      const same = !!session && session.group_id === group.value && session.profile === profile.value &&
         (!manual || Object.entries(values).every(([key, n]) => session.settings[key] === n));
       preview.textContent = manual ? (valid ? uiLabel('netPreset.zero') : uiLabel('netPreset.invalid'))
         : same ? '' : describe(presets.get(profile.value));
