@@ -2,11 +2,11 @@
 
 The owner may give one activated device up to **five minutes** to view
 its subscription expiry and measured gateway usage. The owner can separately
-allow country selection, early revocation or pause and resume of one
-limited personal port.
+allow country selection, early revocation, pausing and resuming, or
+stopping and starting one limited personal port.
 All permissions are off by default. This feature reuses the existing HTTPS
-sharing listener. It never opens a listener, enables LAN sharing, starts
-a tunnel or grants access to the desktop.
+sharing listener. It never opens an external listener, enables LAN sharing,
+starts a tunnel or grants access to the desktop.
 
 ## On the owner's computer
 
@@ -18,9 +18,10 @@ a tunnel or grants access to the desktop.
    **Refresh devices**. Match the last eight characters of the device
    code and its expiry against the subscription list in VPN setup.
 3. Choose **Allow viewing only**, **Allow choosing a country**,
-   **Allow viewing and early revocation** or **Allow pausing this device port**. Review the selected device and
-   confirm one permission. To change roles, withdraw the previous
-   permission first.
+   **Allow viewing and early revocation**, **Allow pausing this device port**
+   or **Allow stopping and starting this device port**. Review the
+   selected device and confirm one permission. To change roles, withdraw
+   the previous permission first.
 4. Show the private QR directly to that phone. Do not send a screenshot
    or publish the code. The QR works once. The permission ends at the
    earlier of five minutes after issuance and the original grant expiry.
@@ -93,6 +94,41 @@ start a new listener, restore a revoked grant or replenish an allowance.
 
 Only traffic through that one port is affected. Other ports, standalone
 client profiles, subscription downloads and desktop settings are unchanged.
+
+## Stop and start one limited personal port
+
+1. Set up a dedicated [metered personal gateway](listener-usage.md) as
+   described under [Pause one limited personal port](#pause-one-limited-personal-port).
+   Keep the private gateway session open. Withdraw any earlier phone
+   permission for this device. If the port is paused, resume it locally.
+2. On the computer, open **Phone access to one subscription**, refresh
+   devices and check the device code and expiry. Choose **Allow stopping
+   and starting this device port** and confirm. This permission includes
+   viewing usage. It grants no pause, country or revocation controls.
+3. On the phone, scan the one-time QR and select **View my access**.
+   Check whether the device port is listening or stopped. **Refresh usage**
+   also refreshes this status and the remaining bytes for this session.
+   A listening port can still be subject to a traffic limit or destination
+   restriction. The status does not test the upstream connection.
+4. Confirm **Stop my device port** to disconnect clients and stop TCP
+   listening. Workbench keeps the same loopback port number reserved
+   without accepting connections. The metering session stays open and
+   the time limit continues to run.
+5. Confirm **Start my device port** to listen on the same port again.
+   Workbench checks the grant, vault, hours, session and remaining limits.
+   All existing destination rules, filters, counters and provider limits
+   stay in force. Reconnect any applications that used this port.
+
+The port stays stopped when the phone permission expires or is withdrawn.
+On the computer, refresh devices and use **Start this port locally** if
+still eligible. Withdraw the permission first to prevent further phone
+actions. You can also authorize a fresh QR for the stopped port.
+
+**Stop private gateway** in **My proxies** ends the entire session and
+invalidates its phone controls. No phone permission can reopen a closed
+session or switch to a replacement. If Workbench cannot reserve the
+same port or confirm the result, check the device on the computer before
+reconnecting. End an unusable session in **My proxies** to settle usage.
 
 ## On the phone
 

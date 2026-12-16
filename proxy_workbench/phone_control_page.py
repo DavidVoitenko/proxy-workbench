@@ -52,6 +52,8 @@ _PAGE = """<!doctype html>
     <button type="button" id="refresh"></button>
     <button type="button" id="pause" hidden></button>
     <button type="button" id="resume" hidden></button>
+    <button type="button" id="stop" hidden></button>
+    <button type="button" id="start" hidden></button>
     <button type="button" id="revoke" hidden></button>
     <button type="button" id="close"></button>
   </div>
@@ -83,6 +85,11 @@ _SCRIPT = r"""(() => {
       limits: 'Revocation stops future downloads. It cannot remove a saved profile or credentials from your device.',
       paused: 'This metered port is paused. The time limit continues to run. When your phone permission ends, only the owner can resume the port.',
       running: 'This metered port is open. Pausing affects every program using this port. Other ports and downloaded profiles are unaffected.',
+      stop: 'Stop my device port', start: 'Start my device port',
+      stopConfirm: 'Turn off this port and disconnect all its users? Your time limit will keep running.',
+      startConfirm: 'Turn on the same port with the remaining allowance and all original restrictions?',
+      on: 'Device port listening', off: 'Device port stopped', sessionLeft: 'Remaining on this port',
+      exhausted: 'A traffic limit has been reached.',
       selected: 'Selected', original: 'Owner’s selection', countryConfirm: 'Use on the next subscription refresh?',
       countryNote: 'Refresh this subscription in your VPN app after choosing. The selection remains when phone permission ends.',
       pause: 'Pause my device port', resume: 'Resume my device port',
@@ -105,6 +112,11 @@ _SCRIPT = r"""(() => {
       limits: 'Отзыв остановит новые загрузки. Сохранённый профиль и данные для входа останутся на устройстве.',
       paused: 'Порт со счётчиком на паузе. Отсчёт времени продолжается. После истечения разрешения для телефона возобновить работу порта сможет только владелец.',
       running: 'Порт со счётчиком открыт. Пауза затронет все программы на этом порту. Остальные порты и скачанные профили продолжат работать независимо.',
+      stop: 'Выключить мой порт', start: 'Включить мой порт',
+      stopConfirm: 'Выключить порт и завершить все подключения к нему? Отсчёт времени продолжится.',
+      startConfirm: 'Включить тот же порт с оставшимся лимитом трафика и всеми прежними ограничениями?',
+      on: 'Порт устройства принимает подключения', off: 'Порт устройства выключен', sessionLeft: 'Остаток на этом порту',
+      exhausted: 'Достигнут лимит трафика.',
       selected: 'Выбрано', original: 'Набор владельца', countryConfirm: 'Применить при следующем обновлении подписки?',
       countryNote: 'После выбора обновите подписку в приложении VPN. Выбор сохранится после окончания разрешения.',
       pause: 'Приостановить мой порт', resume: 'Возобновить работу моего порта',
@@ -132,7 +144,7 @@ _SCRIPT = r"""(() => {
   function render() {
     const text = messages[lang()];
     document.documentElement.lang = lang();
-    for (const key of ['title','intro','open','refresh','revoke','pause','resume','close','meter','limits']) {
+    for (const key of ['title','intro','open','refresh','revoke','pause','resume','stop','start','close','meter','limits']) {
       id(key).textContent = text[key];
     }
     id('status').textContent = text[state] || '';
@@ -145,7 +157,9 @@ _SCRIPT = r"""(() => {
     id('resume').hidden = data?.port_paused !== true;
     id('port').hidden = typeof data?.port_paused !== 'boolean';
     id('port').textContent = id('port').hidden ? '' : text[data.port_paused ? 'paused' : 'running'];
-    for (const key of ['refresh','pause','resume','revoke']) id(key).disabled = busy || !proof;
+    id('stop').hidden = data?.power?.state !== 'running';
+    id('start').hidden = data?.power?.state !== 'stopped' || data.power.exhausted;
+    for (const key of ['refresh','pause','resume','stop','start','revoke']) id(key).disabled = busy || !proof;
     id('expiry').textContent = id('traffic').textContent = '';
     id('country').hidden = !data?.country;
     id('selected').textContent = id('countryNote').textContent = '';
@@ -167,6 +181,12 @@ _SCRIPT = r"""(() => {
     id('expiry').textContent = text.expires + ' · ' + new Date(data.expires_at * 1000).toLocaleString(lang());
     const t = data.traffic;
     const bytes = n => Number(n).toLocaleString(lang()) + (lang() === 'ru' ? ' Б' : ' B');
+    if (data.power) {
+      id('port').hidden = false;
+      const {state, remaining, exhausted} = data.power;
+      id('port').textContent = [state === 'running' ? text.on : text.off,
+        text.sessionLeft + ' ' + bytes(remaining), exhausted ? text.exhausted : ''].filter(Boolean).join(' · ');
+    }
     id('traffic').textContent = t ? [t.period === 'month' ? text.month : text.total,
       text.used + ' ' + bytes(t.accounted), text.limit + ' ' + bytes(t.limit),
       text.left + ' ' + bytes(t.remaining)].join(' · ') : text.unknown;
@@ -198,12 +218,16 @@ _SCRIPT = r"""(() => {
     if (revoke && (!data?.can_revoke || !window.confirm(messages[lang()].confirm) || !live())) return;
     if (portAction && (data?.port_paused !== (operation === 'resume') ||
         !window.confirm(messages[lang()][operation + 'Confirm']) || !live())) return;
+    const powerAction = operation === 'stop' || operation === 'start';
+    if (powerAction && (data?.power?.state !== (operation === 'stop' ? 'running' : 'stopped') ||
+        (operation === 'start' && data.power.exhausted) ||
+        !window.confirm(messages[lang()][operation + 'Confirm']) || !live())) return;
     const choosing = operation === 'country';
     if (choosing && (!data?.country || data.country.selected === value ||
         (value !== null && !data.country.available.includes(value)) ||
         !window.confirm(countryLabel(value) + '\n' + messages[lang()].countryConfirm) || !live())) return;
     const body = opening ? {ticket} : choosing ? {proof,confirm:true,country:value} :
-      revoke || portAction ? {proof,confirm:true} : {proof};
+      revoke || portAction || powerAction ? {proof,confirm:true} : {proof};
     ticket = proof = '';
     busy = true;
     state = 'pending';
@@ -224,7 +248,11 @@ _SCRIPT = r"""(() => {
         clear(result.revoked === true ? 'revoked' : 'failed');
         return;
       }
-      const country = result.country;
+      const {country, power} = result;
+      if (power !== null && (result.can_revoke || result.port_paused !== null || country !== null ||
+          !['running','stopped'].includes(power.state) || typeof power.exhausted !== 'boolean' ||
+          !Number.isSafeInteger(power.remaining) || power.remaining < 0)) throw new Error();
+      if (powerAction && power?.state !== (operation === 'stop' ? 'stopped' : 'running')) throw new Error();
       if (country !== null && (result.can_revoke || result.port_paused !== null ||
           (country.selected !== null && !code(country.selected)) || !Array.isArray(country.available) ||
           country.available.length > 30 || !country.available.every(code))) throw new Error();
@@ -237,8 +265,8 @@ _SCRIPT = r"""(() => {
           result.seconds < 1 || result.seconds > 300) throw new Error();
       proof = result.proof;
       data = {can_revoke:result.can_revoke, expires_at:result.expires_at, traffic:result.traffic,
-              port_paused:result.port_paused, country};
-      state = country || data.can_revoke || data.port_paused !== null ? 'active' : 'readOnly';
+              port_paused:result.port_paused, country, power};
+      state = power || country || data.can_revoke || data.port_paused !== null ? 'active' : 'readOnly';
       deadline = Math.min(deadline, Date.now() + result.seconds * 1000);
       expire();
     } catch {
@@ -253,7 +281,7 @@ _SCRIPT = r"""(() => {
     id('language').value = navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en';
     id('language').addEventListener('change', render);
     for (const [key, op] of [['open','open'], ['refresh','status'], ['pause','pause'],
-                             ['resume','resume'], ['revoke','revoke']]) {
+                             ['resume','resume'], ['stop','stop'], ['start','start'], ['revoke','revoke']]) {
       id(key).addEventListener('click', event => send(event, op));
     }
     id('close').addEventListener('click', () => clear('cleared'));
