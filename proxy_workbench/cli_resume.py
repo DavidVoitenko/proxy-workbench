@@ -11,6 +11,25 @@ import time
 from . import jobs
 
 
+def _run_identities(args):
+    """Stable command key first, then an exact legacy match on this installation."""
+    from .proxytool import bundled_sources_path
+
+    # Effective feeds are verified separately. Only the location of the
+    # built-in list varies with installation. Keep every explicit user path,
+    # selection, budget and option in the digest. Nothing raw is persisted.
+    selection = {k: v for k, v in vars(args).items() if k not in ('data', 'stop_file', 'progress_file')}
+
+    def digest():
+        return hashlib.sha256(json.dumps(selection, sort_keys=True, default=str).encode()).hexdigest()
+
+    legacy = digest()
+    if selection.get('sources') != bundled_sources_path():
+        return (legacy,)
+    selection['sources'] = None
+    return digest(), legacy
+
+
 class CollectionRun:
     """The first batch owns the collection checkpoint, even between batches.
 
@@ -22,17 +41,14 @@ class CollectionRun:
     def __init__(self, workbench, args, profile, filters, budgets):
         self.db = workbench.conn
         self.store = store = workbench.jobs()
-        # The effective source plans have their own digests. A changed URL
-        # invalidates just that feed. Do not copy filenames or CLI arguments
-        # (which can include credentials) into the journal.
-        selection = {key: value for key, value in vars(args).items()
-                     if key not in ('progress_file', 'stop_file', 'data')}
-        identity = hashlib.sha256(json.dumps(selection, sort_keys=True, default=str).encode()).hexdigest()
         collect_budget = dict(max_requests=args.collect_max_requests, max_items=args.collect_max_items,
                               max_bytes=args.collect_max_bytes)
-        filters = dict(filters, cli_run=identity, check_as_collected=args.check_as_collected,
-                       collect_budget=collect_budget)
-        self.scope = jobs.Scope(args.collection, profile, 1, profile, filters, budgets)
+        options = dict(filters, check_as_collected=args.check_as_collected, collect_budget=collect_budget)
+        scopes = {}
+        for identity in _run_identities(args):
+            scope = jobs.Scope(args.collection, profile, 1, profile, dict(options, cli_run=identity), budgets)
+            scopes[scope.to_json()] = scope
+        self.scope = next(iter(scopes.values()))
         self.batches = None
         self.root = None
         self.ids = []
@@ -45,12 +61,17 @@ class CollectionRun:
                     store.pause(stale.id, reason_code=jobs.CODE_INTERRUPTED)
                 else:
                     raise jobs.Busy('another job is running')
+            placeholders = ','.join('?' for _ in scopes)
             row = self.db.execute(
-                "SELECT j.id FROM job j JOIN checkpoint c ON c.job_id=j.id AND c.name='cli_resume' "
-                "WHERE j.kind='run' AND j.scope_json=? AND j.state IN ('paused','succeeded','partial') "
-                "ORDER BY j.created_at DESC LIMIT 1", (self.scope.to_json(),)).fetchone()
+                "SELECT j.id, j.scope_json FROM job j JOIN checkpoint c ON c.job_id=j.id AND c.name='cli_resume' "
+                f"WHERE j.kind='run' AND j.scope_json IN ({placeholders}) AND j.state IN ('paused','succeeded','partial') "
+                "ORDER BY j.created_at DESC, j.rowid DESC LIMIT 1", tuple(scopes)).fetchone()
             if row:
                 self.root = row[0]
+                # All existing and future children must use their original
+                # root's identity, including a previous installation-local key.
+                self.scope = scopes[row[1]]
+                identity = self.scope.filters['cli_run']
                 marker = store.checkpoint(self.root, 'cli_resume')['state']
                 self.ids, self.cost = marker['batches'], marker['cost']
                 for index, job_id in enumerate(self.ids):

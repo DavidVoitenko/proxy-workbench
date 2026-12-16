@@ -11,6 +11,18 @@ or rules, a stream or an older checkpoint without a fingerprint requires
 normal processing. Previously spent bytes remain charged. These local
 entries do not inflate the remote source reuse counter.
 
+The current CLI identifies a new run independently of the installation
+path of the built-in source catalog. On the same computer, an updated
+Mac app and an updated Python installation can continue the same
+interrupted command against the same stopped data folder. Use the same
+input paths, order, options, collection, profile and budgets. Run only one
+process at a time. Paths you explicitly supplied remain part of the key.
+
+Older checkpoints are recognized by their original command fingerprint
+when the installation path is unchanged. For a checkpoint created before
+this update, resume at that installation before moving it. The CLI cannot
+safely identify an old run from a different, unknown installation path.
+
 Each check batch keeps its original queue. When collection and checking overlap, a list may finish while another batch is being checked. On restart, the CLI continues the saved queues and then checks newly committed members in a separate batch. Finished checks keep their journal entries even with `--recheck`.
 
 With `run --check-as-collected`, the first local file can satisfy `--want` or use the remaining check budget while the CLI is still reading another local file. The CLI finishes importing local input within the collection limits and skips remote downloads that have yet to start. New matching members saved after the last check batch appear in `pending`. Use `scan` on the same collection to check them without downloading lists.
