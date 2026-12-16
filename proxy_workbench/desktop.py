@@ -45,6 +45,11 @@ import tempfile
 import threading
 import time
 
+if __name__ == '__main__' and not __package__ and not getattr(sys, 'frozen', False):
+    # A source checkout's login item runs this file from an arbitrary cwd.
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    __package__ = 'proxy_workbench'
+
 from .i18n import tr
 from .paths import PACKAGE
 
@@ -1310,11 +1315,15 @@ def save_preferences(layout, payload):
     return payload
 
 
+_preferences_lock = threading.RLock()
+
+
 def update_preferences(layout, **changes):
     """One read-modify-write of the desktop decisions."""
-    payload = read_preferences(layout)
-    payload.update(changes)
-    return save_preferences(layout, payload)
+    with _preferences_lock:
+        payload = read_preferences(layout)
+        payload.update(changes)
+        return save_preferences(layout, payload)
 
 
 def journal_path(layout):
@@ -1709,9 +1718,14 @@ def autostart_path(*, platform=None, environ=None):
     return config / AUTOSTART_DESKTOP_NAME
 
 
-def autostart_command(*, platform=None, executable=None):
+def autostart_command(*, platform=None, executable=None, layout=None):
     """The command a login item runs: no browser, the menu bar is the interface."""
     platform = sys.platform if platform is None else platform
+    if platform in ('linux', 'win32') and layout is not None:
+        # Keep a venv's interpreter path (resolving symlinks loses the venv).
+        program = str(Path(executable or sys.executable).absolute())
+        args = () if frozen() else (str(Path(__file__).resolve()),)
+        return (program, *args, '--background', '--data', str(layout.data.resolve()))
     program = str(Path(executable or sys.executable).resolve())
     if frozen():
         return (program, '--background')
@@ -1723,8 +1737,11 @@ def _windows_run_value(*, command=None):
         import winreg
     except ImportError:
         return False, None
-    key = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                         r'Software\Microsoft\Windows\CurrentVersion\Run')
+    try:
+        key = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                             r'Software\Microsoft\Windows\CurrentVersion\Run')
+    except FileNotFoundError:
+        return False, None
     try:
         value, _ = winreg.QueryValueEx(key, AUTOSTART_VALUE)
         return True, str(value)
@@ -1742,17 +1759,39 @@ def autostart_status(layout=None, *, platform=None, environ=None, executable=Non
     exists is the thing a user can actually see.
     """
     platform = sys.platform if platform is None else platform
-    command = autostart_command(platform=platform, executable=executable)
+    command = autostart_command(platform=platform, executable=executable, layout=layout)
     if platform == 'win32':
-        exists, value = _windows_run_value()
-        wanted = ' '.join(f'"{part}"' if ' ' in part else part for part in command)
-        return AutostartStatus('win32', True, exists and value == wanted, None, command,
+        try:
+            exists, value = _windows_run_value()
+        except OSError:
+            return AutostartStatus(platform, False, False, reason=tr(
+                'Не удалось прочитать автозапуск.', 'Could not read the login item.'))
+        previous = autostart_command(platform=platform, executable=executable)
+        matches = value in (subprocess.list2cmdline(command), subprocess.list2cmdline(previous))
+        if exists and not matches:
+            return AutostartStatus(platform, False, False, reason=tr(
+                'Автозапуск занят другой установкой.', 'Another installation owns the login item.'))
+        return AutostartStatus('win32', True, exists and matches, None, command,
                                tr('запуск при входе: ключ Run в профиле пользователя',
                                   'start at login: the Run key of the current user')
                                if exists else tr('запуск при входе выключен',
                                                  'start at login is off'))
     path = autostart_path(platform=platform, environ=environ)
     if platform != 'darwin' and platform.startswith('linux'):
+        if layout is not None and path.is_file():
+            try:
+                lines = path.read_text(encoding='utf-8').splitlines()
+            except (OSError, UnicodeError):
+                return AutostartStatus(platform, False, False, path, reason=tr(
+                    'Не удалось прочитать автозапуск.', 'Could not read the login item.'))
+            previous = autostart_command(platform=platform, executable=executable)
+            legacy = ' '.join(f'"{part}"' if ' ' in part else part for part in previous)
+            if not any(f'Exec={line}' in lines for line in (_linux_exec(command), legacy)):
+                return AutostartStatus(platform, False, False, path, reason=tr(
+                    'Автозапуск занят другой установкой.', 'Another installation owns the login item.'))
+            if 'Hidden=true' in lines or 'X-GNOME-Autostart-enabled=false' in lines:
+                return AutostartStatus(platform, True, False, path, command,
+                                       tr('Автозапуск выключен в системе.', 'Login item disabled by the system.'))
         return AutostartStatus(platform, True, path.is_file() if path else False, path, command,
                                tr('запуск при входе включён', 'start at login is on')
                                if path and path.is_file() else tr('запуск при входе выключен',
@@ -1800,17 +1839,34 @@ def _login_environment(layout, platform):
     return environ
 
 
-def enable_autostart(layout, *, platform=None, environ=None, executable=None, now=None):
+def _linux_exec(command):
+    """Quote desktop-entry arguments, including field codes, without a shell."""
+    def quote(arg):
+        if any(c in arg for c in '\r\n\0'):
+            raise DesktopError(tr('Недопустимый путь.', 'Invalid login item path.'))
+        arg = re.sub(r'(["\x60$\\])', r'\\\1', arg)
+        return '"' + arg.replace('\\', '\\\\').replace('%', '%%') + '"'
+    return ' '.join(map(quote, command))
+
+
+def enable_autostart(layout, *, platform=None, environ=None, executable=None, now=None,
+                     gateway=False):
     """Write the login item.  Only ever called from an explicit user action."""
     platform = sys.platform if platform is None else platform
-    command = autostart_command(platform=platform, executable=executable)
+    command = autostart_command(platform=platform, executable=executable, layout=layout)
+    if platform in ('win32', 'linux'):
+        current = autostart_status(layout, platform=platform, environ=environ, executable=executable)
+        if not current.supported:
+            raise DesktopError(current.reason)
     if platform == 'win32':
         try:
             import winreg
         except ImportError as exc:
             raise DesktopError(tr('На этой платформе нельзя записать автозапуск.',
                                   'This platform cannot write a start-at-login entry.')) from exc
-        line = ' '.join(f'"{part}"' if ' ' in part else part for part in command)
+        line = subprocess.list2cmdline(command)
+        if len(line) > 260:
+            raise DesktopError(tr('Слишком длинный путь для автозапуска.', 'Login item path is too long.'))
         with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER,
                                 r'Software\Microsoft\Windows\CurrentVersion\Run',
                                 0, winreg.KEY_SET_VALUE) as key:
@@ -1818,7 +1874,7 @@ def enable_autostart(layout, *, platform=None, environ=None, executable=None, no
     elif platform.startswith('linux'):
         path = autostart_path(platform=platform, environ=environ)
         path.parent.mkdir(parents=True, exist_ok=True)
-        line = ' '.join(f'"{part}"' if ' ' in part else part for part in command)
+        line = _linux_exec(command)
         _write_text(path, '\n'.join([
             '[Desktop Entry]', 'Type=Application', 'Name=Proxy Workbench',
             f'Exec={line}', 'Terminal=false', 'NoDisplay=true',
@@ -1837,6 +1893,7 @@ def enable_autostart(layout, *, platform=None, environ=None, executable=None, no
                               'Start at login is not supported on this platform.'))
     stamp = time.time() if now is None else now
     update_preferences(layout, autostart=dict(enabled=True, changed_at=stamp,
+                                              gateway=gateway is True and platform in ('linux', 'win32'),
                                               platform=platform, command=list(command)))
     journal(layout, 'autostart.enabled', platform=platform, command=list(command))
     return autostart_status(layout, platform=platform, environ=environ, executable=executable)
@@ -1845,13 +1902,17 @@ def enable_autostart(layout, *, platform=None, environ=None, executable=None, no
 def disable_autostart(layout, *, platform=None, environ=None, now=None):
     """Remove the login item.  The user may always take this back."""
     platform = sys.platform if platform is None else platform
+    if platform in ('win32', 'linux'):
+        current = autostart_status(layout, platform=platform, environ=environ)
+        if not current.supported:
+            raise DesktopError(current.reason)
     if platform == 'win32':
         try:
             import winreg
         except ImportError:
             pass
         else:
-            with contextlib.suppress(OSError):
+            with contextlib.suppress(FileNotFoundError):
                 with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
                                     r'Software\Microsoft\Windows\CurrentVersion\Run',
                                     0, winreg.KEY_SET_VALUE) as key:
@@ -1859,7 +1920,7 @@ def disable_autostart(layout, *, platform=None, environ=None, now=None):
     else:
         path = autostart_path(platform=platform, environ=environ)
         if path is not None:
-            with contextlib.suppress(OSError):
+            with contextlib.suppress(FileNotFoundError):
                 path.unlink()
     stamp = time.time() if now is None else now
     update_preferences(layout, autostart=dict(enabled=False, changed_at=stamp,
@@ -2949,6 +3010,31 @@ class DesktopHost:
         self._quitting = False
         self._network_reports = 0
         self._wake_lock = threading.Lock()
+        self.tray_lock = threading.RLock()
+        self._defer_gateway = False
+
+    def gui_arguments(self):
+        """A silent Windows/Linux login has no API or shared listener."""
+        passed = list(self.argv)
+        if not self.background:
+            return passed
+        if '--no-browser' not in passed:
+            passed.insert(0, '--no-browser')
+        if self.platform in ('win32', 'linux'):
+            if '--no-api' not in passed:
+                passed.append('--no-api')
+            # Never derive LAN consent from a preference or an environment
+            # variable. Explicit command-line LAN launches remain separate.
+            if '--no-gateway' not in passed and '--lan' not in passed:
+                auto = read_preferences(self.layout)['autostart']
+                if (auto.get('enabled') is True and auto.get('gateway') is True
+                        and auto.get('platform') == self.platform
+                        and autostart_status(self.layout, platform=self.platform).enabled):
+                    passed.extend(['--gateway-host', '127.0.0.1'])
+                else:
+                    self._defer_gateway = True
+                    passed.append('--no-gateway')
+        return passed
 
     # -- the instance ------------------------------------------------------
 
@@ -3063,6 +3149,13 @@ class DesktopHost:
     def adopt(self, server):
         self.server = server
         self.app = getattr(server, 'app', None)
+        if self.app is not None and self.platform in ('win32', 'linux'):
+            self.app._desktop_host = self
+            if self._defer_gateway:
+                # The login preference skips opening the listener. Unlike
+                # explicit --no-gateway it permits a later manual local start.
+                from . import gateway
+                self.app.gateway_bind = dict(host='127.0.0.1', port=gateway.DEFAULT_PORT)
         url = f'http://127.0.0.1:{server.server_port}/'
         self.url = url
         if self.instance is not None:
@@ -3094,7 +3187,7 @@ class DesktopHost:
         if not progress and self.app is None:
             progress = _load_json(self.layout.data / 'gui-progress.json', {})
             job = _load_json(self.layout.data / 'gui-job.json', {})
-        running = bool(state.get('running')) or bool(progress.get('pid'))
+        running = bool(state['running']) if 'running' in state else bool(progress.get('pid'))
         phase = str(progress.get('phase') or ('running' if running else 'idle'))
         if job.get('stopping'):
             phase = 'stopping'
@@ -3102,6 +3195,8 @@ class DesktopHost:
             phase = 'error'
         run = dict(running=running, phase=phase, job=job, progress=progress, export=export,
                    gateway=state.get('gateway'), error=state.get('error'))
+        recovery = state.get('gateway_recovery') or {}
+        run['gateway_failed'] = recovery.get('code') in ('failed', 'occupied', 'stalled')
         proxy = state.get('system_proxy')
         if isinstance(proxy, dict):
             # Keep system settings, paths and diagnostic text off the helper channel.
@@ -3178,6 +3273,21 @@ class DesktopHost:
             layout=self.layout.as_dict(),
         )
         proxy = run.get('system_proxy')
+        if self.platform in ('linux', 'win32'):
+            failed = (run.get('error') or run['phase'] == 'error' or run.get('gateway_failed')
+                      or (proxy or {}).get('state') in ('recovery', 'error'))
+            result['indicator'] = ('error' if failed else 'checking' if run['running']
+                                   else 'gateway' if gateway else 'idle')
+            if run.get('gateway_failed'):
+                result['headline'] = tr('Ошибка шлюза. Откройте интерфейс.',
+                                        'Gateway error. Open the interface.')
+            elif gateway and not failed and not run['running']:
+                result['headline'] = tr('Шлюз работает', 'Gateway running') + ' · ' + headline
+            bind = getattr(self.app, 'gateway_bind', None) or {}
+            result['gateway']['controllable'] = bool(
+                not self._quitting and not lan and not run.get('error')
+                and bind.get('host') in ('127.0.0.1', '::1')
+                and (proxy or {}).get('state', 'off') == 'off')
         if proxy:
             result['system_proxy'] = proxy
             if proxy['state'] != 'off':
@@ -3216,9 +3326,13 @@ class DesktopHost:
                 self.open_interface(self.url + '?notice=version#help')
             return self.status()
         if action in ('pause', 'stop'):
-            return dict(self.status(), **self.pause_run())
+            outcome = self.pause_run()
+            return dict(self.status(), **outcome)
         if action in ('resume', 'start'):
-            return dict(self.status(), **self.resume_run())
+            outcome = self.resume_run()
+            return dict(self.status(), **outcome)
+        if action in ('gateway-pause', 'gateway-resume') and self.platform in ('linux', 'win32'):
+            return self.gateway_action(action)
         if action == 'system-proxy-stop':
             # A menu click can arrive after another client stopped the proxy.
             # Never turn a stale click into a recovery or forward caller options.
@@ -3234,16 +3348,46 @@ class DesktopHost:
                 return reply
             return self.status()
         if action == 'autostart':
-            wanted = request.get('enabled')
-            if wanted is None:
-                wanted = not autostart_status(self.layout, platform=self.platform).enabled
-            return dict(self.status(), **self.set_autostart(bool(wanted)))
+            with self.tray_lock:
+                wanted = request.get('enabled')
+                if wanted is None:
+                    wanted = not autostart_status(self.layout, platform=self.platform).enabled
+                outcome = self.set_autostart(bool(wanted))
+            return dict(self.status(), **outcome)
         if action == 'quit':
             self.quit(str(request.get('reason') or 'menu'))
             return dict(self.status(), bye=True)
         if action == 'state':
             return self.status()
         return dict(ok=False, error=f'unknown action: {action}')
+
+    def gateway_action(self, action):
+        """A stale click can never switch direction or restore a LAN listener."""
+        app = self.app
+        denied = dict(ok=False, error=tr('Откройте интерфейс и проверьте состояние шлюза.',
+                                        'Open the interface and check the gateway status.'))
+        if app is None or self._quitting:
+            return denied
+        try:
+            with app.mutex:
+                listener = getattr(app, 'gateway', None)
+                bind = getattr(app, 'gateway_bind', None) or {}
+                proxy = getattr(app, 'system_proxy', None)
+                if (self._quitting or getattr(app, '_gateway_closing', False)
+                        or getattr(listener, 'lan', False)
+                        or bind.get('host') not in ('127.0.0.1', '::1')
+                        or (proxy is not None and proxy.status().get('state') != 'off')):
+                    return denied
+                if action == 'gateway-pause' and listener is not None:
+                    app.stop_gateway()
+                elif action == 'gateway-resume' and listener is None:
+                    app.start_gateway()
+                else:
+                    return denied
+        except Exception:
+            return denied
+        journal(self.layout, 'tray.gateway', action=action)
+        return self.status()
 
     def open_interface(self, url=None):
         """Show the page.  This is not what starts or stops anything."""
@@ -3343,17 +3487,41 @@ class DesktopHost:
         self.observer.start()
         if self.tray_requested:
             address = self.control.address if self.control else ''
-            if self.platform_options and self.platform_options.wanted(self.platform):
-                from .platform_tray import PlatformTray
-                self.tray = PlatformTray(self.layout, address, self.token,
-                                         options=self.platform_options, platform=self.platform,
-                                         on_event=self.tray_event)
+            if self.platform in ('linux', 'win32'):
+                self.sync_platform_tray()
             else:
                 self.tray = Tray(self.layout, address, self.token, on_event=self.tray_event,
                                  on_spawn=self.tray_spawned)
-            self.tray.reap(self.previous)
-            self.tray.start()
+                self.tray.reap(self.previous)
+                self.tray.start()
         return self
+
+    def sync_platform_tray(self):
+        """Apply a saved tray preference without changing this launch's overrides."""
+        from .platform_tray import PlatformTray, TrayOptions
+        with self.tray_lock:
+            options = self.platform_options
+            if options is None or not self.tray_requested or self._quitting:
+                return
+            stored = read_preferences(self.layout).get('platform_tray')
+            if options.source not in ('argv', 'env'):
+                enabled = isinstance(stored, dict) and stored.get('enabled') is True
+                options = TrayOptions(enabled, options.icon, options.disabled, 'preferences')
+                self.platform_options = options
+            if not options.wanted(self.platform):
+                if self.tray is not None:
+                    self.tray.stop()
+                    self.tray = None
+                return
+            if self.tray is not None:
+                state = self.tray.status()
+                if state['running'] or state.get('starting'):
+                    return
+                self.tray.stop()
+            self.tray = PlatformTray(self.layout, self.control.address if self.control else '',
+                                     self.token, options=options, platform=self.platform,
+                                     on_event=self.tray_event)
+            self.tray.start()
 
     def tray_spawned(self, pid):
         """Publish the helper's pid, so a later launch can reap it if we die."""
@@ -3564,15 +3732,22 @@ def tray_menu(status):
                           enabled=True, action='version'))
     menu = list(lines) + [dict(separator=True),
                           dict(label=tr('Открыть интерфейс', 'Open the interface'),
-                               action='activate', enabled=bool(status.get('url'))),
-                          dict(label=tr('Пауза проверки', 'Pause the check'), action='pause',
-                               enabled=bool(run.get('running'))),
-                          dict(label=tr('Запустить проверку', 'Start the check'), action='resume',
-                               enabled=not run.get('running') and run.get('phase') != 'error'),
-                          dict(label=tr('Запускать при входе', 'Start at login'), action='autostart',
-                               checked=bool(autostart.get('enabled')), enabled=bool(autostart.get('supported'))),
-                          dict(separator=True),
-                          dict(label=tr('Выход', 'Quit'), action='quit')]
+                               action='activate', enabled=bool(status.get('url')))]
+    gateway = status.get('gateway') or {}
+    if gateway.get('controllable'):
+        if gateway.get('running'):
+            menu.append(dict(label=tr('Приостановить шлюз', 'Pause gateway'), action='gateway-pause'))
+        else:
+            menu.append(dict(label=tr('Запустить локальный шлюз', 'Start local gateway'),
+                             action='gateway-resume'))
+    menu += [dict(label=tr('Пауза проверки', 'Pause the check'), action='pause',
+                  enabled=bool(run.get('running')) and run.get('phase') != 'stopping'),
+             dict(label=tr('Запустить проверку', 'Start the check'), action='resume',
+                  enabled=not run.get('running') and not run.get('error')),
+             dict(label=tr('Запускать при входе', 'Start at login'), action='autostart',
+                  checked=bool(autostart.get('enabled')), enabled=bool(autostart.get('supported'))),
+             dict(separator=True),
+             dict(label=tr('Выход', 'Quit'), action='quit')]
     return menu
 
 
@@ -3630,9 +3805,7 @@ def main(argv=None):
             return deferred
         host.announce_migration()
         host.start_platform()
-        passed = list(host.argv)
-        if host.background and '--no-browser' not in passed:
-            passed.insert(0, '--no-browser')
+        passed = host.gui_arguments()
         with host.gui_handle():
             from . import gui
             return gui.main(['--data', str(layout.data), *passed])

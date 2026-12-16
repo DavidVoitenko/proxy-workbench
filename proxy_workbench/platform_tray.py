@@ -135,7 +135,7 @@ def options_from(argv=(), environ=None, *, layout=None):
         stored = stored if isinstance(stored, dict) else {}
         if not requested and stored.get('enabled') is True:
             requested, source = True, 'preferences'
-        if icon is None and stored.get('icon'):
+        if icon is None and isinstance(stored.get('icon'), str) and stored['icon']:
             icon = stored['icon']
     return (TrayOptions(requested=requested,
                         icon=Path(icon).expanduser() if icon else None,
@@ -146,9 +146,8 @@ def options_from(argv=(), environ=None, *, layout=None):
 def remember(layout, enabled, icon=None):
     """Store the opt-in in this installation's data folder (not the OS).
 
-    The login item that ``desktop.enable_autostart`` creates runs
-    ``--background`` and nothing else; with the preference stored, that start
-    brings the tray up as well, and the login item stays exactly as it was.
+    A login item for this data folder sees the same preference. Changing
+    the tray alone never changes the login item.
     """
     entry = dict(enabled=bool(enabled), icon=str(Path(icon).expanduser()) if icon else None,
                  changed_at=time.time())
@@ -249,6 +248,8 @@ class PystrayBackend:
         self.environ = os.environ if environ is None else environ
         self._pystray = None
         self._icon = None
+        self._images = {}
+        self._indicator = 'idle'
         self._items = []
         self._dispatch = None
         self._lock = threading.Lock()
@@ -293,7 +294,30 @@ class PystrayBackend:
             image = image.crop((left, top, left + side, top + side))
         if image.size[0] > ICON_SIZE:
             image = image.resize((ICON_SIZE, ICON_SIZE))
+        self._images = {'idle': image}
         return image
+
+    def set_indicator(self, state):
+        """Apply the interface's status tint to the existing icon in memory."""
+        if state == self._indicator or not self._images:
+            return
+        if state not in self._images:
+            from PIL import ImageOps
+            tones = {'gateway': '#10b981', 'checking': '#f59e0b', 'error': '#f43f5e'}
+            base = self._images['idle']
+            tinted = ImageOps.colorize(base.convert('L'), '#111827', '#ffffff',
+                                       mid=tones[state], midpoint=100)
+            tinted.putalpha(base.getchannel('A'))
+            self._images[state] = tinted
+        if self._icon is not None:
+            self._icon.icon = self._images[state]
+        self._indicator = state
+
+    def _callback(self, action):
+        # pystray validates the callback's positional argument count.
+        def clicked(icon, item):
+            self._dispatch(action)
+        return clicked
 
     def _menu_items(self):
         pystray = self._pystray
@@ -308,7 +332,7 @@ class PystrayBackend:
             checked = item['checked']
             built.append(pystray.MenuItem(
                 item['label'],
-                (lambda icon, menu_item, name=action: self._dispatch(name)) if action else None,
+                self._callback(action) if action else None,
                 enabled=item['enabled'],
                 checked=(lambda menu_item, value=checked: value) if checked is not None else None,
                 default=item['default']))
@@ -321,7 +345,7 @@ class PystrayBackend:
         self._dispatch = dispatch
         with self._lock:
             self._items = list(items)
-        icon = pystray.Icon('proxy-workbench', image, title,
+        icon = pystray.Icon('proxy-workbench', self._images.get(self._indicator, image), title,
                             menu=pystray.Menu(self._menu_items))
         self._icon = icon
 
@@ -375,16 +399,18 @@ class PlatformTray:
         self.last_reply = {}
         self.items = []
         self.title = ''
+        self.indicator = 'idle'
         self._running = False
         self._usable = False
         self._stopped = threading.Event()
         self._ready = threading.Event()
         self._settled = threading.Event()
-        self._shown = ('', [])
+        self._shown = ('', [], 'idle')
         self._lock = threading.Lock()
         self._thread = None
         self._poller = None
         self._failures = 0
+        self.issue = ''
 
     # -- channel ---------------------------------------------------------
 
@@ -418,13 +444,18 @@ class PlatformTray:
             return False
         self._failures = 0
         title, items = self._render(status, notice)
+        indicator = status.get('indicator')
+        if indicator not in ('gateway', 'checking', 'error'):
+            indicator = 'idle'
         with self._lock:
             self.last_status = status
             self.reason = ''
-            changed = (title, items) != (self.title, self.items)
-            self.title, self.items = title, items
+            changed = (title, items, indicator) != (self.title, self.items, self.indicator)
+            self.title, self.items, self.indicator = title, items, indicator
         if changed and self._ready.is_set() and not self._stopped.is_set():
             try:
+                if hasattr(self.backend, 'set_indicator'):
+                    self.backend.set_indicator(indicator)
                 self.backend.update(title, items)
             except Exception as exc:
                 with self._lock:
@@ -480,11 +511,14 @@ class PlatformTray:
     def _bring_up(self):
         try:
             try:
+                self.issue = 'backend'
                 reason = self.backend.probe()
                 if reason:
                     raise TrayUnavailable(reason)
+                self.issue = 'icon'
                 self.path = resolve_icon(self.options.icon)
                 image = self.backend.load_icon(self.path)
+                self.issue = ''
             except TrayUnavailable as exc:
                 self.path = None
                 with self._lock:
@@ -502,12 +536,14 @@ class PlatformTray:
             with self._lock:
                 self._usable = True
                 self.started_at = time.time()
-                self._shown = (self.title, list(self.items))
+                self._shown = (self.title, list(self.items), self.indicator)
             self._poller = threading.Thread(target=self._poll, name='desktop-platform-tray-poll',
                                             daemon=True)
             self._poller.start()
             if self._stopped.is_set():
                 return
+            if hasattr(self.backend, 'set_indicator'):
+                self.backend.set_indicator(self._shown[2])
             self.backend.run(image, self._shown[0], list(self._shown[1]), self.dispatch,
                              self._on_ready)
         except Exception as exc:
@@ -523,7 +559,7 @@ class PlatformTray:
     def _on_ready(self, report):
         with self._lock:
             self.ready = dict(report or {})
-            current = (self.title, list(self.items))
+            current = (self.title, list(self.items), self.indicator)
             stale = current != self._shown
         self._ready.set()
         self._settled.set()
@@ -538,7 +574,9 @@ class PlatformTray:
             # A refresh landed between handing the menu over and the icon
             # appearing; it was not drawn, so draw it now.
             with contextlib.suppress(Exception):
-                self.backend.update(*current)
+                if hasattr(self.backend, 'set_indicator'):
+                    self.backend.set_indicator(current[2])
+                self.backend.update(*current[:2])
 
     def _poll(self):
         if not self._ready.wait(self.ready_timeout) and not self._stopped.is_set():
@@ -576,6 +614,8 @@ class PlatformTray:
             reason, ready = self.reason, dict(self.ready)
         running = bool(self._running and self._ready.is_set() and not self._stopped.is_set())
         return dict(supported=self._usable, running=running, pid=0, path=str(self.path) if self.path else None,
+                    starting=bool(self._running and not running and not reason),
+                    issue=self.issue, indicator=self.indicator,
                     backend=getattr(self.backend, 'name', type(self.backend).__name__),
                     reason=reason, ready=ready, started_at=self.started_at)
 
