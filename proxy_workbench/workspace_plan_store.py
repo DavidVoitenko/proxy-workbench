@@ -618,15 +618,16 @@ def stage_and_publish(
                     with suppress(OSError):
                         os.fsync(stage_fd)
 
-            expected_files = _expected_managed_files(plan_model)
-            actual_files = set(os.listdir(stage_path))
-            if actual_files != expected_files:
+            # Run the same check as the next 'plan' before committing. Once
+            # renamed, the workspace belongs to the user and may already be open.
+            if _read_receipt(stage_path) != receipt:
                 raise WorkspaceStoreError('verification_failed')
-            # Validate the receipt and every file together while the directory
-            # is still private. A bad receipt must never become the live target.
-            if (_read_receipt(stage_path) != receipt or
-                    any(_sha256_file(stage_path / name) != digest for name, digest in file_hashes.items())):
-                raise WorkspaceStoreError('verification_failed')
+            inspection = inspect_existing(
+                stage_path, plan_model, source_catalog_doc=source_catalog_doc,
+                service_catalog_obj=service_catalog_obj,
+            )
+            if inspection['status'] != 'noop':
+                raise WorkspaceStoreError('verification_failed', details={'conflicts': inspection['conflicts']})
 
             if not os.path.samestat(before_parent, parent.lstat()) or not os.path.samestat(
                 made_stat, os.stat(stage_arg, dir_fd=parent_fd, follow_symlinks=False)
@@ -643,10 +644,11 @@ def stage_and_publish(
                         and os.path.samestat(made_stat, stage_path.lstat())):
                     for candidate in (
                         'gui-settings.json',
+                        'gui-settings.json.tmp',
                         'gui-settings.lock',
                         db.DB_FILENAME,
-                        f'{db.DB_FILENAME}-wal',
-                        f'{db.DB_FILENAME}-shm',
+                        *_DB_SIDECARS,
+                        f'{db.DB_FILENAME}-journal',
                         GROUP_PORTS_FILENAME,
                         STATE_FILENAME,
                     ):
@@ -656,16 +658,6 @@ def stage_and_publish(
                                 item_path.unlink()
                     os.rmdir(stage_arg, dir_fd=parent_fd)
             raise
-
-    # Post-publish read-only verification on the published destination
-    post = inspect_existing(
-        target,
-        plan_model,
-        source_catalog_doc=source_catalog_doc,
-        service_catalog_obj=service_catalog_obj,
-    )
-    if post['status'] != 'noop':
-        raise WorkspaceStoreError('verification_failed', details={'conflicts': post.get('conflicts', [])})
 
     return {
         'data': str(target),
