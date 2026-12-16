@@ -12,11 +12,12 @@
     return [item.adapter, item.network, item.address + ':' + port].filter(Boolean).join(' · ');
   }
 
-  function choose(preview) {
+  function choose(preview, current) {
     const choices = preview.interfaces || [preview];
     if (choices.length === 1) return choices[0];
     return new Promise(resolve => {
-      const dialog = picker = document.createElement('dialog');
+      const dialog = document.createElement('dialog');
+      picker = {dialog, current};
       dialog.className = 'card';
       const title = document.createElement('h2');
       title.id = 'gateway-lan-choice';
@@ -114,7 +115,7 @@
     renderRecovery();
     const gateway = state.gateway;
     const on = Boolean(gateway?.lan);
-    if (!gateway || on) picker?.close();
+    if (picker && !picker.current()) picker.dialog.close();
     badge.hidden = !on;
     badge.title = on ? uiLabel('lanScope.active', {address:gateway.address}) : '';
     toggle.disabled = busy || !gateway;
@@ -136,9 +137,14 @@
     try {
       const body = {enabled};
       if (enabled) {
+        // Desktop can restart on the same local address after a network change.
+        const address = state.gateway.address;
+        const recoveredAt = state.gateway_recovery?.at;
+        const current = () => state.gateway && !state.gateway.lan &&
+          state.gateway.address === address && state.gateway_recovery?.at === recoveredAt;
         const preview = await api('/api/gateway/lan/preview', {});
-        const item = await choose(preview);
-        const accepted = item && state.gateway && !state.gateway.lan && confirm([
+        const item = current() && await choose(preview, current);
+        const accepted = item && current() && confirm([
           uiLabel('lan.moveTheGatewayToAddressDevices', {address:describe(item, preview.port)}),
           uiLabel('lanScope.visibility'),
           uiLabel('lanScope.local'),
