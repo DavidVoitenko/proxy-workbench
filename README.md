@@ -62,7 +62,7 @@ The 3.1.0 installers are unsigned. [Check SHA-256 before opening a download](doc
 
 ### In development after 3.1.0
 
-- [Assess a purchase](docs/purchase-history.md), [check your site across 2–20 countries and inspect the saved report](docs/region-report.md) or [verify a local certificate chain](docs/corporate-chain.md).
+- [Review purchases and upcoming renewals](docs/purchase-history.md), [schedule site and redirect checks across 2–20 countries](docs/region-report.md) or [verify a local certificate chain](docs/corporate-chain.md).
 - [Set up a new workspace](docs/workspace-plan.md), [move an existing one in an encrypted file](docs/workspace-transfer.md), or [check a JavaScript page you own in Chrome](docs/browser-check.md).
 
 - [Add checks from JSON](docs/check-bundle.md), [inspect exit regions](docs/exit-regions.md) or [test recovery from a network interruption](docs/network-lab.md) locally.

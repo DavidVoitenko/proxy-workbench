@@ -305,8 +305,11 @@ For `max_age_seconds`, the server can reuse a timestamp column across
 pages of the same fresh sort, protocol and country selection. The column
 holds at most 131,072 timestamps (1 MiB) for the most recent selection.
 Every request uses its own clock and permission checks. Expiry or a new
-publication invalidates the column. This benefits repeated page reads
-and can make the first request more expensive.
+publication invalidates the column. For a first request with multiple
+limits, the server can prepare timestamps and measurements in one pass.
+It can also sort numeric columns for selections of 128 to 131,072 rows.
+Larger sorts and unsupported data use the original ordering function.
+Sorting columns are temporary. They do not cache filtered responses.
 
 Larger selections, partial permissions, additional filters
 such as anonymity, and requests for stale or unknown records can require

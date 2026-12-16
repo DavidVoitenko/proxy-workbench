@@ -4,7 +4,15 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+### Renewal notices and regional diagnostics
+
+- Show expiring private accesses and repeated access failures in Sources without contacting providers.
+- Record optional main-document redirects for a confirmed HTTPS site and display them in the regional report. Test a phone-sized viewport and repeat a bounded foreground schedule.
+- Verify DNS delivery through TUN, an unavailable resolver, a wrong answer and recovery inside the diskless test guest.
+
 ### Filtering, private exports and configuration
+
+- Speed up first pages of age-filtered API results by combining preparation of numeric filters and using stable column sorts.
 
 - Reuse up to 1 MiB of timestamps when paging through fresh results with an age limit.
 - Add a browser-only `{change_url}` field to private templates. Link values never enter the saved pattern.
