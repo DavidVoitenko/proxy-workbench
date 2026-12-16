@@ -58,7 +58,7 @@ _TOOLS = {
     'group-plan/export': '--data= --group= --tag=',
     'group-plan/check': '--strict',
     'group-plan/plan': '--data=',
-    'group-plan/apply': '--data= --confirm=',
+    'group-plan/apply': '--data= --confirm= --approve-policy=',
     'domain-blocklist/inspect': _LIST_INPUT,
     'domain-blocklist/compile': _LIST_INPUT + ' --output= --strict',
     'domain-blocklist/check': '--list=',
@@ -66,10 +66,11 @@ _TOOLS = {
     'explain-check': '--json --lang= --attempt= --compare=',
     'exit-audit': '--log= --terms= --since= --until= --output= --share=',
     'corporate-check': '--data= --pem= --confirm-sha256= --origin= --target= --proxy=',
-    'corporate-ca': '--pem= --confirm-sha256=',
+    'settings-transfer': '--local= --select=',
+    'corporate-ca': '--pem= --confirm-sha256= --bundle-dir=',
     'provider-audit': '--report= --terms= --output= --html= --invoice-csv=',
     'pool-report': '--data= --output=',
-    'research-report': '--db= --before= --output= --sqlite --measurements --verify',
+    'research-report': '--db= --before= --output= --sqlite --measurements --verify --reproduce --all-history',
     'source-assessment': '--data= --input= --source-format= --collection= --profile= --profile-revision= --output= --baseline=',
     'pool-alerts': '--data= --min= --once --interval= --send --notify --dry-run',
     'gui': '--version --data= --port= --no-browser --api-port= --no-api --gateway-port= '
@@ -163,6 +164,7 @@ def _grammar(names):
         'backup': ('create', 'now', 'list', 'verify', 'preview', 'restore', 'rollback', 'retention', 'cleanup', 'rebind'),
         'diagnose': ('funnel', 'zero', 'health', 'control', 'bundle'),
         'import': ('preview', 'commit', 'list'),
+        'settings-transfer': ('encrypt', 'decrypt', 'merge-views'),
         'api-key': ('bootstrap', 'init', 'list', 'create', 'rotate', 'revoke', 'disable', 'enable', 'delete'),
     }
     for verb, actions_for_verb in actions.items():
@@ -182,6 +184,10 @@ def _grammar(names):
     # 'orphans --archive' is a switch, while 'vpn --archive' takes a file.
     values.discard('--archive')
     table['operand/vpn'] = ('--archive',)
+    # vpn-conflicts --local is a switch, settings-transfer expects a path.
+    values.discard('--local')
+    table['operand/settings-transfer'] = ('--local',)
+    table['operand/settings-transfer/merge-views'] = ('--local',)
     # Never interpolate help text, defaults, paths or arbitrary choice syntax.
     if any(not re.fullmatch(r'[\w/-]+', key) for key in table):
         raise ValueError
