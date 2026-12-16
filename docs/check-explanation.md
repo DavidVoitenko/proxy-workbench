@@ -319,11 +319,36 @@ The comparison shows:
 | `mode` | the check modes differ |
 | `targets` | the numbers of targets differ |
 | `target_scheme` | the pair targets a different scheme (`pair` is set) |
-| `attempt_missing` | the attempt exists in only one check (`pair` is set) |
+| `attempt_missing` | Only one report includes a record for this position. |
+| `positions_only` | Direct test reports omit target and profile identities. Matching numbers alone cannot confirm the same test. |
+| `profile_changed` | The recorded profile identifier or revision differs. |
+| `target_changed` | The stored target URLs differ at that position. The URLs are never printed. |
+| `missing_attempt_details` | Individual records are missing for some of the reported attempts. |
 
 The comparison does not contain `action` texts and does not suggest what to do. `--attempt N` selects pair N. At most 32 pairs are listed. The JSON has `schema` `proxy-workbench/check-comparison` with `version` 1. When an input is rejected, the JSON error also has `input`: `report` or `compare`. Passing `-` twice returns `stdin_twice`.
 
 From Python, call `check_explanation.compare(first, second, lang='en')` and `check_explanation.render_comparison(result)`.
+
+### Comparing two direct tests
+
+For two `test --json` reports, the table is ordered by round and then by
+target index. The displayed target number starts at 1. A sole recorded
+measurement occupies round 1. Reordering the records does not affect the
+positions. If only one report contains a round, the other side is shown
+as missing. Skipped targets and older pooled summaries do not supply
+individual observations. The per-run target summaries still show their
+coverage. `--attempt N` selects position N in the union of recorded slots.
+
+The direct test format cannot confirm that targets remained in the same
+order or that two profiles were identical. These positions are marked
+`comparable: false`. Timing differences and a first divergent stage are
+withheld. A different outcome at the same position is not proof of a
+change at the same service. The HTML report and JSON `recorded_replies`
+count actual observations independently across **all** recorded positions,
+even if the display is limited to one. For example, HTTP 503 during
+CONNECT is counted separately from HTTP 503 in response to a request.
+The second response alone cannot identify its origin. SOCKS5 refusals
+are grouped by their confirmed REP byte.
 
 ### Print a comparison
 
