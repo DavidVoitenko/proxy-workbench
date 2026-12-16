@@ -22,6 +22,8 @@ def verify(path):
                        'i18n', 'vpn_preview', 'profile_gallery', 'gallery_bundle',
                        'dev_profile', 'dev_docker', 'history_snapshots', 'portable_verify', 'offline_kit',
                        'device_policy_review', 'vpn_devices', 'vpn_grants', 'vpn_subscription',
+                       'vpn_country_plan', 'vpn_country_routes', 'country_route_review', 'vpn_pool_update',
+                       'vpn_controller', 'vpn_personal', 'portable_wheels',
                        'dns_lab', 'export_events', 'check_explanation'):
             if not resource(f'proxy_workbench/{module}.py'):
                 raise ValueError(f'{module}.py is empty')
