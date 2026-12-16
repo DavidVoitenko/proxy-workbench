@@ -1793,22 +1793,28 @@ class WorkbenchService(apiv1.Service):
             rows = view.by_country(rows, countries)
         if query.get('country'):
             query = dict(query, country=None)
+        fresh_age = None
         if views == {'fresh'} and query.get('max_age_seconds') is not None:
-            # Fresh rows already have a valid numeric timestamp. The age
-            # cutoff still moves on every request, independently of the TTL.
-            age = float(query['max_age_seconds'])
-            rows = [row for row in rows if clock - row['checked_at'] <= age]
+            # Fresh rows already have numeric timestamps. Test the moving
+            # cutoff in the same pass as the remaining filters and scope.
+            fresh_age = float(query['max_age_seconds'])
             query = dict(query, max_age_seconds=None)
         other_filters = (query.get('protocol') not in (None, '', 'all')
                          or query.get('max_latency_ms') is not None or query.get('min_mbps')
                          or _flag(query, 'exclude_hosting') or query.get('max_age_seconds') is not None)
         if (other_filters or query.get('collection_id') or query.get('profile_id')
                 or query.get('profile_revision') is not None or query.get('anonymity') not in (None, '', 'any')):
-            if not other_filters and rows and in_scope and views == {'fresh'}:
+            if not other_filters and fresh_age is None and rows and in_scope and views == {'fresh'}:
                 matches = view.uniform_scope_match(query)
                 if matches is not None:
                     return (rows if matches else ()), status, now
-            rows = self._filter_rows(rows, query, now=clock)
+            rows = self._filter_rows(rows, query, now=clock, fresh_age=fresh_age,
+                                     allowed_collections=None if in_scope else allowed)
+            return rows, status, now
+        if fresh_age is not None:
+            rows = [row for row in rows if clock - row['checked_at'] <= fresh_age
+                    and (in_scope or row.get('collection_id') in allowed)]
+            return rows, status, now
         if in_scope:
             return rows, status, now
         return self._guard_objects(rows, call, 'collection_id', 'collections'), status, now
@@ -2018,7 +2024,7 @@ class WorkbenchService(apiv1.Service):
     def _matches(self, row, query):
         return bool(self._filter_rows([row], query))
 
-    def _filter_rows(self, rows, query, *, now=None):
+    def _filter_rows(self, rows, query, *, now=None, fresh_age=None, allowed_collections=None):
         """The rows a results query keeps, every declared filter applied.
 
         The country part is the one criterion ``select`` and the export use.
@@ -2027,14 +2033,17 @@ class WorkbenchService(apiv1.Service):
         so one ``?country=`` request opened as many connections as there were
         rows.  The whole list now goes through one criterion and one engine.
         """
-        rows = list(rows)
-        if not query:
-            return rows
+        if not query and fresh_age is None and allowed_collections is None:
+            return list(rows)
         now = self.clock() if now is None else now
         protocol = query.get('protocol')
+        if protocol == 'all':
+            protocol = None
         collection = query.get('collection_id')
         profile = query.get('profile_id')
         revision = query.get('profile_revision')
+        if revision is not None:
+            revision = int(revision)
         max_latency = query.get('max_latency_ms')
         max_latency = None if max_latency is None else float(max_latency)
         min_mbps = query.get('min_mbps')
@@ -2042,16 +2051,19 @@ class WorkbenchService(apiv1.Service):
         minimum = query.get('anonymity')
         max_age = query.get('max_age_seconds')
         rank = anonymity.LEVEL_RANK
+        required_rank = rank.get(minimum, 0) if minimum and minimum != 'any' else None
         exclude_hosting = _flag(query, 'exclude_hosting')
         kept = []
         for row in rows:
-            if protocol and protocol != 'all' and row.get('protocol') != protocol:
+            if fresh_age is not None and not now - row['checked_at'] <= fresh_age:
+                continue
+            if protocol and row.get('protocol') != protocol:
                 continue
             if collection and row.get('collection_id') != collection:
                 continue
             if profile and row.get('profile_id') != profile:
                 continue
-            if revision is not None and row.get('profile_revision') != int(revision):
+            if revision is not None and row.get('profile_revision') != revision:
                 continue
             if max_latency is not None:
                 latency = row.get('latency_ms')
@@ -2061,8 +2073,7 @@ class WorkbenchService(apiv1.Service):
                 mbps = row.get('mbps')
                 if mbps is None or float(mbps) < min_mbps:
                     continue
-            if minimum and minimum != 'any' and \
-                    rank.get(row.get('anonymity') or 'unknown', -1) < rank.get(minimum, 0):
+            if required_rank is not None and rank.get(row.get('anonymity') or 'unknown', -1) < required_rank:
                 continue
             if exclude_hosting and row.get('hosting'):
                 continue
@@ -2073,6 +2084,8 @@ class WorkbenchService(apiv1.Service):
                         continue
                 except (TypeError, ValueError):
                     continue
+            if allowed_collections is not None and row.get('collection_id') not in allowed_collections:
+                continue
             kept.append(row)
         if query.get('country') and kept:
             criterion = {'countries': geoip.parse_countries(str(query['country']))}
