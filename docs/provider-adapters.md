@@ -8,7 +8,7 @@ Under **Sources → Providers**, pick a provider and storage mode first. Each st
 | [Proxy-Cheap](https://docs.proxy-cheap.com/) | API key and API secret | Active list with username and password. Supported types are HTTP, HTTPS and SOCKS5 with a matching port and connect address. |
 | [Proxy-Seller](https://docs.proxy-seller.com/api-v2/actions-with-proxies-2/retrieve-active-proxy) | API key or [local JSON](personal-import.md) | Active v2 entries with an HTTP port, login and password. A local file requires no key. |
 
-**Preview list** is a read operation initiated by the user. The app supplies credentials only to the selected provider host, never to a location supplied by an earlier page. A sync never orders proxies or buys bandwidth. Responses are bounded to 1,000 records, 4 MiB and a 30-second budget. Duplicate records, empty usable lists, unrecognized data and failed pages leave saved accounts in place. Pending and expired Proxy-Cheap rows are excluded. After a timeout or interrupted page, the next Webshare refresh starts at page one. Automatic refresh waits for any open review in the same storage mode to finish.
+**Preview list** is a read operation initiated by the user. The app supplies credentials only to the selected provider host, never to a location supplied by an earlier page. A sync never orders proxies or buys bandwidth. Responses are bounded to 1,000 records, 4 MiB and a 30-second budget. Duplicate records, empty usable lists, unrecognized data and failed pages leave saved accounts in place. Pending and expired Proxy-Cheap rows are excluded. Automatic refresh waits for any open review in the same storage mode to finish.
 
 For a connected account, HTTP 429 pauses manual and automatic refreshes for at least an hour. A longer `Retry-After` delay (in seconds or as an HTTP date) extends that pause. The deadline survives a restart for saved accounts, even when automatic refresh is turned off and on. HTTP dates use UTC, including the older format without a time zone. If multiple delays arrive, the latest valid deadline applies, including when a server combines values on one line. A broken response body or an invalid value cannot cancel a valid delay. When no valid delay is available the one-hour minimum still applies.
 
@@ -21,6 +21,49 @@ A preview holds a one-time ticket for two minutes. Its source, storage, operatio
 Changing a provider password for the same provider ID invalidates old results, keeps the note and limit and carries forward measured gateway usage and unconfirmed reservations. The current gateway must be stopped before replacing its login. Prices, provider-side IP allowlists and usage shown on the provider's bill are not synchronized.
 
 The implementation has been exercised against synthetic responses through the desktop API, both with an in-memory vault and the encrypted file. No production account was used.
+
+## Resume an interrupted Webshare list
+
+Open the connected Webshare account or the provider refresh calendar to see
+the current page, the number of recorded pages and the number of rows out
+of the declared total. These counts include invalid entries that Webshare
+returned but that Workbench will exclude from the usable list.
+
+After a connection failure, a temporary server refusal or HTTP 429, the
+next permitted refresh starts with the interrupted page if Workbench has
+already recorded a complete page. This applies to manual refresh, the
+timer and confirmed batches. There is no immediate automatic retry.
+An interrupted first page, an unconnected preview and the other providers
+have no saved page progress.
+
+The [Webshare list API](https://apidocs.webshare.io/proxy-list/list)
+provides numbered pages. Workbench never follows a returned link or assumes
+that a count alone proves a stable list. The session keeps only keyed
+digests of imported fields, row counts and a page number. It does not cache
+credentials or page bodies between attempts. After reaching the last page
+it reads the earlier pages again, compares the recorded digests and checks
+the full list for duplicate IDs and logins. A successful attempt therefore
+still reads every page once. Repeated interruptions can advance the resume
+point without rereading the prefix on every failed attempt.
+
+A changed count or a mismatch on a recorded page discards the progress
+and leaves the previous list in place. The next refresh starts from page
+one. Changing the account, managed access revisions or vault session also
+prevents reuse. Progress lasts only within the running application.
+
+Use **Stop this download** to cancel one transfer at a page or body
+boundary, or **Discard page progress** to start over on the next refresh.
+An in-flight request may take time to return. Neither action disconnects
+the account, cancels the other accounts in a batch or clears a provider
+pause. To stop the whole batch, use **Stop batch refresh**.
+
+The authenticated `provider-status` response and connected calendar rows
+optionally include `sync_progress`. It holds `progress_id`, `state`
+(`downloading`, `checking`, `paused` or `cancelling`), `page`, `pages`,
+`records` and `expected`. The total is null until a page is accepted.
+Send `POST /api/personal/provider-reset-pages` with `source` set to
+`webshare`, the selected `storage`, the current `progress_id` and
+`confirm` set to `true`. A stale ID cannot cancel a later attempt.
 
 ## Choose a refresh interval
 
