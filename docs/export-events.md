@@ -34,12 +34,12 @@ Use the body’s `exported` count in an n8n condition, for example to flag a pub
 
 - The command follows `exports/current.json` and verifies the matching generation’s status, file sizes and checksums. It ignores loose files, diagnostic pointers and selections. Completed sweeps, including empty results, and runs that reached their goal qualify. Stopped or budget-limited runs are skipped. Invalid local state fails closed.
 - A continuous `--send` watcher delivers retained publications in commit order, including ones that arrived between polls or while the receiver was unavailable. Equal publication timestamps are allowed. The first opt-in starts with the active publication. Preview and `--send --once` always inspect only the active publication.
-- One sender can hold `export-events.lock` per data directory. Each generation has a receipt in `export-events.sqlite3` after an attempt. It records a hash of the generation name, timestamps, attempt number, HTTP status (0 for a transport failure) and successful delivery time when applicable. Successful receipts apply across restarts and changes of destination. A success receipt is never overwritten.
+- One sender can hold `export-events.lock` per data directory. Before the first request of a delivery cycle, the sender commits the event ID (a hash of the generation name), publication time and attempt start in `export-events.sqlite3`. A null HTTP status means the first result is still unknown. Each completed attempt records its number, time and HTTP status (0 for a transport failure). Successful receipts include the delivery time and apply across restarts and changes of destination. A success receipt is never overwritten.
 - The journal also keeps the **last confirmed summary**: the body of the newest delivery that got a 2xx. A failed or superseded later publication never replaces it, and it survives restarts.
 - One delivery cycle makes up to three attempts with one- and two-second delays after a dropped connection or 5xx. Socket operations time out after five seconds. A redirect, 429 or another non-retryable response ends the cycle immediately. A new publication does not reset the attempt limit for a retained predecessor.
 - After a failed cycle the journal stores a receiver backoff: 60 seconds, doubling to one hour. A 429 with `Retry-After` in seconds waits at least that long, at most one day. The watcher keeps running and resumes on its own when the delay ends. After a restart it honors the stored delay. A new publication during an outage waits for the same delay, so frequent publications cannot cause a burst of requests. A success clears the backoff.
 - `--send --once` is an explicit manual attempt. It ignores the stored delay but still records the result. For scheduled or supervised use run the watcher instead of repeated `--once`.
-- The receiver can accept a request before the sender records success. Every attempt for a generation, including after a restart, uses the same `Idempotency-Key` header. Deduplicate on it before triggering downstream actions. Exactly-once delivery is not guaranteed.
+- The receiver can accept a request before the sender records success. Every attempt for a generation, including after a restart, uses the same `Idempotency-Key` header. For a database receiver, store that key under a unique constraint and apply the change in the same transaction. On a duplicate, return success without applying the change again. Different generations can have identical timestamps and counts. Exactly-once delivery depends on the receiver.
 
 ## What the watcher can recover
 
@@ -61,8 +61,10 @@ directories to infer what was published.
 While running, the watcher keeps an undelivered predecessor for up to one
 hour from observation. It continues retrying the active publication under
 the receiver backoff. On restart it resumes from the most recent attempted
-generation in the window if the attempt was within the last hour. Without
-such a receipt it starts with the active publication. Older, pruned or
+generation in the window if the attempt was within the last hour. This
+includes a first request interrupted before its receipt was committed.
+The watcher retries that generation before its retained successors. Without
+a recent attempt it starts with the active publication. Older, pruned or
 withdrawn releases can be missed. The outcome log uses `superseded` for a
 pending release that is dropped.
 
