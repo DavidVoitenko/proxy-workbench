@@ -581,11 +581,13 @@ def execute(
     fetch=None,
     connect=None,
     runner=None,
+    trace_redirects=False,
+    viewport='desktop',
     sleep=time.sleep,
     monotonic=time.monotonic,
 ):
     """Run regional verification and linked browser readiness checks, returning ``region-report/1``."""
-    if not isinstance(plan, RunPlan):
+    if not isinstance(plan, RunPlan) or viewport not in browser_check.VIEWPORTS or type(trace_redirects) is not bool:
         raise RegionRunError('invalid_plan')
     try:
         browser_check.validate_ownership(plan.domain, confirm_owner, plan.owner_meta)
@@ -626,6 +628,7 @@ def execute(
         ready_selector=plan.ready_selector,
         ready_text=plan.ready_text,
         ready_state=plan.ready_state,
+        viewport=viewport,
         owner_meta=plan.owner_meta,
     )
 
@@ -664,6 +667,7 @@ def execute(
                 max_requests=plan.max_requests,
                 delay_ms=plan.delay_ms,
                 channel=plan.channel,
+                viewport=viewport,
             )
             try:
                 batch_config = browser_check.validate_config(**batch_opts)
@@ -672,6 +676,7 @@ def execute(
                     **batch_opts,
                     now=batch_now,
                     runner=runner,
+                    trace_redirects=trace_redirects,
                     sleep=sleep,
                     monotonic=monotonic,
                 )
@@ -705,6 +710,12 @@ def _parser():
         ),
         allow_abbrev=False,
     )
+    parser.add_argument('--runs', type=int, default=1, help='Run 1 to 24 regional checks in this process')
+    parser.add_argument('--interval-minutes', type=int, help='Wait 15 to 1440 minutes after each completed check')
+    parser.add_argument('--viewport', choices=browser_check.VIEWPORTS, default='desktop',
+                        help='Use a desktop viewport or 390 by 844 CSS pixels for phone layouts')
+    parser.add_argument('--trace-redirects', action='store_true',
+                        help='Include same-origin navigation paths in JSON. Treat the result as private.')
     parser.add_argument('--plan', required=True, help='Path to a local region-run-plan/1 JSON file')
     parser.add_argument('--country-db', default=None, help='Path to a local DB-IP country CSV(.gz) file')
     parser.add_argument(
@@ -732,6 +743,43 @@ def _parser():
     return parser
 
 
+def _save(path, payload):
+    try:
+        write_new_file(path, payload)
+    except FileExistsError:
+        raise RegionRunError('output_exists') from None
+    except OSError:
+        raise RegionRunError('output_write_failed') from None
+
+
+def _scheduled_files(args):
+    """Preflight every output. A late race is still caught by write_new_file."""
+    if args.runs == 1:
+        if args.interval_minutes is not None:
+            raise RegionRunError('invalid_arguments')
+        return []
+    if (not _is_int(args.runs, 2, 24) or not _is_int(args.interval_minutes, 15, 1440)
+            or args.format != 'json'):
+        raise RegionRunError('invalid_arguments')
+    if args.confirm_owner is None:
+        return []
+    if args.output is None:
+        raise RegionRunError('invalid_arguments')
+    first = _validate_output_path(args.output)
+    return [first] + [_validate_output_path(str(first.with_name(f'{first.stem}-{i:02d}{first.suffix}')))
+                      for i in range(2, args.runs + 1)]
+
+
+def _stop_schedule(report):
+    """Do not repeat a refusal, a failed ownership check, or an unverified route."""
+    return (report['sources']['stopped_early'] or not report['freshness']['fresh']
+            or any(slot['verdict'] in ('country_unverified', 'indeterminate')
+                   or slot['browser'] is None or slot['browser']['status'] in ('refused', 'skipped')
+                   or slot['browser']['code'] in ('tls_failed', 'third_party_redirect', 'request_limit',
+                                                  'navigation_blocked', 'redirect_limit', 'download_blocked')
+                   for slot in report['ports']))
+
+
 def main(
     argv=None,
     *,
@@ -748,10 +796,20 @@ def main(
     err_stream = stderr if stderr is not None else sys.stderr
     try:
         args = _parser().parse_args(argv)
+        scheduled = _scheduled_files(args)
+        if args.trace_redirects and args.format != 'json':
+            raise RegionRunError('invalid_arguments')
         output_path = _validate_output_path(args.output) if args.output is not None else None
         plan = load_plan(args.plan)
         if args.confirm_owner is None:
             doc = preview(plan, country_db=args.country_db, data=args.data, cafile=args.cafile)
+            if args.runs > 1:
+                doc['schedule'] = dict(runs=args.runs, interval_minutes=args.interval_minutes,
+                                       max_total_requests=args.runs * doc['estimated_cost']['max_total_requests'])
+            if args.viewport != 'desktop':
+                doc['readiness']['viewport'] = args.viewport
+            if args.trace_redirects:
+                doc['readiness']['trace_redirects'] = True
             payload = (
                 render_preview_text(doc)
                 if args.format == 'text'
@@ -759,35 +817,49 @@ def main(
             )
             exit_code = EXIT_OK
         else:
-            report = execute(
-                plan,
-                confirm_owner=args.confirm_owner,
-                country_db=args.country_db,
-                data=args.data,
-                cafile=args.cafile,
-                now=now,
-                fetch=fetch,
-                connect=connect,
-                runner=runner,
-                sleep=sleep,
-                monotonic=monotonic,
-            )
-            payload = (
-                region_report.render_text(report)
-                if args.format == 'text'
-                else json.dumps(
-                    report, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False
-                ) + '\n'
-            )
-            exit_code = EXIT_PROBLEMS if region_report.has_problems(report) else EXIT_OK
+            exit_code = EXIT_OK
+            for index in range(args.runs):
+                if index:
+                    sleep(args.interval_minutes * 60)
+                    # Preserve the reviewed declaration, but revalidate the
+                    # database and port configuration on every run.
+                    if load_plan(args.plan) != plan:
+                        raise RegionRunError('run_invalid')
+                    _validate_output_path(str(scheduled[index]))
+                report = execute(
+                    plan,
+                    confirm_owner=args.confirm_owner,
+                    country_db=args.country_db,
+                    data=args.data,
+                    cafile=args.cafile,
+                    now=now,
+                    fetch=fetch,
+                    connect=connect,
+                    runner=runner,
+                    trace_redirects=args.trace_redirects,
+                    viewport=args.viewport,
+                    sleep=sleep,
+                    monotonic=monotonic,
+                )
+                payload = (
+                    region_report.render_text(report)
+                    if args.format == 'text'
+                    else json.dumps(
+                        report, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False
+                    ) + '\n'
+                )
+                if region_report.has_problems(report):
+                    exit_code = EXIT_PROBLEMS
+
+                if scheduled:
+                    _save(scheduled[index], payload)
+                    if _stop_schedule(report):
+                        break
+            if scheduled:
+                return exit_code
 
         if output_path is not None:
-            try:
-                write_new_file(output_path, payload)
-            except FileExistsError:
-                raise RegionRunError('output_exists') from None
-            except OSError:
-                raise RegionRunError('output_write_failed') from None
+            _save(output_path, payload)
         else:
             out_stream.write(payload)
         return exit_code
@@ -797,6 +869,8 @@ def main(
             err_doc['instruction'] = exc.instruction
         err_stream.write(json.dumps(err_doc, sort_keys=True, separators=(',', ':'), allow_nan=False) + '\n')
         return EXIT_INPUT
+    except KeyboardInterrupt:
+        return 130
     except (ValueError, RuntimeError, TypeError, RecursionError, OverflowError, OSError):
         # Never pass file paths, profile labels, browser errors or URLs to stderr.
         err_stream.write(json.dumps(dict(error='run_invalid', reason=_REASONS['run_invalid'])) + '\n')

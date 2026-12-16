@@ -4,6 +4,11 @@
 
 It never sends, repeats or replays a request, never records traffic, never connects to a browser, never creates certificates and never decrypts or intercepts anything. It has no options for hiding who you are or getting around blocks. Use it only for sites you own or are explicitly allowed to test.
 
+To record a new trace while checking a site you own, use
+[region-run --trace-redirects](region-report.md). Its JSON opens in
+**Results → Site availability by country**. Use the HAR workflow below for
+existing browser captures and comparisons across explicitly allowed domains.
+
 ## Usage
 
 ```sh

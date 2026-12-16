@@ -8,9 +8,9 @@ third-party redirects/WebSockets, mandatory TLS verification, and immediate stop
 on HTTP 429 or service refusal (401/403/407/451).
 
 Playwright is optional and imported lazily only when executing a real browser
-check. The output JSON report is strictly anonymous: it records counts, HTTP
-reachability/status, JS DOM readiness, latency and static reason codes, never
-URLs, domains, ports, selectors, paths, headers, response bodies or secrets.
+check. The default report records counts, HTTP status, JS DOM readiness,
+latency and static reason codes. Opt-in redirect traces include same-origin
+paths. Treat the resulting file as private.
 """
 from __future__ import annotations
 
@@ -49,6 +49,7 @@ DEFAULT_DELAY_MS = 250
 MIN_DELAY_MS = 0
 MAX_DELAY_MS = 5000
 CHANNELS = ('chrome', 'chromium')
+VIEWPORTS = ('desktop', 'phone')
 READY_STATES = ('visible', 'attached')
 
 EXIT_OK = 0
@@ -168,6 +169,7 @@ class CheckedConfig:
     delay_ms: int
     channel: str
     allow_http_invalid: bool = False
+    viewport: str = 'desktop'
 
 
 class _Parser(argparse.ArgumentParser):
@@ -438,6 +440,7 @@ def validate_config(
     max_requests=DEFAULT_MAX_REQUESTS,
     delay_ms=DEFAULT_DELAY_MS,
     channel='chrome',
+    viewport='desktop',
     _allow_test_http_invalid=False,
 ):
     """Validate all inputs before touching Playwright or opening any socket."""
@@ -458,6 +461,8 @@ def validate_config(
         raise BrowserCheckError('invalid_delay')
     if channel not in CHANNELS:
         raise BrowserCheckError('invalid_channel')
+    if viewport not in VIEWPORTS:
+        raise BrowserCheckError('invalid_arguments')
     return CheckedConfig(
         target_url=target_url,
         domain=norm_domain,
@@ -472,6 +477,7 @@ def validate_config(
         max_requests=max_requests,
         delay_ms=delay_ms,
         channel=channel,
+        viewport=viewport,
         allow_http_invalid=bool(_allow_test_http_invalid and norm_domain.endswith('.invalid')),
     )
 
@@ -586,7 +592,47 @@ def _launch_browser(playwright, channel, timeout_s):
         raise BrowserCheckError('browser_launch_failed') from None
 
 
-def _check_one_port(browser, port, slot, config: CheckedConfig, timeout_s, PlaywrightError, PlaywrightTimeoutError):
+_HIDDEN_PATH = '/[redacted]'
+_TRACE_PART = re.compile(r'[A-Za-z0-9._~-]{1,32}')
+_PRIVATE_PART = re.compile(
+    r'(?:token|secret|password|passwd|session|bearer|auth|private|api[_-]?key|sig(nature)?|'
+    r'reset|invite|credential|pwg_|pwk_|ghp_|sk-|[0-9]{6,}|[0-9a-f]{12,})', re.I)
+
+
+def _safe_path(path):
+    if (type(path) is not str or len(path) > 160 or not path.startswith('/') or '//' in path):
+        return _HIDDEN_PATH
+    parts = path.strip('/').split('/') if path != '/' else ()
+    if any(not _TRACE_PART.fullmatch(part) or _PRIVATE_PART.search(part) or part in ('.','..')
+           or len(part) >= 16 and any(c.isdigit() for c in part) for part in parts):
+        return _HIDDEN_PATH
+    return path
+
+
+def _trace_path(url, config):
+    if _origin_of(url, allow_http_invalid=config.allow_http_invalid) != config.origin:
+        return None
+    return _safe_path(urlsplit(url).path or '/')
+
+
+def valid_redirect_trace(steps):
+    """Only import bounded, consistently ordered observations from the main document."""
+    if type(steps) is not list or len(steps) > MAX_REDIRECTS + 1:
+        return False
+    for i, step in enumerate(steps):
+        if type(step) is not dict or set(step) != {'status', 'path', 'location'}:
+            return False
+        code, path, location = step['status'], step['path'], step['location']
+        if type(code) is not int or code not in REDIRECT_STATUSES or path != _safe_path(path):
+            return False
+        if location is not None and location != _safe_path(location):
+            return False
+        if i and steps[i-1]['location'] != path:
+            return False
+    return True
+
+
+def _check_one_port(browser, port, slot, config: CheckedConfig, timeout_s, PlaywrightError, PlaywrightTimeoutError, trace):
     """Run one isolated browser context check on a single ``127.0.0.1:port``."""
     start = time.monotonic()
     deadline = start + timeout_s
@@ -598,13 +644,13 @@ def _check_one_port(browser, port, slot, config: CheckedConfig, timeout_s, Playw
         from .browser_origin import confirmed_origin
         with confirmed_origin(port, config.origin[1], config.origin[2], deadline) as local_port:
             return _browser_context(browser, local_port, slot, config, start, deadline, blocked,
-                                    PlaywrightError, PlaywrightTimeoutError)
+                                    PlaywrightError, PlaywrightTimeoutError, trace)
     # Only the internal loopback fixtures allow plaintext .invalid pages.
     return _browser_context(browser, port, slot, config, start, deadline, blocked,
-                            PlaywrightError, PlaywrightTimeoutError)
+                            PlaywrightError, PlaywrightTimeoutError, trace)
 
 
-def _browser_context(browser, port, slot, config, start, deadline, blocked, PlaywrightError, PlaywrightTimeoutError):
+def _browser_context(browser, port, slot, config, start, deadline, blocked, PlaywrightError, PlaywrightTimeoutError, trace):
     allowed_requests = 0
     redirect_hops = 0
     main_block_reason = None
@@ -614,6 +660,7 @@ def _browser_context(browser, port, slot, config, start, deadline, blocked, Play
     navigation_started = False
 
     context = browser.new_context(
+        **({'viewport': {'width': 390, 'height': 844}} if config.viewport == 'phone' else {}),
         proxy={'server': f'http://{HOST}:{port}'},
         ignore_https_errors=False,
         accept_downloads=False,
@@ -697,6 +744,7 @@ def _browser_context(browser, port, slot, config, start, deadline, blocked, Play
         page.on('download', on_download)
 
         cdp = context.new_cdp_session(page)
+        frame_id = cdp.send('Page.getFrameTree')['frameTree']['frame']['id'] if trace is not None else None
         cdp.send('Fetch.enable', {'patterns': [{'urlPattern': '*', 'requestStage': 'Response'}]})
 
         def on_paused(event):
@@ -715,6 +763,13 @@ def _browser_context(browser, port, slot, config, start, deadline, blocked, Play
                 for item in event.get('responseHeaders', ())
             }
             is_doc = event.get('resourceType') == 'Document'
+            step = None
+            if (trace is not None and is_doc and event.get('frameId') == frame_id
+                    and status_code in REDIRECT_STATUSES and len(trace) <= MAX_REDIRECTS):
+                path = _trace_path(event['request']['url'], config)
+                if path is not None and (not trace or trace[-1]['location'] == path):
+                    step = dict(status=status_code, path=path, location=None)
+                    trace.append(step)
             if is_doc and status_code > 0:
                 main_http_status = status_code
             if status_code in REFUSAL_STATUSES or status_code == RATE_LIMIT_STATUS:
@@ -749,6 +804,8 @@ def _browser_context(browser, port, slot, config, start, deadline, blocked, Play
                     except Exception:
                         pass
                     return
+                if step is not None:
+                    step['location'] = _trace_path(next_url, config)
                 # Playwright's context route only sees the first request
                 # of a redirect chain. Reserve the next hop before releasing it.
                 if allowed_requests >= config.max_requests:
@@ -958,13 +1015,14 @@ class _Refused(Exception):
     pass
 
 
-def _default_runner(config: CheckedConfig, check_fn):
+def _default_runner(config: CheckedConfig, check_fn, traces=None):
     sync_playwright, PlaywrightError, PlaywrightTimeoutError = _load_playwright()
     with sync_playwright() as pw:
         browser = _launch_browser(pw, config.channel, config.total_timeout)
         try:
             return check_fn(lambda port, slot, timeout_s: _check_one_port(
-                browser, port, slot, config, timeout_s, PlaywrightError, PlaywrightTimeoutError
+                browser, port, slot, config, timeout_s, PlaywrightError, PlaywrightTimeoutError,
+                traces[slot-1] if traces is not None else None,
             ))
         finally:
             try:
@@ -990,6 +1048,7 @@ def _build_report(config: CheckedConfig, results, *, stopped_early, stop_code, n
         'config': {
             'ports': len(config.ports),
             'channel': config.channel,
+            **({'viewport': config.viewport} if config.viewport != 'desktop' else {}),
             'ready_state': config.ready_state,
             'ready_text_required': config.ready_text is not None,
             'owner_meta_required': config.owner_meta is not None,
@@ -1107,6 +1166,8 @@ def run(
     channel='chrome',
     now=None,
     runner=None,
+    trace_redirects=False,
+    viewport='desktop',
     sleep=time.sleep,
     monotonic=time.monotonic,
     _allow_test_http_invalid=False,
@@ -1128,9 +1189,13 @@ def run(
         max_requests=max_requests,
         delay_ms=delay_ms,
         channel=channel,
+        viewport=viewport,
         _allow_test_http_invalid=_allow_test_http_invalid,
     )
 
+    if type(trace_redirects) is not bool:
+        raise BrowserCheckError('invalid_arguments')
+    traces = [[] for _ in config.ports] if trace_redirects else None
     results = []
     stopped_early = False
     stop_code = None
@@ -1185,7 +1250,7 @@ def run(
         execute_loop(lambda port, slot, timeout_s: runner(port, slot, config, timeout_s))
     else:
         try:
-            _default_runner(config, execute_loop)
+            _default_runner(config, execute_loop, traces)
         except BrowserCheckError:
             raise
         except Exception:
@@ -1193,6 +1258,9 @@ def run(
             raise BrowserCheckError('browser_check_failed') from None
 
     report = _build_report(config, results, stopped_early=stopped_early, stop_code=stop_code, now=now)
+    if traces is not None:
+        for index, row in enumerate(results):
+            row['redirects'] = traces[index]
     return _MeasuredReport(report, config)
 
 
@@ -1298,10 +1366,14 @@ def _parser():
         default='chrome',
         help='Playwright browser channel (chrome or chromium, default chrome)',
     )
+    parser.add_argument('--viewport', choices=VIEWPORTS, default='desktop',
+                        help='Use the default desktop viewport or 390 by 844 CSS pixels for responsive testing')
+    parser.add_argument('--trace-redirects', action='store_true',
+                        help='Include main page statuses and same-origin paths. Keep the report private.')
     parser.add_argument(
         '--output',
         default=None,
-        help='Write the anonymous JSON report to a new local file instead of stdout',
+        help='Write the JSON report to a new local file instead of stdout',
     )
     return parser
 
@@ -1328,6 +1400,8 @@ def main(argv=None, *, runner=None, now=None, stdout=None, stderr=None):
             max_requests=args.max_requests,
             delay_ms=args.delay_ms,
             channel=args.channel,
+            trace_redirects=args.trace_redirects,
+            viewport=args.viewport,
             now=now,
             runner=runner,
         )

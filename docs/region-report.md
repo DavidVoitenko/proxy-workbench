@@ -67,7 +67,7 @@ Pass `--confirm-owner DOMAIN` (matching the plan's `domain` exactly) and
 `--country-db FILE` to run the live check. It verifies each fixed port via
 `region_qa.RegionVerifier`, opens the browser (`browser_check`) **only** for
 verified ports sequentially in a fresh isolated context per port, binds every
-batch in memory through `region_report.RunAdapter`, and returns the anonymous
+batch in memory through `region_report.RunAdapter`, and returns the
 `region-report/1` summary. Nothing is written to disk unless you pass `--output`
 (which writes a new `0600` file):
 
@@ -85,6 +85,33 @@ The [browser origin restriction](browser-check.md) also covers browser
 connectivity checks that can be triggered by an untrusted TLS certificate.
 Only the confirmed HTTPS host and port can reach the regional group during
 the browser step. The preceding echo check uses the explicitly named echo URL.
+
+## Inspect redirects and repeat a run
+
+To check a responsive layout, inspect the same-origin redirects and estimate
+traffic for two runs without sending requests, use the local preview.
+
+~~~sh
+proxy-workbench region-run --plan plan.json --viewport phone \
+  --trace-redirects --runs 2 --interval-minutes 30
+~~~
+
+For a live comparison of your own site, add `--confirm-owner` with its exact
+domain, `--country-db` with the local database and `--output site.json`.
+Each run verifies country evidence again. The CLI writes `site.json`, then
+waits 30 minutes after completion before saving `site-02.json`. The process
+must remain running. It creates no background service. Stop with Ctrl+C.
+Completed reports remain on disk. Existing files are never replaced.
+
+The limits are 2–24 runs and 15–1440 minutes between runs. Repeats require
+JSON. A changed declaration or file collision stops the sequence. A refusal,
+unconfirmed country, untrusted certificate or rejected cross-origin redirect
+also stops repetition. Each report has a separate run ID. The viewport is
+part of the binding, so a phone layout cannot silently join a desktop run.
+
+A [redirect trace](browser-check.md) contains selected relative paths. Do
+not publish the report before reviewing them. The viewer shows the chain
+and HTTP status for each region. It does not navigate to the paths.
 
 ## Review the report in the desktop app
 
@@ -212,3 +239,10 @@ was rejected, for example because the artifacts belong to different runs.
 HTTP-статусы и результат проверки страницы по каждой стране. Отсутствие метки
 указывает на отличие страницы от заданного условия. Причиной может быть
 и задержка при загрузке. Закрытие панели убирает результаты с экрана.
+
+Для проверки мобильной вёрстки укажите `--viewport phone`. Размер области
+содержимого составит 390 × 844. Флаг `--trace-redirects` добавляет к JSON
+цепочку переходов главной страницы в пределах подтверждённого сайта. Пути
+могут содержать личные данные. При `--runs 2 --interval-minutes 30` второй
+запуск начнётся через полчаса после завершения первого. Для запуска с сетью
+нужны подтверждение домена, база стран и новый файл результата.

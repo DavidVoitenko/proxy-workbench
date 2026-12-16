@@ -98,6 +98,12 @@ Encrypted view import sends the selected file and passphrase to the authenticate
 
 Private schedules run only after confirmation and use the selected accounts and profile until removed or the application exits. Scheduled requests disclose the same data to the selected proxy and site as manual checks. A regional QA check contacts your explicit HTTPS echo.
 
+**Regional checks.** The opt-in `--trace-redirects` flag includes relative
+paths for redirects of the main page. Paths can identify a customer or a
+private page even after removing query strings. Keep the report private.
+The renewal reminder reads only local expiration and check records. Displayed
+counts are cleared when you leave Sources.
+
 **[Regional redirect review](redirect-report.md).** A saved HAR can contain cookies, passwords, authorization headers and response bodies. When you compare files, the browser sends their full text to the authenticated Workbench process on this computer. The comparison runs in memory and does not replay requests. Domain filters apply after the transfer. Remove sensitive data from a copy before selecting it. The JSON omits recorded URLs and headers but keeps your region labels. Editing inputs removes the previous download button. Clearing the panel leaves original files and downloaded copies on disk.
 
 **[Test my providers](provider-trial-ui.md).** Previewing the plan sends no site requests. Confirming it sends HTTPS requests through your selected personal proxies and records observations in private history. Providers may charge for traffic. The preview covers response bodies only. It excludes requests, headers and transport overhead. Trial traffic is recorded separately and does not reduce the gateway budget. Closing the panel leaves checks running. If the screen times out, check **Last comparison** before starting again. Use **Stop check** to stop the run.

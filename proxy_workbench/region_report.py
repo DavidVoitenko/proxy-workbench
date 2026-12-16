@@ -561,7 +561,8 @@ def validate_browser_check(doc):
     checked_at = _check_timestamp(doc['checked_at'], 'invalid_browser_check')
 
     config = doc['config']
-    if not isinstance(config, dict) or set(config) != _BROWSER_CONFIG_KEYS:
+    if (not isinstance(config, dict) or set(config) - {'viewport'} != _BROWSER_CONFIG_KEYS
+            or config.get('viewport', 'desktop') not in browser_check.VIEWPORTS):
         raise RegionReportError('invalid_browser_check')
     if not _is_int(config['ports'], browser_check.MIN_PORTS, MAX_PORTS):
         raise RegionReportError('invalid_browser_check')
@@ -616,8 +617,13 @@ def validate_browser_check(doc):
         'refused': 0,
     }
     normalized_results = []
+    fields = _BROWSER_RESULT_KEYS
+    if results and isinstance(results[0], dict) and 'redirects' in results[0]:
+        fields = fields | {'redirects'}
     for expected_slot, row in enumerate(results, 1):
-        if not isinstance(row, dict) or set(row) != _BROWSER_RESULT_KEYS:
+        if (not isinstance(row, dict) or set(row) != fields
+                or 'redirects' in row and (not browser_check.valid_redirect_trace(row['redirects'])
+                                           or row.get('status') == 'skipped' and row['redirects'])):
             raise RegionReportError('invalid_browser_check')
         if row['slot'] != expected_slot or type(row['slot']) is not int:
             raise RegionReportError('invalid_browser_check')
@@ -855,6 +861,7 @@ def compute_page_id(
     ready_text=None,
     ready_state='visible',
     owner_meta=None,
+    viewport='desktop',
     key=None,
     _allow_test_http_invalid=False,
 ):
@@ -874,6 +881,8 @@ def compute_page_id(
     except browser_check.BrowserCheckError:
         raise RegionReportError('invalid_page_spec') from None
 
+    if viewport not in browser_check.VIEWPORTS:
+        raise RegionReportError('invalid_page_spec')
     if key is None:
         key_bytes = secrets.token_bytes(32)
     elif isinstance(key, (bytes, bytearray)) and len(key) >= 16:
@@ -884,6 +893,7 @@ def compute_page_id(
     payload = json.dumps(
         {
             'url': norm_url,
+            **({'viewport': viewport} if viewport != 'desktop' else {}),
             'domain': norm_domain,
             'ready_selector': selector,
             'ready_text': text,
@@ -996,6 +1006,7 @@ class RunAdapter:
         ready_text=None,
         ready_state='visible',
         owner_meta=None,
+        viewport='desktop',
         _allow_test_http_invalid=False,
     ):
         """Derive and pin the anonymous ``page_id`` for this run."""
@@ -1007,6 +1018,7 @@ class RunAdapter:
             ready_state=ready_state,
             owner_meta=owner_meta,
             key=self._page_key,
+            viewport=viewport,
             _allow_test_http_invalid=_allow_test_http_invalid,
         )
         return self._register_page_id(pid)
@@ -1022,6 +1034,7 @@ class RunAdapter:
             ready_text=config.ready_text,
             ready_state=config.ready_state,
             owner_meta=config.owner_meta,
+            viewport=config.viewport,
             _allow_test_http_invalid=config.allow_http_invalid,
         )
 
@@ -1437,6 +1450,7 @@ def _evaluate_freshness(rq_parsed, rp_parsed, bc_parsed_list, merged_link, geo_t
 
 def _public_browser_row(bc, slot_row):
     return {
+        **({'redirects': slot_row['redirects']} if 'redirects' in slot_row else {}),
         'slot': slot_row['slot'],
         'status': slot_row['status'],
         'code': slot_row['code'],
@@ -1712,6 +1726,9 @@ def build_report(
         suffix = 'main' if positions[country] == 1 else str(positions[country])
         row['name'] = country.lower() + '-' + suffix
         row.pop('port')
+    viewports = {doc['config'].get('viewport', 'desktop') for doc in bc_parsed_list}
+    if len(viewports) > 1:
+        raise RegionReportError('invalid_browser_check')
     country_rows = _aggregate_countries(country_order, port_rows)
 
     totals = {
@@ -1751,6 +1768,7 @@ def build_report(
             'region_qa': rq_parsed is not None,
             'regional_projects': rp_parsed is not None,
             'browser_checks': len(bc_parsed_list),
+            **({'viewport': 'phone'} if viewports == {'phone'} else {}),
             'linked': merged_link is not None and all(b['linked_measurement'] for b in bc_parsed_list),
             'stopped_early': any(bc['stopped_early'] for bc in bc_parsed_list),
             'stop_codes': stop_codes,

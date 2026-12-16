@@ -65,6 +65,19 @@ class RegionReportBrowser(unittest.TestCase):
             expect(rows).to_have_count(0)
             expect(field).to_be_focused()
 
+        traced = regional_example(2)
+        traced['sources']['viewport'] = 'phone'
+        traced['ports'][0]['browser']['redirects'] = [
+            dict(status=302, path='/start', location='/shop'), dict(status=301,path='/shop',location='/final')]
+        traced['ports'][1]['browser']['redirects'] = []
+        upload(traced)
+        expect(rows.nth(0)).to_contain_text('/start → 302 → /shop → 301 → /final')
+        expect(status).to_contain_text('390 × 844')
+        traced['ports'][0]['browser']['redirects'][0]['location'] = 'https://other.invalid/private'
+        upload(traced)
+        expect(status).to_contain_text('region-report/1')
+        expect(table).to_have_count(0)
+        self.assertNotIn('other.invalid',panel.inner_html())
         inconsistent = regional_example(2)
         inconsistent['countries'][0]['latency_ms'] += 1
         duplicate = regional_example(2)

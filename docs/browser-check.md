@@ -12,7 +12,28 @@ The operator explicitly declares ownership of one domain. Repeating the domain c
 - **Fresh isolated context per port:** Each port uses a new ephemeral Playwright browser context (`ignore_https_errors=False`, `accept_downloads=False`, `service_workers="block"`, empty permissions) — never personal profiles or persistent storage.
 - **Strict request & response blocking:** The checker allows bodyless GET and HEAD requests to the confirmed origin. It blocks other HTTP methods, further scripted navigations, third-party requests, subframes, downloads, WebSockets and cross-origin redirects. Every redirect hop counts toward the request budget and at most five are allowed.
 - **Minimal sequential load & immediate stop:** Ports run sequentially with bounded timeouts (`--timeout`, `--total-timeout`), a per-port request cap (`--max-requests`), and an inter-port pause (`--delay-ms`). The checker skips remaining ports after `429`, `401`/`403`/`407`/`451` (including a response from a page resource), proxy authentication or tunnel failure, ownership meta mismatch or invalid selector. A refused response cannot trigger further requests. Requests already in flight may have reached the server.
-- **Anonymous JSON output:** Reports contain counts, separate HTTP/DOM status, latencies, and static reason codes — never URLs, domains, ports, selectors, paths, headers, response bodies, or secrets.
+- **Default output.** Reports contain counts, HTTP and DOM status, latencies and fixed reason codes. Paths are omitted unless you request a redirect trace.
+
+## Inspect a redirect chain
+
+Add `--trace-redirects` when testing a page you control. Each result gets
+a `redirects` list of main-document responses. An entry records the HTTP
+status, the current path and the next path. A null destination means the
+target could not be accepted, for example when it left the confirmed
+origin. The next path describes the redirect instruction. A timeout or
+request limit can stop the run before that page answers. Use the slot's
+HTTP status, readiness verdict and failure code to see how the run ended.
+
+The trace excludes subresources, origins, query strings, fragments and
+credentials. Long, encoded and some sensitive-looking paths collapse to
+`/[redacted]`. Even short paths can contain private information. Keep
+these reports private. Capturing a trace adds no requests. The existing
+redirect, TLS and request limits still apply.
+
+Use `--viewport phone` for a 390 × 844 CSS pixel viewport, or leave
+`--viewport desktop` as the default. The checker uses the installed
+browser's identity. This tests responsive layout and cannot reproduce the
+network or browser of a physical phone.
 
 ## Browser-initiated network checks
 
@@ -73,9 +94,9 @@ The main CLI command is `proxy-workbench browser-check ...` (`_parser()` and `ma
 | `--max-requests` | `40` | Max allowed same-origin requests including redirects per port (`1..100`). |
 | `--delay-ms` | `250` | Pause between ports in milliseconds (`0..5000`). |
 | `--channel` | `chrome` | Browser channel: `chrome` or `chromium`. |
-| `--output` | stdout | Write anonymous JSON to a new regular file (`0600`, refuses symlinks/existing files). |
+| `--output` | stdout | Write JSON to a new regular file (`0600`, refuses symlinks/existing files). |
 
-## Anonymous Report Schema (`browser-check/1`)
+## Report Schema (`browser-check/1`)
 
 Exit codes: `0` when all requested ports pass without early stop, `1` when any port fails/refuses/skips, `2` for invalid arguments/configuration or missing Playwright/browser.
 

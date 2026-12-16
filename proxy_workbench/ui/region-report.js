@@ -28,7 +28,7 @@
       seen.add(code);
       const samples = ports.filter(port => port.country === code);
       require(samples.length && samples.length === row.ports);
-      const states = new Set(), statuses = new Set();
+      const states = new Set(), statuses = new Set(), traces = [];
       let measured = 0, latest = 0;
       for (const sample of samples) {
         const {verdict, browser, geo, name} = sample;
@@ -36,6 +36,24 @@
         names.add(name);
         states.add(verdict);
         if (geo.status === 'verified') measured++;
+        if (browser && Object.hasOwn(browser, 'redirects')) {
+          const hops = browser.redirects;
+          const safe = path => typeof path === 'string' && path.length <= 160 &&
+            (path === '/[redacted]' || /^\/(?:[A-Za-z0-9._~-]{1,32}\/)*[A-Za-z0-9._~-]{0,32}$/.test(path));
+          require(Array.isArray(hops) && hops.length <= 6);
+          const parts = [];
+          for (const hop of hops) {
+            require([301,302,303,307,308].includes(hop?.status) && safe(hop.path));
+            require(hop.location === null || safe(hop.location));
+            if (parts.length) require(parts.at(-1) === hop.path);
+            else parts.push(hop.path);
+            parts.push(String(hop.status), hop.location);
+          }
+          if (parts.length) {
+            if (parts.at(-1) == null) parts[parts.length-1] = '—';
+            traces.push(parts.join(' → '));
+          } else traces.push(browser.http_reached ? uiLabel('redirectReview.directResponse') : '—');
+        }
         if (browser?.http_status != null) {
           require(bounded(browser.http_status, 100, 599));
           statuses.add(browser.http_status);
@@ -55,7 +73,7 @@
       const codes = [...statuses].sort((a, b) => a - b);
       require(row.verdict === verdict && row.latency_ms === latency && row.verified_ports === measured);
       require(JSON.stringify(codes) === JSON.stringify(row.http_statuses));
-      return {code, verdict, latency, statuses:codes.join(', '), measured, count:samples.length};
+      return {code, verdict, latency, statuses:codes.join(', '), measured, count:samples.length, traces};
     });
     require(names.size === ports.length);
     for (const verdict of verdicts) {
@@ -63,7 +81,9 @@
       require(totals[verdict] === group.length &&
         JSON.stringify(comparison.by_verdict[verdict]) === JSON.stringify(group));
     }
-    return {rows, at:new Date(report.generated_at * 1000), slow:thresholds.slow_ms};
+    require(sources.viewport === undefined || ['desktop','phone'].includes(sources.viewport));
+    return {rows, at:new Date(report.generated_at * 1000), slow:thresholds.slow_ms,
+      phone:sources.viewport === 'phone'};
   }
 
   function show(report) {
@@ -79,8 +99,10 @@
         tr.append(cell);
       }
     }
+    const showSteps = report.rows.some(result => result.traces.length);
     row(table.createTHead(), 'th', [t('col.country'), uiLabel('personal.status'), uiLabel('vpn.verified'),
-      'HTTP', t('col.latency') + ' · ' + uiLabel('personal.ms')]);
+      'HTTP', t('col.latency') + ' · ' + uiLabel('personal.ms'),
+      ...(showSteps ? [uiLabel('redirectReview.colChains')] : [])]);
     const body = table.createTBody();
     for (const result of report.rows) {
       const verdict = {
@@ -89,9 +111,11 @@
         indeterminate:uiLabel('failures.unavailable')
       }[result.verdict];
       row(body, 'td', [result.code, verdict, result.measured + '/' + result.count,
-        result.statuses || '—', result.latency == null ? '—' : String(result.latency)]);
+        result.statuses || '—', result.latency == null ? '—' : String(result.latency),
+        ...(showSteps ? [result.traces.join(' · ') || '—'] : [])]);
     }
-    status.textContent = text('recorded', {date:report.at.toLocaleString(lang), ms:report.slow});
+    status.textContent = text('recorded', {date:report.at.toLocaleString(lang), ms:report.slow}) +
+      (report.phone ? ' · 390 × 844' : '');
     area.replaceChildren(table);
   }
 
