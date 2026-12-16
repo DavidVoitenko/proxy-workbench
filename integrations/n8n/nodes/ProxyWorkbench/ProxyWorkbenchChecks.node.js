@@ -9,10 +9,17 @@ const REASONS = new Set(['cli_batch_journal', 'paused', 'not_running', 'collecti
 	'insufficient_samples', 'no_goal', 'target_unreachable', 'no_matches']);
 const JOB = /^job-[a-f0-9]{16}$/;
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+const CONTROL_STATES = { pause: 'paused', resume: 'queued', cancel: 'cancelled' };
+const CONTROLS = Object.keys(CONTROL_STATES);
 const count = n => Number.isSafeInteger(n) && n >= 0;
 const matches = (v, pattern) => typeof v === 'string' && pattern.test(v);
 
-class CheckError extends Error {}
+class CheckError extends Error {
+	constructor(code, details = {}) {
+		super(code);
+		this.details = details;
+	}
+}
 
 async function savedScope(context) {
 	let value;
@@ -54,8 +61,23 @@ function progress(value, jobId, scope) {
 		forecast[name + '_s'] = seconds;
 		forecast[name + '_reason'] = reason;
 	}
-	return { job_id: id, state, phase, total: progress.total, finished: progress.finished,
+	const result = { job_id: id, state, phase, total: progress.total, finished: progress.finished,
 		unfinished: progress.unfinished, eta: forecast };
+	if (state === 'paused' && ['paused_by_user', 'heartbeat_timeout'].includes(value.pause_reason)) {
+		result.pause_reason = value.pause_reason;
+	}
+	if (['RATE_LIMITED', 'TARGET_UNAVAILABLE'].includes(value.stop_reason)) {
+		const statuses = value.stop_reason === 'RATE_LIMITED' ? [429] : [502, 503, 504];
+		if (value.target_status != null && !statuses.includes(value.target_status)) throw new CheckError('invalid_response');
+		result.stop_reason = value.stop_reason;
+		if (value.target_status != null) result.target_status = value.target_status;
+		if (value.next_attempt_at != null) {
+			if (!Number.isFinite(value.next_attempt_at) || value.next_attempt_at <= 0 ||
+					value.next_attempt_at >= 8.64e12) throw new CheckError('invalid_response');
+			result.next_attempt_at = value.next_attempt_at;
+		}
+	}
+	return result;
 }
 
 async function privateCollection(scope) {
@@ -145,6 +167,76 @@ async function results(context, single) {
 	return items[0];
 }
 
+function operationKey(context, requestId, domain) {
+	if (!matches(requestId, ID)) throw new CheckError('invalid_request_id');
+	const workflow = context.getWorkflow().id;
+	const node = context.getNode();
+	if (!workflow || !(node.id || node.name)) throw new CheckError('invalid_request_id');
+	const identity = [domain, workflow, node.id || node.name, requestId];
+	return createHash('sha256').update(JSON.stringify(identity)).digest('hex');
+}
+
+async function controlRun(context, action) {
+	const get = name => context.getNodeParameter(name, 0);
+	if (get('allowControl') !== true || (action === 'cancel' && get('confirmCancel') !== true)) {
+		throw new CheckError('control_disabled');
+	}
+	const id = get('controlJobId');
+	if (!matches(id, JOB)) throw new CheckError('invalid_job');
+	// A changed action or job under the same request ID must cause a conflict.
+	// The API saves a durable receipt even for a no-op on a single batch member.
+	const key = operationKey(context, get('requestId'), 'n8n-workbench-control-v1');
+	const scope = await savedScope(context);
+	await privateCollection(scope);
+	async function snapshot() {
+		const job = await ProxyWorkbench.jobRequest(scope, '/v1/jobs/' + id + '?progress=true&eta=true');
+		const summary = progress(job, id, scope);
+		if (job.no_sources !== true || job.scope?.filters?.no_sources !== true ||
+				job.scope.collection_id !== scope.collectionId || job.scope.profile_id !== scope.profileId ||
+				job.scope.profile_revision !== scope.profileRevision || Object.hasOwn(job.scope.filters, 'cli_run') ||
+				job.scope.filters.interactive_recheck || !matches(job.input_digest, /^[a-f0-9]{64}$/)) {
+			throw new CheckError('invalid_scope');
+		}
+		return { summary, digest: job.input_digest };
+	}
+	const before = await snapshot();
+	const { next_attempt_at, target_status, stop_reason } = before.summary;
+	if (action === 'resume' && next_attempt_at > Date.now() / 1000) {
+		throw new CheckError('service_wait', { next_attempt_at, target_status, stop_reason, state: before.summary.state });
+	}
+	let receipt;
+	try {
+		const reply = await ProxyWorkbench.jobRequest(scope, '/v1/jobs/batch', { action, job_ids: [id] }, key);
+		if (reply.action !== action || !Array.isArray(reply.items) || reply.items.length !== 1 ||
+				reply.items[0]?.job_id !== id) throw new CheckError('control_unknown');
+		receipt = reply.items[0];
+	} catch (error) {
+		if (error instanceof CheckError) throw error;
+		const code = ProxyWorkbench.requestError(error);
+		if (['access_denied', 'request_conflict', 'control_unavailable', 'incompatible_api',
+				'monitor_limit', 'service_limit'].includes(code)) throw error;
+		throw new CheckError('control_unknown', { retry_after_s: ProxyWorkbench.requestDelay(error) });
+	}
+	if (receipt.status === 404) throw new CheckError('job_unavailable');
+	if (receipt.status === 409) {
+		throw new CheckError(receipt.code === 'E_STATE_JOB_TRANSITION' ? 'invalid_transition' : 'control_refused');
+	}
+	if (receipt.status !== 200 || receipt.state !== CONTROL_STATES[action] || typeof receipt.changed !== 'boolean') {
+		throw new CheckError('control_unknown');
+	}
+	// The receipt can be a replay. Only a fresh scoped read describes current progress.
+	let after;
+	try {
+		after = await snapshot();
+	} catch (error) {
+		if (ProxyWorkbench.requestError(error) === 'access_denied' ||
+				(error instanceof CheckError && error.message === 'invalid_scope')) throw error;
+		throw new CheckError('control_unknown', { retry_after_s: ProxyWorkbench.requestDelay(error) });
+	}
+	if (before.digest !== after.digest) throw new CheckError('control_unknown');
+	return { ...after.summary, control: { action, receipt_state: receipt.state, receipt_changed: receipt.changed } };
+}
+
 async function submit(context) {
 	const get = name => context.getNodeParameter(name, 0);
 	if (get('allowRun') !== true) throw new CheckError('start_disabled');
@@ -161,11 +253,7 @@ async function submit(context) {
 	}
 	await privateCollection(scope);
 	// Keep the same key if limits change. The API must reject a changed body under a used key.
-	const workflow = context.getWorkflow().id;
-	const node = context.getNode();
-	if (!workflow || !(node.id || node.name)) throw new CheckError('invalid_request_id');
-	const identity = ['n8n-workbench-v1', workflow, node.id || node.name, requestId];
-	const requestKey = createHash('sha256').update(JSON.stringify(identity)).digest('hex');
+	const requestKey = operationKey(context, requestId, 'n8n-workbench-v1');
 	const body = {
 		collection_id: collectionId, profile_id: profileId, profile_revision: profileRevision,
 		no_sources: true, reuse_fresh: false, max_seconds: seconds, workers: 2, rate: 2, max_per_host: 1,
@@ -199,7 +287,7 @@ class ProxyWorkbenchChecks {
 	constructor() {
 		this.description = {
 			displayName: 'Proxy Workbench Checks', name: 'proxyWorkbenchChecks', icon: 'fa:tasks',
-			group: ['transform'], version: 1, description: 'Read one run or explicitly check saved private members',
+			group: ['transform'], version: 1, description: 'Read, start or control an approved private run',
 			defaults: { name: 'Proxy Workbench Checks' }, inputs: ['main'], outputs: ['main'],
 			credentials: [{ name: CREDENTIAL, required: true }],
 			properties: [
@@ -207,11 +295,20 @@ class ProxyWorkbenchChecks {
 					default: 'progress', options: [
 						{ name: 'Run Progress', value: 'progress', action: 'Read run progress and ETA' },
 						{ name: 'Start Private Check', value: 'start', action: 'Check saved members without collecting sources' },
+						{ name: 'Pause Run', value: 'pause', action: 'Pause one private run' },
+						{ name: 'Resume Run', value: 'resume', action: 'Resume one paused private run' },
+						{ name: 'Cancel Run', value: 'cancel', action: 'Cancel one private run' },
 						{ name: 'Take One', value: 'takeOne', action: 'Read one fresh passing private result' },
 						{ name: 'Get List', value: 'getList', action: 'Read fresh passing private results' },
 					] },
 				{ displayName: 'Run Job ID', name: 'jobId', type: 'string', default: '', required: true,
 					displayOptions: { show: { operation: ['progress', 'takeOne', 'getList'] } } },
+				{ displayName: 'Pinned Run Job ID', name: 'controlJobId', type: 'string', default: '', required: true,
+					noDataExpression: true, displayOptions: { show: { operation: CONTROLS } } },
+				{ displayName: 'Allow This Action on the Pinned Run', name: 'allowControl', type: 'boolean',
+					default: false, noDataExpression: true, displayOptions: { show: { operation: CONTROLS } } },
+				{ displayName: 'Confirm Cancellation Cannot Be Resumed', name: 'confirmCancel', type: 'boolean',
+					default: false, noDataExpression: true, displayOptions: { show: { operation: ['cancel'] } } },
 				{ displayName: 'Allow Private Addresses in Workflow Output', name: 'allowResults', type: 'boolean',
 					noDataExpression: true, default: false, displayOptions: { show: { operation: ['takeOne', 'getList'] } } },
 				{ displayName: 'Maximum Results', name: 'resultLimit', type: 'number', default: 10,
@@ -220,7 +317,8 @@ class ProxyWorkbenchChecks {
 				{ displayName: 'Enable Checks for the Approved Collection and Profile', name: 'allowRun',
 					type: 'boolean', noDataExpression: true, default: false, displayOptions: start },
 				{ displayName: 'Stable Request ID', name: 'requestId', type: 'string', default: '', required: true,
-					description: 'Reuse this value for the same event. Use a new value for a new check.', displayOptions: start },
+					description: 'Reuse only for the same event. Change it for every new action.',
+					displayOptions: { show: { operation: ['start', ...CONTROLS] } } },
 				...['maxItems', 'maxSeconds', 'want'].map((name, i) => ({
 					displayName: ['Maximum Members', 'Maximum Seconds', 'Wanted Matches'][i],
 					name, type: 'number', noDataExpression: true, default: [10, 30, 1][i], displayOptions: start,
@@ -239,6 +337,8 @@ class ProxyWorkbenchChecks {
 			let json;
 			if (operation === 'start') {
 				json = await submit(this);
+			} else if (CONTROLS.includes(operation)) {
+				json = await controlRun(this, operation);
 			} else if (operation === 'takeOne' || operation === 'getList') {
 				json = await results(this, operation === 'takeOne');
 			} else if (operation === 'progress') {
@@ -250,7 +350,10 @@ class ProxyWorkbenchChecks {
 			return [[{ json, pairedItem: { item: 0 } }]];
 		} catch (error) {
 			const code = error instanceof CheckError ? error.message : ProxyWorkbench.requestError(error);
-			if (this.continueOnFail()) return [[{ json: { error: code }, pairedItem: { item: 0 } }]];
+			const details = error instanceof CheckError ? error.details : {};
+			const delay = ProxyWorkbench.requestDelay(error);
+			if (delay !== undefined) details.retry_after_s = delay;
+			if (this.continueOnFail()) return [[{ json: { error: code, ...details }, pairedItem: { item: 0 } }]];
 			throw new Error(code);
 		}
 	}
