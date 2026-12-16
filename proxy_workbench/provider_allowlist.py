@@ -217,9 +217,14 @@ def _review(snapshot, records):
           f"Unchanged authorization IDs {others}", file=sys.stderr)
 
 
-def _confirm(snapshot):
+def _confirm(snapshot, *, schedule=None):
     old = snapshot['owned_authorization']
-    phrase = f"MOVE {snapshot['plan_id']} {old['id']} {snapshot['new_ip']}"
+    target = f"{snapshot['plan_id']} {old['id']} {snapshot['new_ip']}"
+    phrase = f"MOVE {target}"
+    if schedule:
+        phrase = f"SYNC {target} {schedule.checks} {schedule.interval}"
+        print(f"One move after two matching readings. Up to {schedule.checks} checks including "
+              f"this preview, {schedule.interval} seconds apart. No further prompt.", file=sys.stderr)
     print("Verify the plan and list in your dashboard. Only continue if the new IP is exclusively yours, "
           "unused on other plans or accounts, and both operations are included at no extra cost.\n"
           f"Type {phrase} to proceed.", file=sys.stderr)
@@ -235,13 +240,51 @@ def _key():
     return key
 
 
+def _wait_for_target(args, api, current, expected, deadline):
+    """The preview is observation one. Never adopt a different IP or a changed list."""
+    snapshot = api.snapshot
+    old_ip = snapshot['owned_authorization']['ip_address']
+    matched = current == snapshot['new_ip']
+    _require(_confirm(snapshot, schedule=args), 'cancelled')
+    for _ in range(args.checks - 1):
+        _require(_snapshot(args.snapshot) == snapshot, 'snapshot_changed')
+        _require(time.monotonic() + args.interval < deadline, 'stale_snapshot')
+        time.sleep(args.interval)
+        _require(_snapshot(args.snapshot) == snapshot, 'snapshot_changed')
+        api.deadline = min(deadline, time.monotonic() + 120)
+        plan, records, current = api.inspect()
+        _require((plan, records) == expected, 'state_changed')
+        if current == snapshot['new_ip']:
+            if matched:
+                return
+            matched = True
+        else:
+            _require(not matched and current == old_ip, 'ip_changed')
+    raise _Refused('change_unconfirmed')
+
+
+def _sync_marker(path, snapshot):
+    # Bind even renamed snapshots in this directory to the same one-shot claim.
+    scope = [snapshot['plan_id'], snapshot['owned_authorization']['id']]
+    return local_path(path).with_name('webshare-' + _digest(json.dumps(scope).encode()) + '.sync.json')
+
+
 def _run(args, progress):
     snapshot = _snapshot(args.snapshot)
     old = snapshot['owned_authorization']
+    if args.apply:
+        marker = _sync_marker(args.snapshot, snapshot)
+        _require(not os.path.lexists(marker), 'sync_already_claimed')
+        parent = marker.parent.lstat()
+    if args.sync_ip:
+        deadline = time.monotonic() + (_MAX_AGE - (time.time() - _time(snapshot['approved_at'])))
     key = _key()
     with httpx.HTTPTransport(trust_env=False, retries=0) as wire:
         api = _Webshare(wire, key, snapshot)
-        plan, records = api.state()
+        if args.sync_ip:
+            api.deadline = min(api.deadline, deadline)
+        plan, records, current = api.inspect()
+        _require(current == snapshot['new_ip'] or args.sync_ip and current == old['ip_address'], 'ip_changed')
         _require(records.get(old['id']) == old, 'authorization_changed')
         _require(len(records) < 100, 'incomplete_list')
         _require(all(r['ip_address'] != snapshot['new_ip'] for r in records.values()), 'already_authorized')
@@ -249,9 +292,19 @@ def _run(args, progress):
         if not args.apply:
             progress['state'] = 'preview'
             return
-        _require(_confirm(snapshot), 'cancelled')
+        if args.sync_ip:
+            _wait_for_target(args, api, current, (plan, records), deadline)
+            api.check_owned()
+        else:
+            _require(_confirm(snapshot), 'cancelled')
         _require(api.state() == (plan, records), 'state_changed')
         _require(_snapshot(args.snapshot) == snapshot, 'snapshot_changed')
+        _require(not os.path.lexists(marker), 'sync_already_claimed')
+        if args.sync_ip:
+            # Claim before POST, including when its response is lost. No
+            # automatic resume can distinguish a lost reply from a lost POST.
+            publish_private_file(marker, _encode({'schema': 'webshare-sync-claim/1'}), expected_parent=parent)
+            _require(_snapshot(args.snapshot) == snapshot, 'snapshot_changed')
         # From here, a lost response means an unknown outcome. Never retry
         # a write or compensate by deleting an address from a fresh list.
         progress['state'] = 'add_unconfirmed'
@@ -532,8 +585,12 @@ def _parser():
     parser.add_argument('--apply', action='count', default=0,
                         help='ask for explicit confirmation after the read-only preview')
     parser.add_argument('--watch-ip', action='store_true', help='poll read-only with a webshare-watch/1 snapshot')
-    parser.add_argument('--interval', type=int, metavar='SECONDS', help='watch interval, 60–86400 (default 300)')
-    parser.add_argument('--checks', type=int, metavar='N', help='stop after N watch polls (default until Ctrl+C)')
+    parser.add_argument('--sync-ip', action='count', default=0,
+                        help='with --apply, schedule one confirmed move to the exact approved IPv4')
+    parser.add_argument('--interval', action='append', type=int, metavar='SECONDS',
+                        help='watch 60–86400 (default 300), sync 60–300 (default 60)')
+    parser.add_argument('--checks', action='append', type=int, metavar='N',
+                        help='watch polls (default until Ctrl+C), sync checks 2–10 (default 3)')
     parser.add_argument('--draft', action='append', metavar='FILE', help='keep an unapproved private draft')
     parser.add_argument('--watch-state', action='append', metavar='FILE',
                         help='start or resume this watch using a private local checkpoint')
@@ -544,8 +601,13 @@ def main(argv=None):
     progress = {'state': 'no_write'}
     try:
         args = _parser().parse_args(argv)
-        _require(len(args.snapshot) == 1 and args.apply <= 1, 'invalid_arguments')
+        _require(len(args.snapshot) == 1 and args.sync_ip <= args.apply <= 1, 'invalid_arguments')
         args.snapshot = args.snapshot[0]
+        for name in ('interval', 'checks'):
+            values = getattr(args, name)
+            if values is not None:
+                _require(len(values) == 1, 'invalid_arguments')
+                setattr(args, name, values[0])
         for name in ('draft', 'watch_state'):
             values = getattr(args, name)
             if values is not None:
@@ -559,8 +621,22 @@ def main(argv=None):
                 return _watch(args)
             except KeyboardInterrupt:
                 return 130
-        _require(args.interval is None and args.checks is None and args.draft is None, 'invalid_arguments')
-        _run(args, progress)
+        if args.sync_ip:
+            args.interval = 60 if args.interval is None else args.interval
+            args.checks = 3 if args.checks is None else args.checks
+            _require(60 <= args.interval <= 300 and 2 <= args.checks <= 10
+                     and (args.checks - 1) * args.interval < _MAX_AGE, 'invalid_arguments')
+        else:
+            _require(args.interval is None and args.checks is None, 'invalid_arguments')
+        if args.apply:
+            with _watch_lock(args.snapshot):
+                _run(args, progress)
+        else:
+            _run(args, progress)
+    except _RateLimited as exc:
+        progress['error'] = str(exc)
+        if args.sync_ip:
+            progress['wait_seconds'] = exc.delay
     except _Refused as exc:
         progress['error'] = str(exc)
     except (KeyboardInterrupt, EOFError, getpass.GetPassWarning):
