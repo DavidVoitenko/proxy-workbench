@@ -78,6 +78,16 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(self.server.calls, [('/status', None, None)] * 3)
         self.assertIn(launch_browser.NOTICE, self.output.getvalue())
 
+    def test_completed_equals_syntax_accepts_only_one_value_per_option(self):
+        self.run_child.return_value = subprocess.CompletedProcess([], 0)
+        flags = ['--browser=chrome', '--port=' + self.port]
+        self.assertEqual(launch_local.main(flags), 0)
+        self.assertEqual(self.run_child.call_args.args[0][0], self.found['chrome'])
+        self.assertEqual(launch_local.main(flags + ['--browser', 'edge']), 2)
+        self.assertEqual(launch_local.main(['--port', self.port, *flags]), 2)
+        self.assertEqual(self.run_child.call_count, 1)
+        self.assertEqual(self.server.calls, [('/status', None, None)])
+
     def test_macos_choice_is_data_and_selected_port_is_checked(self):
         self.run_child.side_effect = [
             subprocess.CompletedProcess([], 0, stdout='Microsoft Edge\n' + self.port + '\n'),

@@ -80,8 +80,8 @@ def main(argv=None):
     except ValueError:
         return _error(USAGE)
     browser, choose, port = options.browser, options.choose_browser, options.port
-    if any(flags.count(key) > 1 for key in ('--browser', '--choose-browser', '--port')) or any(
-            '=' in word for word in flags):
+    names = [arg.partition('=')[0] for arg in flags]
+    if any(names.count(key) > 1 for key in ('--browser', '--choose-browser', '--port')):
         return _error(USAGE)
     if choose and port is None:
         port = str(clients.DEFAULT_PORT)

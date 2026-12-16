@@ -43,6 +43,11 @@ Put standalone utilities first, before their options. For example, type `proxy-w
 
 | Type | Completion |
 | --- | --- |
+| `launch-local --port 8080 --cho` | `--choose-browser` |
+| `launch-local --port 8080 --browser ch` | `chrome`, `chromium` |
+| `launch-local --port 8080 --browser e` | `edge` |
+| `exit-sample --port 8080 --ech` | `--echo-url` |
+| `exit-sample --echo-url https://echo.invalid/ --con` | `--confirm-owner` |
 | `vpn --sta` | `--status` |
 | `vpn-policy dry-run example.invalid --ex` | `--exit-id` |
 | `group-plan apply groups.json --con` | `--confirm` |
@@ -50,6 +55,8 @@ Put standalone utilities first, before their options. For example, type `proxy-w
 | `research-report --bef` | `--before` |
 | `home-metrics --format pr` | `prometheus` |
 | `vpn-conflicts routes.txt --format mac` | `macos-netstat` |
+
+Both `--browser chrome` and `--browser=chrome` work with `launch-local`. The browser choices come from the CLI and do not indicate which browsers are installed. For `exit-sample`, completion leaves the echo URL and owner hostname blank. Omit `--confirm-owner` for an offline preview.
 
 The script contains a snapshot of commands, public options, enumerated values and common management actions. Most CLI commands share one option parser. Use `--help` to check which options apply to the selected operation. Regenerate the script after upgrading. The registration targets the executable. It does not change completion for Python or other commands.
 
