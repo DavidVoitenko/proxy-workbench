@@ -2,11 +2,14 @@
 import asyncio
 import os
 import re
+from uuid import uuid4
 
 import httpx
+from crawlee import ConcurrencySettings
 from crawlee.crawlers import BasicCrawler
 from crawlee.proxy_configuration import ProxyConfiguration
 from crawlee.storage_clients import MemoryStorageClient
+from crawlee.storages import RequestQueue
 
 from proxy_workbench.clients import check_gateway
 
@@ -32,8 +35,7 @@ async def monitor(*, port: int, owner_host: str) -> int:
         if attempted or str(context.request.url) != target:
             raise RuntimeError('Unexpected request')
         attempted = True
-        selected = await route.new_url()
-        if selected not in (gateway, gateway + '/'):
+        if context.proxy_info is None or context.proxy_info.url not in (gateway, gateway + '/'):
             raise RuntimeError('Gateway changed')
         if await asyncio.to_thread(check_gateway, port=port) != 1:
             raise RuntimeError('Expected a single available exit')
@@ -41,10 +43,19 @@ async def monitor(*, port: int, owner_host: str) -> int:
             response = await client.head(target)
             status = response.status_code
 
-    crawler = BasicCrawler(request_handler=handle, proxy_configuration=route,
-                           storage_client=MemoryStorageClient(), max_requests_per_crawl=1,
-                           max_request_retries=0, use_session_pool=False, retry_on_blocked=False)
-    await crawler.run([target])
+    # Crawlee caches the default queue across clients, deduplicating later checks.
+    storage = MemoryStorageClient()
+    queue = await RequestQueue.open(name=f'health-{uuid4().hex}', storage_client=storage)
+    try:
+        crawler = BasicCrawler(
+            request_handler=handle, proxy_configuration=route, storage_client=storage, request_manager=queue,
+            concurrency_settings=ConcurrencySettings(max_concurrency=1, desired_concurrency=1),
+            max_requests_per_crawl=1, max_request_retries=0, use_session_pool=False,
+            retry_on_blocked=False, configure_logging=False,
+        )
+        await crawler.run([target])
+    finally:
+        await queue.drop()
     if status is None:
         raise RuntimeError('Health check unavailable')
     return status

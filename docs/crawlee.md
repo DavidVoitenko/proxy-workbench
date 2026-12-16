@@ -8,8 +8,8 @@ invocation makes one local `GET /status` and, when ready, one HTTPS
 
 Start the [private gateway](clients.md) for your selected access. Keep it
 open for the entire check. Read the temporary port from the app and leave
-`PROXY_WORKBENCH_GATEWAY_TOKEN` unset. Set `PRIVATE_PORT` to that number
-and `MY_TEST_HOST` to the lowercase DNS name of a test service you own
+`PROXY_WORKBENCH_GATEWAY_TOKEN` unset. Export `PRIVATE_PORT` as that number
+and `MY_TEST_HOST` as the lowercase DNS name of a test service you own
 where `HEAD /health` is permitted. Supply the hostname alone, without a
 scheme, port, user information, path or query. Use a host whose name can
 appear in Crawlee logs.
@@ -21,8 +21,9 @@ control API key are needed.
 
 ## Python
 
-Use Python 3.11 or later with Proxy Workbench and Crawlee for Python 1.11
-installed in the same environment. Run from the checkout root.
+Use Python 3.11 or later. In the virtual environment where you installed
+Proxy Workbench, install the tested SDK with
+`python -m pip install crawlee==1.11.7`. Run from the checkout root.
 
 ```sh
 python - <<'PY'
@@ -37,14 +38,22 @@ PY
 ```
 
 The [BasicCrawler](https://crawlee.dev/python/api/class/BasicCrawler)
-handler checks [ProxyConfiguration.new_url](https://crawlee.dev/python/api/class/ProxyConfiguration)
-against the chosen port and uses the Workbench readiness helper. HTTPX
-sends the HEAD request with an explicit proxy and environment routing disabled.
+handler checks the assigned `context.proxy_info.url` against the chosen port
+and uses the Workbench readiness helper. HTTPX sends the HEAD request with
+an explicit proxy and environment routing disabled. Each call creates and
+drops its own in-memory queue so a second call for the same host still runs.
 
 ## JavaScript
 
-Use Node.js 24.5 or later with Crawlee for JavaScript 4 installed in your
-project. Run from the checkout root.
+Use Node.js 24.5 or later. Install Crawlee's basic package in the directory
+containing `monitor.mjs`. For a disposable checkout, run this once from its
+root. The adapter does not need the optional browser or HTTP clients.
+
+```sh
+npm install --prefix integrations/crawlee --no-save --no-package-lock --ignore-scripts --omit=optional @crawlee/basic@4.0.1
+```
+
+Run the check from the checkout root.
 
 ```sh
 node --input-type=module <<'JS'
@@ -60,9 +69,8 @@ JS
 ```
 
 The [BasicCrawler options](https://crawlee.dev/js/api/basic-crawler/interface/BasicCrawlerOptions)
-limit the session to one request. The handler checks
-[ProxyConfiguration.newUrl](https://crawlee.dev/js/api/core/class/ProxyConfiguration)
-and uses a dedicated [Node proxy agent](https://nodejs.org/api/http.html#built-in-proxy-support)
+limit the session to one request. The handler checks the assigned
+`proxyInfo.url` and uses a dedicated [Node proxy agent](https://nodejs.org/api/http.html#built-in-proxy-support)
 with the pinned HTTP gateway. It rejects a direct DNS lookup of the origin.
 
 Both implementations stop on an unavailable gateway or changed route.
@@ -76,4 +84,17 @@ Run `python -m unittest tests.test_crawlee138` from the checkout root.
 The tests substitute Crawlee's documented interfaces. They also exercise
 HTTPX and the Node HTTPS agent with connection attempts intercepted
 before any network access. The Node test needs Node.js 24.5 or later.
-A full run with installed Crawlee SDKs is outside this offline test.
+
+With both SDKs installed as above, run the integration tests separately.
+
+```sh
+PROXY_WORKBENCH_TEST_CRAWLEE=1 python -m unittest -v tests.test_crawlee164
+```
+
+A single loopback listener serves the gateway status, accepts CONNECT and
+terminates HTTPS itself with a temporary test certificate for `site.test`.
+It never forwards connections or changes the system trust store. Each SDK
+checks the same name four times in one process. The tests verify 204, 302,
+403 and 429, then confirm that two available exits stop the next call
+before CONNECT. No private gateway or environment values from the examples
+are needed for these tests.

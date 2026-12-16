@@ -37,12 +37,26 @@ class CrawleeMonitor(unittest.TestCase):
             def __init__(self, *, proxy_urls):
                 case.assertEqual(proxy_urls, [ROUTE])
 
-            async def new_url(self):
-                return case.selected
+        class Queue:
+            @classmethod
+            async def open(cls, *, name, storage_client):
+                case.assertTrue(name.startswith('health-'))
+                queue = cls()
+                queue.storage = storage_client
+                queue.closed = False
+                case.addCleanup(lambda: case.assertTrue(queue.closed))
+                return queue
+
+            async def drop(self):
+                self.closed = True
 
         class Crawler:
             def __init__(self, *, request_handler, proxy_configuration, storage_client,
-                         max_requests_per_crawl, max_request_retries, use_session_pool, retry_on_blocked):
+                         request_manager, concurrency_settings, configure_logging, max_requests_per_crawl,
+                         max_request_retries, use_session_pool, retry_on_blocked):
+                case.assertIs(request_manager.storage, storage_client)
+                case.assertEqual(concurrency_settings.max_concurrency, 1)
+                case.assertFalse(configure_logging)
                 case.assertIsInstance(proxy_configuration, Route)
                 case.assertEqual((max_requests_per_crawl, max_request_retries, use_session_pool, retry_on_blocked),
                                  (1, 0, False, False))
@@ -50,12 +64,14 @@ class CrawleeMonitor(unittest.TestCase):
 
             async def run(self, urls):
                 case.assertEqual(urls, [TARGET])
-                await self.handle(SimpleNamespace(request=SimpleNamespace(url=urls[0])))
+                info = SimpleNamespace(url=case.selected) if case.selected else None
+                await self.handle(SimpleNamespace(request=SimpleNamespace(url=urls[0]), proxy_info=info))
 
         spec = importlib.util.spec_from_file_location('fixture_monitor', ROOT / 'integrations/crawlee/monitor.py')
         adapter = importlib.util.module_from_spec(spec)
         with patch.dict(sys.modules, {
-            'crawlee': SimpleNamespace(),
+            'crawlee': SimpleNamespace(ConcurrencySettings=SimpleNamespace),
+            'crawlee.storages': SimpleNamespace(RequestQueue=Queue),
             'crawlee.crawlers': SimpleNamespace(BasicCrawler=Crawler),
             'crawlee.proxy_configuration': SimpleNamespace(ProxyConfiguration=Route),
             'crawlee.storage_clients': SimpleNamespace(MemoryStorageClient=object),
@@ -135,10 +151,10 @@ const target = 'https://owner.invalid/health', route = 'http://127.0.0.1:19876';
 const input = { ownerHost: 'owner.invalid', port: 19876 };
 let gateway = route, available = 1, code = 204, heads = 0, checks = 0;
 globalThis.fixture = {
+    ApifyLogAdapter: class {}, LogLevel: { OFF: 0 }, log: { child: () => ({}) },
     MemoryStorageBackend: class {},
     ProxyConfiguration: class {
         constructor(options) { assert.deepEqual(options, { proxyUrls: [route] }); }
-        async newUrl() { return gateway; }
     },
     BasicCrawler: class {
         constructor(options) {
@@ -146,17 +162,19 @@ globalThis.fixture = {
             assert.equal(options.maxConcurrency, 1);
             assert.equal(options.retryOnBlocked, false);
             assert.equal(options.maxRequestsPerCrawl, 1);
+            assert.ok(options.proxyConfiguration instanceof globalThis.fixture.ProxyConfiguration);
             this.handler = options.requestHandler;
         }
         async run(urls) {
             assert.deepEqual(urls, [target]);
-            await this.handler({ request: { url: urls[0] } });
+            await this.handler({ request: { url: urls[0] }, proxyInfo: gateway && { url: gateway } });
         }
     },
 };
+const exports = Object.keys(globalThis.fixture).join(', ');
 registerHooks({resolve(name, context, next) {
-    return name === 'crawlee'
-        ? { shortCircuit: true, url: 'data:text/javascript,export const { BasicCrawler, MemoryStorageBackend, ProxyConfiguration } = globalThis.fixture' }
+    return name === '@crawlee/basic'
+        ? { shortCircuit: true, url: `data:text/javascript,export const { ${exports} } = globalThis.fixture` }
         : next(name, context);
 }});
 const { monitor } = await import('./integrations/crawlee/monitor.mjs');
